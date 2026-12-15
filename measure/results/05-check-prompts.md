@@ -13,7 +13,7 @@
 
 - **Both models pass on accuracy.** Astra is the more precise of the two: 210/210 lines exactly as expected, against 192/210 for Nexus. Every Nexus miss is a warning that came *early* on a scam call; none is on a normal call.
 - **Only Nexus passes on latency.** At effort `low` Astra used 0 reasoning tokens, so there is no further effort lever.
-- **The verdict also has to weigh reliability.** Nexus `auto` is on a plan with a rolling 5-hour usage cap that was exhausted earlier today (below). A cap is a single point of failure for the scam check. So the recommendation for #21 is Nexus first, with an automatic fallback to Astra on a 429 or a timeout. A slower check is better than none, because a STOP arriving 2 seconds later beats no STOP. Lifting the cap (a paid plan) is a money decision for the owner.
+- **The verdict also has to weigh reliability.** Nexus `auto` is on a plan with a rolling 5-hour usage cap that was exhausted earlier today (below). A cap is a single point of failure for the scam check. So the recommendation for #21 is Nexus first, with an automatic fallback to Astra on a 429 or a timeout. A slower check is better than none, because a STOP arriving 2 seconds later beats no STOP. Lifting the cap (a paid plan) is a money decision for the owner. *(Update, 17:00 UTC: the cap has now been measured at about 320 checks per 5-hour window. See "Update: a bound on the cap" below. Under real use the Astra fallback is the expected path, not the exception.)*
 - **Is Astra fast enough for the in-call check?** Not as the primary: p90 4.3 s, against a 3 s target. As a fallback, yes. Either way the Astra Challenge is met, because the summary runs on Astra for every call (#22).
 
 ## What was measured
@@ -105,6 +105,22 @@ None fails the done rule. These are all the mismatched lines in the frozen run. 
   - a usage alarm.
 - Raising the cap (a paid Pro plan) is a cost decision for the owner.
 
+### Update (2026-12-15, 17:00 UTC): a bound on the cap
+
+This was added after the slice merged. The text above is left as it was written.
+
+- **What happened.** At **16:56 UTC**, one smoke check on the same `scam-check-app` key returned HTTP 429 `usage_limit_reached` again. The smoke check was run to verify PR #36's merge. The message was: "Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 15, 2026 at 9:00 PM UTC" (`resets_in_seconds` 14669).
+- **What used it.** Between the 15:59 reset and that 429, the only Nexus traffic on this key that I know of is this slice's **320 checks**, run 16:00–16:20 UTC. So about **320 checks exhausted the 5-hour window in under an hour**.
+- **Two caveats:**
+  - Any other use of the key would make the true figure lower.
+  - The cap may count tokens rather than calls. The frozen run's checks carried the whole call so far, so their input grew line by line. A real call's checks would grow the same way.
+- **What it means for #21.** At roughly 60–100 checks per 10-minute call, the free plan covers about **3–5 real calls per 5-hour window**. After that, the in-call check on Nexus is down for hours. This time it was down for more than 4 hours, until 21:00 UTC.
+- **The PM's #21 decisions** (mission NOTES.md):
+  - The Astra fallback is the **expected path under real use**, not the exception.
+  - Checks fire only on newly completed lines, to spend fewer calls.
+  - Every check is logged.
+  - An alarm fires on the first 429.
+
 ## Cost
 
 - **Astra:** about **$3.97** in total for the slice: $0.61 before, $0.65 for iteration 1, $2.68 for the frozen run with summaries (each recorded by the evaluator from token usage), and about $0.03 for the smoke test and effort probes (3 answered calls; the 2 rejected probes cost nothing). That is within the plan's "a few dollars".
@@ -116,5 +132,5 @@ None fails the done rule. These are all the mismatched lines in the frozen run. 
 - **Calls longer than 10 lines.** Output length, and with it latency, grows with the call.
 - **French and Spanish** (#14).
 - **Latency from Vercel's region** rather than this machine.
-- **The real size of the Nexus usage cap**, and how much traffic exhausted it before this slice.
+- **The exact size and unit of the Nexus usage cap.** It is now bounded at about 320 checks per 5-hour window (see the update above). Whether it counts calls or tokens, and what used the key before this slice, are still not known.
 - **Speaker-labelled input** (see the input format above).
