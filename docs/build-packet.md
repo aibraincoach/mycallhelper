@@ -49,6 +49,8 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    Never dropped: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm". If STOP still doesn't fit after step 4, report the measurement; never shrink these lines.
 
    "Be careful" has its own drop order for when its pinned block doesn't fit, on any surface and at any text size. It is in 4.5.
+
+   On phones at 175% and above, while "Be careful" or STOP shows, the Notes tab switch is hidden (see 4.4).
 6. **Short wording at the biggest text sizes (175% and 200%):**
 
    | Normal | Short |
@@ -266,6 +268,7 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 - Notes are short bullets in plain words, written in the first person, for example "Says he is Kevin from Public Mobile billing."
 - New notes appear at the bottom, and the panel scrolls itself.
 - A small tab switch: "Notes" / "Everything that was said". The second shows the word-for-word text with "Caller" and "You" labels where the speakers can be told apart, otherwise no labels.
+- On phones at 175% and above, while "Be careful" or STOP shows, the tab switch is hidden and the Notes view stays shown. During a warning the person should read the advice and the notes, not switch to the word-for-word view. The switch comes back when the state returns to calm.
 
 **Button:** "Stop listening" ends listening and goes to 4.7, via "Writing your summary…".
 
