@@ -6,7 +6,9 @@
     "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
-    "test": "playwright test"
+    "test": "playwright test",
+    "measure:check": "playwright test -c playwright.measure.config.ts check-eval",
+    "measure:smoke": "playwright test -c playwright.measure.config.ts smoke"
   },
   "dependencies": {
     "next": "^15",
