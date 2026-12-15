@@ -73,7 +73,11 @@ body {
   font-size: calc(var(--font-body) * var(--text-scale));
   line-height: var(--line-height-body);
   border: 1px solid #000000;
-  overflow-wrap: anywhere;
+  /* PM decision 8: words never break mid-word. If a word does not fit, the
+     banner's sideways-clipping check fails instead of the word splitting. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 .panel[data-surface="ipad-landscape"] {
@@ -153,6 +157,12 @@ body {
   border: var(--color-border-width) solid var(--color-border);
   border-radius: var(--space-2);
   white-space: nowrap;
+}
+
+/* PM decision 8: on phones the Advice box's inner padding is 12px instead of
+   16px, giving back the room the 3px high-contrast borders take. */
+.panel[data-surface="phone"] .advice {
+  padding: var(--space-3);
 }
 
 /* PM decision 7: on phones (under 500px, the "aa" fold) the top-bar buttons'

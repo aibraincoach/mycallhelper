@@ -905,6 +905,41 @@
     });
   }
 
+  // PM decision 8: no word may break mid-word. Per-character line-break scan
+  // by the reviewer (slice 02 review/midword-scan.js), used unchanged.
+  function midWordBreaks(panel) {
+    var found = [];
+    var walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+    var node;
+    while ((node = walker.nextNode())) {
+      var el = node.parentElement;
+      if (!el || !el.getClientRects().length) continue;
+      var hidden = false;
+      for (var e = el; e && e !== panel.parentElement; e = e.parentElement) {
+        var cs = getComputedStyle(e);
+        if (cs.display === "none" || cs.visibility === "hidden") { hidden = true; break; }
+      }
+      if (hidden) continue;
+      var text = node.textContent;
+      var prevTop = null;
+      for (var i = 0; i < text.length; i += 1) {
+        var range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        var rect = range.getClientRects()[0];
+        if (!rect) continue;
+        if (prevTop !== null && rect.top > prevTop + 2 && /\w/.test(text[i]) && /\w/.test(text[i - 1] || "")) {
+          var start = text.lastIndexOf(" ", i) + 1;
+          var end = text.indexOf(" ", i);
+          if (end === -1) end = text.length;
+          found.push('word broken mid-word: "' + text.slice(start, i) + "|" + text.slice(i, end) + '"');
+        }
+        prevTop = rect.top;
+      }
+    }
+    return found;
+  }
+
   var dropsApplied = false;
 
   function measure() {
@@ -973,6 +1008,7 @@
           panel.id + " top-bar clipped (" + barLeft.scrollWidth + "/" + barLeft.clientWidth + ")"
         );
       }
+      midWordBreaks(panel).forEach(function (m) { failures.push(panel.id + " " + m); });
       // The palette must really be the one the label claims (§3). A selector
       // mismatch once left every "on" panel in the normal look.
       var ps = getComputedStyle(panel);
