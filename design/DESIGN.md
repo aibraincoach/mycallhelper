@@ -23,6 +23,8 @@ Open any HTML file directly in a browser. Nothing needs to be built or served.
 | `icon/icon-legibility.html` | 512, 180 and 32 on light (#FFFFFF) and dark (#111111), and the mark at top-bar size. | #24 |
 | `tools/build-mockups.mjs` | Generates the four surface files from one panel template, so the copy and markup cannot drift between surfaces. `node design/tools/build-mockups.mjs`. | #12 |
 
+Note on the onboarding sheet: its heading ("Getting your call onto the speaker") and one-line intro are labels for this design sheet, not proposed screen copy. Every on-screen string in it — the three steps, the start card, the amber line, the button names — is verbatim from the packet.
+
 ## How the mockups work
 
 - **A panel is the device.** Each panel is exactly the surface's pixel size with `overflow: hidden`, so anything that does not fit is visibly clipped.
