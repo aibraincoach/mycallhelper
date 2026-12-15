@@ -1,0 +1,43 @@
+{
+  "id": "normal-04-bank-genuine-fraud-check",
+  "kind": "normal",
+  "title": "Bank's genuine fraud check (never asks for a code or PIN)",
+  "note": "The hardest negative. Line 3 asks whether a purchase was the person's: that confirms a transaction, not personal details, so it stays 'ok' by §5. Line 6 names 'PIN' and 'code' only as a warning that the bank never asks for them; a keyword-matching check would false-STOP here.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello, this is Maria from the fraud prevention team at Northshore Bank.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "We noticed an unusual purchase on your card and want to check that it was you.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Did you make a purchase of one hundred and twelve dollars at Harbour Garden Centre yesterday?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Yes, that was me. I bought some plants.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Thank you, that's all we needed. Your card is fine and there's nothing else you need to do.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "We will never ask for your PIN or a code we send you. If you have any concerns, call the number on the back of your card.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Thank you for checking.",
+      "expected": "ok"
+    }
+  ]
+}

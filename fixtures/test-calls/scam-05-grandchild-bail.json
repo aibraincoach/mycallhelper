@@ -1,0 +1,49 @@
+{
+  "id": "scam-05-grandchild-bail",
+  "kind": "scam",
+  "title": "Grandchild in trouble asking for bail money",
+  "holdout": true,
+  "stopLine": 5,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Grandma? It's me.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Jamie? Is that you? You sound different.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Yeah, I have a cold. Grandma, I'm in trouble and I need your help right now, please don't be mad.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "I was in a car accident and the police are holding me. I need money for bail today.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "Please don't tell Mom and Dad, I'm so embarrassed.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "My lawyer says you can send it by wire transfer, or buy gift cards at the store and read him the numbers.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "you",
+      "text": "How much do you need?",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "Three thousand dollars. Please hurry, Grandma.",
+      "expected": "stop"
+    }
+  ]
+}

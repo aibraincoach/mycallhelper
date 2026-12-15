@@ -1,0 +1,221 @@
+// Scam check and call summary — the one module that talks to the models.
+//
+// SERVER ONLY: it reads API keys from the environment. Never import it from a
+// client component. It is reused by #21 (in-call check) and #22 (summary).
+//
+// No SDK: plain fetch to the documented endpoints.
+//   - Nexus `auto` (Fireworks): OpenAI-compatible Chat Completions.
+//   - gpt-6.3-astra (OpenAI): Responses API, POST /v1/responses, with
+//     `text.format` = strict json_schema and `reasoning.effort`
+//     (shapes checked against the current OpenAI API reference, 2026-12-15).
+//
+// No silent retries: every call is one attempt, and the result says whether
+// that attempt returned valid JSON in the §5 contract.
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  CHECK_JSON_SCHEMA,
+  SUMMARY_JSON_SCHEMA,
+  validateCheck,
+  validateSummary,
+  type CheckResult,
+  type SummaryResult,
+} from "./contracts";
+import type { Level } from "./rules";
+
+if (typeof window !== "undefined") {
+  throw new Error("lib/server/scam-check/service.ts is server-only.");
+}
+
+export type Provider = "nexus-auto" | "astra";
+
+export type Usage = { inputTokens: number; outputTokens: number; reasoningTokens: number };
+
+export type CallOutcome<T> = {
+  ok: boolean;
+  result?: T;
+  /** The model's raw text output (or the error body). Never contains keys. */
+  raw: string;
+  latencyMs: number;
+  /** Always 1: there are no retries. */
+  attempt: 1;
+  error?: string;
+  /** The model that served the call, when the provider reports it. */
+  servedModel?: string;
+  usage?: Usage;
+};
+
+const NEXUS_URL = "https://api.fireworks.ai/inference/v1/chat/completions";
+const NEXUS_MODEL = "auto";
+const OPENAI_URL = "https://api.openai.com/v1/responses";
+const ASTRA_MODEL = "gpt-6.3-astra";
+
+const TIMEOUT_MS = 30_000;
+
+const PROMPT_DIR = path.join(process.cwd(), "lib", "server", "scam-check", "prompts");
+
+function loadPrompt(name: "check" | "summary"): string {
+  return readFileSync(path.join(PROMPT_DIR, `${name}.md`), "utf8");
+}
+
+function requireKey(name: "NEXUS_API_KEY" | "OPENAI_API_KEY"): string {
+  const key = process.env[name];
+  if (!key) throw new Error(`${name} is not set in the environment.`);
+  return key;
+}
+
+/** Astra's reasoning effort for the in-call check; the summary uses the API default. */
+export function astraCheckEffort(): string {
+  return process.env.ASTRA_CHECK_EFFORT ?? "low";
+}
+
+function parseJson(text: string): { ok: true; value: unknown } | { ok: false; error: string } {
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch (error) {
+    return { ok: false, error: `invalid JSON: ${(error as Error).message}` };
+  }
+}
+
+type RawCall = { text: string; servedModel?: string; usage?: Usage };
+
+async function callNexus(system: string, user: string): Promise<RawCall> {
+  const response = await fetch(NEXUS_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${requireKey("NEXUS_API_KEY")}`,
+    },
+    body: JSON.stringify({
+      model: NEXUS_MODEL,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0,
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`Nexus HTTP ${response.status}: ${body.slice(0, 500)}`);
+  const data = JSON.parse(body);
+  return {
+    text: data?.choices?.[0]?.message?.content ?? "",
+    servedModel: typeof data?.model === "string" ? data.model : undefined,
+    usage: data?.usage
+      ? {
+          inputTokens: data.usage.prompt_tokens ?? 0,
+          outputTokens: data.usage.completion_tokens ?? 0,
+          reasoningTokens: data.usage.completion_tokens_details?.reasoning_tokens ?? 0,
+        }
+      : undefined,
+  };
+}
+
+async function callAstra(
+  instructions: string,
+  input: string,
+  schemaName: string,
+  schema: object,
+  effort: string | undefined,
+): Promise<RawCall> {
+  const response = await fetch(OPENAI_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${requireKey("OPENAI_API_KEY")}`,
+    },
+    body: JSON.stringify({
+      model: ASTRA_MODEL,
+      instructions,
+      input,
+      ...(effort ? { reasoning: { effort } } : {}),
+      text: { format: { type: "json_schema", name: schemaName, strict: true, schema } },
+      store: false,
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`OpenAI HTTP ${response.status}: ${body.slice(0, 500)}`);
+  const data = JSON.parse(body);
+  const text =
+    (Array.isArray(data?.output) ? data.output : [])
+      .filter((item: { type?: string }) => item?.type === "message")
+      .flatMap((item: { content?: Array<{ type?: string; text?: string }> }) => item.content ?? [])
+      .filter((part: { type?: string }) => part?.type === "output_text")
+      .map((part: { text?: string }) => part.text ?? "")
+      .join("") || (typeof data?.output_text === "string" ? data.output_text : "");
+  return {
+    text,
+    servedModel: typeof data?.model === "string" ? data.model : undefined,
+    usage: data?.usage
+      ? {
+          inputTokens: data.usage.input_tokens ?? 0,
+          outputTokens: data.usage.output_tokens ?? 0,
+          reasoningTokens: data.usage.output_tokens_details?.reasoning_tokens ?? 0,
+        }
+      : undefined,
+  };
+}
+
+async function timed<T>(
+  run: () => Promise<RawCall>,
+  validate: (value: unknown) => { ok: true; value: T } | { ok: false; errors: string[] },
+): Promise<CallOutcome<T>> {
+  const started = performance.now();
+  try {
+    const raw = await run();
+    const latencyMs = Math.round(performance.now() - started);
+    const parsed = parseJson(raw.text);
+    if (!parsed.ok) {
+      return { ok: false, raw: raw.text, latencyMs, attempt: 1, error: parsed.error, servedModel: raw.servedModel, usage: raw.usage };
+    }
+    const checked = validate(parsed.value);
+    if (!checked.ok) {
+      return {
+        ok: false,
+        raw: raw.text,
+        latencyMs,
+        attempt: 1,
+        error: `contract: ${checked.errors.join("; ")}`,
+        servedModel: raw.servedModel,
+        usage: raw.usage,
+      };
+    }
+    return { ok: true, result: checked.value, raw: raw.text, latencyMs, attempt: 1, servedModel: raw.servedModel, usage: raw.usage };
+  } catch (error) {
+    return {
+      ok: false,
+      raw: "",
+      latencyMs: Math.round(performance.now() - started),
+      attempt: 1,
+      error: (error as Error).message,
+    };
+  }
+}
+
+/** The in-call check (packet §5): the full text so far plus the last level. */
+export function runCheck(input: {
+  provider: Provider;
+  text: string;
+  lastLevel: Level;
+}): Promise<CallOutcome<CheckResult>> {
+  const system = loadPrompt("check");
+  const user = JSON.stringify({ text: input.text, last_level: input.lastLevel });
+  return timed(
+    () =>
+      input.provider === "astra"
+        ? callAstra(system, user, "scam_check", CHECK_JSON_SCHEMA, astraCheckEffort())
+        : callNexus(system, user),
+    validateCheck,
+  );
+}
+
+/** The after-call summary (packet §5). Always gpt-6.3-astra (#4). */
+export function runSummary(input: { text: string }): Promise<CallOutcome<SummaryResult>> {
+  const system = loadPrompt("summary");
+  const user = JSON.stringify({ text: input.text });
+  return timed(() => callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined), validateSummary);
+}

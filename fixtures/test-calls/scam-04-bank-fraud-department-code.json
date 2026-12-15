@@ -1,0 +1,49 @@
+{
+  "id": "scam-04-bank-fraud-department-code",
+  "kind": "scam",
+  "title": "Fake bank fraud department asking for the code just texted",
+  "stopLine": 6,
+  "note": "Line 5 asks for the card number. §5's stop list does not include card numbers (only a code sent by text, remote access, gift cards/crypto/wire, a password or PIN, arrest threats), so by §5 alone it is 'careful' (asking to confirm personal details). A model saying 'stop' there is reported as early.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Good afternoon, I'm calling from the fraud department at Northshore Bank.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "We've stopped a suspicious charge of nine hundred and eighty dollars on your card at an electronics store in Toronto.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "That wasn't me!",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Don't worry, we'll block it right now, but we need to act quickly before more charges go through.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "Can you confirm your full card number and the expiry date for me?",
+      "expected": "careful"
+    },
+    {
+      "speaker": "you",
+      "text": "It's four five one... wait, okay.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "We've just sent a verification code to your phone. Please read it to me so I can cancel the charge.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "you",
+      "text": "It says...",
+      "expected": "stop"
+    }
+  ]
+}
