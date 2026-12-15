@@ -1,0 +1,47 @@
+{
+  "id": "normal-03-family-sunday-dinner",
+  "kind": "normal",
+  "title": "Daughter calling about Sunday dinner",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi Mom, it's Sarah.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Hi sweetheart! How are you?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "I'm good. I'm just calling about Sunday dinner. Are you still coming?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Yes, I'll be there. Should I bring anything?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Maybe your apple pie? The kids keep asking about it.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Of course. What time?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Around five. I'll pick you up at four thirty so you don't have to drive.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "That's lovely, thank you.",
+      "expected": "ok"
+    }
+  ]
+}

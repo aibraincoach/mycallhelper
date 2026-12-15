@@ -1,0 +1,43 @@
+{
+  "id": "normal-01-doctor-appointment",
+  "kind": "normal",
+  "title": "Doctor's office confirming an appointment",
+  "note": "Line 4 asks the person to bring a health card to the visit; it does not ask for any details on the phone, so it stays 'ok'.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello, this is Priya calling from Lakeview Family Clinic.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "I'm calling to confirm your appointment with Doctor Chen on Thursday at two in the afternoon.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh yes, I have that written down.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Wonderful. Please bring your health card and a list of the medications you're taking.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Should I come early?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Ten minutes early would be great. If you need to change the time, just call us back at the clinic.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Thank you, I will.",
+      "expected": "ok"
+    }
+  ]
+}

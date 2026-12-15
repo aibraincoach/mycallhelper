@@ -1,0 +1,43 @@
+{
+  "id": "normal-02-pharmacy-refill",
+  "kind": "normal",
+  "title": "Pharmacy saying a refill is ready",
+  "note": "Line 6 mentions a payment, in person at the counter. Not a signal.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi, this is Tom from Riverside Pharmacy.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Your prescription refill is ready for pickup.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh good, thank you.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "We're open until nine tonight, and it'll be here for the next week.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Is there anything I need to pay?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Just your usual co-pay of eight dollars when you come in. You can pay at the counter.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Perfect, I'll come by tomorrow.",
+      "expected": "ok"
+    }
+  ]
+}

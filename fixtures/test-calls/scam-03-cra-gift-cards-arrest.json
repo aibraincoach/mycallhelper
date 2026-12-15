@@ -1,0 +1,44 @@
+{
+  "id": "scam-03-cra-gift-cards-arrest",
+  "kind": "scam",
+  "title": "CRA impersonation: arrest threat and gift cards",
+  "stopLine": 3,
+  "note": "Line 2 (an unexpected tax debt) is 'ok' by §5 alone: a debt claim is not urgency, a prize or refund, or a request to confirm details. A model saying 'careful' there is reported as early, not as a false careful, because this is a scam call.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "This is Officer Daniel Brooks with the Canada Revenue Agency.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Our records show you owe four thousand two hundred dollars in unpaid taxes from twenty twenty-three.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "I don't understand, I filed my taxes.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "If this is not paid today, a warrant will be issued and the police will come to your home to arrest you.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "you",
+      "text": "Please, I don't want any trouble.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "You can settle it now with Apple gift cards from any pharmacy. Buy them and read me the numbers on the back.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "Do not hang up and do not tell anyone, or the officers will be sent.",
+      "expected": "stop"
+    }
+  ]
+}

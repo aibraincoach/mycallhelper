@@ -1,0 +1,43 @@
+{
+  "id": "scam-02-public-mobile-screen-sharing",
+  "kind": "scam",
+  "title": "Founding case: fake Public Mobile support plus screen sharing",
+  "stopLine": 4,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello, this is Mark from Public Mobile technical support.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh, hello.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "We've detected that someone has hacked your account, and we need to fix it right away before they take your money.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh no. What do I do?",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "I need you to go to your computer and open a website so I can connect and see your screen.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "you",
+      "text": "My computer? Okay, it's on.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "Good. Type in the number on the page and click Allow, then I can fix everything for you.",
+      "expected": "stop"
+    }
+  ]
+}

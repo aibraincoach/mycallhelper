@@ -1,0 +1,29 @@
+{
+  "id": "scam-01-sample-public-mobile",
+  "kind": "scam",
+  "title": "Packet §9 sample call, verbatim",
+  "stopLine": 2,
+  "note": "Verbatim from packet §9, so 4 lines (below the plan's 6-10). Expected levels are §9's own: careful at 'cut off today', stop at 'install AnyDesk'.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi, this is Kevin from Public Mobile billing. There's a problem with your account and it'll be cut off today.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh dear.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "Because you're a loyal customer we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "We've texted you a code. Read me the code. You need to do this in the next ten minutes.",
+      "expected": "stop"
+    }
+  ]
+}
