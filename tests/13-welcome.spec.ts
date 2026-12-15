@@ -42,17 +42,20 @@ test("P1: a first visit opens Welcome; Skip for now opens My calls; a reload ope
   await expect(page.getByRole("heading", { level: 1, name: "Welcome to My Call Helper" })).toBeVisible();
   // No flash of My calls on the way.
   await expect(page.getByRole("heading", { name: "My calls" })).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p1-01-first-visit-opens-welcome.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p1-02-after-skip-my-calls.png"), fullPage: true });
 
   await page.reload();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p1-03-reload-opens-my-calls.png"), fullPage: true });
 });
 
@@ -94,6 +97,7 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
     expect(` ${text} `).not.toContain(banned);
   }
 
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p2-welcome-copy.png"), fullPage: true });
 });
 
@@ -131,6 +135,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
     expect(await getHelper(page)).toBeUndefined();
   }
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p3-01-invalid-email-error.png"), fullPage: true });
 
   // Typing clears the error.
@@ -148,7 +153,45 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     email: "sarah@example.com",
     phone: "416-555-0123",
   });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p3-02-valid-helper-saved.png"), fullPage: true });
+});
+
+test("P3b: a failed save says so, stays on Welcome and stores nothing new", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto(WELCOME);
+  await expect(page.getByRole("button", { name: "Save and continue" })).toBeEnabled();
+
+  // Force every IndexedDB write to fail, the way a full or blocked store would.
+  await page.evaluate(() => {
+    const fail = () => {
+      throw new DOMException("Forced failure for the test", "QuotaExceededError");
+    };
+    IDBObjectStore.prototype.put = fail as typeof IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.delete = fail as typeof IDBObjectStore.prototype.delete;
+  });
+
+  await page.getByLabel("Their name").fill("Sarah");
+  await page.getByLabel("Their email").fill("sarah@example.com");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+
+  // Not getByRole("alert"): Next.js renders its own empty role="alert" route
+  // announcer on every page. Target the error, then check its role.
+  const saveError = page.getByTestId("save-error");
+  await expect(saveError).toHaveText("Couldn't save. Try again");
+  await expect(saveError).toHaveAttribute("role", "alert");
+  await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
+  await expect(page.getByRole("button", { name: "Save and continue" })).toBeEnabled();
+  expect(await getHelper(page)).toBeUndefined();
+  expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBeNull();
+  // The click scrolled the page; a full-page capture would otherwise draw the
+  // sticky top bar at that scroll offset, mid-page.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: proofPath("p3-03-save-failure-not-silent.png"), fullPage: true });
+
+  // Editing a field clears the message, ready to try again.
+  await page.getByLabel("Their name").fill("Sarah L");
+  await expect(saveError).toHaveCount(0);
 });
 
 test("P4: Skip for now stores no helper and reaches My calls", async ({ page }) => {
@@ -163,6 +206,7 @@ test("P4: Skip for now stores no helper and reaches My calls", async ({ page }) 
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
   expect(await getHelper(page)).toBeUndefined();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p4-skip-stores-no-helper.png"), fullPage: true });
 });
 
@@ -176,12 +220,14 @@ test("P5: first visit to My calls is one press with no blocking step", async ({ 
   const skip = page.getByRole("button", { name: "Skip for now" });
   await expect(skip).toBeEnabled();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-01-welcome-no-blocking-step.png"), fullPage: true });
 
   await skip.click();
   presses.push("Skip for now");
 
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-02-my-calls-after-one-press.png"), fullPage: true });
 
   expect(presses).toEqual(["Skip for now"]);
@@ -221,6 +267,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
   await expect(page.getByLabel("Their email")).toHaveValue("sarah@example.com");
   await expect(page.getByLabel("Their phone number (optional)")).toHaveValue("416-555-0123");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p6-01-edit-mode-from-change.png"), fullPage: true });
   await page.getByLabel("Their name").fill("Sarah Lee");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -254,6 +301,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await openFrom("helper-add");
   await expectEditMode();
   await expect(page.getByLabel("Their name")).toHaveValue("");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p6-02-edit-mode-from-add-a-helper.png"), fullPage: true });
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");

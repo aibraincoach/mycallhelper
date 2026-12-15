@@ -4,32 +4,17 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
+import { decideHelperSave, type HelperFields } from "@/lib/helper";
 
 // Copy is verbatim from build packet §4.1 and §6, plus the recording line
 // fixed by #1/#16. The only new words are the framing "Tell the person on
 // the phone:" — flagged for review.
 const EMAIL_ERROR = "Please check the email address.";
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Packet §0 button-states table: the existing save-failure copy.
+const SAVE_ERROR = "Couldn't save. Try again";
 
-type Fields = { name: string; email: string; phone: string };
+type Fields = HelperFields;
 const EMPTY: Fields = { name: "", email: "", phone: "" };
-
-type Outcome =
-  | { kind: "save"; helper: Fields }
-  | { kind: "none" }
-  | { kind: "invalid" };
-
-/** The helper save rules from the slice plan. */
-function decide(raw: Fields): Outcome {
-  const name = raw.name.trim();
-  const email = raw.email.trim();
-  const phone = raw.phone.trim();
-  if (!name && !email && !phone) return { kind: "none" };
-  if (name && email && EMAIL_PATTERN.test(email)) {
-    return { kind: "save", helper: { name, email, phone } };
-  }
-  return { kind: "invalid" };
-}
 
 export function WelcomeScreen() {
   const router = useRouter();
@@ -39,6 +24,7 @@ export function WelcomeScreen() {
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
   const [error, setError] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const nameId = useId();
@@ -67,6 +53,7 @@ export function WelcomeScreen() {
   const update = (key: keyof Fields) => (value: string) => {
     setFields((current) => ({ ...current, [key]: value }));
     if (error) setError(false);
+    if (saveFailed) setSaveFailed(false);
   };
 
   const finish = () => {
@@ -77,7 +64,8 @@ export function WelcomeScreen() {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const outcome = decide(fields);
+    const outcome = decideHelperSave(fields);
+    setSaveFailed(false);
     if (outcome.kind === "invalid") {
       setError(true);
       return;
@@ -90,10 +78,14 @@ export function WelcomeScreen() {
         // Every field cleared in edit mode removes the helper.
         await clearHelper();
       }
-      finish();
     } catch {
+      // A failed save is never silent: say so, stay here, and do not move on
+      // (the first-visit flag stays unset, nothing new is stored).
       setBusy(false);
+      setSaveFailed(true);
+      return;
     }
+    finish();
   };
 
   const onSkip = () => {
@@ -180,6 +172,12 @@ export function WelcomeScreen() {
             onChange={(event) => update("phone")(event.target.value)}
           />
         </div>
+
+        {saveFailed ? (
+          <p className="field-error" role="alert" data-testid="save-error">
+            {SAVE_ERROR}
+          </p>
+        ) : null}
 
         <div className="actions">
           {editMode ? (
