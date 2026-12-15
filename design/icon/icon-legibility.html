@@ -22,22 +22,31 @@
     color: #1a1a1a;
   }
   h1 { font-size: 24px; margin: 0 0 var(--space-2); }
-  p.note { margin: 0 0 var(--space-6); }
+  h2 { font-size: 18px; margin: var(--space-6) 0 var(--space-3); }
+  p.note { margin: 0 0 var(--space-4); }
   .row {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-5);
     align-items: flex-end;
     padding: var(--space-5);
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-4);
     border-radius: var(--space-2);
   }
   .light { background: #ffffff; border: 1px solid #c9c6be; }
   .dark { background: #111111; color: #ffffff; }
   .cell { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; }
   .cell span { font-size: 14px; }
-  .mark-512 { width: 512px; height: 512px; }
-  .mark-180 { width: 180px; height: 180px; }
-  .mark-32 { width: 32px; height: 32px; }
+  img, svg { display: block; }
+  .safe { position: relative; }
+  .safe::after {
+    /* The maskable safe circle: 80% of the icon's width. */
+    content: "";
+    position: absolute;
+    inset: 10%;
+    border-radius: 50%;
+    outline: 2px dashed #c43c00;
+  }
   .topbar-check {
     display: inline-flex;
     align-items: center;
@@ -50,46 +59,56 @@
     font-size: 18px;
     font-weight: 700;
   }
-  .topbar-check svg { width: 28px; height: 24px; }
-  svg { display: block; }
 </style>
 </head>
 <body>
 <h1>My Call Helper icon — legibility</h1>
-<p class="note">512, 180 and 32 on light and dark. The same mark at top-bar size (28×24).</p>
+<p class="note">The exported files themselves, at their real pixel sizes, followed by the SVG source on dark and the mark at top-bar size.</p>
 
+<h2>Exported PNGs (the files that ship)</h2>
 <div class="row light">
   <div class="cell">
-    <svg class="mark-512" viewBox="0 0 512 512" aria-label="512 pixels"><use href="#mark"/></svg>
-    <span>512 × 512 (maskable source)</span>
+    <div class="safe"><img src="icon-512.png" width="512" height="512" alt="icon-512.png"></div>
+    <span>icon-512.png — maskable; dashed ring = 80% safe circle</span>
   </div>
 </div>
-
 <div class="row light">
   <div class="cell">
-    <svg class="mark-180" viewBox="0 0 512 512" aria-label="180 pixels"><use href="#mark"/></svg>
-    <span>180 × 180 (apple-touch-icon)</span>
+    <img src="icon-180.png" width="180" height="180" alt="icon-180.png">
+    <span>icon-180.png (apple-touch-icon)</span>
   </div>
   <div class="cell">
-    <svg class="mark-32" viewBox="0 0 512 512" aria-label="32 pixels"><use href="#mark"/></svg>
-    <span>32 × 32</span>
+    <img src="icon-32.png" width="32" height="32" alt="icon-32.png">
+    <span>icon-32.png</span>
   </div>
 </div>
-
 <div class="row dark">
   <div class="cell">
-    <svg class="mark-180" viewBox="0 0 512 512" aria-label="180 pixels on dark"><use href="#mark"/></svg>
-    <span>180 × 180 on dark</span>
+    <img src="icon-180.png" width="180" height="180" alt="icon-180.png on dark">
+    <span>icon-180.png on dark</span>
   </div>
   <div class="cell">
-    <svg class="mark-32" viewBox="0 0 512 512" aria-label="32 pixels on dark"><use href="#mark"/></svg>
-    <span>32 × 32 on dark</span>
+    <img src="icon-32.png" width="32" height="32" alt="icon-32.png on dark">
+    <span>icon-32.png on dark</span>
   </div>
 </div>
 
+<h2>SVG source (currentColor) on dark</h2>
+<div class="row dark">
+  <div class="cell">
+    <svg width="180" height="180" viewBox="0 0 512 512" aria-label="icon.svg at 180 on dark"><use href="#mark"/></svg>
+    <span>icon.svg at 180</span>
+  </div>
+  <div class="cell">
+    <svg width="32" height="32" viewBox="0 0 512 512" aria-label="icon.svg at 32 on dark"><use href="#mark"/></svg>
+    <span>icon.svg at 32</span>
+  </div>
+</div>
+
+<h2>The same mark in the top bar</h2>
 <div class="row light">
   <span class="topbar-check">
-    <svg viewBox="0 0 28 24" aria-hidden="true">
+    <svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">
       <g fill="currentColor">
         <rect x="1" y="9" width="3" height="6" rx="1.5"/>
         <rect x="6" y="6" width="3" height="12" rx="1.5"/>
@@ -100,12 +119,12 @@
     </svg>
     My Call Helper
   </span>
-  <span>the same mark in the top bar</span>
 </div>
 
+<!-- Same geometry as icon.svg, including the 0.94 scale. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <g id="mark" fill="currentColor">
+    <g id="mark" fill="currentColor" transform="translate(256 256) scale(0.94) translate(-256 -256)">
       <rect x="52" y="176" width="48" height="160" rx="24"/>
       <rect x="142" y="116" width="48" height="280" rx="24"/>
       <rect x="232" y="56" width="48" height="400" rx="24"/>

@@ -34,7 +34,7 @@
 }
 
 /* High contrast — black on white, thicker outlines. */
-[data-contrast="high"] {
+[data-contrast="on"] {
   --color-bg: #ffffff;
   --color-text: #000000;
   --color-surface: #ffffff;

@@ -120,7 +120,11 @@ function readability(step, contrast, fold) {
     </div>`;
 }
 
-function topBar(step, contrast, fold) {
+function topBar(step, contrast, fold, state) {
+  // Packet §4.6: on STOP, "I hung up" replaces "Stop listening", so there is
+  // only one way out. The bar loses "Stop listening" in that state.
+  const stopButton =
+    state === "stop" ? "" : `<span class="btn btn-stop">${esc(COPY.stopListening)}</span>`;
   // Decision 3: under 500px (the "aa" fold) the pill is the wave plus the time.
   const pill =
     fold === "aa"
@@ -133,7 +137,7 @@ function topBar(step, contrast, fold) {
       ${pill}
     </div>
     <div class="bar-right">
-      <span class="btn btn-stop">${esc(COPY.stopListening)}</span>
+      ${stopButton}
       ${readability(step, contrast, fold)}
     </div>
   </header>`;
@@ -231,7 +235,7 @@ function panel({ surface, state, step, contrast, fold }) {
   <p class="panel-label">${esc(`${surfaceLabel(surface)} · ${stateLabel(state)} · ${step}% text · high contrast ${contrast}`)}<span class="panel-drops" data-for="${id}"></span></p>
   <section class="panel" id="${id}" data-surface="${surface}" data-state="${state}" data-step="${step}" data-contrast="${contrast}" data-fold="${fold}">
     <div class="screen">
-      ${topBar(step, contrast, fold)}
+      ${topBar(step, contrast, fold, state)}
       <p class="hearing">${esc(COPY.hearing)}</p>
       <div class="body">
         ${advice(state, step, surface)}
@@ -375,6 +379,29 @@ const MEASURE_SCRIPT = `
       if (barLeft && barLeft.scrollWidth > barLeft.clientWidth + 1) {
         failures.push(
           panel.id + " top-bar clipped (" + barLeft.scrollWidth + "/" + barLeft.clientWidth + ")"
+        );
+      }
+      // The palette must really be the one the label claims (§3). A selector
+      // mismatch once left every "on" panel in the normal look.
+      var ps = getComputedStyle(panel);
+      var wantHigh = panel.getAttribute("data-contrast") === "on";
+      var expectBg = wantHigh ? "rgb(255, 255, 255)" : "rgb(247, 246, 242)";
+      var expectFg = wantHigh ? "rgb(0, 0, 0)" : "rgb(26, 26, 26)";
+      if (ps.backgroundColor !== expectBg || ps.color !== expectFg) {
+        failures.push(
+          panel.id + " wrong palette (" + ps.color + " on " + ps.backgroundColor + ")"
+        );
+      }
+      // Horizontal clipping: the whole bar (its right side included) and the
+      // Advice panel. Required by review: without these, content pushed past
+      // the right edge would pass.
+      var bar = panel.querySelector(".bar");
+      if (bar && bar.scrollWidth > bar.clientWidth + 1) {
+        failures.push(panel.id + " top bar too wide (" + bar.scrollWidth + "/" + bar.clientWidth + ")");
+      }
+      if (advice && advice.scrollWidth > advice.clientWidth + 1) {
+        failures.push(
+          panel.id + " advice clipped sideways (" + advice.scrollWidth + "/" + advice.clientWidth + ")"
         );
       }
     });

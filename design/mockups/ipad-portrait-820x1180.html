@@ -549,7 +549,7 @@
       <span class="bar-title">Listening · 04:12</span>
     </div>
     <div class="bar-right">
-      <span class="btn btn-stop">Stop listening</span>
+      
       <div class="controls" data-fold="one">
       <span class="btn fold-btn">Text size</span>
       <span class="btn control btn-disabled">Smallest text</span>
@@ -615,7 +615,7 @@
       <span class="bar-title">Listening · 04:12</span>
     </div>
     <div class="bar-right">
-      <span class="btn btn-stop">Stop listening</span>
+      
       <div class="controls" data-fold="one">
       <span class="btn fold-btn">Text size</span>
       <span class="btn control btn-disabled">Smallest text</span>
@@ -681,7 +681,7 @@
       <span class="bar-title">Listening · 04:12</span>
     </div>
     <div class="bar-right">
-      <span class="btn btn-stop">Stop listening</span>
+      
       <div class="controls" data-fold="one">
       <span class="btn fold-btn">Text size</span>
       <span class="btn control">Smaller text</span>
@@ -747,7 +747,7 @@
       <span class="bar-title">Listening · 04:12</span>
     </div>
     <div class="bar-right">
-      <span class="btn btn-stop">Stop listening</span>
+      
       <div class="controls" data-fold="one">
       <span class="btn fold-btn">Text size</span>
       <span class="btn control">Smaller text</span>
@@ -813,7 +813,7 @@
       <span class="bar-title">Listening · 04:12</span>
     </div>
     <div class="bar-right">
-      <span class="btn btn-stop">Stop listening</span>
+      
       <div class="controls" data-fold="one">
       <span class="btn fold-btn">Text size</span>
       <span class="btn control">Smaller text</span>
@@ -971,6 +971,29 @@
       if (barLeft && barLeft.scrollWidth > barLeft.clientWidth + 1) {
         failures.push(
           panel.id + " top-bar clipped (" + barLeft.scrollWidth + "/" + barLeft.clientWidth + ")"
+        );
+      }
+      // The palette must really be the one the label claims (§3). A selector
+      // mismatch once left every "on" panel in the normal look.
+      var ps = getComputedStyle(panel);
+      var wantHigh = panel.getAttribute("data-contrast") === "on";
+      var expectBg = wantHigh ? "rgb(255, 255, 255)" : "rgb(247, 246, 242)";
+      var expectFg = wantHigh ? "rgb(0, 0, 0)" : "rgb(26, 26, 26)";
+      if (ps.backgroundColor !== expectBg || ps.color !== expectFg) {
+        failures.push(
+          panel.id + " wrong palette (" + ps.color + " on " + ps.backgroundColor + ")"
+        );
+      }
+      // Horizontal clipping: the whole bar (its right side included) and the
+      // Advice panel. Required by review: without these, content pushed past
+      // the right edge would pass.
+      var bar = panel.querySelector(".bar");
+      if (bar && bar.scrollWidth > bar.clientWidth + 1) {
+        failures.push(panel.id + " top bar too wide (" + bar.scrollWidth + "/" + bar.clientWidth + ")");
+      }
+      if (advice && advice.scrollWidth > advice.clientWidth + 1) {
+        failures.push(
+          panel.id + " advice clipped sideways (" + advice.scrollWidth + "/" + advice.clientWidth + ")"
         );
       }
     });
