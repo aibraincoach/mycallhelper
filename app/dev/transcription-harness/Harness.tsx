@@ -25,6 +25,8 @@ declare global {
       wavBase64: string;
       policy?: CommitPolicyOptions;
       tailMs?: number;
+      /** Test only: extra commits at these ms after the anchor (to force a commit mid-phrase). */
+      forceCommitsAtMs?: number[];
     }) => Promise<HarnessResult>;
   }
 }
@@ -34,6 +36,7 @@ async function run(input: {
   wavBase64: string;
   policy?: CommitPolicyOptions;
   tailMs?: number;
+  forceCommitsAtMs?: number[];
 }): Promise<HarnessResult> {
   const bytes = Uint8Array.from(atob(input.wavBase64), (c) => c.charCodeAt(0));
   const ctx = new AudioContext();
@@ -66,6 +69,11 @@ async function run(input: {
         break;
       }
       await new Promise((r) => setTimeout(r, 10));
+    }
+    // Test only: forced commits at fixed points on the audio clock.
+    for (const at of input.forceCommitsAtMs ?? []) {
+      const delay = audioStart + at - performance.now();
+      setTimeout(() => session.commit("forced"), Math.max(0, delay));
     }
     // Independent cross-check of the anchor: when does the source's own
     // context first hear sound? (Speech starts at the fixture's first startMs.)

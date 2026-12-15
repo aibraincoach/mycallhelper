@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./TopBar.module.css";
 import { TextControls } from "./TextControls";
 import { setStoredSettings } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
+import { formatElapsed, listeningBarStore, spokenElapsed } from "@/lib/listening/top-bar-store";
 import {
   DEFAULT_SETTINGS,
   applySettings,
@@ -15,10 +16,10 @@ import {
   type Settings,
 } from "@/lib/settings";
 
-function SoundWaveMark() {
+function SoundWaveMark({ animated = false }: { animated?: boolean }) {
   return (
     <svg
-      className={styles.logo}
+      className={animated ? `${styles.logo} ${styles.wave}` : styles.logo}
       viewBox="0 0 28 24"
       width="28"
       height="24"
@@ -78,6 +79,48 @@ export function TopBar({ variant }: TopBarProps = {}) {
     // Mirror the two readability fields into IndexedDB for the stored data shape.
     void setStoredSettings(next).catch(() => {});
   }, []);
+
+  // While listening (packet §3/§4.4): the listening pill on the left, no
+  // "My calls" button (nobody leaves a call by accident), and "Stop
+  // listening" before the readability controls.
+  const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!listening) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [listening]);
+
+  if (listening) {
+    const elapsed = now - listening.startedAt;
+    return (
+      <header className={styles.bar} data-testid="top-bar">
+        <div className={styles.left}>
+          <SoundWaveMark animated />
+          {/* One timer: CSS shows "Listening · 04:12" or, on phones, "04:12".
+              Its accessible name is always the spoken form. */}
+          <span className={styles.title} role="timer" aria-label={spokenElapsed(elapsed)} data-testid="listening-pill">
+            <span className={styles.pillWord} aria-hidden="true">
+              Listening ·{" "}
+            </span>
+            <span aria-hidden="true">{formatElapsed(elapsed)}</span>
+          </span>
+        </div>
+        <div className={styles.right}>
+          <button
+            type="button"
+            className={styles.stop}
+            onClick={listening.onStop}
+            disabled={listening.saving}
+            data-testid="stop-listening"
+          >
+            {listening.saving ? "Saving…" : "Stop listening"}
+          </button>
+          <TextControls settings={settings} onChange={update} />
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className={styles.bar} data-testid="top-bar">

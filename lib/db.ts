@@ -139,6 +139,35 @@ export async function appendNote(callId: string, note: string): Promise<void> {
   await txDone(tx);
 }
 
+/**
+ * Append one completed piece of the word-for-word text to a call, in the
+ * same single-transaction pattern as appendNote: each piece is its own
+ * committed write, so an interruption loses at most the piece in flight.
+ * Pieces are joined with a space.
+ */
+export async function appendFullText(callId: string, text: string): Promise<void> {
+  const piece = text.trim();
+  if (!piece) return;
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) {
+    store.put({ ...existing, fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece });
+  }
+  await txDone(tx);
+}
+
+/** Record how long the call was, in seconds (when listening stops). */
+export async function setCallLength(callId: string, lengthSeconds: number): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...existing, length: Math.max(0, Math.round(lengthSeconds)) });
+  await txDone(tx);
+}
+
 // ---- helper ------------------------------------------------------------
 
 export async function getHelper(): Promise<HelperRecord | undefined> {
@@ -192,6 +221,8 @@ const testBridge = {
   putCall,
   deleteCall,
   appendNote,
+  appendFullText,
+  setCallLength,
   getHelper,
   setHelper,
   clearHelper,

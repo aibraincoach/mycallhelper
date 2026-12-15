@@ -1,0 +1,49 @@
+// What the shared top bar shows while listening. The top bar lives in the
+// root layout, so the listening screen tells it what to show through this
+// tiny store (useSyncExternalStore), not through props.
+//
+// Packet §3/§4.4: while listening, the left side is the listening pill
+// ("Listening · 04:12", or the sound-wave and "04:12" on phones), the "My
+// calls" button is hidden so nobody leaves a call by accident, and "Stop
+// listening" sits before the readability controls.
+
+export type ListeningBar = {
+  /** Epoch ms when listening started; the pill counts up from here. */
+  startedAt: number;
+  /** "Stop listening" pressed. */
+  onStop: () => void;
+  /** True while the call is being saved ("Saving…", packet §0 button states). */
+  saving: boolean;
+};
+
+let state: ListeningBar | null = null;
+const listeners = new Set<() => void>();
+
+export const listeningBarStore = {
+  get: (): ListeningBar | null => state,
+  set(next: ListeningBar | null) {
+    state = next;
+    listeners.forEach((l) => l());
+  },
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+};
+
+/** "04:12" for a duration in ms. Minutes keep counting past 59 ("75:03"). */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+/** "Listening, 4 minutes 12 seconds" — the phone pill's accessible name. */
+export function spokenElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  const part = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  return `Listening, ${m ? `${part(m, "minute")} ` : ""}${part(s, "second")}`;
+}

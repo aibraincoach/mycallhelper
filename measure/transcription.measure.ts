@@ -17,12 +17,14 @@ import { expect, test } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { mintTranscriptionSecret } from "@/lib/server/realtime-secret";
+import { MAX_SPEECH_MS as POLICY_MAX_SPEECH_MS } from "@/lib/transcription/commit-policy";
 import { analyse, stats, TRIGGERS, type RunResult, type ScriptLine } from "./transcription-stats";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "measure", "results", "04-runs");
 const RUNS = Number(process.env.TRANSCRIBE_RUNS ?? "5");
 const SILENCE_MS = Number(process.env.TRANSCRIBE_SILENCE_MS ?? "600");
+const MAX_SPEECH_MS = Number(process.env.TRANSCRIBE_MAX_SPEECH_MS ?? String(POLICY_MAX_SPEECH_MS)); // default: the shipped policy
 const LABEL_RUN = (process.env.TRANSCRIBE_LABEL_RUN ?? "1") === "1";
 const LABEL = process.env.TRANSCRIBE_OUT ?? `policy-${SILENCE_MS}`;
 
@@ -46,7 +48,7 @@ async function runOnce(page: import("@playwright/test").Page, name: string) {
   await page.waitForFunction(() => typeof window.__runTranscriptionHarness === "function");
   const raw = await page.evaluate(
     (input) => window.__runTranscriptionHarness!(input),
-    { secret: secret.value, wavBase64, policy: { silenceMs: SILENCE_MS } },
+    { secret: secret.value, wavBase64, policy: { silenceMs: SILENCE_MS, maxSpeechMs: MAX_SPEECH_MS } },
   );
   if (raw.error) throw new Error(`harness: ${raw.error}`);
   return { raw, lines, result: analyse(lines, raw.audioStart, raw.events) };
@@ -63,7 +65,7 @@ test("04 transcription delay", async ({ page }) => {
   report.push(`Slice 04 transcription delay — ${LABEL}`);
   report.push(`When: ${new Date().toISOString()}`);
   report.push(`Model: gpt-live-transcribe over WebRTC from headless Chromium on this machine`);
-  report.push(`Commit policy: commit after ${SILENCE_MS} ms below the silence threshold, or after 8000 ms of continuous speech`);
+  report.push(`Commit policy: commit after ${SILENCE_MS} ms below the silence threshold, or after ${MAX_SPEECH_MS} ms of continuous speech`);
   report.push(`Fixture: fixtures/sample-call (packet §9, two synthetic voices, real-time playback)`);
   report.push("");
 

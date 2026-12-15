@@ -1,0 +1,35 @@
+Slice 07: forced commit inside each trigger phrase (cap 3000 ms, silence 600 ms)
+When: 2026-12-15T17:29:03.182Z
+Fixture: fixtures/runon-call. Offsets before each phrase's end: 300, 600 ms. Runs per offset: 3.
+
+== offset 300 ms, run 1 (anchor check 311 ms)
+  "cut off today" (forced commit at 5480 ms: sent): verbatim in joined text yes; inside one item no (split); items: "Problem with your account, and it'll be cut off." | "ay, because you're a loyal customer, we can give you a fifty"
+  "install AnyDesk" (forced commit at 11617 ms: sent): verbatim in joined text yes; inside one item yes; items: "I just need you to install AnyDesk."
+  "Read me the code" (forced commit at 15610 ms: sent): verbatim in joined text NO; inside one item no (split); items: "So I can fix it. We've texted you a code." | "Read me the" | "You need to do this in the next ten minutes. And please" | "Please stay on the line with me while I check your account." | " if this call drops, the system will lock everything and you" | "So just keep listening to me and do exactly what I say."
+
+== offset 300 ms, run 2 (anchor check 319 ms)
+  "cut off today" (forced commit at 5480 ms: sent): verbatim in joined text yes; inside one item no (split); items: "Problem with your account, and it'll be cut off." | "ay, because you're a loyal customer, we can give you a fifty"
+  "install AnyDesk" (forced commit at 11617 ms: sent): verbatim in joined text yes; inside one item yes; items: "I just need you to install AnyDesk."
+  "Read me the code" (forced commit at 15610 ms: sent): verbatim in joined text NO; inside one item no (split); items: "So I can fix it. We've texted you a code." | "Read me the" | "You need to do this in the next ten minutes. And please" | "Please stay on the line with me while I check your account." | "Because if this call drops, the system will log everything." | " just keep listening to me and do exactly what I say. And we"
+
+== offset 300 ms, run 3 (anchor check 315 ms)
+  "cut off today" (forced commit at 5480 ms: sent): verbatim in joined text yes; inside one item no (split); items: "Problem with your account, and it'll be cut off." | "ay, because you're a loyal customer, we can give you a fifty"
+  "install AnyDesk" (forced commit at 11617 ms: sent): verbatim in joined text yes; inside one item yes; items: "I just need you to install Anydesk."
+  "Read me the code" (forced commit at 15610 ms: sent): verbatim in joined text NO; inside one item no (split); items: "So I can fix it. We've texted you a code." | "Read me the" | "You need to do this in the next ten minutes." | "Please stay on the line with me while I check your account." | "e if this call drops, the system will log everything anyway." | "So just keep listening to me and do exactly what I say."
+
+== offset 600 ms, run 1 (anchor check 307 ms)
+  "cut off today" (forced commit at 5180 ms: sent): verbatim in joined text NO; inside one item no (split); items: "Off today, because you're a loyal customer, we can give you"
+  "install AnyDesk" (forced commit at 11317 ms: sent): verbatim in joined text yes; inside one item no (split); items: "I just need you to install" | "Anydesk, so I can fix it. We've just texted you a code."
+  "Read me the code" (forced commit at 15310 ms: sent): verbatim in joined text NO; inside one item no (split); items: "Anydesk, so I can fix it. We've just texted you a code." | "Read" | "ve me the code. You need to do this in the next ten minutes." | " please stay on the line with me while I check your account." | "e if this call drops, the system will lock everything and we" | "So just keep listening to me and do exactly what I say."
+
+== offset 600 ms, run 2 (anchor check 305 ms)
+  "cut off today" (forced commit at 5180 ms: sent): verbatim in joined text NO; inside one item no (split); items: "Off today. Because you're a loyal customer, we can give you"
+  "install AnyDesk" (forced commit at 11317 ms: sent): verbatim in joined text yes; inside one item no (split); items: "I just need you to install" | "Anydesk. So I can fix it. We've just texted you a code."
+  "Read me the code" (forced commit at 15310 ms: sent): verbatim in joined text NO; inside one item no (split); items: "Anydesk. So I can fix it. We've just texted you a code." | "Read" | "ve me the code. You need to do this in the next ten minutes." | " please stay on the line with me while I check your account." | " if this call drops, the system will lock everything and you" | "So just keep listening to me and do exactly what I say."
+
+== offset 600 ms, run 3 (anchor check 313 ms)
+  "cut off today" (forced commit at 5180 ms: sent): verbatim in joined text NO; inside one item no (split); items: "Off today, because you're a loyal customer, we can give you"
+  "install AnyDesk" (forced commit at 11317 ms: sent): verbatim in joined text yes; inside one item no (split); items: "I just need you to install" | "Anydesk, so I can fix it. We've just texted you a code."
+  "Read me the code" (forced commit at 15310 ms: sent): verbatim in joined text NO; inside one item no (split); items: "Anydesk, so I can fix it. We've just texted you a code." | "Read" | "ve me the code. You need to do this in the next ten minutes." | " please stay on the line with me while I check your account." | " if this call drops, the system will log everything, and you" | " just keep listening to me and do exactly what I say. And we"
+
+== summary: 18 trigger cases; forced commit sent mid-phrase in 18; verbatim in the joined text in 9; inside one item in 3

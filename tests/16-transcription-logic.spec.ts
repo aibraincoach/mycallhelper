@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createCommitPolicy, MAX_SPEECH_MS, SILENCE_MS } from "../lib/transcription/commit-policy";
+import { createCommitPolicy, HARD_CEILING_MS, MAX_SPEECH_MS, SILENCE_MS, WORD_GAP_MS } from "../lib/transcription/commit-policy";
 import { analyse, stats, words } from "../measure/transcription-stats";
 
 // Pure-function tests for slice 04 (no browser, no API calls).
@@ -42,12 +42,33 @@ test.describe("commit policy", () => {
     expect(feed(p, 1000 + SILENCE_MS - 40, 3000, LOUD)).toEqual([]);
   });
 
-  test(`commits after ${MAX_SPEECH_MS} ms of continuous speech, and keeps going`, () => {
+  test(`continuous speech with no gap commits at the ${HARD_CEILING_MS} ms ceiling, and keeps going`, () => {
     const p = createCommitPolicy();
-    const commits = feed(p, 0, 17_000, LOUD);
+    const commits = feed(p, 0, 2 * HARD_CEILING_MS + HARD_CEILING_MS / 2, LOUD);
     expect(commits.map((c) => c.reason)).toEqual(["max-speech", "max-speech"]);
-    expect(commits[0].t).toBe(MAX_SPEECH_MS);
-    expect(commits[1].t).toBe(2 * MAX_SPEECH_MS);
+    expect(commits[0].t).toBe(HARD_CEILING_MS);
+    expect(commits[1].t).toBe(2 * HARD_CEILING_MS);
+  });
+
+  test(`after ${MAX_SPEECH_MS} ms of speech, commits at the next word gap, not at the cap`, () => {
+    const p = createCommitPolicy();
+    expect(feed(p, 0, 3100, LOUD)).toEqual([]);
+    // A gap starts at 3100; the commit is sent once the quiet has lasted WORD_GAP_MS.
+    const commits = feed(p, 3100, 3300, QUIET);
+    expect(commits).toEqual([{ t: 3100 + WORD_GAP_MS, reason: "gap" }]);
+  });
+
+  test(`a word gap before ${MAX_SPEECH_MS} does not commit`, () => {
+    const p = createCommitPolicy();
+    expect(feed(p, 0, 2000, LOUD)).toEqual([]);
+    expect(feed(p, 2000, 2100, QUIET)).toEqual([]);
+    expect(feed(p, 2100, 3000, LOUD)).toEqual([]);
+    expect(p.hasPendingSpeech()).toBe(true);
+  });
+
+  test("a plain cap is the ceiling with no gap: wordGapMs huge behaves like the old cap", () => {
+    const p = createCommitPolicy({ maxSpeechMs: 3000, hardCeilingMs: 3000, wordGapMs: 1e9 });
+    expect(feed(p, 0, 3100, LOUD)).toEqual([{ t: 3000, reason: "max-speech" }]);
   });
 
   test("markCommitted clears pending speech (end-of-call commit)", () => {

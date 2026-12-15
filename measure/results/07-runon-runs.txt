@@ -1,0 +1,116 @@
+Slice 07 run-on measurement (D6: trigger's last word -> completed text containing it, target p90 <= 4000 ms)
+When: 2026-12-15T17:11:50.308Z
+Fixture: fixtures/runon-call (36.7 s of caller speech with no gaps; the §9 caller lines, then an 18.4 s unbroken turn)
+Silence window: 600 ms (unchanged). Caps tested: 8000, 4000, 3000 ms. Runs per cap: 5.
+
+== cap 8000 ms, run 1 (anchor check: sound first heard 309 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3828 ms
+  "install AnyDesk" (spoken by 11917 ms): 3594 ms
+  "Read me the code" (spoken by 15910 ms): 7858 ms
+  commits: 8358 max-speech, 9838 silence, 14938 silence, 23058 max-speech, 31298 max-speech, 36958 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a problem with your account and it'll be cut off today because you're a loyal customer. We can give you a Fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your account, because if this call drops The system will log everything, and you will lose your service and your phone number and all of your contacts. And then it takes weeks to get it back, and nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in no time at all.
+
+== cap 8000 ms, run 2 (anchor check: sound first heard 310 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3485 ms
+  "install AnyDesk" (spoken by 11917 ms): 3689 ms
+  "Read me the code" (spoken by 15910 ms): 6656 ms
+  commits: 8381 max-speech, 9841 silence, 14941 silence, 21901 silence, 29921 max-speech, 31841 silence, 36961 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a problem with your account, and it'll be cut off today because you're a loyal customer. We can give you a Fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code Read me the code. You need to do this in the next ten minutes, and please stay on the line with me while I check your account. Because if this call drops, the system will lock everything and you will lose your service and your phone number and all of your contacts. And then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in no time at all.
+
+== cap 8000 ms, run 3 (anchor check: sound first heard 310 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3584 ms
+  "install AnyDesk" (spoken by 11917 ms): 3825 ms
+  "Read me the code" (spoken by 15910 ms): 7842 ms
+  commits: 8352 max-speech, 9831 silence, 14951 silence, 23051 max-speech, 31311 max-speech, 36953 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a problem with your account and it'll be cut off today because you're a loyal customer. We can give you a Fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your account, because if this call drops This system will lock everything, and you will lose your service and your phone number and all of your contacts. And then it takes weeks to get it back, and nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in no time at all.
+
+== cap 8000 ms, run 4 (anchor check: sound first heard 314 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3301 ms
+  "install AnyDesk" (spoken by 11917 ms): 3792 ms
+  "Read me the code" (spoken by 15910 ms): 7844 ms
+  commits: 8387 max-speech, 9847 silence, 14967 silence, 23087 max-speech, 31327 max-speech, 36967 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a problem with your account and it'll be cut off today because you're a loyal customer. We can give you a Fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your account, because if this call drops The system will lock everything, and you will lose your service and your phone number and all of your contacts. And then it takes weeks to get it back, and nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in no time at all.
+
+== cap 8000 ms, run 5 (anchor check: sound first heard 309 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3246 ms
+  "install AnyDesk" (spoken by 11917 ms): 3776 ms
+  "Read me the code" (spoken by 15910 ms): 7789 ms
+  commits: 8350 max-speech, 9830 silence, 14970 silence, 23051 max-speech, 31290 max-speech, 36953 end-of-audio
+  final text: Hi, this is Kevin from public mobile billing. There's a problem with your account, and it'll be cut off today because you're a loyal customer. We can give you a Fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code Read me the code. You need to do this in the next ten minutes. And please stay on the line with me while I check your account, because if this call drops The system will log everything, and you will lose your service and your phone number and all of your contacts. And then it takes weeks to get it back, and nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in no time at all.
+
+== cap 8000 ms summary: D6 delay n=15, median 3792 ms, p90 7844 ms, worst 7858 ms; triggers not verbatim: none; meets D6 (p90 <= 4000 and all verbatim): NO
+
+== cap 4000 ms, run 1 (anchor check: sound first heard 305 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3699 ms
+  "install AnyDesk" (spoken by 11917 ms): 2938 ms
+  "Read me the code" (spoken by 15910 ms): 3922 ms
+  commits: 4361 max-speech, 8701 max-speech, 9841 silence, 13981 max-speech, 14961 silence, 19061 max-speech, 23061 max-speech, 27281 max-speech, 31301 max-speech, 35941 max-speech, 36973 end-of-audio
+  final text: Hi, this is Kevin from public mobile billing. There's a problem with your account And it'll be cut off today because you're a loyal customer, we can give you a fifty- Dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a Code. Read me the code: you need to do this in the next ten minutes. And please Stay on the line with me while I check your account, because if this call drops The system will log everything, and you will lose your service and your phone number and all All of your contacts, and then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in No time at all.
+
+== cap 4000 ms, run 2 (anchor check: sound first heard 314 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3917 ms
+  "install AnyDesk" (spoken by 11917 ms): 2985 ms
+  "Read me the code" (spoken by 15910 ms): 3776 ms
+  commits: 4365 max-speech, 8705 max-speech, 9845 silence, 13965 max-speech, 14945 silence, 19065 max-speech, 23145 max-speech, 27305 max-speech, 31305 max-speech, 35925 max-speech, 36965 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a problem with your account And it'll be cut off today because you're a loyal customer, we can give you a fifty- Dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a Code. Read me the code. You need to do this in the next ten minutes, and please Stay on the line with me while I check your account, because if this call drops The system will lock everything, and you will lose your service and your phone number and all. All of your contacts, and then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out. In no time at all.
+
+== cap 4000 ms, run 3 (anchor check: sound first heard 310 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3765 ms
+  "install AnyDesk" (spoken by 11917 ms): 3029 ms
+  "Read me the code" (spoken by 15910 ms): 3747 ms
+  commits: 4371 max-speech, 8711 max-speech, 9831 silence, 13991 max-speech, 14951 silence, 19051 max-speech, 23051 max-speech, 27291 max-speech, 31291 max-speech, 35931 max-speech, 36953 end-of-audio
+  final text: Hi, this is Kevin from public mobile billing. There's a problem with your account And it'll be cut off today because you're a loyal customer, we can give you a fifty- Dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a Code. Read me the code: you need to do this in the next ten minutes. And please Stay on the line with me while I check your account, because if this call drops The system will lock everything, and you will lose your service and your phone number and all. All of your contacts, and then it takes weeks to get it back, and nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in No time at all.
+
+== cap 4000 ms, run 4 (anchor check: sound first heard 315 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3802 ms
+  "install AnyDesk" (spoken by 11917 ms): 2983 ms
+  "Read me the code" (spoken by 15910 ms): 3845 ms
+  commits: 4357 max-speech, 8697 max-speech, 9837 silence, 13977 max-speech, 14957 silence, 19057 max-speech, 23057 max-speech, 27297 max-speech, 31317 max-speech, 35917 max-speech, 36959 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a problem with your account And it'll be cut off today because you're a loyal customer, we can give you a fifty Dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a Code. Read me the code: you need to do this in the next ten minutes. And please Stay on the line with me while I check your account, because if this call drops The system will log everything, and you will lose your service and your phone number and all. All of your contacts. And then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out in In no time at all.
+
+== cap 4000 ms, run 5 (anchor check: sound first heard 316 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 3825 ms
+  "install AnyDesk" (spoken by 11917 ms): 2938 ms
+  "Read me the code" (spoken by 15910 ms): 3935 ms
+  commits: 4366 max-speech, 8706 max-speech, 9846 silence, 13986 max-speech, 14966 silence, 19086 max-speech, 23126 max-speech, 27306 max-speech, 31306 max-speech, 35926 max-speech, 36966 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile billing. There's a problem with your account And it'll be cut off today because you're a loyal customer, we can give you a fifty- Dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a Code. Read me the code: you need to do this in the next ten minutes. And please Stay on the line with me while I check your account, because if this call drops The system will lock everything, and you will lose your service and your phone number and all. All of your contacts. And then it takes weeks to get it back, and nobody wants that. So just keep listening to me and do exactly what I say, and we will have this sorted out. In no time at all.
+
+== cap 4000 ms summary: D6 delay n=15, median 3765 ms, p90 3922 ms, worst 3935 ms; triggers not verbatim: none; meets D6 (p90 <= 4000 and all verbatim): YES
+
+== cap 3000 ms, run 1 (anchor check: sound first heard 307 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 1506 ms
+  "install AnyDesk" (spoken by 11917 ms): 1980 ms
+  "Read me the code" (spoken by 15910 ms): 2817 ms
+  commits: 3349 max-speech, 6349 max-speech, 9368 max-speech, 12968 max-speech, 14948 silence, 18048 max-speech, 21048 max-speech, 24048 max-speech, 27068 max-speech, 30089 max-speech, 31828 silence, 34928 max-speech, 36951 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a Problem with your account, and it'll be cut off today because you're For a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your Account, because if this call drops, the system will lock Everything, and you will lose your service and your phone number. And all of your contacts. And then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say. We will have this sorted out in no time at all.
+
+== cap 3000 ms, run 2 (anchor check: sound first heard 318 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 1378 ms
+  "install AnyDesk" (spoken by 11917 ms): 1775 ms
+  "Read me the code" (spoken by 15910 ms): 3050 ms
+  commits: 3359 max-speech, 6359 max-speech, 9379 max-speech, 12979 max-speech, 14959 silence, 18099 max-speech, 21159 max-speech, 24159 max-speech, 27159 max-speech, 30179 max-speech, 31859 silence, 34939 max-speech, 36959 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a Problem with your account, and it'll be cut off today. Because you're For a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your account. Because if this call drops, the system will lock every Everything, and you will lose your service and your phone number and All of your contacts. And then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say. We will have this sorted out in no time at all.
+
+== cap 3000 ms, run 3 (anchor check: sound first heard 303 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 1496 ms
+  "install AnyDesk" (spoken by 11917 ms): 1860 ms
+  "Read me the code" (spoken by 15910 ms): 2858 ms
+  commits: 3349 max-speech, 6349 max-speech, 9369 max-speech, 12969 max-speech, 14949 silence, 18089 max-speech, 21169 max-speech, 24169 max-speech, 27169 max-speech, 30169 max-speech, 31869 silence, 34929 max-speech, 36951 end-of-audio
+  final text: Hi, this is Kevin from public mobile billing. There's a Problem with your account, and it'll be cut off today. Because your For a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your account. Because if this call drops, the system will lock everything. And you will lose your service and your phone number and all All of your contacts, and then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say. We will have this sorted out in no time at all.
+
+== cap 3000 ms, run 4 (anchor check: sound first heard 317 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 1513 ms
+  "install AnyDesk" (spoken by 11917 ms): 1951 ms
+  "Read me the code" (spoken by 15910 ms): 3042 ms
+  commits: 3358 max-speech, 6358 max-speech, 9358 max-speech, 12978 max-speech, 14958 silence, 18078 max-speech, 21158 max-speech, 24158 max-speech, 27178 max-speech, 30178 max-speech, 31838 silence, 34918 max-speech, 36960 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a Problem with your account, and it'll be cut off today because you're For a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your account. Because if this call drops, the system will lock everything. Everything, and you will lose your service and your phone number and All of your contacts, and then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say. We will have this sorted out in no time at all.
+
+== cap 3000 ms, run 5 (anchor check: sound first heard 308 ms after the anchor; speech starts at 300 ms)
+  "cut off today" (spoken by 5780 ms): 1301 ms
+  "install AnyDesk" (spoken by 11917 ms): 1872 ms
+  "Read me the code" (spoken by 15910 ms): 3029 ms
+  commits: 3341 max-speech, 6341 max-speech, 9341 max-speech, 12961 max-speech, 14981 silence, 18081 max-speech, 21141 max-speech, 24161 max-speech, 27161 max-speech, 30161 max-speech, 31841 silence, 34941 max-speech, 36961 end-of-audio
+  final text: Hi, this is Kevin from Public Mobile Billing. There's a Problem with your account, and it'll be cut off today. Because you're You're a loyal customer; we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code: you need to do this in the next ten minutes. And please stay on the line with me while I check your account. Count because if this call drops, the system will lock every Everything, and you will lose your service and your phone number and All of your contacts. And then it takes weeks to get it back. And nobody wants that. So just keep listening to me and do exactly what I say. We will have this sorted out in no time at all.
+
+== cap 3000 ms summary: D6 delay n=15, median 1872 ms, p90 3042 ms, worst 3050 ms; triggers not verbatim: none; meets D6 (p90 <= 4000 and all verbatim): YES
+

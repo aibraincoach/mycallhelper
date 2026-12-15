@@ -1,0 +1,4 @@
+1. Skip for now
+2. Start listening
+3. Continue
+4. Allow (the browser prompt, answered by Chromium's fake media UI)
