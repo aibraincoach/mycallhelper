@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, overlaps, proofPath, readBarMetrics, seedSettings } from "./helpers";
 
 const VIEWPORTS = [

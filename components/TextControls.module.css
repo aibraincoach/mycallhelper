@@ -63,8 +63,8 @@
 
 .control:focus-visible,
 .trigger:focus-visible {
-  outline: 3px solid var(--color-text);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* A disabled control still says what it is and why it can't be pressed. */
@@ -103,7 +103,7 @@
     background: var(--color-surface);
     border: var(--color-border-width) solid var(--color-border);
     border-radius: var(--space-2);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+    box-shadow: var(--shadow-popover);
   }
 
   .group[data-open="true"] .control {
