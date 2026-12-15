@@ -414,6 +414,22 @@ body {
   display: none;
 }
 
+/* PM decision 6: on phones at 175%+, while "Be careful" or STOP shows, the
+   Notes tab switch is hidden and the Notes view stays. The Notes floor drops
+   the room it kept for the tabs. */
+.panel[data-surface="phone"][data-step="175"]:is([data-state="careful"], [data-state="stop"]) .tabs,
+.panel[data-surface="phone"][data-step="200"]:is([data-state="careful"], [data-state="stop"]) .tabs {
+  display: none;
+}
+
+.panel[data-surface="phone"][data-step="175"]:is([data-state="careful"], [data-state="stop"]) .notes,
+.panel[data-surface="phone"][data-step="200"]:is([data-state="careful"], [data-state="stop"]) .notes {
+  min-height: calc(
+    var(--font-body) * var(--text-scale) * var(--line-height-body) * 1.5 +
+      var(--space-2) * 2 + var(--space-4) * 2 + var(--color-border-width) * 2
+  );
+}
+
 /* PM decision 5: the "Be careful" drop steps, applied the same way. */
 .todo-short {
   display: none;
