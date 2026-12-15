@@ -1,0 +1,126 @@
+.controls {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+/* Fold button — shown only under 1000px (see media query below). */
+.trigger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--control-min-size);
+  min-height: var(--control-min-size);
+  padding: 0 var(--space-2);
+  font-family: var(--font-family);
+  font-size: var(--bar-font-size);
+  font-weight: var(--bar-font-weight);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  cursor: pointer;
+}
+
+.triggerAa {
+  font-size: var(--bar-font-size);
+  font-weight: var(--bar-font-weight);
+}
+
+.triggerLabel {
+  font-size: var(--bar-font-size);
+  font-weight: var(--bar-font-weight);
+  white-space: nowrap;
+}
+
+/* The three readability controls. Inline at 1000px and up. */
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.control {
+  min-width: var(--control-min-size);
+  min-height: var(--control-min-size);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-family);
+  font-size: var(--bar-font-size);
+  font-weight: var(--bar-font-weight);
+  line-height: 1.1;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  cursor: pointer;
+}
+
+.control:hover:not(:disabled) {
+  background: var(--color-bg);
+}
+
+.control:focus-visible,
+.trigger:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* A disabled control still says what it is and why it can't be pressed. */
+.control:disabled {
+  color: var(--color-text);
+  background: var(--color-bg);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.control[aria-pressed="true"] {
+  border-style: double;
+  border-width: max(3px, var(--color-border-width));
+}
+
+/* Under 1000px: fold the three controls behind one button. */
+@media (max-width: 999.98px) {
+  .trigger {
+    display: inline-flex;
+  }
+
+  .group {
+    display: none;
+  }
+
+  .group[data-open="true"] {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 15rem;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: var(--color-border-width) solid var(--color-border);
+    border-radius: var(--space-2);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  }
+
+  .group[data-open="true"] .control {
+    width: 100%;
+    text-align: left;
+  }
+}
+
+/* Under 500px: the fold button is the icon "Aa" only. */
+@media (max-width: 499.98px) {
+  .triggerLabel {
+    display: none;
+  }
+}
+
+@media (min-width: 500px) {
+  .triggerAa {
+    display: none;
+  }
+}
