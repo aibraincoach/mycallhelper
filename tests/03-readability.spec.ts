@@ -2,8 +2,15 @@ import { expect, test } from "@playwright/test";
 import { APP, overlaps, proofPath, readBarMetrics, seedSettings } from "./helpers";
 
 const VIEWPORTS = [
-  { name: "1180x820", width: 1180, height: 820, folded: false },
-  { name: "360x780", width: 360, height: 780, folded: true },
+  { name: "1180x820", width: 1180, height: 820, folded: false, triggerName: null },
+  { name: "820x1180", width: 820, height: 1180, folded: true, triggerName: "Text size" },
+  {
+    name: "360x780",
+    width: 360,
+    height: 780,
+    folded: true,
+    triggerName: "Text size and contrast",
+  },
 ];
 
 const STEPS = [
@@ -28,9 +35,9 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast);
 
         if (viewport.folded) {
-          const trigger = page.getByRole("button", { name: "Text size and contrast" });
+          const trigger = page.getByRole("button", { name: viewport.triggerName! });
           await expect(trigger).toBeVisible();
-          await expect(trigger).toHaveAccessibleName("Text size and contrast");
+          await expect(trigger).toHaveAccessibleName(viewport.triggerName!);
           await trigger.click();
           await expect(trigger).toHaveAttribute("aria-expanded", "true");
         }
