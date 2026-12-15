@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getHelper, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
+import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 
 // My calls placeholder: the heading, the stored helper line with its link, and
 // the "How to use this" footer link. The real call list is a later slice.
@@ -41,6 +42,24 @@ export default function MyCallsPage() {
     };
   }, [gate]);
 
+  // Packet §4.2: "Start listening" goes to §4.3 if the microphone isn't
+  // allowed yet, otherwise straight to listening. A browser that can't listen
+  // goes to §4.8 e.
+  const startListening = async () => {
+    // Development only; the whole branch is removed from the production bundle.
+    const fixture = process.env.NODE_ENV !== "production" ? fixtureName(window.location.search) : null;
+    if (fixture) {
+      router.push(`/listening?audioSource=fixture:${fixture}`);
+      return;
+    }
+    if (!canListen()) {
+      router.push("/problem?kind=e");
+      return;
+    }
+    const permission = await microphonePermission();
+    router.push(permission === "granted" ? "/listening" : "/allow-microphone");
+  };
+
   if (gate !== "home") return null;
 
   const loading = helper === undefined;
@@ -48,6 +67,13 @@ export default function MyCallsPage() {
   return (
     <>
       <h1>My calls</h1>
+      <section className="start-card" data-testid="start-card" aria-labelledby="start-card-heading">
+        <h2 id="start-card-heading">On a phone call?</h2>
+        <p>Turn on your phone&apos;s speaker, put it next to this screen, then press Start listening.</p>
+        <button type="button" className="button button-primary" onClick={() => void startListening()}>
+          Start listening
+        </button>
+      </section>
       <p
         className="helper-line"
         data-testid="helper-line"

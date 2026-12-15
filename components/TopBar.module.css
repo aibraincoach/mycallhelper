@@ -54,3 +54,65 @@
   outline: var(--focus-ring-width) solid var(--color-text);
   outline-offset: var(--focus-ring-offset);
 }
+
+/* ---- Listening (packet §3/§4.4) ----------------------------------------- */
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+/* "Stop listening": the way out of a calm or careful call. */
+.stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-min-size);
+  min-height: var(--control-min-size);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-family);
+  font-size: var(--bar-font-size);
+  font-weight: var(--bar-font-weight);
+  line-height: 1.1;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stop:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The small listening sound-wave: the only motion in the app (packet §0),
+   and it stops when reduced motion is on. */
+.wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wave-bar 1.2s ease-in-out infinite;
+}
+.wave rect:nth-child(2) { animation-delay: 0.15s; }
+.wave rect:nth-child(3) { animation-delay: 0.3s; }
+.wave rect:nth-child(4) { animation-delay: 0.45s; }
+.wave rect:nth-child(5) { animation-delay: 0.6s; }
+
+@keyframes wave-bar {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave rect { animation: none; }
+}
+
+/* Under 500px: the pill is the wave and the time only (design decision 3),
+   and the bar's buttons use 8px side padding (design decision 7). */
+@media (max-width: 499.98px) {
+  .pillWord { display: none; }
+  .stop { padding-left: var(--space-2); padding-right: var(--space-2); }
+}

@@ -1,0 +1,130 @@
+import { expect, test } from "./fixtures";
+import { APP, midWordBreaks, proofPath, waitForHydration } from "./helpers";
+import { FAKE_DEVICE, FAKE_UI_ALLOW, FAKE_UI_DENY, noPaidCalls } from "./no-paid-calls";
+
+// Slice 07 wave A, offline half (no paid API; see no-paid-calls.ts). Real
+// OpenAI flows are in measure/listening.measure.ts. Playwright allows launch
+// options only per file, so each media condition has its own file.
+
+test.use({ launchOptions: { args: [FAKE_DEVICE, FAKE_UI_ALLOW] } });
+
+// These tests deliberately make our secret route return 502 (to reach §4.8 d).
+// The browser logs that failed request as a console error; it is the point.
+test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 502/] });
+
+
+test("§4.3 copy; the service failing to start -> 'Something went wrong on our side', timer kept", async ({ page }) => {
+  await noPaidCalls(page, "fail");
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Start listening" }).click();
+  await expect(page).toHaveURL(/\/allow-microphone$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("One more step");
+  await expect(
+    page.getByText("When you press Continue, your browser will ask if this page can use the microphone. Press Allow."),
+  ).toBeVisible();
+  await expect(page.locator("main button")).toHaveText(["Continue"]);
+  await page.screenshot({ path: proofPath("allow-microphone.png"), fullPage: true });
+
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/listening$/);
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
+  // The top bar is the listening bar: the pill and "Stop listening", no "My calls".
+  await expect(page.getByTestId("listening-pill")).toBeVisible();
+  await expect(page.getByTestId("stop-listening")).toHaveText("Stop listening");
+  await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
+  // The timer keeps running (§4.8).
+  const t1 = await page.getByTestId("listening-pill").innerText();
+  await page.waitForTimeout(2100);
+  expect(await page.getByTestId("listening-pill").innerText()).not.toBe(t1);
+  await page.screenshot({ path: proofPath("problem-d-while-listening.png"), fullPage: true });
+});
+
+test("'Stop listening' -> 'Saving…' -> the saved call under 'Everything that was said' (D3)", async ({ page }) => {
+  await noPaidCalls(page, "fail");
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Start listening" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await page.getByTestId("stop-listening").click();
+  await expect(page).toHaveURL(/\/call\?id=call-/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything that was said");
+  await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
+  const id = new URL(page.url()).searchParams.get("id")!;
+  const call = await page.evaluate(async (callId) => {
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    return db.getCall(callId);
+  }, id);
+  expect(call).toMatchObject({ id, verdict: "ok", falseAlarm: false });
+  expect(call.length).toBeGreaterThanOrEqual(0);
+  // Nothing that looks like audio is stored: the record has only the §6 fields.
+  expect(Object.keys(call).sort()).toEqual(
+    ["falseAlarm", "fullText", "id", "length", "notes", "reasons", "startTime", "title", "todoStates", "verdict"].sort(),
+  );
+});
+
+// The listening top bar fits: the pill, "Stop listening" and the readability
+// controls, at 100/200% and contrast off/on, on the phone and the iPad.
+for (const surface of [
+  { name: "360x780", width: 360, height: 780 },
+  { name: "1180x820", width: 1180, height: 820 },
+]) {
+  for (const step of [0, 4]) {
+    for (const contrast of ["normal", "high"] as const) {
+      const label = `${surface.name}-${step === 0 ? 100 : 200}-${contrast}`;
+      test(`listening top bar fits: ${label}`, async ({ page }) => {
+        await noPaidCalls(page, "fail");
+        await page.setViewportSize({ width: surface.width, height: surface.height });
+        await page.addInitScript(
+          ({ s, c }) => {
+            try {
+              localStorage.setItem("mch.settings", JSON.stringify({ textStep: s, contrast: c }));
+            } catch {
+              // about:blank
+            }
+          },
+          { s: step, c: contrast },
+        );
+        await page.goto(APP);
+        await waitForHydration(page);
+        await page.getByRole("button", { name: "Start listening" }).click();
+        await page.getByRole("button", { name: "Continue" }).click();
+        await expect(page.getByTestId("listening-pill")).toBeVisible();
+        const m = await page.evaluate(() => {
+          const bar = document.querySelector('[data-testid="top-bar"]') as HTMLElement;
+          const r = bar.getBoundingClientRect();
+          const controls = Array.from(bar.querySelectorAll("button, [role=timer]"))
+            .filter((el) => el.getClientRects().length)
+            .map((el) => {
+              const b = el.getBoundingClientRect();
+              return { name: (el as HTMLElement).innerText.trim() || el.getAttribute("aria-label"), l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, tag: el.tagName };
+            });
+          const left = bar.firstElementChild as HTMLElement;
+          return { h: r.height, scroll: bar.scrollWidth, client: bar.clientWidth, leftScroll: left.scrollWidth, leftClient: left.clientWidth, controls, vw: innerWidth };
+        });
+        expect(m.h).toBeCloseTo(60, 0);
+        expect(m.scroll).toBeLessThanOrEqual(m.client + 1);
+        expect(m.leftScroll, "pill not clipped").toBeLessThanOrEqual(m.leftClient + 1);
+        for (const c of m.controls) {
+          if (c.tag === "BUTTON") {
+            expect.soft(c.w, `${c.name} width`).toBeGreaterThanOrEqual(44);
+            expect.soft(c.h, `${c.name} height`).toBeGreaterThanOrEqual(44);
+          }
+          expect.soft(c.r, `${c.name} inside the screen`).toBeLessThanOrEqual(m.vw + 0.5);
+        }
+        for (let i = 0; i < m.controls.length; i += 1) {
+          for (let j = i + 1; j < m.controls.length; j += 1) {
+            const a = m.controls[i];
+            const b = m.controls[j];
+            const overlap = a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+            expect.soft(overlap, `${a.name} overlaps ${b.name}`).toBe(false);
+          }
+        }
+        expect.soft(await midWordBreaks(page)).toEqual([]);
+        await page.screenshot({ path: proofPath(`listening-bar-${label}.png`) });
+      });
+    }
+  }
+}

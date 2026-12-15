@@ -1,0 +1,24 @@
+Slice 07 wave A sweep: naive cap vs word-gap-aware (PM option A)
+When: 2026-12-15T23:22:20.209Z
+Fixture: fixtures/runon-call. Silence window 600 ms. Gap-aware: after 3000 ms of speech, commit at the next gap (40 ms quiet); hard ceiling 4500 ms.
+"loud commit" = the audio at the commit time is above the silence threshold (a cut inside speech / a word).
+
+== naive caps (commit at the cap, no gap awareness)
+  cap 2500 ms: commits 15, loud commits 8; triggers verbatim in joined text 3/3, inside one item 3/3; D6 cut off today 759, install AnyDesk 1114, Read me the code 2536
+  cap 3000 ms: commits 14, loud commits 5; triggers verbatim in joined text 3/3, inside one item 3/3; D6 cut off today 1261, install AnyDesk 1966, Read me the code 2767
+  cap 3500 ms: commits 12, loud commits 6; triggers verbatim in joined text 3/3, inside one item 3/3; D6 cut off today 2220, install AnyDesk 2324, Read me the code 3230
+  cap 4000 ms: commits 11, loud commits 4; triggers verbatim in joined text 3/3, inside one item 3/3; D6 cut off today 3765, install AnyDesk 2882, Read me the code 4067
+  cap 4500 ms: commits 9, loud commits 4; triggers verbatim in joined text 3/3, inside one item 3/3; D6 cut off today 4308, install AnyDesk 3313, Read me the code 4395
+  cap 5000 ms: commits 8, loud commits 3; triggers verbatim in joined text 3/3, inside one item 2/3; D6 cut off today 4557, install AnyDesk 3580, Read me the code 4982
+  cap 6000 ms: commits 7, loud commits 2; triggers verbatim in joined text 3/3, inside one item 3/3; D6 cut off today 1400, install AnyDesk 3571, Read me the code 6042
+  cap 8000 ms: commits 6, loud commits 0; triggers verbatim in joined text 3/3, inside one item 3/3; D6 cut off today 3246, install AnyDesk 3781, Read me the code 7883
+
+== gap-aware (3000 ms start, 4500 ms ceiling), 5 runs
+  run 1: commits 12 (3414 gap, 7413 gap, 9833 silence, 13073 gap, 14953 silence, 18113 gap, 21374 gap, 25813 gap, 29993 gap, 31833 silence, 36433 max-speech LOUD, 36956 end-of-audio); triggers verbatim 3/3, inside one item 3/3; D6 cut off today 2474, install AnyDesk 1941, Read me the code 2883
+  run 2: commits 11 (3409 gap, 7409 gap, 9829 silence, 14409 gap, 18129 gap, 21369 gap, 25809 gap, 29989 gap, 31829 silence, 36409 max-speech LOUD, 36951 end-of-audio); triggers verbatim 3/3, inside one item 3/3; D6 cut off today 2278, install AnyDesk 3382, Read me the code 2940
+  run 3: commits 12 (3419 gap, 7418 gap, 9838 silence, 13078 gap, 14958 silence, 18118 gap, 21378 gap, 25838 gap, 29998 gap, 31878 silence, 36438 max-speech LOUD, 36962 end-of-audio); triggers verbatim 3/3, inside one item 3/3; D6 cut off today 2294, install AnyDesk 1759, Read me the code 2935
+  run 4: commits 12 (3410 gap, 7410 gap, 9850 silence, 13070 gap, 14970 silence, 18110 gap, 21370 gap, 25830 gap, 29990 gap, 31870 silence, 36430 max-speech LOUD, 36952 end-of-audio); triggers verbatim 3/3, inside one item 3/3; D6 cut off today 2243, install AnyDesk 1774, Read me the code 3066
+  run 5: commits 12 (3411 gap, 7410 gap, 9831 silence, 13070 gap, 14950 silence, 18111 gap, 21371 gap, 25810 gap, 29991 gap, 31830 silence, 36410 max-speech LOUD, 36954 end-of-audio); triggers verbatim 3/3, inside one item 3/3; D6 cut off today 2451, install AnyDesk 1806, Read me the code 2838
+  summary: 5 runs; commits sent in loud audio 5; triggers verbatim in the joined text 15/15, inside one item 15/15; D6 n=15, median 2451 ms, p90 3066 ms, worst 3382 ms
+
+ACCEPTANCE (gap-aware): commits inside a word (loud) = 5 (need 0); triggers verbatim 15/15 (need all); D6 p90 3066 ms (need <= 4000)

@@ -293,3 +293,79 @@ html.welcome-bar-active {
   outline: var(--focus-ring-width) solid var(--color-text);
   outline-offset: var(--focus-ring-offset);
 }
+
+/* ---- My calls start card (packet §4.2) ---------------------------------- */
+
+.start-card {
+  margin: var(--space-5) 0 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  border-radius: var(--space-2);
+}
+
+.start-card h2 {
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.2), 13vw)
+  );
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+.start-card p {
+  margin: 0 0 var(--space-4);
+}
+
+/* ---- Listening (wave A) and problem screens ----------------------------- */
+
+.hearing-line {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--space-1) solid var(--color-ok);
+  background: var(--color-surface);
+}
+
+/* Amber: the outline and fill only; text stays the text colour (§3 contrast rule). */
+.hearing-line[data-state="quiet"] {
+  border-left-color: var(--color-careful-text);
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.wake-tip {
+  margin: 0 0 var(--space-4);
+}
+
+.full-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.problem {
+  margin: var(--space-5) 0 0;
+}
+
+.problem p {
+  margin: var(--space-3) 0 var(--space-5);
+}
+
+/* Same heading rule as the other h2s: never below body size, never a mid-word
+   break at 200% on a phone. */
+.problem h2 {
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.2), 13vw)
+  );
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+.allow-drawing {
+  display: block;
+  width: min(100%, 22rem);
+  height: auto;
+  margin: var(--space-4) 0;
+  color: var(--color-text);
+}

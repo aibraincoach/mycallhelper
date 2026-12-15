@@ -43,6 +43,8 @@ export type StartOptions = {
   /** How often the level is read for the commit policy. */
   levelIntervalMs?: number;
   onEvent?: (event: TimedEvent) => void;
+  /** Each level reading (RMS, 0..1) with its performance.now() time, for the hearing line. */
+  onLevel?: (rms: number, nowMs: number) => void;
 };
 
 const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
@@ -122,7 +124,9 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     let sum = 0;
     for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
     const rms = Math.sqrt(sum / samples.length);
-    const reason = policy.step(rms, performance.now());
+    const now = performance.now();
+    options.onLevel?.(rms, now);
+    const reason = policy.step(rms, now);
     if (reason) send(reason);
   }, options.levelIntervalMs ?? 20);
 

@@ -12,11 +12,13 @@ test("every rendered control does what its label says", async ({ page }) => {
   const links = await page.locator("a").allInnerTexts();
   expect(links.map((text) => text.trim())).toEqual(["Add a helper", "How to use this"]);
 
-  // Wide layout: exactly the three readability controls, in order.
+  // Wide layout: the three readability controls, in order, then (from slice 07
+  // wave A) the start card's "Start listening". Nothing else.
   expect(await visibleButtonNames(page)).toEqual([
     "Smallest text",
     "Bigger text",
     "High contrast: Off",
+    "Start listening",
   ]);
 
   // Bigger text raises the step; Smaller text becomes available.

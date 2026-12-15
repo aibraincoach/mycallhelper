@@ -1,0 +1,10 @@
+{
+  "id": "call-1797377870402-5ozkiy",
+  "length": 22,
+  "fullText": "This is Kevin, from Public Mobile Billing. There's a problem with your account. And it'll be cut off today. Oh dear. Because you're a loyal customer, we can give you a  fifty $50 credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code. You need to do this in the next ten minutes.",
+  "triggers": {
+    "cut off today": true,
+    "install anydesk": true,
+    "read me the code": true
+  }
+}

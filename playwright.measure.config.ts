@@ -14,7 +14,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./measure",
   testMatch: /\.measure\.ts$/,
-  testIgnore: /transcription\.measure\.ts$/,
+  testIgnore: /(transcription|runon|listening|split|sweep)\.measure\.ts$/,
   fullyParallel: false,
   workers: 1,
   timeout: 60 * 60 * 1000,
