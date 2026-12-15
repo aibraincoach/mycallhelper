@@ -43,3 +43,8 @@ Thumbs.db
 # Misc
 .tmp/
 tmp/
+
+# Local evidence output (the slice proof/ directory is the record)
+proof-artifacts/
+test-results/
+playwright-report/

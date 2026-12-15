@@ -1,0 +1,195 @@
+// On-device storage for My Call Helper.
+//
+// One IndexedDB database, `mycallhelper` v1, with three stores:
+//   calls    — one record per call, keyed by `id`
+//   helper   — the single helper record, keyed "current"
+//   settings — a mirror of the two readability settings, keyed "current"
+//
+// No dependency: a small promise wrapper around IndexedDB is enough.
+
+import type { ContrastMode } from "./settings";
+
+export type Verdict = "ok" | "careful" | "stop";
+
+export type CallReason = {
+  quote: string;
+  why: string;
+};
+
+export type CallRecord = {
+  id: string;
+  /** ISO 8601 timestamp of when the call started. */
+  startTime: string;
+  /** Length of the call in seconds. */
+  length: number;
+  title: string;
+  notes: string[];
+  fullText: string;
+  verdict: Verdict;
+  reasons: CallReason[];
+  /** Checkbox state for each "what to do next" item, keyed by item text. */
+  todoStates: Record<string, boolean>;
+  falseAlarm: boolean;
+};
+
+export type HelperRecord = {
+  name: string;
+  email: string;
+  phone: string;
+};
+
+export type StoredSettings = {
+  textStep: number;
+  contrast: ContrastMode;
+};
+
+const DB_NAME = "mycallhelper";
+const DB_VERSION = 1;
+const CALLS = "calls";
+const HELPER = "helper";
+const SETTINGS = "settings";
+const SINGLE_KEY = "current";
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+function openDb(): Promise<IDBDatabase> {
+  if (typeof indexedDB === "undefined") {
+    return Promise.reject(new Error("IndexedDB is not available in this browser."));
+  }
+  if (!dbPromise) {
+    dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(CALLS)) {
+          db.createObjectStore(CALLS, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(HELPER)) {
+          db.createObjectStore(HELPER);
+        }
+        if (!db.objectStoreNames.contains(SETTINGS)) {
+          db.createObjectStore(SETTINGS);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("Could not open the database."));
+    });
+  }
+  return dbPromise;
+}
+
+function requestResult<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Database request failed."));
+  });
+}
+
+function txDone(tx: IDBTransaction): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Database transaction failed."));
+    tx.onabort = () => reject(tx.error ?? new Error("Database transaction was aborted."));
+  });
+}
+
+// ---- calls -------------------------------------------------------------
+
+export async function getAllCalls(): Promise<CallRecord[]> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readonly");
+  const calls = await requestResult(tx.objectStore(CALLS).getAll() as IDBRequest<CallRecord[]>);
+  return calls.sort((a, b) => b.startTime.localeCompare(a.startTime));
+}
+
+export async function getCall(id: string): Promise<CallRecord | undefined> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readonly");
+  return requestResult(tx.objectStore(CALLS).get(id) as IDBRequest<CallRecord | undefined>);
+}
+
+export async function putCall(call: CallRecord): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  tx.objectStore(CALLS).put(call);
+  await txDone(tx);
+}
+
+export async function deleteCall(id: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  tx.objectStore(CALLS).delete(id);
+  await txDone(tx);
+}
+
+/**
+ * Append one note to a call, read-modify-write inside a single transaction.
+ *
+ * Each note is its own committed write, so a call interrupted mid-way loses at
+ * most the note that was in flight — never the notes already written.
+ */
+export async function appendNote(callId: string, note: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) {
+    store.put({ ...existing, notes: [...existing.notes, note] });
+  }
+  await txDone(tx);
+}
+
+// ---- helper ------------------------------------------------------------
+
+export async function getHelper(): Promise<HelperRecord | undefined> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readonly");
+  return requestResult(
+    tx.objectStore(HELPER).get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>,
+  );
+}
+
+export async function setHelper(helper: HelperRecord): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  tx.objectStore(HELPER).put(helper, SINGLE_KEY);
+  await txDone(tx);
+}
+
+// ---- settings mirror ---------------------------------------------------
+
+export async function getStoredSettings(): Promise<StoredSettings | undefined> {
+  const db = await openDb();
+  const tx = db.transaction(SETTINGS, "readonly");
+  return requestResult(
+    tx.objectStore(SETTINGS).get(SINGLE_KEY) as IDBRequest<StoredSettings | undefined>,
+  );
+}
+
+export async function setStoredSettings(settings: StoredSettings): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(SETTINGS, "readwrite");
+  tx.objectStore(SETTINGS).put(settings, SINGLE_KEY);
+  await txDone(tx);
+}
+
+// ---- test bridge (development only) ------------------------------------
+// Playwright runs against the dev server and needs the app's own storage
+// functions to prove the round-trip and the interrupted save. This bridge is
+// absent from production builds.
+
+const testBridge = {
+  getAllCalls,
+  getCall,
+  putCall,
+  deleteCall,
+  appendNote,
+  getHelper,
+  setHelper,
+  getStoredSettings,
+  setStoredSettings,
+};
+
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+  (window as unknown as { __myCallHelperDb?: typeof testBridge }).__myCallHelperDb = testBridge;
+}

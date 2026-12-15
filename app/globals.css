@@ -1,0 +1,109 @@
+/* My Call Helper — the single source of design tokens.
+   Spacing, type, colour and layout values live here and nowhere else.
+   Components consume them as CSS custom properties. */
+
+:root {
+  /* Spacing scale — exactly 4, 8, 12, 16, 24, 32 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Type — body text is 22px at 100%; steps scale it */
+  --text-scale: 1;
+  --font-body: 22px;
+  --line-height-body: 1.35;
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  /* Top bar — fixed 60px tall, fixed 18px bold text at every step */
+  --bar-height: 60px;
+  --bar-font-size: 18px;
+  --bar-font-weight: 700;
+  --control-min-size: 44px;
+
+  /* Normal palette */
+  --color-bg: #f7f6f2;
+  --color-text: #1a1a1a;
+  --color-surface: #ffffff;
+  --color-border: #c9c6be;
+  --color-border-width: 1px;
+  --color-ok: #1e6b33;
+  --color-careful-text: #7a4b00;
+  --color-careful-bg: #fff3c4;
+  --color-stop: #9e1b14;
+  --color-stop-text: #ffffff;
+}
+
+/* Text steps — 100%, 125%, 150%, 175%, 200% */
+[data-text-step="0"] {
+  --text-scale: 1;
+}
+[data-text-step="1"] {
+  --text-scale: 1.25;
+}
+[data-text-step="2"] {
+  --text-scale: 1.5;
+}
+[data-text-step="3"] {
+  --text-scale: 1.75;
+}
+[data-text-step="4"] {
+  --text-scale: 2;
+}
+
+/* High contrast — black on white, thicker outlines. Works with every text step. */
+[data-contrast="high"] {
+  --color-bg: #ffffff;
+  --color-text: #000000;
+  --color-surface: #ffffff;
+  --color-border: #000000;
+  --color-border-width: 3px;
+  --color-stop: #a00000;
+  --color-careful-text: #7a4b00;
+  --color-careful-bg: #fff3c4;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: var(--line-height-body);
+  /* Long words (emails, numbers) wrap instead of forcing a horizontal scroll */
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.page {
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+.page-content {
+  max-width: 72ch;
+  margin: 0 auto;
+}
+
+.helper-line {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text);
+}
