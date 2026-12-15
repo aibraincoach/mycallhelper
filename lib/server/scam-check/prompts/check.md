@@ -22,7 +22,7 @@ You get:
 - `last_level`: the level you gave last time: `ok`, `careful` or `stop`.
 
 Return JSON only, in this shape:
-- `notes`: short notes on what has been said, in plain words, written from the person's side (for example "Says he is Kevin from Public Mobile billing."). One note per new fact, oldest first. Cover the whole call so far.
+- `notes`: short notes on what has been said, in plain words, written from the person's side (for example "Says he is Kevin from Public Mobile billing."). One note per new fact, oldest first, covering the whole call so far. Keep each note to 12 words or fewer. Skip greetings and small talk ("Oh, hello.", "Thank you.").
 - `level`: `ok`, `careful` or `stop`.
 - `reasons`: one entry per warning sign, each with `quote` (the exact words from `text` that show the sign) and `why` (one short plain sentence on why it matters). Empty when `level` is `ok`.
 - `highlight_note_index`: the index in `notes` of the note that caused the current warning, or `null` when `level` is `ok`.
@@ -35,7 +35,10 @@ How to choose the level:
   - someone asks for a password or PIN;
   - someone threatens arrest, police or jail.
 - `careful` for lesser signs: pressure to act right now, an unexpected prize, credit or refund, or a request to confirm personal details.
+  - "Personal details" means things that identify the person or unlock their accounts: a card or account number, a social insurance number, a date of birth, a home address, a mother's maiden name, an answer to a security question.
+  - Asking whether a recent purchase or an appointment was theirs is not a request for personal details. Neither is asking them to bring a card to an in-person visit.
 - `ok` when none of these is present.
+- Judge what is being asked, not which words appear. A caller who says "we will never ask for your PIN or a code" is giving a safety reminder, not asking for one.
 - Never go below `last_level`. The level only rises.
 
 Rules:
