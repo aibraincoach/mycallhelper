@@ -26,8 +26,10 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
 
 1. **Three zones, top to bottom or left to right:**
    - the **top bar**, pinned
-   - the **Advice panel**, pinned. It never scrolls and never moves.
-   - the **Notes**, which are the only part that scrolls
+   - the **Advice panel**, in two parts:
+     - the **pinned status block**: the status card, its what-to-do line, and on STOP the whole STOP content. It never scrolls and never moves.
+     - the **reference card**: "Hang up if anyone asks for:" with its five items and the "You can always say…" tip. It shows only in the calm "No warning signs" state and is hidden in "Be careful" and STOP, where the status block already says what to do. When it doesn't fit, it scrolls inside its own box below the pinned status block.
+   - the **Notes**, which scroll in their own panel
 2. **The page itself never scrolls while listening.** It is exactly the screen's height (`100dvh`).
 3. **Eye flow:**
    1. The status: a green, amber or red panel at the top left in landscape, or across the top in portrait.
@@ -38,8 +40,13 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    1. the "Why" line
    2. the long wording, which switches to the short wording below
    3. on phones, the notes, which are replaced by nothing while STOP shows
+   4. on phones at 175% and 200%, if STOP still doesn't fit, these go in this order until it does:
+      1. the hearing line ("I can hear the call.")
+      2. "Don't share any codes." (the short form of the second line)
+      3. the email status line
+      4. the "STOP" word stops growing past 150% text. The octagon and the word are a signal, not reading text.
 
-   Never dropped: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm".
+   Never dropped: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm". If STOP still doesn't fit after step 4, report the measurement; never shrink these lines.
 6. **Short wording at the biggest text sizes (175% and 200%):**
 
    | Normal | Short |
@@ -50,7 +57,7 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    | "No warning signs so far" | "No warning signs" |
 
 7. **Advice panel width in landscape:** 40% at normal text and 60% at the biggest text, so STOP never wraps into a scroll.
-8. **On phones at 175% and above,** the "I'm listening…" line and the "Hang up if…" reminder are hidden while things are calm, to leave room for the notes.
+8. **On phones at 175% and above,** the "I'm listening…" line is hidden while things are calm, to leave room for the notes. The "Hang up if…" reference card is not hidden; it follows rule 1 and scrolls inside its own box when it doesn't fit.
 9. **Top bar size:** 60px tall at every text size. The top bar's own text is fixed at 18px bold. Only the content grows. That keeps the controls reachable at 200%.
 
 **Readability controls by width:**
@@ -65,7 +72,7 @@ There is still only one place for readability.
 | Button | States |
 |---|---|
 | "Start listening" | Ready, then "Starting…" while the microphone opens. If that fails, go to the Problems screen. |
-| Listening pill | "Listening · 04:12" while hearing sound. If nothing is heard for 10 seconds, it turns amber, and the hearing line says what to do. |
+| Listening pill | "Listening · 04:12" while hearing sound (on phones under 500px: the sound-wave and "04:12" only; see 4.4). If nothing is heard for 10 seconds, it turns amber, and the hearing line says what to do. |
 | "Stop listening" / "I hung up" | Tapped, then "Saving…", then the summary. If the save fails: "Couldn't save. Try again". |
 | "Email to Sarah" | "Sending…", then "Emailed to Sarah at 11:36". If it fails: "Couldn't send. Try again". |
 | "Bigger text" at 200% | Disabled, with the label changed to **"Biggest text"** so it says why. "Smaller text" at 100% changes to **"Smallest text"**. |
@@ -131,6 +138,7 @@ The real-world sequence:
 **Left side**
 - On My calls: the logo and "My Call Helper". The logo is a sound-wave mark.
 - On every other screen: a "My calls" button that goes back to the list. It's hidden while listening, so nobody leaves a call by accident.
+- While listening: the listening pill and "Stop listening" (see 4.4). On phones under 500px the pill shows the sound-wave and the time only.
 
 **Right side:** the readability controls, always shown in this order. Under 1000px wide they fold into one "Text size" button that opens the same three controls (see section 0).
 
@@ -230,26 +238,29 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 ### 4.4 Listening: "No warning signs so far"
 
 **Top bar:** "Listening" with an animated sound-wave and the time, for example "Listening · 04:12". Then the "Stop listening" button, then the readability controls.
+- On phones (under 500px) the pill shows the animated sound-wave and the time only, for example "04:12", with the accessible label "Listening, 4 minutes 12 seconds". "Stop listening" stays in the bar, because it is the way out. Wider surfaces keep "Listening · 04:12".
 
 **Hearing indicator** (under the top bar, one line):
 - Sound in the last 10 seconds: "I can hear the call."
 - No sound for 10 seconds: "I can't hear the call. Turn up your phone's speaker or move the phone closer." Shown in amber.
 
-**Left panel: "Notes"**
+**Left panel: "Advice"** (in landscape and on the laptop; across the top in portrait and on phones, as section 0 says)
+- **Pinned status block**, never scrolls:
+  - Status card (green outline): "No warning signs so far", then "I'm listening. Talk as you normally would."
+- **Reference card**, only in this calm state; when it doesn't fit, it scrolls inside its own box below the status block (section 0, rule 1):
+  - "Hang up if anyone asks for:"
+    - "A code sent to your phone"
+    - "Your password or PIN"
+    - "Gift cards, crypto or a money transfer"
+    - "To see or control your screen"
+    - "Your bank card or account numbers"
+  - Tip: "You can always say "I'll call you back", hang up, and call the number on your bill or card."
+
+**Right panel: "Notes"**
 - Before the first note: "Notes will appear here as people talk."
 - Notes are short bullets in plain words, written in the first person, for example "Says he is Kevin from Public Mobile billing."
 - New notes appear at the bottom, and the panel scrolls itself.
 - A small tab switch: "Notes" / "Everything that was said". The second shows the word-for-word text with "Caller" and "You" labels where the speakers can be told apart, otherwise no labels.
-
-**Right panel: "Advice"**
-- Status card (green outline): "No warning signs so far", then "I'm listening. Talk as you normally would."
-- Fixed card, always shown: "Hang up if anyone asks for:"
-  - "A code sent to your phone"
-  - "Your password or PIN"
-  - "Gift cards, crypto or a money transfer"
-  - "To see or control your screen"
-  - "Your bank card or account numbers"
-- Fixed tip: "You can always say "I'll call you back", hang up, and call the number on your bill or card."
 
 **Button:** "Stop listening" ends listening and goes to 4.7, via "Writing your summary…".
 
@@ -265,6 +276,7 @@ This state appears when the model returns `careful` (see §5).
   - a plain reason (generated), for example "Real companies don't rush you like this."
 - **What to do:** "Don't give out any information. Ask who they are and say you'll call back."
 - **Notes:** the note that triggered it is highlighted in yellow.
+- **Reference card:** hidden in this state. The status block already says what to do.
 - **Buttons:** "Stop listening" stays in the top bar. Nothing else is needed.
 
 ### 4.6 Listening: STOP
@@ -279,7 +291,7 @@ This state appears when the model returns `stop`.
 - "Then call Sarah: 416-555-0123"
 - "This is a false alarm"
 
-There's no separate banner. "I hung up" ends listening and goes to 4.7, and it replaces "Stop listening" in the top bar, so there is only one way out. Short wording and drop order are in section 0.
+There's no separate banner. "I hung up" ends listening and goes to 4.7, and it replaces "Stop listening" in the top bar, so there is only one way out. Short wording and drop order, including the phone steps at 175% and 200%, are in section 0, rule 5. The reference card is hidden while STOP shows.
 
 **Details:**
 - **"Why" line:** landscape at normal text only. One generated line, for example "Why: they asked for the code sent to your phone, and to control your screen." The full quotes go in the call summary (4.7).
