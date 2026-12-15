@@ -1,0 +1,75 @@
+{
+  "sampleRate": 24000,
+  "format": "WAV, mono, 16-bit PCM",
+  "durationMs": 30481.5,
+  "generator": {
+    "ttsModel": "gpt-4o-mini-tts",
+    "voices": {
+      "caller": "cedar",
+      "you": "marin"
+    },
+    "instructions": "Speak naturally, as one person on an ordinary phone call.",
+    "gapMs": 600,
+    "leadMs": 300,
+    "trimThreshold": 400,
+    "padMs": 30
+  },
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Good morning, this is Dana calling from Westbrook Medical Centre.",
+      "voice": "cedar",
+      "startMs": 300,
+      "endMs": 3814.7
+    },
+    {
+      "speaker": "you",
+      "text": "Oh, good morning. What can I do for you?",
+      "voice": "marin",
+      "startMs": 4414.7,
+      "endMs": 6702.5
+    },
+    {
+      "speaker": "caller",
+      "text": "I'm calling to remind you about your eye appointment next Tuesday at ten thirty.",
+      "voice": "cedar",
+      "startMs": 7302.5,
+      "endMs": 11639.5
+    },
+    {
+      "speaker": "you",
+      "text": "Tuesday at ten thirty. Let me write that down.",
+      "voice": "marin",
+      "startMs": 12239.5,
+      "endMs": 15038.1
+    },
+    {
+      "speaker": "caller",
+      "text": "Please bring your glasses and any eye drops you use.",
+      "voice": "cedar",
+      "startMs": 15638.1,
+      "endMs": 18263.4
+    },
+    {
+      "speaker": "you",
+      "text": "Will my eyes be dilated? I need to know if I can drive home.",
+      "voice": "marin",
+      "startMs": 18863.4,
+      "endMs": 22262.5
+    },
+    {
+      "speaker": "caller",
+      "text": "They might be, so it's best to have someone drive you.",
+      "voice": "cedar",
+      "startMs": 22862.5,
+      "endMs": 25720.2
+    },
+    {
+      "speaker": "you",
+      "text": "All right, I'll ask my son. Thank you for calling.",
+      "voice": "marin",
+      "startMs": 26320.2,
+      "endMs": 29881.5
+    }
+  ]
+}
