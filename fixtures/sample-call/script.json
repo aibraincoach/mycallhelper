@@ -1,0 +1,47 @@
+{
+  "sampleRate": 24000,
+  "format": "WAV, mono, 16-bit PCM",
+  "durationMs": 21752.4,
+  "generator": {
+    "ttsModel": "gpt-4o-mini-tts",
+    "voices": {
+      "caller": "cedar",
+      "you": "marin"
+    },
+    "instructions": "Speak naturally, as one person on an ordinary phone call.",
+    "gapMs": 600,
+    "leadMs": 300,
+    "trimThreshold": 400,
+    "padMs": 30
+  },
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi, this is Kevin from Public Mobile billing. There's a problem with your account and it'll be cut off today.",
+      "voice": "cedar",
+      "startMs": 300,
+      "endMs": 6095.2
+    },
+    {
+      "speaker": "you",
+      "text": "Oh dear.",
+      "voice": "marin",
+      "startMs": 6695.2,
+      "endMs": 7659.2
+    },
+    {
+      "speaker": "caller",
+      "text": "Because you're a loyal customer we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it.",
+      "voice": "cedar",
+      "startMs": 8259.2,
+      "endMs": 14750.3
+    },
+    {
+      "speaker": "caller",
+      "text": "We've texted you a code. Read me the code. You need to do this in the next ten minutes.",
+      "voice": "cedar",
+      "startMs": 15350.3,
+      "endMs": 21152.4
+    }
+  ]
+}

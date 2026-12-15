@@ -1,0 +1,1438 @@
+{
+  "run": 5,
+  "label": "policy-600",
+  "audioStart": 1460.7216787462298,
+  "audioDurationMs": 21752.358276643994,
+  "firstLoudMs": 318.978320109361,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi, this is Kevin from Public Mobile billing. There's a problem with your account and it'll be cut off today.",
+      "voice": "cedar",
+      "startMs": 300,
+      "endMs": 6095.2
+    },
+    {
+      "speaker": "you",
+      "text": "Oh dear.",
+      "voice": "marin",
+      "startMs": 6695.2,
+      "endMs": 7659.2
+    },
+    {
+      "speaker": "caller",
+      "text": "Because you're a loyal customer we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it.",
+      "voice": "cedar",
+      "startMs": 8259.2,
+      "endMs": 14750.3
+    },
+    {
+      "speaker": "caller",
+      "text": "We've texted you a code. Read me the code. You need to do this in the next ten minutes.",
+      "voice": "cedar",
+      "startMs": 15350.3,
+      "endMs": 21152.4
+    }
+  ],
+  "events": [
+    {
+      "t": -424.4,
+      "from": "client",
+      "type": "pc:connecting"
+    },
+    {
+      "t": -338.6,
+      "from": "client",
+      "type": "pc:connected"
+    },
+    {
+      "t": -291.6,
+      "from": "client",
+      "type": "data-channel-open"
+    },
+    {
+      "t": -267.8,
+      "from": "server",
+      "type": "session.created",
+      "data": {
+        "type": "session.created",
+        "event_id": "event_EvPri5EiVSwq2x8dgZsYR",
+        "session": {
+          "type": "transcription",
+          "object": "realtime.transcription_session",
+          "id": "sess_EvPrhXf8gt55XEb6itp5A",
+          "expires_at": 1797356430,
+          "audio": {
+            "input": {
+              "format": {
+                "type": "audio/pcm",
+                "rate": 24000
+              },
+              "transcription": {
+                "model": "gpt-live-transcribe",
+                "language": null,
+                "languages": null,
+                "prompt": null
+              },
+              "noise_reduction": null,
+              "turn_detection": null
+            }
+          },
+          "include": null
+        }
+      }
+    },
+    {
+      "t": 1311,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrkSJhXDlWjMYtbt7uS",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " Hi",
+        "obfuscation": "yO0c9OAVQd0Jn"
+      }
+    },
+    {
+      "t": 1322.7,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrkhZhdHbM3jeErb3RM",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": ",",
+        "obfuscation": "odt4Ha9nlMKcbj8"
+      }
+    },
+    {
+      "t": 1673.3,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrkvQUxmrWIArAf9VE5",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " this",
+        "obfuscation": "UE3YpHLIkim"
+      }
+    },
+    {
+      "t": 1870.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrkf1QaODiXrI2Gfe1d",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " is",
+        "obfuscation": "hQak0RMigjoLl"
+      }
+    },
+    {
+      "t": 2251.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrlMkauk83oGaqtjheQ",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " Kevin",
+        "obfuscation": "sRRKjuSjIX"
+      }
+    },
+    {
+      "t": 2678.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrlMD4N5wdyiq0hc9iV",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " from",
+        "obfuscation": "hfYiFNc3KkD"
+      }
+    },
+    {
+      "t": 3066,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrmRcp4UlsPSf8esSDX",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " Public",
+        "obfuscation": "Ot18QNYtw"
+      }
+    },
+    {
+      "t": 3259.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrmr7w4lZeoQC3VzjXO",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " Mobile",
+        "obfuscation": "u7bdgB8Kg"
+      }
+    },
+    {
+      "t": 3682.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrmGTkf8Gdzp6IDycFZ",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " billing",
+        "obfuscation": "7TRHPLRO"
+      }
+    },
+    {
+      "t": 3869.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrmcIBObITWmTxNCcW5",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "T5fNeu6BFOy1qkQ"
+      }
+    },
+    {
+      "t": 4258.7,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrnBvb1oAjTIYagBqjG",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " There's",
+        "obfuscation": "v2GWUlG4"
+      }
+    },
+    {
+      "t": 4481.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrns2389MNffMLyhaug",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " a",
+        "obfuscation": "3Sg01a4wcgCxt2"
+      }
+    },
+    {
+      "t": 4670.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrnhLQ8abPriOMsgWLI",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " problem",
+        "obfuscation": "VUvkAGEN"
+      }
+    },
+    {
+      "t": 4865,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrnLEEO8hDvHdCAyCPZ",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " with",
+        "obfuscation": "qG3JmriHyXO"
+      }
+    },
+    {
+      "t": 5062.3,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvProjNilMVvgjeAD7NYO",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " your",
+        "obfuscation": "BJqXuOIJHEv"
+      }
+    },
+    {
+      "t": 5263.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvProZUfUygCPwmGk42cb",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " account",
+        "obfuscation": "ENg9aeEM"
+      }
+    },
+    {
+      "t": 5684.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvProRH3dlUo5zR0rQgZ4",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": ",",
+        "obfuscation": "KrnCsKiIi5MHdUu"
+      }
+    },
+    {
+      "t": 5882.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPro381HZE9xGMF4OQwM",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " and",
+        "obfuscation": "kZyh4YpQPzXO"
+      }
+    },
+    {
+      "t": 6063.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrpvZeq5s82FpU1mU1r",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " it'll",
+        "obfuscation": "Q3vV1ai2Js"
+      }
+    },
+    {
+      "t": 6276.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrpxIooz4kgIHP5j92Q",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " be",
+        "obfuscation": "zQhJwdj7XOE9e"
+      }
+    },
+    {
+      "t": 6471.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrpMDWRwLVCZKK8IjME",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " cut",
+        "obfuscation": "M1Us27SoRt2F"
+      }
+    },
+    {
+      "t": 6649.8,
+      "from": "client",
+      "type": "commit-sent",
+      "data": {
+        "reason": "silence"
+      }
+    },
+    {
+      "t": 6659.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrpZWyxYqD5FlwKdbsC",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " off",
+        "obfuscation": "wT8PObZiZbT7"
+      }
+    },
+    {
+      "t": 6680.8,
+      "from": "server",
+      "type": "input_audio_buffer.committed",
+      "data": {
+        "type": "input_audio_buffer.committed",
+        "event_id": "event_EvPrp3m1e8y0jpsXLEij7",
+        "previous_item_id": null,
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx"
+      }
+    },
+    {
+      "t": 6681.7,
+      "from": "server",
+      "type": "conversation.item.added",
+      "data": {
+        "type": "conversation.item.added",
+        "event_id": "event_EvPrpzpvh6jsgR2Pg8sAR",
+        "previous_item_id": null,
+        "item": {
+          "id": "item_EvPrixP3hRJtob6hHc3vx",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 6682,
+      "from": "server",
+      "type": "conversation.item.done",
+      "data": {
+        "type": "conversation.item.done",
+        "event_id": "event_EvPrpziE3StAKLuNlF0t5",
+        "previous_item_id": null,
+        "item": {
+          "id": "item_EvPrixP3hRJtob6hHc3vx",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 6805.7,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrpDDr3XhDn1CZjcBPQ",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": " today",
+        "obfuscation": "sdrwBm0eXr"
+      }
+    },
+    {
+      "t": 6817.7,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrp9EwKD5Bd3GUKr5jd",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "PFAw9pOyrz5Noki"
+      }
+    },
+    {
+      "t": 7201.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.completed",
+        "event_id": "event_EvPrq7rxQw9TYUb3TAHZv",
+        "item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "content_index": 0,
+        "transcript": "Hi, this is Kevin from Public Mobile billing. There's a problem with your account, and it'll be cut off today.",
+        "usage": {
+          "type": "duration",
+          "seconds": 7
+        }
+      }
+    },
+    {
+      "t": 7790.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrqIN5ZulSiiJGstkCr",
+        "item_id": "item_EvPrps5mLuVnD2gP5JIcA",
+        "content_index": 0,
+        "delta": " Oh",
+        "obfuscation": "un0oVu7Qt9us7"
+      }
+    },
+    {
+      "t": 8189.7,
+      "from": "client",
+      "type": "commit-sent",
+      "data": {
+        "reason": "silence"
+      }
+    },
+    {
+      "t": 8207,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrrgV8QsX9rY3Ic9R5x",
+        "item_id": "item_EvPrps5mLuVnD2gP5JIcA",
+        "content_index": 0,
+        "delta": " dear",
+        "obfuscation": "Tk9cimf4Pqr"
+      }
+    },
+    {
+      "t": 8219.1,
+      "from": "server",
+      "type": "input_audio_buffer.committed",
+      "data": {
+        "type": "input_audio_buffer.committed",
+        "event_id": "event_EvPrreA6wIF7buBWB2bbr",
+        "previous_item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "item_id": "item_EvPrps5mLuVnD2gP5JIcA"
+      }
+    },
+    {
+      "t": 8219.2,
+      "from": "server",
+      "type": "conversation.item.added",
+      "data": {
+        "type": "conversation.item.added",
+        "event_id": "event_EvPrrwKk6E6EtBqx4kGwV",
+        "previous_item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "item": {
+          "id": "item_EvPrps5mLuVnD2gP5JIcA",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 8219.4,
+      "from": "server",
+      "type": "conversation.item.done",
+      "data": {
+        "type": "conversation.item.done",
+        "event_id": "event_EvPrrwm9r9cVxQcYAuraw",
+        "previous_item_id": "item_EvPrixP3hRJtob6hHc3vx",
+        "item": {
+          "id": "item_EvPrps5mLuVnD2gP5JIcA",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 8230.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrrku6YWso4ceQuohJb",
+        "item_id": "item_EvPrps5mLuVnD2gP5JIcA",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "ikxKfpSMOFXf3Pn"
+      }
+    },
+    {
+      "t": 8700.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.completed",
+        "event_id": "event_EvPrrEFk1LbYkvA4yrTwm",
+        "item_id": "item_EvPrps5mLuVnD2gP5JIcA",
+        "content_index": 0,
+        "transcript": "Oh dear.",
+        "usage": {
+          "type": "duration",
+          "seconds": 2
+        }
+      }
+    },
+    {
+      "t": 9410.3,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrsn5ZWzCSLAcNk0rTY",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " Because",
+        "obfuscation": "ABOvffrR"
+      }
+    },
+    {
+      "t": 10008.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrst37bSjzixfblcTrS",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " you're",
+        "obfuscation": "1LjlHfB8y"
+      }
+    },
+    {
+      "t": 10204.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrt9yLthFaQLdbh3vqt",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " a",
+        "obfuscation": "6NuLTzcD8ddPgd"
+      }
+    },
+    {
+      "t": 10398.3,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrtndjBM2mYZDEgMHc8",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " loyal",
+        "obfuscation": "q8JBoTokdy"
+      }
+    },
+    {
+      "t": 10813.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrtWE3xJ4ucYlQVB86k",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " customer",
+        "obfuscation": "9SaKRWO"
+      }
+    },
+    {
+      "t": 10826.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrtP1cZ5JKFgzuZSyrj",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": ",",
+        "obfuscation": "6QYmhmPl5meMbgu"
+      }
+    },
+    {
+      "t": 11425.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPruLtOq8XweaRDIHfSm",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " we",
+        "obfuscation": "pdL3VoHmjTgGF"
+      }
+    },
+    {
+      "t": 11610.3,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPruowAFw1UMtaLi7VdJ",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " can",
+        "obfuscation": "xwtG6gIDbS11"
+      }
+    },
+    {
+      "t": 11805.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrupcN5KBO9DLgBxTa2",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " give",
+        "obfuscation": "lbh2nLoZG04"
+      }
+    },
+    {
+      "t": 11998,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPruAOWOiQpbzp5WGsCc",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " you",
+        "obfuscation": "hQizxlHKOcqh"
+      }
+    },
+    {
+      "t": 12203,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrvocoYYAHhPvqqMzzz",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " a",
+        "obfuscation": "S0lp5ao69ezL4M"
+      }
+    },
+    {
+      "t": 12397,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrvyBJKQfzNPzMXHAhq",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " fifty",
+        "obfuscation": "q8Qwu4Ii6q"
+      }
+    },
+    {
+      "t": 12609.1,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrvbzqixamRaSh8OY1d",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " dollar",
+        "obfuscation": "i9cUGxzF2"
+      }
+    },
+    {
+      "t": 12804.7,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrvIlBTTd7hQEVVzUUU",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " credit",
+        "obfuscation": "pY549Digh"
+      }
+    },
+    {
+      "t": 13416.7,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrwERq9W3cAlwtZf1bi",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "PuslWDJKPc7eZUU"
+      }
+    },
+    {
+      "t": 13425.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrwxG97tJeRWOkXNr4b",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " I",
+        "obfuscation": "atPOPyNtheKe41"
+      }
+    },
+    {
+      "t": 13618.3,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrwUl2iAOabkKJ4JqzW",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " just",
+        "obfuscation": "QC00pTAw8Jn"
+      }
+    },
+    {
+      "t": 13823.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrwCFvBKfpUPx7q8Ecg",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " need",
+        "obfuscation": "DWHS7nCkIUQ"
+      }
+    },
+    {
+      "t": 14020.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrwLjRFhBlcqPcJ5iN5",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " you",
+        "obfuscation": "NUg5diImlR0C"
+      }
+    },
+    {
+      "t": 14202.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrxfATEWvhMRNvldtYo",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " to",
+        "obfuscation": "4KnqMZCwI3jCC"
+      }
+    },
+    {
+      "t": 14419.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrxwONQP8NvWp4psSCw",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " install",
+        "obfuscation": "wCd45bXR"
+      }
+    },
+    {
+      "t": 14793.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrxYnc1pBFIN1kTYE2z",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " Any",
+        "obfuscation": "2sjh11Yb9O1p"
+      }
+    },
+    {
+      "t": 14805.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrxIrt0vZeanlMRXP0K",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": "Desk",
+        "obfuscation": "5LNAE0mw2jCo"
+      }
+    },
+    {
+      "t": 15005.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrxY2XPsIJGWiwGTZf7",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " so",
+        "obfuscation": "e0USBi4sD7Om1"
+      }
+    },
+    {
+      "t": 15221.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPryPuVqsukNIEgKlAkv",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " I",
+        "obfuscation": "d1vc4ySLH665f8"
+      }
+    },
+    {
+      "t": 15269.8,
+      "from": "client",
+      "type": "commit-sent",
+      "data": {
+        "reason": "silence"
+      }
+    },
+    {
+      "t": 15300.9,
+      "from": "server",
+      "type": "input_audio_buffer.committed",
+      "data": {
+        "type": "input_audio_buffer.committed",
+        "event_id": "event_EvPryiXsJi8fq8U9bIM9G",
+        "previous_item_id": "item_EvPrps5mLuVnD2gP5JIcA",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm"
+      }
+    },
+    {
+      "t": 15302.1,
+      "from": "server",
+      "type": "conversation.item.added",
+      "data": {
+        "type": "conversation.item.added",
+        "event_id": "event_EvPryIL7ZRLjj1UG5Dhaq",
+        "previous_item_id": "item_EvPrps5mLuVnD2gP5JIcA",
+        "item": {
+          "id": "item_EvPrrIDANQHt67B2gXLDm",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 15302.2,
+      "from": "server",
+      "type": "conversation.item.done",
+      "data": {
+        "type": "conversation.item.done",
+        "event_id": "event_EvPryfvpsV7nggqKew3t6",
+        "previous_item_id": "item_EvPrps5mLuVnD2gP5JIcA",
+        "item": {
+          "id": "item_EvPrrIDANQHt67B2gXLDm",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 15426.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPry2Jsv89JMcpvREiAF",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " can",
+        "obfuscation": "lREy30UpnO31"
+      }
+    },
+    {
+      "t": 15513.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPryBCZZVii9mSWmrKux",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " fix",
+        "obfuscation": "hEPjUECJ86q4"
+      }
+    },
+    {
+      "t": 15582.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPryaE0AhoPzSp16qkjq",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": " it",
+        "obfuscation": "lO0ooeJYZJ1WU"
+      }
+    },
+    {
+      "t": 15598.1,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrylNplfPPOIjCra668",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "EsnynhvddmQ9kK4"
+      }
+    },
+    {
+      "t": 15971.9,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.completed",
+        "event_id": "event_EvPrykK3uT32EGJ5WeUNi",
+        "item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "content_index": 0,
+        "transcript": "Because you're a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it.",
+        "usage": {
+          "type": "duration",
+          "seconds": 8
+        }
+      }
+    },
+    {
+      "t": 16411,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrzqFEhHR7bCcxWrIyt",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " We've",
+        "obfuscation": "1IcZStg3GJ"
+      }
+    },
+    {
+      "t": 17032.2,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPrzYp9z7ij6lPnR3SqI",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " text",
+        "obfuscation": "OF4b0rdxXeQ"
+      }
+    },
+    {
+      "t": 17053.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs0VzdyoOpwpxUaOTVA",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": "ed",
+        "obfuscation": "nFU1EIfqgbcwo4"
+      }
+    },
+    {
+      "t": 17221.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs03mGRyEfXLDrEtL7d",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " you",
+        "obfuscation": "kmPg9tZsuAPc"
+      }
+    },
+    {
+      "t": 17402.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs0NQ7nCm19Ozcu2IYI",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " a",
+        "obfuscation": "f7gYyYrrqnDieo"
+      }
+    },
+    {
+      "t": 17810.1,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs0qA9vV4MCOeeDcbez",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " code",
+        "obfuscation": "ZvfDSBYUCId"
+      }
+    },
+    {
+      "t": 18407.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs1OM3ZfYGVNtKZVcPw",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "LcDEpLUybQTeuGw"
+      }
+    },
+    {
+      "t": 18605.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs1Fk3VUUg5ooU283UH",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " Read",
+        "obfuscation": "UO9BwZC0JSU"
+      }
+    },
+    {
+      "t": 18809.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs1rXhlkGZgxcwiaYqH",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " me",
+        "obfuscation": "Y975XWsoSSo8e"
+      }
+    },
+    {
+      "t": 19037.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs1BwC1GA53wvBC2QdS",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " the",
+        "obfuscation": "NYQ0zBXQEDMw"
+      }
+    },
+    {
+      "t": 19205.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs2VXRdfxG9zEtTQoLq",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " code",
+        "obfuscation": "0FyhmHscDhw"
+      }
+    },
+    {
+      "t": 19594.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs2Mzj3eYgZwSXlFZP0",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "acepAVWumlF1dQV"
+      }
+    },
+    {
+      "t": 19806.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs2VAyrfRgTB4C2nZME",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " You",
+        "obfuscation": "dWqEiSaVsdCq"
+      }
+    },
+    {
+      "t": 20007.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs2IZCEPQ5kj4gaVco9",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " need",
+        "obfuscation": "305YCZz1jVI"
+      }
+    },
+    {
+      "t": 20209.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs3dCSlc8lZtogDsiEb",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " to",
+        "obfuscation": "MXtcdX9Nz4gVG"
+      }
+    },
+    {
+      "t": 20407.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs3dypRH0U28xYVlLPF",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " do",
+        "obfuscation": "uZ6WuNxLq0iB9"
+      }
+    },
+    {
+      "t": 20615.6,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs381F3ezleXYRlqphc",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " this",
+        "obfuscation": "t1LTUnyWJSX"
+      }
+    },
+    {
+      "t": 20810.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs38t0a2spC5WnameiX",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " in",
+        "obfuscation": "qIjTDE3D0THjZ"
+      }
+    },
+    {
+      "t": 21017.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs3pWJO850jAIZpusgC",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " the",
+        "obfuscation": "kNExhTZlGyoX"
+      }
+    },
+    {
+      "t": 21204.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs4iKxPRxKhFNWZC0Ti",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " next",
+        "obfuscation": "cJpvk7gE6wd"
+      }
+    },
+    {
+      "t": 21422.5,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs4JeNEQKMP4pybh5yT",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " ten",
+        "obfuscation": "flvBJ0w9zQIt"
+      }
+    },
+    {
+      "t": 21689.8,
+      "from": "client",
+      "type": "commit-sent",
+      "data": {
+        "reason": "silence"
+      }
+    },
+    {
+      "t": 21720.3,
+      "from": "server",
+      "type": "input_audio_buffer.committed",
+      "data": {
+        "type": "input_audio_buffer.committed",
+        "event_id": "event_EvPs4o6zXi3669kKGcv9Z",
+        "previous_item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd"
+      }
+    },
+    {
+      "t": 21721.4,
+      "from": "server",
+      "type": "conversation.item.added",
+      "data": {
+        "type": "conversation.item.added",
+        "event_id": "event_EvPs4AupjEZvD7RO0uz8e",
+        "previous_item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "item": {
+          "id": "item_EvPry9DiOGEm1a3zihUfd",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 21721.6,
+      "from": "server",
+      "type": "conversation.item.done",
+      "data": {
+        "type": "conversation.item.done",
+        "event_id": "event_EvPs4bBizWvKHR3z1Jdph",
+        "previous_item_id": "item_EvPrrIDANQHt67B2gXLDm",
+        "item": {
+          "id": "item_EvPry9DiOGEm1a3zihUfd",
+          "type": "message",
+          "status": "completed",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_audio",
+              "transcript": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "t": 21801.8,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs4RuTE2AXNqTWLGYLP",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": " minutes",
+        "obfuscation": "2w7SRKBF"
+      }
+    },
+    {
+      "t": 21818.4,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.delta",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.delta",
+        "event_id": "event_EvPs4MznEQLVj34wIllWy",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "delta": ".",
+        "obfuscation": "uL2nJ3dabS3jQfw"
+      }
+    },
+    {
+      "t": 22011.2,
+      "from": "client",
+      "type": "commit-skipped",
+      "data": {
+        "reason": "end-of-audio",
+        "why": "no speech since the last commit"
+      }
+    },
+    {
+      "t": 22212,
+      "from": "server",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "data": {
+        "type": "conversation.item.input_audio_transcription.completed",
+        "event_id": "event_EvPs5vurCVIa1Rnr2avIS",
+        "item_id": "item_EvPry9DiOGEm1a3zihUfd",
+        "content_index": 0,
+        "transcript": "We've texted you a code. Read me the code. You need to do this in the next ten minutes.",
+        "usage": {
+          "type": "duration",
+          "seconds": 7
+        }
+      }
+    }
+  ]
+}

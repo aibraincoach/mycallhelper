@@ -7,9 +7,14 @@ import { defineConfig } from "@playwright/test";
 //
 // The Playwright runner is used only for TypeScript, the "@/" alias and a
 // long timeout; no browser and no web server are started.
+//
+// Slice 04's transcription measurement needs a real browser and the dev
+// server, so it has its own config (playwright.transcription.config.ts) and
+// is excluded here.
 export default defineConfig({
   testDir: "./measure",
   testMatch: /\.measure\.ts$/,
+  testIgnore: /transcription\.measure\.ts$/,
   fullyParallel: false,
   workers: 1,
   timeout: 60 * 60 * 1000,
