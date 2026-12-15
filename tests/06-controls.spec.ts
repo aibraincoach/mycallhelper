@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, proofPath, visibleButtonNames } from "./helpers";
 
 test("every rendered control does what its label says", async ({ page }) => {
@@ -6,8 +6,11 @@ test("every rendered control does what its label says", async ({ page }) => {
   await page.goto(APP);
   await expect(page.getByTestId("top-bar")).toBeVisible();
 
-  // The slice renders no links at all.
-  await expect(page.locator("a")).toHaveCount(0);
+  // From slice 03, My calls has exactly two links with no helper set: "Add a
+  // helper" and "How to use this". Both are exercised in 13-welcome.spec.ts.
+  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
+  const links = await page.locator("a").allInnerTexts();
+  expect(links.map((text) => text.trim())).toEqual(["Add a helper", "How to use this"]);
 
   // Wide layout: exactly the three readability controls, in order.
   expect(await visibleButtonNames(page)).toEqual([

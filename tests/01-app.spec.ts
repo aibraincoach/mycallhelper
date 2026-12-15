@@ -1,5 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, proofPath } from "./helpers";
+
+// This test requests "/" on purpose to prove the root is not a second app
+// (a 404). The browser logs that 404 as a console error; it is the point.
+test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 404/] });
 
 test("the app runs under /mycallhelper and shows the placeholder My calls screen", async ({
   page,
@@ -11,7 +15,7 @@ test("the app runs under /mycallhelper and shows the placeholder My calls screen
   await expect(page.getByTestId("top-bar")).toBeVisible();
   await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
-  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up.");
+  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
 
   // The root is not a second app.
   const root = await page.goto("/");

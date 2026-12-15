@@ -1,0 +1,27 @@
+// The helper save policy, shared by Welcome (#9) and any later screen that
+// edits or relies on the helper (for example the helper email on STOP, #6).
+// Pure: no storage, no DOM.
+
+/** A simple shape check, not full RFC validation: something@something.tld, no spaces. */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export type HelperFields = { name: string; email: string; phone: string };
+
+export type HelperSaveDecision =
+  /** Name and a valid email: store this (every field trimmed). */
+  | { kind: "save"; helper: HelperFields }
+  /** Every field empty: store nothing (first visit) or remove the helper (edit mode). */
+  | { kind: "none" }
+  /** Anything else: show "Please check the email address." and store nothing. */
+  | { kind: "invalid" };
+
+export function decideHelperSave(raw: HelperFields): HelperSaveDecision {
+  const name = raw.name.trim();
+  const email = raw.email.trim();
+  const phone = raw.phone.trim();
+  if (!name && !email && !phone) return { kind: "none" };
+  if (name && email && EMAIL_PATTERN.test(email)) {
+    return { kind: "save", helper: { name, email, phone } };
+  }
+  return { kind: "invalid" };
+}

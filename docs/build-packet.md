@@ -190,6 +190,7 @@ The real-world sequence:
 **Buttons:**
 - "Save and continue" checks the email format. On an error it shows: "Please check the email address." If valid, it saves and goes to My calls.
 - "Skip for now" saves no helper and goes to My calls.
+- The buttons sit in a bar pinned to the bottom of the screen, so they are always visible. On phones at 175% and 200% text, the bar's button labels stop growing at 150%, like the STOP word (§0 rule 5); the labels stay in full.
 
 **When opened from "How to use this":** the helper section has the fields already filled in, and the top bar shows the "My calls" button, and the only button in the form is "Save changes".
 
