@@ -321,13 +321,13 @@
       <div class="status-block">
         <div class="status-card status-card-careful">
           <p class="status-title">Be careful</p>
-          <p class="status-line">Something in this call is a warning sign.</p>
+          <p class="status-line careful-line">Something in this call is a warning sign.</p>
         </div>
         <div class="reason">
           <p class="reason-quote">&ldquo;Read me the code we just texted you&rdquo;</p>
           <p class="reason-why">That code unlocks your account. Keep it private.</p>
         </div>
-        <p class="what-to-do">Don't give out any information. Ask who they are and say you'll call back.</p>
+        <p class="what-to-do"><span class="todo-long">Don't give out any information. Ask who they are and say you'll call back.</span><span class="todo-short">Don't give out any information.</span></p>
       </div>
     </section>
         
@@ -382,13 +382,13 @@
       <div class="status-block">
         <div class="status-card status-card-careful">
           <p class="status-title">Be careful</p>
-          <p class="status-line">Something in this call is a warning sign.</p>
+          <p class="status-line careful-line">Something in this call is a warning sign.</p>
         </div>
         <div class="reason">
           <p class="reason-quote">&ldquo;Read me the code we just texted you&rdquo;</p>
           <p class="reason-why">That code unlocks your account. Keep it private.</p>
         </div>
-        <p class="what-to-do">Don't give out any information. Ask who they are and say you'll call back.</p>
+        <p class="what-to-do"><span class="todo-long">Don't give out any information. Ask who they are and say you'll call back.</span><span class="todo-short">Don't give out any information.</span></p>
       </div>
     </section>
         
@@ -443,13 +443,13 @@
       <div class="status-block">
         <div class="status-card status-card-careful">
           <p class="status-title">Be careful</p>
-          <p class="status-line">Something in this call is a warning sign.</p>
+          <p class="status-line careful-line">Something in this call is a warning sign.</p>
         </div>
         <div class="reason">
           <p class="reason-quote">&ldquo;Read me the code we just texted you&rdquo;</p>
           <p class="reason-why">That code unlocks your account. Keep it private.</p>
         </div>
-        <p class="what-to-do">Don't give out any information. Ask who they are and say you'll call back.</p>
+        <p class="what-to-do"><span class="todo-long">Don't give out any information. Ask who they are and say you'll call back.</span><span class="todo-short">Don't give out any information.</span></p>
       </div>
     </section>
         
@@ -504,13 +504,13 @@
       <div class="status-block">
         <div class="status-card status-card-careful">
           <p class="status-title">Be careful</p>
-          <p class="status-line">Something in this call is a warning sign.</p>
+          <p class="status-line careful-line">Something in this call is a warning sign.</p>
         </div>
         <div class="reason">
           <p class="reason-quote">&ldquo;Read me the code we just texted you&rdquo;</p>
           <p class="reason-why">That code unlocks your account. Keep it private.</p>
         </div>
-        <p class="what-to-do">Don't give out any information. Ask who they are and say you'll call back.</p>
+        <p class="what-to-do"><span class="todo-long">Don't give out any information. Ask who they are and say you'll call back.</span><span class="todo-short">Don't give out any information.</span></p>
       </div>
     </section>
         
@@ -878,13 +878,25 @@
     { cls: "cap-stop-word", label: "STOP word capped at 150%" },
   ];
 
-  function applyPhoneStopDrops() {
-    var panels = document.querySelectorAll('.panel[data-surface="phone"][data-state="stop"]');
+  // PM decision 5: "Be careful" on any surface, in order, only until the
+  // pinned block fits. Step 4 is phones only. The title and the what-to-do
+  // line (short form allowed) are never dropped.
+  var CAREFUL_DROPS = [
+    { cls: "drop-reason", label: "reason block" },
+    { cls: "drop-careful-line", label: "\u201cSomething in this call is a warning sign.\u201d" },
+    { cls: "short-todo", label: "short what-to-do" },
+    { cls: "drop-hearing", label: "hearing line", phoneOnly: true },
+  ];
+
+  function applyDrops(selector, steps) {
+    var panels = document.querySelectorAll(selector);
     Array.prototype.forEach.call(panels, function (panel) {
+      var isPhone = panel.getAttribute("data-surface") === "phone";
       var used = [];
-      for (var i = 0; i < PHONE_STOP_DROPS.length && overflows(panel); i += 1) {
-        panel.classList.add(PHONE_STOP_DROPS[i].cls);
-        used.push(PHONE_STOP_DROPS[i].label);
+      for (var i = 0; i < steps.length && overflows(panel); i += 1) {
+        if (steps[i].phoneOnly && !isPhone) continue;
+        panel.classList.add(steps[i].cls);
+        used.push(steps[i].label);
       }
       var tag = document.querySelector('.panel-drops[data-for="' + panel.id + '"]');
       if (tag) {
@@ -897,7 +909,8 @@
 
   function measure() {
     if (!dropsApplied) {
-      applyPhoneStopDrops();
+      applyDrops('.panel[data-surface="phone"][data-state="stop"]', PHONE_STOP_DROPS);
+      applyDrops('.panel[data-state="careful"]', CAREFUL_DROPS);
       dropsApplied = true;
     }
     var panels = Array.prototype.slice.call(document.querySelectorAll(".panel"));

@@ -414,6 +414,21 @@ body {
   display: none;
 }
 
+/* PM decision 5: the "Be careful" drop steps, applied the same way. */
+.todo-short {
+  display: none;
+}
+
+.panel.drop-reason .reason,
+.panel.drop-careful-line .careful-line,
+.panel.short-todo .todo-long {
+  display: none;
+}
+
+.panel.short-todo .todo-short {
+  display: inline;
+}
+
 .panel.cap-stop-word .stop-word {
   font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.6);
 }
