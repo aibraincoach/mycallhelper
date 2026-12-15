@@ -15,7 +15,7 @@ Open any HTML file directly in a browser. Nothing needs to be built or served.
 | `mockups/_tokens.css` | The §0/§3 tokens, once: spacing 4/8/12/16/24/32, body 22px, steps 100–200%, normal and high-contrast palettes. | #12 |
 | `mockups/_mockup.css` | Panel grid, the three zones, per-panel fold, the overflow banner. | #12 |
 | `onboarding/speakerphone-onboarding.html` | The three "How it works" steps with a drawing each, the "On a phone call?" start card, the amber "I can't hear the call" line and when it appears, and the three-press first-visit path. | #25 |
-| `onboarding/phone-speaker.svg` | "Where the speaker button is" drawing (a generic phone). | #25 |
+| `onboarding/phone-speaker.svg` | "Where the speaker button is": a generic phone during a call, with Speaker as an on-screen call control (a speaker-with-sound-waves icon labelled "Speaker", framed by a dashed ring) among mute, keypad and end call. It is not a bezel button: pointing an older user at the bottom of the phone could send them to the home button and end the call. | #25 |
 | `icon/icon.svg` | Sound-wave mark source, `currentColor`, 512 viewBox, scaled to 0.94 so it sits inside the maskable safe circle. | #24 |
 | `icon/icon-180.png` | apple-touch-icon: opaque white, square, no pre-rounded corners. | #24 |
 | `icon/icon-512.png` | Maskable: full-bleed white. Measured: the farthest dark pixel is 199.6px from the centre; the safe circle's radius is 204.8px. | #24 |
