@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" role="img" aria-label="A phone with the speaker button marked">
+  <!-- A generic phone, not any real device. -->
+  <rect x="40" y="8" width="160" height="304" rx="24" fill="none" stroke="currentColor" stroke-width="8"/>
+  <rect x="96" y="20" width="48" height="8" rx="4" fill="currentColor"/>
+  <rect x="60" y="44" width="120" height="220" rx="8" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="10 8"/>
+  <!-- The speaker button, marked with a ring and a label line. -->
+  <circle cx="120" cy="286" r="18" fill="none" stroke="currentColor" stroke-width="6"/>
+  <path d="M120 276 L120 296 M110 286 L130 286" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+  <path d="M120 306 L120 314" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+</svg>

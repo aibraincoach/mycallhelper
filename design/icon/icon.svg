@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="My Call Helper">
+  <!-- Sound-wave mark: five rounded bars, single colour via currentColor.
+       The mark sits inside the 80% safe circle (x 51–461) so it survives a
+       maskable crop, and the same mark is used in the top bar. -->
+  <g fill="currentColor">
+    <rect x="52" y="176" width="48" height="160" rx="24"/>
+    <rect x="142" y="116" width="48" height="280" rx="24"/>
+    <rect x="232" y="56" width="48" height="400" rx="24"/>
+    <rect x="322" y="116" width="48" height="280" rx="24"/>
+    <rect x="412" y="176" width="48" height="160" rx="24"/>
+  </g>
+</svg>

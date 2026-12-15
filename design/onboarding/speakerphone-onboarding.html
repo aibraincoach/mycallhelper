@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speakerphone onboarding — My Call Helper</title>
+<style>
+  :root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --font-body: 22px;
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --color-bg: #f7f6f2;
+    --color-text: #1a1a1a;
+    --color-surface: #ffffff;
+    --color-border: #c9c6be;
+    --color-careful-text: #7a4b00;
+    --color-careful-bg: #fff3c4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: var(--space-6);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-family);
+    font-size: var(--font-body);
+    line-height: 1.35;
+  }
+  .sheet { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 33px; line-height: 1.2; margin: 0 0 var(--space-2); }
+  .lede { margin: 0 0 var(--space-6); }
+  .step {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: var(--space-5);
+    align-items: center;
+    padding: var(--space-5);
+    margin-bottom: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--space-2);
+  }
+  .step figure { margin: 0; color: var(--color-text); }
+  .step img, .step svg { width: 100%; height: auto; display: block; }
+  .step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: var(--space-2);
+    border-radius: 50%;
+    border: 3px solid var(--color-text);
+    font-weight: 700;
+  }
+  .step p { margin: 0; }
+  .start-card {
+    margin: var(--space-6) 0;
+    padding: var(--space-5);
+    background: var(--color-surface);
+    border: 3px solid var(--color-text);
+    border-radius: var(--space-2);
+  }
+  .start-card h2 { margin: 0 0 var(--space-2); font-size: 27px; }
+  .start-card p { margin: 0; }
+  .hearing {
+    margin: var(--space-6) 0;
+    padding: var(--space-4);
+    background: var(--color-careful-bg);
+    /* §3: the amber is an outline and fill only; text stays #1A1A1A. */
+    color: var(--color-text);
+    border: 3px solid var(--color-careful-text);
+    border-radius: var(--space-2);
+    font-weight: 700;
+  }
+  .hearing-note { margin: var(--space-2) 0 0; font-weight: 400; }
+  .presses {
+    margin: var(--space-6) 0 0;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--space-2);
+  }
+  .presses strong { font-weight: 700; }
+  .presses ol { margin: var(--space-2) 0 0; padding-left: 1.2em; }
+  @media (max-width: 720px) {
+    .step { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>Getting your call onto the speaker</h1>
+  <p class="lede">The call stays on your phone. This screen sits next to it and writes notes as you talk.</p>
+
+  <div class="step">
+    <figure>
+      <img src="phone-speaker.svg" alt="A phone with the speaker button marked at the bottom">
+    </figure>
+    <div>
+      <span class="step-number">1</span>
+      <p>When you're on a phone call, turn on the speaker on your phone.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure>
+      <svg viewBox="0 0 240 320" role="img" aria-label="A phone lying next to a screen">
+        <rect x="12" y="60" width="64" height="180" rx="12" fill="none" stroke="currentColor" stroke-width="6"/>
+        <rect x="24" y="196" width="40" height="8" rx="4" fill="currentColor"/>
+        <rect x="96" y="40" width="132" height="200" rx="10" fill="none" stroke="currentColor" stroke-width="6"/>
+        <path d="M84 150 L96 150" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+        <path d="M88 142 L96 150 L88 158" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </figure>
+    <div>
+      <span class="step-number">2</span>
+      <p>Put the phone next to this screen and press Start listening.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure>
+      <svg viewBox="0 0 240 320" role="img" aria-label="A screen with the Start listening button marked">
+        <rect x="20" y="40" width="200" height="240" rx="12" fill="none" stroke="currentColor" stroke-width="6"/>
+        <rect x="48" y="72" width="144" height="16" rx="8" fill="currentColor" opacity="0.35"/>
+        <rect x="48" y="104" width="112" height="16" rx="8" fill="currentColor" opacity="0.35"/>
+        <rect x="48" y="196" width="144" height="56" rx="10" fill="none" stroke="currentColor" stroke-width="6"/>
+        <rect x="72" y="216" width="96" height="16" rx="8" fill="currentColor"/>
+        <path d="M144 168 L144 188" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+        <path d="M136 180 L144 188 L152 180" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </figure>
+    <div>
+      <span class="step-number">3</span>
+      <p>I'll write notes as you talk and warn you if it sounds like a scam.</p>
+    </div>
+  </div>
+
+  <div class="start-card">
+    <h2>On a phone call?</h2>
+    <p>Turn on your phone's speaker, put it next to this screen, then press Start listening.</p>
+  </div>
+
+  <div class="hearing">
+    <p>I can't hear the call. Turn up your phone's speaker or move the phone closer.</p>
+    <p class="hearing-note">This line appears in amber after 10 seconds with no sound.</p>
+  </div>
+
+  <div class="presses">
+    <strong>First visit to listening: three presses.</strong>
+    <ol>
+      <li>Skip for now</li>
+      <li>Start listening</li>
+      <li>Allow</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,432 @@
+/* The mockup page: a labelled grid of device-sized panels.
+   A panel is the device, so anything that does not fit is visibly clipped.
+   Fold and text scale are set per panel with data attributes — never a media
+   query, because every panel lives in one document at a fixed size. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: var(--space-5);
+  background: #6b6b6b;
+  color: #ffffff;
+  font-family: var(--font-family);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.sheet-head {
+  max-width: 1400px;
+  margin: 0 auto var(--space-5);
+}
+
+.sheet-head h1 {
+  font-size: 28px;
+  margin: 0 0 var(--space-2);
+}
+
+.sheet-head p {
+  margin: 0 0 var(--space-1);
+  color: #e6e6e6;
+}
+
+#overflow-banner {
+  display: block;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid #ffffff;
+  border-radius: var(--space-1);
+  background: #1a1a1a;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#overflow-banner[data-failures]:not([data-failures="0"]) {
+  background: #9e1b14;
+}
+
+.panel-wrap {
+  margin: 0 auto var(--space-6);
+  max-width: 1400px;
+}
+
+.panel-label {
+  margin: 0 0 var(--space-2);
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* ---- the panel is the device ------------------------------------------ */
+
+.panel {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: var(--line-height-body);
+  border: 1px solid #000000;
+  overflow-wrap: anywhere;
+}
+
+.panel[data-surface="ipad-landscape"] {
+  width: 1180px;
+  height: 820px;
+}
+.panel[data-surface="ipad-portrait"] {
+  width: 820px;
+  height: 1180px;
+}
+.panel[data-surface="laptop"] {
+  width: 1366px;
+  height: 768px;
+}
+.panel[data-surface="phone"] {
+  width: 360px;
+  height: 780px;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---- top bar: 60px tall, 18px bold text at every step ------------------ */
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--bar-height);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border-bottom: var(--color-border-width) solid var(--color-border);
+}
+
+.bar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.wave {
+  flex: none;
+  color: var(--color-text);
+}
+
+.bar-title {
+  font-size: var(--bar-font-size);
+  font-weight: var(--bar-font-weight);
+  white-space: nowrap;
+}
+
+.bar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--bar-font-size);
+  font-weight: var(--bar-font-weight);
+  line-height: 1.1;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  white-space: nowrap;
+}
+
+.btn-disabled {
+  background: var(--color-bg);
+  border-style: dashed;
+}
+
+.btn-stop {
+  background: var(--color-surface);
+}
+
+/* Folded readability control per surface: three, one, aa. */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panel[data-fold="one"] .controls .control,
+.panel[data-fold="aa"] .controls .control {
+  display: none;
+}
+
+.panel[data-fold="three"] .controls .fold-btn,
+.panel[data-fold="one"] .controls .aa-btn {
+  display: none;
+}
+
+/* ---- hearing line ------------------------------------------------------ */
+
+.hearing {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: calc(var(--font-body) * var(--text-scale));
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+/* ---- the three zones: advice pinned, notes the only scrolling region --- */
+
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.panel[data-surface="ipad-landscape"] .body,
+.panel[data-surface="laptop"] .body {
+  flex-direction: row;
+}
+
+.panel[data-surface="ipad-portrait"] .body,
+.panel[data-surface="phone"] .body {
+  flex-direction: column;
+}
+
+.advice {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  overflow: hidden;
+}
+
+.panel[data-surface="ipad-landscape"] .advice,
+.panel[data-surface="laptop"] .advice {
+  flex: 0 0 40%;
+}
+
+/* Advice widens to 60% at the biggest text sizes so STOP never scrolls. */
+.panel[data-surface="ipad-landscape"][data-step="175"] .advice,
+.panel[data-surface="ipad-landscape"][data-step="200"] .advice,
+.panel[data-surface="laptop"][data-step="175"] .advice,
+.panel[data-surface="laptop"][data-step="200"] .advice {
+  flex-basis: 60%;
+}
+
+.panel[data-surface="ipad-portrait"] .advice,
+.panel[data-surface="phone"] .advice {
+  flex: none;
+}
+
+.notes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  overflow: hidden;
+}
+
+/* On phones at 175% and above the notes give way while STOP shows. */
+.panel[data-surface="phone"][data-step="175"][data-state="stop"] .notes,
+.panel[data-surface="phone"][data-step="200"][data-state="stop"] .notes {
+  display: none;
+}
+
+/* ---- advice content ---------------------------------------------------- */
+
+.status-card {
+  padding: var(--space-3);
+  border: 3px solid var(--color-ok);
+  border-radius: var(--space-2);
+}
+
+/* Packet §3 contrast rule: #7A4B00 and #1E6B33 are below 7:1, so they are
+   outlines and fills only. Text on the amber fill is the normal text colour. */
+.status-card-careful {
+  border-color: var(--color-careful-text);
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.status-title {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.status-line {
+  margin: var(--space-1) 0 0;
+}
+
+.ask-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.ask-list {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.ask-list li {
+  margin: 0 0 var(--space-1);
+}
+
+.tip {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: var(--color-border-width) solid var(--color-border);
+}
+
+/* Be careful */
+.reason {
+  padding: var(--space-3);
+  border-left: var(--space-1) solid var(--color-careful-text);
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.reason-quote {
+  margin: 0;
+  font-weight: 700;
+}
+
+.reason-why {
+  margin: var(--space-1) 0 0;
+}
+
+.what-to-do {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* STOP */
+.advice-stop {
+  background: var(--color-stop);
+  color: var(--color-stop-text);
+  border-color: var(--color-stop);
+}
+
+.stop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stop-word {
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.6);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stop-line {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stop-button {
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-4);
+  min-height: var(--control-min-size);
+  font-size: calc(var(--font-body) * var(--text-scale));
+  font-weight: 700;
+  color: var(--color-stop);
+  background: #ffffff;
+  border: 3px solid #ffffff;
+  border-radius: var(--space-2);
+}
+
+.stop-call {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stop-why {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+}
+
+.stop-false {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  text-decoration: underline;
+}
+
+/* ---- notes content ----------------------------------------------------- */
+
+.tabs {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: var(--color-border-width) solid var(--color-border);
+  padding-bottom: var(--space-2);
+  /* Wrap between words, never mid-word: a tab label stays readable at 200%. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.tab {
+  padding: var(--space-1) var(--space-2);
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.tab-active {
+  font-weight: 700;
+  border-bottom: 3px solid var(--color-text);
+}
+
+.note-list {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note {
+  padding: var(--space-2);
+  border-radius: var(--space-1);
+}
+
+.note-hot {
+  background: var(--color-note-hot);
+  color: #1a1a1a;
+  outline: 2px solid #7a4b00;
+}
