@@ -79,6 +79,9 @@
 html {
   background: var(--color-bg);
   color: var(--color-text);
+  /* The top bar is sticky on every screen: anything scrolled or focused into
+     view lands below it, not under it (keyboard users, Shift+Tab). */
+  scroll-padding-top: var(--bar-height);
 }
 
 body {

@@ -288,3 +288,37 @@ for (const contrast of ["normal", "high"] as const) {
     });
   }
 }
+
+// ---- focus never lands under either bar ---------------------------------
+// Reviewer's finding: Shift+Tab could put a field under the sticky top bar.
+// From the bottom of the page, Shift+Tab moves focus up into fields the
+// browser must scroll back to; each must sit fully between the two bars.
+for (const contrast of ["normal", "high"] as const) {
+  test(`focus: Shift+Tab at 360x780, 200%, contrast ${contrast}, lands every field between the bars`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seed(page, 4, contrast, false);
+    await page.goto(WELCOME);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await waitForHydration(page);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.getByRole("button", { name: "Skip for now" }).focus();
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      await page.keyboard.press("Shift+Tab");
+      const m = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        const r = el.getBoundingClientRect();
+        const top = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect();
+        const bottom = document.querySelector('[data-testid="welcome-bar"]')!.getBoundingClientRect();
+        const label = el.id ? document.querySelector(`label[for="${el.id}"]`)?.textContent : null;
+        return { name: label ?? el.innerText.trim(), tag: el.tagName, top: r.top, bottom: r.bottom, topBarBottom: top.bottom, bottomBarTop: bottom.top };
+      });
+      seen.push(m.name);
+      if (m.tag === "INPUT") {
+        expect.soft(m.top, `${m.name}: top below the top bar`).toBeGreaterThanOrEqual(m.topBarBottom - 0.5);
+        expect.soft(m.bottom, `${m.name}: bottom above the Welcome bar`).toBeLessThanOrEqual(m.bottomBarTop + 0.5);
+      }
+    }
+    expect(seen).toEqual(["Save and continue", "Their phone number (optional)", "Their email", "Their name"]);
+  });
+}
