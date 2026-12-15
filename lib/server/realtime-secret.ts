@@ -1,0 +1,42 @@
+// Mints a short-lived client secret for a realtime transcription session, so
+// the browser can connect over WebRTC without ever seeing the API key.
+// #20's API route will call this.
+//
+// SERVER ONLY: reads OPENAI_API_KEY. Never import it from a client component.
+//
+// Body per the OpenAI realtime-transcription guide (checked 2026-12-15):
+//   POST /v1/realtime/client_secrets
+//   {"session":{"type":"transcription","audio":{"input":{"transcription":{"model":"gpt-live-transcribe"}}}}}
+// The secret is in `value`; its expiry in `expires_at`. gpt-live-transcribe
+// does not support server VAD, so no turn_detection is sent (the client
+// commits; see lib/transcription/commit-policy.ts).
+
+if (typeof window !== "undefined") {
+  throw new Error("lib/server/realtime-secret.ts is server-only.");
+}
+
+export const TRANSCRIPTION_MODEL = "gpt-live-transcribe";
+
+export type TranscriptionSecret = {
+  /** The ephemeral bearer token for the browser. Never log it. */
+  value: string;
+  /** Unix seconds. */
+  expiresAt: number;
+};
+
+export async function mintTranscriptionSecret(): Promise<TranscriptionSecret> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error("OPENAI_API_KEY is not set in the environment.");
+  const response = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      session: { type: "transcription", audio: { input: { transcription: { model: TRANSCRIPTION_MODEL } } } },
+    }),
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`client_secrets HTTP ${response.status}: ${body.slice(0, 400)}`);
+  const data = JSON.parse(body);
+  if (typeof data.value !== "string" || !data.value) throw new Error("client_secrets: no secret value in the response.");
+  return { value: data.value, expiresAt: Number(data.expires_at) };
+}

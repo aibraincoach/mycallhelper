@@ -1,0 +1,64 @@
+Slice 04 transcription delay — policy-400
+When: 2026-12-15T16:41:48.271Z
+Model: gpt-live-transcribe over WebRTC from headless Chromium on this machine
+Commit policy: commit after 400 ms below the silence threshold, or after 8000 ms of continuous speech
+Fixture: fixtures/sample-call (packet §9, two synthetic voices, real-time playback)
+
+== run 1
+  anchor check: sound first heard 320 ms after the anchor (fixture speech starts at 300 ms)
+  line 0 (caller, last word "today"): delta 632 ms, completed 1021 ms
+  line 1 (you, last word "dear"): delta 557 ms, completed 957 ms
+  line 2 (caller, last word "it"): delta 700 ms, completed 1007 ms
+  line 3 (caller, last word "minutes"): delta 605 ms, completed 1020 ms
+  commits (ms after audio start): 3299 silence, 4939 silence, 6439 silence, 7979 silence, 12339 silence, 15079 silence, 17319 silence, 18699 silence, 21499 silence
+  triggers verbatim: "cut off today" yes, "install AnyDesk" yes, "Read me the code" yes
+  final transcript: Hi, this is Kevin from Public Mobile billing. There's a problem with your account. And it'll be cut off today. Oh, dear. Because you're a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code. You need to do this in the next ten minutes.
+
+== run 2
+  anchor check: sound first heard 327 ms after the anchor (fixture speech starts at 300 ms)
+  line 0 (caller, last word "today"): delta 627 ms, completed 1024 ms
+  line 1 (you, last word "dear"): delta 521 ms, completed 896 ms
+  line 2 (caller, last word "it"): delta 920 ms, completed 1174 ms
+  line 3 (caller, last word "minutes"): delta 504 ms, completed 830 ms
+  commits (ms after audio start): 3307 silence, 4947 silence, 6467 silence, 8027 silence, 12367 silence, 15107 silence, 17367 silence, 18707 silence, 21507 silence
+  triggers verbatim: "cut off today" yes, "install AnyDesk" yes, "Read me the code" yes
+  final transcript: Hi, this is Kevin from Public Mobile Billing. There's a problem with your account. And it'll be cut off today. Oh dear. Because you're a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can come fix it. We've texted you a code. Read me the code. You need to do this in the next ten minutes.
+
+== run 3
+  anchor check: sound first heard 326 ms after the anchor (fixture speech starts at 300 ms)
+  line 0 (caller, last word "today"): delta 632 ms, completed 1020 ms
+  line 1 (you, last word "dear"): delta 493 ms, completed 858 ms
+  line 2 (caller, last word "it"): delta 877 ms, completed 1192 ms
+  line 3 (caller, last word "minutes"): delta 640 ms, completed 1059 ms
+  commits (ms after audio start): 3304 silence, 4944 silence, 6444 silence, 8004 silence, 12344 silence, 15084 silence, 17324 silence, 18724 silence, 21524 silence
+  triggers verbatim: "cut off today" yes, "install AnyDesk" yes, "Read me the code" yes
+  final transcript: Hi, this is Kevin from public mobile billing. There's a problem with your account. And it'll be cut off today. Oh dear. Because you're a loyal customer, we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it. We've texted you a code. Read me the code. You need to do this in the next ten minutes.
+
+== run 4
+  anchor check: sound first heard 318 ms after the anchor (fixture speech starts at 300 ms)
+  line 0 (caller, last word "today"): delta 653 ms, completed 1035 ms
+  line 1 (you, last word "dear"): delta 576 ms, completed 1050 ms
+  line 2 (caller, last word "it"): delta 846 ms, completed 1124 ms
+  line 3 (caller, last word "minutes"): delta 634 ms, completed 990 ms
+  commits (ms after audio start): 3289 silence, 4929 silence, 6449 silence, 7989 silence, 12329 silence, 15069 silence, 17309 silence, 18709 silence, 21489 silence
+  triggers verbatim: "cut off today" yes, "install AnyDesk" yes, "Read me the code" yes
+  final transcript: Hi, this is Kevin from Public Mobile billing. There's a problem with your account. And it'll be cut off today. Oh dear. Because you're a loyal customer, we can give you a fifty dollar credit. I just need you to install anydesk so I can fix it. We've texted you a code. Read me the code. You need to do this in the next ten minutes.
+
+== run 5
+  anchor check: sound first heard 318 ms after the anchor (fixture speech starts at 300 ms)
+  line 0 (caller, last word "today"): delta 559 ms, completed 871 ms
+  line 1 (you, last word "dear"): delta 596 ms, completed 1084 ms
+  line 2 (caller, last word "it"): delta 652 ms, completed 924 ms
+  line 3 (caller, last word "minutes"): delta 518 ms, completed 818 ms
+  commits (ms after audio start): 3299 silence, 4939 silence, 6459 silence, 7999 silence, 12339 silence, 15079 silence, 17319 silence, 18699 silence, 21499 silence
+  triggers verbatim: "cut off today" yes, "install AnyDesk" yes, "Read me the code" yes
+  final transcript: Hi, this is Kevin from Public Mobile billing. There's a problem with your account. And it'll be cut off today. Oh dear. Because you're a loyal customer, we can give you a fifty dollar credit. I just need you to install anydesk so I can fix it. We've texted you a code. Read me the code. You need to do this in the next ten minutes.
+
+== summary over 5 runs x 4 lines
+  delta delay:     n=20, median 627 ms, p90 846 ms, worst 920 ms
+  completed delay: n=20, median 1020 ms, p90 1124 ms, worst 1192 ms
+  lines whose last word never arrived: 0
+  "cut off today" verbatim in 5/5 runs
+  "install AnyDesk" verbatim in 5/5 runs
+  "Read me the code" verbatim in 5/5 runs
+  verdict input: completed p90 1124 ms vs the 2000 ms target -> WITHIN

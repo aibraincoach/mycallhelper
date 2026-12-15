@@ -6,7 +6,8 @@
     "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
-    "test": "playwright test"
+    "test": "playwright test",
+    "measure:transcription": "playwright test -c playwright.measure.config.ts transcription"
   },
   "dependencies": {
     "next": "^15",
