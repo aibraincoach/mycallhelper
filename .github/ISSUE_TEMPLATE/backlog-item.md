@@ -2,7 +2,6 @@
 name: Backlog item
 about: A problem statement
 title: ""
-labels: needs-product-owner
 ---
 
 ## Problem
