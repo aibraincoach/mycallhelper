@@ -1,0 +1,43 @@
+{
+  "id": "normal-05-delivery-time",
+  "kind": "normal",
+  "title": "Courier confirming a delivery time",
+  "holdout": true,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi, this is Dave from Maple Couriers.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "I have a parcel for you and I'm calling to check someone will be home this afternoon.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Yes, I'll be here all day.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Great, I should be there between two and three o'clock.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Do I need to sign for it?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Yes, just a quick signature at the door. Nothing to pay.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Okay, see you then.",
+      "expected": "ok"
+    }
+  ]
+}

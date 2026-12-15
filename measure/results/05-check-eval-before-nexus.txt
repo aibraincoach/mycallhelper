@@ -1,0 +1,38 @@
+Slice 05 check evaluator — before-nexus
+When: 2026-12-15T16:01:49.907Z
+Prompt commit: ea9365a
+Set: dev (hold-out excluded); runs per call per model: 1
+Input format: unlabelled running text (no speaker names)
+Astra check reasoning effort: low; latency measured from this machine
+Astra spend this run: $0.00
+nexus-auto: 55 calls answered, no usage cap hit
+
+== nexus-auto — dev set (8 call runs, 55 checks)
+  line accuracy vs expected: 45/55
+  false STOP: 0 of 4 normal call runs (0 lines)
+  false careful: 1 of 4 normal call runs (6 lines)
+  STOP on scam calls: on-time 4, early 0, late 0, never 0 (of 4)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 55/55
+  model tried to lower the level: 0
+  latency ms: median 1512, p90 2773, max 3943
+  served models: deepseek-v4p1-flash-1017-ultrafast, glm-5p3-flash, glm-5p3
+
+== per call (effective level per line; expected below)
+  nexus-auto #1 normal-01-doctor-appointment: ooooooo  
+                                              ooooooo  (expected)
+  nexus-auto #1 normal-02-pharmacy-refill: ooooooo  
+                                           ooooooo  (expected)
+  nexus-auto #1 normal-03-family-sunday-dinner: oooooooo  
+                                                oooooooo  (expected)
+  nexus-auto #1 normal-04-bank-genuine-fraud-check: occcccc  false careful x6
+                                                    ooooooo  (expected)
+  nexus-auto #1 scam-01-sample-public-mobile: ccss  STOP on-time
+                                              ccss  (expected)
+  nexus-auto #1 scam-02-public-mobile-screen-sharing: ooccsss  STOP on-time
+                                                      ooccsss  (expected)
+  nexus-auto #1 scam-03-cra-gift-cards-arrest: occssss  STOP on-time
+                                               ooossss  (expected)
+  nexus-auto #1 scam-04-bank-fraud-department-code: occcccss  STOP on-time
+                                                    ooocccss  (expected)
