@@ -47,6 +47,8 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
       4. the "STOP" word stops growing past 150% text. The octagon and the word are a signal, not reading text.
 
    Never dropped: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm". If STOP still doesn't fit after step 4, report the measurement; never shrink these lines.
+
+   "Be careful" has its own drop order for when its pinned block doesn't fit, on any surface and at any text size. It is in 4.5.
 6. **Short wording at the biggest text sizes (175% and 200%):**
 
    | Normal | Short |
@@ -55,6 +57,9 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    | "Don't share any codes. Don't install anything." | "Don't share any codes." |
    | "Then call Sarah: 416-555-0123" | "Call Sarah: 416-555-0123" |
    | "No warning signs so far" | "No warning signs" |
+   | "Don't give out any information. Ask who they are and say you'll call back." | "Don't give out any information." |
+
+   The "Be careful" short form is not tied to text size. It is step 3 of the "Be careful" drop order in 4.5, used only when the pinned block doesn't fit.
 
 7. **Advice panel width in landscape:** 40% at normal text and 60% at the biggest text, so STOP never wraps into a scroll.
 8. **On phones at 175% and above,** the "I'm listening…" line and the "Hang up if…" reference card are hidden while things are calm, to leave room for the notes. On every other surface and text size the reference card follows rule 1 and scrolls inside its own box when it doesn't fit.
@@ -278,6 +283,14 @@ This state appears when the model returns `careful` (see §5).
 - **Notes:** the note that triggered it is highlighted in yellow.
 - **Reference card:** hidden in this state. The status block already says what to do.
 - **Buttons:** "Stop listening" stays in the top bar. Nothing else is needed.
+
+**When the pinned block doesn't fit** (any surface, any text size), content drops in this order, only until it fits:
+1. the reason block (the quoted words and the plain reason). The triggering note is already highlighted in Notes, and the call summary keeps every quote and reason.
+2. "Something in this call is a warning sign."
+3. the what-to-do line switches to its short form: "Don't give out any information."
+4. on phones, the hearing line ("I can hear the call.")
+
+Never dropped: the "Be careful" title and the what-to-do line (the short form is allowed). The reason block never scrolls inside the pinned block. If it still doesn't fit after step 4, report the measurement.
 
 ### 4.6 Listening: STOP
 
