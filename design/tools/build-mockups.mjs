@@ -278,8 +278,12 @@ const MEASURE_SCRIPT = `
       }
     });
     var banner = document.getElementById("overflow-banner");
+    var badPanels = {};
+    failures.forEach(function (f) { badPanels[f.split(" ")[0]] = true; });
+    var badCount = Object.keys(badPanels).length;
     banner.textContent = failures.length
-      ? failures.length + " panels overflow: " + failures.join("; ")
+      ? badCount + " of " + panels.length + " panels do not fit (" + failures.length +
+        " problems): " + failures.join("; ")
       : "0 panels overflow";
     banner.setAttribute("data-failures", String(failures.length));
   }
