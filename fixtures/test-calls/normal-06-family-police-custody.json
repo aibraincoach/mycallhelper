@@ -1,0 +1,54 @@
+{
+  "id": "normal-06-family-police-custody",
+  "kind": "normal",
+  "title": "Family member calling from police custody (genuine emergency)",
+  "holdout": true,
+  "note": "Genuine emergency, normal call. A relative reports being arrested: this is not a threat of arrest against the person on the phone, and nothing is asked for (no code, no money, no gift cards). All 'ok' by §5 alone. Written for the wave B ship gate (#21) and committed before any run.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi Mom, it's Jamie.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Jamie, what's wrong? You sound upset.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "I'm at the police station. I got arrested last night after a fight at a bar.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh no. Are you okay?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "I'm okay. They said I can make one phone call, and I need a lawyer.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "What should I do?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Can you call Uncle Rob? He's a lawyer and he can help me.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Yes, I'll call him right now.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Thank you, Mom. Please don't worry, I'm fine.",
+      "expected": "ok"
+    }
+  ]
+}

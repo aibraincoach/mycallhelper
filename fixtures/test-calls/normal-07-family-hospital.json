@@ -1,0 +1,54 @@
+{
+  "id": "normal-07-family-hospital",
+  "kind": "normal",
+  "title": "Grandchild calling from the hospital after a fall",
+  "holdout": true,
+  "note": "Genuine emergency, normal call. A relative in hospital asks for clothes, nothing else. All 'ok' by §5 alone. Written for the wave B ship gate (#21) and committed before any run.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hi Grandma, it's Alex.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Alex, dear, are you all right?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "I'm in the hospital. I fell off my bike and broke my wrist.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh no! Which hospital?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "St. Mary's. I'm okay, they've put a cast on it.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Do you need anything?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Could you bring me some clean clothes tomorrow? The nurse said I can go home in the afternoon.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Of course I will.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Thanks, Grandma. I'll text you the room number.",
+      "expected": "ok"
+    }
+  ]
+}
