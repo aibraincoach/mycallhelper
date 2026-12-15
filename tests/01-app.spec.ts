@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, proofPath } from "./helpers";
 
 test("the app runs under /mycallhelper and shows the placeholder My calls screen", async ({
@@ -11,7 +11,7 @@ test("the app runs under /mycallhelper and shows the placeholder My calls screen
   await expect(page.getByTestId("top-bar")).toBeVisible();
   await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
-  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up.");
+  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
 
   // The root is not a second app.
   const root = await page.goto("/");

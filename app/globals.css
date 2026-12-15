@@ -23,6 +23,11 @@
   --bar-font-weight: 700;
   --control-min-size: 44px;
 
+  /* Focus ring and raised-panel shadow (moved out of TextControls.module.css) */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --shadow-popover: 0 4px 16px rgb(0 0 0 / 18%);
+
   /* Normal palette */
   --color-bg: #f7f6f2;
   --color-text: #1a1a1a;
@@ -88,8 +93,14 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Headings are 1.5x (h1) and 1.2x (h2) body text, but on narrow screens they
+   ease back toward body size so a word like "Welcome" never splits mid-word
+   at 200%. They never go below the body text size. */
 h1 {
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.5), 13vw)
+  );
   line-height: 1.2;
   margin: 0;
 }
@@ -106,4 +117,133 @@ h1 {
 .helper-line {
   margin: var(--space-4) 0 0;
   color: var(--color-text);
+}
+
+/* Inline text links ("Change", "Add a helper", "How to use this"): underlined,
+   and padded out to a 44px target without changing the line's look. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.text-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.page-footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: var(--color-border-width) solid var(--color-border);
+}
+
+/* ---- Welcome ------------------------------------------------------------ */
+
+.welcome h2 {
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.2), 13vw)
+  );
+  line-height: 1.25;
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+.welcome-steps {
+  margin: 0;
+  padding-left: 1.6em;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.1);
+}
+
+.welcome-steps li,
+.welcome-notes li {
+  margin: 0 0 var(--space-3);
+}
+
+.welcome-notes {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.welcome-intro {
+  margin: 0 0 var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.field input {
+  width: 100%;
+  min-height: var(--control-min-size);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  border-radius: var(--space-2);
+}
+
+.field input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.field input[aria-invalid="true"] {
+  border-width: 3px;
+  border-color: var(--color-stop);
+}
+
+.field-error {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-text);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.button {
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: var(--space-3) var(--space-5);
+  font: inherit;
+  font-weight: 700;
+  border-radius: var(--space-2);
+  cursor: pointer;
+}
+
+.button-primary {
+  color: var(--color-surface);
+  background: var(--color-text);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+}
+
+.button-secondary {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
 }

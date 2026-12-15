@@ -156,6 +156,14 @@ export async function setHelper(helper: HelperRecord): Promise<void> {
   await txDone(tx);
 }
 
+/** Remove the helper (edit mode, when the person clears every field and saves). */
+export async function clearHelper(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  tx.objectStore(HELPER).delete(SINGLE_KEY);
+  await txDone(tx);
+}
+
 // ---- settings mirror ---------------------------------------------------
 
 export async function getStoredSettings(): Promise<StoredSettings | undefined> {
@@ -186,6 +194,7 @@ const testBridge = {
   appendNote,
   getHelper,
   setHelper,
+  clearHelper,
   getStoredSettings,
   setStoredSettings,
 };

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, proofPath } from "./helpers";
 
 test("text size and high contrast survive a reload", async ({ page }) => {
