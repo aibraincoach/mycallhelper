@@ -7,16 +7,61 @@ import { test as base, expect } from "@playwright/test";
  *
  * It is set on the context, so pages opened later in the same context (the
  * storage test's reopened page) get it too.
+ *
+ * Page errors fail the test. Every page in the context is watched: an uncaught
+ * error or a console.error fails the test that caused it, unless the test
+ * names it in `allowedConsoleErrors`. Because of that, the Next.js dev overlay
+ * is hidden from captures: proof screenshots show only the product, and a real
+ * error is a red test rather than a badge someone has to spot. (The overlay's
+ * "1 Issue" badge turned out to be a hydration mismatch the tests themselves
+ * caused, by screenshotting before hydration; see waitForHydration in
+ * helpers.ts.)
  */
-export const test = base.extend<{ returningVisitor: boolean }>({
+export const test = base.extend<{ returningVisitor: boolean; allowedConsoleErrors: RegExp[]; pageErrors: string[] }>({
   returningVisitor: [true, { option: true }],
-  context: async ({ context, returningVisitor }, use) => {
+  /** Console errors a test causes on purpose (for example a 404 it asserts). Name them; nothing else is allowed. */
+  allowedConsoleErrors: [[], { option: true }],
+  pageErrors: [
+    async ({}, use) => {
+      await use([]);
+    },
+    { scope: "test" },
+  ],
+  context: async ({ context, returningVisitor, allowedConsoleErrors, pageErrors }, use) => {
     if (returningVisitor) {
       await context.addInitScript(() => {
-        window.localStorage.setItem("mch.firstVisitDone", "1");
+        // Init scripts also run on about:blank, where storage access is denied.
+        try {
+          window.localStorage.setItem("mch.firstVisitDone", "1");
+        } catch {
+          // Not an app document; nothing to set.
+        }
       });
     }
+    await context.addInitScript(() => {
+      const hide = () => {
+        if (document.getElementById("hide-next-dev-overlay")) return;
+        const style = document.createElement("style");
+        style.id = "hide-next-dev-overlay";
+        style.textContent = "nextjs-portal { display: none !important; }";
+        (document.head || document.documentElement).appendChild(style);
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hide);
+      else hide();
+    });
+    const watch = (page: import("@playwright/test").Page) => {
+      page.on("pageerror", (error) => pageErrors.push(`pageerror: ${error.message}`));
+      page.on("console", (message) => {
+        if (message.type() !== "error") return;
+        const text = message.text();
+        if (allowedConsoleErrors.some((pattern) => pattern.test(text))) return;
+        pageErrors.push(`console.error: ${text}`);
+      });
+    };
+    context.pages().forEach(watch);
+    context.on("page", watch);
     await use(context);
+    expect(pageErrors, "uncaught page errors or console.error during the test").toEqual([]);
   },
 });
 

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, proofPath, writeProofText } from "./helpers";
+import { APP, proofPath, waitForHydration, writeProofText } from "./helpers";
 
 // Slice 03 (Welcome). Each test maps to one SPEC proof-contract item (P1–P8).
 // These start as a first-time visitor unless a test says otherwise.
@@ -335,14 +335,19 @@ for (const screen of SCREENS) {
           await page.setViewportSize({ width: surface.width, height: surface.height });
           await page.addInitScript(
             ({ s, c, returning }) => {
-              window.localStorage.setItem("mch.settings", JSON.stringify({ textStep: s, contrast: c }));
-              if (returning) window.localStorage.setItem("mch.firstVisitDone", "1");
+              try {
+                window.localStorage.setItem("mch.settings", JSON.stringify({ textStep: s, contrast: c }));
+                if (returning) window.localStorage.setItem("mch.firstVisitDone", "1");
+              } catch {
+                // about:blank: storage access is denied; nothing to seed.
+              }
             },
             { s: step, c: contrast, returning: screen.returning },
           );
           await page.goto(screen.path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast);
+          await waitForHydration(page);
 
           const m = await page.evaluate(() => {
             const rect = (el: Element) => el.getBoundingClientRect();

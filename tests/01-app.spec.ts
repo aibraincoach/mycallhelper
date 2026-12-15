@@ -1,6 +1,10 @@
 import { expect, test } from "./fixtures";
 import { APP, proofPath } from "./helpers";
 
+// This test requests "/" on purpose to prove the root is not a second app
+// (a 404). The browser logs that 404 as a console error; it is the point.
+test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 404/] });
+
 test("the app runs under /mycallhelper and shows the placeholder My calls screen", async ({
   page,
 }) => {

@@ -23,7 +23,11 @@ export function writeProofText(name: string, text: string): void {
 /** Put a settings object in localStorage before the app's scripts run. */
 export async function seedSettings(page: Page, settings: Settings): Promise<void> {
   await page.addInitScript((value) => {
-    window.localStorage.setItem("mch.settings", JSON.stringify(value));
+    try {
+      window.localStorage.setItem("mch.settings", JSON.stringify(value));
+    } catch {
+      // about:blank: storage access is denied; nothing to seed.
+    }
   }, settings);
 }
 
@@ -150,4 +154,62 @@ export function overlaps(
   return (
     a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
   );
+}
+
+/**
+ * Words broken mid-word anywhere on the page (PM decision 8): a per-character
+ * line-break scan, adapted from the reviewer's midword-scan.js. Breaks at
+ * spaces and hyphens are allowed; hidden elements are skipped.
+ */
+export async function midWordBreaks(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.body;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const el = node.parentElement;
+      if (!el || !el.getClientRects().length) continue;
+      let hidden = false;
+      for (let e: Element | null = el; e && e !== root.parentElement; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.display === "none" || cs.visibility === "hidden") {
+          hidden = true;
+          break;
+        }
+      }
+      if (hidden) continue;
+      const text = node.textContent ?? "";
+      let prevTop: number | null = null;
+      for (let i = 0; i < text.length; i += 1) {
+        const range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const rect = range.getClientRects()[0];
+        if (!rect) continue;
+        if (prevTop !== null && rect.top > prevTop + 2 && /\w/.test(text[i]) && /\w/.test(text[i - 1] || "")) {
+          const start = text.lastIndexOf(" ", i) + 1;
+          let end = text.indexOf(" ", i);
+          if (end === -1) end = text.length;
+          found.push(`${text.slice(start, i)}|${text.slice(i, end)}`);
+        }
+        prevTop = rect.top;
+      }
+    }
+    return found;
+  });
+}
+
+/**
+ * Wait until React has hydrated the page. The top bar's left side (the title
+ * or the "My calls" button) renders only after a client effect runs, so its
+ * presence means hydration is done.
+ *
+ * Why this matters: page.screenshot() hides the text caret by injecting
+ * `caret-color: transparent` into inputs. If that happens before hydration,
+ * React sees an attribute the server never rendered and logs a hydration
+ * mismatch — a test artifact, not an app bug. Capture after this.
+ */
+export async function waitForHydration(page: Page): Promise<void> {
+  await page.locator('[data-testid="top-bar-title"], [data-testid="top-bar-my-calls"]').first().waitFor();
 }

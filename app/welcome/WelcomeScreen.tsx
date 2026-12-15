@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -31,6 +31,46 @@ export function WelcomeScreen() {
   const emailId = useId();
   const phoneId = useId();
   const errorId = useId();
+
+  const barRef = useRef<HTMLDivElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const emailFieldRef = useRef<HTMLDivElement>(null);
+  const saveErrorRef = useRef<HTMLParagraphElement>(null);
+
+  // The buttons sit in a bar pinned to the bottom of the screen. Its height
+  // changes with the text size, so measure it live and publish it as
+  // --welcome-bar-h: the page pads its bottom by it (the bar never covers the
+  // last content), and while Welcome is mounted the document's
+  // scroll-padding-bottom uses it, so anything scrolled or focused into view
+  // lands above the bar, not behind it.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--welcome-bar-h", `${bar.getBoundingClientRect().height}px`);
+    publish();
+    root.classList.add("welcome-bar-active");
+    const observer = new ResizeObserver(publish);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.classList.remove("welcome-bar-active");
+      root.style.removeProperty("--welcome-bar-h");
+    };
+  }, []);
+
+  // When an error appears, bring it into view above the bar.
+  useEffect(() => {
+    if (!error) return;
+    // The whole email field (input and its error), then focus without a
+    // second scroll — the accessible pattern for an invalid field.
+    emailFieldRef.current?.scrollIntoView({ block: "nearest" });
+    emailRef.current?.focus({ preventScroll: true });
+  }, [error]);
+
+  useEffect(() => {
+    if (saveFailed) saveErrorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [saveFailed]);
 
   // Edit mode: prefill from storage.
   useEffect(() => {
@@ -138,10 +178,11 @@ export function WelcomeScreen() {
           />
         </div>
 
-        <div className="field">
+        <div className="field" ref={emailFieldRef}>
           <label htmlFor={emailId}>Their email</label>
           <input
             id={emailId}
+            ref={emailRef}
             name="email"
             type="email"
             autoComplete="off"
@@ -174,12 +215,23 @@ export function WelcomeScreen() {
         </div>
 
         {saveFailed ? (
-          <p className="field-error" role="alert" data-testid="save-error">
+          <p className="field-error" role="alert" data-testid="save-error" ref={saveErrorRef}>
             {SAVE_ERROR}
           </p>
         ) : null}
 
-        <div className="actions">
+        {/* Pinned to the bottom of the screen (position: fixed), but still inside
+            the form, so the buttons stay real form buttons and tab order is
+            unchanged: through the fields, then the bar. "Welcome actions" is an
+            accessible name only, not visible copy. */}
+        <div
+          className="welcome-bar"
+          role="region"
+          aria-label="Welcome actions"
+          data-testid="welcome-bar"
+          ref={barRef}
+        >
+          <div className="welcome-bar-inner">
           {editMode ? (
             <button type="submit" className="button button-primary" disabled={!loaded || busy}>
               Save changes
@@ -194,6 +246,7 @@ export function WelcomeScreen() {
               </button>
             </>
           )}
+          </div>
         </div>
       </form>
     </div>
