@@ -250,19 +250,41 @@ test("tab order: fields, then the bar's buttons; the bar is a labelled region", 
 });
 
 // ---- SPEC req 5: the 35% limit on the phone at 200% ---------------------
-// Known to miss: at 44px bold, "Save and continue" and "Skip for now" each
-// wrap to two lines on a 360px phone and stack, so the bar is ~331px (42.4%
-// of 780). Padding is not the lever (12px side padding changes nothing; a
-// tighter bar saves 12px). The plan says report it, don't shrink text or cut
-// copy — so this is an expected failure until the PM decides. If the bar ever
-// fits, Playwright flags this test, and the expectation must be revisited.
-test("req 5: bar is at most 35% of 780 on the phone at 200%", async ({ page }) => {
-  test.fail(true, "Known miss, reported to the PM: two stacked two-line buttons at 44px cannot fit in 35%.");
-  await page.setViewportSize({ width: 360, height: 780 });
-  await seed(page, 4, "normal", false);
-  await page.goto(WELCOME);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await waitForHydration(page);
-  const h = await page.getByTestId("welcome-bar").evaluate((el) => el.getBoundingClientRect().height);
-  expect(h).toBeLessThanOrEqual(780 * 0.35);
-});
+// PM decision (15:29Z): on phones at 175%+ the bar's button labels stop
+// growing at 150%, like the STOP word. The labels stay full and the targets
+// stay >= 44x44; nothing else changes size.
+for (const contrast of ["normal", "high"] as const) {
+  for (const step of [3, 4]) {
+    test(`req 5: bar at most 35% of 780 on the phone at ${step === 3 ? 175 : 200}%, contrast ${contrast}`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 });
+      await seed(page, step, contrast, false);
+      await page.goto(WELCOME);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await waitForHydration(page);
+      const m = await page.evaluate(() => {
+        const bar = document.querySelector('[data-testid="welcome-bar"]') as HTMLElement;
+        const buttons = Array.from(bar.querySelectorAll("button")).map((b) => {
+          const r = b.getBoundingClientRect();
+          return { label: (b as HTMLElement).innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height, fontPx: parseFloat(getComputedStyle(b).fontSize) };
+        });
+        const body = parseFloat(getComputedStyle(document.body).fontSize);
+        return { bar: bar.getBoundingClientRect().height, buttons, body };
+      });
+      writeProofText(
+        `req5-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
+        `bar ${Math.round(m.bar)}px = ${((m.bar / 780) * 100).toFixed(1)}% of 780, ${((m.bar / 700) * 100).toFixed(1)}% of 700 visible\n` +
+          `body text ${m.body}px; button labels ${m.buttons.map((b) => `"${b.label}" ${b.fontPx}px, ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\n`,
+      );
+      // Labels in full, at 150% (33px), targets >= 44.
+      expect(m.buttons.map((b) => b.label)).toEqual(["Save and continue", "Skip for now"]);
+      for (const b of m.buttons) {
+        expect(b.fontPx).toBeCloseTo(22 * 1.5, 0);
+        expect(b.w).toBeGreaterThanOrEqual(44);
+        expect(b.h).toBeGreaterThanOrEqual(44);
+      }
+      // Only the bar's buttons are capped: body text is still at its step.
+      expect(m.body).toBeCloseTo(22 * (step === 3 ? 1.75 : 2), 0);
+      expect(m.bar).toBeLessThanOrEqual(780 * 0.35);
+    });
+  }
+}

@@ -242,6 +242,17 @@ h1 {
   overflow-wrap: normal;
 }
 
+/* On phones at 175% and 200%, the bar's button labels stop growing at 150%,
+   like the STOP word (packet §0 rule 5). They are two short, known controls,
+   not reading text; the labels stay full and the targets stay >= 44x44.
+   Nothing else on the page changes size. */
+@media (max-width: 499.98px) {
+  [data-text-step="3"] .welcome-bar-inner .button,
+  [data-text-step="4"] .welcome-bar-inner .button {
+    font-size: calc(var(--font-body) * 1.5);
+  }
+}
+
 /* The bar never covers the last content. */
 .welcome {
   padding-bottom: var(--welcome-bar-h, 0px);
