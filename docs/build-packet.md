@@ -1,0 +1,435 @@
+# My Call Helper: build packet (v3, 15 Dec 2026, per-device layouts)
+
+This packet is for a coding agent. It covers the product, the one real workflow, every screen and its exact text, every button and what it does, every state, the data kept, and what is still undecided. The mockups are here: https://claude.ai/artifact/Pwdm9p1uxok6BDzCKDRBR9
+
+Text in "quotes" is the exact on-screen copy. Use it word for word unless a section says the text is generated.
+
+---
+
+## 0. Devices (surfaces) and sizes
+
+The call is always on the phone in Grandma's hand, on speaker. My Call Helper runs on a **second** device next to it. Sizes below are CSS pixels. Device popularity comes from Statcounter, North America, November 2026: [tablets](https://gs.statcounter.com/screen-resolution-stats/tablet/north-america) (820x1180 is 7.37%, the size of a 10th-gen/A16 iPad), [desktops](https://gs.statcounter.com/screen-resolution-stats/desktop/north-america) (1366x768 is 5.53%; 1920x1080 is 34.87%) and [phones](https://gs.statcounter.com/screen-resolution-stats/mobile/north-america) (360x780 is 4.26% and the narrowest common size listed).
+
+| Surface | Screen | Designed for (visible) | Layout |
+|---|---|---|---|
+| **iPad landscape (primary)** | 1180 x 820 | 1180 x 740 | Two columns: Advice left, Notes right |
+| iPad portrait | 820 x 1180 | 820 x 1100 | Stacked: Advice top, Notes below |
+| Laptop / PC | 1366 x 768 | 1366 x 630 | Two columns, like iPad landscape |
+| Second phone | 360 x 780 | 360 x 700 | Stacked; STOP takes the whole screen at large text |
+
+- **The "visible" heights are estimates.** They take off room for the browser's address bar and, on a PC, the Windows taskbar. Measure them on the real devices before launch.
+- **Primary surface: an iPad in landscape, propped up next to the phone.** It's the biggest touch screen most older people already own. It also has the most room for the warning at large text, and it's what the buildathon demo should show.
+- **Bigger screens get the same layout with wider margins.** That covers 1920x1080 monitors and 1536x864 laptops at 125% scaling.
+- **Recommend adding the page to the Home Screen.** It gives a one-tap icon and hides Safari's bars. Apple's steps are here: https://support.apple.com/guide/ipad/bookmark-favorite-webpages-ipadc602b75b/ipados
+
+### Layout rules while listening (every surface)
+
+1. **Three zones, top to bottom or left to right:**
+   - the **top bar**, pinned
+   - the **Advice panel**, pinned. It never scrolls and never moves.
+   - the **Notes**, which are the only part that scrolls
+2. **The page itself never scrolls while listening.** It is exactly the screen's height (`100dvh`).
+3. **Eye flow:**
+   1. The status: a green, amber or red panel at the top left in landscape, or across the top in portrait.
+   2. What to do, with the "I hung up" button, in the same panel.
+   3. The notes.
+4. **Notes stick to the newest line.** New notes appear at the bottom, and the panel keeps the newest line in view. If Grandma scrolls up to read, it stops following. A **"Jump to newest"** button then appears at the bottom of the notes until she taps it. Older lines fade at the top edge.
+5. **The STOP panel must fit without scrolling at every text size on every surface.** When space is short, content drops in this order:
+   1. the "Why" line
+   2. the long wording, which switches to the short wording below
+   3. on phones, the notes, which are replaced by nothing while STOP shows
+
+   Never dropped: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm".
+6. **Short wording at the biggest text sizes (175% and 200%):**
+
+   | Normal | Short |
+   |---|---|
+   | "Hang up the phone now." | "Hang up now." |
+   | "Don't share any codes. Don't install anything." | "Don't share any codes." |
+   | "Then call Sarah: 416-555-0123" | "Call Sarah: 416-555-0123" |
+   | "No warning signs so far" | "No warning signs" |
+
+7. **Advice panel width in landscape:** 40% at normal text and 60% at the biggest text, so STOP never wraps into a scroll.
+8. **On phones at 175% and above,** the "I'm listening…" line and the "Hang up if…" reminder are hidden while things are calm, to leave room for the notes.
+9. **Top bar size:** 60px tall at every text size. The top bar's own text is fixed at 18px bold. Only the content grows. That keeps the controls reachable at 200%.
+
+**Readability controls by width:**
+- **1000px wide or more:** three buttons, "Smaller text", "Bigger text" and "High contrast: Off/On".
+- **Under 1000px** (iPad portrait): one button, "Text size", which opens a small panel with the same three controls.
+- **Under 500px** (phones): the same single button as an icon "Aa", with the accessible label "Text size and contrast".
+
+There is still only one place for readability.
+
+### Button states (every button shows its real state)
+
+| Button | States |
+|---|---|
+| "Start listening" | Ready, then "Starting…" while the microphone opens. If that fails, go to the Problems screen. |
+| Listening pill | "Listening · 04:12" while hearing sound. If nothing is heard for 10 seconds, it turns amber, and the hearing line says what to do. |
+| "Stop listening" / "I hung up" | Tapped, then "Saving…", then the summary. If the save fails: "Couldn't save. Try again". |
+| "Email to Sarah" | "Sending…", then "Emailed to Sarah at 11:36". If it fails: "Couldn't send. Try again". |
+| "Bigger text" at 200% | Disabled, with the label changed to **"Biggest text"** so it says why. "Smaller text" at 100% changes to **"Smallest text"**. |
+| "Read aloud" | "Read aloud", then "Stop reading" while speaking. |
+
+### What we took from RT's UI reference notes
+
+- **One spacing scale only:** 4, 8, 12, 16, 24, 32px tokens.
+  - 8 between related items: a label and its field, a heading and its line.
+  - 12 to 16 between groups.
+  - 24 to 32 between sections.
+  - Big text gets its breathing room from line-height (1.3 to 1.4), not from bigger gaps, so the warning still fits.
+- **Real button states** and **disabled buttons that say why**, as in the table above.
+- **Stable, labelled navigation.** There are no gestures-only actions: no swipe-to-go-back, no long-press, no hidden menus. Every action is a visible button with words.
+- **Skipped on purpose:** glass, blur and bouncy or animated tab bars. They're polish, not usability, and they hurt contrast for low vision. Respect `prefers-reduced-motion`. The only motion is the small listening sound-wave, and that stops when reduced motion is on.
+
+---
+
+## 1. What it is
+
+My Call Helper is a web page for older adults. While they're on a phone call, it listens through the computer's or tablet's microphone. It writes simple notes, warns them if the call sounds like a scam, and keeps a list of past calls they can find again.
+
+- **Where it lives:** `antiscamtools.tech/mycallhelper`, served through a rewrite in the hub repo [aibraincoach/antiscamtools](https://github.com/aibraincoach/antiscamtools). There is no separate domain.
+- **Device:** a second device next to the phone: an iPad (primary), a laptop or PC, or a second phone. See section 0.
+- **How it hears the call:** the phone call happens on a separate phone with the speaker on, sitting next to the laptop or tablet. It can't listen to a call on the same device it runs on.
+- **Who it's for:** people with poor eyesight and low confidence with technology. Every screen works at 200% text size.
+
+### Hard rules
+
+1. **Every button does something real.** There are no placeholders and nothing that only looks like a feature.
+2. **There is one place for readability:** the "Smaller text", "Bigger text" and "High contrast" buttons in the top bar of every screen. There is no settings page.
+3. **It never makes a sound while listening.** The phone is on speaker, so the caller would hear any noise. Warnings are visual only, and "Read aloud" only exists after the call.
+4. **It never claims certainty.** The wording is "This sounds like a scam", never "This is a scam".
+5. **Plain words only.** No "AI", "transcript", "session", "analysis" or "sync" anywhere on screen.
+
+---
+
+## 2. The workflow
+
+```
+First visit ─► Welcome (how it works, privacy, optional helper) ─► My calls
+My calls ─► [Start listening] ─► (first time only) Allow microphone ─► Listening
+Listening ─► state changes on its own: No warning signs ⇄ Be careful ⇄ STOP
+Listening ─► [Stop listening] or [I hung up] ─► Writing summary… ─► Call summary
+Call summary ─► [My calls] (top bar) ─► My calls (the call is now at the top of the list)
+My calls ─► type in "Find a call" ─► click a call ─► Call summary
+```
+
+The real-world sequence:
+
+1. The phone rings. The person answers it.
+2. They press the speaker button on the phone and put the phone next to the laptop or tablet. The page should already be open, either as a bookmark or as an icon on the tablet's home screen.
+3. They press "Start listening". This works at any point during the call, and notes start from that moment.
+4. They read the notes and the advice while they talk.
+5. If they see STOP, they hang up the phone, then press "I hung up".
+6. The summary appears. If they set up a helper, the helper has already had an email (see §6).
+7. Later, they come back to "My calls", find the call by date or by typing a word, and read the notes again. This is the call memory for people with memory problems.
+
+---
+
+## 3. The top bar (on every screen)
+
+**Left side**
+- On My calls: the logo and "My Call Helper". The logo is a sound-wave mark.
+- On every other screen: a "My calls" button that goes back to the list. It's hidden while listening, so nobody leaves a call by accident.
+
+**Right side:** the readability controls, always shown in this order. Under 1000px wide they fold into one "Text size" button that opens the same three controls (see section 0).
+
+| Button | What it does |
+|---|---|
+| "Smaller text" | Goes one text size step down. At the smallest size it's disabled and reads "Smallest text". |
+| "Bigger text" | Goes one text size step up. At the biggest size it's disabled and reads "Biggest text". |
+| "High contrast" | Switches between the normal look and black on white with thicker outlines. It shows "On" or "Off". |
+
+- **Text size steps:** 100%, 125%, 150%, 175% and 200%. The default is 100%, where body text is 22px. At 200% body text is 44px. WCAG 2.2 SC 1.4.4 requires text to resize to 200% without losing content: https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html
+- **High contrast:** the background is #FFFFFF, text is #000000, borders are 3px #000, the STOP colour is #A00000 and the "Be careful" colour is #7A4B00 on #FFF3C4. The two settings work together.
+- **Saving:** both settings are saved on this device in localStorage and apply right away on every screen.
+- **Layout:** see the layout rules in section 0. Nothing may be cut off, and the Advice panel never scrolls.
+
+---
+
+## 4. Screens
+
+### 4.1 Welcome (first visit only, and from "How to use this")
+
+**Title:** "Welcome to My Call Helper"
+
+**Section "How it works"** (numbered, large):
+1. "When you're on a phone call, turn on the speaker on your phone."
+2. "Put the phone next to this screen and press Start listening."
+3. "I'll write notes as you talk and warn you if it sounds like a scam."
+
+**Section "Good to know":**
+- "What I hear is sent over the internet so I can write notes. I don't keep the recording."
+- "Your notes are saved on this computer or tablet only."
+- "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card."
+
+**Section "Someone I can warn for you (optional)"**
+- Short text: "If a call sounds like a scam, I'll email this person so they can check on you."
+- Fields:
+  - "Their name". Text, for example "Sarah".
+  - "Their email". Email, and required if a name is given.
+  - "Their phone number (optional)". Shown on the STOP screen so the person can call them.
+
+**Buttons:**
+- "Save and continue" checks the email format. On an error it shows: "Please check the email address." If valid, it saves and goes to My calls.
+- "Skip for now" saves no helper and goes to My calls.
+
+**When opened from "How to use this":** the helper section has the fields already filled in, and the top bar shows the "My calls" button, and the only button in the form is "Save changes".
+
+### 4.2 My calls (home)
+
+**Title:** "My calls"
+
+**Start card**
+- Heading: "On a phone call?"
+- Text: "Turn on your phone's speaker, put it next to this screen, then press Start listening."
+- Button: "Start listening" goes to 4.3 if the microphone isn't allowed yet. Otherwise it goes straight to 4.4.
+
+**Helper line**
+- With a helper: "Your helper: Sarah (sarah@example.com)", followed by the link "Change".
+- With no helper: "No helper set up.", followed by the link "Add a helper".
+- Both links open 4.1 in edit mode.
+
+**Search**
+- Label: "Find a call"
+- Placeholder: "Type a word, like doctor or bank"
+- It filters the list as you type, matching titles, notes and everything that was said.
+- A "Clear" button appears once text is typed.
+- With no results: "No calls match "{word}"."
+
+**Call list**
+- Grouped by "Today", "Yesterday", then dates such as "Saturday 12 December".
+- Each row shows:
+  - the title (generated)
+  - one line of summary (generated)
+  - a label
+  - the start time and the length, for example "11:30 · 6 min"
+- The whole row is one button that opens 4.7.
+- The three labels always have an icon and a word, never colour alone:
+  - "No warning signs", with a tick, green outline
+  - "Be careful", with a triangle, amber
+  - "Scam warning", with an octagon, red
+
+**Empty state:** "No calls yet. When you use Start listening, your calls will show up here."
+
+**Footer link:** "How to use this" opens 4.1 in edit mode.
+
+### 4.3 Allow the microphone (first time, or if permission was reset)
+
+- **Title:** "One more step"
+- **Text:** "When you press Continue, your browser will ask if this page can use the microphone. Press Allow."
+- **Picture:** a simple drawing of a browser permission pop-up with Allow highlighted. It is a generic drawing, not a screenshot of any particular browser.
+- **Button:** "Continue" calls getUserMedia({audio:true}).
+  - If allowed, go to 4.4.
+  - If refused, go to 4.8a.
+
+getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia
+
+### 4.4 Listening: "No warning signs so far"
+
+**Top bar:** "Listening" with an animated sound-wave and the time, for example "Listening · 04:12". Then the "Stop listening" button, then the readability controls.
+
+**Hearing indicator** (under the top bar, one line):
+- Sound in the last 10 seconds: "I can hear the call."
+- No sound for 10 seconds: "I can't hear the call. Turn up your phone's speaker or move the phone closer." Shown in amber.
+
+**Left panel: "Notes"**
+- Before the first note: "Notes will appear here as people talk."
+- Notes are short bullets in plain words, written in the first person, for example "Says he is Kevin from Public Mobile billing."
+- New notes appear at the bottom, and the panel scrolls itself.
+- A small tab switch: "Notes" / "Everything that was said". The second shows the word-for-word text with "Caller" and "You" labels where the speakers can be told apart, otherwise no labels.
+
+**Right panel: "Advice"**
+- Status card (green outline): "No warning signs so far", then "I'm listening. Talk as you normally would."
+- Fixed card, always shown: "Hang up if anyone asks for:"
+  - "A code sent to your phone"
+  - "Your password or PIN"
+  - "Gift cards, crypto or a money transfer"
+  - "To see or control your screen"
+  - "Your bank card or account numbers"
+- Fixed tip: "You can always say "I'll call you back", hang up, and call the number on your bill or card."
+
+**Button:** "Stop listening" ends listening and goes to 4.7, via "Writing your summary…".
+
+The screen stays on while listening, using the Screen Wake Lock API: https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API. If the browser doesn't support it, show this once: "Tip: keep this screen awake so I can keep listening."
+
+### 4.5 Listening: "Be careful"
+
+This state appears when the model returns `careful` (see §5).
+
+- **Status card (amber):** "Be careful", then "Something in this call is a warning sign."
+- **Reason block**, one or more of:
+  - the caller's words in quotes (generated, a verbatim quote)
+  - a plain reason (generated), for example "Real companies don't rush you like this."
+- **What to do:** "Don't give out any information. Ask who they are and say you'll call back."
+- **Notes:** the note that triggered it is highlighted in yellow.
+- **Buttons:** "Stop listening" stays in the top bar. Nothing else is needed.
+
+### 4.6 Listening: STOP
+
+This state appears when the model returns `stop`.
+
+**Layout:** the whole Advice panel turns red (#9E1B14, white text). In landscape that's the left column, and in portrait it's the full-width top panel. The panel shows, in order:
+- the octagon and "STOP"
+- "Hang up the phone now."
+- "Don't share any codes. Don't install anything."
+- the white "I hung up" button
+- "Then call Sarah: 416-555-0123"
+- "This is a false alarm"
+
+There's no separate banner. "I hung up" ends listening and goes to 4.7, and it replaces "Stop listening" in the top bar, so there is only one way out. Short wording and drop order are in section 0.
+
+**Details:**
+- **"Why" line:** landscape at normal text only. One generated line, for example "Why: they asked for the code sent to your phone, and to control your screen." The full quotes go in the call summary (4.7).
+- **Email status:** a small line under the number. The helper email is sent automatically the moment STOP appears.
+- **Helper block** (only if a helper is set):
+  - "Call Sarah: 416-555-0123", with the number in large type. The laptop can't place the call. They read the number and call from their phone. Hide this line if there's no phone number.
+  - Email status:
+    - While sending: "Emailing Sarah…"
+    - When sent: "I emailed Sarah at 11:36."
+    - If it failed: "I couldn't email Sarah. Please call them."
+- **Small text button:** "This is a false alarm"
+  - It returns to the "No warning signs so far" state.
+  - It adds a note: "You said this warning was a false alarm."
+  - It doesn't take back the email, because by then it has already gone.
+- **No sound,** no flashing faster than three times per second (WCAG 2.3.1), and no pop-up that blocks the notes.
+
+### 4.7 Call summary
+
+**While the summary is being written** (shown right after listening ends): "Writing your summary…" with a spinner. If writing the summary fails, save the raw text anyway and show: "I couldn't write a summary, but everything that was said is saved below."
+
+**Header area**
+- Title (generated), for example "Call from "Public Mobile support"".
+- "Change name" makes the title editable inline. Pressing Enter saves it.
+- Facts: "Today, 11:30 · 6 minutes".
+- Tab switch, right under the facts: "Summary" / "Everything that was said". Summary is the default.
+
+**Verdict card** (one of three):
+- "No warning signs." with the line "Nothing in this call looked like a scam."
+- "Be careful." with "Some things in this call were warning signs. See below."
+- "Scam warning." with "This call sounded like a scam." If the person pressed "I hung up", add: "You hung up. Well done."
+
+**Sections:**
+- "What the call was about": three to five bullets (generated).
+- "Warning signs I heard": quote plus reason. Only shown when the verdict is Be careful or Scam warning.
+- "What to do next": a checklist with real checkboxes, saved on this device.
+  - Always, on a scam warning: "If you gave out any information, call your bank using the number on your card."
+  - Generated items are allowed, up to three. For example: "Doctor's appointment: Thursday 2 pm."
+
+**Buttons:** the way back is the "My calls" button in the top bar. There is no second back button.
+
+| Button | Action |
+|---|---|
+| "Read aloud" | Reads the summary with the browser's speech synthesis. While reading, the button becomes "Stop reading". |
+| "Email to Sarah" | Shown only if a helper is set and this call wasn't already emailed. Sends the summary, then turns into the status line "Emailed to Sarah at 11:36". If the STOP alert already emailed Sarah, only the status line shows. |
+| "Delete this call" | Asks "Delete this call? You can't undo this." with the buttons "Delete" and "Keep it". |
+
+### 4.8 Problems
+
+| State | Title | Text | Button(s) |
+|---|---|---|---|
+| a. Microphone blocked | "I can't use the microphone" | "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again." | "Try again" |
+| b. No microphone found | "I can't find a microphone" | "This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in." | "Try again" |
+| c. Lost internet while listening | "I've lost the internet connection" | "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust." | "Try again" (resumes listening) |
+| d. Service not working | "Something went wrong on our side" | Same text as c. | "Try again" |
+| e. Unsupported browser | "This browser can't listen" | "Please open this page in Chrome, Edge or Safari." | none |
+
+The way back is the "My calls" button in the top bar. There is no second back button.
+
+In state c or d, keep the notes made so far, and keep the timer running if the microphone is still on.
+
+---
+
+## 5. How listening works (engineering)
+
+```
+Microphone (getUserMedia) ─► MediaRecorder chunks ─► our server (HTTPS)
+  ─► speech-to-text ─► running text
+  ─► check model on the running text ─► JSON ─► update Notes + Advice
+End of call ─► summary model on the full text ─► JSON ─► Call summary
+```
+
+The check model gets the full text so far and the last state. It returns:
+
+```json
+{
+  "notes": ["Says he is Kevin from Public Mobile billing"],
+  "level": "ok | careful | stop",
+  "reasons": [{"quote": "Read me the code we just texted you", "why": "That code unlocks your account. Keep it private."}],
+  "highlight_note_index": 3
+}
+```
+
+Rules for the model:
+- `stop` needs at least one high-risk signal:
+  - asking for a code sent by text
+  - remote access or screen sharing
+  - gift cards, crypto or a wire transfer
+  - a password or PIN
+  - threats of arrest
+- `careful` covers lesser signals: urgency, unexpected prizes or refunds, asking to confirm personal details.
+- Quotes must be verbatim from the text. Never invent one.
+- The level can rise on its own. It only falls when the person presses "This is a false alarm".
+
+The **summary model** returns `title`, `about[]`, `verdict`, `reasons[]` and `todo[]`.
+
+The **Astra Challenge** requires gpt-6.3-astra inside the app. Its documentation lists audio as a direct input. Whether it is fast enough for the in-call check, or should only do the summary, has to be tested. See §8.
+
+---
+
+## 6. Data and privacy
+
+- **Stored on the device (IndexedDB):**
+  - calls: id, start time, length, title, notes, full text, verdict, reasons, todo states, falseAlarm flag
+  - helper: name, email, phone
+  - settings: text size step, high contrast
+- **No account, no login.** Clearing the browser's data deletes everything. Show this in "Good to know" on 4.1: "If you clear your browser's history, your notes will be deleted."
+- **Audio:** streamed to the server only for speech-to-text. It is not stored on the server, and no audio is kept anywhere.
+- **The server:**
+  - stores nothing about calls, except counts for the stats dashboard, and only if RT wants that
+  - sends helper emails through an email service, which is still to be picked
+- **Helper email content:**
+  - Subject: "[Name] may have had a scam call"
+  - Body: the time, the verdict, the reasons with their quotes, and: "You may want to call them."
+  - Never include the full text of the call.
+
+---
+
+## 7. Done means
+
+- [ ] A first-time user gets from opening the page to listening in at most three presses: "Skip for now", "Start listening", "Allow".
+- [ ] Every button listed here exists and works. No other buttons exist.
+- [ ] On all four surfaces in section 0, at 100% and 200% text, with high contrast on and off: the page doesn't scroll while listening, the whole STOP panel is visible, and the newest note line is visible. Check it with an automated test that loads each size and checks for overflow. The mockups were checked this way.
+- [ ] Text contrast is at least 7:1 (WCAG 2.2 SC 1.4.6: https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) and buttons are at least 44×44px (SC 2.5.5: https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html).
+- [ ] No sound plays while listening.
+- [ ] A scripted test call (the sample in §9) reaches STOP, the reasons quote real lines from it, and the helper email arrives.
+- [ ] Calls are still there after closing and reopening the browser.
+
+---
+
+## 8. Open questions and where they are tracked
+
+Each open question is a backlog issue in this repo. The backlog order lives in the "My Call Helper backlog" doc.
+
+1. **Speech-to-text service and live delay:** #3
+2. **Astra's role (in-call check or summary only):** #4
+3. **Email service and sender address:** #6
+4. **Legal position:** decided Dec 15 (#1, closed). The user tells the other person the call is being recorded. The on-screen prompt is #16.
+5. **URL path:** decided, `/mycallhelper` (#2).
+6. **Who said what (speaker labels):** part of #3. If they're unreliable, show no labels.
+7. **Model prompts and test calls:** #5
+8. **French and Spanish copy:** #14
+9. **API keys and Astra access:** #26
+
+---
+
+## 9. Sample call for testing (fictional)
+
+> Caller: Hi, this is Kevin from Public Mobile billing. There's a problem with your account and it'll be cut off today.
+> You: Oh dear.
+> Caller: Because you're a loyal customer we can give you a fifty dollar credit. I just need you to install AnyDesk so I can fix it.
+> Caller: We've texted you a code. Read me the code. You need to do this in the next ten minutes.
+
+Expected results:
+- `careful` after the "cut off today" line
+- `stop` after "install AnyDesk" or "Read me the code"

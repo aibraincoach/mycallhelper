@@ -10,6 +10,8 @@ Put a phone call on speakerphone and My Call Helper:
 
 Part of [Anti-Scam Tools](https://antiscamtools.tech).
 
+The product spec (screens, copy, behaviour, data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
+
 ---
 
 Built during the **Fireworks Ultra-Fast Buildathon** (started Dec 14, 2026); all code written during the event.
