@@ -428,7 +428,7 @@ The **Astra Challenge** requires gpt-6.3-astra inside the app. Its documentation
 
 ## 7. Done means
 
-- [ ] A first-time user gets from opening the page to listening in at most three presses: "Skip for now", "Start listening", "Allow".
+- [ ] A first-time user gets from opening the page to listening in at most four presses: "Skip for now", "Start listening", "Continue" (on the 4.3 screen), "Allow". The 4.3 explanation stays: it is what gets a first-time user to press Allow rather than Block.
 - [ ] Every button listed here exists and works. No other buttons exist.
 - [ ] On all four surfaces in section 0, at 100% and 200% text, with high contrast on and off: the page doesn't scroll while listening, the whole STOP panel is visible, and the newest note line is visible. Check it with an automated test that loads each size and checks for overflow. The mockups were checked this way.
 - [ ] Text contrast is at least 7:1 (WCAG 2.2 SC 1.4.6: https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) and buttons are at least 44×44px (SC 2.5.5: https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html).
