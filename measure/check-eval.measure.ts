@@ -83,7 +83,7 @@ function percentile(values: number[], p: number): number {
 }
 
 function assertNoSecrets(text: string, where: string): void {
-  if (/sk-[A-Za-z0-9_-]{8,}/.test(text) || /bearer\s+[A-Za-z0-9._-]{8,}/i.test(text)) {
+  if (/sk-[A-Za-z0-9_-]{8,}/.test(text) || /fw_[A-Za-z0-9]{12,}/.test(text) || /bearer\s+[A-Za-z0-9._-]{8,}/i.test(text)) {
     throw new Error(`Refusing to write ${where}: it contains something that looks like a key.`);
   }
 }
