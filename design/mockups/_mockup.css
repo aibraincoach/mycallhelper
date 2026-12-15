@@ -155,6 +155,13 @@ body {
   white-space: nowrap;
 }
 
+/* PM decision 7: on phones (under 500px, the "aa" fold) the top-bar buttons'
+   side padding is 8px instead of 12px. Targets stay at least 44x44. */
+.panel[data-fold="aa"] .bar .btn {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+}
+
 .btn-disabled {
   background: var(--color-bg);
   border-style: dashed;
