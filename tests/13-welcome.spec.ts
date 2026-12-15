@@ -236,7 +236,7 @@ test("P5: first visit to My calls is one press with no blocking step", async ({ 
     [
       "First visit -> Welcome (no blocking step) -> My calls",
       `Presses from Welcome to My calls: ${presses.length} (${presses.join(", ")})`,
-      'The rest of the three-press path ("Start listening", "Allow") is captured in the listening slice (#7/#20), per SPEC proof item 5 (PM decision A).',
+      'The rest of the four-press path ("Start listening", "Continue", "Allow") is captured in the listening slice (#7/#20), per SPEC proof item 5 (PM decision A) and packet §7 as amended (D1).',
     ].join("\n"),
   );
 });
