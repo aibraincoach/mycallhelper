@@ -28,7 +28,7 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    - the **top bar**, pinned
    - the **Advice panel**, in two parts:
      - the **pinned status block**: the status card, its what-to-do line, and on STOP the whole STOP content. It never scrolls and never moves.
-     - the **reference card**: "Hang up if anyone asks for:" with its five items and the "You can always say…" tip. It shows only in the calm "No warning signs" state and is hidden in "Be careful" and STOP, where the status block already says what to do. When it doesn't fit, it scrolls inside its own box below the pinned status block.
+     - the **reference card**: "Hang up if anyone asks for:" with its five items and the "You can always say…" tip. It shows only in the calm "No warning signs" state and is hidden in "Be careful" and STOP, where the status block already says what to do. When it doesn't fit, it scrolls inside its own box below the pinned status block. On phones at 175% and above it is hidden (rule 8).
    - the **Notes**, which scroll in their own panel
 2. **The page itself never scrolls while listening.** It is exactly the screen's height (`100dvh`).
 3. **Eye flow:**
@@ -57,7 +57,7 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    | "No warning signs so far" | "No warning signs" |
 
 7. **Advice panel width in landscape:** 40% at normal text and 60% at the biggest text, so STOP never wraps into a scroll.
-8. **On phones at 175% and above,** the "I'm listening…" line is hidden while things are calm, to leave room for the notes. The "Hang up if…" reference card is not hidden; it follows rule 1 and scrolls inside its own box when it doesn't fit.
+8. **On phones at 175% and above,** the "I'm listening…" line and the "Hang up if…" reference card are hidden while things are calm, to leave room for the notes. On every other surface and text size the reference card follows rule 1 and scrolls inside its own box when it doesn't fit.
 9. **Top bar size:** 60px tall at every text size. The top bar's own text is fixed at 18px bold. Only the content grows. That keeps the controls reachable at 200%.
 
 **Readability controls by width:**
