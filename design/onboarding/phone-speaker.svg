@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" role="img" aria-label="A phone during a call. The Speaker button on the call screen is circled.">
+  <!-- A generic phone during a call — no real device or operating system.
+       Speaker is an on-screen call control among the others, not a hardware
+       button: pressing anything on the bezel could leave the call. -->
+
+  <!-- Phone body and screen -->
+  <rect x="36" y="6" width="168" height="308" rx="26" fill="none" stroke="currentColor" stroke-width="7"/>
+  <rect x="98" y="16" width="44" height="7" rx="3.5" fill="currentColor"/>
+
+  <!-- Caller: a generic avatar and two text bars -->
+  <circle cx="120" cy="66" r="18" fill="none" stroke="currentColor" stroke-width="4"/>
+  <circle cx="120" cy="61" r="6" fill="currentColor"/>
+  <path d="M109 77 Q120 67 131 77" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  <rect x="88" y="94" width="64" height="7" rx="3.5" fill="currentColor" opacity="0.55"/>
+  <rect x="100" y="108" width="40" height="6" rx="3" fill="currentColor" opacity="0.35"/>
+
+  <!-- Call controls, left to right: mute, keypad, speaker -->
+  <!-- Mute: a microphone with a slash -->
+  <g transform="translate(-6 0)">
+  <circle cx="68" cy="166" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/>
+  <rect x="64" y="156" width="8" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2.6"/>
+  <path d="M60 165 Q60 176 68 176 Q76 176 76 165 M68 176 L68 180" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M59 156 L77 177" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Keypad: a 3x3 grid of dots -->
+  <g transform="translate(-6 0)">
+  <circle cx="114" cy="166" r="17" fill="none" stroke="currentColor" stroke-width="3.5"/>
+  <g fill="currentColor">
+    <circle cx="107.5" cy="159.5" r="2.2"/><circle cx="114" cy="159.5" r="2.2"/><circle cx="120.5" cy="159.5" r="2.2"/>
+    <circle cx="107.5" cy="166" r="2.2"/><circle cx="114" cy="166" r="2.2"/><circle cx="120.5" cy="166" r="2.2"/>
+    <circle cx="107.5" cy="172.5" r="2.2"/><circle cx="114" cy="172.5" r="2.2"/><circle cx="120.5" cy="172.5" r="2.2"/>
+  </g>
+  </g>
+
+  <!-- Speaker: a speaker with sound waves, filled to show it is the one to press -->
+  <g transform="translate(-3 0)">
+  <circle cx="167" cy="166" r="17" fill="currentColor"/>
+  <path d="M157.5 162 L162 162 L168 157 L168 175 L162 170 L157.5 170 Z" fill="#ffffff"/>
+  <path d="M171.5 162 Q174.5 166 171.5 170" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M174.5 158.5 Q179.5 166 174.5 173.5" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="167" y="199" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="700" fill="currentColor">Speaker</text>
+  </g>
+
+  <!-- The ring that marks the Speaker control: frames the button and its label,
+       clear of the keypad and of the word itself. -->
+  <rect x="131" y="142" width="66" height="66" rx="14" fill="none" stroke="currentColor" stroke-width="3.5" stroke-dasharray="7 5"/>
+
+  <!-- End call: a handset in a filled circle, set apart below -->
+  <circle cx="120" cy="262" r="22" fill="currentColor"/>
+  <path d="M105 265 Q120 253 135 265 L131 270 L125 267 L125 263 Q120 261 115 263 L115 267 L109 270 Z" fill="#ffffff"/>
+</svg>
