@@ -30,55 +30,52 @@ Note on the onboarding sheet: its heading ("Getting your call onto the speaker")
 - **A panel is the device.** Each panel is exactly the surface's pixel size with `overflow: hidden`, so anything that does not fit is visibly clipped.
 - **Fold per panel, never a media query.** `data-fold="three" | "one" | "aa"` on each panel, because every panel lives in one document.
 - **Text scales like the app:** `--text-scale` on the panel, body `calc(22px * var(--text-scale))`. The top bar stays 60px with 18px bold text at every step. High contrast is `data-contrast="on"` overriding the tokens.
-- **Drop order applied as §0 rules 5, 6 and 8 say:** the Why line shows only in landscape at normal text; 175% and 200% use the short wording; on phones at 175%+ the notes give way while STOP shows, and the calm-state "I'm listening…" line and "Hang up if…" reminder are hidden.
 - **Contrast rule from §3:** #7A4B00 and #1E6B33 are outlines and fills only. All text on the amber fill is #1A1A1A (#000000 in high contrast).
-- **Self-measuring.** Each mockup file measures itself on load and prints a banner at the top: the panels that overflow, any Advice panel whose content is clipped (it has `overflow: hidden`, so this is checked separately), and any top bar whose left side is clipped. The proof captures carry this banner.
+- **Notes stick to the newest line** (§0 rule 4): the list is anchored to its bottom, so older lines are the ones cut at the top edge.
+- **The PM's four design decisions** (slice `DECISIONS.md`, 2026-12-15) are applied. The planner is amending the packet to match:
+  1. *Phone STOP drop steps.* On phones while STOP shows, the measuring script applies, in order and only until STOP fits: hide the hearing line → hide "Don't share any codes." → hide the email status → cap the STOP word at 150%. Each phone STOP panel's label records which steps it needed. The never-dropped lines are never touched.
+  2. *Advice split.* A pinned status block (status card, what-to-do, and all of STOP) that never scrolls, plus a reference card ("Hang up if anyone asks for:" and the tip). The card shows only in the calm state, scrolls inside its own box when it does not fit, and is hidden on phones at 175%+ (the PM's refinement, matching old §0 rule 8). In stacked layouts it gives way before the notes do.
+  3. *360px pill.* Under 500px the listening pill is the sound-wave and the time ("04:12"), with the accessible label "Listening, 4 minutes 12 seconds". "Stop listening" stays in the bar.
+  4. *Advice left.* In landscape and on the laptop, Advice is the left column (§0 wins over §4.4).
+- **STOP now shows the email status line** from §4.6 ("I emailed Sarah at 11:36.") under the helper's number on every surface. The first round left it out; decision 1 drops it on phones only when needed.
+- **Self-measuring.** Each mockup file measures itself on load and prints a banner listing every failure: panel overflow; pinned Advice content clipped (Advice is `overflow: hidden`, so this is measured directly); a reference card squeezed below 44px; the newest note line not fully visible inside the Notes box; and a clipped top bar. The proof captures carry this banner.
 
-## Findings — the packet's layout does not fit everywhere
+## Findings
 
-The plan says to report rather than shrink text, drop required lines, or trim copy. These are measurements, as printed by each file's banner (content height / available height, in CSS px).
+### Round 1 findings — status after the PM's decisions
 
-### 1. STOP on the phone at 175% and 200% loses a "never dropped" line
-
-All three drop-order steps are applied (no Why line, short wording, no notes). STOP still does not fit:
-
-| Panel | Panel height needed / available | What is lost |
+| # | Round 1 finding | Status now |
 |---|---|---|
-| phone, STOP, 175% | 874 / 778 | "This is a false alarm" is cut off the bottom |
-| phone, STOP, 200% | 969 / 778 | "This is a false alarm" and part of the number are cut off |
+| 1 | Phone STOP at 175%/200% lost "This is a false alarm" | **Resolved.** 175% needs two drop steps (hearing line, "Don't share any codes."); 200% needs three (plus the email status). The STOP-word cap is not needed. Every never-dropped line is visible. |
+| 2 | The always-shown "Hang up if…" card overflowed Advice | **Resolved for "No warning signs" and STOP** on every surface: the card scrolls in its own box or is hidden. **Not resolved for "Be careful" at 200%**, see the new finding below. |
+| 3 | 360px top bar clipped | **Resolved.** The "04:12" pill fits beside "Stop listening" and "Aa" on all 13 phone panels. |
+| 4 | Advice side contradiction | **Resolved** by the decision. The mockups already followed §0. |
 
-§0 rule 5 says "This is a false alarm" is never dropped. The packet needs a fourth drop step for phones (for example the "I can hear the call." line while STOP shows), or a smaller STOP word at the top steps. That is a product decision, not a builder one. STOP fits on the phone at 100%, and on every other surface at every step.
+### Still over: "Be careful" at large text
 
-### 2. The Advice panel cannot hold the "always shown" card at large text
+The "Be careful" status block is pinned and cannot shrink: the status card, the caller's quote, the reason, and the what-to-do line. At 200% it is taller than the Advice column. On the phone it is also 8px too tall at 100%, with the notes held to their one-line floor. Measured by the banners (content / available, CSS px):
 
-§4.4 makes the "Hang up if anyone asks for:" card and the tip always shown, and §0 says the Advice panel never scrolls. Together they do not fit:
+| Surface | Text | Measurement | What is cut |
+|---|---|---|---|
+| iPad landscape | 200% | Advice 770 / 653 | the end of the what-to-do line |
+| Laptop | 200% | Advice 711 / 601 | the end of the what-to-do line |
+| Phone | 100% | panel 786 / 778 | 8px at the bottom |
+| Phone | 200% | panel 2156 / 778 | most of the block, and the newest note line |
 
-| Surface | State, text | Advice content / available |
-|---|---|---|
-| iPad landscape | Be careful, 100% | 768 / 682 — the tip is cut off |
-| iPad landscape | No warning signs, 200% | 1131 / 653 |
-| iPad landscape | Be careful, 200% | 1658 / 653 |
-| Laptop | Be careful, 100% | 649 / 630 |
-| Laptop | No warning signs, 200% | 953 / 601 |
-| Laptop | Be careful, 200% | 1421 / 601 |
-| iPad portrait | Be careful, 200% | panel 1616 / 1178 |
-| Phone | No warning signs, 100% | panel 851 / 778 |
-| Phone | Be careful, 100% | panel 1142 / 778 |
-| Phone | Be careful, 200% | panel 3753 / 778 |
+Same at high contrast on and off. iPad portrait fits at every step. None of the four decisions covers this state. Options for the PM: a drop order for "Be careful" (for example the quote before the reason, or the "Something in this call is a warning sign." line at 175%+), short forms for its lines at 175%/200% as STOP has, or letting the reason block scroll while the title and what-to-do stay pinned.
 
-The "Be careful" state on the **primary surface at default text** is already 86px short. The packet's §0 rule 8 (hide the reminder on phones at 175%+ while calm) is the only relief it gives, and it covers only one of these cases. A decision is needed: let the fixed card scroll or collapse while the status and the what-to-do stay pinned, or drop the card in the "Be careful" state.
+### Recommendation for the listening build (#7)
 
-### 3. The listening top bar does not fit at 360px
-
-At 360px the top bar holds "Listening · 04:12", "Stop listening" and the "Aa" button, all at the fixed 18px bold. The left side needs 203px and has 90px, so the timer and most of "Listening" are clipped on every phone panel. Options for the packet: shorten the listening pill on phones (for example the time only), or move "Stop listening" out of the bar on phones.
-
-### 4. The packet contradicts itself on which side Advice is on
-
-§0 says "Two columns: Advice left, Notes right" and puts the status "at the top left in landscape". §4.4 calls Notes the "Left panel" and Advice the "Right panel". The mockups follow §0 (Advice left), because §0 states the eye flow it is meant to serve. The packet should be corrected to one answer.
+The calm-state reference card now scrolls inside its own box. A scrollbar alone is easy to miss for this audience. The real screen should show that there is more (for example, fade the cut edge as the notes already do), and the card should stay keyboard-scrollable (the mockup gives it `tabindex="0"`). This is a note for the build, not a change made here.
 
 ## What fits
 
-- STOP is fully visible at 100%, 175% and 200% on iPad landscape, iPad portrait and laptop, and at 100% on the phone.
-- "No warning signs so far" fits at 100% on iPad landscape, iPad portrait and laptop.
+Under the four decisions, 44 of 52 panels fit with nothing clipped:
+
+- STOP: every surface, every step (100%, 175%, 200%), contrast on and off.
+- "No warning signs so far": every surface, every step.
+- "Be careful": every surface at 100% except the phone (8px over); iPad portrait at 200%.
 - Every fold state is right: three buttons at 1180 and 1366, "Text size" at 820, "Aa" at 360. "Smallest text" is disabled at 100% and "Biggest text" at 200%.
 - The icon reads at 180×180 and 32×32 on light and dark, and at top-bar size.
+
+Banner totals: iPad landscape 2 of 13 fail, iPad portrait 0 of 13, laptop 2 of 13, phone 4 of 13. Every failure is a "Be careful" panel.

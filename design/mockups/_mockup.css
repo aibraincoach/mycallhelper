@@ -242,6 +242,57 @@ body {
   flex: none;
 }
 
+/* PM decision 2: in the calm state the Advice panel is a pinned status block
+   plus a reference card that scrolls in its own box. In stacked layouts the
+   Advice panel may shrink to give the notes room; only the card gives way. */
+.panel[data-surface="ipad-portrait"][data-state="ok"] .advice,
+.panel[data-surface="phone"][data-state="ok"] .advice {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.status-block {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.reference-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--color-border-width) solid var(--color-border);
+}
+
+.reference-card:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* In stacked layouts the notes keep room for the newest line (packet §7); the
+   calm reference card gives way first. One floor, on the Notes box, counting
+   everything inside it: the tabs (up to two lines, their padding, the 3px
+   active underline and the divider), the gap, the newest line with the note's
+   own padding, and the box's padding and borders. The list then fills what is
+   left, anchored to the newest line. The banner verifies the result. */
+.panel[data-surface="ipad-portrait"] .notes,
+.panel[data-surface="phone"] .notes {
+  flex: 1 1 0;
+  min-height: calc(
+    var(--font-body) * var(--text-scale) * 0.85 * var(--line-height-body) * 2 +
+      var(--space-1) * 4 + var(--space-2) + 3px + var(--color-border-width) +
+      var(--space-2) +
+      var(--font-body) * var(--text-scale) * var(--line-height-body) * 1.5 +
+      var(--space-2) * 2 +
+      var(--space-4) * 2 + var(--color-border-width) * 2
+  );
+}
+
 .notes {
   flex: 1;
   min-height: 0;
@@ -349,6 +400,24 @@ body {
   line-height: 1;
 }
 
+/* Packet §4.6 email status, a small line under the helper's number. */
+.stop-email {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+}
+
+/* PM decision 1: the phone STOP drop steps, applied in order at load by the
+   measuring script until STOP fits. */
+.panel.drop-hearing .hearing,
+.panel.drop-codes .stop-codes,
+.panel.drop-email .stop-email {
+  display: none;
+}
+
+.panel.cap-stop-word .stop-word {
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.6);
+}
+
 .stop-line {
   margin: 0;
   font-weight: 700;
@@ -418,6 +487,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  /* Packet §0 rule 4: the notes stick to the newest line; older lines are
+     the ones cut at the top edge. */
+  justify-content: flex-end;
+}
+
+.note {
+  flex: none;
 }
 
 .note {

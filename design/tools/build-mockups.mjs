@@ -39,6 +39,11 @@ const ASK_ITEMS = [
 
 const COPY = {
   listening: "Listening · 04:12",
+  // Decision 3: under 500px the pill is the sound-wave and the time only.
+  listeningPhone: "04:12",
+  listeningPhoneLabel: "Listening, 4 minutes 12 seconds",
+  // Packet §4.6 email status, "When sent".
+  stopEmail: "I emailed Sarah at 11:36.",
   stopListening: "Stop listening",
   hearing: "I can hear the call.",
   tabs: ["Notes", "Everything that was said"],
@@ -114,11 +119,16 @@ function readability(step, contrast, fold) {
 }
 
 function topBar(step, contrast, fold) {
+  // Decision 3: under 500px (the "aa" fold) the pill is the wave plus the time.
+  const pill =
+    fold === "aa"
+      ? `<span class="bar-title" role="timer" aria-label="${esc(COPY.listeningPhoneLabel)}">${esc(COPY.listeningPhone)}</span>`
+      : `<span class="bar-title">${esc(COPY.listening)}</span>`;
   return `
   <header class="bar">
     <div class="bar-left">
       ${wave()}
-      <span class="bar-title">${esc(COPY.listening)}</span>
+      ${pill}
     </div>
     <div class="bar-right">
       <span class="btn btn-stop">${esc(COPY.stopListening)}</span>
@@ -150,27 +160,31 @@ function advice(state, step, surface) {
         <span class="stop-word">${COPY.stopWord}</span>
       </div>
       <p class="stop-line">${esc(big ? COPY.stopHangShort : COPY.stopHangLong)}</p>
-      <p class="stop-line">${esc(big ? COPY.stopCodesShort : COPY.stopCodesLong)}</p>
+      <p class="stop-line stop-codes">${esc(big ? COPY.stopCodesShort : COPY.stopCodesLong)}</p>
       <span class="stop-button">${esc(COPY.stopButton)}</span>
       <p class="stop-call">${esc(big ? COPY.stopCallShort : COPY.stopCallLong)}</p>
+      <p class="stop-email">${esc(COPY.stopEmail)}</p>
       ${showWhy ? `<p class="stop-why">${esc(COPY.stopWhy)}</p>` : ""}
       <p class="stop-false">${esc(COPY.stopFalse)}</p>
     </section>`;
   }
 
+  // Decision 2: the reference card ("Hang up if…" and the tip) shows only in
+  // the calm state. "Be careful" is the pinned status block alone.
   if (state === "careful") {
     return `
     <section class="advice advice-careful">
-      <div class="status-card status-card-careful">
-        <p class="status-title">${esc(COPY.carefulTitle)}</p>
-        <p class="status-line">${esc(COPY.carefulLine)}</p>
+      <div class="status-block">
+        <div class="status-card status-card-careful">
+          <p class="status-title">${esc(COPY.carefulTitle)}</p>
+          <p class="status-line">${esc(COPY.carefulLine)}</p>
+        </div>
+        <div class="reason">
+          <p class="reason-quote">&ldquo;${esc(COPY.carefulQuote)}&rdquo;</p>
+          <p class="reason-why">${esc(COPY.carefulWhy)}</p>
+        </div>
+        <p class="what-to-do">${esc(COPY.carefulTodo)}</p>
       </div>
-      <div class="reason">
-        <p class="reason-quote">&ldquo;${esc(COPY.carefulQuote)}&rdquo;</p>
-        <p class="reason-why">${esc(COPY.carefulWhy)}</p>
-      </div>
-      <p class="what-to-do">${esc(COPY.carefulTodo)}</p>
-      ${askBlock()}
     </section>`;
   }
 
@@ -178,13 +192,17 @@ function advice(state, step, surface) {
   // the "Hang up if…" reminder are hidden while things are calm.
   const phoneAndBig = surface === "phone" && big;
 
+  // Decision 2: pinned status block, then the reference card, which scrolls
+  // inside its own box when it does not fit. The page never scrolls.
   return `
     <section class="advice advice-ok">
-      <div class="status-card">
-        <p class="status-title">${esc(big ? COPY.okTitleShort : COPY.okTitle)}</p>
-        ${phoneAndBig ? "" : `<p class="status-line">${esc(COPY.okLine)}</p>`}
+      <div class="status-block">
+        <div class="status-card">
+          <p class="status-title">${esc(big ? COPY.okTitleShort : COPY.okTitle)}</p>
+          ${phoneAndBig ? "" : `<p class="status-line">${esc(COPY.okLine)}</p>`}
+        </div>
       </div>
-      ${phoneAndBig ? "" : askBlock()}
+      ${phoneAndBig ? "" : `<div class="reference-card" tabindex="0" aria-label="${esc(COPY.askTitle)}">${askBlock()}</div>`}
     </section>`;
 }
 
@@ -208,7 +226,7 @@ function panel({ surface, state, step, contrast, fold }) {
   const id = `${surface}-${state}-${step}-${contrast}`;
   return `
 <div class="panel-wrap">
-  <p class="panel-label">${esc(`${surfaceLabel(surface)} · ${stateLabel(state)} · ${step}% text · high contrast ${contrast}`)}</p>
+  <p class="panel-label">${esc(`${surfaceLabel(surface)} · ${stateLabel(state)} · ${step}% text · high contrast ${contrast}`)}<span class="panel-drops" data-for="${id}"></span></p>
   <section class="panel" id="${id}" data-surface="${surface}" data-state="${state}" data-step="${step}" data-contrast="${contrast}" data-fold="${fold}">
     <div class="screen">
       ${topBar(step, contrast, fold)}
@@ -247,7 +265,43 @@ function matrix() {
 const MEASURE_SCRIPT = `
 <script>
 (function () {
+  function overflows(panel) {
+    if (panel.scrollHeight > panel.clientHeight || panel.scrollWidth > panel.clientWidth) return true;
+    var advice = panel.querySelector(".advice");
+    return !!advice && advice.scrollHeight > advice.clientHeight + 1;
+  }
+
+  // PM decision 1: on phones while STOP shows, drop in this order until STOP
+  // fits. The never-dropped lines are never touched.
+  var PHONE_STOP_DROPS = [
+    { cls: "drop-hearing", label: "hearing line" },
+    { cls: "drop-codes", label: "\\u201cDon't share any codes.\\u201d" },
+    { cls: "drop-email", label: "email status" },
+    { cls: "cap-stop-word", label: "STOP word capped at 150%" },
+  ];
+
+  function applyPhoneStopDrops() {
+    var panels = document.querySelectorAll('.panel[data-surface="phone"][data-state="stop"]');
+    Array.prototype.forEach.call(panels, function (panel) {
+      var used = [];
+      for (var i = 0; i < PHONE_STOP_DROPS.length && overflows(panel); i += 1) {
+        panel.classList.add(PHONE_STOP_DROPS[i].cls);
+        used.push(PHONE_STOP_DROPS[i].label);
+      }
+      var tag = document.querySelector('.panel-drops[data-for="' + panel.id + '"]');
+      if (tag) {
+        tag.textContent = used.length ? " · dropped: " + used.join(", ") : " · no drop step needed";
+      }
+    });
+  }
+
+  var dropsApplied = false;
+
   function measure() {
+    if (!dropsApplied) {
+      applyPhoneStopDrops();
+      dropsApplied = true;
+    }
     var panels = Array.prototype.slice.call(document.querySelectorAll(".panel"));
     var failures = [];
     panels.forEach(function (panel) {
@@ -259,14 +313,46 @@ const MEASURE_SCRIPT = `
           panel.scrollHeight + "/" + panel.clientHeight + ")"
         );
       }
-      // The Advice panel is pinned and must never scroll, but it has
-      // overflow:hidden, so clipped advice would not show up on the panel.
-      // Measure it directly.
+      // The pinned part of Advice must never scroll, but Advice has
+      // overflow:hidden, so clipped content would not show on the panel.
+      // Measure it directly. (The calm-state reference card is allowed to
+      // scroll inside its own box — PM decision 2 — so it is not a failure.)
       var advice = panel.querySelector(".advice");
       if (advice && advice.scrollHeight > advice.clientHeight + 1) {
         failures.push(
           panel.id + " advice clipped (" + advice.scrollHeight + "/" + advice.clientHeight + ")"
         );
+      }
+      // The reference card must still show something, not collapse to nothing.
+      var ref = panel.querySelector(".reference-card");
+      if (ref && ref.clientHeight < 44) {
+        failures.push(panel.id + " reference card squeezed to " + ref.clientHeight + "px");
+      }
+      // The notes are the scrolling region, but the newest line must be visible
+      // (packet §7) unless the phone STOP rule removes the notes.
+      var notes = panel.querySelector(".notes");
+      var list = panel.querySelector(".note-list");
+      if (notes && list && getComputedStyle(notes).display !== "none") {
+        var last = list.lastElementChild;
+        if (last) {
+          // The newest note's last line must be fully inside the list's box.
+          // Clip edge = the tighter of the list's box and the Notes box's
+          // padding edge (Notes has overflow:hidden too).
+          var lb = last.getBoundingClientRect();
+          var lr = list.getBoundingClientRect();
+          var nr = notes.getBoundingClientRect();
+          var ns = getComputedStyle(notes);
+          var clipTop = Math.max(lr.top, nr.top + parseFloat(ns.paddingTop) + parseFloat(ns.borderTopWidth));
+          var clipBottom = Math.min(lr.bottom, nr.bottom - parseFloat(ns.paddingBottom) - parseFloat(ns.borderBottomWidth));
+          var lineH = parseFloat(getComputedStyle(last).lineHeight) || 30;
+          var visible = Math.min(lb.bottom, clipBottom) - Math.max(lb.top, clipTop);
+          if (lb.bottom > clipBottom + 1 || visible < lineH - 1) {
+            failures.push(
+              panel.id + " newest note line not visible (visible " + Math.round(Math.max(0, clipBottom - clipTop)) +
+                "px, one line " + Math.round(lineH) + "px)"
+            );
+          }
+        }
       }
       // The top bar's own text is fixed at 18px, so a narrow surface can clip it
       // without the panel itself overflowing. Report that too.
