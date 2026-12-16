@@ -11,15 +11,19 @@
 // - Both providers down -> 503 { ok: false, error: "service_unavailable" },
 //   the signal for the §4.8 d screen.
 
+import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sameOrigin } from "../deploy-gate/origin";
 import { checkWithFallback, type CheckProviders, type FallbackResult } from "./check-with-fallback";
 import { isLevel, type Level } from "./rules";
+import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/check-route.ts is server-only.");
 }
 
 export const MAX_TEXT_CHARS = 20_000;
+/** The request body cap in bytes (#82): the text plus room for the other fields. */
+export const CHECK_MAX_BODY_BYTES = MAX_TEXT_CHARS + 4096;
 
 export type CheckLogEntry = {
   t: string;
@@ -63,12 +67,10 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
   if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   if (!sameOrigin(request)) return json({ ok: false, error: "forbidden" }, 403);
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: "bad_request" }, 400);
-  }
+  // #82: the byte cap holds whether or not Content-Length is sent.
+  const read = await readJsonBody(request, CHECK_MAX_BODY_BYTES);
+  if (!read.ok) return read.status === 413 ? json({ ok: false, error: "too_long" }, 413) : json({ ok: false, error: "bad_request" }, 400);
+  const body: unknown = read.value;
   if (typeof body !== "object" || body === null) return json({ ok: false, error: "bad_request" }, 400);
   const { text, lastLevel, seq } = body as Record<string, unknown>;
   if (typeof text !== "string" || !text.trim()) return json({ ok: false, error: "bad_request" }, 400);
@@ -80,6 +82,7 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
   const now = deps.now ?? Date.now;
   const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers }));
 
+  if (!takeProviderCall("check", now())) return breakerResponse();
   const result = await check({ text, lastLevel, seq });
   log({
     t: new Date(now()).toISOString(),

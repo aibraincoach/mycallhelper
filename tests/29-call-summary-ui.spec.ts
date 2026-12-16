@@ -4,7 +4,8 @@ import { summarySpeechText } from "../lib/call/read-aloud";
 
 const FILLED_CALL = {
   id: "ui-summary-call",
-  startTime: "2026-12-16T11:30:00.000Z",
+  // Within the last 24 h, or the summary hides Email (#82).
+  startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   length: 360,
   title: 'Call from "Doctor office"',
   about: ["Thursday at 2 pm"],

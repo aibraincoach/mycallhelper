@@ -1,3 +1,4 @@
+import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { shownVerdict } from "@/lib/summary/display";
 import {
@@ -32,12 +33,15 @@ export async function sendHelperEmailForCall(
     callId: call.id,
     trigger,
     demo: call.demo,
-    helper: { name: helper.name.trim(), email: helper.email.trim() },
+    // #82: the server refuses fields over its bounds; send within them.
+    helper: { name: helper.name.replace(NAME_CONTROL_CHARS, " ").trim().slice(0, HELPER_EMAIL_LIMITS.nameChars), email: helper.email.trim() },
     call: {
       startTime: call.startTime,
       // #85: the same shown verdict as the summary screen.
       verdict: shownVerdict(call),
-      reasons: call.reasons,
+      reasons: call.reasons
+        .slice(0, HELPER_EMAIL_LIMITS.reasons)
+        .map((r) => ({ quote: r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars), why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars) })),
     },
   });
 

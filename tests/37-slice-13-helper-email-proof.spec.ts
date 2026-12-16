@@ -15,7 +15,8 @@ const MATRIX = [
 
 const SUMMARY_CALL = {
   id: "slice13-proof-summary",
-  startTime: "2026-12-16T18:36:00.000Z",
+  // Within the last 24 h, or the summary hides Email (#82).
+  startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   length: 360,
   title: 'Call from "Public Mobile support"',
   about: ["Wanted a code"],

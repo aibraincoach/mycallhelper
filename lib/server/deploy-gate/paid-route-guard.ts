@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { checkSlidingWindow, type RateLimitConfig, type RateLimitWindow } from "./rate-limit";
+import { raiseAlarm } from "@/lib/server/scam-check/alarm";
+import { checkSlidingWindow, pruneWindows, type RateLimitConfig, type RateLimitWindow } from "./rate-limit";
 import { clientIp, sameOrigin } from "./origin";
 import { SESSION_HEADER, verifySessionToken } from "./session-token";
 
@@ -15,6 +16,60 @@ const ROUTE_LIMITS: Record<PaidRouteKind, RateLimitConfig> = {
   summary: { limit: 6, windowMs: 10 * 60 * 1000 },
   helper_email: { limit: 6, windowMs: 10 * 60 * 1000 },
 };
+
+/** The longest rate-limit window above; windows older than this are dropped. */
+const MAX_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * Circuit breaker (#82, PM decisions): provider calls per clock hour per server
+ * instance. Only requests that actually reach the provider count, so refused or
+ * malformed requests (which cost nothing) cannot trip it. Past it the route
+ * returns 503 until the hour rolls, and one alarm is raised. One place to raise
+ * them if launch traffic needs more.
+ */
+export const PAID_ROUTE_HOURLY_CEILING: Record<PaidRouteKind, number> = {
+  check: 3000,
+  transcription_secret: 300,
+  summary: 300,
+  helper_email: 60,
+};
+
+const HOUR_MS = 60 * 60 * 1000;
+const breakers = new Map<PaidRouteKind, { hour: number; count: number }>();
+
+function breakerState(route: PaidRouteKind, now: number): { hour: number; count: number } {
+  const hour = Math.floor(now / HOUR_MS);
+  const current = breakers.get(route);
+  return current && current.hour === hour ? current : { hour, count: 0 };
+}
+
+/** True when this hour's ceiling is already reached. Counts nothing. */
+function breakerOpen(route: PaidRouteKind, now: number): boolean {
+  return breakerState(route, now).count >= PAID_ROUTE_HOURLY_CEILING[route];
+}
+
+/**
+ * Call immediately before the provider call (OpenAI, Resend), after every
+ * check that can refuse the request for free. Counts one provider call; false
+ * (with one alarm per process) when the hour's ceiling is reached, and the
+ * caller then answers {@link breakerResponse} without calling the provider.
+ */
+export function takeProviderCall(route: PaidRouteKind, now: number = Date.now()): boolean {
+  const state = breakerState(route, now);
+  if (state.count >= PAID_ROUTE_HOURLY_CEILING[route]) {
+    breakers.set(route, state);
+    console.log(JSON.stringify({ t: new Date(now).toISOString(), route, status: "refused", reason: "hourly_ceiling" }));
+    raiseAlarm({ kind: `breaker_${route}` });
+    return false;
+  }
+  breakers.set(route, { hour: state.hour, count: state.count + 1 });
+  return true;
+}
+
+/** The 503 a route returns while its breaker is open. */
+export function breakerResponse(): Response {
+  return jsonError(503, "busy");
+}
 
 const DEFAULT_MAX_BODY_BYTES = 32_768;
 
@@ -47,6 +102,7 @@ function jsonError(status: number, error: string): Response {
 }
 
 function bumpBucket(store: BucketStore, key: string, config: RateLimitConfig, now: number): boolean {
+  pruneWindows(store, MAX_WINDOW_MS, now);
   const current = store.get(key) ?? { timestamps: [] };
   const result = checkSlidingWindow(current, config, now);
   store.set(key, result.state);
@@ -120,6 +176,12 @@ export function guardPaidRoute(
     logPaidRouteRefusal(route, "rate_limited_ip", keyedClient);
     return { ok: false, response: jsonError(429, "rate_limited") };
   }
+  // Already tripped this hour: refuse early. Counting happens at the provider call.
+  if (breakerOpen(route, now)) {
+    logPaidRouteRefusal(route, "hourly_ceiling", keyedClient);
+    raiseAlarm({ kind: `breaker_${route}` }); // once per process per kind
+    return { ok: false, response: jsonError(503, "busy") };
+  }
 
   return { ok: true, tokenId: verified.id, clientKey: keyedClient };
 }
@@ -128,4 +190,15 @@ export function guardPaidRoute(
 export function resetPaidRouteBucketsForTests(): void {
   tokenBuckets.clear();
   ipBuckets.clear();
+  breakers.clear();
+}
+
+/** Tests only: reset the hourly breakers. */
+export function resetBreakersForTests(): void {
+  breakers.clear();
+}
+
+/** Tests only: how many rate-limit windows are held. */
+export function bucketCountsForTests(): { token: number; ip: number } {
+  return { token: tokenBuckets.size, ip: ipBuckets.size };
 }

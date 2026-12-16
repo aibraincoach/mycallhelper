@@ -1,4 +1,4 @@
-import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
+import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { mintTranscriptionSecret } from "@/lib/server/realtime-secret";
 
 // POST /mycallhelper/api/transcription/secret
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request): Promise<Response> {
   const gate = guardPaidRoute(request, "transcription_secret", { maxBodyBytes: 1024 });
   if (!gate.ok) return gate.response;
+  if (!takeProviderCall("transcription_secret")) return breakerResponse();
   try {
     const secret = await mintTranscriptionSecret();
     return Response.json({ value: secret.value }, { headers: { "Cache-Control": "no-store" } });

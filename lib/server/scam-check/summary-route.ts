@@ -1,14 +1,18 @@
 // POST /api/summary — injectable handler for tests (npm test never calls a paid API).
 
+import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sameOrigin } from "../deploy-gate/origin";
 import { runSummary, type CallOutcome } from "./service";
 import type { SummaryResult } from "./contracts";
+import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/summary-route.ts is server-only.");
 }
 
 export const MAX_SUMMARY_TEXT_CHARS = 20_000;
+/** The request body cap in bytes (#82): the text plus room for the other fields. */
+export const SUMMARY_MAX_BODY_BYTES = MAX_SUMMARY_TEXT_CHARS + 4096;
 
 export type SummaryLogEntry = {
   t: string;
@@ -45,12 +49,10 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
   if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   if (!sameOrigin(request)) return json({ ok: false, error: "forbidden" }, 403);
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: "bad_request" }, 400);
-  }
+  // #82: the byte cap holds whether or not Content-Length is sent.
+  const read = await readJsonBody(request, SUMMARY_MAX_BODY_BYTES);
+  if (!read.ok) return read.status === 413 ? json({ ok: false, error: "too_long" }, 413) : json({ ok: false, error: "bad_request" }, 400);
+  const body: unknown = read.value;
   if (typeof body !== "object" || body === null) return json({ ok: false, error: "bad_request" }, 400);
   const { text } = body as Record<string, unknown>;
   if (typeof text !== "string" || !text.trim()) return json({ ok: false, error: "bad_request" }, 400);
@@ -60,6 +62,7 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
   const now = deps.now ?? Date.now;
   const summarize = deps.summarize ?? ((input) => runSummary(input));
 
+  if (!takeProviderCall("summary", now())) return breakerResponse();
   const outcome = await summarize({ text });
   log({
     t: new Date(now()).toISOString(),

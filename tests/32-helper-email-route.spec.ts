@@ -10,12 +10,13 @@ import { MCH_TEST_BASE, MCH_TEST_HOST_HEADER } from "./test-server";
 const SECRET = "playwright-test-session-secret";
 
 const validBody = {
-  callId: "call-1",
+  // Slice 17 (#82): the server accepts only the app's call id format and a recent startTime.
+  callId: `call-${Date.now()}-abc123`,
   trigger: "stop" as const,
   demo: false,
   helper: { name: "Sarah", email: "delivered@resend.dev" },
   call: {
-    startTime: "2026-12-16T12:00:00.000Z",
+    startTime: new Date().toISOString(),
     verdict: "stop" as const,
     reasons: [{ quote: "gift cards", why: "Scam pattern." }],
   },
