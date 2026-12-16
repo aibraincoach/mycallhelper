@@ -6,12 +6,14 @@ const CALL = {
   startTime: "2026-12-15T11:30:00.000Z",
   length: 360,
   title: "Call from Public Mobile support",
+  about: ["Billing follow-up"],
   notes: ["Says he is Kevin from Public Mobile billing."],
   fullText: "Caller: Hi, this is Kevin from Public Mobile billing.",
   verdict: "careful" as const,
   reasons: [{ quote: "Read me the code", why: "That code unlocks your account." }],
   todoStates: { "Call the bank": true },
   falseAlarm: false,
+  hungUp: false,
 };
 
 const HELPER = { name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" };

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { appendFullText, getCall, putCall, setCallLength, type CallRecord } from "@/lib/db";
+import { appendFullText, getCall, putCall, type CallRecord } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { PROBLEMS } from "@/lib/listening/problems";
+import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 
 // The listening screen, wave A (#20): minimal and honest. The real top bar
@@ -25,12 +26,14 @@ function newCallRecord(): CallRecord {
     startTime: new Date().toISOString(),
     length: 0,
     title: "",
+    about: [],
     notes: [],
     fullText: "",
     verdict: "ok",
     reasons: [],
     todoStates: {},
     falseAlarm: false,
+    hungUp: false,
   };
 }
 
@@ -62,6 +65,7 @@ export function ListeningScreen() {
   const sourceRef = useRef<AudioSource | null>(null);
   const listeningRef = useRef<Listening | null>(null);
   const savingRef = useRef(false);
+  const writesRef = useRef(newListeningWrites());
   const wakeRef = useRef<WakeLockSentinelLike | null>(null);
 
   // Start (or restart after c/d) the transcription session on the open source.
@@ -79,7 +83,7 @@ export function ListeningScreen() {
           setText((t) => (t ? `${t} ${clean}` : clean));
           setPartial("");
           // Write-through per piece: a reload or crash loses at most this piece.
-          void appendFullText(call.id, clean).catch(() => {});
+          void writesRef.current.track(appendFullText(call.id, clean));
         },
         onPartial: (_id, live) => setPartial(live.trim()),
         onHearing: setHearing,
@@ -97,21 +101,33 @@ export function ListeningScreen() {
     const call = callRef.current;
     const bar = listeningBarStore.get();
     if (bar) listeningBarStore.set({ ...bar, saving: true });
-    try {
-      await listeningRef.current?.finish();
-    } catch {
-      // Save what we have.
+    if (!call) {
+      listeningBarStore.set(null);
+      router.push("/");
+      return;
     }
-    listeningRef.current?.close();
-    listeningRef.current = null;
-    sourceRef.current?.stop();
-    sourceRef.current = null;
-    if (call) {
-      await setCallLength(call.id, (Date.now() - Date.parse(call.startTime)) / 1000).catch(() => {});
-      sessionStorage.removeItem(ACTIVE_CALL_KEY);
-    }
-    listeningBarStore.set(null);
-    router.push(call ? `/call?id=${encodeURIComponent(call.id)}` : "/");
+    await endCall({
+      hungUp: false,
+      router,
+      clearActiveSession: () => sessionStorage.removeItem(ACTIVE_CALL_KEY),
+      listen: {
+        callId: call.id,
+        startedAt: Date.parse(call.startTime),
+        finish: async () => {
+          await listeningRef.current?.finish();
+        },
+        close: () => {
+          listeningRef.current?.close();
+          listeningRef.current = null;
+        },
+        stopSource: () => {
+          sourceRef.current?.stop();
+          sourceRef.current = null;
+        },
+        clearBar: () => listeningBarStore.set(null),
+        pending: writesRef.current,
+      },
+    });
   }, [router]);
 
   // Open the audio source and the call, then connect.

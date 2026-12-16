@@ -41,8 +41,22 @@ test("§4.3 copy; the service failing to start -> 'Something went wrong on our s
   await page.screenshot({ path: proofPath("problem-d-while-listening.png"), fullPage: true });
 });
 
-test("'Stop listening' -> 'Saving…' -> the saved call under 'Everything that was said' (D3)", async ({ page }) => {
+test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page }) => {
   await noPaidCalls(page, "fail");
+  await page.route("**/mycallhelper/api/summary", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        title: "Saved call",
+        about: ["Test call"],
+        verdict: "ok",
+        reasons: [],
+        todo: [],
+      }),
+    });
+  });
   await page.goto(APP);
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
@@ -50,18 +64,17 @@ test("'Stop listening' -> 'Saving…' -> the saved call under 'Everything that w
   await expect(page.getByTestId("problem-d")).toBeVisible();
   await page.getByTestId("stop-listening").click();
   await expect(page).toHaveURL(/\/call\?id=call-/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Everything that was said");
+  await expect(page.getByTestId("call-title")).toHaveText("Saved call", { timeout: 15_000 });
   await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
   const id = new URL(page.url()).searchParams.get("id")!;
   const call = await page.evaluate(async (callId) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
     return db.getCall(callId);
   }, id);
-  expect(call).toMatchObject({ id, verdict: "ok", falseAlarm: false });
+  expect(call).toMatchObject({ id, verdict: "ok", falseAlarm: false, title: "Saved call", hungUp: false });
   expect(call.length).toBeGreaterThanOrEqual(0);
-  // Nothing that looks like audio is stored: the record has only the §6 fields.
   expect(Object.keys(call).sort()).toEqual(
-    ["falseAlarm", "fullText", "id", "length", "notes", "reasons", "startTime", "title", "todoStates", "verdict"].sort(),
+    ["about", "falseAlarm", "fullText", "hungUp", "id", "length", "notes", "reasons", "startTime", "title", "todoStates", "verdict"].sort(),
   );
 });
 
