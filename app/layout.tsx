@@ -1,5 +1,19 @@
 import type { Metadata } from "next";
+import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: "500",
+  variable: "--font-newsreader",
+  display: "swap",
+});
 import { SessionBootstrap } from "@/components/SessionBootstrap";
 import { TopBar } from "@/components/TopBar";
 
@@ -15,7 +29,7 @@ const NO_FLASH_SCRIPT = `(function(){try{var raw=window.localStorage.getItem("mc
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${newsreader.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
