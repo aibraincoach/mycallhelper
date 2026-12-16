@@ -89,3 +89,31 @@ test("phone 200% calm: the amber 'can't hear' line is never dropped for the remi
   await expect(reminder).toBeVisible();
   await expect(hearingLine).toBeHidden();
 });
+
+test("phone 175% calm: reminder hides on careful and STOP; returns after false alarm until I said it", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await seedSettings(page, { textStep: 3, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  const reminder = page.getByTestId("recording-reminder");
+
+  await say(page, SAMPLE_LINES[0]);
+  await expect(reminder).toBeVisible();
+
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("status-careful")).toBeVisible();
+  await expect(reminder).toHaveCount(0);
+
+  await say(page, SAMPLE_LINES[2]);
+  await say(page, SAMPLE_LINES[3]);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await expect(reminder).toHaveCount(0);
+
+  await page.getByTestId("false-alarm").click();
+  await expect(reminder).toBeVisible();
+  await expect(page.getByTestId("status-ok")).toBeHidden();
+
+  await page.getByRole("button", { name: "I said it" }).click();
+  await expect(reminder).toHaveCount(0);
+  await expect(page.getByTestId("status-ok")).toBeVisible();
+});
