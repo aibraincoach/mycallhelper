@@ -369,3 +369,99 @@ html.welcome-bar-active {
   margin: var(--space-4) 0;
   color: var(--color-text);
 }
+
+/* §4.2 My calls list (slice 09 wave A) */
+.call-search {
+  margin: var(--space-5) 0;
+}
+
+.call-search label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+.call-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.call-search input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-text);
+  border-radius: 4px;
+}
+
+.call-list-empty {
+  margin: var(--space-4) 0;
+}
+
+.call-day-group {
+  margin: var(--space-5) 0;
+}
+
+.call-day-heading {
+  font-size: inherit;
+  margin: 0 0 var(--space-3);
+}
+
+.call-day-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.call-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+  width: 100%;
+  text-align: left;
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+  border: 2px solid var(--color-text);
+  border-radius: 6px;
+  text-decoration: none;
+  color: inherit;
+  background: var(--color-bg);
+}
+
+.call-row-title {
+  font-weight: 700;
+}
+
+.call-row-line {
+  opacity: 0.9;
+}
+
+.call-row-meta {
+  font-size: 0.95em;
+}
+
+.call-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  width: fit-content;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+
+.verdict-ok {
+  color: #0a6b0a;
+}
+
+.verdict-careful {
+  color: #9a6700;
+}
+
+.verdict-stop {
+  color: #b00020;
+}

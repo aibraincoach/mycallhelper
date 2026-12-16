@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getHelper, type HelperRecord } from "@/lib/db";
+import { CallList } from "@/app/calls/CallList";
+import { CallSearch } from "@/app/calls/CallSearch";
+import { searchCalls } from "@/lib/calls/search";
+import { getAllCalls, getHelper, type CallRecord, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 
-// My calls placeholder: the heading, the stored helper line with its link, and
-// the "How to use this" footer link. The real call list is a later slice.
+// My calls home (packet §4.2): start card, helper line, search, grouped call list.
 export default function MyCallsPage() {
   const router = useRouter();
   // "checking" = still reading the first-visit flag. Render nothing until then, so
@@ -17,6 +19,8 @@ export default function MyCallsPage() {
   // undefined = still reading storage. Rendering "No helper set up." before the
   // read finishes would flash a false answer at people who do have a helper.
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
+  const [calls, setCalls] = useState<CallRecord[] | undefined>(undefined);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if (isFirstVisitDone()) {
@@ -30,12 +34,18 @@ export default function MyCallsPage() {
   useEffect(() => {
     if (gate !== "home") return;
     let cancelled = false;
-    getHelper()
-      .then((record) => {
-        if (!cancelled) setHelper(record ?? null);
+    Promise.all([getHelper(), getAllCalls()])
+      .then(([helperRecord, allCalls]) => {
+        if (!cancelled) {
+          setHelper(helperRecord ?? null);
+          setCalls(allCalls);
+        }
       })
       .catch(() => {
-        if (!cancelled) setHelper(null);
+        if (!cancelled) {
+          setHelper(null);
+          setCalls([]);
+        }
       });
     return () => {
       cancelled = true;
@@ -62,7 +72,8 @@ export default function MyCallsPage() {
 
   if (gate !== "home") return null;
 
-  const loading = helper === undefined;
+  const loading = helper === undefined || calls === undefined;
+  const filtered = calls ? searchCalls(calls, search) : [];
 
   return (
     <>
@@ -96,6 +107,8 @@ export default function MyCallsPage() {
           </>
         )}
       </p>
+      <CallSearch value={search} onChange={setSearch} />
+      {!loading ? <CallList calls={filtered} searchQuery={search} /> : null}
       <footer className="page-footer">
         <Link href="/welcome?mode=edit" className="text-link" data-testid="how-to-use">
           How to use this
