@@ -1,0 +1,104 @@
+import { expect, test } from "./fixtures";
+import { APP, waitForHydration } from "./helpers";
+import { summarySpeechText } from "../lib/call/read-aloud";
+
+const FILLED_CALL = {
+  id: "ui-summary-call",
+  startTime: "2026-12-16T11:30:00.000Z",
+  length: 360,
+  title: 'Call from "Doctor office"',
+  about: ["Thursday at 2 pm"],
+  notes: [],
+  fullText: "Doctor: See you Thursday.",
+  verdict: "stop" as const,
+  reasons: [{ quote: "send a code", why: "Codes are often scams." }],
+  todoStates: { "Call your bank if you shared anything.": false },
+  falseAlarm: false,
+  hungUp: true,
+};
+
+test.describe("call summary UI §4.7", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const utterances: SpeechSynthesisUtterance[] = [];
+      window.speechSynthesis = {
+        speak(u: SpeechSynthesisUtterance) {
+          utterances.push(u);
+        },
+        cancel() {
+          utterances.length = 0;
+        },
+        getVoices: () => [],
+        paused: false,
+        pending: false,
+        speaking: utterances.length > 0,
+      } as SpeechSynthesis;
+    });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(async (call) => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      await db.putCall(call);
+      await db.setHelper({ name: "Sarah", email: "sarah@example.com" });
+    }, FILLED_CALL);
+  });
+
+  test("change name saves on Enter", async ({ page }) => {
+    await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+    await waitForHydration(page);
+    await page.getByTestId("change-name").click();
+    await page.getByTestId("call-title-input").fill("Pharmacy refill");
+    await page.getByTestId("call-title-input").press("Enter");
+    await expect(page.getByTestId("call-title")).toHaveText("Pharmacy refill");
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("call-title")).toHaveText("Pharmacy refill");
+  });
+
+  test("todo persists and hungUp line on stop verdict", async ({ page }) => {
+    await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("hung-up-well-done")).toHaveText("You hung up. Well done.");
+    await page.getByRole("checkbox").check();
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByRole("checkbox")).toBeChecked();
+  });
+
+  test("read aloud toggles label", async ({ page }) => {
+    await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+    await waitForHydration(page);
+    const read = page.getByTestId("read-aloud");
+    await expect(read).toHaveText("Read aloud");
+    await read.click();
+    await expect(read).toHaveText("Stop reading");
+    await read.click();
+    await expect(read).toHaveText("Read aloud");
+  });
+
+  test("email button disabled when helper exists", async ({ page }) => {
+    await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("email-helper")).toBeDisabled();
+    await expect(page.getByTestId("email-helper")).toHaveText("Email to Sarah");
+  });
+
+  test("delete confirm removes call from list", async ({ page }) => {
+    await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+    await waitForHydration(page);
+    await page.getByTestId("delete-call").click();
+    await expect(page.getByTestId("delete-dialog")).toBeVisible();
+    await page.getByTestId("delete-confirm").click();
+    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    const count = await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      return (await db.getAllCalls()).length;
+    });
+    expect(count).toBe(0);
+  });
+});
+
+test("summary speech text includes hungUp line", () => {
+  const text = summarySpeechText(FILLED_CALL);
+  expect(text).toContain("You hung up. Well done.");
+});

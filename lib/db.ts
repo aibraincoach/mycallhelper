@@ -234,6 +234,18 @@ export async function markSummaryFailed(callId: string): Promise<void> {
   await txDone(tx);
 }
 
+export async function setCallTitle(callId: string, title: string): Promise<void> {
+  const trimmed = title.trim();
+  if (!trimmed) return;
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  store.put({ ...normalizeCall(existing), title: trimmed });
+  await txDone(tx);
+}
+
 export async function setTodoChecked(callId: string, item: string, checked: boolean): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
@@ -304,6 +316,7 @@ const testBridge = {
   applySummary,
   markSummaryFailed,
   setTodoChecked,
+  setCallTitle,
   getHelper,
   setHelper,
   clearHelper,
