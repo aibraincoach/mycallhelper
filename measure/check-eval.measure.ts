@@ -11,6 +11,7 @@
 //   EVAL_SET         dev (hold-out excluded) | all                 (default dev)
 //   EVAL_FROZEN      required to run the hold-out: the frozen prompt commit
 //   EVAL_SUMMARY     1 to run the Astra summary once per call      (default 0)
+//   EVAL_CHECKS      0 to skip in-call checks (summary-only runs)  (default 1)
 //   EVAL_SPEND_CAP_USD  stop if Astra spend passes this            (default 8)
 
 import { test } from "@playwright/test";
@@ -45,6 +46,7 @@ const env = {
   set: (process.env.EVAL_SET ?? "dev") as "dev" | "all",
   frozen: process.env.EVAL_FROZEN ?? "",
   summary: process.env.EVAL_SUMMARY === "1",
+  checks: process.env.EVAL_CHECKS !== "0",
   spendCap: Number(process.env.EVAL_SPEND_CAP_USD ?? "8"),
 };
 
@@ -132,6 +134,7 @@ test("05 check evaluator", async () => {
   const capHit: Record<string, { afterCalls: number; message: string } | undefined> = {};
   const callsOk: Record<string, number> = {};
 
+  if (env.checks)
   providers: for (const provider of env.providers) {
     callsOk[provider] = 0;
     for (let run = 1; run <= env.runs; run += 1) {
@@ -200,7 +203,8 @@ test("05 check evaluator", async () => {
   // The summary, once per call, on Astra.
   const summaries: Array<Record<string, unknown>> = [];
   if (env.summary) {
-    for (const call of calls) {
+    const summaryCalls = env.set === "all" ? all : all.filter((c) => !c.holdout);
+    for (const call of summaryCalls) {
       const text = call.lines.map((l) => l.text).join(" ");
       const outcome = await runSummary({ text });
       spend += costOf(outcome.usage);

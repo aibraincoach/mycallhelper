@@ -62,6 +62,13 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
   await page.getByRole("button", { name: "Start listening" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByTestId("problem-d")).toBeVisible();
+  // Problem d means no live transcript, but the call record can still hold saved text for summary.
+  await page.evaluate(async () => {
+    const id = sessionStorage.getItem("mch.activeCall");
+    if (!id) return;
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    await db.appendFullText(id, "Caller: Hi, this is a saved line for the summary test.");
+  });
   await page.getByTestId("stop-listening").click();
   await expect(page).toHaveURL(/\/call\?id=call-/);
   await expect(page.getByTestId("call-title")).toHaveText("Saved call", { timeout: 15_000 });
@@ -74,7 +81,7 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
   expect(call).toMatchObject({ id, verdict: "ok", falseAlarm: false, title: "Saved call", hungUp: false });
   expect(call.length).toBeGreaterThanOrEqual(0);
   expect(Object.keys(call).sort()).toEqual(
-    ["about", "falseAlarm", "fullText", "hungUp", "id", "length", "notes", "reasons", "startTime", "title", "todoStates", "verdict"].sort(),
+    ["about", "falseAlarm", "fullText", "hungUp", "id", "length", "notes", "reasons", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
   );
 });
 
