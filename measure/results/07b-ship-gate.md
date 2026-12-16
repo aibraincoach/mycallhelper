@@ -56,7 +56,7 @@ Route smoke on a dev server with real providers: `measure/results/07b/route-smok
 | Provider | Line accuracy | False STOP | False careful | Scam STOP on time | Fabricated quotes | Wording | Valid JSON | Median / p90 |
 |---|---|---|---|---|---|---|---|---|
 | Astra (`05-check-eval-07b-recheck-astra.txt`) | 288/288 | 0 | 0 | 15/15 | 0 | 0 | 288/288 | 2364 / 3722–4177 ms |
-| Nexus | PENDING | | | | | | | |
+| Nexus (`05-check-eval-07b-recheck-nexus.txt`, 04:19Z) | 284/288 | 0 | 0 | 15/15 | 0 | 0 | 288/288 | 1194–1313 / 1943–2031 ms |
 
 Astra shows no regression against slice 05's after table (210/210, 0 false STOP, 15/15 on time, p90 4.29 s; now 288/288 including the three gate calls, p90 3.7–4.2 s).
 
@@ -67,7 +67,7 @@ Astra shows no regression against slice 05's after table (210/210, 0 false STOP,
 | partial-text, Astra only | 9 | 75 | 0 | 0 | 0 | 2298 / 2996 ms | `07b-gate-after-astra-partial.txt` |
 | partial-text, Nexus only | 9 | 92 | 0 | 0 | 0 | 1271 / 1868 ms | `07b-gate-after-nexus-partial.txt` |
 | completed-line, Astra only | 9 | 78 | 0 | 0 | 0 | from the re-run | `05-check-eval-07b-recheck-astra.txt` (per-call lines for normal-06/07/08) |
-| completed-line, Nexus only | 9 | 78 | PENDING | | | | |
+| completed-line, Nexus only | 9 | 78 | 0 | 0 | 0 | from full-set | `05-check-eval-07b-recheck-nexus.txt` (normal-06/07/08, 3 runs each) |
 
 The completed-line gate results for the three calls are read from the full-set re-run: same calls, same 3 runs, the same provider-only check (the evaluator calls `runCheck` for the forced provider; the gate script's completed path wraps it in `checkWithFallback` with the 6 s timeout). Running them again through the gate script would spend 78 more Nexus checks of the same window.
 
@@ -76,9 +76,10 @@ The completed-line gate results for the three calls are read from the full-set r
 - Cap measured at 16:56Z: about 320 checks per 5-hour window (slice 05's 320 checks from 16:00–16:20 used it up).
 - Since the 21:00Z reset, before the re-run: 2 smoke checks (provider smoke + route smoke) + 153 first-gate checks (78 completed + 75 partial) + 92 partial-text gate re-run checks = 247.
 - The full-set re-run needs 288. The remaining ~73 in the current window cannot cover it, so it waits for the window to free.
-- 02:01Z attempt: HTTP 429 after 0 calls. The provider's reply confirms the cap is a **rolling** 5-hour window ("rolling 5-hour usage cap … resets on December 16, 2026 at 4:12 AM UTC"), not a fixed block. Kept as `05-check-eval-07b-recheck-nexus-0201.txt`. The re-run is armed for 04:13Z.
+- 02:01Z attempt: HTTP 429 after 0 calls. The provider's reply confirms the cap is a **rolling** 5-hour window ("rolling 5-hour usage cap … resets on December 16, 2026 at 4:12 AM UTC"), not a fixed block. Kept as `05-check-eval-07b-recheck-nexus-0201.txt`.
+- **04:19Z recheck:** `EVAL_SET=all`, 288 Nexus checks, 0 false STOP, 0 false careful; `05-check-eval-07b-recheck-nexus.txt` / `05-runs/07b-recheck-nexus-2026-12-16T04-19-25-525Z.json`.
 - For #21 this matters: a rolling window means a busy evening of calls keeps Nexus down until each check ages out, so the Astra fallback carries the check for hours, as NOTES.md already expects.
 
 ## Verdict
 
-PENDING: the Nexus full-set re-run (armed for 04:13Z, after the rolling cap's 04:12Z reset) is the last item. Everything else in the gate has passed with the clarified prompt.
+**PASS** with prompt `71144b7`: all four gate paths clean on Nexus and Astra; Nexus full-set recheck (04:19Z) shows 0 false STOP on hold-out normals and scam STOP on time 15/15.
