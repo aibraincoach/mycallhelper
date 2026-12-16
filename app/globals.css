@@ -369,3 +369,139 @@ html.welcome-bar-active {
   margin: var(--space-4) 0;
   color: var(--color-text);
 }
+
+/* ---- Call summary (§4.7) ---- */
+.call-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.call-writing {
+  padding: var(--space-5) 0;
+}
+
+.call-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+
+.call-title-input {
+  font: inherit;
+  font-size: max(calc(var(--font-body) * var(--text-scale) * 1.35), 1.25rem);
+  font-weight: 700;
+  width: min(100%, 24rem);
+  padding: var(--space-2);
+  border: 2px solid var(--color-border);
+  border-radius: 0.25rem;
+}
+
+.call-facts {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+}
+
+.call-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.call-tabs .tab {
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.call-tabs .tab.active {
+  font-weight: 700;
+  background: var(--color-surface);
+}
+
+.verdict-card {
+  padding: var(--space-4);
+  border: 3px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.verdict-card[data-verdict="ok"] {
+  border-color: var(--color-ok, #1a6b38);
+}
+
+.verdict-card[data-verdict="careful"] {
+  border-color: var(--color-careful, #9a6b00);
+}
+
+.verdict-card[data-verdict="stop"] {
+  border-color: var(--color-stop, #a11919);
+}
+
+.call-section h2 {
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.todo-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.todo-list label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: var(--space-2) 0;
+}
+
+.call-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--color-border);
+}
+
+.call-action-hint {
+  margin: 0;
+  font-size: 0.95em;
+  color: var(--color-muted);
+}
+
+.button-danger {
+  border-color: var(--color-stop, #a11919);
+}
+
+.call-delete-dialog {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 3px solid var(--color-border);
+  border-radius: 0.5rem;
+  max-width: 22rem;
+}
+
+.call-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.summary-failed {
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+}
+
+.full-text {
+  white-space: pre-wrap;
+}
