@@ -1,0 +1,39 @@
+import { defineConfig } from "@playwright/test";
+
+const PORT = Number(process.env.MCH_TEST_PORT ?? 3110);
+const CANVAS_PORT = Number(process.env.MCH_CANVAS_PORT ?? 3199);
+const HOST = "127.0.0.1";
+
+/** Designer proof captures (Listening waves 4–6); not part of `npm test`. */
+export default defineConfig({
+  testDir: "./measure",
+  testMatch: /design-port-listening\.measure\.ts$/,
+  fullyParallel: false,
+  workers: 1,
+  timeout: 180_000,
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://${HOST}:${PORT}`,
+    trace: "off",
+    video: "off",
+  },
+  webServer: [
+    {
+      command: `npx next dev --port ${PORT}`,
+      env: {
+        ...process.env,
+        SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
+      },
+      url: `http://${HOST}:${PORT}/mycallhelper`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      command: `python3 -m http.server ${CANVAS_PORT} --bind ${HOST}`,
+      cwd: "design/canvas",
+      url: `http://${HOST}:${CANVAS_PORT}/PadLListen.dc.html`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
+});
