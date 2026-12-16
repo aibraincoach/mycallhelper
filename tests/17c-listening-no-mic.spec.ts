@@ -15,7 +15,10 @@ test("no audio device -> 'I can't find a microphone', Try again", async ({ page 
   await page.getByRole("button", { name: "Start listening" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/problem\?kind=b$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("I can't find a microphone");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("When something goes wrong");
+  await expect(page.getByTestId("problem-b").getByRole("heading", { level: 2 })).toHaveText(
+    "I can't find a microphone",
+  );
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await page.screenshot({ path: proofPath("problem-b.png"), fullPage: true });
 });

@@ -32,7 +32,10 @@ test.describe("§4.8 e: a browser that can't listen", () => {
     await waitForHydration(page);
     await page.getByRole("button", { name: "Start listening" }).click();
     await expect(page).toHaveURL(/\/problem\?kind=e$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This browser can't listen");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("When something goes wrong");
+    await expect(page.getByTestId("problem-e").getByRole("heading", { level: 2 })).toHaveText(
+      "This browser can't listen",
+    );
     await expect(page.getByText("Please open this page in Chrome, Edge or Safari.")).toBeVisible();
     await expect(page.locator("main button")).toHaveCount(0);
     await page.screenshot({ path: proofPath("problem-e.png"), fullPage: true });
