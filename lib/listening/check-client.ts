@@ -14,6 +14,7 @@
 
 import { sessionFetch } from "@/lib/session/client";
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
+import { startAfterReply, startForSend } from "./check-segment";
 import { applyReply, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
 
 export const CHECK_ROUTE = "/mycallhelper/api/check";
@@ -42,7 +43,13 @@ export type CheckClient = {
 
 export function createCheckClient(
   callbacks: CheckClientCallbacks,
-  options: { fetchImpl?: typeof fetch; now?: () => number; route?: string } = {},
+  options: {
+    fetchImpl?: typeof fetch;
+    now?: () => number;
+    route?: string;
+    /** Notes restored after a reload (#103): pinned if the call is cut before a reply replaces them. */
+    restoredNotes?: string[];
+  } = {},
 ): CheckClient {
   const fetchImpl =
     options.fetchImpl ??
@@ -59,6 +66,12 @@ export function createCheckClient(
   let seq = 0;
   let failing = false;
   let stopped = false;
+  // #103: only the current segment of the call is sent (lib/listening/check-segment.ts).
+  let segmentStart = 0;
+  let pinned: string[] = [];
+  let restored = options.restoredNotes ?? [];
+  // The newest good reply's own notes on the current segment (not yet pinned).
+  let segmentNotes: string[] = [];
 
   const attempt = (completedLine: boolean) => {
     if (stopped) return;
@@ -83,27 +96,48 @@ export function createCheckClient(
     const sentSeq = seq;
     const sentText = text;
     const lastLevel = state.level;
+    const start = startForSend(sentText, segmentStart);
+    if (start !== segmentStart) {
+      // R4 cut with no reply on the new end: keep what is on screen (the newest
+      // reply's notes, or the notes restored after a reload) so notes never disappear.
+      pinned = [...pinned, ...restored, ...segmentNotes];
+      restored = [];
+      segmentNotes = [];
+    }
+    segmentStart = start;
     let ok = false;
     try {
       const response = await fetchImpl(route, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: sentText, lastLevel, seq: sentSeq }),
+        body: JSON.stringify({ text: sentText.slice(start), lastLevel, seq: sentSeq }),
       });
       if (response.ok) {
         const reply = (await response.json()) as Partial<CheckReply> & { ok?: boolean };
         if (reply.ok !== false && typeof reply.level === "string") {
+          const replyNotes = reply.notes ?? [];
+          const highlight = reply.highlight ?? null;
+          // R3: pinned notes first, then this reply's; the highlight shifts past the pinned ones.
+          // R5: the full running text is still what the level rules judge positions in.
           state = applyReply(
             state,
             {
               seq: typeof reply.seq === "number" ? reply.seq : sentSeq,
               level: reply.level,
-              notes: reply.notes ?? [],
+              notes: [...pinned, ...replyNotes],
               reasons: reply.reasons ?? [],
-              highlight: reply.highlight ?? null,
+              highlight: highlight === null ? null : highlight + pinned.length,
             },
             sentText,
           );
+          restored = [];
+          segmentNotes = replyNotes;
+          const next = startAfterReply(sentText, start, sentText.length);
+          if (next.pin) {
+            pinned = [...pinned, ...replyNotes];
+            segmentNotes = [];
+          }
+          segmentStart = next.start;
           callbacks.onLevel(state);
           ok = true;
         }

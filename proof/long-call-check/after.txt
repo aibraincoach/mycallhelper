@@ -1,0 +1,98 @@
+# Slice 21 tests on fix/103-long-call-check (after)
+
+Running 25 tests using 1 worker
+
+{"t":"2026-12-16T20:13:26.115Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.118Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.119Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.119Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.120Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.120Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.121Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.121Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.121Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.122Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.122Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.123Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.123Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.124Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.124Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.124Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.125Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.125Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.125Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.125Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.126Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.126Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.126Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.127Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.127Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.127Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.127Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.128Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.128Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.128Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.128Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.128Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.129Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.129Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.129Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.129Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.129Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.130Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.130Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.130Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.130Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.130Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.131Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.131Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.131Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.131Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.131Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.132Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.132Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:13:26.132Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+  ✓   1 tests/41-deploy-gate-limits.spec.ts:92:3 › hole 1: minting › a client with no browser fetch metadata cannot mint (32ms)
+{"t":"2026-12-16T20:13:26.160Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:13:26.160Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:13:26.161Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:13:26.161Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:13:26.161Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+  ✓   2 tests/41-deploy-gate-limits.spec.ts:99:3 › hole 1: minting › a browser-like client is limited to 60 mints per 10 minutes per IP (17ms)
+{"t":"2026-12-16T20:13:26.177Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"d084cff2bdcdf947"}
+  ✓   3 tests/41-deploy-gate-limits.spec.ts:107:3 › hole 1: minting › the limit is per IP: another address still mints (12ms)
+{"t":"2026-12-16T20:13:26.184Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"12f39090a1b6f853"}
+{"t":"2026-12-16T20:13:26.185Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"caaa010b965263d4"}
+{"t":"2026-12-16T20:13:26.186Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"e511ec3ef58e9433"}
+  ✓   4 tests/41-deploy-gate-limits.spec.ts:113:3 › hole 1: minting › real browsers still mint: same-origin fetch metadata, a trusted Origin, or a same-site Referer (6ms)
+  ✓   5 tests/41-deploy-gate-limits.spec.ts:126:3 › hole 2: body cap counts bytes, not the header › helper email: an over-cap streamed body is refused before any send (4ms)
+  ✓   6 tests/41-deploy-gate-limits.spec.ts:134:3 › hole 2: body cap counts bytes, not the header › check: an over-cap streamed body is refused, reading stops at the cap, and the model is never called (5ms)
+  ✓   7 tests/41-deploy-gate-limits.spec.ts:149:3 › hole 2: body cap counts bytes, not the header › summary: an over-cap streamed body is refused, reading stops at the cap, and the model is never called (4ms)
+  ✓   8 tests/41-deploy-gate-limits.spec.ts:164:3 › hole 2: body cap counts bytes, not the header › #103 R6: 20,000 accented characters pass the check route; 20,001 are refused for length, not bytes (4ms)
+  ✓   9 tests/41-deploy-gate-limits.spec.ts:182:3 › hole 2: body cap counts bytes, not the header › bad JSON is still 400 (1ms)
+  ✓  10 tests/41-deploy-gate-limits.spec.ts:192:3 › hole 3: helper-email fields are bounded › a 10,000-character quote is refused (send stubbed) (2ms)
+  ✓  11 tests/41-deploy-gate-limits.spec.ts:200:3 › hole 3: helper-email fields are bounded › each field bound is enforced (14ms)
+  ✓  12 tests/41-deploy-gate-limits.spec.ts:219:3 › hole 3: helper-email fields are bounded › a body at every bound is accepted (21ms)
+  ✓  13 tests/41-deploy-gate-limits.spec.ts:231:3 › hole 4: the per-call cap holds under parallel requests › two parallel STOP sends for one callId: only one goes out (53ms)
+  ✓  14 tests/41-deploy-gate-limits.spec.ts:242:3 › hole 4: the per-call cap holds under parallel requests › a failed send releases the slot, so a retry can go out (3ms)
+  ✓  15 tests/41-deploy-gate-limits.spec.ts:248:3 › hole 4: the per-call cap holds under parallel requests › at most 3 emails per recipient per 24 hours, across calls (5ms)
+{"t":"2026-12-16T20:13:26.761Z","event":"paid_route_refusal","route":"summary","reason":"hourly_ceiling","clientKey":"e3fa43485a44e5f2"}
+{"t":"2026-12-16T20:13:26.762Z","event":"paid_route_refusal","route":"summary","reason":"hourly_ceiling","clientKey":"d67d0b4fce458f85"}
+{"t":"2026-12-16T20:13:26.764Z","event":"paid_route_refusal","route":"summary","reason":"hourly_ceiling","clientKey":"a9b3a60772e9f1cc"}
+  ✓  16 tests/41-deploy-gate-limits.spec.ts:262:3 › breaker and eviction › the breaker counts only provider calls: 503 busy and one alarm at the ceiling, until the hour rolls (433ms)
+  ✓  17 tests/41-deploy-gate-limits.spec.ts:312:3 › breaker and eviction › empty rate-limit windows are dropped (6ms)
+requests=29 refused=0 unavailable=0 largest=12994
+  ✓  18 tests/45-long-call-check.spec.ts:68:1 › before/after: a 25,000-character call keeps being checked (never refused for size) (159ms)
+  ✓  19 tests/45-long-call-check.spec.ts:77:1 › every request is at most 18,000 characters on a 60,000-character call, and a trigger at the end gives STOP (247ms)
+  ✓  20 tests/45-long-call-check.spec.ts:85:1 › early notes stay: notes from before a cut are still shown after it (166ms)
+  ✓  21 tests/45-long-call-check.spec.ts:98:1 › a phrase spoken across the cut is still seen (it is inside the overlap) (14ms)
+  ✓  22 tests/45-long-call-check.spec.ts:112:1 › a false alarm before a cut, then a fresh sign after it, still raises the level (40ms)
+  ✓  23 tests/45-long-call-check.spec.ts:144:1 › a short call sends exactly the running text, as today (66ms)
+  ✓  24 tests/45-long-call-check.spec.ts:152:1 › an outage past 18,000 characters recovers: the segment keeps the last 12,000 (14ms)
+requests=26 largest=12655 shown=["Segment starting at line 1.","Segment starting at line 14.","Segment starting at line 26."] saved=["Segment starting at line 1.","Segment starting at line 14.","Segment starting at line 26."]
+  ✓  25 tests/45b-long-call-screen.spec.ts:10:1 › past a cut, early notes stay on screen and in the saved call; no request over 18,000 characters (5.4s)
+
+  25 passed (12.3s)
+
+## npm test (MCH_TEST_PORT=3112, env loaded)
+466 passed, 38 skipped, 1 failed: tests/38-color-literals-guard read the comment '#103' as a colour; comment reworded, guard re-run green.

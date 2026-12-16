@@ -276,7 +276,8 @@ export function ListeningScreen() {
   // shows; wave B adds no UI for it.
   useEffect(() => {
     if (!ready) return;
-    const client = createCheckClient({
+    const client = createCheckClient(
+      {
       onLevel: (next) => {
         levelRef.current = next;
         setLevelState(next);
@@ -298,7 +299,10 @@ export function ListeningScreen() {
       onRecovered: () => {
         if (problemSourceRef.current === "check") setProblem((p) => (p === "d" ? null : p));
       },
-    });
+      },
+      // Issue 103: after a reload into a long call, the saved notes stay on screen past the first cut.
+      { restoredNotes: callRef.current?.notes ?? [] },
+    );
     checkRef.current = client;
     if (textRef.current.trim()) client.updateText(runningText(), true);
     return () => {

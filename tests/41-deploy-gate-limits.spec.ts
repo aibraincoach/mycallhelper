@@ -3,8 +3,8 @@ import { GET as mintRoute } from "../app/api/session/route";
 import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
 import { handleHelperEmailRequest, resetHelperEmailCapsForTests } from "../lib/server/helper-email/route-handler";
-import { handleCheckRequest } from "../lib/server/scam-check/check-route";
-import { handleSummaryRequest } from "../lib/server/scam-check/summary-route";
+import { CHECK_MAX_BODY_BYTES, handleCheckRequest } from "../lib/server/scam-check/check-route";
+import { handleSummaryRequest, SUMMARY_MAX_BODY_BYTES } from "../lib/server/scam-check/summary-route";
 
 // Slice 17 (#82): deploy gate limits. Node-level, no browser. No paid call
 // and no real email: provider and send functions are stubbed in every case.
@@ -134,7 +134,7 @@ test.describe("hole 2: body cap counts bytes, not the header", () => {
   test("check: an over-cap streamed body is refused, reading stops at the cap, and the model is never called", async () => {
     let calls = 0;
     const pulled = { bytes: 0 };
-    const res = await handleCheckRequest(paidRequest("check", streamed(big(200_000), pulled)), {
+    const res = await handleCheckRequest(paidRequest("check", streamed(big(400_000), pulled)), {
       check: async () => {
         calls += 1;
         throw new Error("must not be called");
@@ -143,7 +143,7 @@ test.describe("hole 2: body cap counts bytes, not the header", () => {
     });
     expect(res.status).toBe(413);
     expect(calls).toBe(0);
-    expect(pulled.bytes, "bytes the server read from a 200 KB body").toBeLessThan(30_000);
+    expect(pulled.bytes, "bytes the server read from a 200 KB body").toBeLessThanOrEqual(CHECK_MAX_BODY_BYTES + 1024);
   });
 
   test("summary: an over-cap streamed body is refused, reading stops at the cap, and the model is never called", async () => {
@@ -158,7 +158,25 @@ test.describe("hole 2: body cap counts bytes, not the header", () => {
     });
     expect(res.status).toBe(413);
     expect(calls).toBe(0);
-    expect(pulled.bytes, "bytes the server read from a 400 KB body").toBeLessThan(30_000);
+    expect(pulled.bytes, "bytes the server read from a 400 KB body").toBeLessThanOrEqual(SUMMARY_MAX_BODY_BYTES + 1024);
+  });
+
+  test("#103 R6: 20,000 accented characters pass the check route; 20,001 are refused for length, not bytes", async () => {
+    let calls = 0;
+    const accented = (n: number) => JSON.stringify({ text: "é".repeat(n), lastLevel: "ok", seq: 0 });
+    const deps = {
+      check: async () => {
+        calls += 1;
+        throw new Error("stub: the request reached the model");
+      },
+      ...quiet,
+    };
+    const ok = await handleCheckRequest(paidRequest("check", streamed(accented(20_000))), deps).catch(() => null);
+    expect(calls, "20,000 accented characters reach the model").toBe(1);
+    if (ok) expect(ok.status).not.toBe(413);
+    const over = await handleCheckRequest(paidRequest("check", streamed(accented(20_001))), deps);
+    expect(over.status).toBe(413);
+    expect(calls).toBe(1);
   });
 
   test("bad JSON is still 400", async () => {
