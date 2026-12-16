@@ -1,17 +1,28 @@
 // Generates the four surface mockups from one panel template.
 //
-//   node design/tools/build-mockups.mjs
+//   node design/tools/build-mockups.mjs            English, into design/mockups/
+//   node design/tools/build-mockups.mjs fr         French, into design/mockups/fr/
+//   node design/tools/build-mockups.mjs es         Spanish, into design/mockups/es/
+//
+// French and Spanish copy comes from design/i18n/strings.mjs (#14), so the
+// same measuring script proves whether the translations fit.
 //
 // The output is static HTML: the reviewer opens it without running anything,
 // and the inline measuring script in each file reports overflow on load.
 // Copy here is verbatim from build packet §4.4–§4.6; do not paraphrase it.
 
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { HTML_LANG, SAMPLE, t } from "../i18n/strings.mjs";
+
+const LANG = process.argv[2] || "en";
+if (!HTML_LANG[LANG]) throw new Error(`unknown language ${LANG}; use en, fr or es`);
+
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = join(here, "..", "mockups");
+const outDir = LANG === "en" ? join(here, "..", "mockups") : join(here, "..", "mockups", LANG);
+const cssPrefix = LANG === "en" ? "" : "../";
 
 const SURFACES = [
   { id: "ipad-landscape", file: "ipad-landscape-1180x820.html", name: "iPad landscape (primary)", w: 1180, h: 820, fold: "three" },
@@ -22,14 +33,14 @@ const SURFACES = [
 
 const STATES = ["ok", "careful", "stop"];
 
-const NOTES = [
+let NOTES = [
   "Says he is Kevin from Public Mobile billing.",
   "Says my account will be cut off today.",
   "Offers a $50 credit because I'm a loyal customer.",
   "Wants me to install AnyDesk so he can fix it.",
 ];
 
-const ASK_ITEMS = [
+let ASK_ITEMS = [
   "A code sent to your phone",
   "Your password or PIN",
   "Gift cards, crypto or a money transfer",
@@ -37,7 +48,7 @@ const ASK_ITEMS = [
   "Your bank card or account numbers",
 ];
 
-const COPY = {
+let COPY = {
   listening: "Listening · 04:12",
   // Decision 3: under 500px the pill is the sound-wave and the time only.
   listeningPhone: "04:12",
@@ -75,7 +86,64 @@ const COPY = {
   biggest: "Biggest text",
   textSize: "Text size",
   aa: "Aa",
+  aaLabel: "Text size and contrast",
+  contrastOn: "High contrast: On",
+  contrastOff: "High contrast: Off",
 };
+
+if (LANG !== "en") {
+  const fill = (s) => s.replace("{name}", "Sarah").replace("{phone}", "416-555-0123").replace("{time}", LANG === "fr" ? "11\u00A0h\u00A036" : "11:36");
+  const s = (id) => fill(t(id, LANG));
+  NOTES = SAMPLE.notes[LANG];
+  ASK_ITEMS = ["listen.ask1", "listen.ask2", "listen.ask3", "listen.ask4", "listen.ask5"].map(s);
+  COPY = {
+    listening: s("bar.listening"),
+    listeningPhone: COPY.listeningPhone,
+    listeningPhoneLabel: s("bar.listeningLabel"),
+    stopEmail: s("stop.emailed"),
+    stopListening: s("bar.stopListening"),
+    hearing: s("listen.hearing"),
+    tabs: [s("listen.tabNotes"), s("listen.tabAll")],
+    okTitle: s("listen.okTitle"),
+    okTitleShort: s("listen.okTitleShort"),
+    okLine: s("listen.okLine"),
+    askTitle: s("listen.askTitle"),
+    tip: s("listen.tip"),
+    carefulTitle: s("careful.title"),
+    carefulLine: s("careful.line"),
+    carefulQuote: SAMPLE.carefulQuote[LANG],
+    carefulWhy: SAMPLE.carefulWhy[LANG],
+    carefulTodo: s("careful.todo"),
+    carefulTodoShort: s("careful.todoShort"),
+    stopWord: s("stop.word"),
+    stopHangLong: s("stop.hang"),
+    stopHangShort: s("stop.hangShort"),
+    stopCodesLong: s("stop.codes"),
+    stopCodesShort: s("stop.codesShort"),
+    stopButton: s("stop.hungUp"),
+    stopCallLong: s("stop.call"),
+    stopCallShort: s("stop.callShort"),
+    stopWhy: SAMPLE.stopWhy[LANG],
+    stopFalse: s("stop.false"),
+    smaller: s("bar.smaller"),
+    smallest: s("bar.smallest"),
+    bigger: s("bar.bigger"),
+    biggest: s("bar.biggest"),
+    textSize: s("bar.textSize"),
+    aa: s("bar.aa"),
+    aaLabel: s("bar.aaLabel"),
+    contrastOn: s("bar.contrastOn"),
+    contrastOff: s("bar.contrastOff"),
+  };
+}
+
+// A phone number must never split across lines: a number broken at a hyphen
+// is easy to misread and misdial (found in the #14 review).
+const phoneNoWrap = (html) => html.replace(/(\d{3}-\d{3}-\d{4})/, '<span class="nowrap">$1</span>');
+
+// Quotation marks per language: French « » with non-breaking spaces (OQLF),
+// Spanish « » (RAE prefers the angular marks first), English “ ”.
+const QUOTE = { en: ["&ldquo;", "&rdquo;"], fr: ["«&nbsp;", "&nbsp;»"], es: ["«", "»"] }[LANG];
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -98,7 +166,7 @@ const octagon = () => `
 function readability(step, contrast, fold) {
   const atSmallest = step === 100;
   const atLargest = step === 200;
-  const contrastLabel = `High contrast: ${contrast === "on" ? "On" : "Off"}`;
+  const contrastLabel = contrast === "on" ? COPY.contrastOn : COPY.contrastOff;
   const control = (label, disabled = false) =>
     `<span class="btn control${disabled ? " btn-disabled" : ""}">${esc(label)}</span>`;
   const three = `
@@ -116,7 +184,7 @@ function readability(step, contrast, fold) {
     </div>`;
   }
   return `<div class="controls" data-fold="aa">
-      <span class="btn fold-btn aa-btn" role="button" aria-label="Text size and contrast">${COPY.aa}</span>${three}
+      <span class="btn fold-btn aa-btn" role="button" aria-label="${esc(COPY.aaLabel)}">${COPY.aa}</span>${three}
     </div>`;
 }
 
@@ -168,7 +236,7 @@ function advice(state, step, surface) {
       <p class="stop-line">${esc(big ? COPY.stopHangShort : COPY.stopHangLong)}</p>
       <p class="stop-line stop-codes">${esc(big ? COPY.stopCodesShort : COPY.stopCodesLong)}</p>
       <span class="stop-button">${esc(COPY.stopButton)}</span>
-      <p class="stop-call">${esc(big ? COPY.stopCallShort : COPY.stopCallLong)}</p>
+      <p class="stop-call">${phoneNoWrap(esc(big ? COPY.stopCallShort : COPY.stopCallLong))}</p>
       <p class="stop-email">${esc(COPY.stopEmail)}</p>
       ${showWhy ? `<p class="stop-why">${esc(COPY.stopWhy)}</p>` : ""}
       <p class="stop-false">${esc(COPY.stopFalse)}</p>
@@ -186,7 +254,7 @@ function advice(state, step, surface) {
           <p class="status-line careful-line">${esc(COPY.carefulLine)}</p>
         </div>
         <div class="reason">
-          <p class="reason-quote">&ldquo;${esc(COPY.carefulQuote)}&rdquo;</p>
+          <p class="reason-quote">${QUOTE[0]}${esc(COPY.carefulQuote)}${QUOTE[1]}</p>
           <p class="reason-why">${esc(COPY.carefulWhy)}</p>
         </div>
         <p class="what-to-do"><span class="todo-long">${esc(COPY.carefulTodo)}</span><span class="todo-short">${esc(COPY.carefulTodoShort)}</span></p>
@@ -463,13 +531,13 @@ const MEASURE_SCRIPT = `
 function page(surface) {
   const panels = matrix();
   return `<!doctype html>
-<html lang="en">
+<html lang="${HTML_LANG[LANG]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(surface.name)} ${surface.w}×${surface.h} — My Call Helper listening states</title>
-<link rel="stylesheet" href="_tokens.css">
-<link rel="stylesheet" href="_mockup.css">
+<link rel="stylesheet" href="${cssPrefix}_tokens.css">
+<link rel="stylesheet" href="${cssPrefix}_mockup.css">
 </head>
 <body>
 <header class="sheet-head">
@@ -485,6 +553,7 @@ ${MEASURE_SCRIPT}
 `;
 }
 
+mkdirSync(outDir, { recursive: true });
 for (const surface of SURFACES) {
   const target = join(outDir, surface.file);
   writeFileSync(target, page(surface));
