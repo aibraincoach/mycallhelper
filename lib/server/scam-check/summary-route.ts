@@ -1,5 +1,6 @@
 // POST /api/summary — injectable handler for tests (npm test never calls a paid API).
 
+import { sameOrigin } from "../deploy-gate/origin";
 import { runSummary, type CallOutcome } from "./service";
 import type { SummaryResult } from "./contracts";
 
@@ -25,21 +26,6 @@ export type SummaryRouteDeps = {
 
 function defaultLog(entry: SummaryLogEntry): void {
   console.log(JSON.stringify(entry));
-}
-
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (origin) {
-    try {
-      return !!host && new URL(origin).host === host;
-    } catch {
-      return false;
-    }
-  }
-  const site = request.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") return false;
-  return true;
 }
 
 function json(body: unknown, status = 200): Response {
