@@ -96,3 +96,6 @@ Running 27 tests using 1 worker
 
 ## npm test (MCH_TEST_PORT=3113, env loaded)
 472 passed, 38 skipped, 1 failed: test 41 asserted main's old summary byte cap (under 30,000 bytes read); updated to the new cap (as in slice 21) and re-run green above.
+
+## After the review (rebased on 1c0b5fc, R4 held, no-space cut)
+npm test (MCH_TEST_PORT=3113, env loaded): 483 passed, 38 skipped, 0 failed.
