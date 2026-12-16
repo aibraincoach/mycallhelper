@@ -99,8 +99,8 @@ test.describe("slice 08 proof captures", () => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(`${APP}call?id=proof-summary-fail&writing=1`);
     await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED, { timeout: 15_000 });
-    // #77: "saved below" is true on the Summary tab itself, without switching tabs.
-    await expect(page.getByTestId("failed-summary-full-text")).toContainText("AnyDesk");
+    await page.getByRole("tab", { name: "Everything that was said" }).click();
+    await expect(page.getByTestId("saved-full-text")).toContainText("AnyDesk");
     await page.screenshot({ path: `${PROOF_ROOT}/failure-summary-1180x820.png`, fullPage: true });
     const record = await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

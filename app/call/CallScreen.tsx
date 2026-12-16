@@ -350,12 +350,6 @@ export function CallScreen() {
               </ul>
             </section>
           ) : null}
-          {showFailureBanner && !nothingHeard ? (
-            // #77: "saved below" is true on the Summary tab too: the saved text, in the Everything said style.
-            <p className={styles.fullText} data-testid="failed-summary-full-text">
-              {call.fullText}
-            </p>
-          ) : null}
         </>
       )}
 

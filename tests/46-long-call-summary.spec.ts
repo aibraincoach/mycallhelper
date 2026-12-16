@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, waitForHydration } from "./helpers";
 import { MAX_SUMMARY_TEXT_CHARS, handleSummaryRequest } from "../lib/server/scam-check/summary-route";
-import { SUMMARY_FAILED } from "../lib/summary/display";
 
 // Slice 22 (#77): long calls get a summary; a failed one shows the saved text; nothing said says so.
 // No paid calls: the model is stubbed (node) or the route is refused (browser).
@@ -93,15 +92,8 @@ for (const width of [1280, 360]) {
   test.describe(`failed summary at ${width}`, () => {
     test.use({ viewport: { width, height: 900 }, allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
 
-    test("R4: the banner, then the saved text on the Summary tab itself", async ({ page }) => {
-      await page.route("**/mycallhelper/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
-      await seed(page, { ...CALL, id: `failed-${width}`, fullText: "They asked me to install AnyDesk and read them the code from my phone." });
-      await page.goto(`${APP}call?id=failed-${width}&writing=1`);
-      await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED, { timeout: 15_000 });
-      await expect(page.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
-      await expect(page.getByTestId("failed-summary-full-text")).toContainText("install AnyDesk");
-      await page.screenshot({ path: `proof/long-call-summary/failed-summary-${width}.png`, fullPage: true });
-    });
+    // R4 (the saved text on the Summary tab under a failed summary) is held for the
+    // designer; it and its test are on fix/77-failed-summary-text.
 
     test("R5: nothing said: 'I didn't hear anything on this call.', never 'saved below'", async ({ page }) => {
       await seed(page, { ...CALL, id: `silent-${width}`, verdict: "ok", fullText: "" });
@@ -120,4 +112,14 @@ test("R6: a call with a summary shows no saved text on the Summary tab", async (
   await expect(page.getByTestId("verdict-card")).toBeVisible();
   await expect(page.getByTestId("summary-failed")).toHaveCount(0);
   await expect(page.getByTestId("failed-summary-full-text")).toHaveCount(0);
+});
+
+test("PR #109 review: text with no spaces still sends its start and end, cut at the position", async () => {
+  const { summaryText, SUMMARY_MAX_CHARS } = await import("../lib/summary/summary-text");
+  const full = "x".repeat(70_000);
+  const sent = summaryText(full);
+  expect(sent.length).toBeLessThanOrEqual(SUMMARY_MAX_CHARS);
+  const [head, tail] = sent.split(`\n${SUMMARY_GAP_LINE}\n`);
+  expect(head.length).toBe(8_000);
+  expect(tail.length).toBeGreaterThan(50_000);
 });
