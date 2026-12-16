@@ -501,11 +501,19 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   expect(await getHelper(page)).toBeUndefined();
 
-  // My calls with no helper: exactly "Add a helper" and "How to use this".
+  // My calls with no helper: helper line, sample demo link, footer link.
   expect((await page.locator("main a").allInnerTexts()).map((t) => t.trim())).toEqual([
     "Add a helper",
+    "Try a sample call",
     "How to use this",
   ]);
+  await page.getByRole("link", { name: "Try a sample call" }).click();
+  exercised.push("Try a sample call -> listening demo");
+  await expect(page).toHaveURL(/\/listening/);
+  await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true");
+  await page.goto(APP);
+  exercised.push("My calls reload after sample demo entry");
+
   await page.getByRole("link", { name: "Add a helper" }).click();
   exercised.push("Add a helper -> Welcome edit mode");
   await expect(page).toHaveURL(/mode=edit$/);

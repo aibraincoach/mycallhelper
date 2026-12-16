@@ -7,7 +7,7 @@ const HOST = "127.0.0.1";
 /** One-off designer proof captures; not part of `npm test`. */
 export default defineConfig({
   testDir: "./measure",
-  testMatch: /design-port-(welcome|listening)\.measure\.ts$/,
+  testMatch: /design-port-(welcome|listening|demo)\.measure\.ts$/,
   fullyParallel: false,
   workers: 1,
   timeout: 180_000,

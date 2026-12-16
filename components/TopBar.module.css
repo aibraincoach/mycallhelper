@@ -206,8 +206,13 @@
 
 /* Under 500px: the pill is the wave and the time only (design decision 3),
    and the bar's buttons use 8px side padding (design decision 7). */
+.pillSampleLong { display: inline; }
+.pillSampleShort { display: none; }
+
 @media (max-width: 499.98px) {
   .pillWord { display: none; }
+  .pillSampleLong { display: none; }
+  .pillSampleShort { display: inline; }
   .pill {
     padding: 0 10px;
     gap: var(--space-1);

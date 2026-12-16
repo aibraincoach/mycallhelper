@@ -14,5 +14,6 @@ export function listLine(call: CallRecord & { about?: string[] }): string {
 
 /** Row title; legacy placeholder-only calls use "Call" (slice 09 PLAN). */
 export function listTitle(call: CallRecord): string {
+  if (call.demo) return "Sample call";
   return call.title.trim() || "Call";
 }
