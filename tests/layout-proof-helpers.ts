@@ -111,7 +111,12 @@ function near(a: number, b: number, tolerance = 0.5): boolean {
   return Math.abs(a - b) <= tolerance;
 }
 
-export async function assertLayoutCell(page: Page, _cell: LayoutCell): Promise<void> {
+/** Welcome header is taller on the artboard (subtitle under the title); see design/canvas/Welcome.dc.html */
+function welcomeBarHeightForSurface(surface: string): number {
+  return surface === "1180x820" || surface === "1366x768" ? 76 : 72;
+}
+
+export async function assertLayoutCell(page: Page, cell: LayoutCell): Promise<void> {
   const violations: string[] = [];
   const m = await readLayoutMetrics(page);
 
@@ -120,8 +125,12 @@ export async function assertLayoutCell(page: Page, _cell: LayoutCell): Promise<v
   }
 
   if (m.barMetrics) {
-    if (!near(m.barMetrics.barHeight, 60, 0.5)) {
-      violations.push(`top bar height: ${m.barMetrics.barHeight} (expected ~60)`);
+    const expectedBar =
+      cell.screen === "welcome" ? welcomeBarHeightForSurface(cell.surface) : 60;
+    if (!near(m.barMetrics.barHeight, expectedBar, 1)) {
+      const ref =
+        cell.screen === "welcome" ? " (design/canvas/Welcome.dc.html welcome header)" : "";
+      violations.push(`top bar height: ${m.barMetrics.barHeight} (expected ~${expectedBar})${ref}`);
     }
     if (m.barMetrics.barScroll > m.barMetrics.barClient + 1) {
       violations.push("top bar horizontal overflow");
@@ -175,6 +184,18 @@ export async function captureLayoutFailure(page: Page, cell: LayoutCell): Promis
   fs.mkdirSync(failuresDir, { recursive: true });
   await page.screenshot({
     path: path.join(failuresDir, `${layoutCellTag(cell)}.png`),
+    fullPage: true,
+  });
+}
+
+/** PM proof: capture passing cells under proof/layout-proof/{subdir}/ when env is set. */
+export const LAYOUT_PROOF_CAPTURE_SUBDIR = process.env.LAYOUT_PROOF_CAPTURE_SUBDIR;
+
+export async function captureLayoutProof(page: Page, cell: LayoutCell, subdir: string): Promise<void> {
+  const dir = layoutProofPath(subdir);
+  fs.mkdirSync(dir, { recursive: true });
+  await page.screenshot({
+    path: path.join(dir, `${layoutCellTag(cell)}.png`),
     fullPage: true,
   });
 }

@@ -1,96 +1,77 @@
 npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> mycallhelper@0.1.0 test:layout
+> playwright test tests/31-layout-proof-wave-a.spec.ts
+
 [WebServer] npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
 
 Running 64 tests using 1 worker
 
-(node:3713394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:3723519) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-  ✓   1 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-100-normal (3.0s)
-  ✓   2 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-100-high (2.6s)
-  ✓   3 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-200-normal (1.2s)
-  ✓   4 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-200-high (1.2s)
-  ✓   5 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-100-normal (1.1s)
-  ✓   6 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-100-high (1.0s)
-  ✓   7 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-200-normal (1.1s)
-  ✓   8 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-200-high (1.1s)
-  ✓   9 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-100-normal (1.1s)
-  ✓  10 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-100-high (1.2s)
-  ✓  11 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-200-normal (1.3s)
-  ✓  12 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-200-high (1.5s)
-  ✓  13 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-100-normal (1.3s)
-  ✓  14 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-100-high (1.2s)
-  ✓  15 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-200-normal (1.0s)
-  ✓  16 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-200-high (1.1s)
-  ✓  17 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-100-normal (1.6s)
-  ✓  18 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-100-high (1.8s)
-  ✓  19 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-200-normal (1.9s)
-  ✓  20 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-200-high (1.6s)
-  ✓  21 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-100-normal (1.8s)
-  ✓  22 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-100-high (1.7s)
-  ✓  23 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-200-normal (1.7s)
-  ✓  24 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-200-high (1.8s)
-  ✓  25 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-100-normal (2.1s)
-  ✓  26 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-100-high (2.1s)
-  ✓  27 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-200-normal (1.8s)
-  ✓  28 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-200-high (1.6s)
-  ✓  29 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-100-normal (1.8s)
-  ✓  30 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-100-high (1.7s)
-  ✓  31 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-200-normal (1.7s)
-  ✓  32 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-200-high (1.6s)
-  ✓  33 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-100-normal (1.7s)
-  ✓  34 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-100-high (1.0s)
-  ✓  35 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-200-normal (842ms)
-  ✓  36 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-200-high (920ms)
-  ✓  37 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-100-normal (983ms)
-  ✓  38 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-100-high (1.0s)
-  ✓  39 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-200-normal (868ms)
-  ✓  40 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-200-high (948ms)
-  ✓  41 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-100-normal (1.0s)
-  ✓  42 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-100-high (852ms)
-  ✓  43 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-200-normal (827ms)
-  ✓  44 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-200-high (1.1s)
-  ✓  45 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-100-normal (894ms)
-  ✓  46 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-100-high (866ms)
-  ✓  47 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-200-normal (1.0s)
-  ✓  48 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-200-high (880ms)
-  ✓  49 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-100-normal (2.6s)
-  ✓  50 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-100-high (1.9s)
-  ✓  51 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-200-normal (1.8s)
-  ✓  52 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-200-high (2.2s)
-  ✓  53 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-100-normal (2.5s)
-  ✓  54 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-100-high (2.4s)
-  ✓  55 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-200-normal (2.4s)
-  ✓  56 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-200-high (2.0s)
-  ✓  57 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-100-normal (2.0s)
-  ✓  58 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-100-high (1.8s)
-  ✓  59 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-200-normal (1.7s)
-  ✓  60 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-200-high (2.1s)
-  ✓  61 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-100-normal (1.6s)
-  ✓  62 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-100-high (1.5s)
-  ✓  63 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-200-normal (2.3s)
-  ✘  64 tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-200-high (2.1s)
+  ✓   1 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-100-normal (1.7s)
+  ✓   2 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-100-high (1.5s)
+  ✓   3 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-200-normal (753ms)
+  ✓   4 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1180x820-200-high (763ms)
+  ✓   5 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-100-normal (850ms)
+  ✓   6 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-100-high (760ms)
+  ✓   7 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-200-normal (881ms)
+  ✓   8 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-820x1180-200-high (742ms)
+  ✓   9 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-100-normal (745ms)
+  ✓  10 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-100-high (762ms)
+  ✓  11 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-200-normal (751ms)
+  ✓  12 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-1366x768-200-high (900ms)
+  ✓  13 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-100-normal (973ms)
+  ✓  14 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-100-high (992ms)
+  ✓  15 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-200-normal (1.2s)
+  ✓  16 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › welcome › layout welcome-360x780-200-high (1.1s)
+  ✓  17 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-100-normal (2.9s)
+  ✓  18 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-100-high (1.7s)
+  ✓  19 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-200-normal (1.5s)
+  ✓  20 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1180x820-200-high (1.4s)
+  ✓  21 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-100-normal (1.4s)
+  ✓  22 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-100-high (1.4s)
+  ✓  23 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-200-normal (2.3s)
+  ✓  24 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-820x1180-200-high (1.7s)
+  ✓  25 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-100-normal (2.5s)
+  ✓  26 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-100-high (2.7s)
+  ✓  27 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-200-normal (1.7s)
+  ✓  28 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-1366x768-200-high (2.1s)
+  ✓  29 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-100-normal (2.7s)
+  ✓  30 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-100-high (3.1s)
+  ✓  31 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-200-normal (2.6s)
+  ✓  32 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › my-calls › layout my-calls-360x780-200-high (1.7s)
+  ✓  33 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-100-normal (2.0s)
+  ✓  34 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-100-high (822ms)
+  ✓  35 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-200-normal (746ms)
+  ✓  36 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1180x820-200-high (859ms)
+  ✓  37 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-100-normal (924ms)
+  ✓  38 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-100-high (1.1s)
+  ✓  39 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-200-normal (859ms)
+  ✓  40 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-820x1180-200-high (866ms)
+  ✓  41 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-100-normal (918ms)
+  ✓  42 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-100-high (866ms)
+  ✓  43 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-200-normal (905ms)
+  ✓  44 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-1366x768-200-high (933ms)
+  ✓  45 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-100-normal (857ms)
+  ✓  46 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-100-high (802ms)
+  ✓  47 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-200-normal (966ms)
+  ✓  48 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › allow-mic › layout allow-mic-360x780-200-high (844ms)
+  ✓  49 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-100-normal (2.9s)
+  ✓  50 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-100-high (1.8s)
+  ✓  51 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-200-normal (1.6s)
+  ✓  52 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1180x820-200-high (1.8s)
+  ✓  53 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-100-normal (2.4s)
+  ✓  54 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-100-high (1.8s)
+  ✓  55 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-200-normal (1.5s)
+  ✓  56 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-820x1180-200-high (1.4s)
+  ✓  57 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-100-normal (1.5s)
+  ✓  58 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-100-high (1.4s)
+  ✓  59 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-200-normal (1.4s)
+  ✓  60 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-1366x768-200-high (1.5s)
+  ✓  61 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-100-normal (1.4s)
+  ✓  62 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-100-high (1.5s)
+  ✓  63 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-200-normal (1.4s)
+  ✓  64 tests/31-layout-proof-wave-a.spec.ts:85:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-200-high (1.4s)
 
-
-  1) tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-200-high 
-
-    Error: see proof/layout-proof/matrix-summary.txt and failures/
-
-    expect(received).toBe(expected) // Object.is equality
-
-    Expected: false
-    Received: true
-
-      111 |   test.afterAll(() => {
-      112 |     writeLayoutMatrixSummary();
-    > 113 |     expect(layoutMatrixHasFailures(), "see proof/layout-proof/matrix-summary.txt and failures/").toBe(false);
-          |                                                                                                  ^
-      114 |   });
-      115 |
-      116 |   test.describe("welcome", () => {
-        at /home/ubuntu/Projects/mycallhelper-worktrees/layout-12b/tests/31-layout-proof-wave-a.spec.ts:113:98
-
-    Error Context: test-results/31-layout-proof-wave-a-sli-b11c4-ut-summary-360x780-200-high/error-context.md
-
-  1 failed
-    tests/31-layout-proof-wave-a.spec.ts:83:9 › slice 12 wave A — static layout proof (#10) › summary › layout summary-360x780-200-high 
-  63 passed (1.8m)
+  64 passed (1.6m)

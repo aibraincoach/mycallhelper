@@ -3,6 +3,8 @@ import { APP, seedSettings, waitForHydration } from "./helpers";
 import {
   assertLayoutCell,
   captureLayoutFailure,
+  captureLayoutProof,
+  LAYOUT_PROOF_CAPTURE_SUBDIR,
   LAYOUT_CONTRASTS,
   LAYOUT_SURFACES,
   LAYOUT_TEXT_STEPS,
@@ -93,6 +95,9 @@ function defineLayoutMatrix(
           try {
             await assertLayoutCell(page, cell);
             recordLayoutResult(cell, true);
+            if (LAYOUT_PROOF_CAPTURE_SUBDIR) {
+              await captureLayoutProof(page, cell, LAYOUT_PROOF_CAPTURE_SUBDIR);
+            }
           } catch (error) {
             await captureLayoutFailure(page, cell);
             const message = error instanceof Error ? error.message : String(error);
