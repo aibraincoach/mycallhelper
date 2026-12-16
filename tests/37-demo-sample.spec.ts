@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
-import { APP } from "./helpers";
+import { APP, proofPath } from "./helpers";
 import { DEMO_SAMPLE_WAV_PATH } from "../lib/listening/demo-audio";
+import { HEARING_COPY } from "../lib/listening/hearing";
 
 test.use({ launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] } });
 
@@ -29,6 +30,18 @@ test.describe("slice 11 sample demo", () => {
     }, id);
     expect(call).toMatchObject({ demo: true, title: "Sample call" });
     await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true");
+  });
+
+  test("sample playback never blames the phone on silent gaps", async ({ page }) => {
+    await page.goto(`${APP}/demo`);
+    await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
+    const line = page.getByTestId("hearing-line");
+    await expect(line).toHaveAttribute("data-state", "hearing", { timeout: 60_000 });
+    await line.screenshot({ path: proofPath("demo-hearing-after-fix.png") });
+    await page.waitForTimeout(11_000);
+    await expect(line).toHaveAttribute("data-state", "hearing");
+    await expect(line).toHaveText(HEARING_COPY.hearing);
+    await expect(line).not.toContainText("Turn up your phone");
   });
 
   test("empty My calls shows Try a sample call", async ({ page }) => {

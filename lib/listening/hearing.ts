@@ -18,13 +18,17 @@ export const HEARING_COPY = {
 
 export type Hearing = "hearing" | "quiet";
 
-export function createHearingMonitor(startMs: number, options: { quietAfterMs?: number; threshold?: number } = {}) {
+export function createHearingMonitor(
+  startMs: number,
+  options: { quietAfterMs?: number; threshold?: number; pinHearing?: boolean } = {},
+) {
   const quietAfter = options.quietAfterMs ?? QUIET_AFTER_MS;
   const threshold = options.threshold ?? SILENCE_RMS;
   let lastSound = startMs;
   return {
     /** Feed one level reading; returns the hearing line's state now. */
     step(rms: number, nowMs: number): Hearing {
+      if (options.pinHearing) return "hearing";
       if (rms >= threshold) lastSound = nowMs;
       return nowMs - lastSound >= quietAfter ? "quiet" : "hearing";
     },

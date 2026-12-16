@@ -109,11 +109,8 @@ export function ListeningScreen() {
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
-      const start = scriptedRef.current
-        ? async (_stream: MediaStream, callbacks: Parameters<typeof startScriptedListening>[0]) => startScriptedListening(callbacks)
-        : startListening;
-      listeningRef.current = await start(source.stream, {
-        onCompleted: (_id, piece) => {
+      const listenCallbacks = {
+        onCompleted: (_id: string, piece: string) => {
           const clean = piece.trim();
           if (!clean) return;
           textRef.current = textRef.current ? `${textRef.current} ${clean}` : clean;
@@ -125,18 +122,21 @@ export function ListeningScreen() {
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true);
         },
-        onPartial: (_id, live) => {
+        onPartial: (_id: string, live: string) => {
           partialRef.current = live.trim();
           setPartial(partialRef.current);
           // The in-progress turn is part of the running text the check sees.
           checkRef.current?.updateText(runningText(), false);
         },
         onHearing: setHearing,
-        onProblem: (kind) => {
+        onProblem: (kind: "c" | "d") => {
           problemSourceRef.current = "listen";
           setProblem(kind);
         },
-      });
+      };
+      listeningRef.current = scriptedRef.current
+        ? await startScriptedListening(listenCallbacks)
+        : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true });
       setProblem(null);
     } catch {
       setProblem(navigator.onLine ? "d" : "c");
