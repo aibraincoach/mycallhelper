@@ -36,11 +36,14 @@ export function CallList({ calls, searchQuery, now }: Props) {
   }
 
   const groups = groupCallsByDay(calls, now);
+  // #84: hide the day heading only when every call is from Today or from Yesterday
+  // (the rows already say so); otherwise nothing on screen would say which day.
+  const showDayHeadings = groups.length > 1 || !["Today", "Yesterday"].includes(groups[0]?.heading ?? "");
   return (
     <div className={styles.callList} data-testid="call-list">
       {groups.map((group) => (
         <section key={group.heading} className={styles.callDayGroup} data-testid="call-day-group">
-          {groups.length > 1 ? <h3 className={styles.callDayHeading}>{group.heading}</h3> : null}
+          {showDayHeadings ? <h3 className={styles.callDayHeading}>{group.heading}</h3> : null}
           <ul className={styles.callDayRows}>
             {group.calls.map((call) => (
               <li key={call.id}>
