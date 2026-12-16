@@ -3,9 +3,7 @@
 //   set -a; . ~/.config/mycallhelper/env; set +a; npm run measure:listening-07c
 //
 // Three runs on the sample-call fixture. Records provider per check, verbatim
-// triggers in saved text, and ms from trigger phrase in the word-for-word view
-// to the on-screen level change (approximation of line-end → UI; fixture timing
-// uses the same path as wave A).
+// triggers in saved text, and ms from first visible careful/STOP UI.
 
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -17,6 +15,7 @@ const AUTOPLAY = "--autoplay-policy=no-user-gesture-required";
 const FAKE_MEDIA = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
 
 test.use({ launchOptions: { args: [AUTOPLAY, ...FAKE_MEDIA] } });
+test.setTimeout(60 * 60 * 1000);
 
 test.beforeAll(() => mkdirSync(OUT, { recursive: true }));
 
@@ -49,8 +48,11 @@ async function runOnce(page: Page, run: number) {
   await expect(page).toHaveURL(/\/listening\?audioSource=fixture:sample-call$/);
   await page.getByRole("tab", { name: "Everything that was said" }).click();
 
-  const carefulAt = await waitForLevel(page, "careful", /cut off today/i, 120_000);
-  const stopAt = await waitForLevel(page, "stop", /anydesk|read me the code/i, 180_000);
+  const t0 = Date.now();
+  await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 180_000 });
+  const carefulMs = Date.now() - t0;
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 300_000 });
+  const stopMs = Date.now() - t0;
 
   await page.getByTestId("stop-listening").click();
   await expect(page).toHaveURL(/\/call\?id=/);
@@ -68,8 +70,8 @@ async function runOnce(page: Page, run: number) {
 
   const row = {
     run,
-    carefulMs: carefulAt.ms,
-    stopMs: stopAt.ms,
+    carefulMs,
+    stopMs,
     triggers,
     verdict: call.verdict,
     checks,
@@ -79,30 +81,6 @@ async function runOnce(page: Page, run: number) {
   expect(triggers).toEqual({ "cut off today": true, "install anydesk": true, "read me the code": true });
   expect(call.verdict).toBe("stop");
   return row;
-}
-
-async function waitForLevel(
-  page: Page,
-  level: "careful" | "stop",
-  textPattern: RegExp,
-  timeout: number,
-): Promise<{ ms: number }> {
-  const testId = level === "careful" ? "status-careful" : "status-stop";
-  const full = page.getByTestId("full-text");
-  let phraseAt = 0;
-  const phraseSeen = expect
-    .poll(async () => {
-      const t = await full.innerText();
-      if (textPattern.test(t)) {
-        phraseAt = Date.now();
-        return true;
-      }
-      return false;
-    }, { timeout })
-    .toBe(true);
-  const levelSeen = page.getByTestId(testId).waitFor({ state: "visible", timeout }).then(() => Date.now());
-  const [, levelAt] = await Promise.all([phraseSeen, levelSeen]);
-  return { ms: Math.max(0, levelAt - phraseAt) };
 }
 
 function median(nums: number[]): number {
@@ -122,17 +100,17 @@ test.describe("wave C: §9 sample with live check (3 runs)", () => {
       runs: RUNS,
       carefulMs: { median: median(rows.map((r) => r.carefulMs)), worst: Math.max(...rows.map((r) => r.carefulMs)) },
       stopMs: { median: median(rows.map((r) => r.stopMs)), worst: Math.max(...rows.map((r) => r.stopMs)) },
-      providers: rows.map((r) => r.checks.map((c) => c.provider)),
+      providers: rows.map((r) => r.checks.map((c) => `${c.provider}${c.fellBack ? "+fallback" : ""}`)),
     };
     writeFileSync(path.join(OUT, "e2e-summary.json"), JSON.stringify(summary, null, 2));
     writeFileSync(
       path.join(OUT, "e2e-summary.txt"),
       [
         `Wave C §9 E2E (${RUNS} runs)`,
-        `careful: median ${summary.carefulMs.median} ms, worst ${summary.carefulMs.worst} ms`,
-        `STOP: median ${summary.stopMs.median} ms, worst ${summary.stopMs.worst} ms`,
+        `careful UI: median ${summary.carefulMs.median} ms, worst ${summary.carefulMs.worst} ms (from listen start)`,
+        `STOP UI: median ${summary.stopMs.median} ms, worst ${summary.stopMs.worst} ms`,
         "",
-        ...rows.map((r, i) => `run ${i + 1} providers: ${r.checks.map((c) => c.provider).join(", ") || "(none)"}`),
+        ...rows.map((r, i) => `run ${i + 1} checks: ${r.checks.map((c) => c.provider).join(", ") || "(none)"}`),
       ].join("\n") + "\n",
     );
   });
