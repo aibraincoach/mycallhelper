@@ -1,0 +1,2 @@
+laptop-visible-stop-100-off: FAIL; drops "drop-email"; screen 1366x570; advice 472/472
+  still overflows after every drop step (drop-email)

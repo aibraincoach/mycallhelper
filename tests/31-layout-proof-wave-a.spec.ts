@@ -57,6 +57,58 @@ const SEEDED_CALLS = [
 
 const SUMMARY_CALL_ID = "layout-call-stop";
 
+// Slice 24 R4: a calm summary (layout-call-ok above), a Be careful call and a failed summary.
+const R4_CALLS = [
+  {
+    ...SEEDED_CALLS[1],
+    id: "layout-call-careful",
+    title: 'Call from "Public Mobile"',
+    about: ["Said the account would be cut off today.", "Offered a credit."],
+    fullText: "Caller: Your account will be cut off today unless you act now.",
+    verdict: "careful" as const,
+    reasons: [{ quote: "cut off today", why: "Real companies don't rush you like this." }],
+  },
+  {
+    ...SEEDED_CALLS[0],
+    id: "layout-call-failed",
+    title: "",
+    about: [],
+    reasons: [],
+    summaryFailed: true,
+  },
+];
+
+async function seedR4Calls(page: import("@playwright/test").Page): Promise<void> {
+  await seedIndexedDb(page);
+  await page.evaluate(async (calls) => {
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    for (const call of calls) await db.putCall(call);
+  }, R4_CALLS);
+}
+
+/** /demo shows its start screen only when audio waits for a press: model that (see tests/43). */
+async function holdAudioUntilPress(page: import("@playwright/test").Page): Promise<void> {
+  await page.addInitScript(() => {
+    const Orig = window.AudioContext;
+    let pressed = false;
+    window.addEventListener("click", (e) => {
+      if (e.isTrusted) pressed = true;
+    }, true);
+    window.AudioContext = class extends Orig {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        if (!pressed) void super.suspend();
+      }
+      get state(): AudioContextState {
+        return pressed ? super.state : "suspended";
+      }
+      resume(): Promise<void> {
+        return pressed ? super.resume() : new Promise(() => {});
+      }
+    } as typeof AudioContext;
+  });
+}
+
 async function seedIndexedDb(page: import("@playwright/test").Page): Promise<void> {
   await page.goto(APP);
   await waitForHydration(page);
@@ -67,15 +119,31 @@ async function seedIndexedDb(page: import("@playwright/test").Page): Promise<voi
   }, SEEDED_CALLS);
 }
 
+type Combo = { step: number; label: string; contrast: (typeof LAYOUT_CONTRASTS)[number] };
+const ALL_COMBOS: Combo[] = LAYOUT_TEXT_STEPS.flatMap((t) => LAYOUT_CONTRASTS.map((contrast) => ({ ...t, contrast })));
+/** Slice 24 R4: 100% and 200% in normal contrast, plus high contrast at 100%. */
+const R4_COMBOS: Combo[] = [
+  { step: 0, label: "100", contrast: "normal" },
+  { step: 4, label: "200", contrast: "normal" },
+  { step: 0, label: "100", contrast: "high" },
+];
+
 function defineLayoutMatrix(
   screenId: string,
   path: string,
   anchorTestId: string,
-  options: { beforeNavigate?: (page: import("@playwright/test").Page) => Promise<void> } = {},
+  options: {
+    beforeNavigate?: (page: import("@playwright/test").Page) => Promise<void>;
+    /** After the anchor shows; return false to skip a cell where the screen does not exist. */
+    afterNavigate?: (page: import("@playwright/test").Page) => Promise<boolean | void>;
+    combos?: Combo[];
+  } = {},
 ): void {
   for (const surface of LAYOUT_SURFACES) {
-    for (const textStep of LAYOUT_TEXT_STEPS) {
-      for (const contrast of LAYOUT_CONTRASTS) {
+    for (const combo of options.combos ?? ALL_COMBOS) {
+      const textStep = combo;
+      const contrast = combo.contrast;
+      {
         const cell: LayoutCell = {
           screen: screenId,
           surface: surface.tag,
@@ -91,6 +159,9 @@ function defineLayoutMatrix(
           await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast);
           await expect(page.locator("html")).toHaveAttribute("data-text-step", String(textStep.step));
           await expect(page.getByTestId(anchorTestId)).toBeVisible();
+          if (options.afterNavigate && (await options.afterNavigate(page)) === false) {
+            test.skip(true, "this screen does not exist at this size");
+          }
 
           try {
             await assertLayoutCell(page, cell);
@@ -139,6 +210,54 @@ test.describe("slice 12 wave A — static layout proof (#10)", () => {
     test.use({ returningVisitor: true });
     defineLayoutMatrix("summary", `${APP}call?id=${SUMMARY_CALL_ID}`, "verdict-card", {
       beforeNavigate: seedIndexedDb,
+    });
+  });
+
+  // Slice 24 (#83) R4: the screens the first matrix skipped.
+  for (const kind of ["a", "b", "c", "d", "e"]) {
+    test.describe(`problem-${kind}`, () => {
+      test.use({ returningVisitor: true });
+      defineLayoutMatrix(`problem-${kind}`, `${APP}problem?kind=${kind}`, "problem-page", { combos: R4_COMBOS });
+    });
+  }
+
+  test.describe("my-calls-empty", () => {
+    test.use({ returningVisitor: true });
+    defineLayoutMatrix("my-calls-empty", APP, "call-list-empty", { combos: R4_COMBOS });
+  });
+
+  test.describe("welcome-edit", () => {
+    test.use({ returningVisitor: true });
+    defineLayoutMatrix("welcome-edit", `${APP}welcome?mode=edit`, "helper-form", { combos: R4_COMBOS });
+  });
+
+  for (const [screen, id] of [
+    ["summary-calm", "layout-call-ok"],
+    ["summary-careful", "layout-call-careful"],
+    ["summary-failed", "layout-call-failed"],
+  ] as const) {
+    test.describe(screen, () => {
+      test.use({ returningVisitor: true });
+      defineLayoutMatrix(screen, `${APP}call?id=${id}`, "call-summary", { beforeNavigate: seedR4Calls, combos: R4_COMBOS });
+    });
+  }
+
+  test.describe("demo-start", () => {
+    test.use({ returningVisitor: true });
+    defineLayoutMatrix("demo-start", `${APP}demo`, "demo-start-screen", { beforeNavigate: holdAudioUntilPress, combos: R4_COMBOS });
+  });
+
+  test.describe("text-size-panel", () => {
+    test.use({ returningVisitor: true });
+    defineLayoutMatrix("text-size-panel", APP, "start-card", {
+      combos: R4_COMBOS,
+      // The panel exists only where the controls are folded behind "Text size".
+      afterNavigate: async (page) => {
+        const trigger = page.getByTestId("text-size-trigger");
+        if (!(await trigger.isVisible())) return false;
+        await trigger.click();
+        await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+      },
     });
   });
 });

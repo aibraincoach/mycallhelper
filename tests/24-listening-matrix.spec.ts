@@ -9,16 +9,38 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 // least 44x44, and the newest note line visible wherever Notes show. Each
 // config is captured for side-by-side comparison with design/mockups.
 
+// Slice 24 (#83) R1: each surface also at packet §0's VISIBLE height (the
+// browser's own bars taken off). The full-height ids are unchanged; the visible
+// ones carry "-visible". R2: 175% on the phone only (packet §0 rules 5 and 8).
 const SURFACES = [
-  { name: "ipad-landscape", width: 1180, height: 820 },
-  { name: "ipad-portrait", width: 820, height: 1180 },
-  { name: "laptop", width: 1366, height: 768 },
-  { name: "phone", width: 360, height: 780 },
+  { name: "ipad-landscape", width: 1180, height: 820, visible: 740 },
+  { name: "ipad-portrait", width: 820, height: 1180, visible: 1100 },
+  { name: "laptop", width: 1366, height: 768, visible: 630 },
+  { name: "phone", width: 360, height: 780, visible: 700 },
 ] as const;
 const STEPS = [
-  { pct: 100, textStep: 0 },
-  { pct: 200, textStep: 4 },
+  { pct: 100, textStep: 0, phoneOnly: false },
+  { pct: 175, textStep: 3, phoneOnly: true },
+  { pct: 200, textStep: 4, phoneOnly: false },
 ] as const;
+
+/**
+ * Cells that fail today, each a finding for the PM to file (slice 24: no layout
+ * fixes here; a fix is visible and goes through the designer). Key: cell id.
+ */
+const L1 = "Finding L1 (slice 24, PM to file): laptop visible height 1366x630, STOP does not fit after every drop step";
+const L2 = "Finding L2 (slice 24, PM to file): laptop visible height 1366x630 at 200%, calm advice needs scrolling";
+const P1 = "Finding P1 (slice 24, PM to file): phone visible height 360x700 at 200%, STOP overflows by 3px after every drop step";
+const KNOWN_FAILURES: Record<string, string> = {
+  "laptop-visible-stop-100-off": L1,
+  "laptop-visible-stop-100-on": L1,
+  "laptop-visible-stop-200-off": L1,
+  "laptop-visible-stop-200-on": L1,
+  "laptop-visible-calm-200-off": L2,
+  "laptop-visible-calm-200-on": L2,
+  "phone-visible-stop-200-off": P1,
+  "phone-visible-stop-200-on": P1,
+};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
   // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).
@@ -39,12 +61,16 @@ type Measure = {
 };
 
 for (const surface of SURFACES)
+  for (const height of [surface.height, surface.visible])
   for (const step of STEPS)
     for (const contrast of CONTRASTS)
       for (const state of STATES) {
-        const id = `${surface.name}-${state.name}-${step.pct}-${contrast === "high" ? "on" : "off"}`;
+        if (step.phoneOnly && surface.name !== "phone") continue;
+        const tag = height === surface.visible ? "-visible" : "";
+        const id = `${surface.name}${tag}-${state.name}-${step.pct}-${contrast === "high" ? "on" : "off"}`;
         test(`matrix ${id}`, async ({ page }) => {
-          await page.setViewportSize({ width: surface.width, height: surface.height });
+          if (KNOWN_FAILURES[id]) test.fail(true, KNOWN_FAILURES[id]);
+          await page.setViewportSize({ width: surface.width, height });
           await seedSettings(page, { textStep: step.textStep, contrast });
           await routeChecks(page, sampleReply);
           await openScripted(page, { helper: SARAH });
