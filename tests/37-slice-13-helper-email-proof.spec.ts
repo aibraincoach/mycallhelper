@@ -63,7 +63,7 @@ test.describe("slice 13 helper email proof", () => {
       await openScripted(page, { helper: { ...SARAH, email: "delivered@resend.dev" } });
       for (const line of SAMPLE_LINES.slice(0, 3)) await say(page, line);
       await say(page, SAMPLE_LINES[3]);
-      await expect(page.getByTestId("stop-email-status")).toContainText("Emailed Sarah at", { timeout: 15_000 });
+      await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at", { timeout: 15_000 });
       await page.screenshot({ path: `${PROOF_ROOT}/stop-emailed-${cell.tag}.png`, fullPage: true });
     }
   });

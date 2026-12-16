@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { CallReason, Verdict } from "@/lib/db";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { checkSlidingWindow, pruneWindows, type RateLimitWindow } from "@/lib/server/deploy-gate/rate-limit";
-import { composeHelperEmail } from "./compose";
+import { composeHelperEmail, validTimeZone } from "./compose";
 import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
 import { sendViaResend } from "./send";
 
@@ -30,6 +30,8 @@ export type HelperEmailRequestBody = {
   demo?: boolean;
   helper: { name: string; email: string };
   call: { startTime: string; verdict: Verdict; reasons: CallReason[] };
+  /** The person's IANA time zone; UTC when missing or unknown (#74). */
+  timeZone: string;
 };
 
 type CallSendCounts = { stop: number; summary: number };
@@ -72,7 +74,8 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
   const c = call as Record<string, unknown>;
   if (typeof c.startTime !== "string") return null;
   const started = Date.parse(c.startTime);
-  if (!Number.isFinite(started) || started < now - L.callAgeMs || started > now + L.clockSkewMs) return null;
+  // Any age is fine (the caller sets startTime, so an age rule stops nobody); it must parse and not be in the future.
+  if (!Number.isFinite(started) || started > now + L.clockSkewMs) return null;
   const verdict = c.verdict;
   if (verdict !== "ok" && verdict !== "careful" && verdict !== "stop") return null;
   if (!Array.isArray(c.reasons) || c.reasons.length > L.reasons) return null;
@@ -92,6 +95,7 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
       verdict,
       reasons: c.reasons as CallReason[],
     },
+    timeZone: validTimeZone(o.timeZone) ? o.timeZone : "UTC",
   };
 }
 
@@ -100,7 +104,7 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
  * both pass. Returns false when the call's cap is used up.
  */
 function takeCallSlot(callId: string, trigger: "stop" | "summary", now: number): boolean {
-  for (const [id, c] of perCallCounts) if (now - c.at > HELPER_EMAIL_LIMITS.callAgeMs) perCallCounts.delete(id);
+  for (const [id, c] of perCallCounts) if (now - c.at > HELPER_EMAIL_LIMITS.callSlotEvictMs) perCallCounts.delete(id);
   const counts = perCallCounts.get(callId) ?? { stop: 0, summary: 0, at: now };
   if (trigger === "stop" && counts.stop >= 1) return false;
   if (trigger === "summary" && counts.summary >= 2) return false;
@@ -184,10 +188,10 @@ export async function handleHelperEmailRequest(
   }
 
   const { subject, text } = composeHelperEmail({
-    helperName: body.helper.name,
     startTime: body.call.startTime,
     verdict: body.call.verdict,
     reasons: body.call.reasons,
+    timeZone: body.timeZone,
   });
 
   const result = await sendViaResend(

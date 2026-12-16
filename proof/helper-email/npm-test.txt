@@ -1,0 +1,3 @@
+# npm test on fix/73-helper-email-content, MCH_TEST_PORT=3120, env loaded
+  22 skipped
+  460 passed (10.8m)

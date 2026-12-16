@@ -9,6 +9,8 @@ export type HelperEmailPayload = {
   demo?: boolean;
   helper: { name: string; email: string };
   call: { startTime: string; verdict: Verdict; reasons: CallReason[] };
+  /** The browser's IANA time zone, so the email shows the person's own time (#74). */
+  timeZone?: string;
 };
 
 export type HelperEmailApiResult = { ok: true; id?: string } | { ok: false; error: string };

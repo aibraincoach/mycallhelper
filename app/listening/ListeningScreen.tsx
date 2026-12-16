@@ -351,7 +351,11 @@ export function ListeningScreen() {
     stopEmailStartedRef.current = true;
     setStopEmailSending(true);
     void (async () => {
-      await sendHelperEmailForCall(call, helperRecord, "stop");
+      // #73: the record still says "ok" mid-call; send what STOP is showing now.
+      await sendHelperEmailForCall(call, helperRecord, "stop", {
+        verdict: "stop",
+        reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
+      });
       const updated = await getCall(call.id);
       if (updated) {
         callRef.current = updated;

@@ -1,0 +1,19 @@
+{
+  "callId": "call-1797449768620-g4qz0a",
+  "trigger": "stop",
+  "helper": {
+    "name": "Sarah",
+    "email": "(test address)"
+  },
+  "call": {
+    "startTime": "2026-12-16T19:36:08.620Z",
+    "verdict": "stop",
+    "reasons": [
+      {
+        "quote": "Read me the code we just texted you",
+        "why": "That code unlocks your account. Keep it private."
+      }
+    ]
+  },
+  "timeZone": "America/Denver"
+}

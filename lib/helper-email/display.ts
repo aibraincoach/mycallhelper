@@ -7,9 +7,9 @@ export function summaryEmailedLine(helperName: string, emailedAt: string): strin
   return `Emailed to ${helperName} at ${formatHelperEmailTime(emailedAt)}`;
 }
 
-/** STOP artboard: "Emailed Sarah at 11:36" (no "to"). */
+/** Packet §4.6: "I emailed Sarah at 11:36." */
 export function stopEmailedLine(helperName: string, emailedAt: string): string {
-  return `Emailed ${helperName} at ${formatHelperEmailTime(emailedAt)}`;
+  return `I emailed ${helperName} at ${formatHelperEmailTime(emailedAt)}.`;
 }
 
 export const EMAILING_HELPER = (name: string) => `Emailing ${name}…`;
