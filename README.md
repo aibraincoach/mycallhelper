@@ -86,7 +86,7 @@ On the packet §9 sample (`fixtures/sample-call`), streamed in real time with a 
 
 ### In-call scam check and summary prompts (slice 05, issues #4–#5)
 
-Frozen prompt, 10 fictional calls, 3 runs per model (210 checks each). Nexus `auto` meets the **p90 &lt; 3 s** check target (**2.37 s** median **1.50 s**); gpt-6.3-astra does not as primary (**4.29 s** p90, median **2.50 s**) but passes accuracy and runs every after-call summary. Production uses **Nexus first, automatic Astra fallback** on 429/timeout. See [`measure/results/05-check-prompts.md`](measure/results/05-check-prompts.md).
+Frozen prompt, 10 fictional calls, 3 runs per model (210 checks each). Nexus `auto` meets the **p90 under 3 s** check target (**2.37 s** median **1.50 s**); gpt-6.3-astra does not as primary (**4.29 s** p90, median **2.50 s**) but passes accuracy and runs every after-call summary. Production uses **Nexus first, automatic Astra fallback** on 429/timeout. See [`measure/results/05-check-prompts.md`](measure/results/05-check-prompts.md).
 
 ### §9 sample end-to-end UI timing (slice 14 listening proof)
 
