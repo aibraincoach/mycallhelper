@@ -1,0 +1,62 @@
+import { expect, test } from "@playwright/test";
+import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
+import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
+
+const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
+const SECRET_URL = `${BASE}/mycallhelper/api/transcription/secret`;
+const SESSION_URL = `${BASE}/mycallhelper/api/session`;
+
+test.describe("deploy gate on transcription secret", () => {
+  test.beforeEach(() => {
+    resetPaidRouteBucketsForTests();
+  });
+
+  test("cross-origin POST is 403 without calling provider", async ({ request }) => {
+    const res = await request.post(SECRET_URL, {
+      headers: { origin: "https://evil.example", host: "127.0.0.1:3100" },
+    });
+    expect(res.status()).toBe(403);
+  });
+
+  test("same-origin POST without token is 401", async ({ request }) => {
+    const res = await request.post(SECRET_URL, {
+      headers: { origin: BASE, host: "127.0.0.1:3100" },
+    });
+    expect(res.status()).toBe(401);
+  });
+
+  test("valid token but over limit is 429", () => {
+    const secret = "playwright-test-session-secret";
+    process.env.SESSION_SECRET = secret;
+    const now = () => 1_700_000_000_000;
+    const token = mintSessionToken(now(), secret).token;
+    const makeReq = () =>
+      new Request("http://127.0.0.1:3100/mycallhelper/api/transcription/secret", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:3100",
+          origin: "http://127.0.0.1:3100",
+          [SESSION_HEADER]: token,
+        },
+      });
+    for (let i = 0; i < 6; i++) {
+      const gate = guardPaidRoute(makeReq(), "transcription_secret", { now });
+      expect(gate.ok).toBe(true);
+    }
+    const blocked = guardPaidRoute(makeReq(), "transcription_secret", { now });
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.response.status).toBe(429);
+  });
+
+  test("browser session mint + secret rejects bad cross-origin (integration)", async ({ page, request }) => {
+    await page.goto("/mycallhelper/");
+    const sessionRes = await request.get(SESSION_URL, {
+      headers: { referer: `${BASE}/mycallhelper/` },
+    });
+    expect(sessionRes.ok()).toBeTruthy();
+    const cross = await request.post(SECRET_URL, {
+      headers: { origin: "https://evil.example" },
+    });
+    expect(cross.status()).toBe(403);
+  });
+});

@@ -7,6 +7,7 @@
 // connection problems as plain callbacks. Nothing here records or stores
 // audio: the stream goes only to the WebRTC connection.
 
+import { sessionFetch } from "@/lib/session/client";
 import { startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
 import { createHearingMonitor, type Hearing } from "./hearing";
 import type { ProblemKind } from "./audio-source";
@@ -34,7 +35,7 @@ export type Listening = {
 
 /** Mint a client secret through our own route. Throws on any failure (§4.8 d). */
 export async function fetchClientSecret(): Promise<string> {
-  const response = await fetch(SECRET_ROUTE, { method: "POST" });
+  const response = await sessionFetch(SECRET_ROUTE, { method: "POST" });
   if (!response.ok) throw new Error(`secret route: HTTP ${response.status}`);
   const data = (await response.json()) as { value?: unknown };
   if (typeof data.value !== "string" || !data.value) throw new Error("secret route: no secret");
