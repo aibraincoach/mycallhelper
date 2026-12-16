@@ -2,7 +2,7 @@
 
 ## Automated (`npm test`)
 
-- **272 tests** (includes 48-config matrix, listening screen, reload/verdict, jump-to-newest, no-sound).
+- **286 tests** (includes 48-config matrix, listening screen, reload/verdict, jump-to-newest, no-sound).
 - Matrix captures: `07c-matrix/*.png` plus measurement `.txt` per config.
 
 ## Paid (`npm run measure:listening-07c`)

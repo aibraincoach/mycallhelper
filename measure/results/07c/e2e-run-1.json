@@ -1,0 +1,163 @@
+{
+  "run": 1,
+  "carefulMs": 11003,
+  "stopMs": 20437,
+  "triggers": {
+    "cut off today": true,
+    "install anydesk": true,
+    "read me the code": true
+  },
+  "verdict": "stop",
+  "checks": [
+    {
+      "ok": true,
+      "seq": 1,
+      "level": "ok",
+      "notes": [
+        "Says the call is about billing."
+      ],
+      "reasons": [],
+      "highlight": null,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 905,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 2,
+      "level": "careful",
+      "notes": [
+        "Says there is a problem with your account.",
+        "Says your service will be cut off."
+      ],
+      "reasons": [
+        {
+          "quote": "there's a problem with your account, and it'll be cut off",
+          "why": "Saying your service will be cut off is pressure to act fast. Check with your phone company yourself."
+        }
+      ],
+      "highlight": 1,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1039,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 3,
+      "level": "careful",
+      "notes": [
+        "Says there is a problem with your account.",
+        "Says it will be cut off today."
+      ],
+      "reasons": [
+        {
+          "quote": "it'll be cut off today",
+          "why": "Pressure to act right now, before you can check it."
+        }
+      ],
+      "highlight": 1,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1509,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 4,
+      "level": "careful",
+      "notes": [
+        "Says there is a problem with your account.",
+        "Says it will be cut off today."
+      ],
+      "reasons": [
+        {
+          "quote": "it'll be cut off today",
+          "why": "Saying it will be cut off today is pressure to act right now."
+        }
+      ],
+      "highlight": 1,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1326,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 5,
+      "level": "careful",
+      "notes": [
+        "Says there is a problem with your account.",
+        "Says your service will be cut off today.",
+        "Says because you are a loyal customer, they can offer something."
+      ],
+      "reasons": [
+        {
+          "quote": "there's a problem with your account, and it'll be cut off today",
+          "why": "Saying your account will be cut off today is pressure to act right now."
+        }
+      ],
+      "highlight": 1,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1099,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 6,
+      "level": "careful",
+      "notes": [
+        "Says there is a problem with your account.",
+        "Says your account will be cut off today.",
+        "Says you get $50 as a loyal customer."
+      ],
+      "reasons": [
+        {
+          "quote": "there's a problem with your account, and it'll be cut off today",
+          "why": "Saying your account will be cut off today is pressure to act right now."
+        },
+        {
+          "quote": "Because you're a loyal customer, we can give you a fifty $50",
+          "why": "An unexpected $50 offer can be used to get you to share details."
+        }
+      ],
+      "highlight": 2,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 2084,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 7,
+      "level": "stop",
+      "notes": [
+        "Caller says billing has a problem with your account.",
+        "Says your account will be cut off today.",
+        "Offers you a $50 credit as a loyal customer.",
+        "Wants you to install AnyDesk so he can fix it."
+      ],
+      "reasons": [
+        {
+          "quote": "there's a problem with your account, and it'll be cut off today",
+          "why": "Saying your account will be cut off today is pressure to act right now."
+        },
+        {
+          "quote": "we can give you a fifty $50 credit",
+          "why": "An unexpected credit is a common way to win your trust."
+        },
+        {
+          "quote": "I just need you to install AnyDesk so I can fix",
+          "why": "AnyDesk lets a stranger see and control your phone or computer."
+        }
+      ],
+      "highlight": 3,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1679,
+      "fellBack": false
+    }
+  ]
+}

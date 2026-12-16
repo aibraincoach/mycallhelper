@@ -1,0 +1,179 @@
+{
+  "run": 2,
+  "carefulMs": 10458,
+  "stopMs": 19421,
+  "triggers": {
+    "cut off today": true,
+    "install anydesk": true,
+    "read me the code": true
+  },
+  "verdict": "stop",
+  "checks": [
+    {
+      "ok": true,
+      "seq": 1,
+      "level": "ok",
+      "notes": [],
+      "reasons": [],
+      "highlight": null,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 869,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 2,
+      "level": "ok",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing."
+      ],
+      "reasons": [],
+      "highlight": null,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1329,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 3,
+      "level": "ok",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with your account."
+      ],
+      "reasons": [],
+      "highlight": null,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1336,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 4,
+      "level": "careful",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with your account.",
+        "Says your account will be cut off today."
+      ],
+      "reasons": [
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "Saying your account will be cut off today is pressure to act right now."
+        }
+      ],
+      "highlight": 2,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1892,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 5,
+      "level": "careful",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with your account.",
+        "Says your account will be cut off today."
+      ],
+      "reasons": [
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "Saying your service will be cut off today is pressure to act right now."
+        }
+      ],
+      "highlight": 2,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1437,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 6,
+      "level": "careful",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with your account.",
+        "Says your account will be cut off today.",
+        "Says he can give you a 'fif' as a loyal customer."
+      ],
+      "reasons": [
+        {
+          "quote": "There's a problem with your account. And it'll be cut off today.",
+          "why": "Says your account will be cut off today, which pushes you to act fast."
+        },
+        {
+          "quote": "Because you're a loyal customer, we can give you a fif",
+          "why": "An unexpected offer like this can be a sign of a scam."
+        }
+      ],
+      "highlight": 2,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 2700,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 7,
+      "level": "careful",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with your account.",
+        "Says your account will be cut off today.",
+        "Offers you a $50 credit as a loyal customer.",
+        "Says he needs you to install something."
+      ],
+      "reasons": [
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "This pushes you to act right now without time to check."
+        },
+        {
+          "quote": "we can give you a fif $50 credit",
+          "why": "An unexpected credit is a common way to win your trust."
+        },
+        {
+          "quote": "I just need you to install",
+          "why": "Find out what he wants you to install before you do anything."
+        }
+      ],
+      "highlight": 3,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1970,
+      "fellBack": false
+    },
+    {
+      "ok": true,
+      "seq": 8,
+      "level": "stop",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says your account has a problem and will be cut off today.",
+        "Offers a $50 credit as a loyal customer.",
+        "Wants you to install AnyDesk so he can fix it."
+      ],
+      "reasons": [
+        {
+          "quote": "I just need you to install AnyDesk so I can fix it.",
+          "why": "AnyDesk lets a stranger see and control your phone or computer."
+        },
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "Rushing you to act today is a common pressure tactic."
+        }
+      ],
+      "highlight": 3,
+      "provider": "nexus-auto",
+      "servedModel": "deepseek-v4p1-flash-1214-ultrafast",
+      "latencyMs": 1717,
+      "fellBack": false
+    }
+  ]
+}

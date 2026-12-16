@@ -1,0 +1,42 @@
+{
+  "runs": 3,
+  "carefulMs": {
+    "median": 10468,
+    "worst": 11003
+  },
+  "stopMs": {
+    "median": 19421,
+    "worst": 20437
+  },
+  "providers": [
+    [
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto"
+    ],
+    [
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto"
+    ],
+    [
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto"
+    ]
+  ]
+}
