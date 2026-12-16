@@ -12,12 +12,16 @@
   font-weight: 500;
   letter-spacing: -0.4px;
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.82);
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.82), 13vw)
+  );
   line-height: 1.1;
 }
 
 .card {
   flex: 1 1 340px;
+  min-width: 0;
   max-width: 100%;
   background: var(--color-surface);
   border: 1px solid #e2e0d8;
@@ -31,7 +35,11 @@
 
 .cardTitle {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.18);
+  /* Same narrow-screen cap as .start-card h2 — no mid-word breaks at 200% on 360px */
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.18), 13vw)
+  );
   font-weight: 700;
   line-height: 1.25;
 }
