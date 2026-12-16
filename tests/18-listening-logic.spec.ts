@@ -25,6 +25,12 @@ test.describe("hearing line (packet §4.4)", () => {
     expect(m.step(0, 14_999)).toBe("hearing");
     expect(m.step(0, 15_000)).toBe("quiet");
   });
+
+  test("pinHearing stays hearing through long silence (sample / demo playback)", () => {
+    const m = createHearingMonitor(0, { pinHearing: true });
+    expect(m.step(0, 99_999)).toBe("hearing");
+    expect(m.step(0.5, 100_000)).toBe("hearing");
+  });
 });
 
 test.describe("listening pill", () => {

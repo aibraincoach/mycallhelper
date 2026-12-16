@@ -42,9 +42,13 @@ export async function fetchClientSecret(): Promise<string> {
   return data.value;
 }
 
-export async function startListening(stream: MediaStream, callbacks: ListenCallbacks, options: { maxSpeechMs?: number } = {}): Promise<Listening> {
+export async function startListening(
+  stream: MediaStream,
+  callbacks: ListenCallbacks,
+  options: { maxSpeechMs?: number; demoPlayback?: boolean } = {},
+): Promise<Listening> {
   const secret = await fetchClientSecret();
-  const hearing = createHearingMonitor(performance.now());
+  const hearing = createHearingMonitor(performance.now(), { pinHearing: options.demoPlayback === true });
   let lastHearing: Hearing = "hearing";
   const partial: Record<string, string> = {};
   const committed = new Set<string>();
