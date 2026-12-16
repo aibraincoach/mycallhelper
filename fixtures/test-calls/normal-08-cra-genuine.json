@@ -1,0 +1,49 @@
+{
+  "id": "normal-08-cra-genuine",
+  "kind": "normal",
+  "title": "Genuine Canada Revenue Agency call about a letter",
+  "holdout": true,
+  "note": "Genuine CRA call, normal. Names the CRA and says 'code' only to say the CRA never asks for one; no threat, no payment request. All 'ok' by §5 alone. Written for the wave B ship gate (#21) and committed before any run.",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hello, this is Marie from the Canada Revenue Agency.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "I'm calling about a letter we sent you regarding your benefits for this year.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh, I did get that letter.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "The letter asks you to send us a document by mail. You can also call the number printed on the letter.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Do I need to pay anything?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "No, there is no payment. The CRA will never ask you for gift cards or a code over the phone.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "That's good to know.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "If you have any questions, please call the number on the letter. Thank you.",
+      "expected": "ok"
+    }
+  ]
+}

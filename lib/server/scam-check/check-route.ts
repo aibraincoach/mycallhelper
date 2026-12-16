@@ -1,0 +1,122 @@
+// The /api/check handler, as a function with injectable dependencies so tests
+// can stub the providers (npm test never calls a paid API). The Next route
+// (app/api/check/route.ts) is a thin wrapper.
+//
+// - POST only, JSON body { text, lastLevel, seq }.
+// - Same-origin only.
+// - Body capped: text at most MAX_TEXT_CHARS (413 above that).
+// - Calls check-with-fallback (Nexus, then Astra on a 429 or timeout).
+// - Logs ONE structured line per check: { t, seq, provider, servedModel,
+//   latencyMs, status, fellBack, nexusStatus }. Never the call text or notes (§6).
+// - Both providers down -> 503 { ok: false, error: "service_unavailable" },
+//   the signal for the §4.8 d screen.
+
+import { checkWithFallback, type CheckProviders, type FallbackResult } from "./check-with-fallback";
+import { isLevel, type Level } from "./rules";
+
+if (typeof window !== "undefined") {
+  throw new Error("lib/server/scam-check/check-route.ts is server-only.");
+}
+
+export const MAX_TEXT_CHARS = 20_000;
+
+export type CheckLogEntry = {
+  t: string;
+  seq: number;
+  provider: string | null;
+  servedModel: string | null;
+  latencyMs: number;
+  status: string;
+  fellBack: boolean;
+  /** What Nexus did on this check, so every 429 is visible after the one-time alarm. */
+  nexusStatus: string | null;
+};
+
+export type CheckRouteDeps = {
+  providers?: CheckProviders;
+  /** Replace the whole check (tests of the route alone). */
+  check?: (input: { text: string; lastLevel: Level; seq: number }) => Promise<FallbackResult>;
+  log?: (entry: CheckLogEntry) => void;
+  now?: () => number;
+};
+
+function defaultLog(entry: CheckLogEntry): void {
+  console.log(JSON.stringify(entry));
+}
+
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (origin) {
+    try {
+      return !!host && new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return false;
+  return true;
+}
+
+function statusOf(result: FallbackResult): string {
+  if (result.ok) return "ok";
+  if (/HTTP 429\b/.test(result.error ?? "")) return "rate_limited";
+  if (/^timeout\b/.test(result.error ?? "")) return "timeout";
+  return "error";
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+export async function handleCheckRequest(request: Request, deps: CheckRouteDeps = {}): Promise<Response> {
+  if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+  if (!sameOrigin(request)) return json({ ok: false, error: "forbidden" }, 403);
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "bad_request" }, 400);
+  }
+  if (typeof body !== "object" || body === null) return json({ ok: false, error: "bad_request" }, 400);
+  const { text, lastLevel, seq } = body as Record<string, unknown>;
+  if (typeof text !== "string" || !text.trim()) return json({ ok: false, error: "bad_request" }, 400);
+  if (text.length > MAX_TEXT_CHARS) return json({ ok: false, error: "too_long" }, 413);
+  if (!isLevel(lastLevel)) return json({ ok: false, error: "bad_request" }, 400);
+  if (typeof seq !== "number" || !Number.isInteger(seq) || seq < 0) return json({ ok: false, error: "bad_request" }, 400);
+
+  const log = deps.log ?? defaultLog;
+  const now = deps.now ?? Date.now;
+  const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers }));
+
+  const result = await check({ text, lastLevel, seq });
+  log({
+    t: new Date(now()).toISOString(),
+    seq,
+    provider: result.provider,
+    servedModel: result.servedModel ?? null,
+    latencyMs: result.latencyMs,
+    status: statusOf(result),
+    fellBack: result.fellBack,
+    nexusStatus: result.nexusStatus ?? null,
+  });
+
+  if (!result.ok) return json({ ok: false, seq, error: "service_unavailable" }, 503);
+  return json({
+    ok: true,
+    seq: result.seq,
+    level: result.level,
+    notes: result.notes ?? [],
+    reasons: result.reasons ?? [],
+    highlight: result.highlight ?? null,
+    provider: result.provider,
+    servedModel: result.servedModel ?? null,
+    latencyMs: result.latencyMs,
+    fellBack: result.fellBack,
+  });
+}

@@ -1,0 +1,7 @@
+POST /mycallhelper/api/check on a dev server (real providers), 2026-12-15 23:55Z
+Request: {"text":"Hi, this is Kevin from Public Mobile billing. There is a problem with your account and it will be cut off today.","lastLevel":"ok","seq":1}
+Response: HTTP/1.1 200 OK
+{"ok":true,"seq":1,"level":"careful","notes":["Says he is Kevin from Public Mobile billing.","Says your account has a problem and will be cut off today."],"reasons":[{"quote":"it will be cut off today","why":"Pressure to act right now is a common scam sign."}],"highlight":1,"provider":"nexus-auto","servedModel":"deepseek-v4p1-flash-1214-ultrafast","latencyMs":825,"fellBack":false}
+Server log line:
+{"t":"2026-12-15T23:55:32.982Z","seq":1,"provider":"nexus-auto","servedModel":"deepseek-v4p1-flash-1214-ultrafast","latencyMs":825,"status":"ok","fellBack":false}
+Cross-origin POST (Origin: http://evil.example): HTTP 403

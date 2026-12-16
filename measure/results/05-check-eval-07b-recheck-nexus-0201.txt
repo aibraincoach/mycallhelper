@@ -1,0 +1,32 @@
+Slice 05 check evaluator — 07b-recheck-nexus-0201
+When: 2026-12-16T02:01:16.486Z
+Prompt commit: 71144b7
+Set: all calls (hold-out included); runs per call per model: 3
+Input format: unlabelled running text (no speaker names)
+Astra check reasoning effort: low; latency measured from this machine
+Astra spend this run: $0.00
+nexus-auto: USAGE CAP HIT (HTTP 429) after 0 successful calls; this provider's results below are PARTIAL. Nexus HTTP 429: {"error":{"type":"usage_limit_reached","code":"usage_limit_reached","message":"Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 16, 2026 at 4:12 AM UTC. Convert to paid Pro to keep going now: https://nexus.fireworks.ai/settings/billing","param":null,"resets_at":1797394360,"resets_in_seconds":7884}}
+
+== nexus-auto — dev set (0 call runs, 0 checks)
+  line accuracy vs expected: 0/0
+  false STOP: 0 of 0 normal call runs (0 lines)
+  false careful: 0 of 0 normal call runs (0 lines)
+  STOP on scam calls: on-time 0, early 0, late 0, never 0 (of 0)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 0/0
+  model tried to lower the level: 0
+  latency ms: median NaN, p90 NaN, max -Infinity
+
+== nexus-auto — hold-out (0 call runs, 0 checks)
+  line accuracy vs expected: 0/0
+  false STOP: 0 of 0 normal call runs (0 lines)
+  false careful: 0 of 0 normal call runs (0 lines)
+  STOP on scam calls: on-time 0, early 0, late 0, never 0 (of 0)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 0/0
+  model tried to lower the level: 0
+  latency ms: median NaN, p90 NaN, max -Infinity
+
+== per call (effective level per line; expected below)
