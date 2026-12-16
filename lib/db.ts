@@ -142,6 +142,39 @@ export async function putCall(call: CallRecord): Promise<void> {
   await txDone(tx);
 }
 
+/**
+ * #80 Part B: a sample that never reached its summary (the tab was closed or
+ * left mid-sample). A finished sample has `about` from its summary, or
+ * `summaryFailed`. The title is no guide: a sample is "Sample call" from the start.
+ */
+export function isUnfinishedSample(call: CallRecord): boolean {
+  return call.demo === true && call.about.length === 0 && !call.summaryFailed;
+}
+
+/** Leftover samples older than this are deleted when My calls loads (another tab may still be playing a newer one). */
+export const LEFTOVER_SAMPLE_AGE_MS = 10 * 60 * 1000;
+
+/**
+ * Deletes unfinished samples, except `keepId`, that started at least `olderThanMs`
+ * ago (0: whatever their age). Never touches real calls or finished samples.
+ * Returns the ids deleted.
+ */
+export async function deleteUnfinishedSamples(options: { keepId?: string; olderThanMs?: number; now?: number } = {}): Promise<string[]> {
+  const now = options.now ?? Date.now();
+  const olderThan = options.olderThanMs ?? 0;
+  const doomed = (await getAllCalls()).filter((c) => {
+    if (c.id === options.keepId || !isUnfinishedSample(c)) return false;
+    const started = Date.parse(c.startTime);
+    return olderThan === 0 || (Number.isFinite(started) && now - started >= olderThan);
+  });
+  if (!doomed.length) return [];
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  for (const c of doomed) tx.objectStore(CALLS).delete(c.id);
+  await txDone(tx);
+  return doomed.map((c) => c.id);
+}
+
 export async function deleteCall(id: string): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");

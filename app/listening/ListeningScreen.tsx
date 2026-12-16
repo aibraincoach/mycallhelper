@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { appendFullText, appendNote, deleteCall, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
+import { appendFullText, appendNote, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
-import { openDemoSampleCall } from "@/lib/listening/demo-audio";
+import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
 import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
@@ -69,6 +69,8 @@ async function openCall(demo: boolean): Promise<CallRecord> {
     : newCallRecord();
   await putCall(call);
   sessionStorage.setItem(ACTIVE_CALL_KEY, call.id);
+  // #80: one unfinished sample at a time; earlier leftovers go, whatever their age.
+  if (demo) await deleteUnfinishedSamples({ keepId: call.id }).catch(() => {});
   return call;
 }
 
@@ -202,9 +204,15 @@ export function ListeningScreen() {
     (async () => {
       let source: AudioSource;
       const demoSample = isDemoSampleEntry();
+      const fixture = fixtureName(window.location.search); // development only
+      scriptedRef.current = isScriptedSource(window.location.search); // development only
+      // #80 Part B: the sample's audio is primed on /demo or in a press. With none
+      // (a reload, a pasted link), go back to /demo to get it. Never the microphone.
+      if (demoSample && !scriptedRef.current && !fixture && !heldDemoAudio()) {
+        router.replace("/demo");
+        return;
+      }
       try {
-        const fixture = fixtureName(window.location.search); // development only
-        scriptedRef.current = isScriptedSource(window.location.search); // development only
         source = scriptedRef.current
           ? { stream: scriptedStream(), stop: () => {} }
           : demoSample

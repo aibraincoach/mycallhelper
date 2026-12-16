@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP } from "./helpers";
 
-// Slice 16 Part A (A3, #80): a reload mid-sample stays a sample. The flag lets
+// Slice 16 (#80): a browser that starts audio by itself. A3: a reload mid-sample stays a sample.
+// Part B: the start screen never appears here. The flag lets
 // the sample's audio start with no press, so the test can reach mid-sample.
 // No paid calls: the transcription and check routes are refused.
 test.use({ launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] }, allowedConsoleErrors: [/502|Bad Gateway/] });
@@ -46,4 +47,18 @@ test("a reload stays a sample: new sample record, never the microphone", async (
   expect(second?.demo).toBe(true);
   expect(second?.id).not.toBe(first?.id);
   expect(await page.evaluate(() => sessionStorage.getItem("gum"))).toBeNull();
+});
+
+test("audio starts by itself: /demo never shows the start screen and the sample opens", async ({ page }) => {
+  await blockPaid(page);
+  let startScreenSeen = false;
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="demo-start-screen"]')) sessionStorage.setItem("startSeen", "1");
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(`${APP}demo`);
+  await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true", { timeout: 30_000 });
+  startScreenSeen = (await page.evaluate(() => sessionStorage.getItem("startSeen"))) === "1";
+  expect(startScreenSeen).toBe(false);
 });
