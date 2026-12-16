@@ -10,7 +10,7 @@ export function StopGlyph() {
   return (
     <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
       <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
-      <path d="M7.5 12h9" stroke="#9e1b14" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M7.5 12h9" style={{ stroke: "var(--color-stop-mark)" }} strokeWidth="2.8" strokeLinecap="round" />
     </svg>
   );
 }

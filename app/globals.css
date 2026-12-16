@@ -45,6 +45,26 @@
   --color-careful-bg: #fff3c4;
   --color-stop: #9e1b14;
   --color-stop-text: #ffffff;
+
+  /* Component colours (#71). These hold the exact values the screens used as
+     literals before the move, so nothing changes on screen. They have no
+     high-contrast override on purpose: none of these literals changed in high
+     contrast before either. Brand palette #60 (#72) changes values here only. */
+  --color-brand: #1f1f1c; /* dark buttons, logo tile, check marks */
+  --color-on-brand: #ffffff; /* text and marks on brand and stop red */
+  --color-brand-accent: #9bd162; /* green mark on the dark logo tile */
+  --color-control-border: #8c897f; /* outline of secondary buttons and chips */
+  --color-ok-strong: #2f5310; /* green text and borders ("I can hear", sent) */
+  --color-ok-strong-text: #24400b; /* text on the light green tint */
+  --color-ok-tint: #eef4e6; /* light green panel */
+  --color-ok-surface: #f3faf5; /* summary "no warning" card */
+  --color-careful-border: #9a6b00; /* summary "be careful" card edge */
+  --color-stop-mark: #9e1b14; /* stop red that stays the same in high contrast */
+  --color-stop-tint: #fdedeb; /* summary stop card */
+  --color-stop-deep: #5c0f0a; /* dark red text on the stop tint */
+  --color-mic-allow: #1a56c4; /* browser "Allow" button in the mic picture */
+  --color-mic-focus: #ffe58a; /* highlight ring around that button */
+  --shadow-dialog: 0 10px 30px rgb(0 0 0 / 12%); /* mic picture browser card */
 }
 
 /* Text steps — 100%, 125%, 150%, 175%, 200% */

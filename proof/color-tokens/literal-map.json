@@ -1,0 +1,415 @@
+[
+ {
+  "file": "app/allow-microphone/allow-microphone.module.css",
+  "line": 33,
+  "literal": "0 10px 30px rgb(0 0 0 / 12%)",
+  "token": "--shadow-dialog",
+  "prop": "box-shadow"
+ },
+ {
+  "file": "app/allow-microphone/allow-microphone.module.css",
+  "line": 69,
+  "literal": "#1a56c4",
+  "token": "--color-mic-allow",
+  "prop": "color"
+ },
+ {
+  "file": "app/allow-microphone/allow-microphone.module.css",
+  "line": 70,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/allow-microphone/allow-microphone.module.css",
+  "line": 73,
+  "literal": "#ffe58a",
+  "token": "--color-mic-focus",
+  "prop": "color"
+ },
+ {
+  "file": "app/allow-microphone/allow-microphone.module.css",
+  "line": 90,
+  "literal": "#1f1f1c",
+  "token": "--color-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/allow-microphone/allow-microphone.module.css",
+  "line": 91,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/CallScreen.tsx",
+  "line": 41,
+  "literal": "#9E1B14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/CallScreen.tsx",
+  "line": 44,
+  "literal": "#FFFFFF",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 95,
+  "literal": "#1f1f1c",
+  "token": "--color-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 109,
+  "literal": "#efeee8",
+  "token": "--color-tint",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 154,
+  "literal": "#f3faf5",
+  "token": "--color-ok-surface",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 158,
+  "literal": "#9a6b00",
+  "token": "--color-careful-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 163,
+  "literal": "#9e1b14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 164,
+  "literal": "#fdedeb",
+  "token": "--color-stop-tint",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 196,
+  "literal": "#5c0f0a",
+  "token": "--color-stop-deep",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 267,
+  "literal": "#1f1f1c",
+  "token": "--color-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 284,
+  "literal": "#e2e0d8",
+  "token": "--color-panel-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 291,
+  "literal": "#9e1b14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/call/call-summary.module.css",
+  "line": 293,
+  "literal": "#9e1b14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/AdvicePanel.tsx",
+  "line": 54,
+  "literal": "#9e1b14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 11,
+  "literal": "#2f5310",
+  "token": "--color-ok-strong",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 12,
+  "literal": "#e2e0d8",
+  "token": "--color-panel-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 33,
+  "literal": "#eef4e6",
+  "token": "--color-ok-tint",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 34,
+  "literal": "#2f5310",
+  "token": "--color-ok-strong",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 35,
+  "literal": "#24400b",
+  "token": "--color-ok-strong-text",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 56,
+  "literal": "#ffffff",
+  "token": "--color-surface",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 63,
+  "literal": "#e2e0d8",
+  "token": "--color-panel-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 114,
+  "literal": "#ffffff",
+  "token": "--color-surface",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 115,
+  "literal": "#8c897f",
+  "token": "--color-control-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 177,
+  "literal": "#45443e",
+  "token": "--color-text-muted",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 224,
+  "literal": "#2f5310",
+  "token": "--color-ok-strong",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 226,
+  "literal": "#eef4e6",
+  "token": "--color-ok-tint",
+  "prop": "color"
+ },
+ {
+  "file": "app/listening/listening-artboard.css",
+  "line": 227,
+  "literal": "#24400b",
+  "token": "--color-ok-strong-text",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/icons.tsx",
+  "line": 13,
+  "literal": "#9e1b14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 32,
+  "literal": "#1f1f1c",
+  "token": "--color-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 33,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 53,
+  "literal": "#9bd162",
+  "token": "--color-brand-accent",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 107,
+  "literal": "#8c897f",
+  "token": "--color-control-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 117,
+  "literal": "#8c897f",
+  "token": "--color-control-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 164,
+  "literal": "#e2e0d8",
+  "token": "--color-panel-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 205,
+  "literal": "#2f5310",
+  "token": "--color-ok-strong",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 206,
+  "literal": "#2f5310",
+  "token": "--color-ok-strong",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 217,
+  "literal": "#9e1b14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 218,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 219,
+  "literal": "#9e1b14",
+  "token": "--color-stop-mark",
+  "prop": "color"
+ },
+ {
+  "file": "app/my-calls/my-calls.module.css",
+  "line": 225,
+  "literal": "#e2e0d8",
+  "token": "--color-panel-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/problem/problem.module.css",
+  "line": 27,
+  "literal": "#e2e0d8",
+  "token": "--color-panel-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/problem/problem.module.css",
+  "line": 76,
+  "literal": "#1f1f1c",
+  "token": "--color-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/problem/problem.module.css",
+  "line": 77,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/welcome/welcome.module.css",
+  "line": 86,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/welcome/welcome.module.css",
+  "line": 143,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "app/welcome/welcome.module.css",
+  "line": 237,
+  "literal": "#8c897f",
+  "token": "--color-control-border",
+  "prop": "color"
+ },
+ {
+  "file": "app/welcome/welcome.module.css",
+  "line": 284,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "components/TopBar.module.css",
+  "line": 132,
+  "literal": "#e2e0d8",
+  "token": "--color-panel-border",
+  "prop": "color"
+ },
+ {
+  "file": "components/TopBar.module.css",
+  "line": 143,
+  "literal": "#1f1f1c",
+  "token": "--color-brand",
+  "prop": "color"
+ },
+ {
+  "file": "components/TopBar.module.css",
+  "line": 144,
+  "literal": "#ffffff",
+  "token": "--color-on-brand",
+  "prop": "color"
+ },
+ {
+  "file": "components/TopBar.module.css",
+  "line": 151,
+  "literal": "#9bd162",
+  "token": "--color-brand-accent",
+  "prop": "color"
+ },
+ {
+  "file": "components/TopBar.module.css",
+  "line": 175,
+  "literal": "#8c897f",
+  "token": "--color-control-border",
+  "prop": "color"
+ },
+ {
+  "file": "components/helper-email-status.module.css",
+  "line": 7,
+  "literal": "#2f5310",
+  "token": "--color-ok-strong",
+  "prop": "color"
+ }
+]

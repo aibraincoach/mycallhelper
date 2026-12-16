@@ -38,10 +38,10 @@ function StopVerdictIcon() {
       width="44"
       height="44"
       viewBox="0 0 24 24"
-      fill="#9E1B14"
+      style={{ fill: "var(--color-stop-mark)" }}
     >
       <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
-      <path d="M8 12h8" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M8 12h8" style={{ stroke: "var(--color-on-brand)" }} strokeWidth="2.6" strokeLinecap="round" />
     </svg>
   );
 }
