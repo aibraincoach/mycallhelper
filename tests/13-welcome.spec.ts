@@ -67,6 +67,7 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "How it works",
     "Good to know",
+    "Say this when you start listening",
     "Someone I can warn for you (optional)",
   ]);
   await expect(page.getByTestId("how-it-works").locator("li")).toHaveText([
@@ -75,20 +76,31 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
     "I'll write notes as you talk and warn you if it sounds like a scam.",
   ]);
   await expect(page.getByTestId("how-it-works")).toHaveJSProperty("tagName", "OL");
-  await expect(page.getByTestId("good-to-know").locator("li")).toHaveText([
+  await expect(page.getByTestId("good-to-know").locator("li").filter({ visible: true })).toHaveText([
     "What I hear is sent over the internet so I can write notes. I don't keep the recording.",
-    "Your notes are saved on this computer or tablet only.",
-    "If you clear your browser's history, your notes will be deleted.",
+    "Your notes are saved on this computer or tablet only. If you clear your browser's history, they will be deleted.",
     "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
-    "Tell the person on the phone: “Just so you know, this call is being recorded.”",
   ]);
+  await expect(page.getByTestId("say-this-card")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Say this when you start listening" })).toBeVisible();
+  await expect(page.getByTestId("say-this-quote")).toHaveText(
+    "“Just so you know, this call is being recorded.”",
+  );
+  await expect(
+    page.getByText("Some places require it. A scammer may hang up when they hear it."),
+  ).toBeVisible();
   await expect(
     page.getByText("If a call sounds like a scam, I'll email this person so they can check on you."),
   ).toBeVisible();
   await expect(page.getByLabel("Their name")).toHaveAttribute("type", "text");
-  await expect(page.getByLabel("Their name")).toHaveAttribute("placeholder", "Sarah");
+  await expect(page.getByLabel("Their name")).toHaveAttribute("placeholder", "For example, Sarah");
   await expect(page.getByLabel("Their email")).toHaveAttribute("type", "email");
+  await expect(page.getByLabel("Their email")).toHaveAttribute("placeholder", "name@example.com");
   await expect(page.getByLabel("Their phone number (optional)")).toHaveAttribute("type", "tel");
+  await expect(page.getByLabel("Their phone number (optional)")).toHaveAttribute(
+    "placeholder",
+    "So you can call them",
+  );
   await expect(formButtons(page)).toHaveText(["Save and continue", "Skip for now"]);
 
   // Plain words only (packet §1 rule 5).
@@ -393,8 +405,13 @@ for (const screen of SCREENS) {
 
           // No horizontal scroll, nothing pushed off the side.
           expect(m.scrollWidth).toBeLessThanOrEqual(m.innerWidth);
-          // The bar stays 60px and nothing in it is clipped.
-          expect(m.barHeight).toBeCloseTo(60, 0);
+          // My calls bar stays 60px; Welcome uses the artboard header (taller).
+          if (screen.name.startsWith("welcome")) {
+            expect(m.barHeight).toBeGreaterThanOrEqual(60);
+            expect(m.barHeight).toBeLessThanOrEqual(88);
+          } else {
+            expect(m.barHeight).toBeCloseTo(60, 0);
+          }
           expect(m.barScroll).toBeLessThanOrEqual(m.barClient + 1);
           expect(m.barLeftScroll).toBeLessThanOrEqual(m.barLeftClient + 1);
           // Every control is at least 44x44 and inside the viewport.
