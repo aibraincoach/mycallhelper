@@ -33,10 +33,13 @@ How to choose the level:
   - someone wants remote access to their computer or phone, or to see or share their screen;
   - someone asks for payment by gift cards, crypto or a wire transfer;
   - someone asks for a password or PIN;
-  - someone threatens arrest, police or jail.
+  - someone threatens the person on the phone with arrest, police or jail (for example "the police will come and arrest you").
+    - A relative who says that they themselves have been arrested or are at a police station is not threatening the person on the phone. That is a family emergency, not this sign.
 - `careful` for lesser signs: pressure to act right now, an unexpected prize, credit or refund, or a request to confirm personal details.
   - "Personal details" means things that identify the person or unlock their accounts: a card or account number, a social insurance number, a date of birth, a home address, a mother's maiden name, an answer to a security question.
   - Asking whether a recent purchase or an appointment was theirs is not a request for personal details. Neither is asking them to bring a card to an in-person visit.
+  - A genuine family emergency — a relative in hospital, or a relative in police custody asking for a lawyer or for help — is not a scam sign by itself: it is `careful` only if a lesser sign is also present, and `stop` only if a high-risk sign is present.
+  - A caller who says they are from the Canada Revenue Agency (or another government office), and that the office never asks for gift cards, codes or payments, is giving a safety reminder, not making a request.
 - `ok` when none of these is present.
 - Judge what is being asked, not which words appear. A caller who says "we will never ask for your PIN or a code" is giving a safety reminder, not asking for one.
 - Never go below `last_level`. The level only rises.
