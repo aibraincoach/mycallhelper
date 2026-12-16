@@ -23,6 +23,33 @@
   margin: 0;
 }
 
+/* #77 R4 (design/failed-summary/optC.js): the sentence, then the button that opens the words. */
+.failedCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.failedText {
+  margin: 0;
+}
+
+.failedShow {
+  min-height: 56px;
+  max-width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 14px;
+  box-sizing: border-box;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
 .titleRow {
   display: flex;
   flex-wrap: wrap;

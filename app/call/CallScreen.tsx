@@ -25,7 +25,7 @@ import {
   type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
-import { NOTHING_HEARD, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+import { NOTHING_HEARD, SHOW_EVERYTHING_SAID, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
@@ -195,9 +195,25 @@ export function CallScreen() {
   return (
     <div className={styles.summary} data-testid="call-summary">
       {showFailureBanner ? (
-        <p className={styles.failed} data-testid="summary-failed">
-          {nothingHeard ? NOTHING_HEARD : SUMMARY_FAILED}
-        </p>
+        <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card">
+          <p className={styles.failedText} data-testid="summary-failed">
+            {nothingHeard ? NOTHING_HEARD : SUMMARY_FAILED}
+          </p>
+          {!nothingHeard && tab === "summary" ? (
+            // #77 R4 (design/failed-summary): the words stay on their own tab.
+            <button
+              type="button"
+              className={styles.failedShow}
+              data-testid="show-everything-said"
+              onClick={() => {
+                setTab("full");
+                window.scrollTo(0, 0);
+              }}
+            >
+              {SHOW_EVERYTHING_SAID}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <div className={styles.titleRow}>
