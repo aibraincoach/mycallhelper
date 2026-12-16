@@ -4,6 +4,7 @@ import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/sess
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
 const SECRET_URL = `${BASE}/mycallhelper/api/transcription/secret`;
+const SUMMARY_URL = `${BASE}/mycallhelper/api/summary`;
 const SESSION_URL = `${BASE}/mycallhelper/api/session`;
 
 test.describe("deploy gate on transcription secret", () => {
@@ -46,6 +47,18 @@ test.describe("deploy gate on transcription secret", () => {
     const blocked = guardPaidRoute(makeReq(), "transcription_secret", { now });
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) expect(blocked.response.status).toBe(429);
+  });
+
+  test("summary POST without token is 401", async ({ request }) => {
+    const res = await request.post(SUMMARY_URL, {
+      headers: {
+        origin: BASE,
+        host: "127.0.0.1:3100",
+        "content-type": "application/json",
+      },
+      data: { text: "hello" },
+    });
+    expect(res.status()).toBe(401);
   });
 
   test("browser session mint + secret rejects bad cross-origin (integration)", async ({ page, request }) => {

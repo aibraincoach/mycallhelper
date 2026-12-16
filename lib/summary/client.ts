@@ -1,4 +1,5 @@
 import type { CallReason, Verdict } from "@/lib/db";
+import { sessionFetch } from "@/lib/session/client";
 
 export const SUMMARY_ROUTE = "/mycallhelper/api/summary";
 
@@ -17,7 +18,7 @@ export type SummaryApiResult =
 
 export async function requestSummary(text: string): Promise<SummaryApiResult> {
   try {
-    const response = await fetch(SUMMARY_ROUTE, {
+    const response = await sessionFetch(SUMMARY_ROUTE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
