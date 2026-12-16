@@ -122,6 +122,16 @@ h1 {
   color: var(--color-text);
 }
 
+.helper-line-inner {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.35em;
+  row-gap: 0.15em;
+  max-width: 100%;
+}
+
+
 /* Inline text links ("Change", "Add a helper", "How to use this"): underlined,
    and padded out to a 44px target without changing the line's look. */
 .text-link {
@@ -368,4 +378,44 @@ html.welcome-bar-active {
   height: auto;
   margin: var(--space-4) 0;
   color: var(--color-text);
+}
+
+/* ---- Call summary (slice 08; layout proof #10) --------------------------- */
+
+.call-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.call-tabs .tab {
+  font: inherit;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: var(--space-2) var(--space-3);
+  border: max(2px, var(--color-border-width)) solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.call-tabs .tab.active {
+  font-weight: 700;
+  background: var(--color-surface);
+}
+
+.todo-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.todo-list label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: var(--control-min-size);
+  padding: var(--space-1) 0;
+  cursor: pointer;
 }

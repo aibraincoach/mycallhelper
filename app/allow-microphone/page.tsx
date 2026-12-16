@@ -54,7 +54,13 @@ export default function AllowMicrophonePage() {
       <h1>One more step</h1>
       <p>When you press Continue, your browser will ask if this page can use the microphone. Press Allow.</p>
       <PermissionDrawing />
-      <button type="button" className="button button-primary" onClick={() => void onContinue()} disabled={busy}>
+      <button
+        type="button"
+        className="button button-primary"
+        data-testid="allow-continue"
+        onClick={() => void onContinue()}
+        disabled={busy}
+      >
         Continue
       </button>
     </>

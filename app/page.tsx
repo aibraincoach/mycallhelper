@@ -1,11 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getHelper, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
+
+/** Prefer breaks at @ and dots so long emails do not split mid-label at 200% text. */
+function helperEmailBreaks(email: string): ReactNode {
+  const at = email.indexOf("@");
+  if (at === -1) return email;
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  const domainParts = domain.split(".");
+  if (domainParts.length === 1) {
+    return (
+      <>
+        {local}@<wbr />
+        {domain}
+      </>
+    );
+  }
+  return (
+    <>
+      {local}@<wbr />
+      {domainParts.map((part, index) => (
+        <span key={`${part}-${index}`}>
+          {index > 0 ? (
+            <>
+              .<wbr />
+            </>
+          ) : null}
+          {part}
+        </span>
+      ))}
+    </>
+  );
+}
 
 // My calls placeholder: the heading, the stored helper line with its link, and
 // the "How to use this" footer link. The real call list is a later slice.
@@ -81,12 +113,14 @@ export default function MyCallsPage() {
         data-loading={loading ? "true" : "false"}
       >
         {loading ? null : helper ? (
-          <>
-            {`Your helper: ${helper.name} (${helper.email})`}{" "}
+          <span className="helper-line-inner">
+            <span>
+              Your helper: {helper.name} ({helperEmailBreaks(helper.email)})
+            </span>{" "}
             <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-change">
               Change
             </Link>
-          </>
+          </span>
         ) : (
           <>
             No helper set up.{" "}
