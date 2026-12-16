@@ -1,7 +1,7 @@
 Wave C §9 E2E (3 runs)
-careful UI: median 10468 ms, worst 11003 ms (from listen start)
-STOP UI: median 19421 ms, worst 20437 ms
+careful UI: median 10718 ms, worst 11711 ms (from listen start)
+STOP UI: median 18789 ms, worst 20697 ms
 
-run 1 checks: nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto
+run 1 checks: nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto
 run 2 checks: nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto
 run 3 checks: nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto, nexus-auto
