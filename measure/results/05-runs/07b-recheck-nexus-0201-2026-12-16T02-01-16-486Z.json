@@ -1,0 +1,30 @@
+{
+  "label": "07b-recheck-nexus-0201",
+  "when": "2026-12-16T02:01:16.486Z",
+  "promptCommit": "71144b7",
+  "promptDirty": false,
+  "env": {
+    "label": "07b-recheck-nexus-0201",
+    "providers": [
+      "nexus-auto"
+    ],
+    "runs": 3,
+    "set": "all",
+    "frozen": "71144b7",
+    "summary": false,
+    "spendCap": 8
+  },
+  "astraEffort": "low",
+  "spend": 0,
+  "callsOk": {
+    "nexus-auto": 0
+  },
+  "capHit": {
+    "nexus-auto": {
+      "afterCalls": 0,
+      "message": "Nexus HTTP 429: {\"error\":{\"type\":\"usage_limit_reached\",\"code\":\"usage_limit_reached\",\"message\":\"Your Nexus plan's rolling 5-hour usage cap has been reached. It resets on December 16, 2026 at 4:12 AM UTC. Convert to paid Pro to keep going now: https://nexus.fireworks.ai/settings/billing\",\"param\":null,\"resets_at\":1797394360,\"resets_in_seconds\":7884}}"
+    }
+  },
+  "runs": [],
+  "summaries": []
+}

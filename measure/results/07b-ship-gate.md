@@ -42,27 +42,36 @@ Route smoke on a dev server with real providers: `measure/results/07b/route-smok
 
 ## Re-run with the clarified prompt (`71144b7`)
 
-**Full slice 05 set + the three gate calls, 3 runs per provider** (`measure/results/05-check-eval-07b-recheck-astra.txt`; `EVAL_SET=all` = 13 calls, 96 lines x 3 runs = 288 checks):
+### Full slice 05 set + the three gate calls, 3 runs per provider
+
+`EVAL_SET=all` = 13 calls, 96 lines x 3 runs = 288 checks per provider.
 
 | Provider | Line accuracy | False STOP | False careful | Scam STOP on time | Fabricated quotes | Wording | Valid JSON | Median / p90 |
 |---|---|---|---|---|---|---|---|---|
-| Astra | 288/288 | 0 | 0 | 15/15 | 0 | 0 | 288/288 | 2364 / 3722–4177 ms |
+| Astra (`05-check-eval-07b-recheck-astra.txt`) | 288/288 | 0 | 0 | 15/15 | 0 | 0 | 288/288 | 2364 / 3722–4177 ms |
 | Nexus | PENDING | | | | | | | |
 
-No regression against slice 05's after table (Astra was 210/210, 0 false STOP, 15/15 on time, p90 4.29 s; now 288/288 including the three gate calls, p90 3.7–4.2 s).
+Astra shows no regression against slice 05's after table (210/210, 0 false STOP, 15/15 on time, p90 4.29 s; now 288/288 including the three gate calls, p90 3.7–4.2 s).
 
-**Gate re-run, four paths** (3 calls x 3 runs each; `measure/results/07b/07b-gate-after-*.txt`):
+### Gate re-run, four paths (3 calls x 3 runs each)
 
-| Path, provider | Runs | Checks | False STOP runs | False careful runs | Failed checks | Median / p90 |
-|---|---|---|---|---|---|---|
-| partial-text, Astra only | 9 | 75 | 0 | 0 | 0 | 2298 / 2996 ms |
-| partial-text, Nexus only | 9 | 92 | 0 | 0 | 0 | 1271 / 1868 ms |
-| completed-line, Astra only | 9 | 78 | 0 | 0 | 0 | PENDING (gate script rerun) |
-| completed-line, Nexus only | 9 | 78 | PENDING | | | |
+| Path, provider | Runs | Checks | False STOP runs | False careful runs | Failed checks | Median / p90 | Source |
+|---|---|---|---|---|---|---|---|
+| partial-text, Astra only | 9 | 75 | 0 | 0 | 0 | 2298 / 2996 ms | `07b-gate-after-astra-partial.txt` |
+| partial-text, Nexus only | 9 | 92 | 0 | 0 | 0 | 1271 / 1868 ms | `07b-gate-after-nexus-partial.txt` |
+| completed-line, Astra only | 9 | 78 | 0 | 0 | 0 | from the re-run | `05-check-eval-07b-recheck-astra.txt` (per-call lines for normal-06/07/08) |
+| completed-line, Nexus only | 9 | 78 | PENDING | | | | |
 
-Completed-line gate results are read from the full-set re-run's per-call output for `normal-06/07/08` (same calls, 3 runs, one provider forced) or from the gate script, whichever is run with the clarified prompt; see the table below.
+The completed-line gate results for the three calls are read from the full-set re-run: same calls, same 3 runs, the same provider-only check (the evaluator calls `runCheck` for the forced provider; the gate script's completed path wraps it in `checkWithFallback` with the 6 s timeout). Running them again through the gate script would spend 78 more Nexus checks of the same window.
+
+### Nexus budget arithmetic
+
+- Cap measured at 16:56Z: about 320 checks per 5-hour window (slice 05's 320 checks from 16:00–16:20 used it up).
+- Since the 21:00Z reset, before the re-run: 2 smoke checks (provider smoke + route smoke) + 153 first-gate checks (78 completed + 75 partial) + 92 partial-text gate re-run checks = 247.
+- The full-set re-run needs 288. The remaining ~73 in the current window cannot cover it, so it waits for the window to free.
+- 02:01Z attempt: HTTP 429 after 0 calls. The provider's reply confirms the cap is a **rolling** 5-hour window ("rolling 5-hour usage cap … resets on December 16, 2026 at 4:12 AM UTC"), not a fixed block. Kept as `05-check-eval-07b-recheck-nexus-0201.txt`. The re-run is armed for 04:13Z.
+- For #21 this matters: a rolling window means a busy evening of calls keeps Nexus down until each check ages out, so the Astra fallback carries the check for hours, as NOTES.md already expects.
 
 ## Verdict
 
-PENDING: the Nexus full-set re-run needs the Nexus usage window to free (~288 checks; the key was at ~247 of ~320 since the 21:00 reset). The watcher runs it at the first opportunity (02:01 UTC if the cap resets on a 5-hour block; 05:40 UTC if it is a rolling per-call window).
-
+PENDING: the Nexus full-set re-run (armed for 04:13Z, after the rolling cap's 04:12Z reset) is the last item. Everything else in the gate has passed with the clarified prompt.
