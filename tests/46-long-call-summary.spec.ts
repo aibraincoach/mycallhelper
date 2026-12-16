@@ -1,9 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import fs from "node:fs";
+import { APP, seedSettings, waitForHydration } from "./helpers";
+import { SHOW_EVERYTHING_SAID, SUMMARY_FAILED } from "../lib/summary/display";
 import { MAX_SUMMARY_TEXT_CHARS, handleSummaryRequest } from "../lib/server/scam-check/summary-route";
 
-// Slice 22 (#77): long calls get a summary; a failed one shows the saved text; nothing said says so.
+// Slice 22 (#77): long calls get a summary; a failed one opens the saved words on their tab; nothing said says so.
 // No paid calls: the model is stubbed (node) or the route is refused (browser).
 
 const SUMMARY_GAP_LINE = "[Part of the call is not shown here.]";
@@ -92,9 +94,6 @@ for (const width of [1280, 360]) {
   test.describe(`failed summary at ${width}`, () => {
     test.use({ viewport: { width, height: 900 }, allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
 
-    // R4 (the saved text on the Summary tab under a failed summary) is held for the
-    // designer; it and its test are on fix/77-failed-summary-text.
-
     test("R5: nothing said: 'I didn't hear anything on this call.', never 'saved below'", async ({ page }) => {
       await seed(page, { ...CALL, id: `silent-${width}`, verdict: "ok", fullText: "" });
       await page.goto(`${APP}call?id=silent-${width}&writing=1`);
@@ -105,6 +104,107 @@ for (const width of [1280, 360]) {
     });
   });
 }
+
+// R4 (design/failed-summary): the card says the words are saved and a button opens
+// them on their own tab; the Summary tab never shows the call's words. The designer's
+// sizes and steps, and their 1,888-character call (proof/failed-summary/call.txt).
+const DESIGNER_CALL = fs.readFileSync("proof/failed-summary/call.txt", "utf8").trim();
+const R4_CELLS = [
+  { w: 1280, h: 900, step: 0, contrast: "normal" },
+  { w: 1280, h: 900, step: 4, contrast: "normal" },
+  { w: 360, h: 700, step: 0, contrast: "normal" },
+  { w: 360, h: 700, step: 4, contrast: "normal" },
+  { w: 360, h: 700, step: 4, contrast: "high" },
+] as const;
+
+test.describe("R4 failed summary card", () => {
+  test.use({ allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
+  for (const c of R4_CELLS) {
+    const name = `${c.w}-${c.step ? 200 : 100}${c.contrast === "high" ? "-hc" : ""}`;
+    test(`R4 at ${name}: the card and button; no words on the Summary tab; the button opens them`, async ({ page }) => {
+      await page.setViewportSize({ width: c.w, height: c.h });
+      await seedSettings(page, { textStep: c.step, contrast: c.contrast });
+      await page.route("**/mycallhelper/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
+      await seed(page, { ...CALL, id: `failed-${name}`, length: 540, fullText: DESIGNER_CALL });
+      await page.goto(`${APP}call?id=failed-${name}&writing=1`);
+      await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED, { timeout: 15_000 });
+      await expect(page.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+      const show = page.getByTestId("show-everything-said");
+      await expect(show).toHaveText(SHOW_EVERYTHING_SAID);
+      // None of the call's words on the Summary tab, and "saved below" nowhere.
+      await expect(page.getByText(DESIGNER_CALL.slice(0, 40))).toHaveCount(0);
+      await expect(page.getByText("saved below")).toHaveCount(0);
+      const m = await page.evaluate(() => {
+        const d = [...document.querySelectorAll("button,a")].find((x) => /Delete this call/.test(x.textContent ?? ""))!;
+        const b = document.querySelector('[data-testid="show-everything-said"]')!.getBoundingClientRect();
+        return {
+          page: document.documentElement.scrollHeight,
+          deleteTop: Math.round(d.getBoundingClientRect().top + scrollY),
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          button: { w: b.width, h: b.height },
+        };
+      });
+      expect(m.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
+      expect(m.button.h).toBeGreaterThanOrEqual(56);
+      expect(m.page, "the page stays short: Delete is not buried").toBeLessThan(3_000);
+      fs.writeFileSync(`proof/failed-summary/after-${name}.json`, JSON.stringify(m));
+      await page.screenshot({ path: `proof/failed-summary/after-${name}.png`, fullPage: true });
+
+      await show.click();
+      await expect(page.getByRole("tab", { name: "Everything that was said" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByTestId("saved-full-text")).toContainText(DESIGNER_CALL.slice(0, 40));
+      await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED);
+      await expect(show).toHaveCount(0);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await expect(page.getByText("saved below")).toHaveCount(0);
+      if (!c.step) await page.screenshot({ path: `proof/failed-summary/after-${name}-tab.png` });
+    });
+  }
+});
+
+test.describe("PR #115 review: keyboard", () => {
+  test.use({ allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
+  test("the button has the app's focus ring, and after the press focus is on the tab it opened", async ({ page }) => {
+    await page.route("**/mycallhelper/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
+    await seed(page, { ...CALL, id: "failed-focus", length: 540, fullText: DESIGNER_CALL });
+    await page.goto(`${APP}call?id=failed-focus&writing=1`);
+    const show = page.getByTestId("show-everything-said");
+    await expect(show).toBeVisible({ timeout: 15_000 });
+    // Reach the button from the keyboard so :focus-visible applies.
+    for (let i = 0; i < 40 && !(await show.evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press("Tab");
+    const ring = await show.evaluate((el) => {
+      const b = getComputedStyle(el);
+      const root = getComputedStyle(document.documentElement);
+      const px = (v: string) => parseFloat(v);
+      return {
+        focused: el === document.activeElement,
+        style: b.outlineStyle,
+        width: px(b.outlineWidth),
+        offset: px(b.outlineOffset),
+        color: b.outlineColor,
+        wantWidth: px(root.getPropertyValue("--focus-ring-width")),
+        wantOffset: px(root.getPropertyValue("--focus-ring-offset")),
+        wantColor: (() => {
+          const probe = document.createElement("span");
+          probe.style.color = "var(--color-text)";
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        })(),
+      };
+    });
+    expect(ring.focused).toBe(true);
+    expect(ring.style).toBe("solid");
+    expect(ring.width).toBe(ring.wantWidth);
+    expect(ring.offset).toBe(ring.wantOffset);
+    expect(ring.color).toBe(ring.wantColor);
+    await page.keyboard.press("Enter");
+    const tab = page.getByRole("tab", { name: "Everything that was said" });
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(tab).toBeFocused();
+  });
+});
 
 test("R6: a call with a summary shows no saved text on the Summary tab", async ({ page }) => {
   await seed(page, { ...CALL, id: "fine", title: "Bank call", about: ["The bank called."], verdict: "ok", fullText: "Hello, this is the bank." });

@@ -25,7 +25,7 @@ import {
   type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
-import { NOTHING_HEARD, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+import { NOTHING_HEARD, SHOW_EVERYTHING_SAID, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
@@ -63,6 +63,7 @@ export function CallScreen() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const summaryStarted = useRef(false);
   const stopReadingRef = useRef<(() => void) | null>(null);
+  const fullTabRef = useRef<HTMLButtonElement>(null);
 
   const refresh = useCallback(async (callId: string) => {
     const record = await getCall(callId);
@@ -195,9 +196,27 @@ export function CallScreen() {
   return (
     <div className={styles.summary} data-testid="call-summary">
       {showFailureBanner ? (
-        <p className={styles.failed} data-testid="summary-failed">
-          {nothingHeard ? NOTHING_HEARD : SUMMARY_FAILED}
-        </p>
+        <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card">
+          <p className={styles.failedText} data-testid="summary-failed">
+            {nothingHeard ? NOTHING_HEARD : SUMMARY_FAILED}
+          </p>
+          {!nothingHeard && tab === "summary" ? (
+            // #77 R4 (design/failed-summary): the words stay on their own tab.
+            <button
+              type="button"
+              className={styles.failedShow}
+              data-testid="show-everything-said"
+              onClick={() => {
+                setTab("full");
+                window.scrollTo(0, 0);
+                // The button goes away with the tab change: put keyboard focus on the tab it opened.
+                fullTabRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              {SHOW_EVERYTHING_SAID}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <div className={styles.titleRow}>
@@ -278,6 +297,7 @@ export function CallScreen() {
           type="button"
           role="tab"
           aria-selected={tab === "full"}
+          ref={fullTabRef}
           className={tab === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
           onClick={() => setTab("full")}
         >
