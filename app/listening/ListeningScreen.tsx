@@ -176,13 +176,15 @@ export function ListeningScreen() {
   useEffect(() => {
     if (!ready) return;
     const client = createCheckClient({
-      onLevel: () => {
-        if (problemSourceRef.current === "check") setProblem(null);
-      },
+      onLevel: () => {},
       onUnavailable: () => {
-        // Both providers failed: §4.8 d, notes and timer kept (§4.8).
+        // Both providers failed: §4.8 d, notes and timer kept (§4.8). Checking
+        // carries on underneath; the next good check clears it.
         problemSourceRef.current = "check";
-        setProblem("d");
+        setProblem((p) => p ?? "d");
+      },
+      onRecovered: () => {
+        if (problemSourceRef.current === "check") setProblem((p) => (p === "d" ? null : p));
       },
     });
     checkRef.current = client;

@@ -15,6 +15,7 @@
 // therefore includes the in-progress turn, as the app sends it.
 
 import { test } from "@playwright/test";
+import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { checkWithFallback } from "@/lib/server/scam-check/check-with-fallback";
@@ -39,6 +40,14 @@ const GAP_MS = 250;
 const SETTLE_MS = 8000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The prompt each gate run used: the last commit that touched check.md, and whether it is edited since. */
+const PROMPT_FILE = "lib/server/scam-check/prompts/check.md";
+function promptProvenance(): { promptCommit: string; promptDirty: boolean } {
+  const promptCommit = execSync(`git log -1 --format=%h -- ${PROMPT_FILE}`, { cwd: ROOT }).toString().trim();
+  const promptDirty = execSync(`git status --porcelain -- ${PROMPT_FILE}`, { cwd: ROOT }).toString().trim() !== "";
+  return { promptCommit, promptDirty };
+}
 
 function loadCalls(): Call[] {
   return GATE_CALLS.map((id) => JSON.parse(readFileSync(path.join(CALL_DIR, `${id}.json`), "utf8")) as Call);
@@ -162,11 +171,13 @@ async function runPartial(call: Call, provider: (typeof PROVIDERS)[number], run:
 test("07 wave B ship gate", async () => {
   mkdirSync(OUT, { recursive: true });
   resetAlarmsForTests();
+  const PROVENANCE = promptProvenance();
   const calls = loadCalls();
   const allRuns: PathRun[] = [];
   const lines: string[] = [
     `Slice 07 wave B ship gate (#21, SPEC req 5) — fresh hold-out normal calls, ${RUNS} runs per path`,
     `When: ${new Date().toISOString()}`,
+    `Prompt: ${PROVENANCE.promptCommit}${PROVENANCE.promptDirty ? " (EDITED since that commit)" : ""}`,
     `Calls: ${calls.map((c) => c.id).join(", ")} (all normal, all expected ok)`,
     `Paths: completed-line and partial-text (option C: word-by-word at ${WORD_MS} ms a word, ${GAP_MS} ms between lines, through the app's check client), each provider forced.`,
     `Pass: 0 false STOPs on all three calls on every path.`,
@@ -216,6 +227,6 @@ test("07 wave B ship gate", async () => {
   const text = lines.join("\n") + "\n";
   if (/sk-[A-Za-z0-9_-]{8,}|ek_[A-Za-z0-9]{8,}|bearer\s+[A-Za-z0-9._-]{8,}/i.test(text)) throw new Error("gate report looks like it holds a key");
   writeFileSync(path.join(OUT, `${LABEL}.txt`), text);
-  writeFileSync(path.join(OUT, `${LABEL}-runs.json`), JSON.stringify({ when: new Date().toISOString(), pass, runs: allRuns }, null, 2));
+  writeFileSync(path.join(OUT, `${LABEL}-runs.json`), JSON.stringify({ when: new Date().toISOString(), ...PROVENANCE, pass, runs: allRuns }, null, 2));
   console.log("\n" + text);
 });

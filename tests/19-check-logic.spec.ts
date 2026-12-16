@@ -183,12 +183,34 @@ test.describe("check with fallback", () => {
     expect(r).toMatchObject({ ok: true, level: "stop", provider: "astra", fellBack: true, nexusStatus: "timeout" });
   });
 
-  test("Nexus fails for another reason (HTTP 500): no fallback", async () => {
-    const { providers: p, calls } = providers(async () => failResult("Nexus HTTP 500: oops"), async () => okResult("ok"));
-    const r = await checkWithFallback({ text: "x", lastLevel: "ok", seq: 3, providers: p });
-    expect(calls).toEqual(["nexus"]);
-    expect(r).toMatchObject({ ok: false, provider: "nexus-auto", fellBack: false, nexusStatus: "error" });
-  });
+  for (const [why, fail] of [
+    ["HTTP 500", async () => failResult("Nexus HTTP 500: oops")],
+    ["HTTP 503", async () => failResult("Nexus HTTP 503: unavailable")],
+    [
+      "a network error (provider throws)",
+      async () => {
+        throw new TypeError("fetch failed");
+      },
+    ],
+    ["invalid JSON", async () => failResult("invalid JSON: Unexpected token < in JSON at position 0")],
+    ["a contract failure", async () => failResult("contract: level must be ok, careful or stop")],
+  ] as Array<[string, CheckProvider]>) {
+    test(`Nexus fails with ${why}: Astra answers (SPEC req 4), no alarm`, async () => {
+      resetAlarmsForTests();
+      const errors: string[] = [];
+      const origError = console.error;
+      console.error = (...args: unknown[]) => errors.push(args.join(" "));
+      try {
+        const { providers: p, calls } = providers(fail, async () => okResult("careful"));
+        const r = await checkWithFallback({ text: "x", lastLevel: "ok", seq: 3, providers: p });
+        expect(calls).toEqual(["nexus", "astra"]);
+        expect(r).toMatchObject({ ok: true, level: "careful", provider: "astra", fellBack: true, nexusStatus: "error" });
+      } finally {
+        console.error = origError;
+      }
+      expect(errors.filter((l) => l.includes('"ALARM"'))).toHaveLength(0); // the alarm is for 429 only
+    });
+  }
 
   test("both down: ok false", async () => {
     const { providers: p, calls } = providers(async () => failResult("Nexus HTTP 429: cap"), async () => failResult("OpenAI HTTP 500: down"));
@@ -262,8 +284,10 @@ test.describe("check route", () => {
 
     // One log line per check, with exactly the planned keys, and no call text.
     expect(logs).toHaveLength(2);
-    expect(Object.keys(logs[0]).sort()).toEqual(["fellBack", "latencyMs", "provider", "seq", "servedModel", "status", "t"]);
-    expect(logs[0]).toMatchObject({ seq: 11, provider: "astra", fellBack: true, status: "ok" });
+    expect(Object.keys(logs[0]).sort()).toEqual(["fellBack", "latencyMs", "nexusStatus", "provider", "seq", "servedModel", "status", "t"]);
+    expect(logs[0]).toMatchObject({ seq: 11, provider: "astra", fellBack: true, status: "ok", nexusStatus: "rate_limited" });
+    // Every 429 stays visible in the log after the one-time alarm.
+    expect(logs[1]).toMatchObject({ seq: 12, nexusStatus: "rate_limited" });
     expect(JSON.stringify(logs)).not.toContain("caller said");
     // The alarm line fired once across both checks.
     expect(errors.filter((l) => l.includes('"ALARM"'))).toHaveLength(1);
@@ -342,25 +366,64 @@ test.describe("check client", () => {
     }
   });
 
-  test("both providers down: onUnavailable (§4.8 d), checks pause, resume() sends again", async () => {
+  test("a failed check shows §4.8 d but never pauses: the next tick retries, a success clears it", async () => {
+    let clock = 1_000;
+    const sent: string[] = [];
+    let failNext = 2; // the first two checks fail
+    const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { text: string; seq: number };
+      sent.push(body.text);
+      if (failNext > 0) {
+        failNext -= 1;
+        return new Response(JSON.stringify({ ok: false, error: "service_unavailable" }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ ok: true, seq: body.seq, level: "careful", notes: ["n"], reasons: [], highlight: 0 }), { status: 200 });
+    }) as typeof fetch;
+    const events: string[] = [];
+    const client = createCheckClient(
+      { onLevel: (s) => events.push(`level:${s.level}`), onUnavailable: () => events.push("d"), onRecovered: () => events.push("recovered") },
+      { fetchImpl, now: () => clock },
+    );
+    const settle = () => new Promise((r) => setTimeout(r, 400)); // longer than one 250 ms tick
+    try {
+      client.updateText("It will be cut off today", true);
+      await settle();
+      expect(sent).toEqual(["It will be cut off today"]);
+      expect(events).toEqual(["d"]);
+      // Inside 2.5 s the tick does not retry (the interval holds; no hammering).
+      clock += 1_000;
+      await settle();
+      expect(sent).toHaveLength(1);
+      // After 2.5 s the tick retries the SAME text with no "Try again" pressed. It fails again; d is not repeated.
+      clock += 1_600;
+      await settle();
+      expect(sent).toEqual(["It will be cut off today", "It will be cut off today"]);
+      expect(events).toEqual(["d"]);
+      // New speech meanwhile; the next tick sends the latest text and succeeds: the level applies and d clears.
+      client.updateText("It will be cut off today. Install AnyDesk", false);
+      clock += 2_600;
+      await settle();
+      expect(sent[2]).toBe("It will be cut off today. Install AnyDesk");
+      expect(events).toEqual(["d", "level:careful", "recovered"]);
+    } finally {
+      client.stop();
+    }
+  });
+
+  test('"Try again" on §4.8 d sends the current text at once', async () => {
     let calls = 0;
     const fetchImpl = (async () => {
       calls += 1;
       return new Response(JSON.stringify({ ok: false, error: "service_unavailable" }), { status: 503 });
     }) as typeof fetch;
-    let unavailable = 0;
-    const client = createCheckClient({ onLevel: () => {}, onUnavailable: () => (unavailable += 1) }, { fetchImpl, now: () => 1_000 });
+    const client = createCheckClient({ onLevel: () => {}, onUnavailable: () => {} }, { fetchImpl, now: () => 1_000 });
     try {
       client.updateText("Hello", true);
-      await new Promise((r) => setTimeout(r, 10));
-      expect(unavailable).toBe(1);
-      client.updateText("Hello there", true); // paused: no send
-      await new Promise((r) => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 20));
       expect(calls).toBe(1);
       client.resume();
-      await new Promise((r) => setTimeout(r, 10));
-      expect(calls).toBe(2); // the same text is sent again on "Try again"
-
+      await new Promise((r) => setTimeout(r, 20));
+      expect(calls).toBe(2);
     } finally {
       client.stop();
     }

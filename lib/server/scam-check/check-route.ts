@@ -7,7 +7,7 @@
 // - Body capped: text at most MAX_TEXT_CHARS (413 above that).
 // - Calls check-with-fallback (Nexus, then Astra on a 429 or timeout).
 // - Logs ONE structured line per check: { t, seq, provider, servedModel,
-//   latencyMs, status, fellBack }. Never the call text or notes (§6).
+//   latencyMs, status, fellBack, nexusStatus }. Never the call text or notes (§6).
 // - Both providers down -> 503 { ok: false, error: "service_unavailable" },
 //   the signal for the §4.8 d screen.
 
@@ -28,6 +28,8 @@ export type CheckLogEntry = {
   latencyMs: number;
   status: string;
   fellBack: boolean;
+  /** What Nexus did on this check, so every 429 is visible after the one-time alarm. */
+  nexusStatus: string | null;
 };
 
 export type CheckRouteDeps = {
@@ -101,6 +103,7 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
     latencyMs: result.latencyMs,
     status: statusOf(result),
     fellBack: result.fellBack,
+    nexusStatus: result.nexusStatus ?? null,
   });
 
   if (!result.ok) return json({ ok: false, seq, error: "service_unavailable" }, 503);

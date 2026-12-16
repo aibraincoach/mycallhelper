@@ -9,7 +9,8 @@
 // immediately on each completed line, nothing when there is no new text,
 // nothing once the level is STOP, at most one request in flight; if new text
 // arrives during a request, the next request after the reply carries the
-// latest text (never a queue of requests).
+// latest text (never a queue of requests). A failed check shows §4.8 d but
+// never pauses checking: the next tick retries, and a success clears it.
 
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
 import { applyReply, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
@@ -21,14 +22,16 @@ export const TICK_MS = 250;
 export type CheckClientCallbacks = {
   /** The level state changed (new notes or a higher level). */
   onLevel(state: LevelState): void;
-  /** Both providers failed: show §4.8 d. Checking pauses until resume(). */
+  /** A check failed (both providers down, or the network): show §4.8 d. Checking carries on. */
   onUnavailable(): void;
+  /** A check succeeded after a failure: clear §4.8 d. */
+  onRecovered?(): void;
 };
 
 export type CheckClient = {
   /** Feed the current running text (completed turns plus the in-progress turn). */
   updateText(text: string, completedLine: boolean): void;
-  /** Try again after §4.8 d: clear the pause and send now if there is new text. */
+  /** "Try again" on §4.8 d: send the current text now. */
   resume(): void;
   stop(): void;
   readonly state: LevelState;
@@ -49,11 +52,11 @@ export function createCheckClient(
   let lastSentText: string | null = null;
   let lastSentAt: number | null = null;
   let seq = 0;
-  let paused = false;
+  let failing = false;
   let stopped = false;
 
   const attempt = (completedLine: boolean) => {
-    if (stopped || paused) return;
+    if (stopped) return;
     const decision = decideCheck({
       text,
       lastSentText,
@@ -100,11 +103,22 @@ export function createCheckClient(
       ok = false;
     }
     inFlight = false;
-    if (!ok && !stopped) {
-      // Both providers failed, or the network failed: §4.8 d. Pause until resume().
-      paused = true;
-      callbacks.onUnavailable();
+    if (stopped) return;
+    if (!ok) {
+      // Both providers failed, or the network failed: §4.8 d stays on screen,
+      // but checking does NOT pause (PM 02:14Z): one bad tick must not end
+      // scam checking for the call. Forget what was sent so the same text is
+      // retried on the next tick, which still respects the 2.5 s interval.
+      lastSentText = null;
+      if (!failing) {
+        failing = true;
+        callbacks.onUnavailable();
+      }
       return;
+    }
+    if (failing) {
+      failing = false;
+      callbacks.onRecovered?.();
     }
     // A completed line that arrived during the request goes now; otherwise the
     // interval decides (the next request carries the latest text).
@@ -121,8 +135,7 @@ export function createCheckClient(
     },
     resume() {
       if (stopped) return;
-      paused = false;
-      // "Try again" after §4.8 d: send the current text again at once.
+      // "Try again" on §4.8 d: send the current text again at once.
       lastSentAt = null;
       lastSentText = null;
       attempt(completedPending);

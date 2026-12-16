@@ -1,8 +1,9 @@
 // The in-call check with its fallback (#21, slice 07 wave B).
 //
-// Order: Nexus `auto` first. On a 429 (the usage cap) or a timeout, fall back
-// to gpt-6.3-astra. Any other failure does not fall back: the caller reports
-// the problem (§4.8 d). If both fail, ok is false.
+// Order: Nexus `auto` first. On ANY Nexus failure (429, timeout, 5xx, network
+// error, invalid JSON, contract failure) fall back to gpt-6.3-astra (SPEC req
+// 4; PM 02:14Z). Only a 429 raises the alarm. If both fail, ok is false and
+// the caller shows §4.8 d. `forced` pins one provider for the ship gate.
 //
 // SERVER ONLY. The providers are injected so tests can stub them; the default
 // providers call lib/server/scam-check/service.ts (the real APIs).
@@ -102,20 +103,30 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   const request: CheckRequest = { text: input.text, lastLevel: input.lastLevel, timeoutMs };
 
   if (input.forced === "astra") {
-    const astra = await providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS });
+    const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS }));
     return shape(astra, "astra", false, input.seq, started, "skipped");
   }
 
-  const nexus = await providers.nexus(request);
+  const nexus = await safely(() => providers.nexus(request));
   if (nexus.ok) return shape(nexus, "nexus-auto", false, input.seq, started, "ok");
 
   const nexusStatus = classify(nexus.error);
   if (nexusStatus === "rate_limited") raiseAlarm({ kind: "nexus_429" });
 
-  const shouldFallBack = input.forced !== "nexus-auto" && (nexusStatus === "rate_limited" || nexusStatus === "timeout");
-  if (!shouldFallBack) return shape(nexus, "nexus-auto", false, input.seq, started, nexusStatus);
+  // SPEC req 4 (PM, 02:14Z): Astra on ANY Nexus failure — 429, timeout, 5xx,
+  // network error, invalid JSON, contract failure. §4.8 d only if Astra also
+  // fails. Only the gate's forced Nexus-only path never falls back.
+  if (input.forced === "nexus-auto") return shape(nexus, "nexus-auto", false, input.seq, started, nexusStatus);
 
-  const astra = await providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS });
-  if (astra.ok) return shape(astra, "astra", true, input.seq, started, nexusStatus);
+  const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS }));
   return shape(astra, "astra", true, input.seq, started, nexusStatus);
+}
+
+/** A provider that throws (it should return ok:false) still counts as a failure, never an exception. */
+async function safely(call: () => Promise<CallOutcome<unknown>>): Promise<CallOutcome<unknown>> {
+  try {
+    return await call();
+  } catch (err) {
+    return { ok: false, raw: "", latencyMs: 0, attempt: 1, error: err instanceof Error ? err.message : String(err) };
+  }
 }

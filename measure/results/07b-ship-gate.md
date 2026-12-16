@@ -2,25 +2,32 @@
 
 ## What wave B adds
 
-- `lib/server/scam-check/check-with-fallback.ts`: Nexus `auto` first; on an HTTP 429 or a timeout (6 s default) it calls `gpt-6.3-astra`; any other failure does not fall back. Both down → `ok: false`. Providers are injected, so tests stub them.
+- `lib/server/scam-check/check-with-fallback.ts`: Nexus `auto` first; on ANY Nexus failure (429, 6 s timeout, 5xx, network error, invalid JSON, contract failure) it calls `gpt-6.3-astra` (SPEC req 4; rework 02:14Z); only a 429 raises the alarm. Both down → `ok: false`. Providers are injected, so tests stub them.
 - `lib/listening/check-trigger.ts` (pure): the option C trigger. At most one check per 2.5 s while new speech arrives; immediately on each completed line; skip when there is no new text; stop once the level is STOP; one request in flight.
 - `lib/listening/check-client.ts`: the browser side (trigger state + one request in flight + applying replies through `lib/listening/level.ts`).
 - `lib/listening/level.ts` (pure): notes/reasons only from a newer `seq`; the level is always `max(current, reply)`, so a late or out-of-order reply never lowers it; only `falseAlarm()` lowers it to `ok` and appends "You said this warning was a false alarm.".
-- `lib/server/scam-check/check-route.ts` + `app/api/check/route.ts`: POST `{ text, lastLevel, seq }`, same-origin only, text capped at 20,000 chars (413), one structured log line per check `{ t, seq, provider, servedModel, latencyMs, status, fellBack }` with no call text or notes, and `503 { ok: false, error: "service_unavailable" }` when both providers fail (the §4.8 d signal).
+- `lib/server/scam-check/check-route.ts` + `app/api/check/route.ts`: POST `{ text, lastLevel, seq }`, same-origin only, text capped at 20,000 chars (413), one structured log line per check `{ t, seq, provider, servedModel, latencyMs, status, fellBack, nexusStatus }` with no call text or notes, and `503 { ok: false, error: "service_unavailable" }` when both providers fail (the §4.8 d signal).
 - `lib/server/scam-check/alarm.ts`: `raiseAlarm({ kind: "nexus_429" })` fires once per server process; sink is a log line (production: the ALARM_EMAIL Resend email, set at deploy).
-- The listening screen runs the check on the running text (completed turns + the in-progress turn) through the check client; on both providers failing it shows the §4.8 d panel with the text and timer kept ("Try again" resumes checking).
+- The listening screen runs the check on the running text (completed turns + the in-progress turn) through the check client; on both providers failing it shows the §4.8 d panel with the text and timer kept; checking carries on underneath and the next good check clears it.
 
 ## Proof that does not need paid calls (`npm test`)
 
-`tests/19-check-logic.spec.ts` (25 tests, providers stubbed, and a fetch guard that fails the test if anything reaches OpenAI or Fireworks):
+`tests/19-check-logic.spec.ts` (30 tests, providers stubbed, and a fetch guard that fails the test if anything reaches OpenAI or Fireworks):
 
 - trigger: first text sends; no new text skips; inside 2.5 s skips, after it sends; a completed line sends immediately; in flight skips; STOP skips; empty text skips. Plus a captured timeline log: `07b-trigger-log.txt`.
 - level: rises, never falls; an older-seq reply does not change notes and never lowers the level; a late stop still raises it; `falseAlarm` lowers it and adds the packet note.
-- fallback: Nexus answers → no fallback; 429 → Astra, `fellBack: true`, alarm once per process; timeout → Astra; HTTP 500 → no fallback; both down → `ok: false`; forced Nexus-only never falls back; forced Astra-only skips Nexus.
+- fallback: Nexus answers → no fallback; 429 → Astra, `fellBack: true`, alarm once per process; timeout → Astra; HTTP 500/503, network error, invalid JSON and contract failure → Astra, no alarm; both down → `ok: false`; forced Nexus-only never falls back; forced Astra-only skips Nexus.
 - route by effect: Nexus stubbed to 429 → Astra answers, one log line with exactly the planned keys (no call text), alarm line once across two checks → `07b-fallback-log.txt`; both down → 503 §4.8 d signal; 405/403/413/400 validation.
-- client: one request in flight; new text during a request sends once after the reply with the latest text; 503 → onUnavailable, pause, resume sends again; nothing sent once the level is STOP.
+- client: one request in flight; new text during a request sends once after the reply with the latest text; a failed check shows §4.8 d but never pauses: the next tick retries after 2.5 s, a success clears §4.8 d; "Try again" sends at once; nothing sent once the level is STOP.
 
 Route smoke on a dev server with real providers: `measure/results/07b/route-smoke.txt` (200, `provider: nexus-auto`, log line, cross-origin 403).
+
+## Rework (02:14Z): reviewer blockers 1–2 and the PM's addition
+
+- **Fallback on any Nexus failure** (SPEC req 4 over the plan): 429, timeout, 5xx, network error, invalid JSON, contract failure all go to Astra; the alarm stays 429-only; `forced` still pins one provider for the gate. Tests cover each failure kind; with the old rule restored, the network/invalid-JSON/contract cases fail.
+- **`nexusStatus` in every check log line**, so each 429 stays visible after the one-time alarm; the exact-keys test now includes it and asserts `rate_limited` on both lines.
+- **No pause after a failed check** (PM): §4.8 d shows, but the next 2.5 s tick retries the same text without "Try again", and a good check clears §4.8 d. With the old pause restored, the new client test fails.
+- Gate output now records `promptCommit` / `promptDirty` (reviewer, non-blocking).
 
 ## Ship gate, first run (prompt `fde5abc`) — FAILED
 
