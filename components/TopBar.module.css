@@ -55,7 +55,31 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* ---- Listening (packet §3/§4.4) ----------------------------------------- */
+/* ---- Listening (packet §3/§4.4; design/canvas Listen artboards) -------- */
+
+.barListening {
+  background: var(--color-bg);
+  border-bottom-color: #e2e0d8;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #1f1f1c;
+  color: #ffffff;
+  font-size: var(--bar-font-size);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill .logo {
+  color: #9bd162;
+}
 
 .right {
   display: flex;
@@ -78,8 +102,8 @@
   line-height: 1.1;
   color: var(--color-text);
   background: var(--color-surface);
-  border: var(--color-border-width) solid var(--color-border);
-  border-radius: var(--space-2);
+  border: 1.5px solid #8c897f;
+  border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -114,5 +138,14 @@
    and the bar's buttons use 8px side padding (design decision 7). */
 @media (max-width: 499.98px) {
   .pillWord { display: none; }
+  .pill {
+    padding: 0 10px;
+    gap: var(--space-1);
+    min-height: 44px;
+  }
+  .pill .logo {
+    width: 20px;
+    height: 20px;
+  }
   .stop { padding-left: var(--space-2); padding-right: var(--space-2); }
 }
