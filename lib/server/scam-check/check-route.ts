@@ -23,7 +23,8 @@ if (typeof window !== "undefined") {
 
 export const MAX_TEXT_CHARS = 20_000;
 /** The request body cap in bytes (#82): the text plus room for the other fields. */
-export const CHECK_MAX_BODY_BYTES = MAX_TEXT_CHARS + 4096;
+/** #103 R6: 4 bytes per character covers any language, so the character cap is the one that binds. */
+export const CHECK_MAX_BODY_BYTES = 4 * MAX_TEXT_CHARS + 4096;
 
 export type CheckLogEntry = {
   t: string;
