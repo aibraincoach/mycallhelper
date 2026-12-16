@@ -12,6 +12,7 @@
     "measure:transcription": "playwright test -c playwright.transcription.config.ts measure/transcription.measure.ts",
     "measure:runon": "playwright test -c playwright.transcription.config.ts measure/runon.measure.ts",
     "measure:listening": "playwright test -c playwright.transcription.config.ts measure/listening.measure.ts",
+    "measure:listening-07c": "playwright test -c playwright.transcription.config.ts measure/listening-07c-check.measure.ts",
     "measure:split": "playwright test -c playwright.transcription.config.ts measure/split.measure.ts",
     "measure:sweep": "playwright test -c playwright.transcription.config.ts measure/sweep.measure.ts",
     "measure:gate": "playwright test -c playwright.measure.config.ts measure/gate.measure.ts"

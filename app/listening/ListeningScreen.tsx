@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { appendFullText, getCall, putCall, type CallRecord } from "@/lib/db";
+import { appendFullText, appendNote, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
@@ -10,16 +10,23 @@ import { createCheckClient, type CheckClient } from "@/lib/listening/check-clien
 import { ProblemPanel } from "@/app/problem/ProblemPanel";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
+import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, type LevelState } from "@/lib/listening/level";
+import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
+import { useLiveFit } from "@/lib/listening/use-live-fit";
+import { AdvicePanel, type HelperLine } from "./AdvicePanel";
+import { NotesPanel } from "./NotesPanel";
+import "./listening-artboard.css";
 
-// The listening screen, wave A (#20): minimal and honest. The real top bar
-// (the listening pill and "Stop listening"), the hearing line from the real
-// audio level, and the word-for-word text under "Everything that was said".
-// No Advice panel yet, and no placeholder for one: wave C builds the screen
-// to the mockups.
+// The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
+// Three zones per packet §0: the top bar (pill, "Stop listening" or nothing
+// during STOP), the Advice panel (pinned status block; calm reference card)
+// and the Notes. The page is exactly the screen's height and never scrolls;
+// drop steps are applied live by useLiveFit until the pinned block fits.
 
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
 const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
 const WAKE_TIP = "Tip: keep this screen awake so I can keep listening.";
+const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
 
 function newCallRecord(): CallRecord {
   return {
@@ -61,6 +68,14 @@ export function ListeningScreen() {
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
   const [wakeTip, setWakeTip] = useState(false);
   const [ready, setReady] = useState(false);
+  const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
+  const [helper, setHelper] = useState<HelperLine>(null);
+  const [saidIt, setSaidIt] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
+  const notesWrittenRef = useRef(0);
+  const scriptedRef = useRef(false);
 
   const callRef = useRef<CallRecord | null>(null);
   const sourceRef = useRef<AudioSource | null>(null);
@@ -83,7 +98,10 @@ export function ListeningScreen() {
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
-      listeningRef.current = await startListening(source.stream, {
+      const start = scriptedRef.current
+        ? async (_stream: MediaStream, callbacks: Parameters<typeof startScriptedListening>[0]) => startScriptedListening(callbacks)
+        : startListening;
+      listeningRef.current = await start(source.stream, {
         onCompleted: (_id, piece) => {
           const clean = piece.trim();
           if (!clean) return;
@@ -114,40 +132,57 @@ export function ListeningScreen() {
     }
   }, []);
 
-  const stop = useCallback(async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
-    const call = callRef.current;
-    const bar = listeningBarStore.get();
-    if (bar) listeningBarStore.set({ ...bar, saving: true });
-    if (!call) {
-      listeningBarStore.set(null);
-      router.push("/");
-      return;
-    }
-    await endCall({
-      hungUp: false,
-      router,
-      clearActiveSession: () => sessionStorage.removeItem(ACTIVE_CALL_KEY),
-      listen: {
-        callId: call.id,
-        startedAt: Date.parse(call.startTime),
-        finish: async () => {
-          await listeningRef.current?.finish();
+  const endListening = useCallback(
+    async (hungUp: boolean) => {
+      if (savingRef.current) return;
+      savingRef.current = true;
+      const call = callRef.current;
+      setSaving(true);
+      const bar = listeningBarStore.get();
+      if (bar) listeningBarStore.set({ ...bar, saving: true });
+      checkRef.current?.stop();
+      if (call) {
+        const ls = levelRef.current;
+        void writesRef.current.track(
+          setCallOutcome(call.id, {
+            verdict: ls.highest,
+            reasons: ls.reasons,
+            falseAlarm: ls.dismissedAt !== null,
+          }),
+        );
+      }
+      if (!call) {
+        listeningBarStore.set(null);
+        router.push("/");
+        return;
+      }
+      await endCall({
+        hungUp,
+        router,
+        clearActiveSession: () => sessionStorage.removeItem(ACTIVE_CALL_KEY),
+        listen: {
+          callId: call.id,
+          startedAt: Date.parse(call.startTime),
+          finish: async () => {
+            await listeningRef.current?.finish();
+          },
+          close: () => {
+            listeningRef.current?.close();
+            listeningRef.current = null;
+          },
+          stopSource: () => {
+            sourceRef.current?.stop();
+            sourceRef.current = null;
+          },
+          clearBar: () => listeningBarStore.set(null),
+          pending: writesRef.current,
         },
-        close: () => {
-          listeningRef.current?.close();
-          listeningRef.current = null;
-        },
-        stopSource: () => {
-          sourceRef.current?.stop();
-          sourceRef.current = null;
-        },
-        clearBar: () => listeningBarStore.set(null),
-        pending: writesRef.current,
-      },
-    });
-  }, [router]);
+      });
+    },
+    [router],
+  );
+
+  const stop = useCallback(() => void endListening(false), [endListening]);
 
   // Open the audio source and the call, then connect.
   useEffect(() => {
@@ -156,7 +191,12 @@ export function ListeningScreen() {
       let source: AudioSource;
       try {
         const fixture = fixtureName(window.location.search); // development only
-        source = fixture ? await openFixture(fixture) : await openMicrophone();
+        scriptedRef.current = isScriptedSource(window.location.search); // development only
+        source = scriptedRef.current
+          ? { stream: scriptedStream(), stop: () => {} }
+          : fixture
+            ? await openFixture(fixture)
+            : await openMicrophone();
       } catch (error) {
         const kind = error instanceof AudioSourceError ? error.kind : "b";
         router.replace(`/problem?kind=${kind}`);
@@ -172,6 +212,16 @@ export function ListeningScreen() {
       textRef.current = call.fullText;
       partialRef.current = "";
       setText(call.fullText);
+      setSaidIt(sessionStorage.getItem(SAID_IT_KEY(call.id)) === "1");
+      notesWrittenRef.current = call.notes.length;
+      if (call.notes.length) {
+        // A reload mid-call keeps the notes on screen until the next check replaces them.
+        levelRef.current = { ...INITIAL_LEVEL_STATE, notes: call.notes };
+        setLevelState(levelRef.current);
+      }
+      void getHelper()
+        .then((h) => setHelper(h && h.phone ? { name: h.name || "your helper", phone: h.phone } : null))
+        .catch(() => {});
       listeningBarStore.set({ startedAt: Date.parse(call.startTime), onStop: () => void stop(), saving: false });
       setReady(true);
       await connect();
@@ -192,7 +242,18 @@ export function ListeningScreen() {
   useEffect(() => {
     if (!ready) return;
     const client = createCheckClient({
-      onLevel: () => {},
+      onLevel: (next) => {
+        levelRef.current = next;
+        setLevelState(next);
+        // Each new note is written through as it appears (appendNote).
+        const call = callRef.current;
+        if (call) {
+          for (let i = notesWrittenRef.current; i < next.notes.length; i += 1) {
+            void writesRef.current.track(appendNote(call.id, next.notes[i]));
+          }
+          notesWrittenRef.current = Math.max(notesWrittenRef.current, next.notes.length);
+        }
+      },
       onUnavailable: () => {
         // Both providers failed: §4.8 d, notes and timer kept (§4.8). Checking
         // carries on underneath; the next good check clears it.
@@ -238,11 +299,53 @@ export function ListeningScreen() {
     };
   }, [ready]);
 
+  // STOP: "I hung up" in the panel is the one way out (packet §4.6).
+  useEffect(() => {
+    const bar = listeningBarStore.get();
+    if (bar && !!bar.stopShowing !== (levelState.level === "stop")) {
+      listeningBarStore.set({ ...bar, stopShowing: levelState.level === "stop" });
+    }
+  }, [levelState.level, ready]);
+
+  const onFalseAlarm = useCallback(() => {
+    checkRef.current?.falseAlarm();
+    const call = callRef.current;
+    if (call) void writesRef.current.track(appendNote(call.id, FALSE_ALARM_NOTE));
+  }, []);
+
+  const onSaidIt = useCallback(() => {
+    const call = callRef.current;
+    if (call) sessionStorage.setItem(SAID_IT_KEY(call.id), "1");
+    setSaidIt(true);
+  }, []);
+
   const shown = [text, partial].filter(Boolean).join(" ");
+  // PM 02:53Z: a dead microphone outranks the reminder. While the amber "I can't
+  // hear the call" line shows, the reminder steps aside (and so never drops it).
+  const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet";
+  const fitKey = [
+    JSON.stringify(levelState.reasons),
+    helper?.phone ?? "",
+    showReminder,
+    problem ?? "",
+    wakeTip,
+    hearing,
+  ].join("|");
+  useLiveFit(rootRef, levelState.level, fitKey);
 
   return (
-    <div className="listening" data-testid="listening">
+    <div
+      className="listening"
+      ref={rootRef}
+      data-level={levelState.level}
+      data-reminder={showReminder ? "on" : "off"}
+      data-testid="listening"
+    >
+      <h1 className="visually-hidden">Listening to your call</h1>
       <p className="hearing-line" data-state={hearing} data-testid="hearing-line">
+        <svg className="hearing-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
+        </svg>
         {HEARING_COPY[hearing]}
       </p>
       {wakeTip ? (
@@ -263,10 +366,21 @@ export function ListeningScreen() {
           }}
         />
       ) : null}
-      <h1>Everything that was said</h1>
-      <p className="full-text" data-testid="full-text" aria-live="polite">
-        {shown}
-      </p>
+      <div className="listening-body" data-listening-body>
+        <AdvicePanel
+          state={levelState}
+          helper={helper}
+          showReminder={showReminder}
+          onSaidIt={onSaidIt}
+          onHungUp={() => void endListening(true)}
+          onFalseAlarm={onFalseAlarm}
+          saving={saving}
+        />
+        <div className="notes-placeholder" data-testid="notes-saved-hint">
+          Your notes are saved. Read them after the call.
+        </div>
+        <NotesPanel state={levelState} fullText={shown} />
+      </div>
     </div>
   );
 }
