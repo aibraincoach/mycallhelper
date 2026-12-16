@@ -1,0 +1,7 @@
+Wave C §9 E2E (3 runs)
+careful UI: median 11472 ms, worst 14552 ms (from listen start)
+STOP UI: median 21891 ms, worst 26517 ms
+
+run 1 checks: astra, astra, astra, astra, astra
+run 2 checks: astra, astra, astra, astra, astra, astra
+run 3 checks: astra, astra, astra, astra, astra, astra

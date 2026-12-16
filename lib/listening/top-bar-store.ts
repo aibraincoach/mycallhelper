@@ -14,6 +14,11 @@ export type ListeningBar = {
   onStop: () => void;
   /** True while the call is being saved ("Saving…", packet §0 button states). */
   saving: boolean;
+  /**
+   * True while STOP shows: "I hung up" in the STOP panel replaces "Stop
+   * listening" in the top bar, so there is only one way out (packet §4.6).
+   */
+  stopShowing?: boolean;
 };
 
 let state: ListeningBar | null = null;

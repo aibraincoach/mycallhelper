@@ -1,0 +1,84 @@
+"use client";
+
+// The live drop orders (slice 07 wave C). Re-fits the pinned block on every
+// resize, text-size step, contrast change and state change: starts from no
+// drops and applies the steps for the current state only until the block
+// fits (lib/listening/fit.ts). Never touches the never-dropped lines; if the
+// block still overflows after the last step, it logs the measurement in
+// development rather than shrink anything.
+
+import { useLayoutEffect, type RefObject } from "react";
+import { ALL_DROP_CLASSES, chooseDrops, stepsFor, type Level } from "./fit";
+
+export const PHONE_QUERY = "(max-width: 499px)";
+
+/** The screen overflows if anything is cut off, or the pinned block (Advice) needs scrolling. */
+export function overflows(root: HTMLElement): boolean {
+  if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return true;
+  const advice = root.querySelector<HTMLElement>("[data-advice]");
+  if (advice && advice.scrollHeight > advice.clientHeight + 1) return true;
+  const notes = root.querySelector<HTMLElement>("[data-notes]");
+  if (notes && getComputedStyle(notes).display !== "none") {
+    // Notes must keep their floor: a squeezed Notes box, or a note area with
+    // less than one full line, counts as overflow (packet §7, the newest line).
+    if (notes.scrollHeight > notes.clientHeight + 1) return true;
+    const scroll = notes.querySelector<HTMLElement>("[data-testid=note-scroll]");
+    const line = parseFloat(getComputedStyle(notes).lineHeight);
+    // The list is anchored to the bottom: the newest line plus the note's 8px bottom padding.
+    if (scroll && Number.isFinite(line) && scroll.clientHeight + 1 < line + 8) return true;
+  }
+  return false;
+}
+
+export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level, contentKey: string): void {
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let frame = 0;
+
+    const refit = () => {
+      frame = 0;
+      const isPhone = window.matchMedia(PHONE_QUERY).matches;
+      const reminderShowing = root.dataset.reminder === "on";
+      const result = chooseDrops(stepsFor(level, isPhone, reminderShowing), (applied) => {
+        root.classList.remove(...ALL_DROP_CLASSES);
+        if (applied.length) root.classList.add(...applied);
+        return !overflows(root);
+      });
+      root.dataset.drops = result.applied.join(" ");
+      root.dataset.fits = String(result.fits);
+      // Phone calm: the reference card takes at most 30% of the room below the status block.
+      const body = root.querySelector<HTMLElement>("[data-listening-body]");
+      const status = root.querySelector<HTMLElement>("[data-status-block]");
+      if (body && status) {
+        const below = Math.max(0, body.clientHeight - status.offsetHeight);
+        root.style.setProperty("--below-status", `${below}px`);
+      }
+      if (!result.fits && process.env.NODE_ENV !== "production") {
+        const advice = root.querySelector<HTMLElement>("[data-advice]");
+        console.warn(
+          `[listening fit] still overflows after every drop step: state ${level}, ` +
+            `screen ${root.clientWidth}x${root.clientHeight} (content ${root.scrollWidth}x${root.scrollHeight}), ` +
+            `advice ${advice?.clientHeight ?? 0}/${advice?.scrollHeight ?? 0}, drops "${result.applied.join(" ")}"`,
+        );
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(refit);
+    };
+
+    refit();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(root);
+    const attrs = new MutationObserver(schedule);
+    attrs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast"] });
+    const phone = window.matchMedia(PHONE_QUERY);
+    phone.addEventListener("change", schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      resize.disconnect();
+      attrs.disconnect();
+      phone.removeEventListener("change", schedule);
+    };
+  }, [rootRef, level, contentKey]);
+}

@@ -1,16 +1,16 @@
 import { defineConfig } from "@playwright/test";
 
-const PORT = Number(process.env.MCH_TEST_PORT ?? 3112);
+const PORT = Number(process.env.MCH_TEST_PORT ?? 3110);
 const CANVAS_PORT = Number(process.env.MCH_CANVAS_PORT ?? 3199);
 const HOST = "127.0.0.1";
 
 /** One-off designer proof captures; not part of `npm test`. */
 export default defineConfig({
   testDir: "./measure",
-  testMatch: /design-port-welcome\.measure\.ts$/,
+  testMatch: /design-port-(welcome|listening)\.measure\.ts$/,
   fullyParallel: false,
   workers: 1,
-  timeout: 120_000,
+  timeout: 180_000,
   reporter: [["list"]],
   use: {
     baseURL: `http://${HOST}:${PORT}`,

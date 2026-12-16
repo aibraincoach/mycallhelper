@@ -14,7 +14,7 @@ const HOST = MCH_TEST_HOST;
 
 export default defineConfig({
   testDir: "./measure",
-  testMatch: /(transcription|runon|listening|split|sweep)\.measure\.ts$/,
+  testMatch: /(transcription|runon|listening|listening-07c-check|split|sweep)\.measure\.ts$/,
   fullyParallel: false,
   workers: 1,
   timeout: 60 * 60 * 1000,
