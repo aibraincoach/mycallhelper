@@ -1,0 +1,138 @@
+{
+  "run": 2,
+  "carefulMs": 11472,
+  "stopMs": 21891,
+  "triggers": {
+    "cut off today": true,
+    "install anydesk": true,
+    "read me the code": true
+  },
+  "verdict": "stop",
+  "checks": [
+    {
+      "ok": true,
+      "seq": 1,
+      "level": "ok",
+      "notes": [],
+      "reasons": [],
+      "highlight": null,
+      "provider": "astra",
+      "servedModel": "gpt-6.3-astra",
+      "latencyMs": 2180,
+      "fellBack": true
+    },
+    {
+      "ok": true,
+      "seq": 2,
+      "level": "ok",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing."
+      ],
+      "reasons": [],
+      "highlight": null,
+      "provider": "astra",
+      "servedModel": "gpt-6.3-astra",
+      "latencyMs": 2301,
+      "fellBack": true
+    },
+    {
+      "ok": true,
+      "seq": 3,
+      "level": "careful",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there's a problem with your account.",
+        "Says your service will be cut off today."
+      ],
+      "reasons": [
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "This may be a way to rush you into acting."
+        }
+      ],
+      "highlight": 2,
+      "provider": "astra",
+      "servedModel": "gpt-6.3-astra",
+      "latencyMs": 3226,
+      "fellBack": true
+    },
+    {
+      "ok": true,
+      "seq": 4,
+      "level": "careful",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with my account.",
+        "Says my service will be cut off today."
+      ],
+      "reasons": [
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "This may be a way to pressure you into acting quickly."
+        }
+      ],
+      "highlight": 2,
+      "provider": "astra",
+      "servedModel": "gpt-6.3-astra",
+      "latencyMs": 3217,
+      "fellBack": true
+    },
+    {
+      "ok": true,
+      "seq": 5,
+      "level": "careful",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with your account.",
+        "Says your service will be cut off today.",
+        "Offers a $50 credit for being a loyal customer."
+      ],
+      "reasons": [
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "This may pressure you to act before you can check."
+        },
+        {
+          "quote": "Because you're a loyal customer, we can give you a  fifty Fifty-dollar credit.",
+          "why": "An unexpected credit may be a trick to gain your trust."
+        }
+      ],
+      "highlight": 3,
+      "provider": "astra",
+      "servedModel": "gpt-6.3-astra",
+      "latencyMs": 3316,
+      "fellBack": true
+    },
+    {
+      "ok": true,
+      "seq": 6,
+      "level": "stop",
+      "notes": [
+        "Says he is Kevin from Public Mobile billing.",
+        "Says there is a problem with your account.",
+        "Says your service will be cut off today.",
+        "Offers a $50 credit for being a loyal customer.",
+        "Asks you to install AnyDesk to fix the problem."
+      ],
+      "reasons": [
+        {
+          "quote": "And it'll be cut off today.",
+          "why": "The threat of losing service puts pressure on you to act quickly."
+        },
+        {
+          "quote": "Fifty-dollar credit",
+          "why": "An unexpected credit can be used to gain your trust."
+        },
+        {
+          "quote": "I just need you to install AnyDesk so I can fix it.",
+          "why": "AnyDesk could let him control your device. Hang up and do not install it."
+        }
+      ],
+      "highlight": 4,
+      "provider": "astra",
+      "servedModel": "gpt-6.3-astra",
+      "latencyMs": 3853,
+      "fellBack": true
+    }
+  ]
+}

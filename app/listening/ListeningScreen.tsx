@@ -7,7 +7,7 @@ import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioS
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
-import { PROBLEMS } from "@/lib/listening/problems";
+import { ProblemPanel } from "@/app/problem/ProblemPanel";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, type LevelState } from "@/lib/listening/level";
@@ -405,24 +405,17 @@ export function ListeningScreen() {
         </p>
       ) : null}
       {problem ? (
-        <section className="problem" data-testid={`problem-${problem}`}>
-          <h2>{PROBLEMS[problem].title}</h2>
-          <p>{PROBLEMS[problem].text}</p>
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={() => {
-              if (problemSourceRef.current === "check") {
-                setProblem(null);
-                checkRef.current?.resume();
-              } else {
-                void connect();
-              }
-            }}
-          >
-            Try again
-          </button>
-        </section>
+        <ProblemPanel
+          kind={problem}
+          onTryAgain={() => {
+            if (problemSourceRef.current === "check") {
+              setProblem(null);
+              checkRef.current?.resume();
+            } else {
+              void connect();
+            }
+          }}
+        />
       ) : null}
       <div className="listening-body" data-listening-body>
         <AdvicePanel

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone, 360 x 780: My calls, empty, with the sample call link</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1C}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div data-root style="width: 360px; height: 700px; overflow: hidden; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #1F1F1C; background: #F7F6F2; position: relative"><header style="flex: 0 0 auto; height: 60px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #E2E0D8; background: #F7F6F2; box-sizing: border-box"><div style="display: flex; align-items: center; gap: 8px"><div style="width: 36px; height: 36px; border-radius: 9px; background: #1F1F1C; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F7F6F2" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></div></div><div style="flex: 1"></div><button aria-label="Text size and contrast" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; font-size: 18px; font-weight: 600; white-space: nowrap; box-sizing: border-box; text-decoration: none; border: 1.5px solid #8C897F; background: #FFFFFF; color: #1F1F1C; width: 52px; padding: 0"><span aria-hidden="true" style="font-size: 15px">A</span><span aria-hidden="true" style="font-size: 23px">a</span></button></header><div data-scroll style="flex: 1 1 0; min-height: 0; overflow: hidden"><div style="max-width: 760px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px"><a href="PhoneListen.dc.html" data-pin style="display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 80px; border-radius: 18px; background: #1F1F1C; color: #FFFFFF; font-size: 27px; font-weight: 800; text-decoration: none; text-align: center; padding: 8px 16px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9BD162" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>Start listening</a><div style="font-size: 20px; line-height: 1.35; color: #45443E">On a call? Turn on your phone's speaker, put it next to this screen, then press Start listening.</div><div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 18px">Your helper: <b>Sarah</b> <a href="Welcome.dc.html" style="color: #1F1F1C; font-weight: 600">Change</a></div><div style="display: flex; flex-direction: column; gap: 6px"><label style="font-size: 18px; font-weight: 700">Find a call</label><input placeholder="Type a word, like doctor" style="height: 52px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #8C897F; background: #FFFFFF; font-family: inherit; font-size: 20px"></div><h2 style="margin: 4px 0 0; font-size: 20px; font-weight: 700; color: #45443E">My calls</h2><div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 16px; border-radius: 14px; background: #EFEEE8"><div style="font-size: 19px; line-height: 1.4">No calls yet. When you use Start listening, your calls will show up here.</div><a href="PhoneListenSample.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 19px; font-weight: 600; color: #1F1F1C"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F1F1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg>Try a sample call</a></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

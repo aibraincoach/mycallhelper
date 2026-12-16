@@ -1,0 +1,372 @@
+/* Slice 14 wave 1 — presentation from design/canvas/Welcome.dc.html */
+
+.welcomeRoot {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.welcomeScroll {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.storagePhone {
+  display: none;
+}
+
+.storageWide {
+  display: list-item;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  margin: 0;
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale) * 1.45),
+    min(46px, calc(var(--font-body) * var(--text-scale) * 2.1))
+  );
+  line-height: 1.15;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.primaryColumn {
+  flex: 1 1 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0 0 14px;
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.1), 13vw)
+  );
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  counter-reset: welcome-step;
+}
+
+.stepRow {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  counter-increment: welcome-step;
+}
+
+.stepBadge {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-text);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.stepBadge::before {
+  content: counter(welcome-step);
+}
+
+.stepText {
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.45;
+  padding-top: 4px;
+}
+
+.goodToKnow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--color-tint);
+}
+
+.notes {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  line-height: 1.45;
+}
+
+.notes li {
+  margin: 0;
+}
+
+.sayThisCard {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-text);
+}
+
+.sayThisBadge {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-text);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sayThisBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sayThisTitle {
+  margin: 0;
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale) * 0.95),
+    min(calc(var(--font-body) * var(--text-scale) * 1.05), 13vw)
+  );
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sayThisQuote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale) * 1.05),
+    min(24px, calc(var(--font-body) * var(--text-scale) * 1.2))
+  );
+  line-height: 1.35;
+}
+
+.sayThisNote {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.helperCard {
+  flex: 1 1 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-panel-border);
+  min-width: 0;
+}
+
+.helperTitle {
+  margin: 0;
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.1), 13vw)
+  );
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.helperTitleOptional {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.intro {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.field label {
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.9);
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1.5px solid #8c897f;
+  border-radius: 12px;
+}
+
+.field input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.field input[aria-invalid="true"] {
+  border-width: 3px;
+  border-color: var(--color-stop);
+}
+
+.fieldError {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-text);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
+.welcomeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.welcomeActions .primaryBtn,
+.welcomeActions .secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primaryBtn {
+  background: var(--color-text);
+  color: #ffffff;
+  border: none;
+}
+
+.secondaryBtn {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1.5px solid var(--color-text);
+}
+
+.primaryBtn:focus-visible,
+.secondaryBtn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.primaryBtn:disabled,
+.secondaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 499.98px) {
+  .welcomeRoot {
+    gap: 0;
+    max-width: none;
+    min-height: calc(100dvh - var(--bar-height));
+  }
+
+  .welcomeScroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    gap: 20px;
+    padding-bottom: var(--welcome-dock-h, 0px);
+  }
+
+  .title {
+    letter-spacing: -0.3px;
+    font-size: max(
+      calc(var(--font-body) * var(--text-scale) * 1.2),
+      min(32px, calc(var(--font-body) * var(--text-scale) * 1.45))
+    );
+  }
+
+  .storageWide {
+    display: none;
+  }
+
+  .storagePhone {
+    display: list-item;
+  }
+
+  .sayThisCard {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .sayThisBadge {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sayThisIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .welcomeActions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-panel-border);
+  }
+
+  .welcomeActions .primaryBtn,
+  .welcomeActions .secondaryBtn {
+    width: 100%;
+    max-width: none;
+    flex: none;
+    justify-content: center;
+  }
+}

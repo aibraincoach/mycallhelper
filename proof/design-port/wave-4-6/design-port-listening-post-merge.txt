@@ -1,0 +1,106 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:23] "GET /Welcome.dc.html HTTP/1.1" 200 -
+
+Running 24 tests using 1 worker
+
+(node:3765167) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:28] "GET /PadLListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:28] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:28] "GET /support.js HTTP/1.1" 404 -
+  ✓   1 measure/design-port-listening.measure.ts:38:7 › side-by-side 1180x820-calm-100 (4.7s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:31] "GET /PadLListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:31] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:31] "GET /support.js HTTP/1.1" 404 -
+  ✓   2 measure/design-port-listening.measure.ts:38:7 › side-by-side 1180x820-careful-100 (3.3s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:34] "GET /PadLStop.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:34] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:34] "GET /support.js HTTP/1.1" 404 -
+  ✓   3 measure/design-port-listening.measure.ts:38:7 › side-by-side 1180x820-stop-100 (3.5s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:38] "GET /PadLListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:38] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:38] "GET /support.js HTTP/1.1" 404 -
+  ✓   4 measure/design-port-listening.measure.ts:38:7 › side-by-side 1180x820-calm-200 (3.4s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:41] "GET /PadLListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:41] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:41] "GET /support.js HTTP/1.1" 404 -
+  ✓   5 measure/design-port-listening.measure.ts:38:7 › side-by-side 1180x820-careful-200 (3.4s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:45] "GET /PadLStopXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:45] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:45] "GET /support.js HTTP/1.1" 404 -
+  ✓   6 measure/design-port-listening.measure.ts:38:7 › side-by-side 1180x820-stop-200 (3.6s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:48] "GET /PadPListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:48] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:48] "GET /support.js HTTP/1.1" 404 -
+  ✓   7 measure/design-port-listening.measure.ts:38:7 › side-by-side 820x1180-calm-100 (3.4s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:51] "GET /PadPListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:51] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:51] "GET /support.js HTTP/1.1" 404 -
+  ✓   8 measure/design-port-listening.measure.ts:38:7 › side-by-side 820x1180-careful-100 (3.3s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:55] "GET /PadPStop.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:55] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:55] "GET /support.js HTTP/1.1" 404 -
+  ✓   9 measure/design-port-listening.measure.ts:38:7 › side-by-side 820x1180-stop-100 (3.4s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:58] "GET /PadPListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:58] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:48:58] "GET /support.js HTTP/1.1" 404 -
+  ✓  10 measure/design-port-listening.measure.ts:38:7 › side-by-side 820x1180-calm-200 (3.4s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:02] "GET /PadPListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:02] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:02] "GET /support.js HTTP/1.1" 404 -
+  ✓  11 measure/design-port-listening.measure.ts:38:7 › side-by-side 820x1180-careful-200 (3.3s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:05] "GET /PadPStopXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:05] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:05] "GET /support.js HTTP/1.1" 404 -
+  ✓  12 measure/design-port-listening.measure.ts:38:7 › side-by-side 820x1180-stop-200 (3.3s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:08] "GET /LapListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:08] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:08] "GET /support.js HTTP/1.1" 404 -
+  ✓  13 measure/design-port-listening.measure.ts:38:7 › side-by-side 1366x768-calm-100 (3.3s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:12] "GET /LapListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:12] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:12] "GET /support.js HTTP/1.1" 404 -
+  ✓  14 measure/design-port-listening.measure.ts:38:7 › side-by-side 1366x768-careful-100 (3.3s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:15] "GET /LapStop.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:15] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:15] "GET /support.js HTTP/1.1" 404 -
+  ✓  15 measure/design-port-listening.measure.ts:38:7 › side-by-side 1366x768-stop-100 (3.4s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:18] "GET /LapListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:18] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:18] "GET /support.js HTTP/1.1" 404 -
+  ✓  16 measure/design-port-listening.measure.ts:38:7 › side-by-side 1366x768-calm-200 (3.4s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:21] "GET /LapListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:22] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:22] "GET /support.js HTTP/1.1" 404 -
+  ✓  17 measure/design-port-listening.measure.ts:38:7 › side-by-side 1366x768-careful-200 (3.3s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:25] "GET /LapStopXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:25] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:25] "GET /support.js HTTP/1.1" 404 -
+  ✓  18 measure/design-port-listening.measure.ts:38:7 › side-by-side 1366x768-stop-200 (3.5s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:28] "GET /PhoneListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:28] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:28] "GET /support.js HTTP/1.1" 404 -
+  ✓  19 measure/design-port-listening.measure.ts:38:7 › side-by-side 360x780-calm-100 (3.2s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:31] "GET /PhoneListen.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:31] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:31] "GET /support.js HTTP/1.1" 404 -
+  ✓  20 measure/design-port-listening.measure.ts:38:7 › side-by-side 360x780-careful-100 (3.1s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:35] "GET /PhoneStop.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:35] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:35] "GET /support.js HTTP/1.1" 404 -
+  ✓  21 measure/design-port-listening.measure.ts:38:7 › side-by-side 360x780-stop-100 (3.2s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:38] "GET /PhoneListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:38] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:38] "GET /support.js HTTP/1.1" 404 -
+  ✓  22 measure/design-port-listening.measure.ts:38:7 › side-by-side 360x780-calm-200 (3.2s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:41] "GET /PhoneListenXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:41] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:41] "GET /support.js HTTP/1.1" 404 -
+  ✓  23 measure/design-port-listening.measure.ts:38:7 › side-by-side 360x780-careful-200 (3.2s)
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:44] "GET /PhoneStopXL.dc.html HTTP/1.1" 200 -
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:44] code 404, message File not found
+[WebServer] 127.0.0.1 - - [16/Dec/2026 02:49:44] "GET /support.js HTTP/1.1" 404 -
+  ✓  24 measure/design-port-listening.measure.ts:38:7 › side-by-side 360x780-stop-200 (3.4s)
+
+  24 passed (1.5m)

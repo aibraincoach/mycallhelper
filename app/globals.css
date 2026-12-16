@@ -18,6 +18,7 @@
   --font-family: var(--font-inter, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-display: var(--font-newsreader, "Newsreader"), Georgia, "Times New Roman", serif;
   --color-muted: #45443e;
+  --color-text-muted: #45443e;
 
   /* Top bar — fixed 60px tall, fixed 18px bold text at every step */
   --bar-height: 60px;
@@ -32,9 +33,12 @@
 
   /* Normal palette */
   --color-bg: #f7f6f2;
-  --color-text: #1a1a1a;
+  --color-text: #1f1f1c;
   --color-surface: #ffffff;
   --color-border: #c9c6be;
+  --color-border-soft: #cfccc2;
+  --color-panel-border: #e2e0d8;
+  --color-tint: #efeee8;
   --color-border-width: 1px;
   --color-ok: #1e6b33;
   --color-careful-text: #7a4b00;
@@ -111,15 +115,24 @@ h1 {
 }
 
 .page {
-  padding: var(--space-5) var(--space-4) var(--space-6);
+  padding: 16px 32px 48px;
 }
 
 .page-content {
-  max-width: 72ch;
+  max-width: min(72ch, 100%);
   margin: 0 auto;
+  min-width: 0;
+}
+
+.page-content:has([data-testid="helper-form"]) {
+  max-width: none;
 }
 
 .page-content:has([data-testid="call-summary"]) {
+  max-width: 860px;
+}
+
+.page-content:has([data-testid="problem-page"]) {
   max-width: 860px;
 }
 
@@ -273,6 +286,10 @@ html.welcome-bar-active {
   scroll-padding-bottom: var(--welcome-bar-h, 0px);
 }
 
+html.welcome-dock-active {
+  scroll-padding-bottom: var(--welcome-dock-h, 0px);
+}
+
 .button {
   min-height: var(--control-min-size);
   min-width: var(--control-min-size);
@@ -331,25 +348,6 @@ html.welcome-bar-active {
 .full-text {
   margin: 0;
   white-space: pre-wrap;
-}
-
-.problem {
-  margin: var(--space-5) 0 0;
-}
-
-.problem p {
-  margin: var(--space-3) 0 var(--space-5);
-}
-
-/* Same heading rule as the other h2s: never below body size, never a mid-word
-   break at 200% on a phone. */
-.problem h2 {
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale)),
-    min(calc(var(--font-body) * var(--text-scale) * 1.2), 13vw)
-  );
-  line-height: 1.25;
-  margin: 0 0 var(--space-2);
 }
 
 .allow-drawing {

@@ -1,0 +1,53 @@
+{
+  "mode": "nexus-2s",
+  "runs": 3,
+  "carefulMs": {
+    "median": 11442,
+    "worst": 13981
+  },
+  "stopMs": {
+    "median": 18325,
+    "worst": 20864
+  },
+  "carefulFromLineEndMs": {
+    "median": 5346.800048828125,
+    "worst": 7885.800048828125
+  },
+  "stopFromLineEndMs": {
+    "median": 3574.699951171875,
+    "worst": 6113.699951171875
+  },
+  "checkLatencyMedian": {
+    "median": 2001,
+    "worst": 2001
+  },
+  "providers": [
+    [
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto"
+    ],
+    [
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto"
+    ],
+    [
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto",
+      "nexus-auto"
+    ]
+  ]
+}
