@@ -36,10 +36,18 @@ export const ALL_DROP_CLASSES: readonly string[] = [
 
 export type Level = "ok" | "careful" | "stop";
 
-/** The steps that apply for this state and surface (calm has none; STOP drops only on phones). */
-export function stepsFor(level: Level, isPhone: boolean): DropStep[] {
+/**
+ * Calm on phones while the #16 reminder shows (PM confirmed 02:53Z): the green
+ * hearing line gives way, as it already does in STOP and
+ * "Be careful" on phones. Never applied when the reminder is gone.
+ */
+export const PHONE_CALM_REMINDER_DROPS: readonly DropStep[] = [{ cls: "drop-hearing", label: "hearing line", phoneOnly: true }];
+
+/** The steps that apply for this state and surface (STOP drops only on phones; calm only for the phone reminder). */
+export function stepsFor(level: Level, isPhone: boolean, reminderShowing = false): DropStep[] {
   if (level === "careful") return CAREFUL_DROPS.filter((s) => isPhone || !s.phoneOnly);
   if (level === "stop" && isPhone) return [...PHONE_STOP_DROPS];
+  if (level === "ok" && isPhone && reminderShowing) return [...PHONE_CALM_REMINDER_DROPS];
   return [];
 }
 

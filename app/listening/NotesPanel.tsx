@@ -1,0 +1,152 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { shownNotes, type LevelState } from "@/lib/listening/level";
+import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
+
+// The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
+// if the person scrolls up, the panel stops following and "Jump to newest"
+// appears until they tap it. Older lines fade at the top edge. The tab switch
+// shows the word-for-word text; on phones at 175%+ during a warning the
+// switch is hidden (CSS) and the Notes view is forced.
+
+type Props = {
+  state: LevelState;
+  /** Word-for-word text so far, including the turn still being spoken. */
+  fullText: string;
+};
+
+export function NotesPanel({ state, fullText }: Props) {
+  const [tab, setTab] = useState<"notes" | "all">("notes");
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const followRef = useRef(true);
+  const [following, setFollowing] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+  const notes = shownNotes(state);
+  const warning = state.level !== "ok";
+
+  // Packet §4.4: on phones at 175%+ during a warning the switch is hidden and
+  // the Notes view stays; it comes back when the state returns to calm.
+  const phoneBig = usePhoneBigText();
+  const tabsHidden = warning && phoneBig;
+  const view = tabsHidden ? "notes" : tab;
+
+  const follow = () => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  };
+
+  // New content: keep the newest line in view while following.
+  useLayoutEffect(() => {
+    if (followRef.current) follow();
+  }, [notes.length, fullText, view]);
+
+  // A resize or text step can move the bottom; keep following.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      if (followRef.current) follow();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
+
+  // Only the person can stop the following: layout changes (new notes, a
+  // drop step, a text step) also fire scroll events, and those must never
+  // count as "scrolled up to read".
+  const userRef = useRef(false);
+  const markUser = () => {
+    userRef.current = true;
+  };
+
+  const onScroll = () => {
+    const el = listRef.current;
+    if (!el) return;
+    setScrolled(el.scrollTop > 0);
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    if (atBottom) {
+      followRef.current = true;
+      setFollowing(true);
+    } else if (userRef.current) {
+      followRef.current = false;
+      setFollowing(false);
+    } else if (followRef.current) {
+      follow();
+    }
+  };
+
+  const jump = () => {
+    userRef.current = false;
+    followRef.current = true;
+    setFollowing(true);
+    follow();
+  };
+
+  return (
+    <section className="notes" data-notes aria-label="Notes" data-testid="notes">
+      <div className="tabs" role="tablist" data-testid="notes-tabs" hidden={tabsHidden}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "notes"}
+          className={view === "notes" ? "tab tab-active" : "tab"}
+          onClick={() => setTab("notes")}
+        >
+          Notes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "all"}
+          className={view === "all" ? "tab tab-active" : "tab"}
+          onClick={() => setTab("all")}
+        >
+          Everything that was said
+        </button>
+      </div>
+      <div
+        ref={listRef}
+        className="note-scroll"
+        data-scrolled={scrolled ? "true" : "false"}
+        onScroll={onScroll}
+        onWheel={markUser}
+        onTouchStart={markUser}
+        onPointerDown={markUser}
+        onKeyDown={markUser}
+        tabIndex={0}
+        aria-label={view === "notes" ? "Notes" : "Everything that was said"}
+        data-testid="note-scroll"
+      >
+        {view === "notes" ? (
+          notes.length ? (
+            <ul className="note-list" data-testid="note-list">
+              {notes.map((n, i) => (
+                <li
+                  key={i}
+                  className={
+                    state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight ? "note note-hot" : n.own ? "note note-own" : "note"
+                  }
+                  data-testid="note"
+                >
+                  {n.text}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="notes-empty">Notes will appear here as people talk.</p>
+          )
+        ) : null}
+        {/* Always in the page (hidden on the Notes tab) so the word-for-word text keeps one home. */}
+        <p className="full-text" data-testid="full-text" hidden={view !== "all"}>
+          {fullText}
+        </p>
+      </div>
+      {!following ? (
+        <button type="button" className="button jump-newest" onClick={jump} data-testid="jump-newest">
+          Jump to newest
+        </button>
+      ) : null}
+    </section>
+  );
+}

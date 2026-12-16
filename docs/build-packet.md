@@ -254,6 +254,8 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 
 **Left panel: "Advice"** (in landscape and on the laptop; across the top in portrait and on phones, as section 0 says)
 - **Pinned status block**, never scrolls:
+  - **Recording reminder** (#16), at the top of the pinned block, in this calm state only: "Say this: "Just so you know, this call is being recorded."" with an "I said it" button. It hides when the level rises, comes back after "This is a false alarm" if "I said it" was never pressed, and is gone for the rest of the call once "I said it" is pressed.
+    - On phones at 175% and above it takes the status card's place until "I said it", in the form "Say: "This call is being recorded."". The full sentence was measured not to fit there with the newest note line visible. While it shows, the hearing line gives way if the block still doesn't fit, as it does in "Be careful" and STOP on phones.
   - Status card (green outline): "No warning signs so far", then "I'm listening. Talk as you normally would."
 - **Reference card**, only in this calm state; when it doesn't fit, it scrolls inside its own box below the status block (section 0, rule 1):
   - "Hang up if anyone asks for:"
