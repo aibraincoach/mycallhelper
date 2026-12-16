@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Allow the microphone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Newsreader:opsz,wght@6..72,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F6F2}
+a{color:#1F1F1C}a:hover{color:#000}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #1F1F1C; background: #F7F6F2">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid #E2E0D8;">
+<a href="PadLHome.dc.html" style="display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 999px; font-size: 18px; font-weight: 600; text-decoration: none; white-space: nowrap; background: #FFFFFF; color: #1F1F1C; border: 1.5px solid #1F1F1C; border: 1px solid #CFCCC2; font-weight: 500;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>My calls</a>
+<div style="flex-grow: 1"></div>
+
+<div role="group" aria-label="Text size and contrast" style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid #CFCCC2; background: #FFFFFF; color: #1F1F1C; font-size: 17px; font-weight: 600"><span aria-hidden="true" style="font-size: 14px; font-weight: 700">A</span>Smaller text</button>
+<button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid #CFCCC2; background: #FFFFFF; color: #1F1F1C; font-size: 17px; font-weight: 600"><span aria-hidden="true" style="font-size: 23px; font-weight: 700">A</span>Bigger text</button>
+<button aria-pressed="false" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid #CFCCC2; background: #FFFFFF; color: #1F1F1C; font-size: 17px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>High contrast: Off</button>
+</div>
+</header>
+<main style="width: 100%; max-width: 760px; margin: 0 auto; padding: 56px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; align-items: flex-start">
+<h1 style="font-family: Newsreader, Georgia, serif; font-weight: 500; letter-spacing: -0.4px; margin: 0; font-size: 46px">One more step</h1>
+<div style="font-size: 24px; line-height: 1.45">When you press Continue, your browser will ask if this page can use the microphone. Press <b>Allow</b>.</div>
+<div aria-hidden="true" style="width: 440px; border-radius: 14px; background: #FFFFFF; border: 1px solid #CFCCC2; box-shadow: 0 10px 30px rgba(0,0,0,0.12); padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 18px">antiscamtools.tech wants to</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 18px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Use your microphone</div>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><span style="padding: 8px 18px; border-radius: 8px; border: 1px solid #CFCCC2; font-size: 17px">Block</span><span style="padding: 8px 18px; border-radius: 8px; background: #1A56C4; color: #FFFFFF; font-size: 17px; font-weight: 600; outline: 4px solid #FFE58A">Allow</span></div>
+</div>
+<div style="font-size: 16px; color: #45443E">Drawing of a typical browser question. It looks a little different in each browser.</div>
+<a href="PadLListen.dc.html" style="display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 999px; font-size: 18px; font-weight: 600; text-decoration: none; white-space: nowrap; background: #1F1F1C; color: #FFFFFF; border: none; height: 64px; font-size: 21px; padding: 0 36px;">Continue</a>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
