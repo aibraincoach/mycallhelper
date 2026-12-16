@@ -72,14 +72,14 @@ test.describe("helper email UI (slice 13)", () => {
     });
   });
 
-  test("a call older than 24 h offers no Email button and no retry (#82); a sent one still says so", async ({ page }) => {
-    const old = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  test("a call from 3 days ago still offers Email to Sarah (packet 4.7); a sent one says so", async ({ page }) => {
+    const old = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
     await page.goto(APP);
     await waitForHydration(page);
     await page.evaluate(
       async ([call, startTime]) => {
         const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
-        await db.putCall({ ...call, id: "old-unsent", startTime, helperEmailFailed: true });
+        await db.putCall({ ...call, id: "old-unsent", startTime });
         await db.putCall({ ...call, id: "old-sent", startTime, helperEmailedAt: startTime });
         await db.setHelper({ name: "Sarah", email: "delivered@resend.dev", phone: "555-0100" });
       },
@@ -87,8 +87,7 @@ test.describe("helper email UI (slice 13)", () => {
     );
     await page.goto(`${APP}call?id=old-unsent`);
     await waitForHydration(page);
-    await expect(page.getByTestId("read-aloud")).toBeVisible();
-    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    await expect(page.getByTestId("email-helper")).toHaveText("Email to Sarah");
     await page.goto(`${APP}call?id=old-sent`);
     await waitForHydration(page);
     await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
@@ -114,7 +113,7 @@ test.describe("helper email UI (slice 13)", () => {
     expect(posted).toBe(0);
   });
 
-  test("STOP auto-send shows Emailed Sarah at time", async ({ page }) => {
+  test("STOP auto-send shows I emailed Sarah at time", async ({ page }) => {
     let posted = 0;
     await routeChecks(page, sampleReply);
     await page.route("**/mycallhelper/api/helper-email", async (route) => {
@@ -129,7 +128,7 @@ test.describe("helper email UI (slice 13)", () => {
     for (const line of SAMPLE_LINES.slice(0, 3)) await say(page, line);
     await say(page, SAMPLE_LINES[3]);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId("stop-email-status")).toContainText("Emailed Sarah at", { timeout: 10_000 });
+    await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at", { timeout: 10_000 });
     expect(posted).toBe(1);
   });
 });

@@ -20,7 +20,9 @@ export const MINT_LIMIT: RateLimitConfig = { limit: 60, windowMs: 10 * 60 * 1000
  * one Playwright process loads hundreds of pages from one IP. Unset in
  * production.
  */
-function mintLimit(): RateLimitConfig {
+export function mintLimit(): RateLimitConfig {
+  // The test servers' override never applies in production.
+  if (process.env.NODE_ENV === "production") return MINT_LIMIT;
   const override = Number(process.env.MCH_MINT_LIMIT);
   return Number.isInteger(override) && override > 0 ? { ...MINT_LIMIT, limit: override } : MINT_LIMIT;
 }

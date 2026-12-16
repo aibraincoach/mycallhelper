@@ -1,0 +1,13 @@
+{
+  "callId": "call-1797449577022-kromac",
+  "trigger": "stop",
+  "helper": {
+    "name": "Sarah",
+    "email": "(test address)"
+  },
+  "call": {
+    "startTime": "2026-12-16T19:32:57.022Z",
+    "verdict": "ok",
+    "reasons": []
+  }
+}

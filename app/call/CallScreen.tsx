@@ -13,7 +13,6 @@ import {
   summaryEmailedLine,
 } from "@/lib/helper-email/display";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
-import { tooOldToEmail } from "@/lib/helper-email/limits";
 import {
   applySummary,
   deleteCall,
@@ -188,12 +187,8 @@ export function CallScreen() {
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
   const todos = todoItems(call);
   const helperName = helper?.name?.trim() || "your helper";
-  // #82: the server refuses helper emails for calls older than 24 h, so the
-  // button and its retry are not offered then (a control removed, nothing new).
-  const helperCanEmail =
-    !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim()) && !tooOldToEmail(call.startTime);
+  const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
   const summaryEmailSent = !!call.helperEmailedAt;
-  const helperHasEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
   const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
 
   return (
@@ -245,7 +240,7 @@ export function CallScreen() {
         <button type="button" className={styles.readAloud} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
           {reading ? "Stop reading" : "Read aloud"}
         </button>
-        {helperHasEmail && summaryEmailSent ? (
+        {helperCanEmail && summaryEmailSent ? (
           <HelperEmailStatus testId="email-helper-status">
             {summaryEmailedLine(helperName, call.helperEmailedAt!)}
           </HelperEmailStatus>

@@ -193,7 +193,7 @@ test.describe("hole 3: helper-email fields are bounded", () => {
       ["quote over 300", emailBody({ call: { startTime: now, verdict: "stop", reasons: [{ quote: "q".repeat(301), why: "w" }] } })],
       ["callId not the app's format", emailBody({ callId: "anything-i-like" })],
       ["startTime not a date", emailBody({ call: { startTime: "yesterday", verdict: "stop", reasons: [] } })],
-      ["startTime over 24 hours ago", emailBody({ call: { startTime: new Date(Date.now() - 25 * 3600_000).toISOString(), verdict: "stop", reasons: [] } })],
+      ["startTime in the future", emailBody({ call: { startTime: new Date(Date.now() + 60 * 60_000).toISOString(), verdict: "stop", reasons: [] } })],
     ];
     for (const [name, body] of cases) expect((await send(body)).status, name).toBe(400);
   });
@@ -206,6 +206,32 @@ test.describe("hole 3: helper-email fields are bounded", () => {
       }),
     );
     expect(res.status).toBe(200);
+  });
+
+  test("a call from 3 days ago is accepted (slice 18: no age rule)", async () => {
+    const res = await send(emailBody({ call: { startTime: new Date(Date.now() - 3 * 24 * 3600_000).toISOString(), verdict: "stop", reasons: [] } }));
+    expect(res.status).toBe(200);
+  });
+});
+
+test.describe("mint limit override (slice 18)", () => {
+  test("MCH_MINT_LIMIT raises the limit outside production, and is ignored in production", async () => {
+    const { mintLimit, MINT_LIMIT } = await import("../lib/server/deploy-gate/mint-guard");
+    const env = process.env as Record<string, string | undefined>;
+    const before = { limit: env.MCH_MINT_LIMIT, node: env.NODE_ENV };
+    try {
+      env.MCH_MINT_LIMIT = "100000";
+      env.NODE_ENV = "development";
+      expect(mintLimit().limit).toBe(100000);
+      env.NODE_ENV = "production";
+      expect(mintLimit()).toEqual(MINT_LIMIT);
+      expect(mintLimit().limit).toBe(60);
+    } finally {
+      if (before.limit === undefined) delete env.MCH_MINT_LIMIT;
+      else env.MCH_MINT_LIMIT = before.limit;
+      if (before.node === undefined) delete env.NODE_ENV;
+      else env.NODE_ENV = before.node;
+    }
   });
 });
 
