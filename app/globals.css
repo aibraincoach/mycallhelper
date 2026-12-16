@@ -275,6 +275,10 @@ html.welcome-bar-active {
   scroll-padding-bottom: var(--welcome-bar-h, 0px);
 }
 
+html.welcome-dock-active {
+  scroll-padding-bottom: var(--welcome-dock-h, 0px);
+}
+
 .button {
   min-height: var(--control-min-size);
   min-width: var(--control-min-size);

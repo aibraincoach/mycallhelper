@@ -50,7 +50,7 @@ const PHASE = process.env.BAR_PHASE ?? "after";
 test.describe("before/after positions", () => {
   for (const c of [
     { name: "ipad-landscape-1180x820-100", width: 1180, height: 820, step: 0, expectInView: true },
-    { name: "phone-360x780-200", width: 360, height: 780, step: 4, expectInView: false },
+    { name: "phone-360x780-200", width: 360, height: 780, step: 4, expectInView: true },
   ]) {
     test(`${PHASE}: ${c.name}`, async ({ page }) => {
       await page.setViewportSize({ width: c.width, height: c.height });
@@ -161,8 +161,10 @@ for (const state of STATES) {
             expect.soft(m.focused!.top, "focused field on screen").toBeGreaterThanOrEqual(0);
           }
           if (surface.name === "360x780" && step === 4) {
+            const storage = await page.getByTestId("good-to-know").innerText();
+            expect(storage).toContain("this phone only");
             phoneButtonNotes.push(
-              `${label}: actions top ${Math.round(m.actionsTop)}px (${((m.actionsTop / 780) * 100).toFixed(1)}% of viewport); buttons in view: ${m.buttons.map((b) => b.inView).join(",")}`,
+              `${label}: dock buttons in view: ${m.buttons.map((b) => `${b.name}=${b.inView}`).join(", ")}`,
             );
           }
           await page.screenshot({ path: proofPath(`matrix-${label}.png`) });

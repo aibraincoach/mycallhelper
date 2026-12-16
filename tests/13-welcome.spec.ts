@@ -67,6 +67,7 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "How it works",
     "Good to know",
+    "Say this when you start listening",
     "Someone I can warn for you (optional)",
   ]);
   await expect(page.getByTestId("how-it-works").locator("li")).toHaveText([
@@ -75,12 +76,19 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
     "I'll write notes as you talk and warn you if it sounds like a scam.",
   ]);
   await expect(page.getByTestId("how-it-works")).toHaveJSProperty("tagName", "OL");
-  await expect(page.getByTestId("good-to-know").locator("li")).toHaveText([
+  await expect(page.getByTestId("good-to-know").locator("li").filter({ visible: true })).toHaveText([
     "What I hear is sent over the internet so I can write notes. I don't keep the recording.",
     "Your notes are saved on this computer or tablet only. If you clear your browser's history, they will be deleted.",
     "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
-    "Tell the person on the phone: “Just so you know, this call is being recorded.”",
   ]);
+  await expect(page.getByTestId("say-this-card")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Say this when you start listening" })).toBeVisible();
+  await expect(page.getByTestId("say-this-quote")).toHaveText(
+    "“Just so you know, this call is being recorded.”",
+  );
+  await expect(
+    page.getByText("Some places require it. A scammer may hang up when they hear it."),
+  ).toBeVisible();
   await expect(
     page.getByText("If a call sounds like a scam, I'll email this person so they can check on you."),
   ).toBeVisible();

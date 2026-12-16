@@ -26,9 +26,12 @@ for (const c of CASES) {
   test(`capture ${c.tag}`, async ({ page, context }) => {
     await page.setViewportSize({ width: c.width, height: c.height });
 
+    const artboardPath =
+      c.width <= 360 ? `http://127.0.0.1:${CANVAS_PORT}/WelcomePhone.dc.html` : ARTBOARD_URL;
+
     const artboard = await context.newPage();
     await artboard.setViewportSize({ width: c.width, height: c.height });
-    await artboard.goto(ARTBOARD_URL, { waitUntil: "networkidle" });
+    await artboard.goto(artboardPath, { waitUntil: "networkidle" });
     await artboard.waitForTimeout(500);
     const artPath = path.join(OUT, `artboard-welcome-${c.tag}.png`);
     await artboard.screenshot({ path: artPath, fullPage: true });

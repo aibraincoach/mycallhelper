@@ -9,6 +9,20 @@
   gap: 28px;
 }
 
+.welcomeScroll {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.storagePhone {
+  display: none;
+}
+
+.storageWide {
+  display: list-item;
+}
+
 .title {
   font-family: var(--font-display);
   font-weight: 500;
@@ -110,6 +124,62 @@
   margin: 0;
 }
 
+.sayThisCard {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-text);
+}
+
+.sayThisBadge {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-text);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sayThisBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sayThisTitle {
+  margin: 0;
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale) * 0.95),
+    min(calc(var(--font-body) * var(--text-scale) * 1.05), 13vw)
+  );
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sayThisQuote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale) * 1.05),
+    min(24px, calc(var(--font-body) * var(--text-scale) * 1.2))
+  );
+  line-height: 1.35;
+}
+
+.sayThisNote {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
 .helperCard {
   flex: 1 1 380px;
   display: flex;
@@ -186,15 +256,15 @@
   border-left: var(--space-1) solid var(--color-stop);
 }
 
-.cardActions {
+.welcomeActions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   padding-top: 6px;
 }
 
-.cardActions .primaryBtn,
-.cardActions .secondaryBtn {
+.welcomeActions .primaryBtn,
+.welcomeActions .secondaryBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -234,9 +304,69 @@
 }
 
 @media (max-width: 499.98px) {
-  .cardActions .primaryBtn,
-  .cardActions .secondaryBtn {
-    flex: 1 1 100%;
-    max-width: 100%;
+  .welcomeRoot {
+    gap: 0;
+    max-width: none;
+    min-height: calc(100dvh - var(--bar-height));
+  }
+
+  .welcomeScroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    gap: 20px;
+    padding-bottom: var(--welcome-dock-h, 0px);
+  }
+
+  .title {
+    letter-spacing: -0.3px;
+    font-size: max(
+      calc(var(--font-body) * var(--text-scale) * 1.2),
+      min(32px, calc(var(--font-body) * var(--text-scale) * 1.45))
+    );
+  }
+
+  .storageWide {
+    display: none;
+  }
+
+  .storagePhone {
+    display: list-item;
+  }
+
+  .sayThisCard {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .sayThisBadge {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sayThisIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .welcomeActions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-panel-border);
+  }
+
+  .welcomeActions .primaryBtn,
+  .welcomeActions .secondaryBtn {
+    width: 100%;
+    max-width: none;
+    flex: none;
+    justify-content: center;
   }
 }

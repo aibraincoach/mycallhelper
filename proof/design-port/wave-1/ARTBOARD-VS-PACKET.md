@@ -1,22 +1,18 @@
-# Welcome wave 1 — designer gate notes
+# Welcome wave 1 — canvas v2 (1797404406-469f)
 
-Under the designer gate, **the artboard wins on layout and visuals**; packet copy/tests were updated to match except where noted below.
+Sources: `design/canvas/Welcome.dc.html` (1280) and `WelcomePhone.dc.html` (360) from `design/canvas-welcome-v2` / PR #54.
 
-## Matched to artboard
+## Layout
 
-| Item | Source |
-|------|--------|
-| Action buttons | Inside helper card (`Welcome.dc.html`) — slice 06 fixed bottom bar withdrawn for Welcome |
-| Placeholders | For example, Sarah / name@example.com / So you can call them |
-| Good to know (3 bullets) | Artboard wording; storage + browser history in one bullet |
-| Top bar on Welcome | 20px title, 13px subtitle, 40px logo tile |
+| Viewport | Actions | Artboard |
+|----------|---------|----------|
+| ≥500px wide | Inline in helper card | Welcome.dc.html |
+| &lt;500px wide | Pinned bottom dock, stacked full-width pills | WelcomePhone.dc.html |
 
-## Flagged for designer (kept in app)
+## Copy
 
-| Item | Why |
-|------|-----|
-| **Recording reminder** (#16 legal) | Not on artboard — styled like other Good to know bullets; needs designer placement (`data-designer-flag="recording-reminder-placement"`) |
-| **Phone 360 layout** | Card stacks below tinted box; Save/Skip sit far down — see `proof-artifacts/phone-360-button-position.txt` and side-by-sides — confirm scroll vs layout change |
+- **Good to know:** 3 bullets; storage line uses “this computer or tablet” (wide) vs “this phone” (narrow).
+- **Recording:** “Say this when you start listening” card (Newsreader quote + helper line), not a list bullet.
 
 ## Regenerate proof
 

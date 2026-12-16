@@ -13,6 +13,25 @@ const SAVE_ERROR = "Couldn't save. Try again";
 type Fields = HelperFields;
 const EMPTY: Fields = { name: "", email: "", phone: "" };
 
+function SayThisIcon() {
+  return (
+    <svg
+      className={styles.sayThisIcon}
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 5h16v11H9l-5 4z" />
+    </svg>
+  );
+}
+
 export function WelcomeScreen() {
   const router = useRouter();
   const params = useSearchParams();
@@ -28,10 +47,38 @@ export function WelcomeScreen() {
   const emailId = useId();
   const phoneId = useId();
   const errorId = useId();
+  const sayThisHeadingId = useId();
 
   const emailRef = useRef<HTMLInputElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const dock = actionsRef.current;
+    if (!dock) return;
+    const narrow = window.matchMedia("(max-width: 499.98px)");
+    const root = document.documentElement;
+    const publish = () => {
+      if (!narrow.matches) {
+        root.classList.remove("welcome-dock-active");
+        root.style.removeProperty("--welcome-dock-h");
+        return;
+      }
+      root.style.setProperty("--welcome-dock-h", `${dock.getBoundingClientRect().height}px`);
+      root.classList.add("welcome-dock-active");
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(dock);
+    narrow.addEventListener("change", publish);
+    return () => {
+      observer.disconnect();
+      narrow.removeEventListener("change", publish);
+      root.classList.remove("welcome-dock-active");
+      root.style.removeProperty("--welcome-dock-h");
+    };
+  }, []);
 
   useEffect(() => {
     if (!error) return;
@@ -99,144 +146,167 @@ export function WelcomeScreen() {
     finish();
   };
 
+  const actionButtons = editMode ? (
+    <button type="submit" className={styles.primaryBtn} disabled={!loaded || busy}>
+      Save changes
+    </button>
+  ) : (
+    <>
+      <button type="submit" className={styles.primaryBtn} disabled={busy}>
+        Save and continue
+      </button>
+      <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
+        Skip for now
+      </button>
+    </>
+  );
+
   return (
     <div className={styles.welcomeRoot}>
-      <h1 className={styles.title}>Welcome to My Call Helper</h1>
+      <div className={styles.welcomeScroll}>
+        <h1 className={styles.title}>Welcome to My Call Helper</h1>
 
-      <form onSubmit={onSubmit} noValidate aria-busy={!loaded} data-testid="helper-form" className={styles.columns}>
-        <div className={styles.primaryColumn}>
-          <section>
-            <h2 className={styles.sectionTitle}>How it works</h2>
-            <ol className={styles.steps} data-testid="how-it-works">
-              <li className={styles.stepRow}>
-                <span className={styles.stepBadge} aria-hidden="true" />
-                <span className={styles.stepText}>
-                  When you&apos;re on a phone call, turn on the speaker on your phone.
-                </span>
-              </li>
-              <li className={styles.stepRow}>
-                <span className={styles.stepBadge} aria-hidden="true" />
-                <span className={styles.stepText}>
-                  Put the phone next to this screen and press <b>Start listening</b>.
-                </span>
-              </li>
-              <li className={styles.stepRow}>
-                <span className={styles.stepBadge} aria-hidden="true" />
-                <span className={styles.stepText}>
-                  I&apos;ll write notes as you talk and warn you if it sounds like a scam.
-                </span>
-              </li>
-            </ol>
-          </section>
+        <form onSubmit={onSubmit} noValidate aria-busy={!loaded} data-testid="helper-form" className={styles.columns}>
+          <div className={styles.primaryColumn}>
+            <section>
+              <h2 className={styles.sectionTitle}>How it works</h2>
+              <ol className={styles.steps} data-testid="how-it-works">
+                <li className={styles.stepRow}>
+                  <span className={styles.stepBadge} aria-hidden="true" />
+                  <span className={styles.stepText}>
+                    When you&apos;re on a phone call, turn on the speaker on your phone.
+                  </span>
+                </li>
+                <li className={styles.stepRow}>
+                  <span className={styles.stepBadge} aria-hidden="true" />
+                  <span className={styles.stepText}>
+                    Put the phone next to this screen and press <b>Start listening</b>.
+                  </span>
+                </li>
+                <li className={styles.stepRow}>
+                  <span className={styles.stepBadge} aria-hidden="true" />
+                  <span className={styles.stepText}>
+                    I&apos;ll write notes as you talk and warn you if it sounds like a scam.
+                  </span>
+                </li>
+              </ol>
+            </section>
 
-          <section className={styles.goodToKnow}>
-            <h2 className={styles.sectionTitle}>Good to know</h2>
-            <ul className={styles.notes} data-testid="good-to-know">
-              <li>What I hear is sent over the internet so I can write notes. I don&apos;t keep the recording.</li>
-              <li>
-                Your notes are saved on this computer or tablet only. If you clear your browser&apos;s history,
-                they will be deleted.
-              </li>
-              <li>
-                I can make mistakes. If you&apos;re not sure about a call, hang up and call back on a number you
-                trust, like the one on your bill or bank card.
-              </li>
-              <li data-designer-flag="recording-reminder-placement">
-                Tell the person on the phone: &ldquo;Just so you know, this call is being recorded.&rdquo;
-              </li>
-            </ul>
-          </section>
-        </div>
+            <section className={styles.goodToKnow}>
+              <h2 className={styles.sectionTitle}>Good to know</h2>
+              <ul className={styles.notes} data-testid="good-to-know">
+                <li>What I hear is sent over the internet so I can write notes. I don&apos;t keep the recording.</li>
+                <li className={styles.storageWide}>
+                  Your notes are saved on this computer or tablet only. If you clear your browser&apos;s history,
+                  they will be deleted.
+                </li>
+                <li className={styles.storagePhone}>
+                  Your notes are saved on this phone only. If you clear your browser&apos;s history, they will be
+                  deleted.
+                </li>
+                <li>
+                  I can make mistakes. If you&apos;re not sure about a call, hang up and call back on a number you
+                  trust, like the one on your bill or bank card.
+                </li>
+              </ul>
+            </section>
 
-        <section className={styles.helperCard}>
-          <h2 className={styles.helperTitle}>
-            Someone I can warn for you <span className={styles.helperTitleOptional}>(optional)</span>
-          </h2>
-          <p className={styles.intro}>
-            If a call sounds like a scam, I&apos;ll email this person so they can check on you.
-          </p>
-
-          <div className={styles.field}>
-            <label htmlFor={nameId}>Their name</label>
-            <input
-              id={nameId}
-              name="name"
-              type="text"
-              autoComplete="off"
-              placeholder="For example, Sarah"
-              value={fields.name}
-              disabled={!loaded}
-              onChange={(event) => update("name")(event.target.value)}
-            />
+            <section className={styles.sayThisCard} aria-labelledby={sayThisHeadingId} data-testid="say-this-card">
+              <div className={styles.sayThisBadge} aria-hidden="true">
+                <SayThisIcon />
+              </div>
+              <div className={styles.sayThisBody}>
+                <h2 id={sayThisHeadingId} className={styles.sayThisTitle}>
+                  Say this when you start listening
+                </h2>
+                <p className={styles.sayThisQuote} data-testid="say-this-quote">
+                  &ldquo;Just so you know, this call is being recorded.&rdquo;
+                </p>
+                <p className={styles.sayThisNote}>
+                  Some places require it. A scammer may hang up when they hear it.
+                </p>
+              </div>
+            </section>
           </div>
 
-          <div className={styles.field} ref={emailFieldRef}>
-            <label htmlFor={emailId}>Their email</label>
-            <input
-              id={emailId}
-              ref={emailRef}
-              name="email"
-              type="email"
-              autoComplete="off"
-              inputMode="email"
-              placeholder="name@example.com"
-              value={fields.email}
-              disabled={!loaded}
-              aria-invalid={error ? "true" : "false"}
-              aria-describedby={error ? errorId : undefined}
-              onChange={(event) => update("email")(event.target.value)}
-            />
-            {error ? (
-              <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
-                {EMAIL_ERROR}
+          <section className={styles.helperCard}>
+            <h2 className={styles.helperTitle}>
+              Someone I can warn for you <span className={styles.helperTitleOptional}>(optional)</span>
+            </h2>
+            <p className={styles.intro}>
+              If a call sounds like a scam, I&apos;ll email this person so they can check on you.
+            </p>
+
+            <div className={styles.field}>
+              <label htmlFor={nameId}>Their name</label>
+              <input
+                id={nameId}
+                name="name"
+                type="text"
+                autoComplete="off"
+                placeholder="For example, Sarah"
+                value={fields.name}
+                disabled={!loaded}
+                onChange={(event) => update("name")(event.target.value)}
+              />
+            </div>
+
+            <div className={styles.field} ref={emailFieldRef}>
+              <label htmlFor={emailId}>Their email</label>
+              <input
+                id={emailId}
+                ref={emailRef}
+                name="email"
+                type="email"
+                autoComplete="off"
+                inputMode="email"
+                placeholder="name@example.com"
+                value={fields.email}
+                disabled={!loaded}
+                aria-invalid={error ? "true" : "false"}
+                aria-describedby={error ? errorId : undefined}
+                onChange={(event) => update("email")(event.target.value)}
+              />
+              {error ? (
+                <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
+                  {EMAIL_ERROR}
+                </p>
+              ) : null}
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor={phoneId}>Their phone number (optional)</label>
+              <input
+                id={phoneId}
+                name="phone"
+                type="tel"
+                autoComplete="off"
+                inputMode="tel"
+                placeholder="So you can call them"
+                value={fields.phone}
+                disabled={!loaded}
+                onChange={(event) => update("phone")(event.target.value)}
+              />
+            </div>
+
+            {saveFailed ? (
+              <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>
+                {SAVE_ERROR}
               </p>
             ) : null}
-          </div>
 
-          <div className={styles.field}>
-            <label htmlFor={phoneId}>Their phone number (optional)</label>
-            <input
-              id={phoneId}
-              name="phone"
-              type="tel"
-              autoComplete="off"
-              inputMode="tel"
-              placeholder="So you can call them"
-              value={fields.phone}
-              disabled={!loaded}
-              onChange={(event) => update("phone")(event.target.value)}
-            />
-          </div>
-
-          {saveFailed ? (
-            <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>
-              {SAVE_ERROR}
-            </p>
-          ) : null}
-
-          <div
-            className={styles.cardActions}
-            role="group"
-            aria-label="Save or skip"
-            data-testid="welcome-actions"
-          >
-            {editMode ? (
-              <button type="submit" className={styles.primaryBtn} disabled={!loaded || busy}>
-                Save changes
-              </button>
-            ) : (
-              <>
-                <button type="submit" className={styles.primaryBtn} disabled={busy}>
-                  Save and continue
-                </button>
-                <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
-                  Skip for now
-                </button>
-              </>
-            )}
-          </div>
-        </section>
-      </form>
+            <div
+              ref={actionsRef}
+              className={styles.welcomeActions}
+              role="group"
+              aria-label="Save or skip"
+              data-testid="welcome-actions"
+            >
+              {actionButtons}
+            </div>
+          </section>
+        </form>
+      </div>
     </div>
   );
 }
