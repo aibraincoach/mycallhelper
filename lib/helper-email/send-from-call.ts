@@ -32,12 +32,13 @@ export async function sendHelperEmailForCall(
     callId: call.id,
     trigger,
     demo: call.demo,
-    helper: { name: helper.name.trim(), email: helper.email.trim() },
+    // #82: the server refuses fields over its bounds; send within them.
+    helper: { name: helper.name.replace(/[\r\n\u2028\u2029]+/g, " ").trim().slice(0, 80), email: helper.email.trim() },
     call: {
       startTime: call.startTime,
       // #85: the same shown verdict as the summary screen.
       verdict: shownVerdict(call),
-      reasons: call.reasons,
+      reasons: call.reasons.slice(0, 5).map((r) => ({ quote: r.quote.slice(0, 300), why: r.why.slice(0, 200) })),
     },
   });
 

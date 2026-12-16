@@ -23,6 +23,8 @@ export default defineConfig({
       env: {
         ...process.env,
         SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
+        // #82: many page loads from one IP; see playwright.config.ts.
+        MCH_MINT_LIMIT: process.env.MCH_MINT_LIMIT ?? "100000",
       },
       url: `http://${HOST}:${PORT}/mycallhelper`,
       reuseExistingServer: false,

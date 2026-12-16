@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { checkSlidingWindow, type RateLimitConfig, type RateLimitWindow } from "./rate-limit";
+import { raiseAlarm } from "@/lib/server/scam-check/alarm";
+import { checkSlidingWindow, pruneWindows, type RateLimitConfig, type RateLimitWindow } from "./rate-limit";
 import { clientIp, sameOrigin } from "./origin";
 import { SESSION_HEADER, verifySessionToken } from "./session-token";
 
@@ -15,6 +16,37 @@ const ROUTE_LIMITS: Record<PaidRouteKind, RateLimitConfig> = {
   summary: { limit: 6, windowMs: 10 * 60 * 1000 },
   helper_email: { limit: 6, windowMs: 10 * 60 * 1000 },
 };
+
+/** The longest rate-limit window above; windows older than this are dropped. */
+const MAX_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * Circuit breaker (#82, PM decision): requests per clock hour per server
+ * instance. Past it the route returns 503 until the hour rolls, and one alarm
+ * is raised. One place to raise them if launch traffic needs more.
+ */
+export const PAID_ROUTE_HOURLY_CEILING: Record<PaidRouteKind, number> = {
+  check: 3000,
+  transcription_secret: 120,
+  summary: 120,
+  helper_email: 60,
+};
+
+const HOUR_MS = 60 * 60 * 1000;
+const breakers = new Map<PaidRouteKind, { hour: number; count: number }>();
+
+/** Counts one request against the route's hourly ceiling. False when the ceiling is reached. */
+function withinHourlyCeiling(route: PaidRouteKind, now: number): boolean {
+  const hour = Math.floor(now / HOUR_MS);
+  const current = breakers.get(route);
+  const state = current && current.hour === hour ? current : { hour, count: 0 };
+  if (state.count >= PAID_ROUTE_HOURLY_CEILING[route]) {
+    breakers.set(route, state);
+    return false;
+  }
+  breakers.set(route, { hour, count: state.count + 1 });
+  return true;
+}
 
 const DEFAULT_MAX_BODY_BYTES = 32_768;
 
@@ -47,6 +79,7 @@ function jsonError(status: number, error: string): Response {
 }
 
 function bumpBucket(store: BucketStore, key: string, config: RateLimitConfig, now: number): boolean {
+  pruneWindows(store, MAX_WINDOW_MS, now);
   const current = store.get(key) ?? { timestamps: [] };
   const result = checkSlidingWindow(current, config, now);
   store.set(key, result.state);
@@ -120,6 +153,11 @@ export function guardPaidRoute(
     logPaidRouteRefusal(route, "rate_limited_ip", keyedClient);
     return { ok: false, response: jsonError(429, "rate_limited") };
   }
+  if (!withinHourlyCeiling(route, now)) {
+    logPaidRouteRefusal(route, "hourly_ceiling", keyedClient);
+    raiseAlarm({ kind: `breaker_${route}` });
+    return { ok: false, response: jsonError(503, "busy") };
+  }
 
   return { ok: true, tokenId: verified.id, clientKey: keyedClient };
 }
@@ -128,4 +166,15 @@ export function guardPaidRoute(
 export function resetPaidRouteBucketsForTests(): void {
   tokenBuckets.clear();
   ipBuckets.clear();
+  breakers.clear();
+}
+
+/** Tests only: reset the hourly breakers. */
+export function resetBreakersForTests(): void {
+  breakers.clear();
+}
+
+/** Tests only: how many rate-limit windows are held. */
+export function bucketCountsForTests(): { token: number; ip: number } {
+  return { token: tokenBuckets.size, ip: ipBuckets.size };
 }

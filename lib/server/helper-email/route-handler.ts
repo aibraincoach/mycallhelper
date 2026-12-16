@@ -1,4 +1,7 @@
+import { createHash } from "node:crypto";
 import type { CallReason, Verdict } from "@/lib/db";
+import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
+import { checkSlidingWindow, pruneWindows, type RateLimitWindow } from "@/lib/server/deploy-gate/rate-limit";
 import { composeHelperEmail } from "./compose";
 import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
 import { sendViaResend } from "./send";
@@ -8,6 +11,27 @@ if (typeof window !== "undefined") {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Request body cap in bytes (#82). */
+export const HELPER_EMAIL_MAX_BODY_BYTES = 8_192;
+
+/** Field bounds (#82). */
+export const HELPER_EMAIL_LIMITS = {
+  nameChars: 80,
+  emailChars: 254,
+  reasons: 5,
+  quoteChars: 300,
+  whyChars: 200,
+  /** A call's startTime must be within this long ago (and not in the future, beyond clock skew). */
+  callAgeMs: 24 * 60 * 60 * 1000,
+  clockSkewMs: 5 * 60 * 1000,
+  /** Emails to one recipient address per 24 hours (per instance). */
+  perRecipient: { limit: 3, windowMs: 24 * 60 * 60 * 1000 },
+} as const;
+
+/** The app's own call ids: `call-<ms timestamp>-<random base36>` (ListeningScreen). */
+const CALL_ID_RE = /^call-\d{10,16}-[a-z0-9]{1,12}$/;
+const LINE_BREAK_RE = /[\r\n\u2028\u2029]/;
 
 export type HelperEmailRequestBody = {
   callId: string;
@@ -19,10 +43,17 @@ export type HelperEmailRequestBody = {
 
 type CallSendCounts = { stop: number; summary: number };
 
-const perCallCounts = new Map<string, CallSendCounts>();
+const perCallCounts = new Map<string, CallSendCounts & { at: number }>();
+const perRecipient = new Map<string, RateLimitWindow>();
 
 export function resetHelperEmailCapsForTests(): void {
   perCallCounts.clear();
+  perRecipient.clear();
+}
+
+/** The recipient is held only as a hash of the lower-cased address (packet §6). */
+function recipientKey(email: string): string {
+  return createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
 }
 
 function json(status: number, body: object): Response {
@@ -32,28 +63,33 @@ function json(status: number, body: object): Response {
   });
 }
 
-function validateBody(raw: unknown): HelperEmailRequestBody | null {
+function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null {
+  const L = HELPER_EMAIL_LIMITS;
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const trigger = o.trigger;
   if (trigger !== "stop" && trigger !== "summary") return null;
-  if (typeof o.callId !== "string" || !o.callId.trim()) return null;
+  if (typeof o.callId !== "string" || !CALL_ID_RE.test(o.callId.trim())) return null;
   const helper = o.helper;
   if (!helper || typeof helper !== "object") return null;
   const h = helper as Record<string, unknown>;
   if (typeof h.name !== "string" || typeof h.email !== "string") return null;
-  if (!EMAIL_RE.test(h.email.trim())) return null;
+  if (h.name.trim().length > L.nameChars || LINE_BREAK_RE.test(h.name)) return null;
+  if (h.email.trim().length > L.emailChars || !EMAIL_RE.test(h.email.trim())) return null;
   const call = o.call;
   if (!call || typeof call !== "object") return null;
   const c = call as Record<string, unknown>;
   if (typeof c.startTime !== "string") return null;
+  const started = Date.parse(c.startTime);
+  if (!Number.isFinite(started) || started < now - L.callAgeMs || started > now + L.clockSkewMs) return null;
   const verdict = c.verdict;
   if (verdict !== "ok" && verdict !== "careful" && verdict !== "stop") return null;
-  if (!Array.isArray(c.reasons)) return null;
+  if (!Array.isArray(c.reasons) || c.reasons.length > L.reasons) return null;
   for (const r of c.reasons) {
     if (!r || typeof r !== "object") return null;
     const rr = r as Record<string, unknown>;
     if (typeof rr.quote !== "string" || typeof rr.why !== "string") return null;
+    if (rr.quote.length > L.quoteChars || rr.why.length > L.whyChars) return null;
   }
   return {
     callId: o.callId.trim(),
@@ -68,19 +104,44 @@ function validateBody(raw: unknown): HelperEmailRequestBody | null {
   };
 }
 
-function withinPerCallCap(callId: string, trigger: "stop" | "summary"): boolean {
-  const counts = perCallCounts.get(callId) ?? { stop: 0, summary: 0 };
+/**
+ * Take a per-call send slot BEFORE sending (#82), so parallel requests cannot
+ * both pass. Returns false when the call's cap is used up.
+ */
+function takeCallSlot(callId: string, trigger: "stop" | "summary", now: number): boolean {
+  for (const [id, c] of perCallCounts) if (now - c.at > HELPER_EMAIL_LIMITS.callAgeMs) perCallCounts.delete(id);
+  const counts = perCallCounts.get(callId) ?? { stop: 0, summary: 0, at: now };
   if (trigger === "stop" && counts.stop >= 1) return false;
   if (trigger === "summary" && counts.summary >= 2) return false;
   if (counts.stop + counts.summary >= 3) return false;
-  return true;
-}
-
-function recordSend(callId: string, trigger: "stop" | "summary"): void {
-  const counts = perCallCounts.get(callId) ?? { stop: 0, summary: 0 };
   if (trigger === "stop") counts.stop += 1;
   else counts.summary += 1;
   perCallCounts.set(callId, counts);
+  return true;
+}
+
+/** Give the slot back when the send failed, so a retry can go out. */
+function releaseCallSlot(callId: string, trigger: "stop" | "summary"): void {
+  const counts = perCallCounts.get(callId);
+  if (!counts) return;
+  if (trigger === "stop") counts.stop = Math.max(0, counts.stop - 1);
+  else counts.summary = Math.max(0, counts.summary - 1);
+}
+
+/** At most 3 emails per recipient per 24 hours, slot taken before the send. */
+function takeRecipientSlot(key: string, now: number): boolean {
+  const cfg = HELPER_EMAIL_LIMITS.perRecipient;
+  pruneWindows(perRecipient, cfg.windowMs, now);
+  const result = checkSlidingWindow(perRecipient.get(key) ?? { timestamps: [] }, cfg, now);
+  perRecipient.set(key, result.state);
+  return result.allowed;
+}
+
+function releaseRecipientSlot(key: string, now: number): void {
+  const w = perRecipient.get(key);
+  if (!w) return;
+  const i = w.timestamps.lastIndexOf(now);
+  if (i >= 0) w.timestamps.splice(i, 1);
 }
 
 export type HelperEmailRouteDeps = {
@@ -101,21 +162,27 @@ export async function handleHelperEmailRequest(
     return json(503, { ok: false, error: "disabled" });
   }
 
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return json(400, { ok: false, error: "invalid_json" });
+  // #82: the byte cap holds whether or not Content-Length is sent.
+  const read = await readJsonBody(request, HELPER_EMAIL_MAX_BODY_BYTES);
+  if (!read.ok) {
+    return read.status === 413 ? json(413, { ok: false, error: "too_long" }) : json(400, { ok: false, error: "invalid_json" });
   }
 
-  const body = validateBody(raw);
+  const now = Date.now();
+  const body = validateBody(read.value, now);
   if (!body) return json(400, { ok: false, error: "invalid_body" });
   if (body.demo) {
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "demo_blocked" });
     return json(403, { ok: false, error: "demo_blocked" });
   }
-  if (!withinPerCallCap(body.callId, body.trigger)) {
+  if (!takeCallSlot(body.callId, body.trigger, now)) {
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "cap_exceeded" });
+    return json(429, { ok: false, error: "cap_exceeded" });
+  }
+  const recipient = recipientKey(body.helper.email);
+  if (!takeRecipientSlot(recipient, now)) {
+    releaseCallSlot(body.callId, body.trigger);
+    log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "recipient_cap_exceeded" });
     return json(429, { ok: false, error: "cap_exceeded" });
   }
 
@@ -147,9 +214,10 @@ export async function handleHelperEmailRequest(
   });
 
   if (!result.ok) {
+    releaseCallSlot(body.callId, body.trigger);
+    releaseRecipientSlot(recipient, now);
     return json(503, { ok: false, error: "send_failed" });
   }
 
-  recordSend(body.callId, body.trigger);
   return json(200, { ok: true, id: result.id });
 }

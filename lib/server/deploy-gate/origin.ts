@@ -33,6 +33,11 @@ function originAllowed(origin: string, host: string | null): boolean {
   }
 }
 
+/** True when `url`'s origin is this host or a trusted origin. */
+export function trustedOrigin(url: string, host: string | null): boolean {
+  return originAllowed(url, host);
+}
+
 export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");

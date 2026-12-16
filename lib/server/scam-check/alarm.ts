@@ -8,7 +8,13 @@ if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/alarm.ts is server-only.");
 }
 
-export type AlarmKind = "nexus_429";
+export type AlarmKind =
+  | "nexus_429"
+  // #82: a paid route reached its hourly ceiling on this instance.
+  | "breaker_check"
+  | "breaker_transcription_secret"
+  | "breaker_summary"
+  | "breaker_helper_email";
 
 const fired = new Set<AlarmKind>();
 

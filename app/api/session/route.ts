@@ -1,16 +1,13 @@
-import { sameOrigin } from "@/lib/server/deploy-gate/origin";
+import { guardMint } from "@/lib/server/deploy-gate/mint-guard";
 import { mintSessionToken } from "@/lib/server/deploy-gate/session-token";
 
 // GET /mycallhelper/api/session — mints a short-lived signed token when the app loads (#2).
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
-  if (!sameOrigin(request)) {
-    return new Response(JSON.stringify({ ok: false, error: "forbidden" }), {
-      status: 403,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-    });
-  }
+  // #82: a browser's own fetch only, and at most 20 mints per 10 minutes per IP.
+  const refused = guardMint(request);
+  if (refused) return refused;
   try {
     const { token, expiresAt } = mintSessionToken();
     return Response.json({ token, expiresAt }, { headers: { "Cache-Control": "no-store" } });
