@@ -3,6 +3,9 @@ import { APP, proofPath } from "./helpers";
 import { DEMO_SAMPLE_WAV_PATH } from "../lib/listening/demo-audio";
 import { HEARING_COPY } from "../lib/listening/hearing";
 
+// This flag lets the sample's audio start with no press, so these tests cover
+// what happens after the audio opens. It also hides the no-press stall (#80):
+// tests/42-demo-path.spec.ts covers that case without the flag.
 test.use({ launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] } });
 
 test.describe("slice 11 sample demo", () => {

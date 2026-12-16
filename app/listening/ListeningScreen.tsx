@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { appendFullText, appendNote, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
+import { appendFullText, appendNote, deleteCall, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { openDemoSampleCall } from "@/lib/listening/demo-audio";
-import { clearDemoSampleEntry, isDemoSampleEntry } from "@/lib/listening/demo-flag";
+import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
@@ -50,12 +50,19 @@ function newCallRecord(): CallRecord {
   };
 }
 
-/** The call to append to: the active one after a reload, or a new one. */
+/**
+ * The call to append to: the active one after a reload, or a new one.
+ * #81: a sample and a real call never mix. Only a real call resumes, and only
+ * into a real call. A sample always starts a new sample record, and a sample
+ * left unfinished is deleted when the next call starts (it is a made-up call).
+ */
 async function openCall(demo: boolean): Promise<CallRecord> {
   const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
   if (activeId) {
     const existing = await getCall(activeId);
-    if (existing) return existing;
+    if (existing && !demo && !existing.demo) return existing;
+    sessionStorage.removeItem(ACTIVE_CALL_KEY);
+    if (existing?.demo) await deleteCall(existing.id).catch(() => {});
   }
   const call = demo
     ? { ...newCallRecord(), demo: true, title: "Sample call" }
@@ -215,7 +222,6 @@ export function ListeningScreen() {
         return;
       }
       sourceRef.current = source;
-      if (demoSample) clearDemoSampleEntry();
       const call = await openCall(demoSample);
       callRef.current = call;
       textRef.current = call.fullText;

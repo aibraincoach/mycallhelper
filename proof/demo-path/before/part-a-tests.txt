@@ -1,0 +1,102 @@
+# Slice 16 Part A tests on origin/main af0078a (before)
+
+
+Running 5 tests using 1 worker
+
+  ✘  1 tests/42-demo-path.spec.ts:45:3 › A1 bounded start › audio held suspended: the problem d screen within about 5 seconds, no endless wait (13.7s)
+  ✘  2 tests/42-demo-path.spec.ts:69:3 › A2 a sample and a real call never mix › a sample left unfinished, then a real call: a new non-demo record, and the sample record is gone (3.5s)
+  ✘  3 tests/42-demo-path.spec.ts:83:3 › A2 a sample and a real call never mix › a real call left unfinished, then a sample: a new demo record, and the real call is kept (3.1s)
+  ✓  4 tests/42-demo-path.spec.ts:100:3 › levels on the sample path (scripted, no paid calls) › Be careful, then STOP; I hung up opens the summary; listed as Sample call; no helper email (4.5s)
+  ✘  5 tests/42b-demo-reload.spec.ts:28:1 › a reload stays a sample: new sample record, never the microphone (34.5s)
+
+
+  1) tests/42-demo-path.spec.ts:45:3 › A1 bounded start › audio held suspended: the problem d screen within about 5 seconds, no endless wait 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/problem\?kind=d/
+    Received string:  "http://127.0.0.1:3110/mycallhelper/listening?demoSample=1"
+    Timeout: 12000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 12000ms
+        28 × locator resolved to <html lang="en" data-text-step="0" data-contrast="normal" class="__variable_cef3ac __variable_9075c4">…</html>
+           - unexpected value "http://127.0.0.1:3110/mycallhelper/listening?demoSample=1"
+
+
+      59 |     await page.goto(`${APP}listening?demoSample=1`);
+      60 |     const t0 = Date.now();
+    > 61 |     await expect(page).toHaveURL(/\/problem\?kind=d/, { timeout: 12_000 });
+         |                        ^
+      62 |     const seconds = (Date.now() - t0) / 1000;
+      63 |     expect(seconds).toBeLessThan(10);
+      64 |     await page.screenshot({ path: "proof/demo-path/after/a1-suspended-problem-d.png", fullPage: true });
+        at tests/42-demo-path.spec.ts:61:24
+
+    Error Context: test-results/42-demo-path-A1-bounded-st-6a60b-t-5-seconds-no-endless-wait/error-context.md
+
+  2) tests/42-demo-path.spec.ts:69:3 › A2 a sample and a real call never mix › a sample left unfinished, then a real call: a new non-demo record, and the sample record is gone 
+
+    Error: expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "call-1797446267461-x7r30q"
+
+      76 |     await openScripted(page);
+      77 |     const real = await activeCall(page);
+    > 78 |     expect(real?.id).not.toBe(sample?.id);
+         |                          ^
+      79 |     expect(real?.demo).not.toBe(true);
+      80 |     expect((await allCalls(page)).map((c) => c.id)).not.toContain(sample?.id);
+      81 |   });
+        at tests/42-demo-path.spec.ts:78:26
+
+    Error Context: test-results/42-demo-path-A2-a-sample-a-d2cd4-d-the-sample-record-is-gone/error-context.md
+
+  3) tests/42-demo-path.spec.ts:83:3 › A2 a sample and a real call never mix › a real call left unfinished, then a sample: a new demo record, and the real call is kept 
+
+    Error: expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "call-1797446271482-ek32e1"
+
+      90 |     await openScriptedSample(page);
+      91 |     const sample = await activeCall(page);
+    > 92 |     expect(sample?.id).not.toBe(real?.id);
+         |                            ^
+      93 |     expect(sample?.demo).toBe(true);
+      94 |     const kept = (await allCalls(page)).find((c) => c.id === real?.id);
+      95 |     expect(kept?.demo).not.toBe(true);
+        at tests/42-demo-path.spec.ts:92:28
+
+    Error Context: test-results/42-demo-path-A2-a-sample-a-e5830-d-and-the-real-call-is-kept/error-context.md
+
+  4) tests/42b-demo-reload.spec.ts:28:1 › a reload stays a sample: new sample record, never the microphone 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: getByTestId('listening-pill')
+    Expected: "true"
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('listening-pill') with timeout 30000ms
+      - waiting for getByTestId('listening-pill')
+
+
+      41 |   const first = await activeCall(page);
+      42 |   await page.reload();
+    > 43 |   await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true", { timeout: 30_000 });
+         |                                                    ^
+      44 |   expect(page.url()).toContain("demoSample=1");
+      45 |   const second = await activeCall(page);
+      46 |   expect(second?.demo).toBe(true);
+        at tests/42b-demo-reload.spec.ts:43:52
+
+    Error Context: test-results/42b-demo-reload-a-reload-s-cd3d3-record-never-the-microphone/error-context.md
+
+  4 failed
+    tests/42-demo-path.spec.ts:45:3 › A1 bounded start › audio held suspended: the problem d screen within about 5 seconds, no endless wait 
+    tests/42-demo-path.spec.ts:69:3 › A2 a sample and a real call never mix › a sample left unfinished, then a real call: a new non-demo record, and the sample record is gone 
+    tests/42-demo-path.spec.ts:83:3 › A2 a sample and a real call never mix › a real call left unfinished, then a sample: a new demo record, and the real call is kept 
+    tests/42b-demo-reload.spec.ts:28:1 › a reload stays a sample: new sample record, never the microphone 
+  1 passed (1.1m)
