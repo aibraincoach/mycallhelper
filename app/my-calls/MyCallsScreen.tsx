@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { CallList } from "@/app/calls/CallList";
 import { CallSearch } from "@/app/calls/CallSearch";
 import { searchCalls } from "@/lib/calls/search";
-import { getAllCalls, getHelper, type CallRecord, type HelperRecord } from "@/lib/db";
+import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { GreenWaveIcon } from "./icons";
@@ -32,7 +32,11 @@ export function MyCallsScreen() {
   useEffect(() => {
     if (gate !== "home") return;
     let cancelled = false;
-    Promise.all([getHelper(), getAllCalls()])
+    // #80: a sample left in a closed tab would hide "Try a sample call".
+    const calls = deleteUnfinishedSamples({ olderThanMs: LEFTOVER_SAMPLE_AGE_MS })
+      .catch(() => [])
+      .then(() => getAllCalls());
+    Promise.all([getHelper(), calls])
       .then(([helperRecord, allCalls]) => {
         if (!cancelled) {
           setHelper(helperRecord ?? null);

@@ -1,0 +1,4 @@
+# npm test on fix/80-demo-start-screen (Part B), MCH_TEST_PORT=3110, env loaded
+  38 skipped
+  441 passed (9.8m)
+(skipped includes the 16 designer captures, which run with DEMO_START_SHOTS=1)

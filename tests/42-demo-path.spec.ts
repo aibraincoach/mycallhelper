@@ -56,7 +56,10 @@ test.describe("A1 bounded start", () => {
         }
       } as typeof AudioContext;
     });
+    // A sample link with no audio primed goes to /demo (Part B); the press there
+    // still cannot start audio in this case, so the bound must end it.
     await page.goto(`${APP}listening?demoSample=1`);
+    await page.getByTestId("demo-start-button").click();
     const t0 = Date.now();
     await expect(page).toHaveURL(/\/problem\?kind=d/, { timeout: 12_000 });
     const seconds = (Date.now() - t0) / 1000;
@@ -127,5 +130,52 @@ test.describe("levels on the sample path (scripted, no paid calls)", () => {
     await page.getByTestId("top-bar-my-calls").click();
     await expect(page.getByTestId("call-row").first()).toContainText("Sample call");
     expect(emailPosts).toBe(0);
+  });
+});
+
+test.describe("tidy leftover samples (Part B addition)", () => {
+  const base = { length: 30, notes: [], fullText: "", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false };
+  const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+
+  async function seed(page: Page, calls: object[]) {
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(async (list) => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+      for (const c of list) await db.putCall(c);
+    }, calls);
+  }
+
+  test("My calls load: an old leftover goes and the link is back; fresh, finished and real calls stay", async ({ page }) => {
+    await seed(page, [{ ...base, id: "old-leftover", startTime: ago(30), title: "Sample call", about: [], demo: true }]);
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("try-sample-call")).toBeVisible();
+    expect((await allCalls(page)).map((c) => c.id)).toEqual([]);
+
+    await seed(page, [
+      { ...base, id: "fresh-leftover", startTime: ago(2), title: "Sample call", about: [], demo: true },
+      { ...base, id: "old-finished", startTime: ago(60), title: "Sample call", about: ["Kevin called."], demo: true },
+      { ...base, id: "old-failed", startTime: ago(60), title: "Sample call", about: [], demo: true, summaryFailed: true },
+      { ...base, id: "old-real-empty", startTime: ago(60), title: "", about: [] },
+    ]);
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("call-row").first()).toBeVisible();
+    expect((await allCalls(page)).map((c) => c.id).sort()).toEqual(["fresh-leftover", "old-failed", "old-finished", "old-real-empty"]);
+  });
+
+  test("a sample start removes every other unfinished sample, whatever its age; nothing else", async ({ page }) => {
+    await routeChecks(page, sampleReply);
+    await seed(page, [
+      { ...base, id: "fresh-leftover", startTime: ago(1), title: "Sample call", about: [], demo: true },
+      { ...base, id: "old-finished", startTime: ago(60), title: "Sample call", about: ["Kevin called."], demo: true },
+      { ...base, id: "old-real-empty", startTime: ago(60), title: "", about: [] },
+    ]);
+    await openScriptedSample(page);
+    const current = await activeCall(page);
+    const ids = (await allCalls(page)).map((c) => c.id);
+    expect(ids).not.toContain("fresh-leftover");
+    expect(ids).toEqual(expect.arrayContaining([current!.id, "old-finished", "old-real-empty"]));
   });
 });

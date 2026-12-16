@@ -15,18 +15,35 @@ export const DEMO_AUDIO_START_LIMIT_MS = 5_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * #80 Part B: the sample's AudioContext, created and resumed inside a press
+ * (or on /demo when the browser allows audio without one), and kept for the
+ * page session. It is never closed by a sample ending: each sample stops only
+ * its own nodes, so React's double effect run in development and a second
+ * sample can share it.
+ */
+let held: AudioContext | null = null;
+
+/** Create (once) and resume the sample's audio. Call from a click handler or /demo. Synchronous. */
+export function primeDemoAudio(): AudioContext {
+  if (!held || held.state === "closed") held = new AudioContext();
+  void held.resume().catch(() => {});
+  return held;
+}
+
+/** The held context, if one was primed in this page session. */
+export function heldDemoAudio(): AudioContext | null {
+  return held && held.state !== "closed" ? held : null;
+}
+
 export async function openDemoSampleCall(): Promise<AudioSource> {
   const response = await fetch(DEMO_SAMPLE_WAV_PATH);
   if (!response.ok) throw new AudioSourceError("b", `Demo sample: HTTP ${response.status}`);
-  const ctx = new AudioContext();
-  // Never await resume() without a limit: it may not settle before a press.
-  void ctx.resume().catch(() => {});
+  // The context primed in /demo or in the press; never await resume() without a limit.
+  const ctx = primeDemoAudio();
   const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
   const deadline = performance.now() + DEMO_AUDIO_START_LIMIT_MS;
-  const timedOut = () => {
-    void ctx.close().catch(() => {});
-    return new AudioSourceError("d", "Demo sample: audio did not start in time");
-  };
+  const timedOut = () => new AudioSourceError("d", "Demo sample: audio did not start in time");
 
   while (ctx.state !== "running") {
     if (performance.now() > deadline) throw timedOut();
@@ -66,7 +83,7 @@ export async function openDemoSampleCall(): Promise<AudioSource> {
       } catch {
         // already ended
       }
-      void ctx.close();
+      source.disconnect();
     },
   };
 }

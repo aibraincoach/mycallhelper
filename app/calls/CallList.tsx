@@ -5,6 +5,7 @@ import type { CallRecord } from "@/lib/db";
 import { groupCallsByDay } from "@/lib/calls/group-by-day";
 import { CallRow } from "./CallRow";
 import styles from "@/app/my-calls/my-calls.module.css";
+import { primeDemoAudio } from "@/lib/listening/demo-audio";
 
 type Props = {
   calls: CallRecord[];
@@ -25,7 +26,8 @@ export function CallList({ calls, searchQuery, now }: Props) {
       <hgroup className={styles.callListEmpty} data-testid="call-list-empty">
         <p>No calls yet. When you use Start listening, your calls will show up here.</p>
         <p>
-          <Link href="/demo" className="text-link" data-testid="try-sample-call">
+          {/* #80: create the sample's audio inside the press (needed on Safari). */}
+          <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => primeDemoAudio()}>
             Try a sample call
           </Link>
         </p>
