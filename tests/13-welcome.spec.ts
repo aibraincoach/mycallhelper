@@ -159,7 +159,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await save.click();
 
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
-  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah (sarah@example.com) Change");
+  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah Change");
   expect(await getHelper(page)).toEqual({
     name: "Sarah",
     email: "sarah@example.com",
@@ -285,7 +285,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah Lee (sarah@example.com) Change",
+    "Your helper: Sarah Lee Change",
   );
 
   // 2. "How to use this": same edit mode, prefilled. The top-bar "My calls"
@@ -297,7 +297,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah Lee (sarah@example.com) Change",
+    "Your helper: Sarah Lee Change",
   );
 
   // 3. Clearing every field and saving removes the helper (clearHelper).
@@ -318,7 +318,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah (sarah@example.com) Change");
+  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah Change");
 
   // Edit mode never touches the first-visit flag.
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
@@ -520,7 +520,7 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save changes" }).click();
   exercised.push("Save changes -> stores helper, My calls");
-  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah (sarah@example.com) Change");
+  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah Change");
 
   await page.getByRole("link", { name: "Change" }).click();
   exercised.push("Change -> Welcome edit mode, prefilled");

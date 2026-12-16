@@ -13,11 +13,10 @@ test.describe("start card (packet §4.2)", () => {
     await page.goto(APP);
     await waitForHydration(page);
     const card = page.getByTestId("start-card");
-    await expect(card.getByRole("heading", { level: 2 })).toHaveText("On a phone call?");
+    await expect(card.getByRole("button", { name: "Start listening" })).toBeVisible();
     await expect(card.locator("p")).toHaveText(
-      "Turn on your phone's speaker, put it next to this screen, then press Start listening.",
+      "On a call? Turn on your phone's speaker, put it next to this screen, then press Start listening.",
     );
-    await expect(card.getByRole("button")).toHaveText(["Start listening"]);
     await page.screenshot({ path: proofPath("after-my-calls-start-card.png"), fullPage: true });
   });
 });
