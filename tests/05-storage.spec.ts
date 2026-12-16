@@ -39,7 +39,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
 
   await page.reload();
   await expect(page.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah (sarah@example.com) Change",
+    "Your helper: Sarah Change",
   );
 
   const readBack = await page.evaluate(async () => {
@@ -79,7 +79,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   // own evidence that the record survived; screenshotting before it resolves
   // would catch the pre-load frame and show a false "No helper set up.".
   await expect(reopened.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah (sarah@example.com) Change",
+    "Your helper: Sarah Change",
   );
 
   const afterDroppedPage = await reopened.evaluate(async () => {

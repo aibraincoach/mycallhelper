@@ -1,0 +1,303 @@
+/* Call summary — ported from design/canvas/Summary.dc.html (slice 14 wave 7). */
+
+.summary {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-5) - 2px);
+}
+
+.writing {
+  padding: var(--space-5) 0;
+}
+
+.failed {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  margin: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.91);
+  line-height: 1.1;
+  min-width: 0;
+}
+
+.titleInput {
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
+  width: min(100%, 28rem);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.changeName {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.facts {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.86);
+  color: var(--color-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.readAloud {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1.5px solid #1f1f1c;
+  cursor: pointer;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #efeee8;
+  align-self: flex-start;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.tab {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
+  color: var(--color-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tabActive {
+  background: var(--color-surface);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.verdictCard {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.verdictCard[data-verdict="ok"] {
+  border-color: var(--color-ok);
+  background: #f3faf5;
+}
+
+.verdictCard[data-verdict="careful"] {
+  border-color: #9a6b00;
+  background: var(--color-careful-bg);
+}
+
+.verdictCard[data-verdict="stop"] {
+  border-color: #9e1b14;
+  background: #fdedeb;
+}
+
+.verdictIcon {
+  flex-shrink: 0;
+}
+
+.verdictText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.verdictHeading {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.verdictCard[data-verdict="ok"] .verdictHeading {
+  color: var(--color-ok);
+}
+
+.verdictCard[data-verdict="careful"] .verdictHeading {
+  color: var(--color-careful-text);
+}
+
+.verdictCard[data-verdict="stop"] .verdictHeading,
+.verdictCard[data-verdict="stop"] .verdictBody,
+.verdictCard[data-verdict="stop"] .hungUp {
+  color: #5c0f0a;
+}
+
+.verdictBody,
+.hungUp {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.86);
+  line-height: 1.4;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section h2 {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.section ul {
+  margin: 0;
+  padding-left: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  line-height: 1.5;
+}
+
+.warningsList li {
+  list-style: disc;
+}
+
+.reasonQuote {
+  font-style: italic;
+}
+
+.todoList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.todoList li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+}
+
+.todoList label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  cursor: pointer;
+}
+
+.todoList input[type="checkbox"] {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  accent-color: #1f1f1c;
+}
+
+.fullText {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  line-height: 1.5;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: var(--space-4);
+  border-top: 1px solid #e2e0d8;
+}
+
+.deleteCall {
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1.5px solid #9e1b14;
+  background: var(--color-surface);
+  color: #9e1b14;
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deleteDialog {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  max-width: 22rem;
+  background: var(--color-surface);
+}
+
+.deleteDialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.deleteKeep {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

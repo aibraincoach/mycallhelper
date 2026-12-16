@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
-import { PROBLEMS, isProblemKind } from "@/lib/listening/problems";
+import { isProblemKind } from "@/lib/listening/problems";
+import { ProblemPanel } from "./ProblemPanel";
+import styles from "./problem.module.css";
 
 // Packet §4.8 a, b and e: the problems that stop listening from starting.
 // (c and d happen while listening and are shown inside the listening screen,
@@ -14,10 +16,8 @@ export function ProblemScreen() {
   const params = useSearchParams();
   const raw = params.get("kind");
   const kind = isProblemKind(raw) ? raw : "d";
-  const copy = PROBLEMS[kind];
   const [busy, setBusy] = useState(false);
 
-  // "Try again": ask for the microphone again; if it works, go listening.
   const tryAgain = async () => {
     setBusy(true);
     try {
@@ -32,14 +32,9 @@ export function ProblemScreen() {
   };
 
   return (
-    <section className="problem" data-testid={`problem-${kind}`}>
-      <h1>{copy.title}</h1>
-      <p>{copy.text}</p>
-      {copy.tryAgain ? (
-        <button type="button" className="button button-primary" onClick={() => void tryAgain()} disabled={busy}>
-          Try again
-        </button>
-      ) : null}
-    </section>
+    <div className={styles.page} data-testid="problem-page">
+      <h1 className={styles.pageTitle}>When something goes wrong</h1>
+      <ProblemPanel kind={kind} busy={busy} onTryAgain={() => void tryAgain()} />
+    </div>
   );
 }
