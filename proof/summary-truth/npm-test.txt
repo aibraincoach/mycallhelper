@@ -1,0 +1,8 @@
+# npm test on fix/75-summary-truth, MCH_TEST_PORT=3110, ~/.config/mycallhelper/env loaded (2026-12-16)
+
+  ✘  276 tests/25-listening-wave-c-proof.spec.ts:46:1 › after I hung up at STOP the call stores verdict stop and falseAlarm when used (2.3s)
+  1 failed
+  2 skipped
+  419 passed (10.2m)
+
+The one failure was tests/25-listening-wave-c-proof.spec.ts:46. It asserted the old rule (a STOP dismissed and then raised again was stored with falseAlarm: true). SPEC R4 changes that to false. The assertion is updated; rerun: 5/5 passed in that file.

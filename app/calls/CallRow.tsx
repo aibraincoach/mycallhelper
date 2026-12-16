@@ -5,6 +5,7 @@ import type { CallRecord } from "@/lib/db";
 import { formatRowMeta } from "@/lib/calls/format-row";
 import { verdictLabel } from "@/lib/calls/label";
 import { listLine, listTitle } from "@/lib/calls/list-line";
+import { shownVerdict } from "@/lib/summary/display";
 import { OkGlyph, StopGlyph } from "@/app/my-calls/icons";
 import styles from "@/app/my-calls/my-calls.module.css";
 
@@ -15,7 +16,9 @@ const PILL: Record<string, string> = {
 };
 
 export function CallRow({ call, now }: { call: CallRecord & { about?: string[] }; now?: Date }) {
-  const label = verdictLabel(call.verdict);
+  // #85: a call dismissed as a false alarm is listed as Be careful.
+  const shown = shownVerdict(call);
+  const label = verdictLabel(shown);
   const line = listLine(call);
   const pill = PILL[label.className] ?? styles.pillOk;
   return (
@@ -23,8 +26,8 @@ export function CallRow({ call, now }: { call: CallRecord & { about?: string[] }
       <span className={styles.callRowTitle}>{listTitle(call)}</span>
       {line ? <span className={styles.callRowLine}>{line}</span> : null}
       <span className={styles.callRowFooter}>
-        <span className={`${styles.pill} ${pill}`} data-verdict={call.verdict} data-testid="call-row-label">
-          {call.verdict === "stop" ? <StopGlyph /> : call.verdict === "ok" ? <OkGlyph /> : <span aria-hidden>⚠</span>}
+        <span className={`${styles.pill} ${pill}`} data-verdict={shown} data-testid="call-row-label">
+          {shown === "stop" ? <StopGlyph /> : shown === "ok" ? <OkGlyph /> : <span aria-hidden>⚠</span>}
           {label.text}
         </span>
         <span className={styles.callRowMeta}>{formatRowMeta(call.startTime, call.length, now)}</span>

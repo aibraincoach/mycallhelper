@@ -12,7 +12,7 @@ const FILLED_CALL = {
   fullText: "Doctor: See you Thursday.",
   verdict: "stop" as const,
   reasons: [{ quote: "send a code", why: "Codes are often scams." }],
-  todoStates: { "Call your bank if you shared anything.": false },
+  todoStates: {}, // Slice 19: the app adds the bank to-do on a Scam warning; not seeded.
   falseAlarm: false,
   hungUp: true,
 };
@@ -21,7 +21,7 @@ test.describe("call summary UI §4.7", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       const utterances: SpeechSynthesisUtterance[] = [];
-      window.speechSynthesis = {
+      const synth = {
         speak(u: SpeechSynthesisUtterance) {
           utterances.push(u);
         },
@@ -32,7 +32,11 @@ test.describe("call summary UI §4.7", () => {
         paused: false,
         pending: false,
         speaking: utterances.length > 0,
-      } as SpeechSynthesis;
+      };
+      // A plain assignment does not replace Chromium's built-in getter, so the
+      // real engine used to run here; slice 19 resets the button when speech
+      // ends, so the stub must really be in place.
+      Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
     });
     await page.goto(APP);
     await waitForHydration(page);

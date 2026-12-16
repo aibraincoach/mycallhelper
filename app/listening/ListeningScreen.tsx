@@ -12,7 +12,7 @@ import { createCheckClient, type CheckClient } from "@/lib/listening/check-clien
 import { ProblemPanel } from "@/app/problem/ProblemPanel";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
-import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, type LevelState } from "@/lib/listening/level";
+import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } from "@/lib/listening/level";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
 import { EMAIL_PATTERN } from "@/lib/helper";
@@ -153,14 +153,7 @@ export function ListeningScreen() {
       if (bar) listeningBarStore.set({ ...bar, saving: true });
       checkRef.current?.stop();
       if (call) {
-        const ls = levelRef.current;
-        void writesRef.current.track(
-          setCallOutcome(call.id, {
-            verdict: ls.highest,
-            reasons: ls.reasons,
-            falseAlarm: ls.dismissedAt !== null,
-          }),
-        );
+        void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
       }
       if (!call) {
         listeningBarStore.set(null);

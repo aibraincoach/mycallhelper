@@ -25,7 +25,7 @@ import {
   type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
-import { SUMMARY_FAILED, VERDICT_COPY, WRITING_SUMMARY } from "@/lib/summary/display";
+import { SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
@@ -139,7 +139,14 @@ export function CallScreen() {
       return;
     }
     if (!call) return;
-    stopReadingRef.current = readSummaryAloud(call);
+    // #76: back to "Read aloud" when speech ends, fails or is cancelled. Only
+    // the current reading may reset it (a cancelled earlier one fires late).
+    const stop = readSummaryAloud(call, () => {
+      if (stopReadingRef.current !== stop) return;
+      stopReadingRef.current = null;
+      setReading(false);
+    });
+    stopReadingRef.current = stop;
     setReading(true);
   };
 
@@ -174,9 +181,11 @@ export function CallScreen() {
   }
 
   const showFailureBanner = call.summaryFailed || (!call.title && call.fullText.length > 0);
-  const verdict = VERDICT_COPY[call.verdict];
-  const showWarnings = call.verdict !== "ok" && call.reasons.length > 0;
-  const todos = Object.keys(call.todoStates);
+  // #85: one shown verdict for the card, the list, read-aloud and the email.
+  const shown = shownVerdict(call);
+  const verdict = verdictCopy(call);
+  const showWarnings = shown !== "ok" && call.reasons.length > 0;
+  const todos = todoItems(call);
   const helperName = helper?.name?.trim() || "your helper";
   const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
   const summaryEmailSent = !!call.helperEmailedAt;
@@ -281,12 +290,12 @@ export function CallScreen() {
         </p>
       ) : (
         <>
-          <section className={styles.verdictCard} data-verdict={call.verdict} data-testid="verdict-card">
-            {call.verdict === "stop" ? <StopVerdictIcon /> : null}
+          <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
+            {shown === "stop" ? <StopVerdictIcon /> : null}
             <div className={styles.verdictText}>
               <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
               <p className={styles.verdictBody}>{verdict.body}</p>
-              {call.verdict === "stop" && call.hungUp && verdict.hungUpExtra ? (
+              {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
                 <p className={styles.hungUp} data-testid="hung-up-well-done">
                   {verdict.hungUpExtra}
                 </p>

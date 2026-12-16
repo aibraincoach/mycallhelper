@@ -1,15 +1,22 @@
 import type { CallRecord } from "@/lib/db";
-import { VERDICT_COPY } from "@/lib/summary/display";
+import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 
-/** Plain text for speechSynthesis on the summary tab (packet §4.7). */
+/**
+ * Plain text for speechSynthesis on the summary tab (packet §4.7), in screen
+ * order: title, verdict, what the call was about, warning signs (quote and
+ * reason), what to do next. Uses the same shown verdict as the screen (#85).
+ */
 export function summarySpeechText(call: CallRecord): string {
   const parts: string[] = [];
+  const shown = shownVerdict(call);
   if (call.title.trim()) parts.push(call.title.trim());
-  const verdict = VERDICT_COPY[call.verdict];
+  const verdict = verdictCopy(call);
   parts.push(verdict.heading, verdict.body);
-  if (call.verdict === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);
+  if (shown === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);
   for (const line of call.about) if (line.trim()) parts.push(line.trim());
-  for (const item of Object.keys(call.todoStates)) if (item.trim()) parts.push(item.trim());
+  if (shown !== "ok")
+    for (const r of call.reasons ?? []) if (r.quote.trim()) parts.push(`${r.quote.trim()}: ${r.why.trim()}`);
+  for (const item of todoItems(call)) parts.push(item);
   return parts.join(". ");
 }
 
@@ -18,9 +25,29 @@ export type SpeechSynth = Pick<
   "speak" | "cancel" | "getVoices" | "paused" | "pending" | "speaking"
 >;
 
-export function readSummaryAloud(call: CallRecord, synth: SpeechSynth = window.speechSynthesis): () => void {
+/**
+ * Speak the summary. `onDone` runs once when speech ends, fails or is
+ * cancelled (#76), so the button can return to "Read aloud". The returned
+ * function stops speech.
+ */
+export function readSummaryAloud(
+  call: CallRecord,
+  onDone: () => void = () => {},
+  synth: SpeechSynth = window.speechSynthesis,
+): () => void {
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(summarySpeechText(call));
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    onDone();
+  };
+  utterance.addEventListener("end", finish);
+  utterance.addEventListener("error", finish);
   synth.speak(utterance);
-  return () => synth.cancel();
+  return () => {
+    synth.cancel();
+    finish();
+  };
 }

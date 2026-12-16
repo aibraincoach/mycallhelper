@@ -20,7 +20,7 @@ const STOP_CALL = {
   fullText: "Doctor: We need the code from your phone.",
   verdict: "stop" as const,
   reasons: [{ quote: "send a code", why: "Codes are often scams." }],
-  todoStates: { "Call your bank if you shared anything.": false },
+  todoStates: {}, // Slice 19: the app adds the bank to-do on a Scam warning; not seeded.
   falseAlarm: false,
   hungUp: true,
 };

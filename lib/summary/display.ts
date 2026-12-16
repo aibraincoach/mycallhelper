@@ -1,4 +1,4 @@
-import type { Verdict } from "@/lib/db";
+import type { CallRecord, Verdict } from "@/lib/db";
 
 export const WRITING_SUMMARY = "Writing your summary…";
 export const SUMMARY_FAILED =
@@ -29,4 +29,41 @@ export function formatCallFacts(startTime: string, lengthSeconds: number): strin
       : start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   const minutes = Math.max(1, Math.round(lengthSeconds / 60));
   return `${day}, ${time} · ${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+/** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
+export const BANK_TODO = "If you gave out any information, call your bank using the number on your card.";
+
+/** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, #85). */
+export const FALSE_ALARM_HEADING = "You said this warning was a false alarm.";
+
+/** The most generated to-dos shown after the bank to-do (packet §4.7). */
+export const MAX_GENERATED_TODOS = 3;
+
+type ShownCall = Pick<CallRecord, "verdict" | "falseAlarm">;
+
+/**
+ * The verdict every screen shows (#85). A call the person dismissed as a false
+ * alarm is shown as Be careful: the app did hear warning signs, and the stored
+ * verdict is kept as it was, so nothing is lost and old records need no migration.
+ */
+export function shownVerdict(call: ShownCall): Verdict {
+  return call.falseAlarm && call.verdict !== "ok" ? "careful" : call.verdict;
+}
+
+/** The verdict card copy for the shown verdict, with the false-alarm heading swapped in. */
+export function verdictCopy(call: ShownCall): { heading: string; body: string; hungUpExtra?: string } {
+  const copy = VERDICT_COPY[shownVerdict(call)];
+  return call.falseAlarm && call.verdict !== "ok" ? { ...copy, heading: FALSE_ALARM_HEADING } : copy;
+}
+
+/**
+ * "What to do next" (#75): the bank to-do first on a Scam warning, then at most
+ * three generated items, without repeating the bank sentence. Derived when
+ * shown, so failed summaries and calls saved before this fix get it too.
+ */
+export function todoItems(call: Pick<CallRecord, "verdict" | "falseAlarm" | "todoStates">): string[] {
+  const generated = Object.keys(call.todoStates ?? {})
+    .filter((item) => item.trim() && item !== BANK_TODO)
+    .slice(0, MAX_GENERATED_TODOS);
+  return shownVerdict(call) === "stop" ? [BANK_TODO, ...generated] : generated;
 }
