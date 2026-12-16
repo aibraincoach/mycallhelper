@@ -95,3 +95,19 @@ test("cross-origin gate refuses helper_email", () => {
   const gate = guardPaidRoute(req, "helper_email");
   expect(gate.ok).toBe(false);
 });
+
+test("trusted hub Origin passes helper_email gate when Host is Vercel proxy", () => {
+  const token = mintSessionToken(Date.now(), SECRET).token;
+  const req = new Request(`${MCH_TEST_BASE}/mycallhelper/api/helper-email`, {
+    method: "POST",
+    headers: {
+      host: "mycallhelper.vercel.app",
+      origin: "https://www.antiscamtools.tech",
+      "content-type": "application/json",
+      [SESSION_HEADER]: token,
+    },
+    body: JSON.stringify(validBody),
+  });
+  const gate = guardPaidRoute(req, "helper_email");
+  expect(gate.ok).toBe(true);
+});

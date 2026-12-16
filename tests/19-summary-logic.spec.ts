@@ -86,6 +86,22 @@ test.describe("summary route", () => {
     ).toBe(413);
   });
 
+  test("trusted hub Origin when Host is Vercel proxy (not 403)", async () => {
+    const res = await handleSummaryRequest(
+      new Request("http://localhost:3100/mycallhelper/api/summary", {
+        method: "POST",
+        headers: {
+          origin: "https://www.antiscamtools.tech",
+          host: "mycallhelper.vercel.app",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ text: "Caller said hello." }),
+      }),
+      deps,
+    );
+    expect(res.status).not.toBe(403);
+  });
+
   test("stubbed success returns contract fields", async () => {
     const logs: SummaryLogEntry[] = [];
     const response = await handleSummaryRequest(

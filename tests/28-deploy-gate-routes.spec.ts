@@ -7,8 +7,19 @@ const HOST = "127.0.0.1";
 const BASE = process.env.PLAYWRIGHT_BASE_URL ?? `http://${HOST}:${PORT}`;
 const HOST_HEADER = `${HOST}:${PORT}`;
 const SECRET_URL = `${BASE}/mycallhelper/api/transcription/secret`;
+const CHECK_URL = `${BASE}/mycallhelper/api/check`;
 const SUMMARY_URL = `${BASE}/mycallhelper/api/summary`;
 const SESSION_URL = `${BASE}/mycallhelper/api/session`;
+
+const HUB_ORIGIN = "https://www.antiscamtools.tech";
+
+async function mintToken(request: import("@playwright/test").APIRequestContext) {
+  const tokenRes = await request.get(SESSION_URL, {
+    headers: { referer: `${BASE}/mycallhelper/` },
+  });
+  expect(tokenRes.ok()).toBeTruthy();
+  return (await tokenRes.json()) as { token: string };
+}
 
 test.describe("deploy gate on transcription secret", () => {
   test.beforeEach(() => {
@@ -23,14 +34,10 @@ test.describe("deploy gate on transcription secret", () => {
   });
 
   test("trusted hub Origin passes gate when Host is dev server", async ({ request }) => {
-    const tokenRes = await request.get(SESSION_URL, {
-      headers: { referer: `${BASE}/mycallhelper/` },
-    });
-    expect(tokenRes.ok()).toBeTruthy();
-    const { token } = (await tokenRes.json()) as { token: string };
+    const { token } = await mintToken(request);
     const res = await request.post(SECRET_URL, {
       headers: {
-        origin: "https://www.antiscamtools.tech",
+        origin: HUB_ORIGIN,
         host: HOST_HEADER,
         [SESSION_HEADER]: token,
       },
@@ -66,6 +73,45 @@ test.describe("deploy gate on transcription secret", () => {
     const blocked = guardPaidRoute(makeReq(), "transcription_secret", { now });
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) expect(blocked.response.status).toBe(429);
+  });
+
+  test("trusted hub Origin on check route is not forbidden", async ({ request }) => {
+    const { token } = await mintToken(request);
+    const res = await request.post(CHECK_URL, {
+      headers: {
+        origin: HUB_ORIGIN,
+        host: HOST_HEADER,
+        [SESSION_HEADER]: token,
+      },
+      data: { text: "hello", lastLevel: "ok", seq: 1 },
+    });
+    expect(res.status()).not.toBe(403);
+  });
+
+  test("trusted hub Origin on summary route is not forbidden", async ({ request }) => {
+    const { token } = await mintToken(request);
+    const res = await request.post(SUMMARY_URL, {
+      headers: {
+        origin: HUB_ORIGIN,
+        host: HOST_HEADER,
+        [SESSION_HEADER]: token,
+      },
+      data: { text: "Caller said hello." },
+    });
+    expect(res.status()).not.toBe(403);
+  });
+
+  test("evil origin on check route is 403", async ({ request }) => {
+    const { token } = await mintToken(request);
+    const res = await request.post(CHECK_URL, {
+      headers: {
+        origin: "https://evil.example",
+        host: HOST_HEADER,
+        [SESSION_HEADER]: token,
+      },
+      data: { text: "hello", lastLevel: "ok", seq: 1 },
+    });
+    expect(res.status()).toBe(403);
   });
 
   test("summary POST without token is 401", async ({ request }) => {

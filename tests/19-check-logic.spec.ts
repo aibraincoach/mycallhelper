@@ -330,6 +330,19 @@ test.describe("check route", () => {
     expect((await handleCheckRequest(req({ text: "x", lastLevel: "ok", seq: -1 }), deps)).status).toBe(400);
     expect((await handleCheckRequest(req({ text: "   ", lastLevel: "ok", seq: 0 }), deps)).status).toBe(400);
   });
+
+  test("trusted hub Origin when Host is Vercel proxy (not 403)", async () => {
+    const ok: CheckProvider = async () => okResult("ok");
+    const deps = { providers: providers(ok, ok).providers, log: () => {} };
+    const res = await handleCheckRequest(
+      req(
+        { text: "hello", lastLevel: "ok", seq: 1 },
+        { origin: "https://www.antiscamtools.tech", host: "mycallhelper.vercel.app" },
+      ),
+      deps,
+    );
+    expect(res.status).not.toBe(403);
+  });
 });
 
 test.describe("check client", () => {

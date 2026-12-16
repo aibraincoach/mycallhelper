@@ -11,6 +11,7 @@
 // - Both providers down -> 503 { ok: false, error: "service_unavailable" },
 //   the signal for the §4.8 d screen.
 
+import { sameOrigin } from "../deploy-gate/origin";
 import { checkWithFallback, type CheckProviders, type FallbackResult } from "./check-with-fallback";
 import { isLevel, type Level } from "./rules";
 
@@ -42,21 +43,6 @@ export type CheckRouteDeps = {
 
 function defaultLog(entry: CheckLogEntry): void {
   console.log(JSON.stringify(entry));
-}
-
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (origin) {
-    try {
-      return !!host && new URL(origin).host === host;
-    } catch {
-      return false;
-    }
-  }
-  const site = request.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") return false;
-  return true;
 }
 
 function statusOf(result: FallbackResult): string {
