@@ -5,7 +5,7 @@ import { mintSessionToken } from "@/lib/server/deploy-gate/session-token";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
-  // #82: a browser's own fetch only, and at most 20 mints per 10 minutes per IP.
+  // #82: a browser's own fetch only, and at most 60 mints per 10 minutes per IP.
   const refused = guardMint(request);
   if (refused) return refused;
   try {

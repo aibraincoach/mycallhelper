@@ -1,5 +1,6 @@
 // POST /api/summary — injectable handler for tests (npm test never calls a paid API).
 
+import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sameOrigin } from "../deploy-gate/origin";
 import { runSummary, type CallOutcome } from "./service";
 import type { SummaryResult } from "./contracts";
@@ -61,6 +62,7 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
   const now = deps.now ?? Date.now;
   const summarize = deps.summarize ?? ((input) => runSummary(input));
 
+  if (!takeProviderCall("summary", now())) return breakerResponse();
   const outcome = await summarize({ text });
   log({
     t: new Date(now()).toISOString(),

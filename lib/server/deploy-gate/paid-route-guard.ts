@@ -21,31 +21,54 @@ const ROUTE_LIMITS: Record<PaidRouteKind, RateLimitConfig> = {
 const MAX_WINDOW_MS = 10 * 60 * 1000;
 
 /**
- * Circuit breaker (#82, PM decision): requests per clock hour per server
- * instance. Past it the route returns 503 until the hour rolls, and one alarm
- * is raised. One place to raise them if launch traffic needs more.
+ * Circuit breaker (#82, PM decisions): provider calls per clock hour per server
+ * instance. Only requests that actually reach the provider count, so refused or
+ * malformed requests (which cost nothing) cannot trip it. Past it the route
+ * returns 503 until the hour rolls, and one alarm is raised. One place to raise
+ * them if launch traffic needs more.
  */
 export const PAID_ROUTE_HOURLY_CEILING: Record<PaidRouteKind, number> = {
   check: 3000,
-  transcription_secret: 120,
-  summary: 120,
+  transcription_secret: 300,
+  summary: 300,
   helper_email: 60,
 };
 
 const HOUR_MS = 60 * 60 * 1000;
 const breakers = new Map<PaidRouteKind, { hour: number; count: number }>();
 
-/** Counts one request against the route's hourly ceiling. False when the ceiling is reached. */
-function withinHourlyCeiling(route: PaidRouteKind, now: number): boolean {
+function breakerState(route: PaidRouteKind, now: number): { hour: number; count: number } {
   const hour = Math.floor(now / HOUR_MS);
   const current = breakers.get(route);
-  const state = current && current.hour === hour ? current : { hour, count: 0 };
+  return current && current.hour === hour ? current : { hour, count: 0 };
+}
+
+/** True when this hour's ceiling is already reached. Counts nothing. */
+function breakerOpen(route: PaidRouteKind, now: number): boolean {
+  return breakerState(route, now).count >= PAID_ROUTE_HOURLY_CEILING[route];
+}
+
+/**
+ * Call immediately before the provider call (OpenAI, Resend), after every
+ * check that can refuse the request for free. Counts one provider call; false
+ * (with one alarm per process) when the hour's ceiling is reached, and the
+ * caller then answers {@link breakerResponse} without calling the provider.
+ */
+export function takeProviderCall(route: PaidRouteKind, now: number = Date.now()): boolean {
+  const state = breakerState(route, now);
   if (state.count >= PAID_ROUTE_HOURLY_CEILING[route]) {
     breakers.set(route, state);
+    console.log(JSON.stringify({ t: new Date(now).toISOString(), route, status: "refused", reason: "hourly_ceiling" }));
+    raiseAlarm({ kind: `breaker_${route}` });
     return false;
   }
-  breakers.set(route, { hour, count: state.count + 1 });
+  breakers.set(route, { hour: state.hour, count: state.count + 1 });
   return true;
+}
+
+/** The 503 a route returns while its breaker is open. */
+export function breakerResponse(): Response {
+  return jsonError(503, "busy");
 }
 
 const DEFAULT_MAX_BODY_BYTES = 32_768;
@@ -153,9 +176,10 @@ export function guardPaidRoute(
     logPaidRouteRefusal(route, "rate_limited_ip", keyedClient);
     return { ok: false, response: jsonError(429, "rate_limited") };
   }
-  if (!withinHourlyCeiling(route, now)) {
+  // Already tripped this hour: refuse early. Counting happens at the provider call.
+  if (breakerOpen(route, now)) {
     logPaidRouteRefusal(route, "hourly_ceiling", keyedClient);
-    raiseAlarm({ kind: `breaker_${route}` });
+    raiseAlarm({ kind: `breaker_${route}` }); // once per process per kind
     return { ok: false, response: jsonError(503, "busy") };
   }
 

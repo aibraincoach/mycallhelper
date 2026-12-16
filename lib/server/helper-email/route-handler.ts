@@ -1,3 +1,4 @@
+import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { createHash } from "node:crypto";
 import type { CallReason, Verdict } from "@/lib/db";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
@@ -16,22 +17,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const HELPER_EMAIL_MAX_BODY_BYTES = 8_192;
 
 /** Field bounds (#82). */
-export const HELPER_EMAIL_LIMITS = {
-  nameChars: 80,
-  emailChars: 254,
-  reasons: 5,
-  quoteChars: 300,
-  whyChars: 200,
-  /** A call's startTime must be within this long ago (and not in the future, beyond clock skew). */
-  callAgeMs: 24 * 60 * 60 * 1000,
-  clockSkewMs: 5 * 60 * 1000,
-  /** Emails to one recipient address per 24 hours (per instance). */
-  perRecipient: { limit: 3, windowMs: 24 * 60 * 60 * 1000 },
-} as const;
+export { HELPER_EMAIL_LIMITS } from "@/lib/helper-email/limits";
+import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
 
 /** The app's own call ids: `call-<ms timestamp>-<random base36>` (ListeningScreen). */
 const CALL_ID_RE = /^call-\d{10,16}-[a-z0-9]{1,12}$/;
-const LINE_BREAK_RE = /[\r\n\u2028\u2029]/;
+
 
 export type HelperEmailRequestBody = {
   callId: string;
@@ -74,7 +65,7 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
   if (!helper || typeof helper !== "object") return null;
   const h = helper as Record<string, unknown>;
   if (typeof h.name !== "string" || typeof h.email !== "string") return null;
-  if (h.name.trim().length > L.nameChars || LINE_BREAK_RE.test(h.name)) return null;
+  if (h.name.trim().length > L.nameChars || new RegExp(NAME_CONTROL_CHARS.source).test(h.name)) return null;
   if (h.email.trim().length > L.emailChars || !EMAIL_RE.test(h.email.trim())) return null;
   const call = o.call;
   if (!call || typeof call !== "object") return null;
@@ -184,6 +175,12 @@ export async function handleHelperEmailRequest(
     releaseCallSlot(body.callId, body.trigger);
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "recipient_cap_exceeded" });
     return json(429, { ok: false, error: "cap_exceeded" });
+  }
+
+  if (!takeProviderCall("helper_email", now)) {
+    releaseRecipientSlot(recipient, now);
+    releaseCallSlot(body.callId, body.trigger);
+    return breakerResponse();
   }
 
   const { subject, text } = composeHelperEmail({

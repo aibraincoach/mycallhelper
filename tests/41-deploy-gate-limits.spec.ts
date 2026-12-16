@@ -185,6 +185,8 @@ test.describe("hole 3: helper-email fields are bounded", () => {
     const cases: Array<[string, object]> = [
       ["name over 80", emailBody({ helper: { name: "n".repeat(81), email: "a@b.co" } })],
       ["name with a line break", emailBody({ helper: { name: "Sarah\nBcc: x@y.z", email: "a@b.co" } })],
+      ["name with a NEL", emailBody({ helper: { name: "Sarah\u0085Bcc: x@y.z", email: "a@b.co" } })],
+      ["name with a vertical tab", emailBody({ helper: { name: "Sarah\u000bBcc", email: "a@b.co" } })],
       ["email over 254", emailBody({ helper: { name: "S", email: `${"a".repeat(250)}@b.co` } })],
       ["6 reasons", emailBody({ call: { startTime: now, verdict: "stop", reasons: reasons(6) } })],
       ["why over 200", emailBody({ call: { startTime: now, verdict: "stop", reasons: [{ quote: "q", why: "w".repeat(201) }] } })],
@@ -239,7 +241,7 @@ test.describe("hole 4: the per-call cap holds under parallel requests", () => {
 });
 
 test.describe("breaker and eviction", () => {
-  test("each paid route stops at its hourly ceiling with 503 and one alarm, until the hour rolls", async () => {
+  test("the breaker counts only provider calls: 503 busy and one alarm at the ceiling, until the hour rolls", async () => {
     const { PAID_ROUTE_HOURLY_CEILING, resetBreakersForTests } = await import("../lib/server/deploy-gate/paid-route-guard");
     const { resetAlarmsForTests } = await import("../lib/server/scam-check/alarm");
     resetBreakersForTests();
@@ -247,25 +249,46 @@ test.describe("breaker and eviction", () => {
     const alarms: string[] = [];
     const origError = console.error;
     console.error = (line: string) => alarms.push(String(line));
+    let providerCalls = 0;
+    // What the route does: the gate, then the handler (which counts at the provider call).
+    const summaryAt = async (body: string, at: number) => {
+      const req = paidRequest("summary", body, freshIp(), at);
+      const gate = guardPaidRoute(req, "summary", { now: () => at });
+      if (!gate.ok) return gate.response;
+      return handleSummaryRequest(req, {
+        now: () => at,
+        log: () => {},
+        summarize: async () => {
+          providerCalls += 1;
+          return { ok: false as const, latencyMs: 0 } as never;
+        },
+      });
+    };
     try {
       const hour = Date.UTC(2026, 11, 18, 10, 0, 0);
       const ceiling = PAID_ROUTE_HOURLY_CEILING.summary;
-      expect(ceiling).toBe(120);
-      let passed = 0;
+      expect(ceiling).toBe(300);
+      // Requests the handler refuses for free never count (S1): far more than the ceiling.
+      for (let i = 0; i < ceiling + 50; i += 1) expect((await summaryAt("{not json", hour + i)).status).toBe(400);
+      expect(providerCalls).toBe(0);
+      const busy: number[] = [];
       for (let i = 0; i < ceiling + 2; i += 1) {
-        // A new IP and token each time, so only the breaker can refuse.
-        const r = guardPaidRoute(paidRequest("summary", "{}", `198.51.100.${i % 250}-${i}`, hour + i), "summary", { now: () => hour + i });
-        if (r.ok) passed += 1;
-        else expect(r.response.status).toBe(503);
+        const res = await summaryAt(JSON.stringify({ text: "Hello, this is the bank." }), hour + 1000 + i);
+        if (res.status === 503 && (await res.json()).error === "busy") busy.push(i);
       }
-      expect(passed).toBe(ceiling);
+      expect(providerCalls).toBe(ceiling);
+      expect(busy).toEqual([ceiling, ceiling + 1]);
       expect(alarms.filter((a) => a.includes('"ALARM"') && a.includes("breaker_summary"))).toHaveLength(1);
-      const next = guardPaidRoute(paidRequest("summary", "{}", "198.51.100.7", hour + 3600_000), "summary", { now: () => hour + 3600_000 });
-      expect(next.ok).toBe(true);
+      // Once open, the gate refuses early too.
+      expect((await summaryAt(JSON.stringify({ text: "Hi" }), hour + 5000)).status).toBe(503);
+      expect(providerCalls).toBe(ceiling);
+      // The next clock hour starts again.
+      await summaryAt(JSON.stringify({ text: "Hi" }), hour + 3600_000);
+      expect(providerCalls).toBe(ceiling + 1);
     } finally {
       console.error = origError;
     }
-    expect(PAID_ROUTE_HOURLY_CEILING).toEqual({ check: 3000, transcription_secret: 120, summary: 120, helper_email: 60 });
+    expect(PAID_ROUTE_HOURLY_CEILING).toEqual({ check: 3000, transcription_secret: 300, summary: 300, helper_email: 60 });
   });
 
   test("empty rate-limit windows are dropped", async () => {

@@ -4,7 +4,8 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 
 const FILLED_CALL = {
   id: "helper-email-summary",
-  startTime: "2026-12-16T11:30:00.000Z",
+  // Within the last 24 h, or the summary hides Email (#82).
+  startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   length: 360,
   title: 'Call from "Doctor office"',
   about: ["Thursday at 2 pm"],
@@ -69,6 +70,28 @@ test.describe("helper email UI (slice 13)", () => {
       await expect(page.getByTestId("email-helper")).toHaveText("Couldn't send. Try again");
       await expect(page.getByTestId("email-helper-status")).toHaveCount(0);
     });
+  });
+
+  test("a call older than 24 h offers no Email button and no retry (#82); a sent one still says so", async ({ page }) => {
+    const old = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(
+      async ([call, startTime]) => {
+        const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+        await db.putCall({ ...call, id: "old-unsent", startTime, helperEmailFailed: true });
+        await db.putCall({ ...call, id: "old-sent", startTime, helperEmailedAt: startTime });
+        await db.setHelper({ name: "Sarah", email: "delivered@resend.dev", phone: "555-0100" });
+      },
+      [FILLED_CALL, old] as const,
+    );
+    await page.goto(`${APP}call?id=old-unsent`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("read-aloud")).toBeVisible();
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    await page.goto(`${APP}call?id=old-sent`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
   });
 
   test("demo call does not POST on summary", async ({ page }) => {

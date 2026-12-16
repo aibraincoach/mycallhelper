@@ -11,6 +11,7 @@
 // - Both providers down -> 503 { ok: false, error: "service_unavailable" },
 //   the signal for the §4.8 d screen.
 
+import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sameOrigin } from "../deploy-gate/origin";
 import { checkWithFallback, type CheckProviders, type FallbackResult } from "./check-with-fallback";
 import { isLevel, type Level } from "./rules";
@@ -81,6 +82,7 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
   const now = deps.now ?? Date.now;
   const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers }));
 
+  if (!takeProviderCall("check", now())) return breakerResponse();
   const result = await check({ text, lastLevel, seq });
   log({
     t: new Date(now()).toISOString(),
