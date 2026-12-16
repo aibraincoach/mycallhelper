@@ -1,0 +1,63 @@
+# PR #45 Vercel preview probes 2026-12-16T05:02Z
+PREVIEW=https://mycallhelper-git-feat-10-deploy-gate-aibraincoachs-projects.vercel.app
+
+## summary without token (expect 401)
+HTTP/2 401 
+cache-control: no-store, max-age=0
+content-type: application/json
+date: Wed, 16 Dec 2026 05:02:37 GMT
+server: Vercel
+set-cookie: _vercel_sso_nonce=525a4a77b76e9b31072ad4e07328d8ca7caf1e530baa4294; Max-Age=3600; Path=/; Secure; HttpOnly; SameSite=Lax
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-frame-options: DENY
+x-robots-tag: noindex
+x-vercel-id: sfo1::k8cmj-1797397357461-32240b7ed660
+content-length: 634
+
+body: {"access":"vercel curl <deployment-url>","error":{"message":"Protected deployment","code":"401"},"message":"Protected by Vercel Authentication","mcp":"With an authorized Vercel MCP connection (https:\/\/mcp.vercel.com), call web_fetch_vercel_url with url set to the full deployment URL.","protection":{"vercel_auth_callback":"https:\/\/vercel.com\/sso-api?url=https%3A%2F%2Fmycallhelper-git-feat-10-deploy-gate-aibraincoachs-projects.vercel.app%2Fmycallhelper%2Fapi%2Fsummary&nonce=aff977a98dad9da50cc0bf782d482b52d0231370ef267c771c01e90f61d5d9f9","password_enabled":false,"auto_vercel_auth_redirect":true,"vercel_auth_enabled":true}}
+
+## summary cross-origin (expect 403)
+HTTP/2 401 
+cache-control: no-store, max-age=0
+content-type: application/json
+date: Wed, 16 Dec 2026 05:02:37 GMT
+server: Vercel
+set-cookie: _vercel_sso_nonce=06542321ed8bb809e15989115f367559a7d97aa4ff873c34; Max-Age=3600; Path=/; Secure; HttpOnly; SameSite=Lax
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-frame-options: DENY
+x-robots-tag: noindex
+x-vercel-id: sfo1::2wxzk-1797397357624-78753b6a5b26
+content-length: 634
+
+body: {"message":"Protected by Vercel Authentication","access":"vercel curl <deployment-url>","mcp":"With an authorized Vercel MCP connection (https:\/\/mcp.vercel.com), call web_fetch_vercel_url with url set to the full deployment URL.","protection":{"vercel_auth_callback":"https:\/\/vercel.com\/sso-api?url=https%3A%2F%2Fmycallhelper-git-feat-10-deploy-gate-aibraincoachs-projects.vercel.app%2Fmycallhelper%2Fapi%2Fsummary&nonce=31d4601fa0ff65208f8a5403df8834a71553af8a329a82a49070edcfbd351899","password_enabled":false,"auto_vercel_auth_redirect":true,"vercel_auth_enabled":true},"error":{"code":"401","message":"Protected deployment"}}
+
+## session mint (expect 200 + token)
+HTTP/2 302 
+cache-control: no-store, max-age=0
+content-type: text/plain
+date: Wed, 16 Dec 2026 05:02:37 GMT
+location: https://vercel.com/sso-api?url=https%3A%2F%2Fmycallhelper-git-feat-10-deploy-gate-aibraincoachs-projects.vercel.app%2Fmycallhelper%2Fapi%2Fsession&nonce=78ad90d31bb1df0e9d036092cc67cdca00aad9acab9b5e0d2b29338afa587b7a
+server: Vercel
+set-cookie: _vercel_sso_nonce=d7d27dbd8deb1434a11db1c19dcf92ac2c61cefc5889a72d; Max-Age=3600; Path=/; Secure; HttpOnly; SameSite=Lax
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-frame-options: DENY
+x-robots-tag: noindex
+x-vercel-id: sfo1::7t2hx-1797397357790-8d6a0fc6e47b
+
+body: Protected by Vercel Authentication
+To access this deployment with an authenticated Vercel CLI, run: vercel curl <deploym...
+token_prefix: 
+
+## secret without token (expect 401)
+HTTP/2 302 
+cache-control: no-store, max-age=0
+content-type: text/plain
+date: Wed, 16 Dec 2026 05:02:38 GMT
+location: https://vercel.com/sso-api?url=https%3A%2F%2Fmycallhelper-git-feat-10-deploy-gate-aibraincoachs-projects.vercel.app%2Fmycallhelper%2Fapi%2Ftranscription%2Fsecret&nonce=92001aa0ecbcad4a60ae775b010159c250bbb9fc4eb930864b6c4951f6f2fd5b
+server: Vercel
+set-cookie: _vercel_sso_nonce=72fd9df2e49285d0f3569b6a381a733d4d08345ed478fa83; Max-Age=3600; Path=/; Secure; HttpOnly; SameSite=Lax
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-frame-options: DENY
+x-robots-tag: noindex
+x-vercel-id: sfo1::qf8mx-1797397358173-ae0d54f02fa4
+

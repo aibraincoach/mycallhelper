@@ -8,6 +8,7 @@
 // No dependency: a small promise wrapper around IndexedDB is enough.
 
 import type { ContrastMode } from "./settings";
+import { mergeVerdict } from "./summary/merge-verdict";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -23,6 +24,8 @@ export type CallRecord = {
   /** Length of the call in seconds. */
   length: number;
   title: string;
+  /** Three to five bullets from the summary model (packet §4.7). */
+  about: string[];
   notes: string[];
   fullText: string;
   verdict: Verdict;
@@ -30,7 +33,22 @@ export type CallRecord = {
   /** Checkbox state for each "what to do next" item, keyed by item text. */
   todoStates: Record<string, boolean>;
   falseAlarm: boolean;
+  /** True when the person ended with "I hung up" (slice 07 wave C). */
+  hungUp: boolean;
+  /** Set when the summary route failed after listening ended. */
+  summaryFailed?: boolean;
 };
+
+function normalizeCall(record: CallRecord): CallRecord {
+  return {
+    ...record,
+    about: record.about ?? [],
+    hungUp: record.hungUp ?? false,
+    notes: record.notes ?? [],
+    reasons: record.reasons ?? [],
+    todoStates: record.todoStates ?? {},
+  };
+}
 
 export type HelperRecord = {
   name: string;
@@ -99,19 +117,20 @@ export async function getAllCalls(): Promise<CallRecord[]> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
   const calls = await requestResult(tx.objectStore(CALLS).getAll() as IDBRequest<CallRecord[]>);
-  return calls.sort((a, b) => b.startTime.localeCompare(a.startTime));
+  return calls.map(normalizeCall).sort((a, b) => b.startTime.localeCompare(a.startTime));
 }
 
 export async function getCall(id: string): Promise<CallRecord | undefined> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
-  return requestResult(tx.objectStore(CALLS).get(id) as IDBRequest<CallRecord | undefined>);
+  const record = await requestResult(tx.objectStore(CALLS).get(id) as IDBRequest<CallRecord | undefined>);
+  return record ? normalizeCall(record) : undefined;
 }
 
 export async function putCall(call: CallRecord): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
-  tx.objectStore(CALLS).put(call);
+  tx.objectStore(CALLS).put(normalizeCall(call));
   await txDone(tx);
 }
 
@@ -164,7 +183,65 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...existing, length: Math.max(0, Math.round(lengthSeconds)) });
+  if (existing) store.put({ ...normalizeCall(existing), length: Math.max(0, Math.round(lengthSeconds)) });
+  await txDone(tx);
+}
+
+export async function setHungUp(callId: string, hungUp: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...normalizeCall(existing), hungUp });
+  await txDone(tx);
+}
+
+export type SummaryFields = {
+  title: string;
+  about: string[];
+  verdict: Verdict;
+  reasons: CallReason[];
+  todo: string[];
+};
+
+/** Merge a successful summary into the call (packet §4.7 / slice 08). */
+export async function applySummary(callId: string, summary: SummaryFields, inCallVerdict: Verdict): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
+  store.put({
+    ...base,
+    title: summary.title,
+    about: summary.about,
+    verdict: mergeVerdict(inCallVerdict, summary.verdict),
+    reasons: summary.reasons,
+    todoStates,
+    summaryFailed: false,
+  });
+  await txDone(tx);
+}
+
+export async function markSummaryFailed(callId: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...normalizeCall(existing), summaryFailed: true });
+  await txDone(tx);
+}
+
+export async function setTodoChecked(callId: string, item: string, checked: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  store.put({ ...base, todoStates: { ...base.todoStates, [item]: checked } });
   await txDone(tx);
 }
 
@@ -223,6 +300,10 @@ const testBridge = {
   appendNote,
   appendFullText,
   setCallLength,
+  setHungUp,
+  applySummary,
+  markSummaryFailed,
+  setTodoChecked,
   getHelper,
   setHelper,
   clearHelper,

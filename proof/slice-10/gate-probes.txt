@@ -1,0 +1,10 @@
+# After deploy gate (local dev, SESSION_SECRET set). No OpenAI call on these refusals.
+
+POST /mycallhelper/api/transcription/secret cross-origin → 403 forbidden
+POST /mycallhelper/api/transcription/secret same-origin, no x-mch-session → 401 unauthorized
+POST /mycallhelper/api/transcription/secret with valid token, 7th call in 10m → 429 rate_limited
+
+Before gate (production Dec 16): unauthenticated cross-origin POST could mint a client secret.
+After merge + SESSION_SECRET on Vercel: same probes must stay refused; browser flow uses GET /api/session then sessionFetch on paid routes.
+
+Automated: tests/27-deploy-gate-logic.spec.ts, tests/28-deploy-gate-routes.spec.ts

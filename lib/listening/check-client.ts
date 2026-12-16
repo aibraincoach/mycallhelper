@@ -12,6 +12,7 @@
 // latest text (never a queue of requests). A failed check shows §4.8 d but
 // never pauses checking: the next tick retries, and a success clears it.
 
+import { sessionFetch } from "@/lib/session/client";
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
 import { applyReply, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
 
@@ -41,7 +42,9 @@ export function createCheckClient(
   callbacks: CheckClientCallbacks,
   options: { fetchImpl?: typeof fetch; now?: () => number; route?: string } = {},
 ): CheckClient {
-  const fetchImpl = options.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
+  const fetchImpl =
+    options.fetchImpl ??
+    ((input: RequestInfo | URL, init?: RequestInit) => sessionFetch(input, init));
   const now = options.now ?? (() => Date.now());
   const route = options.route ?? CHECK_ROUTE;
 

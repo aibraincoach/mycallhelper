@@ -20,6 +20,10 @@ export default defineConfig({
   },
   webServer: {
     command: "npm run dev",
+    env: {
+      ...process.env,
+      SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
+    },
     url: `http://${HOST}:${PORT}/mycallhelper`,
     // Never adopt a server we did not start: a foreign service answering on the
     // port would otherwise be treated as "ready".
