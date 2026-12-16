@@ -22,6 +22,22 @@ test.describe("deploy gate on transcription secret", () => {
     expect(res.status()).toBe(403);
   });
 
+  test("trusted hub Origin passes gate when Host is dev server", async ({ request }) => {
+    const tokenRes = await request.get(SESSION_URL, {
+      headers: { referer: `${BASE}/mycallhelper/` },
+    });
+    expect(tokenRes.ok()).toBeTruthy();
+    const { token } = (await tokenRes.json()) as { token: string };
+    const res = await request.post(SECRET_URL, {
+      headers: {
+        origin: "https://www.antiscamtools.tech",
+        host: HOST_HEADER,
+        [SESSION_HEADER]: token,
+      },
+    });
+    expect(res.status()).not.toBe(403);
+  });
+
   test("same-origin POST without token is 401", async ({ request }) => {
     const res = await request.post(SECRET_URL, {
       headers: { origin: BASE, host: HOST_HEADER },
