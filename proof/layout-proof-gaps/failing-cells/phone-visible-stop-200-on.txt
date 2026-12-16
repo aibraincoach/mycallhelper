@@ -1,0 +1,3 @@
+phone-visible-stop-200-on: FAIL; drops "drop-hearing drop-codes drop-email cap-stop-word"; screen 360x640; advice 488/488
+  screen clipped: content 360x643 in 360x640
+  still overflows after every drop step (drop-hearing drop-codes drop-email cap-stop-word)
