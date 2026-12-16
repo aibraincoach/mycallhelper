@@ -19,15 +19,11 @@ export default defineConfig({
     video: "off",
   },
   webServer: {
-<<<<<<< HEAD
-    command: "npm run dev",
+    command: `npx next dev --port ${PORT}`,
     env: {
       ...process.env,
       SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
     },
-=======
-    command: `npx next dev --port ${PORT}`,
->>>>>>> ce6cb9c (feat(listening): wave C screen proof, matrix captures, E2E measure)
     url: `http://${HOST}:${PORT}/mycallhelper`,
     // Never adopt a server we did not start: a foreign service answering on the
     // port would otherwise be treated as "ready".

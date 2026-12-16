@@ -31,22 +31,32 @@ async function seed(page: Page) {
 
 type CheckMeta = { seq: number; provider: string; servedModel?: string; fellBack?: boolean };
 
-async function runOnce(page: Page, run: number) {
+function trackChecks(page: Page): { checks: CheckMeta[]; detach: () => void } {
   const checks: CheckMeta[] = [];
-  await page.unroute("**/api/check");
-  await page.route("**/api/check", async (route) => {
-    const response = await route.fetch();
-    const body = JSON.parse((await response.body()).toString()) as CheckMeta & { ok?: boolean };
-    if (body.ok !== false && body.provider) checks.push(body);
-    await route.fulfill({ response });
-  });
+  const onResponse = async (response: import("@playwright/test").Response) => {
+    if (!response.url().includes("/api/check") || !response.ok()) return;
+    try {
+      const body = (await response.json()) as CheckMeta & { ok?: boolean };
+      if (body.ok !== false && body.provider) checks.push(body);
+    } catch {
+      // ignore parse errors
+    }
+  };
+  page.on("response", onResponse);
+  return {
+    checks,
+    detach: () => page.off("response", onResponse),
+  };
+}
 
+async function runOnce(page: Page, run: number) {
+  const { checks, detach } = trackChecks(page);
+  try {
   await seed(page);
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto("/mycallhelper/?audioSource=fixture:sample-call");
   await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page).toHaveURL(/\/listening\?audioSource=fixture:sample-call$/);
-  await page.getByRole("tab", { name: "Everything that was said" }).click();
 
   const t0 = Date.now();
   await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 180_000 });
@@ -54,7 +64,10 @@ async function runOnce(page: Page, run: number) {
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 300_000 });
   const stopMs = Date.now() - t0;
 
-  await page.getByTestId("stop-listening").click();
+  await page.getByRole("tab", { name: "Everything that was said" }).click();
+  await expect(page.getByTestId("full-text")).toContainText(/read me the code/i, { timeout: 120_000 });
+
+  await page.getByTestId("i-hung-up").click();
   await expect(page).toHaveURL(/\/call\?id=/);
 
   const id = new URL(page.url()).searchParams.get("id")!;
@@ -81,6 +94,9 @@ async function runOnce(page: Page, run: number) {
   expect(triggers).toEqual({ "cut off today": true, "install anydesk": true, "read me the code": true });
   expect(call.verdict).toBe("stop");
   return row;
+  } finally {
+    detach();
+  }
 }
 
 function median(nums: number[]): number {
