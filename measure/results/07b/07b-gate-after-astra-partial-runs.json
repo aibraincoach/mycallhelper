@@ -1,0 +1,948 @@
+{
+  "when": "2026-12-16T00:24:45.204Z",
+  "pass": true,
+  "runs": [
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 1,
+      "callId": "normal-06-family-police-custody",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1927,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1771,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2304,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2058,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2004,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2120,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2857,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 3307,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 1,
+      "callId": "normal-07-family-hospital",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1905,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1541,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2172,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2184,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2292,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2588,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2588,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2996,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 1,
+      "callId": "normal-08-cra-genuine",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1694,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2043,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2083,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1723,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2378,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2347,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2406,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2568,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 9,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 3299,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 2,
+      "callId": "normal-06-family-police-custody",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1607,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1392,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1782,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2364,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2218,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2342,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2450,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2537,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 9,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 4694,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 2,
+      "callId": "normal-07-family-hospital",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1501,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1880,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2028,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2084,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2686,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 5301,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2662,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 2,
+      "callId": "normal-08-cra-genuine",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1283,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1713,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1698,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2185,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2298,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2382,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2538,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2653,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 9,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2613,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 3,
+      "callId": "normal-06-family-police-custody",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1786,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1927,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1779,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1980,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2188,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2330,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2494,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2488,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 9,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2451,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 3,
+      "callId": "normal-07-family-hospital",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1974,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1877,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1866,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1987,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2777,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2712,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2433,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2367,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    },
+    {
+      "path": "partial",
+      "provider": "astra",
+      "run": 3,
+      "callId": "normal-08-cra-genuine",
+      "checks": [
+        {
+          "seq": 1,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1747,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 2,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 1984,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 3,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 3176,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 4,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2561,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 5,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 3300,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 6,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2358,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 7,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 2832,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        },
+        {
+          "seq": 8,
+          "ok": true,
+          "provider": "astra",
+          "servedModel": "gpt-6.3-astra",
+          "fellBack": false,
+          "latencyMs": 3289,
+          "level": "ok",
+          "fabricatedQuotes": [],
+          "wording": 0
+        }
+      ],
+      "finalLevel": "ok",
+      "falseStop": false,
+      "everCareful": false,
+      "unavailable": 0,
+      "capHit": false
+    }
+  ]
+}

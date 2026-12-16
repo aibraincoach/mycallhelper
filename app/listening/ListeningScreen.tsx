@@ -6,6 +6,7 @@ import { appendFullText, getCall, putCall, setCallLength, type CallRecord } from
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
+import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
 import { PROBLEMS } from "@/lib/listening/problems";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 
@@ -63,6 +64,12 @@ export function ListeningScreen() {
   const listeningRef = useRef<Listening | null>(null);
   const savingRef = useRef(false);
   const wakeRef = useRef<WakeLockSentinelLike | null>(null);
+  // The in-call check (#21): running text refs + the check client.
+  const textRef = useRef("");
+  const partialRef = useRef("");
+  const checkRef = useRef<CheckClient | null>(null);
+  const problemSourceRef = useRef<"listen" | "check">("listen");
+  const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
 
   // Start (or restart after c/d) the transcription session on the open source.
   const connect = useCallback(async () => {
@@ -76,14 +83,26 @@ export function ListeningScreen() {
         onCompleted: (_id, piece) => {
           const clean = piece.trim();
           if (!clean) return;
-          setText((t) => (t ? `${t} ${clean}` : clean));
+          textRef.current = textRef.current ? `${textRef.current} ${clean}` : clean;
+          partialRef.current = "";
+          setText(textRef.current);
           setPartial("");
           // Write-through per piece: a reload or crash loses at most this piece.
           void appendFullText(call.id, clean).catch(() => {});
+          // A completed line goes to the check at once (option C).
+          checkRef.current?.updateText(runningText(), true);
         },
-        onPartial: (_id, live) => setPartial(live.trim()),
+        onPartial: (_id, live) => {
+          partialRef.current = live.trim();
+          setPartial(partialRef.current);
+          // The in-progress turn is part of the running text the check sees.
+          checkRef.current?.updateText(runningText(), false);
+        },
         onHearing: setHearing,
-        onProblem: (kind) => setProblem(kind),
+        onProblem: (kind) => {
+          problemSourceRef.current = "listen";
+          setProblem(kind);
+        },
       });
       setProblem(null);
     } catch {
@@ -134,6 +153,8 @@ export function ListeningScreen() {
       sourceRef.current = source;
       const call = await openCall();
       callRef.current = call;
+      textRef.current = call.fullText;
+      partialRef.current = "";
       setText(call.fullText);
       listeningBarStore.set({ startedAt: Date.parse(call.startTime), onStop: () => void stop(), saving: false });
       setReady(true);
@@ -148,6 +169,29 @@ export function ListeningScreen() {
       listeningBarStore.set(null);
     };
   }, [connect, router, stop]);
+
+  // The in-call check (#21): created once the screen is ready, stopped on
+  // unmount or when listening stops. The level state it keeps is what wave C
+  // shows; wave B adds no UI for it.
+  useEffect(() => {
+    if (!ready) return;
+    const client = createCheckClient({
+      onLevel: () => {
+        if (problemSourceRef.current === "check") setProblem(null);
+      },
+      onUnavailable: () => {
+        // Both providers failed: §4.8 d, notes and timer kept (§4.8).
+        problemSourceRef.current = "check";
+        setProblem("d");
+      },
+    });
+    checkRef.current = client;
+    if (textRef.current.trim()) client.updateText(runningText(), true);
+    return () => {
+      client.stop();
+      checkRef.current = null;
+    };
+  }, [ready]);
 
   // Screen Wake Lock while listening (packet §4.4), re-acquired when the page
   // becomes visible again. Unsupported: show the tip once.
@@ -192,7 +236,18 @@ export function ListeningScreen() {
         <section className="problem" data-testid={`problem-${problem}`}>
           <h2>{PROBLEMS[problem].title}</h2>
           <p>{PROBLEMS[problem].text}</p>
-          <button type="button" className="button button-primary" onClick={() => void connect()}>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => {
+              if (problemSourceRef.current === "check") {
+                setProblem(null);
+                checkRef.current?.resume();
+              } else {
+                void connect();
+              }
+            }}
+          >
             Try again
           </button>
         </section>

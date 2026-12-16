@@ -1,0 +1,140 @@
+// The browser side of the in-call check (#21, slice 07 wave B).
+//
+// Owns the trigger state (lib/listening/check-trigger.ts) and the one request
+// in flight. The screen feeds it the running text; it decides when to POST the
+// running text (completed turns plus the in-progress turn) to /api/check and
+// applies each reply through lib/listening/level.ts.
+//
+// Rules (PM option C): at most one check every 2.5 s while new speech arrives,
+// immediately on each completed line, nothing when there is no new text,
+// nothing once the level is STOP, at most one request in flight; if new text
+// arrives during a request, the next request after the reply carries the
+// latest text (never a queue of requests).
+
+import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
+import { applyReply, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
+
+export const CHECK_ROUTE = "/mycallhelper/api/check";
+/** How often the trigger is evaluated while idle (the interval itself is 2.5 s). */
+export const TICK_MS = 250;
+
+export type CheckClientCallbacks = {
+  /** The level state changed (new notes or a higher level). */
+  onLevel(state: LevelState): void;
+  /** Both providers failed: show §4.8 d. Checking pauses until resume(). */
+  onUnavailable(): void;
+};
+
+export type CheckClient = {
+  /** Feed the current running text (completed turns plus the in-progress turn). */
+  updateText(text: string, completedLine: boolean): void;
+  /** Try again after §4.8 d: clear the pause and send now if there is new text. */
+  resume(): void;
+  stop(): void;
+  readonly state: LevelState;
+};
+
+export function createCheckClient(
+  callbacks: CheckClientCallbacks,
+  options: { fetchImpl?: typeof fetch; now?: () => number; route?: string } = {},
+): CheckClient {
+  const fetchImpl = options.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
+  const now = options.now ?? (() => Date.now());
+  const route = options.route ?? CHECK_ROUTE;
+
+  let state: LevelState = INITIAL_LEVEL_STATE;
+  let text = "";
+  let completedPending = false;
+  let inFlight = false;
+  let lastSentText: string | null = null;
+  let lastSentAt: number | null = null;
+  let seq = 0;
+  let paused = false;
+  let stopped = false;
+
+  const attempt = (completedLine: boolean) => {
+    if (stopped || paused) return;
+    const decision = decideCheck({
+      text,
+      lastSentText,
+      lastSentAt,
+      inFlight,
+      level: state.level,
+      completedLine,
+      now: now(),
+    });
+    if (decision === "send") void send();
+  };
+
+  const send = async () => {
+    inFlight = true;
+    completedPending = false;
+    lastSentText = text;
+    lastSentAt = now();
+    seq += 1;
+    const sentSeq = seq;
+    const sentText = text;
+    const lastLevel = state.level;
+    let ok = false;
+    try {
+      const response = await fetchImpl(route, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: sentText, lastLevel, seq: sentSeq }),
+      });
+      if (response.ok) {
+        const reply = (await response.json()) as Partial<CheckReply> & { ok?: boolean };
+        if (reply.ok !== false && typeof reply.level === "string") {
+          state = applyReply(state, {
+            seq: typeof reply.seq === "number" ? reply.seq : sentSeq,
+            level: reply.level,
+            notes: reply.notes ?? [],
+            reasons: reply.reasons ?? [],
+            highlight: reply.highlight ?? null,
+          });
+          callbacks.onLevel(state);
+          ok = true;
+        }
+      }
+    } catch {
+      ok = false;
+    }
+    inFlight = false;
+    if (!ok && !stopped) {
+      // Both providers failed, or the network failed: §4.8 d. Pause until resume().
+      paused = true;
+      callbacks.onUnavailable();
+      return;
+    }
+    // A completed line that arrived during the request goes now; otherwise the
+    // interval decides (the next request carries the latest text).
+    attempt(completedPending);
+  };
+
+  const timer = setInterval(() => attempt(false), TICK_MS);
+
+  return {
+    updateText(next: string, completedLine: boolean) {
+      text = next;
+      if (completedLine) completedPending = true;
+      attempt(completedLine);
+    },
+    resume() {
+      if (stopped) return;
+      paused = false;
+      // "Try again" after §4.8 d: send the current text again at once.
+      lastSentAt = null;
+      lastSentText = null;
+      attempt(completedPending);
+    },
+    stop() {
+      stopped = true;
+      clearInterval(timer);
+    },
+    get state() {
+      return state;
+    },
+  };
+}
+
+export { MIN_CHECK_INTERVAL_MS };

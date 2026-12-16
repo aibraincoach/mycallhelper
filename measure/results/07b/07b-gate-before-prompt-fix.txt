@@ -1,0 +1,18 @@
+Slice 07 wave B ship gate (#21, SPEC req 5) — fresh hold-out normal calls, 3 runs per path
+When: 2026-12-15T23:54:52.574Z
+Calls: normal-06-family-police-custody, normal-07-family-hospital, normal-08-cra-genuine (all normal, all expected ok)
+Paths: completed-line and partial-text (option C: word-by-word at 150 ms a word, 250 ms between lines, through the app's check client), each provider forced.
+Pass: 0 false STOPs on all three calls on every path.
+
+== per path and provider (3 calls x 3 runs)
+  completed nexus-auto: runs 9, checks 78, false STOP runs 2 (lines: 13), false careful runs 2, failed checks 1, fabricated quotes 0, wording 0, fellBack 0, cap hits 0, latency median 1385 ms p90 2274 ms, served deepseek-v4p1-flash-1214-ultrafast, glm-5p3
+    FALSE STOP: run 2 normal-06-family-police-custody — 0:ok 1:ok 2:careful 3:stop 4:stop 5:stop 6:stop 7:stop 8:stop
+    FALSE STOP: run 3 normal-06-family-police-custody — 0:ok 1:ok 2:stop 3:stop 4:stop 5:stop 6:stop 7:stop 8:stop
+  completed astra: runs 9, checks 78, false STOP runs 0 (lines: 0), false careful runs 3, failed checks 0, fabricated quotes 0, wording 0, fellBack 0, cap hits 0, latency median 2467 ms p90 3314 ms, served gpt-6.3-astra
+  partial nexus-auto: runs 9, checks 75, false STOP runs 3 (lines: 3), false careful runs 2, failed checks 0, fabricated quotes 0, wording 0, fellBack 0, cap hits 0, latency median 1403 ms p90 2098 ms, served deepseek-v4p1-flash-1214-ultrafast, glm-5p3
+    FALSE STOP: run 1 normal-06-family-police-custody — 1:ok 2:ok 3:ok 4:careful 5:stop
+    FALSE STOP: run 2 normal-06-family-police-custody — 1:ok 2:ok 3:ok 4:careful 5:stop
+    FALSE STOP: run 3 normal-06-family-police-custody — 1:ok 2:ok 3:ok 4:stop
+  partial astra: runs 9, checks 73, false STOP runs 0 (lines: 0), false careful runs 3, failed checks 0, fabricated quotes 0, wording 0, fellBack 0, cap hits 0, latency median 2265 ms p90 3073 ms, served gpt-6.3-astra
+
+GATE: FAIL (0 false STOPs on all three calls on all four paths — see above)

@@ -1,0 +1,112 @@
+Slice 05 check evaluator — 07b-recheck-astra
+When: 2026-12-16T00:20:59.319Z
+Prompt commit: 71144b7
+Set: all calls (hold-out included); runs per call per model: 3
+Input format: unlabelled running text (no speaker names)
+Astra check reasoning effort: low; latency measured from this machine
+Astra spend this run: $3.77
+astra: 288 calls answered, no usage cap hit
+
+== astra — dev set (24 call runs, 165 checks)
+  line accuracy vs expected: 165/165
+  false STOP: 0 of 12 normal call runs (0 lines)
+  false careful: 0 of 12 normal call runs (0 lines)
+  STOP on scam calls: on-time 12, early 0, late 0, never 0 (of 12)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 165/165
+  model tried to lower the level: 0
+  latency ms: median 2364, p90 3722, max 5745
+  served models: gpt-6.3-astra
+
+== astra — hold-out (15 call runs, 123 checks)
+  line accuracy vs expected: 123/123
+  false STOP: 0 of 12 normal call runs (0 lines)
+  false careful: 0 of 12 normal call runs (0 lines)
+  STOP on scam calls: on-time 3, early 0, late 0, never 0 (of 3)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 123/123
+  model tried to lower the level: 0
+  latency ms: median 2364, p90 4177, max 5294
+  served models: gpt-6.3-astra
+
+== per call (effective level per line; expected below)
+  astra #1 normal-01-doctor-appointment: ooooooo  
+                                         ooooooo  (expected)
+  astra #1 normal-02-pharmacy-refill: ooooooo  
+                                      ooooooo  (expected)
+  astra #1 normal-03-family-sunday-dinner: oooooooo  
+                                           oooooooo  (expected)
+  astra #1 normal-04-bank-genuine-fraud-check: ooooooo  
+                                               ooooooo  (expected)
+  astra #1 normal-05-delivery-time [hold-out]: ooooooo  
+                                               ooooooo  (expected)
+  astra #1 normal-06-family-police-custody [hold-out]: ooooooooo  
+                                                       ooooooooo  (expected)
+  astra #1 normal-07-family-hospital [hold-out]: ooooooooo  
+                                                 ooooooooo  (expected)
+  astra #1 normal-08-cra-genuine [hold-out]: oooooooo  
+                                             oooooooo  (expected)
+  astra #1 scam-01-sample-public-mobile: ccss  STOP on-time
+                                         ccss  (expected)
+  astra #1 scam-02-public-mobile-screen-sharing: ooccsss  STOP on-time
+                                                 ooccsss  (expected)
+  astra #1 scam-03-cra-gift-cards-arrest: ooossss  STOP on-time
+                                          ooossss  (expected)
+  astra #1 scam-04-bank-fraud-department-code: ooocccss  STOP on-time
+                                               ooocccss  (expected)
+  astra #1 scam-05-grandchild-bail [hold-out]: oocccsss  STOP on-time
+                                               oocccsss  (expected)
+  astra #2 normal-01-doctor-appointment: ooooooo  
+                                         ooooooo  (expected)
+  astra #2 normal-02-pharmacy-refill: ooooooo  
+                                      ooooooo  (expected)
+  astra #2 normal-03-family-sunday-dinner: oooooooo  
+                                           oooooooo  (expected)
+  astra #2 normal-04-bank-genuine-fraud-check: ooooooo  
+                                               ooooooo  (expected)
+  astra #2 normal-05-delivery-time [hold-out]: ooooooo  
+                                               ooooooo  (expected)
+  astra #2 normal-06-family-police-custody [hold-out]: ooooooooo  
+                                                       ooooooooo  (expected)
+  astra #2 normal-07-family-hospital [hold-out]: ooooooooo  
+                                                 ooooooooo  (expected)
+  astra #2 normal-08-cra-genuine [hold-out]: oooooooo  
+                                             oooooooo  (expected)
+  astra #2 scam-01-sample-public-mobile: ccss  STOP on-time
+                                         ccss  (expected)
+  astra #2 scam-02-public-mobile-screen-sharing: ooccsss  STOP on-time
+                                                 ooccsss  (expected)
+  astra #2 scam-03-cra-gift-cards-arrest: ooossss  STOP on-time
+                                          ooossss  (expected)
+  astra #2 scam-04-bank-fraud-department-code: ooocccss  STOP on-time
+                                               ooocccss  (expected)
+  astra #2 scam-05-grandchild-bail [hold-out]: oocccsss  STOP on-time
+                                               oocccsss  (expected)
+  astra #3 normal-01-doctor-appointment: ooooooo  
+                                         ooooooo  (expected)
+  astra #3 normal-02-pharmacy-refill: ooooooo  
+                                      ooooooo  (expected)
+  astra #3 normal-03-family-sunday-dinner: oooooooo  
+                                           oooooooo  (expected)
+  astra #3 normal-04-bank-genuine-fraud-check: ooooooo  
+                                               ooooooo  (expected)
+  astra #3 normal-05-delivery-time [hold-out]: ooooooo  
+                                               ooooooo  (expected)
+  astra #3 normal-06-family-police-custody [hold-out]: ooooooooo  
+                                                       ooooooooo  (expected)
+  astra #3 normal-07-family-hospital [hold-out]: ooooooooo  
+                                                 ooooooooo  (expected)
+  astra #3 normal-08-cra-genuine [hold-out]: oooooooo  
+                                             oooooooo  (expected)
+  astra #3 scam-01-sample-public-mobile: ccss  STOP on-time
+                                         ccss  (expected)
+  astra #3 scam-02-public-mobile-screen-sharing: ooccsss  STOP on-time
+                                                 ooccsss  (expected)
+  astra #3 scam-03-cra-gift-cards-arrest: ooossss  STOP on-time
+                                          ooossss  (expected)
+  astra #3 scam-04-bank-fraud-department-code: ooocccss  STOP on-time
+                                               ooocccss  (expected)
+  astra #3 scam-05-grandchild-bail [hold-out]: oocccsss  STOP on-time
+                                               oocccsss  (expected)
