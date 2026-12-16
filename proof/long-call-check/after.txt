@@ -96,3 +96,6 @@ requests=26 largest=12655 shown=["Segment starting at line 1.","Segment starting
 
 ## npm test (MCH_TEST_PORT=3112, env loaded)
 466 passed, 38 skipped, 1 failed: tests/38-color-literals-guard read the comment '#103' as a colour; comment reworded, guard re-run green.
+
+## Review fixes (PR #108 blocker + nit)
+npm test (env loaded, port 3112): 469 passed, 38 skipped, 0 failed.

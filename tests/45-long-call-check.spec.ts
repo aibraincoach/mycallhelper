@@ -177,3 +177,48 @@ test("an outage past 18,000 characters recovers: the segment keeps the last 12,0
     client.stop();
   }
 });
+
+test("PR #108 review: a Be careful raised before a cut keeps its warning sign after it; none carries once calm", async () => {
+  const sent: Sent[] = [];
+  // Like the server: a reason is returned only if its quote is in the text sent.
+  let clock = 0;
+  let last: LevelState | null = null;
+  const client = createCheckClient(
+    { onLevel: (s) => (last = s), onUnavailable: () => {} },
+    { fetchImpl: fakeRoute(sent, { triggers: { "buy a gift card": "careful" } }), now: () => (clock += 10_000) },
+  );
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+  try {
+    let text = `${words(1_000)} please buy a gift card today`;
+    client.updateText(text, true);
+    await settle();
+    expect(last!.level).toBe("careful");
+    for (const n of [600, 600, 600, 600]) {
+      text = `${text} ${words(n, "more")}`;
+      client.updateText(text, true);
+      await settle();
+    }
+    // The cut has passed the quote: the model no longer sees it.
+    expect(sent.at(-1)!.text).not.toContain("buy a gift card");
+    expect(last!.level).toBe("careful");
+    expect(last!.reasons.map((r) => r.quote)).toEqual(["buy a gift card"]);
+
+    client.falseAlarm();
+    text = `${text} ${words(200, "calm")}`;
+    client.updateText(text, true);
+    await settle();
+    expect(last!.level).toBe("ok");
+    expect(last!.reasons).toEqual([]);
+  } finally {
+    client.stop();
+  }
+});
+
+test("PR #108 review: text with no spaces is cut at the position, never sent empty", async () => {
+  const sent: Sent[] = [];
+  const steps = [25_000, 26_000].map((n) => "x".repeat(n)); // a long run with no reply yet
+  const { unavailable } = await run(steps, fakeRoute(sent));
+  expect(unavailable).toBe(0);
+  expect(sent.every((s) => s.text.length > 0)).toBe(true);
+  expect(Math.max(...sent.map((s) => s.text.length))).toBeLessThanOrEqual(18_000);
+});

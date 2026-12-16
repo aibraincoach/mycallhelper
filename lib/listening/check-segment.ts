@@ -18,11 +18,17 @@ export const SEGMENT_MAX_CHARS = 18_000;
 /** How much of the previous segment the next one repeats. */
 export const SEGMENT_OVERLAP_CHARS = 600;
 
+/** How far a cut looks for a space; past this (text with no spaces) it cuts where it is. */
+export const WORD_SEARCH_CHARS = 100;
+
 /** `pos`, moved forward to the start of a word (never past the end of `text`). */
 export function wordStart(text: string, pos: number): number {
-  let p = Math.max(0, Math.min(pos, text.length));
-  if (p === 0 || /\s/.test(text[p - 1] ?? "")) return p;
-  while (p < text.length && !/\s/.test(text[p])) p += 1;
+  const at = Math.max(0, Math.min(pos, text.length));
+  if (at === 0 || /\s/.test(text[at - 1] ?? "")) return at;
+  let p = at;
+  const limit = Math.min(text.length, at + WORD_SEARCH_CHARS);
+  while (p < limit && !/\s/.test(text[p])) p += 1;
+  if (p >= limit) return at; // no space nearby: cut at the position
   while (p < text.length && /\s/.test(text[p])) p += 1;
   return p;
 }

@@ -119,6 +119,7 @@ export function createCheckClient(
           const highlight = reply.highlight ?? null;
           // R3: pinned notes first, then this reply's; the highlight shifts past the pinned ones.
           // R5: the full running text is still what the level rules judge positions in.
+          const before = state;
           state = applyReply(
             state,
             {
@@ -130,6 +131,13 @@ export function createCheckClient(
             },
             sentText,
           );
+          // After a cut the model no longer sees the quote that raised the level, so a
+          // reply on a cut segment brings no reasons. Keep the warning signs on screen (and
+          // in the saved call) while the level stands; a real new set still replaces them,
+          // and nothing carries once the level is calm.
+          if (start > 0 && !(reply.reasons ?? []).length && state.level !== "ok" && before.reasons.length) {
+            state = { ...state, reasons: before.reasons };
+          }
           restored = [];
           segmentNotes = replyNotes;
           const next = startAfterReply(sentText, start, sentText.length);
