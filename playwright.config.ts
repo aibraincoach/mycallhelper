@@ -24,8 +24,6 @@ export default defineConfig({
       ...process.env,
       MCH_TEST_PORT: String(PORT),
       SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
-      HELPER_EMAIL_ENABLED: process.env.HELPER_EMAIL_ENABLED ?? "on",
-      RESEND_API_KEY: process.env.RESEND_API_KEY ?? "playwright-test-resend-key",
     },
     url: `http://${HOST}:${PORT}/mycallhelper`,
     // Never adopt a server we did not start: a foreign service answering on the
