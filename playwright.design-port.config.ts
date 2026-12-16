@@ -4,7 +4,7 @@ const PORT = Number(process.env.MCH_TEST_PORT ?? 3110);
 const CANVAS_PORT = Number(process.env.MCH_CANVAS_PORT ?? 3199);
 const HOST = "127.0.0.1";
 
-/** One-off designer proof captures; not part of `npm test`. */
+/** Designer proof captures (welcome, listening, demo); not part of `npm test`. */
 export default defineConfig({
   testDir: "./measure",
   testMatch: /design-port-(welcome|listening|demo)\.measure\.ts$/,
