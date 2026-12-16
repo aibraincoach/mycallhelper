@@ -1,7 +1,9 @@
+import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
+import { APP, seedSettings, waitForHydration } from "./helpers";
 
-const PROOF_ROOT = process.env.DESIGN_PORT_WAVE3_PROOF_DIR ?? proofPath("design-port/wave-3");
+const PROOF_ROOT =
+  process.env.DESIGN_PORT_WAVE3_PROOF_DIR ?? path.join(__dirname, "..", "proof", "design-port", "wave-3");
 
 const MATRIX = [
   { tag: "padl-1180x740-normal", width: 1180, height: 740, textStep: 0, artboard: "PadLHome" },
