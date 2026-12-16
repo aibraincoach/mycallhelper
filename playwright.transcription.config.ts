@@ -13,7 +13,7 @@ const HOST = "127.0.0.1";
 
 export default defineConfig({
   testDir: "./measure",
-  testMatch: /(transcription|runon|listening|split|sweep)\.measure\.ts$/,
+  testMatch: /(transcription|runon|listening|listening-07c-check|split|sweep)\.measure\.ts$/,
   fullyParallel: false,
   workers: 1,
   timeout: 60 * 60 * 1000,
