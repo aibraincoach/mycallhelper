@@ -50,6 +50,12 @@
   cursor: pointer;
 }
 
+/* The app's button focus ring (.button:focus-visible in globals.css). */
+.failedShow:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .titleRow {
   display: flex;
   flex-wrap: wrap;

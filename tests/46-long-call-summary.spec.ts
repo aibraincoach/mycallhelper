@@ -162,6 +162,50 @@ test.describe("R4 failed summary card", () => {
   }
 });
 
+test.describe("PR #115 review: keyboard", () => {
+  test.use({ allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
+  test("the button has the app's focus ring, and after the press focus is on the tab it opened", async ({ page }) => {
+    await page.route("**/mycallhelper/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
+    await seed(page, { ...CALL, id: "failed-focus", length: 540, fullText: DESIGNER_CALL });
+    await page.goto(`${APP}call?id=failed-focus&writing=1`);
+    const show = page.getByTestId("show-everything-said");
+    await expect(show).toBeVisible({ timeout: 15_000 });
+    // Reach the button from the keyboard so :focus-visible applies.
+    for (let i = 0; i < 40 && !(await show.evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press("Tab");
+    const ring = await show.evaluate((el) => {
+      const b = getComputedStyle(el);
+      const root = getComputedStyle(document.documentElement);
+      const px = (v: string) => parseFloat(v);
+      return {
+        focused: el === document.activeElement,
+        style: b.outlineStyle,
+        width: px(b.outlineWidth),
+        offset: px(b.outlineOffset),
+        color: b.outlineColor,
+        wantWidth: px(root.getPropertyValue("--focus-ring-width")),
+        wantOffset: px(root.getPropertyValue("--focus-ring-offset")),
+        wantColor: (() => {
+          const probe = document.createElement("span");
+          probe.style.color = "var(--color-text)";
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        })(),
+      };
+    });
+    expect(ring.focused).toBe(true);
+    expect(ring.style).toBe("solid");
+    expect(ring.width).toBe(ring.wantWidth);
+    expect(ring.offset).toBe(ring.wantOffset);
+    expect(ring.color).toBe(ring.wantColor);
+    await page.keyboard.press("Enter");
+    const tab = page.getByRole("tab", { name: "Everything that was said" });
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(tab).toBeFocused();
+  });
+});
+
 test("R6: a call with a summary shows no saved text on the Summary tab", async ({ page }) => {
   await seed(page, { ...CALL, id: "fine", title: "Bank call", about: ["The bank called."], verdict: "ok", fullText: "Hello, this is the bank." });
   await page.goto(`${APP}call?id=fine`);

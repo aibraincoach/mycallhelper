@@ -18,3 +18,6 @@ Differences seen: none in the card, the button or the page. In the after capture
 
 ## npm test (MCH_TEST_PORT=3116, env loaded)
 488 passed, 38 skipped, 0 failed.
+
+## After the review (focus ring, focus after the press)
+npm test (MCH_TEST_PORT=3116, env loaded): 493 passed, 38 skipped, 0 failed.
