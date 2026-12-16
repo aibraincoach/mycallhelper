@@ -37,6 +37,12 @@ export type CallRecord = {
   hungUp: boolean;
   /** Set when the summary route failed after listening ended. */
   summaryFailed?: boolean;
+  /** Slice 11: sample demo calls must not trigger helper email. */
+  demo?: boolean;
+  /** ISO timestamp when the helper was emailed successfully (STOP or summary). */
+  helperEmailedAt?: string;
+  /** Set when the latest helper-email attempt failed (does not clear a prior success). */
+  helperEmailFailed?: boolean;
 };
 
 function normalizeCall(record: CallRecord): CallRecord {
@@ -47,6 +53,7 @@ function normalizeCall(record: CallRecord): CallRecord {
     notes: record.notes ?? [],
     reasons: record.reasons ?? [],
     todoStates: record.todoStates ?? {},
+    demo: record.demo ?? false,
   };
 }
 
@@ -257,6 +264,28 @@ export async function setTodoChecked(callId: string, item: string, checked: bool
   await txDone(tx);
 }
 
+export async function markHelperEmailed(callId: string, emailedAt: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  store.put({ ...base, helperEmailedAt: emailedAt, helperEmailFailed: false });
+  await txDone(tx);
+}
+
+export async function markHelperEmailFailed(callId: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  store.put({ ...base, helperEmailFailed: true });
+  await txDone(tx);
+}
+
 // ---- helper ------------------------------------------------------------
 
 export async function getHelper(): Promise<HelperRecord | undefined> {
@@ -317,6 +346,8 @@ const testBridge = {
   markSummaryFailed,
   setTodoChecked,
   setCallTitle,
+  markHelperEmailed,
+  markHelperEmailFailed,
   getHelper,
   setHelper,
   clearHelper,

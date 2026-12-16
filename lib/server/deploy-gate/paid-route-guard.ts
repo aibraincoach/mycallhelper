@@ -7,12 +7,13 @@ if (typeof window !== "undefined") {
   throw new Error("lib/server/deploy-gate/paid-route-guard.ts is server-only.");
 }
 
-export type PaidRouteKind = "transcription_secret" | "check" | "summary";
+export type PaidRouteKind = "transcription_secret" | "check" | "summary" | "helper_email";
 
 const ROUTE_LIMITS: Record<PaidRouteKind, RateLimitConfig> = {
   transcription_secret: { limit: 6, windowMs: 10 * 60 * 1000 },
   check: { limit: 40, windowMs: 60 * 1000 },
   summary: { limit: 6, windowMs: 10 * 60 * 1000 },
+  helper_email: { limit: 6, windowMs: 10 * 60 * 1000 },
 };
 
 const DEFAULT_MAX_BODY_BYTES = 32_768;

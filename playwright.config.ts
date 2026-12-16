@@ -1,9 +1,9 @@
 import { defineConfig } from "@playwright/test";
+import { MCH_TEST_HOST, MCH_TEST_PORT } from "./tests/test-server";
 
-// Port 3000 on this machine belongs to an unrelated long-running service, so
-// the app uses 3100. `npm run dev` uses the same port.
-const PORT = 3100;
-const HOST = "127.0.0.1";
+// Per-seat port via MCH_TEST_PORT (see mission NOTES.md); never share 3100 across seats.
+const PORT = MCH_TEST_PORT;
+const HOST = MCH_TEST_HOST;
 
 export default defineConfig({
   testDir: "./tests",
@@ -19,10 +19,13 @@ export default defineConfig({
     video: "off",
   },
   webServer: {
-    command: "npm run dev",
+    command: `npx next dev --port ${PORT}`,
     env: {
       ...process.env,
+      MCH_TEST_PORT: String(PORT),
       SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
+      HELPER_EMAIL_ENABLED: process.env.HELPER_EMAIL_ENABLED ?? "on",
+      RESEND_API_KEY: process.env.RESEND_API_KEY ?? "playwright-test-resend-key",
     },
     url: `http://${HOST}:${PORT}/mycallhelper`,
     // Never adopt a server we did not start: a foreign service answering on the
