@@ -553,14 +553,18 @@ main.page:has(.listening) {
 }
 
 /* #16 recording reminder (PM decision D4): top of the pinned block in calm. */
+/* Slice 26 (R5, Issues 113 and 90; board LapSay): white box, dark border and text,
+   dark "I said it". Tokens only; no green. */
 .reminder {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-3);
-  border: max(2px, var(--color-border-width)) dashed var(--color-text);
-  border-radius: var(--space-2);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .reminder-line {
@@ -583,10 +587,6 @@ main.page:has(.listening) {
   [data-text-step="4"] .reminder-short {
     display: inline;
   }
-  [data-text-step="3"] .listening[data-reminder="on"] .status-card-ok,
-  [data-text-step="4"] .listening[data-reminder="on"] .status-card-ok {
-    display: none;
-  }
   /* 4px (the scale's smallest step) inside the Notes box at big text on phones:
      the room goes to the newest line. */
   [data-text-step="3"] .notes,
@@ -606,10 +606,11 @@ main.page:has(.listening) {
 }
 
 .reminder-button {
-  color: var(--color-text);
-  background: var(--color-surface);
+  color: var(--color-surface);
+  background: var(--color-text);
   border: max(2px, var(--color-border-width)) solid var(--color-text);
   padding: var(--space-2) var(--space-4);
+  font-weight: 800;
 }
 
 /* Be careful */
@@ -897,6 +898,10 @@ main.page:has(.listening) {
 
 /* §0 drop steps, applied live (PM decisions 1 and 5; lib/listening/fit.ts). */
 .listening.drop-hearing .hearing-line,
+.listening.drop-notes-saved .notes-placeholder,
+.listening.drop-why .stop-why,
+.listening.drop-calm-line .calm-line,
+.listening.short-reminder .reminder-long,
 .listening.drop-codes .stop-codes,
 .listening.drop-email [data-testid="stop-email-status"],
 .listening.drop-reason .reason,
@@ -905,7 +910,8 @@ main.page:has(.listening) {
   display: none;
 }
 
-.listening.short-todo .todo-short {
+.listening.short-todo .todo-short,
+.listening.short-reminder .reminder-short {
   display: inline;
 }
 

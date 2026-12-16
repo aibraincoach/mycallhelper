@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CAREFUL_DROPS, chooseDrops, PHONE_STOP_DROPS, STOP_DROPS, stepsFor } from "../lib/listening/fit";
+import { CAREFUL_DROPS, chooseDrops, PHONE_STOP_DROPS, STOP_DROPS, WIDE_STOP_DROPS, stepsFor } from "../lib/listening/fit";
 
 // Wave C: the runtime drop-order engine with fixed box sizes. Each line has a
 // height; a step removes its line (or, for the caps, shrinks it). The block
@@ -16,17 +16,23 @@ function fitsWith(m: Model) {
 
 const phoneStop: Model = {
   box: 0,
-  lines: { stopWord: 120, stopLine: 80, hangUp: 60, helper: 70, hearing: 40, codes: 50, email: 28 },
+  lines: { stopWord: 120, stopLine: 80, hangUp: 60, helper: 70, notesSaved: 24, hearing: 40, codes: 50, email: 28 },
   never: ["stopWord", "stopLine", "hangUp", "helper"],
-  stepFrees: { "drop-hearing": 40, "drop-codes": 50, "drop-email": 28, "cap-stop-word": 30 },
+  stepFrees: { "drop-notes-saved": 24, "drop-hearing": 40, "drop-codes": 50, "drop-email": 28, "cap-stop-word": 30 },
 };
 
-test("calm has no steps; STOP drops only on phones; Be careful's step 4 is phones only", () => {
-  expect(stepsFor("ok", true)).toEqual([]);
-  expect(stepsFor("stop", false).map((s) => s.cls)).toEqual(["drop-email"]);
-  expect(stepsFor("stop", true).map((s) => s.cls)).toEqual(["drop-hearing", "drop-codes", "drop-email", "cap-stop-word"]);
-  expect(stepsFor("careful", false).map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
-  expect(stepsFor("careful", true).map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo", "drop-hearing"]);
+test("drop orders per state and surface (slice 26: wide STOP and calm; phone STOP drops the notes-saved line first)", () => {
+  expect(stepsFor("ok", "phone")).toEqual([]);
+  expect(stepsFor("ok", "phone", true).map((s) => s.cls)).toEqual(["drop-hearing"]);
+  expect(stepsFor("ok", "stacked", true)).toEqual([]);
+  expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder"]);
+  expect(stepsFor("ok", "wide").map((s) => s.cls)).toEqual(["drop-calm-line"]);
+  expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email"]);
+  expect(stepsFor("stop", "wide").map((s) => s.cls)).toEqual(["drop-hearing", "drop-email", "drop-why", "drop-codes", "cap-stop-word"]);
+  expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual(["drop-notes-saved", "drop-hearing", "drop-codes", "drop-email", "cap-stop-word"]);
+  expect(stepsFor("careful", "wide").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
+  expect(stepsFor("careful", "stacked").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
+  expect(stepsFor("careful", "phone").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo", "drop-hearing"]);
 });
 
 test("a block that fits drops nothing", () => {
@@ -34,18 +40,24 @@ test("a block that fits drops nothing", () => {
 });
 
 test("steps apply in order, only until the block fits", () => {
-  // 448 tall; 380 box: hearing + codes (90 freed) is enough.
+  // 472 tall; 450 box: the notes-saved line alone (24 freed) is enough (slice 26, #114).
+  expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 450 }))).toEqual({
+    applied: ["drop-notes-saved"],
+    fits: true,
+  });
+  // 380 box: notes-saved + hearing + codes (114 freed).
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 380 }))).toEqual({
-    applied: ["drop-hearing", "drop-codes"],
+    applied: ["drop-notes-saved", "drop-hearing", "drop-codes"],
     fits: true,
   });
-  // 330 box: hearing + codes + email (118 freed).
+  // 330 box: + email (142 freed).
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 330 }))).toEqual({
-    applied: ["drop-hearing", "drop-codes", "drop-email"],
+    applied: ["drop-notes-saved", "drop-hearing", "drop-codes", "drop-email"],
     fits: true,
   });
-  // 300 box: all four phone STOP steps.
+  // 300 box: all five phone STOP steps.
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 300 })).applied).toEqual([
+    "drop-notes-saved",
     "drop-hearing",
     "drop-codes",
     "drop-email",
@@ -53,15 +65,27 @@ test("steps apply in order, only until the block fits", () => {
   ]);
 });
 
-test("STOP on larger surfaces may drop only the email status line", () => {
+test("slice 26: wide STOP drops hearing, email, Why, codes, then the smaller STOP word, only until it fits", () => {
+  const wideStop: Model = {
+    box: 0,
+    lines: { stopWord: 120, stopLine: 80, hangUp: 60, helper: 70, hearing: 30, email: 28, why: 60, codes: 40 },
+    never: ["stopWord", "stopLine", "hangUp", "helper"],
+    stepFrees: { "drop-hearing": 30, "drop-email": 28, "drop-why": 60, "drop-codes": 40, "cap-stop-word": 30 },
+  };
+  expect(chooseDrops(WIDE_STOP_DROPS, fitsWith({ ...wideStop, box: 488 })).applied).toEqual([]);
+  expect(chooseDrops(WIDE_STOP_DROPS, fitsWith({ ...wideStop, box: 430 })).applied).toEqual(["drop-hearing", "drop-email"]);
+  expect(chooseDrops(WIDE_STOP_DROPS, fitsWith({ ...wideStop, box: 300 })).applied).toEqual(WIDE_STOP_DROPS.map((s) => s.cls));
+});
+
+test("STOP on a stacked tablet (iPad portrait) may drop only the email status line", () => {
   const laptopStop: Model = {
     box: 0,
     lines: { stopWord: 120, stopLine: 80, hangUp: 60, helper: 70, email: 28 },
     never: ["stopWord", "stopLine", "hangUp", "helper"],
     stepFrees: { "drop-email": 28 },
   };
-  expect(chooseDrops(stepsFor("stop", false), fitsWith({ ...laptopStop, box: 400 }))).toEqual({ applied: [], fits: true });
-  expect(chooseDrops(stepsFor("stop", false), fitsWith({ ...laptopStop, box: 330 }))).toEqual({ applied: ["drop-email"], fits: true });
+  expect(chooseDrops(stepsFor("stop", "stacked"), fitsWith({ ...laptopStop, box: 400 }))).toEqual({ applied: [], fits: true });
+  expect(chooseDrops(stepsFor("stop", "stacked"), fitsWith({ ...laptopStop, box: 330 }))).toEqual({ applied: ["drop-email"], fits: true });
 });
 
 test("still too tall after the last step: reports it, never goes past the listed steps", () => {
@@ -69,11 +93,11 @@ test("still too tall after the last step: reports it, never goes past the listed
   expect(r.fits).toBe(false);
   expect(r.applied).toEqual(PHONE_STOP_DROPS.map((s) => s.cls));
   // No step ever names a never-dropped line.
-  for (const s of [...STOP_DROPS, ...CAREFUL_DROPS]) expect(s.cls).not.toMatch(/stop-line|hang|helper|careful-title|todo-long$/);
+  for (const s of [...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS]) expect(s.cls).not.toMatch(/stop-line|hang|helper|careful-title|todo-long$/);
 });
 
 test("live re-fit: after a resize to a taller box, the engine starts from no drops again", () => {
-  const steps = stepsFor("careful", true);
+  const steps = stepsFor("careful", "phone");
   const m: Model = {
     box: 250,
     lines: { title: 80, todo: 60, reason: 90, careful: 50, hearing: 40 },

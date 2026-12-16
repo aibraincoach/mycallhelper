@@ -66,7 +66,7 @@ function Calm({ showReminder, onSaidIt }: { showReminder: boolean; onSaidIt: () 
           <div className="reminder" data-testid="recording-reminder">
             <p className="reminder-line">
               <span className="reminder-long">Say this: &ldquo;{RECORDING_LINE}&rdquo;</span>
-              <span className="reminder-short">Say: &ldquo;{RECORDING_LINE_FALLBACK}&rdquo;</span>
+              <span className="reminder-short">&ldquo;{RECORDING_LINE_FALLBACK}&rdquo;</span>
             </p>
             <button type="button" className="button reminder-button" onClick={onSaidIt}>
               I said it

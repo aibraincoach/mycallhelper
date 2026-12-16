@@ -63,12 +63,6 @@
     border-right: 1px solid var(--color-panel-border);
     padding: var(--space-5);
   }
-  [data-text-step="0"] .advice,
-  [data-text-step="1"] .advice,
-  [data-text-step="2"] .advice {
-    flex: 0 0 472px;
-    max-width: 472px;
-  }
 }
 
 .notes {
@@ -163,9 +157,8 @@
   font-weight: 800;
 }
 
-.listening[data-level="stop"] .listening-body {
-  flex-direction: column;
-}
+/* Slice 26 (Issue 112, R1): on wide layouts Notes stay beside STOP (boards LapStop,
+   PadLStop); stacked layouts are a column from the base rule. */
 
 .notes-placeholder {
   display: none;
@@ -186,6 +179,10 @@
   .listening[data-level="stop"] .notes-placeholder {
     display: flex;
   }
+  /* Slice 26 (Issue 114, R6): the first thing phone STOP drops. */
+  .listening.drop-notes-saved[data-level="stop"] .notes-placeholder {
+    display: none;
+  }
 }
 
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
@@ -203,26 +200,9 @@
   }
 }
 
-/* Laptop-height landscape (packet §0 phone-only drops; designer artboard at 200%). */
-@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 820px) {
-  [data-text-step="4"] .listening[data-level="stop"] .hearing-line {
-    display: none;
-  }
-  [data-text-step="4"] .listening[data-level="stop"] .stop-codes {
-    display: none;
-  }
-  [data-text-step="4"] .stop-word {
-    font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.35);
-  }
-  [data-text-step="4"] .stop-button {
-    min-height: var(--control-min-size);
-    padding: var(--space-2) var(--space-3);
-  }
-}
-
-.reminder {
-  border: 2px solid var(--color-ok-strong);
-  border-radius: 14px;
-  background: var(--color-ok-tint);
-  color: var(--color-ok-strong-text);
+/* Slice 26 (Issue 113, R4; decision B as the designer ruled): on every screen and
+   height, the reminder takes the status card's place while it shows; the card
+   comes back after "I said it". Be careful and STOP replace the reminder. */
+.listening[data-reminder="on"] .status-card-ok {
+  display: none;
 }

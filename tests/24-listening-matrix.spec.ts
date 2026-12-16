@@ -15,7 +15,7 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 const SURFACES = [
   { name: "ipad-landscape", width: 1180, height: 820, visible: 740 },
   { name: "ipad-portrait", width: 820, height: 1180, visible: 1100 },
-  { name: "laptop", width: 1366, height: 768, visible: 630 },
+  { name: "laptop", width: 1366, height: 768, visible: 630, short: 480 },
   { name: "phone", width: 360, height: 780, visible: 700 },
 ] as const;
 const STEPS = [
@@ -25,28 +25,18 @@ const STEPS = [
 ] as const;
 
 /**
- * Cells that fail today, each a finding for the PM to file (slice 24: no layout
- * fixes here; a fix is visible and goes through the designer). Key: cell id.
+ * Cells that fail today, each a finding for the PM to file, marked as expected
+ * failures (slice 24). Slice 26 fixed L1, L2 and P1; none are left. Key: cell id.
  */
-const L1 = "Finding L1 (slice 24, PM to file): laptop visible height 1366x630, STOP does not fit after every drop step";
-const L2 = "Finding L2 (slice 24, PM to file): laptop visible height 1366x630 at 200%, calm advice needs scrolling";
-const P1 = "Finding P1 (slice 24, PM to file): phone visible height 360x700 at 200%, STOP overflows by 3px after every drop step";
-const KNOWN_FAILURES: Record<string, string> = {
-  "laptop-visible-stop-100-off": L1,
-  "laptop-visible-stop-100-on": L1,
-  "laptop-visible-stop-200-off": L1,
-  "laptop-visible-stop-200-on": L1,
-  "laptop-visible-calm-200-off": L2,
-  "laptop-visible-calm-200-on": L2,
-  "phone-visible-stop-200-off": P1,
-  "phone-visible-stop-200-on": P1,
-};
+const KNOWN_FAILURES: Record<string, string> = {};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
   // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).
   { name: "calm", lines: 1, testId: "advice" },
   { name: "careful", lines: 2, testId: "status-careful" },
   { name: "stop", lines: 5, testId: "status-stop" },
+  // Slice 26 (#113): calm after "I said it" (the reminder gone, the status card back).
+  { name: "said", lines: 1, testId: "status-ok" },
 ] as const;
 
 type Measure = {
@@ -58,15 +48,21 @@ type Measure = {
   smallTargets: string[];
   newestNote: { visible: number; lineHeight: number } | null;
   levelColours: { stopBg: string } | null;
+  /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
+  layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
+  /** Slice 26 (R5): the reminder's colours against the surface and text tokens. */
+  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonText: string; surface: string; ink: string } | null;
 };
 
 for (const surface of SURFACES)
-  for (const height of [surface.height, surface.visible])
+  for (const height of [surface.height, surface.visible, ...("short" in surface ? [surface.short] : [])])
   for (const step of STEPS)
     for (const contrast of CONTRASTS)
       for (const state of STATES) {
         if (step.phoneOnly && surface.name !== "phone") continue;
-        const tag = height === surface.visible ? "-visible" : "";
+        const wide = surface.width >= 1000 && surface.width >= height;
+        // Slice 26: the laptop also at 480 px visible (the boards fit from 630 down to 480).
+        const tag = height === surface.visible ? "-visible" : height === surface.height ? "" : `-h${height}`;
         const id = `${surface.name}${tag}-${state.name}-${step.pct}-${contrast === "high" ? "on" : "off"}`;
         test(`matrix ${id}`, async ({ page }) => {
           if (KNOWN_FAILURES[id]) test.fail(true, KNOWN_FAILURES[id]);
@@ -75,8 +71,13 @@ for (const surface of SURFACES)
           await routeChecks(page, sampleReply);
           await openScripted(page, { helper: SARAH });
           for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
+          if (state.name === "said") {
+            await expect(page.getByTestId("recording-reminder")).toBeVisible({ timeout: 10_000 });
+            await page.getByRole("button", { name: "I said it" }).click();
+            await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+          }
           await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
-          if (state.name !== "stop") await expect(page.getByTestId("note")).toHaveCount(state.name === "calm" ? 1 : 2);
+          if (state.name !== "stop") await expect(page.getByTestId("note")).toHaveCount(state.name === "careful" ? 2 : 1);
           // Let the live fit settle (it re-runs on the next frame after changes).
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
@@ -113,6 +114,42 @@ for (const surface of SURFACES)
               smallTargets,
               newestNote,
               levelColours: advice.classList.contains("advice-stop") ? { stopBg: getComputedStyle(advice).backgroundColor } : null,
+              layout: (() => {
+                const a = advice.getBoundingClientRect();
+                const n = root.querySelector<HTMLElement>("[data-notes]");
+                const nr = n?.getBoundingClientRect();
+                return {
+                  adviceTop: a.top,
+                  adviceRight: a.right,
+                  notesTop: nr?.top ?? -1,
+                  notesLeft: nr?.left ?? -1,
+                  notesShown: !!n && !!nr && nr.width > 0 && getComputedStyle(n).display !== "none",
+                };
+              })(),
+              reminder: (() => {
+                const r = root.querySelector<HTMLElement>('[data-testid="recording-reminder"]');
+                if (!r) return null;
+                const b = r.querySelector<HTMLElement>("button")!;
+                const probe = (v: string) => {
+                  const p = document.createElement("span");
+                  p.style.color = `var(${v})`;
+                  document.body.append(p);
+                  const c = getComputedStyle(p).color;
+                  p.remove();
+                  return c;
+                };
+                const rs = getComputedStyle(r);
+                const bs = getComputedStyle(b);
+                return {
+                  bg: rs.backgroundColor,
+                  border: rs.borderTopColor,
+                  text: rs.color,
+                  buttonBg: bs.backgroundColor,
+                  buttonText: bs.color,
+                  surface: probe("--color-surface"),
+                  ink: probe("--color-text"),
+                };
+              })(),
             };
           });
           const breaks = await midWordBreaks(page);
@@ -130,9 +167,20 @@ for (const surface of SURFACES)
             const reminder = page.getByTestId("recording-reminder");
             if (!(await reminder.isVisible())) failures.push("#16 reminder not visible in calm");
             const card = page.getByTestId("status-ok");
-            const phoneBig = surface.name === "phone" && step.textStep >= 3;
-            if (phoneBig ? await card.isVisible() : !(await card.isVisible()))
-              failures.push(phoneBig ? "status card still shown beside the reminder (phone 175%+)" : "status card missing");
+            // Slice 26, decision B (designer): the reminder takes the card's place on every screen and height.
+            if (await card.isVisible()) failures.push("status card still shown beside the reminder");
+            const r = m.reminder;
+            if (!r) failures.push("reminder not measured");
+            else if (r.bg !== r.surface || r.border !== r.ink || r.text !== r.ink || r.buttonBg !== r.ink || r.buttonText !== r.surface)
+              failures.push(`reminder colours are not the surface and text tokens: ${JSON.stringify(r)}`);
+          }
+          if (state.name === "said" && !(await page.getByTestId("status-ok").isVisible())) failures.push("status card did not come back after I said it");
+          if (state.name === "stop" && wide) {
+            const l = m.layout;
+            if (!l.notesShown) failures.push("Notes hidden during STOP on a wide layout");
+            else if (Math.abs(l.notesTop - l.adviceTop) > 1 || l.notesLeft < l.adviceRight - 1)
+              failures.push(`Notes not beside STOP: advice top ${l.adviceTop} right ${l.adviceRight}, notes top ${l.notesTop} left ${l.notesLeft}`);
+            if (!m.newestNote) failures.push("newest note not measured during STOP on a wide layout");
           }
           if (state.name === "stop") {
             for (const [what, loc] of [

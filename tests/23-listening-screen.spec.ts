@@ -43,8 +43,11 @@ for (const textStep of [3, 4]) {
     await expect(page.getByTestId("note")).toHaveCount(1);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const reminder = page.getByTestId("recording-reminder");
-    // The full sentence was measured not to fit here (2px / 0px of the newest line); the fallback ships.
-    await expect(reminder).toContainText('Say: “This call is being recorded.”');
+    // The full sentence was measured not to fit here (2px / 0px of the newest line); the short form ships.
+    // Slice 26 (decision E): one short form, the board's, with nothing in front.
+    await expect(reminder.locator(".reminder-short")).toBeVisible();
+    await expect(reminder.locator(".reminder-short")).toHaveText("“This call is being recorded.”");
+    await expect(reminder.locator(".reminder-long")).toBeHidden();
     await expect(page.getByTestId("status-ok")).toBeHidden();
     const m = await page.evaluate(() => {
       const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;

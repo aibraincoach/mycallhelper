@@ -8,9 +8,16 @@
 // development rather than shrink anything.
 
 import { useLayoutEffect, type RefObject } from "react";
-import { ALL_DROP_CLASSES, chooseDrops, stepsFor, type Level } from "./fit";
+import { ALL_DROP_CLASSES, chooseDrops, stepsFor, type Level, type Surface } from "./fit";
 
 export const PHONE_QUERY = "(max-width: 499px)";
+/** The two-column layout (globals.css): wide and landscape. */
+export const WIDE_QUERY = "(min-width: 1000px) and (min-aspect-ratio: 1/1)";
+
+function surfaceNow(): Surface {
+  if (window.matchMedia(PHONE_QUERY).matches) return "phone";
+  return window.matchMedia(WIDE_QUERY).matches ? "wide" : "stacked";
+}
 
 /** The screen overflows if anything is cut off, or the pinned block (Advice) needs scrolling. */
 export function overflows(root: HTMLElement): boolean {
@@ -38,9 +45,8 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
 
     const refit = () => {
       frame = 0;
-      const isPhone = window.matchMedia(PHONE_QUERY).matches;
       const reminderShowing = root.dataset.reminder === "on";
-      const result = chooseDrops(stepsFor(level, isPhone, reminderShowing), (applied) => {
+      const result = chooseDrops(stepsFor(level, surfaceNow(), reminderShowing), (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES);
         if (applied.length) root.classList.add(...applied);
         return !overflows(root);
@@ -72,13 +78,13 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
     resize.observe(root);
     const attrs = new MutationObserver(schedule);
     attrs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast"] });
-    const phone = window.matchMedia(PHONE_QUERY);
-    phone.addEventListener("change", schedule);
+    const queries = [window.matchMedia(PHONE_QUERY), window.matchMedia(WIDE_QUERY)];
+    for (const q of queries) q.addEventListener("change", schedule);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       resize.disconnect();
       attrs.disconnect();
-      phone.removeEventListener("change", schedule);
+      for (const q of queries) q.removeEventListener("change", schedule);
     };
   }, [rootRef, level, contentKey]);
 }

@@ -15,8 +15,18 @@ export type DropStep = {
   phoneOnly?: boolean;
 };
 
-/** PM decision 1 (§0 rule 5): STOP fits by dropping in order. Email status is droppable (#6). */
+/**
+ * Where the screen is: a phone (under 500px), a stacked tablet (iPad portrait),
+ * or a wide two-column layout (iPad landscape, laptop).
+ */
+export type Surface = "phone" | "stacked" | "wide";
+
+/**
+ * PM decision 1 (§0 rule 5): STOP on a phone fits by dropping in order. Slice 26
+ * (Issue 114, board PhoneStopXL700): "Your notes are saved." goes first.
+ */
 export const STOP_DROPS: readonly DropStep[] = [
+  { cls: "drop-notes-saved", label: "“Your notes are saved.”", phoneOnly: true },
   { cls: "drop-hearing", label: "hearing line", phoneOnly: true },
   { cls: "drop-codes", label: "“Don't share any codes.”", phoneOnly: true },
   { cls: "drop-email", label: "email status" },
@@ -25,6 +35,28 @@ export const STOP_DROPS: readonly DropStep[] = [
 
 /** Phone STOP uses the full {@link STOP_DROPS} order (kept for wave-C tests and mockups). */
 export const PHONE_STOP_DROPS: readonly DropStep[] = STOP_DROPS;
+
+/**
+ * Slice 26 (Issue 112, boards LapStop / LapStopXL at 630 and 480): STOP on a wide
+ * layout. The hearing line first (PM decision A), then the boards' order: email
+ * status, "Why", the codes line, the smaller STOP word (it changes nothing below
+ * 175%, so it is passed over there).
+ */
+export const WIDE_STOP_DROPS: readonly DropStep[] = [
+  { cls: "drop-hearing", label: "hearing line" },
+  { cls: "drop-email", label: "email status" },
+  { cls: "drop-why", label: "“Why:” block" },
+  { cls: "drop-codes", label: "“Don't share any codes.”" },
+  { cls: "cap-stop-word", label: "STOP word capped at 150%" },
+];
+
+/**
+ * Slice 26 (Issue 113, boards LapSay / LapCalm at 480): calm on a wide layout. With
+ * the reminder showing, its line takes the short form; without it, "I'm
+ * listening. Talk as you normally would." goes (the title stays).
+ */
+export const WIDE_CALM_REMINDER_DROPS: readonly DropStep[] = [{ cls: "short-reminder", label: "short reminder line" }];
+export const WIDE_CALM_DROPS: readonly DropStep[] = [{ cls: "drop-calm-line", label: "“I'm listening. Talk as you normally would.”" }];
 
 /** PM decision 5 (§4.5): "Be careful" on any surface; step 4 is phones only. */
 export const CAREFUL_DROPS: readonly DropStep[] = [
@@ -35,7 +67,9 @@ export const CAREFUL_DROPS: readonly DropStep[] = [
 ];
 
 export const ALL_DROP_CLASSES: readonly string[] = [
-  ...new Set([...STOP_DROPS, ...CAREFUL_DROPS].map((s) => s.cls)),
+  ...new Set(
+    [...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS].map((s) => s.cls),
+  ),
 ];
 
 export type Level = "ok" | "careful" | "stop";
@@ -47,11 +81,13 @@ export type Level = "ok" | "careful" | "stop";
  */
 export const PHONE_CALM_REMINDER_DROPS: readonly DropStep[] = [{ cls: "drop-hearing", label: "hearing line", phoneOnly: true }];
 
-/** The steps that apply for this state and surface (STOP drops only on phones; calm only for the phone reminder). */
-export function stepsFor(level: Level, isPhone: boolean, reminderShowing = false): DropStep[] {
+/** The steps that apply for this state and surface. */
+export function stepsFor(level: Level, surface: Surface, reminderShowing = false): DropStep[] {
+  const isPhone = surface === "phone";
   if (level === "careful") return CAREFUL_DROPS.filter((s) => isPhone || !s.phoneOnly);
-  if (level === "stop") return STOP_DROPS.filter((s) => isPhone || !s.phoneOnly);
+  if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => isPhone || !s.phoneOnly);
   if (level === "ok" && isPhone && reminderShowing) return [...PHONE_CALM_REMINDER_DROPS];
+  if (level === "ok" && surface === "wide") return [...(reminderShowing ? WIDE_CALM_REMINDER_DROPS : WIDE_CALM_DROPS)];
   return [];
 }
 
