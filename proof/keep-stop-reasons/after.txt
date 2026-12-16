@@ -1,0 +1,20 @@
+# Slice 20 (#97) after, on fix/97-keep-stop-reasons
+
+## tests/39-summary-truth-logic.spec.ts (all)
+  ✓   1 tests/39-summary-truth-logic.spec.ts:18:1 › callOutcome: dismissed and calm at the end is a false alarm, keeping the signs heard before the press (11ms)
+  ✓   2 tests/39-summary-truth-logic.spec.ts:26:1 › callOutcome: dismissed then raised again by a fresh sign is not a false alarm (2ms)
+  ✓   3 tests/39-summary-truth-logic.spec.ts:35:1 › callOutcome: never dismissed is unchanged (1ms)
+  ✓   4 tests/39-summary-truth-logic.spec.ts:40:1 › shownVerdict and verdictCopy: a false alarm is Be careful with the packet heading (3ms)
+  ✓   5 tests/39-summary-truth-logic.spec.ts:50:1 › todoItems: bank first on Scam warning only, no duplicate, at most three generated (5ms)
+  ✓   6 tests/39-summary-truth-logic.spec.ts:58:1 › keptReasons: made-up quotes dropped; in-call reasons kept when none remain on a warning (4ms)
+  ✓   7 tests/39-summary-truth-logic.spec.ts:69:1 › keptReasons #97: in-call STOP, summary Be careful with a different real reason: in-call first, then the summary's (2ms)
+  ✓   8 tests/39-summary-truth-logic.spec.ts:73:1 › keptReasons #97: the same quote in both is listed once (in-call wording kept) (1ms)
+  ✓   9 tests/39-summary-truth-logic.spec.ts:78:1 › keptReasons #97: in-call STOP, summary says ok: in-call reasons, plus no made-up ones (1ms)
+  ✓  10 tests/39-summary-truth-logic.spec.ts:82:1 › keptReasons #97: summary higher or equal behaves as before (summary reasons only) (1ms)
+  ✓  11 tests/39-summary-truth-logic.spec.ts:87:1 › keptReasons #97: at most five, in-call first (2ms)
+  ✓  12 tests/39-summary-truth-logic.spec.ts:97:1 › keptReasons #97: a false alarm keeps the reasons on screen at the press first (1ms)
+  12 passed (9.6s)
+
+## npm test, MCH_TEST_PORT=3110, env loaded
+  22 skipped
+  430 passed (7.8m)

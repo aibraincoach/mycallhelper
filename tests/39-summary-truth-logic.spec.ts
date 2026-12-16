@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { applyReply, callOutcome, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply } from "../lib/listening/level";
 import { BANK_TODO, FALSE_ALARM_HEADING, shownVerdict, todoItems, verdictCopy } from "../lib/summary/display";
-import { keptReasons, type CallRecord } from "../lib/db";
+import { keptReasons, MAX_KEPT_REASONS, type CallRecord } from "../lib/db";
 
 // Slice 19 (#75, #78, #85): the pure rules behind the summary screen. No browser.
 
@@ -57,8 +57,43 @@ test("todoItems: bank first on Scam warning only, no duplicate, at most three ge
 
 test("keptReasons: made-up quotes dropped; in-call reasons kept when none remain on a warning", () => {
   const fake = { quote: "Give me your password", why: "x" };
-  expect(keptReasons(call(), [fake, CODE], "stop")).toEqual([CODE]);
-  expect(keptReasons(call(), [fake], "stop")).toEqual([CODE]);
-  expect(keptReasons(call(), [], "careful")).toEqual([CODE]);
-  expect(keptReasons(call(), [], "ok")).toEqual([]);
+  expect(keptReasons(call(), [fake, CODE], "stop", "stop")).toEqual([CODE]);
+  expect(keptReasons(call(), [fake], "stop", "stop")).toEqual([CODE]);
+  expect(keptReasons(call(), [], "careful", "careful")).toEqual([CODE]);
+  expect(keptReasons(call(), [], "ok", "ok")).toEqual([]);
+});
+
+// Slice 20 (#97): keptReasons(call, summaryReasons, inCallVerdict, summaryVerdict).
+const LESSER = { quote: "Hi, this is Kevin", why: "Says he is from the company." };
+
+test("keptReasons #97: in-call STOP, summary Be careful with a different real reason: in-call first, then the summary's", () => {
+  expect(keptReasons(call(), [LESSER], "stop", "careful")).toEqual([CODE, LESSER]);
+});
+
+test("keptReasons #97: the same quote in both is listed once (in-call wording kept)", () => {
+  const same = { quote: "read me the code we just texted you.", why: "Summary wording." };
+  expect(keptReasons(call(), [same, LESSER], "stop", "careful")).toEqual([CODE, LESSER]);
+});
+
+test("keptReasons #97: in-call STOP, summary says ok: in-call reasons, plus no made-up ones", () => {
+  expect(keptReasons(call(), [{ quote: "Never said", why: "x" }], "stop", "ok")).toEqual([CODE]);
+});
+
+test("keptReasons #97: summary higher or equal behaves as before (summary reasons only)", () => {
+  expect(keptReasons(call({ verdict: "careful" }), [LESSER], "careful", "stop")).toEqual([LESSER]);
+  expect(keptReasons(call(), [LESSER], "stop", "stop")).toEqual([LESSER]);
+});
+
+test("keptReasons #97: at most five, in-call first", () => {
+  const text = "one two three four five six seven eight nine ten";
+  const words = text.split(" ");
+  const inCall = words.slice(0, 3).map((w) => ({ quote: w, why: `in-call ${w}` }));
+  const summary = words.slice(3).map((w) => ({ quote: w, why: `summary ${w}` }));
+  const got = keptReasons(call({ fullText: text, reasons: inCall }), summary, "stop", "careful");
+  expect(got).toHaveLength(MAX_KEPT_REASONS);
+  expect(got.map((r) => r.quote)).toEqual(["one", "two", "three", "four", "five"]);
+});
+
+test("keptReasons #97: a false alarm keeps the reasons on screen at the press first", () => {
+  expect(keptReasons(call({ falseAlarm: true }), [LESSER], "stop", "careful")).toEqual([CODE, LESSER]);
 });

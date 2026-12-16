@@ -225,15 +225,41 @@ export type SummaryFields = {
   todo: string[];
 };
 
+const VERDICT_RANK: Record<Verdict, number> = { ok: 0, careful: 1, stop: 2 };
+
+/** At most this many warning signs are kept when in-call and summary reasons are combined (#97). */
+export const MAX_KEPT_REASONS = 5;
+
+const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
 /**
- * The warning signs to keep after a summary (#78). A summary reason whose quote
- * is not in the call text is dropped (the in-call check's own rule). If none
- * remain and the call is still Be careful or Scam warning, the in-call reasons
- * are kept, so the section is never empty when the call heard warning signs.
+ * The warning signs to keep after a summary.
+ * - A summary reason whose quote is not in the call text is dropped (#78; the
+ *   in-call check's own rule).
+ * - When the in-call verdict is higher than the summary's (#97), the stored
+ *   verdict is the in-call one, so its reasons are kept and listed first,
+ *   followed by genuine summary reasons that repeat no quote, at most 5 in all.
+ * - Otherwise: the genuine summary reasons; if none remain and the call is
+ *   still Be careful or Scam warning, the in-call reasons (#78).
  */
-export function keptReasons(call: CallRecord, summaryReasons: CallReason[], verdict: Verdict): CallReason[] {
+export function keptReasons(
+  call: CallRecord,
+  summaryReasons: CallReason[],
+  inCallVerdict: Verdict,
+  summaryVerdict: Verdict,
+): CallReason[] {
   const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
-  if (verified.length || verdict === "ok") return verified;
+  if (VERDICT_RANK[inCallVerdict] > VERDICT_RANK[summaryVerdict] && call.reasons.length) {
+    const seen = new Set(call.reasons.map((r) => quoteKey(r.quote)));
+    const extra = verified.filter((r) => {
+      const key = quoteKey(r.quote);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return [...call.reasons, ...extra].slice(0, MAX_KEPT_REASONS);
+  }
+  if (verified.length || mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return verified;
   return call.reasons;
 }
 
@@ -252,7 +278,7 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
     title: summary.title,
     about: summary.about,
     verdict,
-    reasons: keptReasons(base, summary.reasons, verdict),
+    reasons: keptReasons(base, summary.reasons, inCallVerdict, summary.verdict),
     todoStates,
     summaryFailed: false,
   });
