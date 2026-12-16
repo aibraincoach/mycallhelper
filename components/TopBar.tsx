@@ -60,6 +60,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }, [pathname]);
 
   // usePathname() excludes the basePath, so My calls is "/".
+  const onWelcome = pathname === "/welcome";
   const resolved: TopBarVariant | null =
     variant ??
     (pathname === "/" ? "home" : firstVisitDone === null ? null : firstVisitDone ? "back" : "home");
@@ -126,12 +127,17 @@ export function TopBar({ variant }: TopBarProps = {}) {
     <header className={styles.bar} data-testid="top-bar">
       <div className={styles.left}>
         {resolved === null ? null : resolved === "home" ? (
-          <>
-            <SoundWaveMark />
-            <span className={styles.title} data-testid="top-bar-title">
-              My Call Helper
-            </span>
-          </>
+          <div className={styles.brand}>
+            <div className={styles.logoTile}>
+              <SoundWaveMark />
+            </div>
+            <div className={styles.brandText}>
+              <span className={styles.title} data-testid="top-bar-title">
+                My Call Helper
+              </span>
+              {onWelcome ? <span className={styles.subtitle}>antiscamtools.tech</span> : null}
+            </div>
+          </div>
         ) : (
           // Next applies basePath to "/" itself.
           <Link href="/" className={styles.back} data-testid="top-bar-my-calls">

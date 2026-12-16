@@ -5,12 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
+import styles from "./welcome.module.css";
 
-// Copy is verbatim from build packet §4.1 and §6, plus the recording line
-// fixed by #1/#16. The only new words are the framing "Tell the person on
-// the phone:" — flagged for review.
 const EMAIL_ERROR = "Please check the email address.";
-// Packet §0 button-states table: the existing save-failure copy.
 const SAVE_ERROR = "Couldn't save. Try again";
 
 type Fields = HelperFields;
@@ -37,12 +34,6 @@ export function WelcomeScreen() {
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
 
-  // The buttons sit in a bar pinned to the bottom of the screen. Its height
-  // changes with the text size, so measure it live and publish it as
-  // --welcome-bar-h: the page pads its bottom by it (the bar never covers the
-  // last content), and while Welcome is mounted the document's
-  // scroll-padding-bottom uses it, so anything scrolled or focused into view
-  // lands above the bar, not behind it.
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
@@ -59,11 +50,8 @@ export function WelcomeScreen() {
     };
   }, []);
 
-  // When an error appears, bring it into view above the bar.
   useEffect(() => {
     if (!error) return;
-    // The whole email field (input and its error), then focus without a
-    // second scroll — the accessible pattern for an invalid field.
     emailFieldRef.current?.scrollIntoView({ block: "nearest" });
     emailRef.current?.focus({ preventScroll: true });
   }, [error]);
@@ -72,7 +60,6 @@ export function WelcomeScreen() {
     if (saveFailed) saveErrorRef.current?.scrollIntoView({ block: "nearest" });
   }, [saveFailed]);
 
-  // Edit mode: prefill from storage.
   useEffect(() => {
     if (!editMode) return;
     let cancelled = false;
@@ -115,12 +102,9 @@ export function WelcomeScreen() {
       if (outcome.kind === "save") {
         await setHelper(outcome.helper);
       } else if (editMode) {
-        // Every field cleared in edit mode removes the helper.
         await clearHelper();
       }
     } catch {
-      // A failed save is never silent: say so, stay here, and do not move on
-      // (the first-visit flag stays unset, nothing new is stored).
       setBusy(false);
       setSaveFailed(true);
       return;
@@ -129,123 +113,143 @@ export function WelcomeScreen() {
   };
 
   const onSkip = () => {
-    // "Skip for now" saves no helper.
     finish();
   };
 
   return (
-    <div className="welcome">
-      <h1>Welcome to My Call Helper</h1>
+    <div className={styles.welcomeRoot}>
+      <h1 className={styles.title}>Welcome to My Call Helper</h1>
 
-      <h2>How it works</h2>
-      <ol className="welcome-steps" data-testid="how-it-works">
-        <li>When you&apos;re on a phone call, turn on the speaker on your phone.</li>
-        <li>Put the phone next to this screen and press Start listening.</li>
-        <li>I&apos;ll write notes as you talk and warn you if it sounds like a scam.</li>
-      </ol>
+      <form onSubmit={onSubmit} noValidate aria-busy={!loaded} data-testid="helper-form" className={styles.columns}>
+        <div className={styles.primaryColumn}>
+          <section>
+            <h2 className={styles.sectionTitle}>How it works</h2>
+            <ol className={styles.steps} data-testid="how-it-works">
+              <li className={styles.stepRow}>
+                <span className={styles.stepBadge} aria-hidden="true" />
+                <span className={styles.stepText}>
+                  When you&apos;re on a phone call, turn on the speaker on your phone.
+                </span>
+              </li>
+              <li className={styles.stepRow}>
+                <span className={styles.stepBadge} aria-hidden="true" />
+                <span className={styles.stepText}>
+                  Put the phone next to this screen and press <b>Start listening</b>.
+                </span>
+              </li>
+              <li className={styles.stepRow}>
+                <span className={styles.stepBadge} aria-hidden="true" />
+                <span className={styles.stepText}>
+                  I&apos;ll write notes as you talk and warn you if it sounds like a scam.
+                </span>
+              </li>
+            </ol>
+          </section>
 
-      <h2>Good to know</h2>
-      <ul className="welcome-notes" data-testid="good-to-know">
-        <li>What I hear is sent over the internet so I can write notes. I don&apos;t keep the recording.</li>
-        <li>Your notes are saved on this computer or tablet only.</li>
-        <li>If you clear your browser&apos;s history, your notes will be deleted.</li>
-        <li>
-          I can make mistakes. If you&apos;re not sure about a call, hang up and call back on a number you
-          trust, like the one on your bill or bank card.
-        </li>
-        <li>
-          Tell the person on the phone: &ldquo;Just so you know, this call is being recorded.&rdquo;
-        </li>
-      </ul>
-
-      <h2>Someone I can warn for you (optional)</h2>
-      <p className="welcome-intro">
-        If a call sounds like a scam, I&apos;ll email this person so they can check on you.
-      </p>
-
-      <form onSubmit={onSubmit} noValidate aria-busy={!loaded} data-testid="helper-form">
-        <div className="field">
-          <label htmlFor={nameId}>Their name</label>
-          <input
-            id={nameId}
-            name="name"
-            type="text"
-            autoComplete="off"
-            placeholder="Sarah"
-            value={fields.name}
-            disabled={!loaded}
-            onChange={(event) => update("name")(event.target.value)}
-          />
+          <section className={styles.goodToKnow}>
+            <h2 className={styles.sectionTitle}>Good to know</h2>
+            <ul className={styles.notes} data-testid="good-to-know">
+              <li>What I hear is sent over the internet so I can write notes. I don&apos;t keep the recording.</li>
+              <li>Your notes are saved on this computer or tablet only.</li>
+              <li>If you clear your browser&apos;s history, your notes will be deleted.</li>
+              <li>
+                I can make mistakes. If you&apos;re not sure about a call, hang up and call back on a number you
+                trust, like the one on your bill or bank card.
+              </li>
+              <li>
+                Tell the person on the phone: &ldquo;Just so you know, this call is being recorded.&rdquo;
+              </li>
+            </ul>
+          </section>
         </div>
 
-        <div className="field" ref={emailFieldRef}>
-          <label htmlFor={emailId}>Their email</label>
-          <input
-            id={emailId}
-            ref={emailRef}
-            name="email"
-            type="email"
-            autoComplete="off"
-            inputMode="email"
-            value={fields.email}
-            disabled={!loaded}
-            aria-invalid={error ? "true" : "false"}
-            aria-describedby={error ? errorId : undefined}
-            onChange={(event) => update("email")(event.target.value)}
-          />
-          {error ? (
-            <p id={errorId} className="field-error" role="alert" data-testid="email-error">
-              {EMAIL_ERROR}
+        <section className={styles.helperCard}>
+          <h2 className={styles.helperTitle}>
+            Someone I can warn for you <span className={styles.helperTitleOptional}>(optional)</span>
+          </h2>
+          <p className={styles.intro}>
+            If a call sounds like a scam, I&apos;ll email this person so they can check on you.
+          </p>
+
+          <div className={styles.field}>
+            <label htmlFor={nameId}>Their name</label>
+            <input
+              id={nameId}
+              name="name"
+              type="text"
+              autoComplete="off"
+              placeholder="Sarah"
+              value={fields.name}
+              disabled={!loaded}
+              onChange={(event) => update("name")(event.target.value)}
+            />
+          </div>
+
+          <div className={styles.field} ref={emailFieldRef}>
+            <label htmlFor={emailId}>Their email</label>
+            <input
+              id={emailId}
+              ref={emailRef}
+              name="email"
+              type="email"
+              autoComplete="off"
+              inputMode="email"
+              value={fields.email}
+              disabled={!loaded}
+              aria-invalid={error ? "true" : "false"}
+              aria-describedby={error ? errorId : undefined}
+              onChange={(event) => update("email")(event.target.value)}
+            />
+            {error ? (
+              <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
+                {EMAIL_ERROR}
+              </p>
+            ) : null}
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor={phoneId}>Their phone number (optional)</label>
+            <input
+              id={phoneId}
+              name="phone"
+              type="tel"
+              autoComplete="off"
+              inputMode="tel"
+              value={fields.phone}
+              disabled={!loaded}
+              onChange={(event) => update("phone")(event.target.value)}
+            />
+          </div>
+
+          {saveFailed ? (
+            <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>
+              {SAVE_ERROR}
             </p>
           ) : null}
-        </div>
+        </section>
 
-        <div className="field">
-          <label htmlFor={phoneId}>Their phone number (optional)</label>
-          <input
-            id={phoneId}
-            name="phone"
-            type="tel"
-            autoComplete="off"
-            inputMode="tel"
-            value={fields.phone}
-            disabled={!loaded}
-            onChange={(event) => update("phone")(event.target.value)}
-          />
-        </div>
-
-        {saveFailed ? (
-          <p className="field-error" role="alert" data-testid="save-error" ref={saveErrorRef}>
-            {SAVE_ERROR}
-          </p>
-        ) : null}
-
-        {/* Pinned to the bottom of the screen (position: fixed), but still inside
-            the form, so the buttons stay real form buttons and tab order is
-            unchanged: through the fields, then the bar. "Welcome actions" is an
-            accessible name only, not visible copy. */}
         <div
-          className="welcome-bar"
+          className={styles.welcomeBar}
           role="region"
           aria-label="Welcome actions"
           data-testid="welcome-bar"
           ref={barRef}
         >
-          <div className="welcome-bar-inner">
-          {editMode ? (
-            <button type="submit" className="button button-primary" disabled={!loaded || busy}>
-              Save changes
-            </button>
-          ) : (
-            <>
-              <button type="submit" className="button button-primary" disabled={busy}>
-                Save and continue
+          <div className={styles.welcomeBarInner}>
+            {editMode ? (
+              <button type="submit" className={styles.primaryBtn} disabled={!loaded || busy}>
+                Save changes
               </button>
-              <button type="button" className="button button-secondary" disabled={busy} onClick={onSkip}>
-                Skip for now
-              </button>
-            </>
-          )}
+            ) : (
+              <>
+                <button type="submit" className={styles.primaryBtn} disabled={busy}>
+                  Save and continue
+                </button>
+                <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
+                  Skip for now
+                </button>
+              </>
+            )}
           </div>
         </div>
       </form>

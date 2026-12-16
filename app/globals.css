@@ -15,8 +15,6 @@
   --text-scale: 1;
   --font-body: 22px;
   --line-height-body: 1.35;
-  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-
   /* Top bar — fixed 60px tall, fixed 18px bold text at every step */
   --bar-height: 60px;
   --bar-font-size: 18px;
@@ -30,9 +28,15 @@
 
   /* Normal palette */
   --color-bg: #f7f6f2;
-  --color-text: #1a1a1a;
+  --color-text: #1f1f1c;
+  --color-text-muted: #45443e;
   --color-surface: #ffffff;
   --color-border: #c9c6be;
+  --color-border-soft: #cfccc2;
+  --color-panel-border: #e2e0d8;
+  --color-tint: #efeee8;
+  --font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: Newsreader, Georgia, "Times New Roman", serif;
   --color-border-width: 1px;
   --color-ok: #1e6b33;
   --color-careful-text: #7a4b00;
@@ -109,12 +113,16 @@ h1 {
 }
 
 .page {
-  padding: var(--space-5) var(--space-4) var(--space-6);
+  padding: 16px 32px 48px;
 }
 
 .page-content {
   max-width: 72ch;
   margin: 0 auto;
+}
+
+.page-content:has([data-testid="helper-form"]) {
+  max-width: none;
 }
 
 .helper-line {

@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 // Port 3000 on this machine belongs to an unrelated long-running service, so
 // the app uses 3100. `npm run dev` uses the same port.
-const PORT = 3100;
+const PORT = Number(process.env.MCH_TEST_PORT ?? 3110);
 const HOST = "127.0.0.1";
 
 export default defineConfig({
@@ -19,7 +19,7 @@ export default defineConfig({
     video: "off",
   },
   webServer: {
-    command: "npm run dev",
+    command: `npx next dev --port ${PORT}`,
     env: {
       ...process.env,
       SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
