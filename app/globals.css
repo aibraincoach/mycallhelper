@@ -675,6 +675,16 @@ main.page:has(.listening) {
   font-weight: 700;
 }
 
+.stop-email-pending {
+  margin: 0;
+  font-weight: 600;
+}
+
+.stop-email-failed {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* NOTES.md carry-forward: the helper's number never wraps. */
 .nowrap {
   white-space: nowrap;
@@ -870,6 +880,7 @@ main.page:has(.listening) {
 /* §0 drop steps, applied live (PM decisions 1 and 5; lib/listening/fit.ts). */
 .listening.drop-hearing .hearing-line,
 .listening.drop-codes .stop-codes,
+.listening.drop-email [data-testid="stop-email-status"],
 .listening.drop-reason .reason,
 .listening.drop-careful-line .careful-line,
 .listening.short-todo .todo-long {
