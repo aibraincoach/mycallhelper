@@ -78,7 +78,8 @@
   gap: 14px;
 }
 
-.readAloud {
+.readAloud,
+.emailHelper {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -93,6 +94,11 @@
   color: var(--color-text);
   border: 1.5px solid #1f1f1c;
   cursor: pointer;
+}
+
+.emailHelper:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .tabs {

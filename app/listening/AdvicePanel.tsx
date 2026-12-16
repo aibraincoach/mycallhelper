@@ -1,5 +1,7 @@
 "use client";
 
+import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { EMAILING_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
 import type { Level, LevelState } from "@/lib/listening/level";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
@@ -20,9 +22,16 @@ export const RECORDING_LINE_FALLBACK = "This call is being recorded.";
 
 export type HelperLine = { name: string; phone: string } | null;
 
+export type StopEmailUi =
+  | { phase: "hidden" }
+  | { phase: "sending"; helperName: string }
+  | { phase: "sent"; helperName: string; emailedAt: string }
+  | { phase: "failed"; helperName: string };
+
 type Props = {
   state: LevelState;
   helper: HelperLine;
+  stopEmail: StopEmailUi;
   showReminder: boolean;
   onSaidIt: () => void;
   onHungUp: () => void;
@@ -118,7 +127,7 @@ function Careful({ state }: { state: LevelState }) {
   );
 }
 
-function Stop({ state, helper, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt">) {
+function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt">) {
   return (
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
       <div className="stop-head">
@@ -141,6 +150,21 @@ function Stop({ state, helper, onHungUp, onFalseAlarm, saving }: Omit<Props, "sh
           <span className="wording-long">Then call {helper.name}:</span>
           <span className="wording-short">Call {helper.name}:</span>{" "}
           <span className="nowrap">{helper.phone}</span>
+        </p>
+      ) : null}
+      {stopEmail.phase === "sending" ? (
+        <p className="stop-email-pending" data-testid="stop-email-status">
+          {EMAILING_HELPER(stopEmail.helperName)}
+        </p>
+      ) : null}
+      {stopEmail.phase === "sent" ? (
+        <HelperEmailStatus testId="stop-email-status">
+          {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt)}
+        </HelperEmailStatus>
+      ) : null}
+      {stopEmail.phase === "failed" ? (
+        <p className="stop-email-failed" data-testid="stop-email-status">
+          {STOP_EMAIL_FAILED(stopEmail.helperName)}
         </p>
       ) : null}
       {state.reasons[0]?.why ? <p className="stop-why">Why: {state.reasons[0].why}</p> : null}

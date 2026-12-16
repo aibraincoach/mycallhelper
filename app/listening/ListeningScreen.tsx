@@ -13,7 +13,10 @@ import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, type LevelState } from "@/lib/listening/level";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
-import { AdvicePanel, type HelperLine } from "./AdvicePanel";
+import { EMAIL_PATTERN } from "@/lib/helper";
+import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
+import { AdvicePanel, type HelperLine, type StopEmailUi } from "./AdvicePanel";
+import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
 import "./listening-artboard.css";
 
@@ -70,12 +73,16 @@ export function ListeningScreen() {
   const [ready, setReady] = useState(false);
   const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
   const [helper, setHelper] = useState<HelperLine>(null);
+  const [stopEmailSending, setStopEmailSending] = useState(false);
+  const [emailFields, setEmailFields] = useState<{ helperEmailedAt?: string; helperEmailFailed?: boolean }>({});
   const [saidIt, setSaidIt] = useState(false);
   const [saving, setSaving] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
   const notesWrittenRef = useRef(0);
   const scriptedRef = useRef(false);
+  const helperRecordRef = useRef<HelperRecord | null>(null);
+  const stopEmailStartedRef = useRef(false);
 
   const callRef = useRef<CallRecord | null>(null);
   const sourceRef = useRef<AudioSource | null>(null);
@@ -220,8 +227,15 @@ export function ListeningScreen() {
         setLevelState(levelRef.current);
       }
       void getHelper()
-        .then((h) => setHelper(h && h.phone ? { name: h.name || "your helper", phone: h.phone } : null))
+        .then((h) => {
+          helperRecordRef.current = h ?? null;
+          setHelper(h && h.phone ? { name: h.name || "your helper", phone: h.phone } : null);
+        })
         .catch(() => {});
+      setEmailFields({
+        helperEmailedAt: call.helperEmailedAt,
+        helperEmailFailed: call.helperEmailFailed,
+      });
       listeningBarStore.set({ startedAt: Date.parse(call.startTime), onStop: () => void stop(), saving: false });
       setReady(true);
       await connect();
@@ -307,6 +321,25 @@ export function ListeningScreen() {
     }
   }, [levelState.level, ready]);
 
+  useEffect(() => {
+    if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current) return;
+    const call = callRef.current;
+    const helperRecord = helperRecordRef.current;
+    if (!call || call.demo || call.helperEmailedAt) return;
+    if (!helperRecord?.email?.trim() || !EMAIL_PATTERN.test(helperRecord.email.trim())) return;
+    stopEmailStartedRef.current = true;
+    setStopEmailSending(true);
+    void (async () => {
+      await sendHelperEmailForCall(call, helperRecord, "stop");
+      const updated = await getCall(call.id);
+      if (updated) {
+        callRef.current = updated;
+        setEmailFields({ helperEmailedAt: updated.helperEmailedAt, helperEmailFailed: updated.helperEmailFailed });
+      }
+      setStopEmailSending(false);
+    })();
+  }, [levelState.level, ready]);
+
   const onFalseAlarm = useCallback(() => {
     checkRef.current?.falseAlarm();
     const call = callRef.current;
@@ -323,6 +356,20 @@ export function ListeningScreen() {
   // PM 02:53Z: a dead microphone outranks the reminder. While the amber "I can't
   // hear the call" line shows, the reminder steps aside (and so never drops it).
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet";
+  const helperName = helperRecordRef.current?.name?.trim() || helper?.name || "your helper";
+  const helperCanEmail =
+    !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
+  let stopEmail: StopEmailUi = { phase: "hidden" };
+  if (helperCanEmail && levelState.level === "stop") {
+    if (stopEmailSending) stopEmail = { phase: "sending", helperName };
+    else if (emailFields.helperEmailedAt) {
+      stopEmail = { phase: "sent", helperName, emailedAt: emailFields.helperEmailedAt };
+    } else if (emailFields.helperEmailFailed) {
+      stopEmail = { phase: "failed", helperName };
+    } else if (stopEmailStartedRef.current) {
+      stopEmail = { phase: "sending", helperName };
+    }
+  }
   const fitKey = [
     JSON.stringify(levelState.reasons),
     helper?.phone ?? "",
@@ -330,6 +377,10 @@ export function ListeningScreen() {
     problem ?? "",
     wakeTip,
     hearing,
+    stopEmail.phase,
+    emailFields.helperEmailedAt ?? "",
+    emailFields.helperEmailFailed ?? "",
+    helperCanEmail,
   ].join("|");
   useLiveFit(rootRef, levelState.level, fitKey);
 
@@ -370,6 +421,7 @@ export function ListeningScreen() {
         <AdvicePanel
           state={levelState}
           helper={helper}
+          stopEmail={stopEmail}
           showReminder={showReminder}
           onSaidIt={onSaidIt}
           onHungUp={() => void endListening(true)}
