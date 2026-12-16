@@ -1,0 +1,1 @@
+ipad-portrait-careful-200-on: ok; drops ""; screen 820x1120; advice 651/651; newest note 135px of line 59.4px

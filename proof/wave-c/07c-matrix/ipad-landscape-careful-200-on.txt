@@ -1,0 +1,1 @@
+ipad-landscape-careful-200-on: ok; drops "drop-reason"; screen 1180x760; advice 651/651; newest note 194px of line 59.4px

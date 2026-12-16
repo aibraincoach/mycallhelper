@@ -8,7 +8,7 @@ import { defineConfig } from "@playwright/test";
 // Unlike the other measure runs, this one needs a real browser (WebRTC, Web
 // Audio) and the dev server for the dev-only harness page. Autoplay is allowed
 // so Web Audio can start without a user gesture.
-const PORT = 3100;
+const PORT = Number(process.env.MCH_TEST_PORT ?? 3100);
 const HOST = "127.0.0.1";
 
 export default defineConfig({
@@ -23,7 +23,7 @@ export default defineConfig({
     launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] },
   },
   webServer: {
-    command: "npm run dev",
+    command: `npx next dev --port ${PORT}`,
     url: `http://${HOST}:${PORT}/mycallhelper`,
     reuseExistingServer: false,
     timeout: 180_000,

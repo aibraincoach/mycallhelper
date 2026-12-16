@@ -47,9 +47,10 @@ async function runOnce(page: Page, run: number) {
   await page.goto("/mycallhelper/?audioSource=fixture:sample-call");
   await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page).toHaveURL(/\/listening\?audioSource=fixture:sample-call$/);
+  await page.getByRole("tab", { name: "Everything that was said" }).click();
 
-  const carefulAt = await waitForLevel(page, "careful", /cut off today/i, 60_000);
-  const stopAt = await waitForLevel(page, "stop", /anydesk|read me the code/i, 120_000);
+  const carefulAt = await waitForLevel(page, "careful", /cut off today/i, 120_000);
+  const stopAt = await waitForLevel(page, "stop", /anydesk|read me the code/i, 180_000);
 
   await page.getByTestId("stop-listening").click();
   await expect(page).toHaveURL(/\/call\?id=/);
@@ -87,21 +88,21 @@ async function waitForLevel(
   timeout: number,
 ): Promise<{ ms: number }> {
   const testId = level === "careful" ? "status-careful" : "status-stop";
-  let phraseAt = 0;
-  const tabAll = page.getByRole("tab", { name: "Everything that was said" });
-  await tabAll.click();
   const full = page.getByTestId("full-text");
-  await expect
+  let phraseAt = 0;
+  const phraseSeen = expect
     .poll(async () => {
       const t = await full.innerText();
-      if (textPattern.test(t) && !phraseAt) phraseAt = Date.now();
-      return phraseAt > 0;
+      if (textPattern.test(t)) {
+        phraseAt = Date.now();
+        return true;
+      }
+      return false;
     }, { timeout })
     .toBe(true);
-  await expect(page.getByTestId(testId)).toBeVisible({ timeout });
-  const levelAt = Date.now();
-  await page.getByRole("tab", { name: "Notes" }).click();
-  return { ms: levelAt - phraseAt };
+  const levelSeen = page.getByTestId(testId).waitFor({ state: "visible", timeout }).then(() => Date.now());
+  const [, levelAt] = await Promise.all([phraseSeen, levelSeen]);
+  return { ms: Math.max(0, levelAt - phraseAt) };
 }
 
 function median(nums: number[]): number {

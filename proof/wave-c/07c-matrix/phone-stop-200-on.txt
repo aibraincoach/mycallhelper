@@ -1,0 +1,1 @@
+phone-stop-200-on: ok; drops "drop-hearing"; screen 360x720; advice 693/693

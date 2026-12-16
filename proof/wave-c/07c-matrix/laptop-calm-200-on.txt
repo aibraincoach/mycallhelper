@@ -1,0 +1,1 @@
+laptop-calm-200-on: ok; drops ""; screen 1366x708; advice 599/599; newest note 194px of line 59.4px

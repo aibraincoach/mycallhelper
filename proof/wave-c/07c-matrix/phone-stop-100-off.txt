@@ -1,0 +1,1 @@
+phone-stop-100-off: ok; drops ""; screen 360x720; advice 398/398; newest note 75px of line 29.7px
