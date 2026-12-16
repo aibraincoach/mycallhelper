@@ -96,17 +96,17 @@ test.describe("hole 1: minting", () => {
     expect(ok, "mints that succeeded out of 50").toBe(0);
   });
 
-  test("a browser-like client is limited to 20 mints per 10 minutes per IP", async () => {
+  test("a browser-like client is limited to 60 mints per 10 minutes per IP", async () => {
     const ip = freshIp();
     const statuses: number[] = [];
-    for (let i = 0; i < 25; i += 1) statuses.push((await mintRoute(mintRequest(ip, { "sec-fetch-site": "same-origin" }))).status);
-    expect(statuses.filter((s) => s === 200)).toHaveLength(20);
-    expect(statuses.slice(20)).toEqual([429, 429, 429, 429, 429]);
+    for (let i = 0; i < 65; i += 1) statuses.push((await mintRoute(mintRequest(ip, { "sec-fetch-site": "same-origin" }))).status);
+    expect(statuses.filter((s) => s === 200)).toHaveLength(60);
+    expect(statuses.slice(60)).toEqual([429, 429, 429, 429, 429]);
   });
 
   test("the limit is per IP: another address still mints", async () => {
     const a = freshIp();
-    for (let i = 0; i < 21; i += 1) await mintRoute(mintRequest(a, { "sec-fetch-site": "same-origin" }));
+    for (let i = 0; i < 61; i += 1) await mintRoute(mintRequest(a, { "sec-fetch-site": "same-origin" }));
     expect((await mintRoute(mintRequest(freshIp(), { "sec-fetch-site": "same-origin" }))).status).toBe(200);
   });
 

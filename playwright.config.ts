@@ -26,7 +26,7 @@ export default defineConfig({
       SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
       HELPER_EMAIL_ENABLED: process.env.HELPER_EMAIL_ENABLED ?? "on",
       RESEND_API_KEY: process.env.RESEND_API_KEY ?? "playwright-test-resend-key",
-      // #82: the suite loads hundreds of pages from one IP; the real limit (20 per
+      // #82: the suite loads hundreds of pages from one IP; the real limit (60 per
       // 10 minutes) is tested directly in tests/41-deploy-gate-limits.spec.ts.
       MCH_MINT_LIMIT: process.env.MCH_MINT_LIMIT ?? "100000",
     },

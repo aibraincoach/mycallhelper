@@ -8,8 +8,12 @@ if (typeof window !== "undefined") {
   throw new Error("lib/server/deploy-gate/mint-guard.ts is server-only.");
 }
 
-/** A tab mints about once every 8 minutes; 20 per 10 minutes per IP leaves room for many tabs. */
-export const MINT_LIMIT: RateLimitConfig = { limit: 20, windowMs: 10 * 60 * 1000 };
+/**
+ * A page load mints once, and a tab renews about every 8 minutes. 60 per 10
+ * minutes per IP (PM decision) leaves room for a shared address (a care home,
+ * a library) with several people using the app.
+ */
+export const MINT_LIMIT: RateLimitConfig = { limit: 60, windowMs: 10 * 60 * 1000 };
 
 /**
  * The limit in force. MCH_MINT_LIMIT overrides it for the test server only:
