@@ -8,17 +8,32 @@ import {
   applySummary,
   deleteCall,
   getCall,
-  getHelper,
   markSummaryFailed,
   setCallTitle,
   setTodoChecked,
   type CallRecord,
-  type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
 import { SUMMARY_FAILED, VERDICT_COPY, WRITING_SUMMARY } from "@/lib/summary/display";
+import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
+
+function StopVerdictIcon() {
+  return (
+    <svg
+      className={styles.verdictIcon}
+      aria-hidden
+      width="44"
+      height="44"
+      viewBox="0 0 24 24"
+      fill="#9E1B14"
+    >
+      <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
+      <path d="M8 12h8" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export function CallScreen() {
   const params = useSearchParams();
@@ -27,7 +42,6 @@ export function CallScreen() {
   const writingParam = params.get("writing") === "1";
 
   const [call, setCall] = useState<CallRecord | null | undefined>(undefined);
-  const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>("summary");
   const [writing, setWriting] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -49,7 +63,6 @@ export function CallScreen() {
       return;
     }
     void refresh(id);
-    void getHelper().then((h) => setHelper(h ?? null));
   }, [id, refresh]);
 
   useEffect(() => {
@@ -122,14 +135,14 @@ export function CallScreen() {
     router.push("/");
   };
 
-  if (call === undefined || helper === undefined) return null;
+  if (call === undefined) return null;
   if (!id || call === null) {
     return <p>Call not found.</p>;
   }
 
   if (writing || (writingParam && !call.title && !call.summaryFailed)) {
     return (
-      <div className="call-writing" data-testid="call-writing">
+      <div className={styles.writing} data-testid="call-writing">
         <p>{WRITING_SUMMARY}</p>
         <p className="spinner" aria-hidden data-testid="summary-spinner">
           …
@@ -142,86 +155,99 @@ export function CallScreen() {
   const verdict = VERDICT_COPY[call.verdict];
   const showWarnings = call.verdict !== "ok" && call.reasons.length > 0;
   const todos = Object.keys(call.todoStates);
-  const helperName = helper?.name ?? "Sarah";
 
   return (
-    <div className="call-summary" data-testid="call-summary">
+    <div className={styles.summary} data-testid="call-summary">
       {showFailureBanner ? (
-        <p className="summary-failed" data-testid="summary-failed">
+        <p className={styles.failed} data-testid="summary-failed">
           {SUMMARY_FAILED}
         </p>
       ) : null}
-      <header className="call-header">
-        <div className="call-title-row">
-          {editingTitle ? (
-            <input
-              className="call-title-input"
-              data-testid="call-title-input"
-              value={titleDraft}
-              onChange={(e) => setTitleDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void saveTitle();
-              }}
-              aria-label="Call name"
-              autoFocus
-            />
-          ) : (
-            <h1 data-testid="call-title">{call.title || "Call"}</h1>
-          )}
-          {!editingTitle ? (
-            <button
-              type="button"
-              className="text-link"
-              data-testid="change-name"
-              onClick={() => {
-                setTitleDraft(call.title || "Call");
-                setEditingTitle(true);
-              }}
-            >
-              Change name
-            </button>
-          ) : null}
-        </div>
-        <p className="call-facts" data-testid="call-facts">
-          {formatCallFacts(call.startTime, call.length)}
-        </p>
-        <div role="tablist" aria-label="Call details" className="call-tabs">
+
+      <div className={styles.titleRow}>
+        {editingTitle ? (
+          <input
+            className={styles.titleInput}
+            data-testid="call-title-input"
+            value={titleDraft}
+            onChange={(e) => setTitleDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void saveTitle();
+            }}
+            aria-label="Call name"
+            autoFocus
+          />
+        ) : (
+          <h1 className={styles.title} data-testid="call-title">
+            {call.title || "Call"}
+          </h1>
+        )}
+        {!editingTitle ? (
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === "summary"}
-            className={tab === "summary" ? "tab active" : "tab"}
-            onClick={() => setTab("summary")}
+            className={styles.changeName}
+            data-testid="change-name"
+            onClick={() => {
+              setTitleDraft(call.title || "Call");
+              setEditingTitle(true);
+            }}
           >
-            Summary
+            Change name
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "full"}
-            className={tab === "full" ? "tab active" : "tab"}
-            onClick={() => setTab("full")}
-          >
-            Everything that was said
-          </button>
-        </div>
-      </header>
+        ) : null}
+      </div>
+
+      <p className={styles.facts} data-testid="call-facts">
+        {formatCallFacts(call.startTime, call.length)}
+      </p>
+
+      <div className={styles.toolbar}>
+        <button type="button" className={styles.readAloud} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
+          {reading ? "Stop reading" : "Read aloud"}
+        </button>
+      </div>
+
+      <div role="tablist" aria-label="What to show" className={styles.tabs}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "summary"}
+          className={tab === "summary" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => setTab("summary")}
+        >
+          Summary
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "full"}
+          className={tab === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => setTab("full")}
+        >
+          Everything that was said
+        </button>
+      </div>
 
       {tab === "full" ? (
-        <p className="full-text" data-testid="saved-full-text">
+        <p className={styles.fullText} data-testid="saved-full-text">
           {call.fullText}
         </p>
       ) : (
         <>
-          <section className="verdict-card" data-verdict={call.verdict} data-testid="verdict-card">
-            <h2>{verdict.heading}</h2>
-            <p>{verdict.body}</p>
-            {call.verdict === "stop" && call.hungUp && verdict.hungUpExtra ? (
-              <p data-testid="hung-up-well-done">{verdict.hungUpExtra}</p>
-            ) : null}
+          <section className={styles.verdictCard} data-verdict={call.verdict} data-testid="verdict-card">
+            {call.verdict === "stop" ? <StopVerdictIcon /> : null}
+            <div className={styles.verdictText}>
+              <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
+              <p className={styles.verdictBody}>{verdict.body}</p>
+              {call.verdict === "stop" && call.hungUp && verdict.hungUpExtra ? (
+                <p className={styles.hungUp} data-testid="hung-up-well-done">
+                  {verdict.hungUpExtra}
+                </p>
+              ) : null}
+            </div>
           </section>
           {call.about.length ? (
-            <section className="call-section">
+            <section className={styles.section}>
               <h2>What the call was about</h2>
               <ul>
                 {call.about.map((item) => (
@@ -231,22 +257,21 @@ export function CallScreen() {
             </section>
           ) : null}
           {showWarnings ? (
-            <section className="call-section">
+            <section className={styles.section}>
               <h2>Warning signs I heard</h2>
-              <ul>
+              <ul className={styles.warningsList}>
                 {call.reasons.map((r) => (
                   <li key={`${r.quote}-${r.why}`}>
-                    <blockquote>{r.quote}</blockquote>
-                    <p>{r.why}</p>
+                    <span className={styles.reasonQuote}>&ldquo;{r.quote}&rdquo;</span>: {r.why}
                   </li>
                 ))}
               </ul>
             </section>
           ) : null}
           {todos.length ? (
-            <section className="call-section">
+            <section className={styles.section}>
               <h2>What to do next</h2>
-              <ul className="todo-list">
+              <ul className={styles.todoList}>
                 {todos.map((item) => (
                   <li key={item}>
                     <label>
@@ -271,30 +296,10 @@ export function CallScreen() {
         </>
       )}
 
-      <div className="call-actions" data-testid="call-actions">
-        <button type="button" className="button" data-testid="read-aloud" onClick={() => toggleReadAloud()}>
-          {reading ? "Stop reading" : "Read aloud"}
-        </button>
-        {helper ? (
-          <button
-            type="button"
-            className="button"
-            data-testid="email-helper"
-            disabled
-            aria-describedby="email-helper-hint"
-            title="Email isn't available yet"
-          >
-            {`Email to ${helperName}`}
-          </button>
-        ) : null}
-        {helper ? (
-          <p id="email-helper-hint" className="call-action-hint">
-            Email to your helper is not set up yet.
-          </p>
-        ) : null}
+      <div className={styles.footer} data-testid="call-actions">
         <button
           type="button"
-          className="button button-danger"
+          className={styles.deleteCall}
           data-testid="delete-call"
           onClick={() => setShowDeleteConfirm(true)}
         >
@@ -303,13 +308,23 @@ export function CallScreen() {
       </div>
 
       {showDeleteConfirm ? (
-        <dialog className="call-delete-dialog" open data-testid="delete-dialog">
+        <dialog className={styles.deleteDialog} open data-testid="delete-dialog">
           <p>Delete this call? You can&apos;t undo this.</p>
-          <div className="call-delete-actions">
-            <button type="button" className="button button-danger" data-testid="delete-confirm" onClick={() => void confirmDelete()}>
+          <div className={styles.deleteDialogActions}>
+            <button
+              type="button"
+              className={styles.deleteCall}
+              data-testid="delete-confirm"
+              onClick={() => void confirmDelete()}
+            >
               Delete
             </button>
-            <button type="button" className="button" data-testid="delete-keep" onClick={() => setShowDeleteConfirm(false)}>
+            <button
+              type="button"
+              className={styles.deleteKeep}
+              data-testid="delete-keep"
+              onClick={() => setShowDeleteConfirm(false)}
+            >
               Keep it
             </button>
           </div>

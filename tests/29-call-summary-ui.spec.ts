@@ -76,11 +76,10 @@ test.describe("call summary UI §4.7", () => {
     await expect(read).toHaveText("Read aloud");
   });
 
-  test("email button disabled when helper exists", async ({ page }) => {
+  test("helper email UI omitted until designed (wave 7)", async ({ page }) => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
-    await expect(page.getByTestId("email-helper")).toBeDisabled();
-    await expect(page.getByTestId("email-helper")).toHaveText("Email to Sarah");
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
   });
 
   test("delete confirm removes call from list", async ({ page }) => {
