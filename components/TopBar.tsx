@@ -7,7 +7,7 @@ import styles from "./TopBar.module.css";
 import { TextControls } from "./TextControls";
 import { setStoredSettings } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
-import { formatElapsed, listeningBarStore, spokenElapsed } from "@/lib/listening/top-bar-store";
+import { formatElapsed, listeningBarStore, spokenElapsed, spokenSampleElapsed } from "@/lib/listening/top-bar-store";
 import {
   DEFAULT_SETTINGS,
   applySettings,
@@ -94,14 +94,33 @@ export function TopBar({ variant }: TopBarProps = {}) {
 
   if (listening) {
     const elapsed = now - listening.startedAt;
+    const sample = listening.sampleDemo === true;
+    const pillLabel = sample ? spokenSampleElapsed(elapsed) : spokenElapsed(elapsed);
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar">
         <div className={styles.left}>
-          <span className={styles.pill} role="timer" aria-label={spokenElapsed(elapsed)} data-testid="listening-pill">
+          <span
+            className={`${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`}
+            role="timer"
+            aria-label={pillLabel}
+            data-testid="listening-pill"
+            data-sample-demo={sample ? "true" : undefined}
+          >
             <SoundWaveMark animated />
-            <span className={styles.pillWord} aria-hidden="true">
-              Listening ·{" "}
-            </span>
+            {sample ? (
+              <>
+                <span className={styles.pillSampleLong} aria-hidden="true">
+                  Sample call ·{" "}
+                </span>
+                <span className={styles.pillSampleShort} aria-hidden="true">
+                  Sample ·{" "}
+                </span>
+              </>
+            ) : (
+              <span className={styles.pillWord} aria-hidden="true">
+                Listening ·{" "}
+              </span>
+            )}
             <span aria-hidden="true">{formatElapsed(elapsed)}</span>
           </span>
         </div>

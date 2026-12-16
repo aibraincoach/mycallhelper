@@ -228,7 +228,7 @@ The real-world sequence:
   - "Be careful", with a triangle, amber
   - "Scam warning", with an octagon, red
 
-**Empty state:** "No calls yet. When you use Start listening, your calls will show up here."
+**Empty state:** "No calls yet. When you use Start listening, your calls will show up here." While there are no saved calls, a secondary text link **"Try a sample call"** (not a primary button) plays the committed §9 sample recording through the real listening path so visitors can see how warnings work. Public URL: `/mycallhelper/demo`.
 
 **Footer link:** "How to use this" opens 4.1 in edit mode.
 
@@ -247,6 +247,7 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 
 **Top bar:** "Listening" with an animated sound-wave and the time, for example "Listening · 04:12". Then the "Stop listening" button, then the readability controls.
 - On phones (under 500px) the pill shows the animated sound-wave and the time only, for example "04:12", with the accessible label "Listening, 4 minutes 12 seconds". "Stop listening" stays in the bar, because it is the way out. Wider surfaces keep "Listening · 04:12".
+- **Sample-call demo (#23):** while the §9 sample recording plays, the pill reads **"Sample call · mm:ss"** on wider surfaces and **"Sample · mm:ss"** on phones (accessible name **"Sample call, …"**). Saved demo rows are titled **"Sample call"** in the list.
 
 **Hearing indicator** (under the top bar, one line):
 - Sound in the last 10 seconds: "I can hear the call."

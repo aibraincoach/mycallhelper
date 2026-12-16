@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
+import { openDemoSampleCall } from "@/lib/listening/demo-audio";
+import { clearDemoSampleEntry, isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
@@ -49,13 +51,15 @@ function newCallRecord(): CallRecord {
 }
 
 /** The call to append to: the active one after a reload, or a new one. */
-async function openCall(): Promise<CallRecord> {
+async function openCall(demo: boolean): Promise<CallRecord> {
   const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
   if (activeId) {
     const existing = await getCall(activeId);
     if (existing) return existing;
   }
-  const call = newCallRecord();
+  const call = demo
+    ? { ...newCallRecord(), demo: true, title: "Sample call" }
+    : newCallRecord();
   await putCall(call);
   sessionStorage.setItem(ACTIVE_CALL_KEY, call.id);
   return call;
@@ -189,21 +193,25 @@ export function ListeningScreen() {
     [router],
   );
 
-  const stop = useCallback(() => void endListening(false), [endListening]);
+  const stopListeningRef = useRef<() => void>(() => {});
+  stopListeningRef.current = () => void endListening(false);
 
   // Open the audio source and the call, then connect.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       let source: AudioSource;
+      const demoSample = isDemoSampleEntry();
       try {
         const fixture = fixtureName(window.location.search); // development only
         scriptedRef.current = isScriptedSource(window.location.search); // development only
         source = scriptedRef.current
           ? { stream: scriptedStream(), stop: () => {} }
-          : fixture
-            ? await openFixture(fixture)
-            : await openMicrophone();
+          : demoSample
+            ? await openDemoSampleCall()
+            : fixture
+              ? await openFixture(fixture)
+              : await openMicrophone();
       } catch (error) {
         const kind = error instanceof AudioSourceError ? error.kind : "b";
         router.replace(`/problem?kind=${kind}`);
@@ -214,7 +222,8 @@ export function ListeningScreen() {
         return;
       }
       sourceRef.current = source;
-      const call = await openCall();
+      if (demoSample) clearDemoSampleEntry();
+      const call = await openCall(demoSample);
       callRef.current = call;
       textRef.current = call.fullText;
       partialRef.current = "";
@@ -236,7 +245,12 @@ export function ListeningScreen() {
         helperEmailedAt: call.helperEmailedAt,
         helperEmailFailed: call.helperEmailFailed,
       });
-      listeningBarStore.set({ startedAt: Date.parse(call.startTime), onStop: () => void stop(), saving: false });
+      listeningBarStore.set({
+        startedAt: Date.parse(call.startTime),
+        onStop: () => stopListeningRef.current(),
+        saving: false,
+        sampleDemo: call.demo === true,
+      });
       setReady(true);
       await connect();
     })();
@@ -248,7 +262,7 @@ export function ListeningScreen() {
       sourceRef.current = null;
       listeningBarStore.set(null);
     };
-  }, [connect, router, stop]);
+  }, [connect, router]);
 
   // The in-call check (#21): created once the screen is ready, stopped on
   // unmount or when listening stops. The level state it keeps is what wave C
@@ -360,7 +374,8 @@ export function ListeningScreen() {
   const helperCanEmail =
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
   let stopEmail: StopEmailUi = { phase: "hidden" };
-  if (helperCanEmail && levelState.level === "stop") {
+  const activeCall = callRef.current;
+  if (helperCanEmail && levelState.level === "stop" && activeCall?.demo !== true) {
     if (stopEmailSending) stopEmail = { phase: "sending", helperName };
     else if (emailFields.helperEmailedAt) {
       stopEmail = { phase: "sent", helperName, emailedAt: emailFields.helperEmailedAt };

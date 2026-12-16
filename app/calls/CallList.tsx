@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { CallRecord } from "@/lib/db";
 import { groupCallsByDay } from "@/lib/calls/group-by-day";
 import { CallRow } from "./CallRow";
@@ -21,9 +22,14 @@ export function CallList({ calls, searchQuery, now }: Props) {
       );
     }
     return (
-      <p className={styles.callListEmpty} data-testid="call-list-empty">
-        No calls yet. When you use Start listening, your calls will show up here.
-      </p>
+      <hgroup className={styles.callListEmpty} data-testid="call-list-empty">
+        <p>No calls yet. When you use Start listening, your calls will show up here.</p>
+        <p>
+          <Link href="/demo" className="text-link" data-testid="try-sample-call">
+            Try a sample call
+          </Link>
+        </p>
+      </hgroup>
     );
   }
 
