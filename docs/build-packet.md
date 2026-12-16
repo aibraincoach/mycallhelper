@@ -421,8 +421,10 @@ The **Astra Challenge** requires gpt-6.3-astra inside the app. Its documentation
   - stores nothing about calls, except counts for the stats dashboard, and only if RT wants that
   - sends helper emails through an email service, which is still to be picked
 - **Helper email content:**
-  - Subject: "[Name] may have had a scam call"
-  - Body: the time, the verdict, the reasons with their quotes, and: "You may want to call them."
+  - Subject: "A possible scam call. Please check in." for a Be careful or Scam warning call; "A call summary from My Call Helper" for a calm call.
+  - Opening: "The person who added you as their helper on My Call Helper had a phone call that sounded like a scam." (Be careful: "...had a phone call with some warning signs." Calm: "...shared a call summary.")
+  - Body: the time of the call in the person's own time zone, the verdict, and for a Be careful or Scam warning call the reasons with their quotes and: "You may want to call them."
+  - Never include the helper's name in the subject or body.
   - Never include the full text of the call.
 
 ---
