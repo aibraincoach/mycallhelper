@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SessionBootstrap } from "@/components/SessionBootstrap";
 import { TopBar } from "@/components/TopBar";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body>
+        <SessionBootstrap />
         <TopBar />
         <main className="page">
           <div className="page-content">{children}</div>
