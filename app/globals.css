@@ -15,7 +15,9 @@
   --text-scale: 1;
   --font-body: 22px;
   --line-height-body: 1.35;
-  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-family: var(--font-inter, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: var(--font-newsreader, "Newsreader"), Georgia, "Times New Roman", serif;
+  --color-muted: #45443e;
 
   /* Top bar — fixed 60px tall, fixed 18px bold text at every step */
   --bar-height: 60px;
@@ -115,6 +117,10 @@ h1 {
 .page-content {
   max-width: 72ch;
   margin: 0 auto;
+}
+
+.page-content:has([data-testid="problem-page"]) {
+  max-width: 860px;
 }
 
 .helper-line {
@@ -341,25 +347,6 @@ html.welcome-bar-active {
 .full-text {
   margin: 0;
   white-space: pre-wrap;
-}
-
-.problem {
-  margin: var(--space-5) 0 0;
-}
-
-.problem p {
-  margin: var(--space-3) 0 var(--space-5);
-}
-
-/* Same heading rule as the other h2s: never below body size, never a mid-word
-   break at 200% on a phone. */
-.problem h2 {
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale)),
-    min(calc(var(--font-body) * var(--text-scale) * 1.2), 13vw)
-  );
-  line-height: 1.25;
-  margin: 0 0 var(--space-2);
 }
 
 .allow-drawing {

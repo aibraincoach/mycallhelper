@@ -16,7 +16,10 @@ test("Block on the browser prompt -> 'I can't use the microphone', Try again", a
   await expect(page).toHaveURL(/\/allow-microphone$/);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/problem\?kind=a$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("I can't use the microphone");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("When something goes wrong");
+  await expect(page.getByTestId("problem-a").getByRole("heading", { level: 2 })).toHaveText(
+    "I can't use the microphone",
+  );
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await page.screenshot({ path: proofPath("problem-a.png"), fullPage: true });
 });
