@@ -1,0 +1,38 @@
+# tests/39-summary-truth-logic.spec.ts -g '#97' on origin/main fd4ed72 (before the fix)
+
+
+Running 1 test using 1 worker
+
+  ✘  1 tests/39-summary-truth-logic.spec.ts:69:1 › keptReasons #97: in-call STOP, summary Be careful with a different real reason: in-call first, then the summary's (21ms)
+
+
+  1) tests/39-summary-truth-logic.spec.ts:69:1 › keptReasons #97: in-call STOP, summary Be careful with a different real reason: in-call first, then the summary's 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 0
+
+      Array [
+        Object {
+    -     "quote": "Read me the code we just texted you",
+    -     "why": "That code unlocks your account.",
+    -   },
+    -   Object {
+          "quote": "Hi, this is Kevin",
+          "why": "Says he is from the company.",
+        },
+      ]
+
+      68 |
+      69 | test("keptReasons #97: in-call STOP, summary Be careful with a different real reason: in-call first, then the summary's", () => {
+    > 70 |   expect(keptReasons(call(), [LESSER], "stop", "careful")).toEqual([CODE, LESSER]);
+         |                                                            ^
+      71 | });
+      72 |
+        at tests/39-summary-truth-logic.spec.ts:70:60
+
+    Error Context: test-results/39-summary-truth-logic-kep-1a591-ll-first-then-the-summary-s/error-context.md
+
+  1 failed
+    tests/39-summary-truth-logic.spec.ts:69:1 › keptReasons #97: in-call STOP, summary Be careful with a different real reason: in-call first, then the summary's 

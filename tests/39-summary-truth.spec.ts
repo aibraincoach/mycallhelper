@@ -223,6 +223,22 @@ test.describe("R3 warning signs are kept (#78)", () => {
   });
 });
 
+test.describe("#97 keep the reasons behind the verdict", () => {
+  test("in-call STOP plus a Be careful summary with one real lesser sign lists both, in-call first", async ({ page }) => {
+    const lesser = { quote: "Your account will be cut off today", why: "Rushing you." };
+    await putCall(page, record("r97-both", { title: "" }));
+    await stubSummary(page, { verdict: "careful", reasons: [lesser], todo: [] });
+    await openSummary(page, "r97-both", true);
+    await expect(page.getByTestId("call-title")).toHaveText('Call from "Public Mobile support"');
+    await capture(page, "r97-stop-plus-careful-summary");
+    await expect(page.getByTestId("verdict-card")).toContainText("Scam warning.");
+    const items = warningSection(page).getByRole("listitem");
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0)).toContainText(IN_CALL_REASON.quote);
+    await expect(items.nth(1)).toContainText(lesser.quote);
+  });
+});
+
 test.describe("R4 false alarm (#85)", () => {
   const stopOnCode: ReplyFor = (text) => {
     const t = text.toLowerCase();
