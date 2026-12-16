@@ -2,9 +2,13 @@
 
 .summary {
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: calc(var(--space-5) - 2px);
+  /* Body uses overflow-wrap: anywhere; summary copy wraps at word boundaries only. */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .writing {
@@ -97,14 +101,19 @@
   padding: 4px;
   border-radius: 12px;
   background: #efeee8;
-  align-self: flex-start;
+  align-self: stretch;
+  width: 100%;
   max-width: 100%;
   flex-wrap: wrap;
+  box-sizing: border-box;
 }
 
 .tab {
-  height: 44px;
-  padding: 0 18px;
+  min-height: 44px;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  padding: 8px 18px;
   border-radius: 9px;
   border: none;
   background: transparent;
@@ -112,7 +121,10 @@
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
   color: var(--color-muted);
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .tabActive {
@@ -236,6 +248,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  min-height: var(--control-min-size);
+  padding: var(--space-1) 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
   cursor: pointer;
 }
@@ -252,6 +266,8 @@
   white-space: pre-wrap;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
   line-height: 1.5;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .footer {

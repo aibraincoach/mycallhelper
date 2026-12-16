@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start --port 3100",
     "test": "playwright test",
+    "test:layout": "playwright test tests/31-layout-proof-wave-a.spec.ts",
     "measure:check": "playwright test -c playwright.measure.config.ts measure/check-eval.measure.ts",
     "measure:smoke": "playwright test -c playwright.measure.config.ts measure/smoke.measure.ts",
     "measure:transcription": "playwright test -c playwright.transcription.config.ts measure/transcription.measure.ts",
