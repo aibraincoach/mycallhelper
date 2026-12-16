@@ -14,7 +14,7 @@
 
 import { sessionFetch } from "@/lib/session/client";
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
-import { applyReply, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
+import { applyReply, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
 
 export const CHECK_ROUTE = "/mycallhelper/api/check";
 /** How often the trigger is evaluated while idle (the interval itself is 2.5 s). */
@@ -35,6 +35,8 @@ export type CheckClient = {
   /** "Try again" on §4.8 d: send the current text now. */
   resume(): void;
   stop(): void;
+  /** "This is a false alarm" (packet §4.6; PM decision C). */
+  falseAlarm(): void;
   readonly state: LevelState;
 };
 
@@ -91,13 +93,17 @@ export function createCheckClient(
       if (response.ok) {
         const reply = (await response.json()) as Partial<CheckReply> & { ok?: boolean };
         if (reply.ok !== false && typeof reply.level === "string") {
-          state = applyReply(state, {
-            seq: typeof reply.seq === "number" ? reply.seq : sentSeq,
-            level: reply.level,
-            notes: reply.notes ?? [],
-            reasons: reply.reasons ?? [],
-            highlight: reply.highlight ?? null,
-          });
+          state = applyReply(
+            state,
+            {
+              seq: typeof reply.seq === "number" ? reply.seq : sentSeq,
+              level: reply.level,
+              notes: reply.notes ?? [],
+              reasons: reply.reasons ?? [],
+              highlight: reply.highlight ?? null,
+            },
+            sentText,
+          );
           callbacks.onLevel(state);
           ok = true;
         }
@@ -146,6 +152,12 @@ export function createCheckClient(
     stop() {
       stopped = true;
       clearInterval(timer);
+    },
+    falseAlarm() {
+      // Back to calm; checking resumes (it stopped at STOP), judging only new words for a raise.
+      state = falseAlarm(state, text.length);
+      callbacks.onLevel(state);
+      attempt(false);
     },
     get state() {
       return state;

@@ -8,9 +8,17 @@
 //     newer than the last applied (replies can arrive out of order).
 //   - The level is always max(current, reply), so a late or out-of-order reply
 //     can never lower it.
-//   - Only falseAlarm() lowers it to "ok", and it appends the packet's note.
+//   - Only falseAlarm() lowers it to "ok", and it adds the packet's note.
+//   - After a false alarm (PM decision C, 02:37Z), a raised level counts only
+//     if at least one of its reason quotes is found in the text spoken AFTER
+//     the press; otherwise the level stays calm. A quote straddling the press
+//     counts as old. The check still reads the whole running text for context.
+//   - The false-alarm note is the app's own, not the model's: it is kept apart
+//     and shown at the place it happened, so later replies (which replace the
+//     model's notes) never erase it.
 
 import type { Reason } from "@/lib/server/scam-check/contracts";
+import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
 
 export type Level = "ok" | "careful" | "stop";
 
@@ -30,6 +38,12 @@ export type LevelState = {
   highlight: number | null;
   /** The seq of the newest reply applied to notes/reasons. -1 = none yet. */
   notesSeq: number;
+  /** Length of the running text when "This is a false alarm" was last pressed; null if never. */
+  dismissedAt: number | null;
+  /** App notes (the false-alarm note), each placed after the model note count at the time. */
+  ownNotes: Array<{ after: number; text: string }>;
+  /** The highest level ever shown, for the saved call's verdict. */
+  highest: Level;
 };
 
 export type CheckReply = {
@@ -46,11 +60,25 @@ export const INITIAL_LEVEL_STATE: LevelState = {
   reasons: [],
   highlight: null,
   notesSeq: -1,
+  dismissedAt: null,
+  ownNotes: [],
+  highest: "ok",
 };
 
-/** Apply one check reply. Never lowers the level. */
-export function applyReply(state: LevelState, reply: CheckReply): LevelState {
-  const next: LevelState = { ...state, level: maxLevel(state.level, reply.level) };
+/**
+ * Apply one check reply. Never lowers the level. `judgedText` is the running
+ * text the reply was judged on (needed after a false alarm).
+ */
+export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""): LevelState {
+  let replyLevel = reply.level;
+  if (state.dismissedAt !== null && replyLevel !== "ok") {
+    // PM decision C: only a warning sign spoken after the press may raise it again.
+    const after = judgedText.slice(state.dismissedAt);
+    const fresh = reply.reasons.some((r) => isVerbatimQuote(r.quote, after));
+    if (!fresh) replyLevel = "ok";
+  }
+  const level = maxLevel(state.level, replyLevel);
+  const next: LevelState = { ...state, level, highest: maxLevel(state.highest, level) };
   if (reply.seq > state.notesSeq) {
     next.notes = reply.notes;
     next.reasons = reply.reasons;
@@ -60,7 +88,30 @@ export function applyReply(state: LevelState, reply: CheckReply): LevelState {
   return next;
 }
 
-/** "This is a false alarm": the only way the level falls. */
-export function falseAlarm(state: LevelState): LevelState {
-  return { ...state, level: "ok", notes: [...state.notes, FALSE_ALARM_NOTE] };
+/**
+ * "This is a false alarm": the only way the level falls. `textLength` is the
+ * running text's length at the press; only words after it can raise it again.
+ */
+export function falseAlarm(state: LevelState, textLength = 0): LevelState {
+  return {
+    ...state,
+    level: "ok",
+    dismissedAt: textLength,
+    ownNotes: [...state.ownNotes, { after: state.notes.length, text: FALSE_ALARM_NOTE }],
+  };
+}
+
+/** The notes to show: the model's notes with the app's own notes at their place. */
+export function shownNotes(state: LevelState): Array<{ text: string; own: boolean; modelIndex: number | null }> {
+  const out: Array<{ text: string; own: boolean; modelIndex: number | null }> = [];
+  const own = [...state.ownNotes].sort((a, b) => a.after - b.after);
+  let k = 0;
+  for (let i = 0; i <= state.notes.length; i += 1) {
+    while (k < own.length && Math.min(own[k].after, state.notes.length) === i) {
+      out.push({ text: own[k].text, own: true, modelIndex: null });
+      k += 1;
+    }
+    if (i < state.notes.length) out.push({ text: state.notes[i], own: false, modelIndex: i });
+  }
+  return out;
 }

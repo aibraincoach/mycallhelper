@@ -1,0 +1,228 @@
+/* Designer canvas overrides (waves 4–6). Behaviour CSS lives in globals.css. */
+
+.hearing-line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 6px var(--space-3);
+  font-size: max(16px, calc(var(--font-body) * var(--text-scale) * 0.72));
+  color: #2f5310;
+  border-bottom: 1px solid #e2e0d8;
+  background: var(--color-bg);
+}
+
+.hearing-line[data-state="quiet"] {
+  color: var(--color-careful-text);
+  font-weight: 700;
+}
+
+.hearing-icon {
+  flex: none;
+}
+
+@media (max-width: 499px) {
+  [data-text-step="3"] .listening[data-reminder="on"] .hearing-line,
+  [data-text-step="4"] .listening[data-reminder="on"] .hearing-line {
+    display: none;
+  }
+}
+
+.status-card-ok {
+  background: #eef4e6;
+  border: 2px solid #2f5310;
+  color: #24400b;
+  border-radius: 14px;
+}
+
+.status-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-check {
+  flex: none;
+  display: flex;
+}
+
+.listening-body {
+  gap: 0;
+  padding: 0;
+}
+
+.advice {
+  background: #ffffff;
+  border: none;
+  border-radius: 0;
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .advice {
+    border-right: 1px solid #e2e0d8;
+    padding: var(--space-5);
+  }
+  [data-text-step="0"] .advice,
+  [data-text-step="1"] .advice,
+  [data-text-step="2"] .advice {
+    flex: 0 0 472px;
+    max-width: 472px;
+  }
+}
+
+.notes {
+  background: var(--color-bg);
+  border: none;
+  border-radius: 0;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+}
+
+@media (max-width: 499px) {
+  .notes {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+.notes-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-2);
+}
+
+.notes-title {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.9);
+  font-weight: 700;
+}
+
+.notes-switch {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.tab-pill {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.72);
+  font-weight: 600;
+  color: var(--color-text);
+  background: #ffffff;
+  border: 1.5px solid #8c897f;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tab-pill-active {
+  font-weight: 700;
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+.reference-wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reference-phone {
+  display: none;
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.35;
+}
+
+@media (max-width: 499px) {
+  .reference-wide {
+    display: none;
+  }
+  .reference-phone {
+    display: block;
+  }
+  .reference-card {
+    border-top: none;
+    padding-top: 0;
+  }
+}
+
+.advice-stop {
+  background: var(--color-stop);
+  border-color: var(--color-stop);
+}
+
+.stop-button {
+  align-self: stretch;
+  width: 100%;
+  min-height: 64px;
+  border-radius: 14px;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.05);
+  font-weight: 800;
+}
+
+.listening[data-level="stop"] .listening-body {
+  flex-direction: column;
+}
+
+.notes-placeholder {
+  display: none;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.78);
+  color: #45443e;
+  text-align: center;
+}
+
+/* PhoneStop artboard: notes hide during STOP on stacked layouts. */
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  .listening[data-level="stop"] .notes {
+    display: none !important;
+  }
+  .listening[data-level="stop"] .notes-placeholder {
+    display: flex;
+  }
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .listening-body {
+    align-items: stretch;
+  }
+  .advice {
+    align-self: stretch;
+    min-height: 0;
+  }
+  [data-text-step="3"] .advice.advice-stop,
+  [data-text-step="4"] .advice.advice-stop {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+}
+
+/* Laptop-height landscape (packet §0 phone-only drops; designer artboard at 200%). */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 820px) {
+  [data-text-step="4"] .listening[data-level="stop"] .hearing-line {
+    display: none;
+  }
+  [data-text-step="4"] .listening[data-level="stop"] .stop-codes {
+    display: none;
+  }
+  [data-text-step="4"] .stop-word {
+    font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.35);
+  }
+  [data-text-step="4"] .stop-button {
+    min-height: var(--control-min-size);
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+.reminder {
+  border: 2px solid #2f5310;
+  border-radius: 14px;
+  background: #eef4e6;
+  color: #24400b;
+}

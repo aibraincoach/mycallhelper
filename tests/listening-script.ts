@@ -1,0 +1,97 @@
+import type { Page, Route } from "@playwright/test";
+import { APP, waitForHydration } from "./helpers";
+
+// Wave C test plumbing (no paid calls): the listening screen on the
+// development-only scripted source (?audioSource=script), fed line by line,
+// with our own /api/check answered by a scripted function. OpenAI and
+// Fireworks are blocked outright.
+
+export type ScriptedReply = {
+  level: "ok" | "careful" | "stop";
+  notes: string[];
+  reasons?: Array<{ quote: string; why: string }>;
+  highlight?: number | null;
+};
+
+export type ReplyFor = (text: string) => ScriptedReply;
+
+export const SAMPLE_NOTES = [
+  "Says he is Kevin from Public Mobile billing.",
+  "Says my account will be cut off today.",
+  "Offers a $50 credit because I'm a loyal customer.",
+  "Wants me to install AnyDesk so he can fix it.",
+  "Asks me to read him the code he texted.",
+];
+
+/** The §9 sample call's levels as the check would give them (for offline layout tests). */
+export const sampleReply: ReplyFor = (text) => {
+  const t = text.toLowerCase();
+  if (t.includes("read me the code") || t.includes("install anydesk"))
+    return {
+      level: "stop",
+      notes: SAMPLE_NOTES,
+      reasons: [{ quote: "Read me the code we just texted you", why: "That code unlocks your account. Keep it private." }],
+      highlight: 4,
+    };
+  if (t.includes("cut off today"))
+    return {
+      level: "careful",
+      notes: SAMPLE_NOTES.slice(0, 2),
+      reasons: [{ quote: "it will be cut off today", why: "Real companies don't rush you like this." }],
+      highlight: 1,
+    };
+  return { level: "ok", notes: SAMPLE_NOTES.slice(0, 1) };
+};
+
+export type CheckLog = Array<{ text: string; seq: number }>;
+
+export async function routeChecks(page: Page, replyFor: ReplyFor, log: CheckLog = []): Promise<CheckLog> {
+  await page.route("https://api.openai.com/**", (route) => route.abort());
+  await page.route("https://api.fireworks.ai/**", (route) => route.abort());
+  await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+  await page.route("**/api/check", async (route: Route) => {
+    const body = JSON.parse(route.request().postData() ?? "{}") as { text: string; seq: number };
+    log.push({ text: body.text, seq: body.seq });
+    const r = replyFor(body.text);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, seq: body.seq, level: r.level, notes: r.notes, reasons: r.reasons ?? [], highlight: r.highlight ?? null, provider: "test", fellBack: false }),
+    });
+  });
+  return log;
+}
+
+/** Optionally set a helper, then open the listening screen on the scripted source. */
+export async function openScripted(page: Page, options: { helper?: { name: string; email: string; phone: string } | null } = {}): Promise<void> {
+  if (options.helper !== undefined) {
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(async (helper) => {
+      const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void>; clearHelper(): Promise<void> } }).__myCallHelperDb;
+      if (helper) await db.setHelper(helper);
+      else await db.clearHelper();
+    }, options.helper);
+  }
+  await page.goto(`${APP}listening?audioSource=script`);
+  await page.getByTestId("listening-pill").waitFor();
+  await page.waitForFunction(() => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript);
+}
+
+export async function say(page: Page, line: string): Promise<void> {
+  await page.evaluate((text) => (window as unknown as { __myCallHelperScript: { completed(t: string): void } }).__myCallHelperScript.completed(text), line);
+}
+
+export async function sayPartial(page: Page, line: string): Promise<void> {
+  await page.evaluate((text) => (window as unknown as { __myCallHelperScript: { partial(t: string): void } }).__myCallHelperScript.partial(text), line);
+}
+
+export const SAMPLE_LINES = [
+  "Hi, this is Kevin from Public Mobile billing.",
+  "There is a problem with your account and it will be cut off today.",
+  "As a loyal customer you get a fifty dollar credit.",
+  "I need you to install AnyDesk so I can fix it.",
+  "Read me the code we just texted you.",
+];
+
+export const SARAH = { name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" };

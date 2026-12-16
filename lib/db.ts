@@ -194,6 +194,19 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
   await txDone(tx);
 }
 
+/** Persist in-call verdict before navigating to summary (slice 07 wave C). */
+export async function setCallOutcome(
+  callId: string,
+  outcome: { verdict: Verdict; reasons: CallReason[]; falseAlarm: boolean },
+): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...normalizeCall(existing), ...outcome });
+  await txDone(tx);
+}
+
 export async function setHungUp(callId: string, hungUp: boolean): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
@@ -341,6 +354,7 @@ const testBridge = {
   appendNote,
   appendFullText,
   setCallLength,
+  setCallOutcome,
   setHungUp,
   applySummary,
   markSummaryFailed,

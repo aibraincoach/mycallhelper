@@ -323,25 +323,9 @@ html.welcome-bar-active {
   margin: 0 0 var(--space-4);
 }
 
-/* ---- Listening (wave A) and problem screens ----------------------------- */
-
-.hearing-line {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-left: var(--space-1) solid var(--color-ok);
-  background: var(--color-surface);
-}
-
-/* Amber: the outline and fill only; text stays the text colour (§3 contrast rule). */
-.hearing-line[data-state="quiet"] {
-  border-left-color: var(--color-careful-text);
-  background: var(--color-careful-bg);
-  color: var(--color-text);
-  font-weight: 700;
-}
-
 .wake-tip {
-  margin: 0 0 var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
 }
 
 .full-text {
@@ -376,3 +360,533 @@ html.welcome-bar-active {
   color: var(--color-text);
 }
 
+/* ---- Listening screen (slice 07 wave C; packet §0, §4.4–§4.6) -----------
+   Ported from design/mockups/_mockup.css. Surfaces by real media queries:
+   two columns when the screen is wide and landscape (iPad landscape, laptop),
+   stacked otherwise (iPad portrait, phones); phones are under 500px. The
+   drop-step classes on .listening are applied live by useLiveFit. */
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The page never scrolls while listening: exactly the screen's height. */
+html:has(.listening),
+body:has(.listening) {
+  overflow: hidden;
+}
+
+main.page:has(.listening) {
+  padding: 0;
+}
+
+.page-content:has(.listening) {
+  max-width: none;
+}
+
+.listening {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--bar-height));
+  overflow: hidden;
+  /* PM decision 8: words never break mid-word. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.listening-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .listening-body {
+    flex-direction: row;
+  }
+}
+
+/* ---- Advice ---- */
+
+.advice {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  overflow: hidden;
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .advice {
+    flex: 0 0 40%;
+  }
+  /* §0 rule 7: Advice widens to 60% at the biggest text sizes. */
+  [data-text-step="3"] .advice,
+  [data-text-step="4"] .advice {
+    flex-basis: 60%;
+  }
+}
+
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  /* PM decision 2: stacked calm Advice may shrink to give the notes room; only the card gives way. */
+  .advice-ok {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 499px) {
+  /* PM decision 8: phone Advice padding 12px. */
+  .advice {
+    padding: var(--space-3);
+  }
+  /* NOTES.md carry-forward: phone calm, Notes get priority. The card takes at
+     most 30% of the room below the status block (measured by useLiveFit). */
+  .advice-ok .reference-card {
+    max-height: calc(var(--below-status, 9999px) * 0.3);
+  }
+}
+
+.status-block {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.status-card {
+  padding: var(--space-3);
+  border: 3px solid var(--color-ok);
+  border-radius: var(--space-2);
+}
+
+/* §3 contrast rule: the amber is an outline and fill only; text stays the text colour. */
+.status-card-careful {
+  border-color: var(--color-careful-text);
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.status-title {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.status-line {
+  margin: var(--space-1) 0 0;
+}
+
+.reference-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--color-border-width) solid var(--color-border);
+}
+
+.reference-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ask-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.ask-list {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.ask-list li {
+  margin: 0 0 var(--space-1);
+}
+
+.tip {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: var(--color-border-width) solid var(--color-border);
+}
+
+/* #16 recording reminder (PM decision D4): top of the pinned block in calm. */
+.reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: max(2px, var(--color-border-width)) dashed var(--color-text);
+  border-radius: var(--space-2);
+}
+
+.reminder-line {
+  margin: 0;
+  font-weight: 700;
+}
+
+.reminder-short {
+  display: none;
+}
+
+/* Phones at 175%+ in calm: the reminder, in its short form, takes the status
+   card's place while it shows; the card comes back after "I said it". */
+@media (max-width: 499px) {
+  [data-text-step="3"] .reminder-long,
+  [data-text-step="4"] .reminder-long {
+    display: none;
+  }
+  [data-text-step="3"] .reminder-short,
+  [data-text-step="4"] .reminder-short {
+    display: inline;
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .status-card-ok,
+  [data-text-step="4"] .listening[data-reminder="on"] .status-card-ok {
+    display: none;
+  }
+  /* 4px (the scale's smallest step) inside the Notes box at big text on phones:
+     the room goes to the newest line. */
+  [data-text-step="3"] .notes,
+  [data-text-step="4"] .notes {
+    gap: var(--space-1);
+  }
+  [data-text-step="3"] .tabs,
+  [data-text-step="4"] .tabs {
+    padding-bottom: var(--space-1);
+  }
+  /* Spacing scale: 8px between the related reminder line and its button, and 8px inside the box. */
+  [data-text-step="3"] .reminder,
+  [data-text-step="4"] .reminder {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+}
+
+.reminder-button {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* Be careful */
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-left: var(--space-1) solid var(--color-careful-text);
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.reason-quote {
+  margin: 0;
+  font-weight: 700;
+}
+
+.reason-why {
+  margin: var(--space-1) 0 0;
+}
+
+.what-to-do {
+  margin: 0;
+  font-weight: 700;
+}
+
+.todo-short {
+  display: none;
+}
+
+/* STOP: the whole Advice panel turns red. */
+.advice-stop {
+  background: var(--color-stop);
+  color: var(--color-stop-text);
+  border-color: var(--color-stop);
+}
+
+.stop-block {
+  gap: var(--space-3);
+}
+
+.stop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stop-octagon {
+  flex: none;
+  color: var(--color-stop-text);
+}
+
+.stop-word {
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.6);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stop-line {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stop-button {
+  align-self: flex-start;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-stop);
+  background: #ffffff;
+  border: 3px solid #ffffff;
+  border-radius: var(--space-2);
+  cursor: pointer;
+}
+
+.stop-call {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* NOTES.md carry-forward: the helper's number never wraps. */
+.nowrap {
+  white-space: nowrap;
+}
+
+.stop-why {
+  display: none;
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+}
+
+/* Packet §4.6: the "Why" line shows in landscape at normal text only. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  [data-text-step="0"] .stop-why {
+    display: block;
+  }
+}
+
+.stop-false {
+  align-self: flex-start;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: 0;
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  color: inherit;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.stop-button:focus-visible,
+.stop-false:focus-visible {
+  outline: var(--focus-ring-width) solid #ffffff;
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* §0 rule 6: short wording at 175% and 200%. */
+.wording-short {
+  display: none;
+}
+
+[data-text-step="3"] .wording-long,
+[data-text-step="4"] .wording-long {
+  display: none;
+}
+
+[data-text-step="3"] .wording-short,
+[data-text-step="4"] .wording-short {
+  display: inline;
+}
+
+/* ---- Notes ---- */
+
+.notes {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  overflow: hidden;
+}
+
+/* Stacked layouts: the Notes keep room for the newest line (packet §7). */
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  .notes {
+    flex: 1 1 0;
+    /* The floor counts the tabs as they are in the app: up to two rows of 44px
+       targets (row gap, bottom padding, divider), the gap, one newest line with
+       the note's own padding, and the box's padding and borders. */
+    min-height: calc(
+      var(--control-min-size) * 2 + var(--space-2) * 2 + var(--color-border-width) + var(--space-2) +
+        var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-4) * 2 +
+        var(--color-border-width) * 2
+    );
+  }
+}
+
+@media (max-width: 499px) {
+  /* §0 rule 8: phones at 175%+ in calm hide the "I'm listening…" line and the reference card. */
+  [data-text-step="3"] .listening[data-level="ok"] .calm-line,
+  [data-text-step="4"] .listening[data-level="ok"] .calm-line,
+  [data-text-step="3"] .listening[data-level="ok"] .reference-card,
+  [data-text-step="4"] .listening[data-level="ok"] .reference-card {
+    display: none;
+  }
+  /* §0 rule 5 step 3: on phones at 175%+ the notes give way while STOP shows. */
+  [data-text-step="3"] .listening[data-level="stop"] .notes,
+  [data-text-step="4"] .listening[data-level="stop"] .notes {
+    display: none;
+  }
+  /* PM decision 6: at 175%+ during a warning the tabs are hidden; the floor drops their room. */
+  [data-text-step="3"] .listening[data-level="careful"] .notes,
+  [data-text-step="4"] .listening[data-level="careful"] .notes {
+    min-height: calc(
+      var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-4) * 2 +
+        var(--color-border-width) * 2
+    );
+  }
+}
+
+.tabs {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: var(--color-border-width) solid var(--color-border);
+  padding-bottom: var(--space-2);
+}
+
+.tab {
+  min-height: var(--control-min-size);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  color: var(--color-text);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.tab-active {
+  font-weight: 700;
+  border-bottom-color: var(--color-text);
+}
+
+.tab:focus-visible,
+.note-scroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* §0 rule 4: the notes stick to the newest line; older lines fade at the top edge. */
+.note-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.note-scroll[data-scrolled="true"] {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 0.6em);
+}
+
+.note-list {
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note {
+  flex: none;
+  padding: var(--space-2);
+  border-radius: var(--space-1);
+}
+
+.note-hot {
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+  outline: 2px solid var(--color-careful-text);
+}
+
+.note-own {
+  font-style: italic;
+}
+
+.notes-empty {
+  margin: auto 0 0;
+}
+
+.jump-newest {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  color: var(--color-surface);
+  background: var(--color-text);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* §0 drop steps, applied live (PM decisions 1 and 5; lib/listening/fit.ts). */
+.listening.drop-hearing .hearing-line,
+.listening.drop-codes .stop-codes,
+.listening.drop-reason .reason,
+.listening.drop-careful-line .careful-line,
+.listening.short-todo .todo-long {
+  display: none;
+}
+
+.listening.short-todo .todo-short {
+  display: inline;
+}
+
+.listening.cap-stop-word .stop-word {
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

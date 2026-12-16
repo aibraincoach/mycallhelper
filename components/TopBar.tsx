@@ -21,8 +21,8 @@ function SoundWaveMark({ animated = false }: { animated?: boolean }) {
     <svg
       className={animated ? `${styles.logo} ${styles.wave}` : styles.logo}
       viewBox="0 0 28 24"
-      width="28"
-      height="24"
+      width={animated ? 20 : 28}
+      height={animated ? 20 : 24}
       aria-hidden="true"
       focusable="false"
     >
@@ -94,12 +94,10 @@ export function TopBar({ variant }: TopBarProps = {}) {
   if (listening) {
     const elapsed = now - listening.startedAt;
     return (
-      <header className={styles.bar} data-testid="top-bar">
+      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar">
         <div className={styles.left}>
-          <SoundWaveMark animated />
-          {/* One timer: CSS shows "Listening · 04:12" or, on phones, "04:12".
-              Its accessible name is always the spoken form. */}
-          <span className={styles.title} role="timer" aria-label={spokenElapsed(elapsed)} data-testid="listening-pill">
+          <span className={styles.pill} role="timer" aria-label={spokenElapsed(elapsed)} data-testid="listening-pill">
+            <SoundWaveMark animated />
             <span className={styles.pillWord} aria-hidden="true">
               Listening ·{" "}
             </span>
@@ -107,15 +105,17 @@ export function TopBar({ variant }: TopBarProps = {}) {
           </span>
         </div>
         <div className={styles.right}>
-          <button
-            type="button"
-            className={styles.stop}
-            onClick={listening.onStop}
-            disabled={listening.saving}
-            data-testid="stop-listening"
-          >
-            {listening.saving ? "Saving…" : "Stop listening"}
-          </button>
+          {listening.stopShowing ? null : (
+            <button
+              type="button"
+              className={styles.stop}
+              onClick={listening.onStop}
+              disabled={listening.saving}
+              data-testid="stop-listening"
+            >
+              {listening.saving ? "Saving…" : "Stop listening"}
+            </button>
+          )}
           <TextControls settings={settings} onChange={update} />
         </div>
       </header>
