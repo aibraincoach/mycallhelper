@@ -4,5 +4,5 @@
   gap: 8px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
   font-weight: 600;
-  color: #2f5310;
+  color: var(--color-ok-strong);
 }

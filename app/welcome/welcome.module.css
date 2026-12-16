@@ -83,7 +83,7 @@
   height: 40px;
   border-radius: 999px;
   background: var(--color-text);
-  color: #ffffff;
+  color: var(--color-on-brand);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -140,7 +140,7 @@
   height: 40px;
   border-radius: 999px;
   background: var(--color-text);
-  color: #ffffff;
+  color: var(--color-on-brand);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,7 +234,7 @@
   font-size: calc(var(--font-body) * var(--text-scale));
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1.5px solid #8c897f;
+  border: 1.5px solid var(--color-control-border);
   border-radius: 12px;
 }
 
@@ -281,7 +281,7 @@
 
 .primaryBtn {
   background: var(--color-text);
-  color: #ffffff;
+  color: var(--color-on-brand);
   border: none;
 }
 

@@ -51,7 +51,7 @@ function Octagon() {
   return (
     <svg className="stop-octagon" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="currentColor" />
-      <path d="M7.5 12h9" stroke="#9e1b14" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M7.5 12h9" style={{ stroke: "var(--color-stop-mark)" }} strokeWidth="2.8" strokeLinecap="round" />
     </svg>
   );
 }

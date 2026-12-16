@@ -30,7 +30,7 @@
   border-radius: 14px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-dialog);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -66,11 +66,11 @@
 .browserAllow {
   padding: 8px 18px;
   border-radius: 8px;
-  background: #1a56c4;
-  color: #ffffff;
+  background: var(--color-mic-allow);
+  color: var(--color-on-brand);
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
   font-weight: 600;
-  outline: 4px solid #ffe58a;
+  outline: 4px solid var(--color-mic-focus);
 }
 
 .caption {
@@ -87,8 +87,8 @@
   padding: 0 36px;
   border-radius: 999px;
   border: none;
-  background: #1f1f1c;
-  color: #ffffff;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
   font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
   font-weight: 600;
   cursor: pointer;

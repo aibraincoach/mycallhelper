@@ -1,0 +1,15 @@
+# npm test on feat/71-color-tokens, MCH_TEST_PORT=3110 (2026-12-16)
+
+## Full suite (run without ~/.config/mycallhelper/env loaded)
+  3 failed
+  22 skipped
+  402 passed (7.7m)
+  ✘   72 tests/13-welcome.spec.ts:488:1 › P8: every rendered button and link does what its label says (8.2s)
+  ✘  424 tests/37-demo-sample.spec.ts:15:3 › slice 11 sample demo › /demo starts a demo call on the listening screen (5.0s)
+  ✘  425 tests/37-demo-sample.spec.ts:35:3 › slice 11 sample demo › sample playback never blames the phone on silent gaps (12.5s)
+
+All 3 failures: console.error 'Failed to load resource: 502 (Bad Gateway)' on the /demo path, because no app keys were in the environment. Not colour-related.
+
+## Rerun of those two spec files with ~/.config/mycallhelper/env loaded
+tests/13-welcome.spec.ts tests/37-demo-sample.spec.ts
+  60 passed (1.4m)

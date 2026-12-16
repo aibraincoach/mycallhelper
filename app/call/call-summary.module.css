@@ -92,7 +92,7 @@
   white-space: nowrap;
   background: var(--color-surface);
   color: var(--color-text);
-  border: 1.5px solid #1f1f1c;
+  border: 1.5px solid var(--color-brand);
   cursor: pointer;
 }
 
@@ -106,7 +106,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
-  background: #efeee8;
+  background: var(--color-tint);
   align-self: stretch;
   width: 100%;
   max-width: 100%;
@@ -151,17 +151,17 @@
 
 .verdictCard[data-verdict="ok"] {
   border-color: var(--color-ok);
-  background: #f3faf5;
+  background: var(--color-ok-surface);
 }
 
 .verdictCard[data-verdict="careful"] {
-  border-color: #9a6b00;
+  border-color: var(--color-careful-border);
   background: var(--color-careful-bg);
 }
 
 .verdictCard[data-verdict="stop"] {
-  border-color: #9e1b14;
-  background: #fdedeb;
+  border-color: var(--color-stop-mark);
+  background: var(--color-stop-tint);
 }
 
 .verdictIcon {
@@ -193,7 +193,7 @@
 .verdictCard[data-verdict="stop"] .verdictHeading,
 .verdictCard[data-verdict="stop"] .verdictBody,
 .verdictCard[data-verdict="stop"] .hungUp {
-  color: #5c0f0a;
+  color: var(--color-stop-deep);
 }
 
 .verdictBody,
@@ -264,7 +264,7 @@
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  accent-color: #1f1f1c;
+  accent-color: var(--color-brand);
 }
 
 .fullText {
@@ -281,16 +281,16 @@
   flex-wrap: wrap;
   gap: 12px;
   padding-top: var(--space-4);
-  border-top: 1px solid #e2e0d8;
+  border-top: 1px solid var(--color-panel-border);
 }
 
 .deleteCall {
   height: 52px;
   padding: 0 22px;
   border-radius: 999px;
-  border: 1.5px solid #9e1b14;
+  border: 1.5px solid var(--color-stop-mark);
   background: var(--color-surface);
-  color: #9e1b14;
+  color: var(--color-stop-mark);
   font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
   font-weight: 600;
