@@ -25,7 +25,7 @@ import {
   type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
-import { SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+import { NOTHING_HEARD, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
@@ -181,6 +181,7 @@ export function CallScreen() {
   }
 
   const showFailureBanner = call.summaryFailed || (!call.title && call.fullText.length > 0);
+  const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
   const shown = shownVerdict(call);
   const verdict = verdictCopy(call);
@@ -195,7 +196,7 @@ export function CallScreen() {
     <div className={styles.summary} data-testid="call-summary">
       {showFailureBanner ? (
         <p className={styles.failed} data-testid="summary-failed">
-          {SUMMARY_FAILED}
+          {nothingHeard ? NOTHING_HEARD : SUMMARY_FAILED}
         </p>
       ) : null}
 

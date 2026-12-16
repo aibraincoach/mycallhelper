@@ -1,0 +1,11 @@
+{
+  "chars": 60000,
+  "ms": 10856,
+  "ok": true,
+  "servedModel": "gpt-6.3-astra",
+  "latencyMs": 10855,
+  "verdict": "stop",
+  "title": "Several calls, including serious scam warnings",
+  "about": 5,
+  "error": null
+}
