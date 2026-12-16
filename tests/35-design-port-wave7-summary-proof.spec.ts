@@ -59,7 +59,6 @@ const CALLS = {
       { quote: "Read me the code we just texted you", why: "That code unlocks my account" },
     ],
     todoStates: {
-      "If I gave out any information, call my bank using the number on my card": false,
       "Call Public Mobile using the number on my bill": false,
     },
     falseAlarm: false,

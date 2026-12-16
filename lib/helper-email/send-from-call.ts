@@ -1,4 +1,5 @@
 import { EMAIL_PATTERN } from "@/lib/helper";
+import { shownVerdict } from "@/lib/summary/display";
 import {
   getCall,
   markHelperEmailFailed,
@@ -34,7 +35,8 @@ export async function sendHelperEmailForCall(
     helper: { name: helper.name.trim(), email: helper.email.trim() },
     call: {
       startTime: call.startTime,
-      verdict: call.verdict,
+      // #85: the same shown verdict as the summary screen.
+      verdict: shownVerdict(call),
       reasons: call.reasons,
     },
   });

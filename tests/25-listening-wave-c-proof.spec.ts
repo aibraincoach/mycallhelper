@@ -43,7 +43,7 @@ test("reload mid-call keeps notes and text from storage", async ({ page }) => {
   expect(await activeCallId(page)).toBe(id);
 });
 
-test("after I hung up at STOP the call stores verdict stop and falseAlarm when used", async ({ page }) => {
+test("after I hung up at a STOP raised again after a false alarm, the call is a Scam warning, not a false alarm", async ({ page }) => {
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
@@ -64,7 +64,9 @@ test("after I hung up at STOP the call stores verdict stop and falseAlarm when u
     fullText: string;
   };
   expect(call.verdict).toBe("stop");
-  expect(call.falseAlarm).toBe(true);
+  // Slice 19 (#85, SPEC R4): falseAlarm is true only if the level did not
+  // rise again after the press. Here it rose to STOP again, so it is false.
+  expect(call.falseAlarm).toBe(false);
   expect(call.fullText.length).toBeGreaterThan(20);
   expect(call.notes.length).toBeGreaterThan(0);
 });

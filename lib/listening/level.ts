@@ -44,6 +44,8 @@ export type LevelState = {
   ownNotes: Array<{ after: number; text: string }>;
   /** The highest level ever shown, for the saved call's verdict. */
   highest: Level;
+  /** The warning signs on screen at the last false-alarm press (#85): later replies may replace `reasons`. */
+  reasonsAtDismiss: Reason[];
 };
 
 export type CheckReply = {
@@ -63,6 +65,7 @@ export const INITIAL_LEVEL_STATE: LevelState = {
   dismissedAt: null,
   ownNotes: [],
   highest: "ok",
+  reasonsAtDismiss: [],
 };
 
 /**
@@ -97,6 +100,7 @@ export function falseAlarm(state: LevelState, textLength = 0): LevelState {
     ...state,
     level: "ok",
     dismissedAt: textLength,
+    reasonsAtDismiss: state.reasons.length ? state.reasons : state.reasonsAtDismiss,
     ownNotes: [...state.ownNotes, { after: state.notes.length, text: FALSE_ALARM_NOTE }],
   };
 }
@@ -114,4 +118,19 @@ export function shownNotes(state: LevelState): Array<{ text: string; own: boolea
     if (i < state.notes.length) out.push({ text: state.notes[i], own: false, modelIndex: i });
   }
   return out;
+}
+
+/**
+ * What the saved call records at the end (#85). `falseAlarm` is true only if
+ * the person pressed "This is a false alarm" and the level did not rise again
+ * afterwards; the warning signs heard before the press are kept. The verdict
+ * stays the highest level reached; screens show a false alarm as Be careful.
+ */
+export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean } {
+  const dismissed = state.dismissedAt !== null && state.level === "ok";
+  return {
+    verdict: state.highest,
+    reasons: dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : state.reasons,
+    falseAlarm: dismissed,
+  };
 }

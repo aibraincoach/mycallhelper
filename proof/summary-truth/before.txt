@@ -1,0 +1,45 @@
+# Slice 19 spec on main 032e024 (before the fix)
+
+## Full run
+  ✘   1 tests/39-summary-truth.spec.ts:83:3 › R1 bank to-do (#75) › scam warning, model gives no to-dos: bank to-do first, ticks and survives a reload (16.0s)
+  ✘   2 tests/39-summary-truth.spec.ts:96:3 › R1 bank to-do (#75) › model returns the bank sentence and two more: no duplicate, at most three generated (12.4s)
+  ✘   3 tests/39-summary-truth.spec.ts:104:3 › R1 bank to-do (#75) › summary failed: the bank to-do is still there (12.2s)
+  ✘   4 tests/39-summary-truth.spec.ts:113:3 › R1 bank to-do (#75) › a call saved in the old shape (no to-dos stored) gets it (11.9s)
+  ✓   5 tests/39-summary-truth.spec.ts:119:3 › R1 bank to-do (#75) › absent on Be careful and No warning signs (5.0s)
+  ✘   6 tests/39-summary-truth.spec.ts:149:3 › R2 read aloud (#76) › button returns to Read aloud when speech ends, and the warning signs are read (2.0s)
+  ✘   7 tests/39-summary-truth.spec.ts:167:3 › R2 read aloud (#76) › an error event also resets the button (3.3s)
+  ✘   8 tests/39-summary-truth.spec.ts:179:3 › R2 read aloud (#76) › speech stops when the person leaves the page (1.9s)
+  ✘   9 tests/39-summary-truth.spec.ts:192:3 › R3 warning signs are kept (#78) › in-call STOP plus a summary that says ok keeps the in-call reasons (11.7s)
+  ✘  10 tests/39-summary-truth.spec.ts:203:3 › R3 warning signs are kept (#78) › a made-up summary quote is dropped; a real one is kept (11.5s)
+  ✘  11 tests/39-summary-truth.spec.ts:250:3 › R4 false alarm (#85) › a dismissed STOP shows Be careful in the list and the false-alarm card, signs kept, no bank to-do (14.1s)
+  ✘  12 tests/39-summary-truth.spec.ts:264:3 › R4 false alarm (#85) › a STOP dismissed and then raised again is a Scam warning (12.8s)
+
+## Rerun after two test-plumbing fixes (speech stub install; allowed 502 for the failed-summary case)
+  ✘  1 tests/39-summary-truth.spec.ts:123:3 › R1 bank to-do when the summary fails (#75) › summary failed: the bank to-do is still there (13.2s)
+  ✘  2 tests/39-summary-truth.spec.ts:155:3 › R2 read aloud (#76) › button returns to Read aloud when speech ends, and the warning signs are read (11.8s)
+  ✘  3 tests/39-summary-truth.spec.ts:173:3 › R2 read aloud (#76) › an error event also resets the button (11.5s)
+  ✓  4 tests/39-summary-truth.spec.ts:185:3 › R2 read aloud (#76) › speech stops when the person leaves the page (1.6s)
+
+## Why each fails
+  1) R1 bank to-do (#75) › scam warning, model gives no to-dos: bank to-do first, ticks and survives a reload  ||     Expected: "If you gave out any information, call your bank using the number on your card."
+  2) R1 bank to-do (#75) › model returns the bank sentence and two more: no duplicate, at most three generated  ||     - Expected  - 0
+  2) R1 bank to-do (#75) › model returns the bank sentence and two more: no duplicate, at most three generated  ||     + Received  + 1
+  3) R1 bank to-do (#75) › summary failed: the bank to-do is still there  ||     - Expected  - 3
+  3) R1 bank to-do (#75) › summary failed: the bank to-do is still there  ||     + Received  + 1
+  4) R1 bank to-do (#75) › a call saved in the old shape (no to-dos stored) gets it  ||     - Expected  - 3
+  4) R1 bank to-do (#75) › a call saved in the old shape (no to-dos stored) gets it  ||     + Received  + 1
+  7) R2 read aloud (#76) › speech stops when the person leaves the page  ||     Expected: > 0
+  7) R2 read aloud (#76) › speech stops when the person leaves the page  ||     Received:   0
+  8) R3 warning signs are kept (#78) › in-call STOP plus a summary that says ok keeps the in-call reasons  ||     Expected: 1
+  8) R3 warning signs are kept (#78) › in-call STOP plus a summary that says ok keeps the in-call reasons  ||     Received: 0
+  9) R3 warning signs are kept (#78) › a made-up summary quote is dropped; a real one is kept  ||     Expected substring: not "Give me your bank password"
+  9) R3 warning signs are kept (#78) › a made-up summary quote is dropped; a real one is kept  ||     Received string: "Warning signs I heard“Give me your bank password”: Never said.“Your account will be cut off 
+  10) R4 false alarm (#85) › a dismissed STOP shows Be careful in the list and the false-alarm card, signs kept, no bank to-do  ||     Expected substring: "You said this warning was a false alarm."
+  10) R4 false alarm (#85) › a dismissed STOP shows Be careful in the list and the false-alarm card, signs kept, no bank to-do  ||     Received string:    "Scam warning.This call sounded like a scam."
+  11) R4 false alarm (#85) › a STOP dismissed and then raised again is a Scam warning  ||     Expected: "If you gave out any information, call your bank using the number on your card."
+  1) R1 bank to-do when the summary fails (#75) › summary failed: the bank to-do is still there  ||     - Expected  - 3
+  1) R1 bank to-do when the summary fails (#75) › summary failed: the bank to-do is still there  ||     + Received  + 1
+  2) R2 read aloud (#76) › button returns to Read aloud when speech ends, and the warning signs are read  ||     Expected: "Read aloud"
+  2) R2 read aloud (#76) › button returns to Read aloud when speech ends, and the warning signs are read  ||     Received: "Stop reading"
+  3) R2 read aloud (#76) › an error event also resets the button  ||     Expected: "Read aloud"
+  3) R2 read aloud (#76) › an error event also resets the button  ||     Received: "Stop reading"

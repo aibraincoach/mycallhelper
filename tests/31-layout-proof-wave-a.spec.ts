@@ -35,7 +35,7 @@ const SEEDED_CALLS = [
         why: "Government agencies do not take payment in gift cards.",
       },
     ],
-    todoStates: { "Call your bank if you shared card numbers.": false },
+    todoStates: {}, // Slice 19: the app adds the bank to-do on a Scam warning; not seeded.
     falseAlarm: false,
     hungUp: true,
   },

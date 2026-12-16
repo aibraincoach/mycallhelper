@@ -9,6 +9,7 @@
 
 import type { ContrastMode } from "./settings";
 import { mergeVerdict } from "./summary/merge-verdict";
+import { isVerbatimQuote } from "./server/scam-check/rules";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -224,6 +225,18 @@ export type SummaryFields = {
   todo: string[];
 };
 
+/**
+ * The warning signs to keep after a summary (#78). A summary reason whose quote
+ * is not in the call text is dropped (the in-call check's own rule). If none
+ * remain and the call is still Be careful or Scam warning, the in-call reasons
+ * are kept, so the section is never empty when the call heard warning signs.
+ */
+export function keptReasons(call: CallRecord, summaryReasons: CallReason[], verdict: Verdict): CallReason[] {
+  const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
+  if (verified.length || verdict === "ok") return verified;
+  return call.reasons;
+}
+
 /** Merge a successful summary into the call (packet §4.7 / slice 08). */
 export async function applySummary(callId: string, summary: SummaryFields, inCallVerdict: Verdict): Promise<void> {
   const db = await openDb();
@@ -233,12 +246,13 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   if (!existing) return;
   const base = normalizeCall(existing);
   const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
+  const verdict = mergeVerdict(inCallVerdict, summary.verdict);
   store.put({
     ...base,
     title: summary.title,
     about: summary.about,
-    verdict: mergeVerdict(inCallVerdict, summary.verdict),
-    reasons: summary.reasons,
+    verdict,
+    reasons: keptReasons(base, summary.reasons, verdict),
     todoStates,
     summaryFailed: false,
   });
