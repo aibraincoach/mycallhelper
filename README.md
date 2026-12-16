@@ -53,26 +53,52 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 ## Demo
 
-**Live:**
+**Live app**
 
-- [https://www.antiscamtools.tech/mycallhelper](https://www.antiscamtools.tech/mycallhelper) (hub domain)
+- [https://www.antiscamtools.tech/mycallhelper](https://www.antiscamtools.tech/mycallhelper) (hub)
 - [https://mycallhelper.vercel.app/mycallhelper](https://mycallhelper.vercel.app/mycallhelper) (Vercel)
 
-**What you can try today (on `main` as merged):**
+**Packet §9 sample call (no microphone)**
 
-- First-visit **Welcome** and optional **helper** contact (name and email).
-- **Start a call** from My calls: microphone permission, live transcription (“Everything that was said”), hearing line, and problem screens from the build packet.
-- **In-call scam check** runs on the server (Nexus, Astra fallback); the listening screen does not yet show the mockup **Advice** panel (open PR #42).
-- **Stop listening** → **Saving…** → **call summary** with verdict, reasons, todos, and full transcript tab (functional slice 08 UI; mockup polish in open PR #46).
-- Data stays in the browser (**IndexedDB**). Paid routes require a session token from `GET /api/session` (deploy gate).
+- URL: [https://www.antiscamtools.tech/mycallhelper/demo](https://www.antiscamtools.tech/mycallhelper/demo)
+- This route ships in [PR #64](https://github.com/aibraincoach/mycallhelper/pull/64); until it merges, use the live app flow below on production.
 
-**Buildathon submission — still TODO on `main` (tracked in open PRs / issues):**
+**How to try it**
 
-- My calls **search and history list** (PR [#44](https://github.com/aibraincoach/mycallhelper/pull/44)).
-- Listening screen to **mockup** with live advice / STOP panel (PR [#42](https://github.com/aibraincoach/mycallhelper/pull/42)).
-- Call summary screen to **§4.7** mockup (Read aloud, delete, disabled email — PR [#46](https://github.com/aibraincoach/mycallhelper/pull/46)).
-- **Email summary to helper** (issue #6; button disabled until shipped).
-- Launch assets (#13) and **French / Spanish** copy (#14) — see PR [#43](https://github.com/aibraincoach/mycallhelper/pull/43).
+1. Open the live app. On first visit, choose **Skip for now** on Welcome (or add a helper name/email if you like).
+2. When **Try a sample call** appears on My calls (empty history), open it to run the committed §9 audio through the real listening → summary path with no room speaker audio.
+3. Or, after #64 merges, open `/mycallhelper/demo` directly for the same sample path.
+
+On production you can also start a real call from **Start a call** (microphone permission → live transcription, hearing line, careful/STOP, summary). Data stays in the browser (**IndexedDB**).
+
+**Owner TODO (submission assets)**
+
+- Demo video walkthrough
+- Fireworks Nexus dashboard screenshot
+
+## What we measured
+
+Numbers below are copied verbatim from committed result files in this repo (paths in parentheses).
+
+### Live transcription delay (slice 04, issue #3)
+
+On the packet §9 sample (`fixtures/sample-call`), streamed in real time with a 600 ms commit policy: **completed-text delay p90 1.30 s** (2.0 s target). See [`measure/results/04-transcription-delay.md`](measure/results/04-transcription-delay.md) and [`measure/results/04-transcription-runs-policy-600.txt`](measure/results/04-transcription-runs-policy-600.txt).
+
+### In-call scam check and summary prompts (slice 05, issues #4–#5)
+
+Frozen prompt, 10 fictional calls, 3 runs per model (210 checks each). Nexus `auto` meets the **p90 &lt; 3 s** check target (**2.37 s** median **1.50 s**); gpt-6.3-astra does not as primary (**4.29 s** p90, median **2.50 s**) but passes accuracy and runs every after-call summary. Production uses **Nexus first, automatic Astra fallback** on 429/timeout. See [`measure/results/05-check-prompts.md`](measure/results/05-check-prompts.md).
+
+### §9 sample end-to-end UI timing (slice 14 listening proof)
+
+Three Playwright runs of the §9 script through the real listening UI (`measure/listening-07c-check.measure.ts`):
+
+| Scenario | Be careful UI (median, from listen start) | STOP UI (median, from listen start) | Source |
+| --- | --- | --- | --- |
+| Nexus primary (2 s check cap) | 11.4 s | 18.3 s | [`proof/readme-11/measure-nexus-2s-summary.json`](proof/readme-11/measure-nexus-2s-summary.json) (`carefulMs.median` / `stopMs.median` ms) |
+| Live Nexus 429 → Astra fallback | 11.5 s | 21.9 s | [`proof/readme-11/measure-07c-summary.txt`](proof/readme-11/measure-07c-summary.txt) |
+| Stubbed Nexus 429 + Astra 3 s cap | 12.0 s | 20.8 s | [`proof/readme-11/slice-14-e2e-nexus429-summary.txt`](proof/readme-11/slice-14-e2e-nexus429-summary.txt) |
+
+Aggregated JSON for the stub-429 mode: [`proof/readme-11/measure-nexus429-astra3s-summary.json`](proof/readme-11/measure-nexus429-astra3s-summary.json). Citation index: [`proof/readme-11/README.md`](proof/readme-11/README.md).
 
 ## Tech stack
 
