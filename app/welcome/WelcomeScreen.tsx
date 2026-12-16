@@ -29,26 +29,9 @@ export function WelcomeScreen() {
   const phoneId = useId();
   const errorId = useId();
 
-  const barRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const root = document.documentElement;
-    const publish = () => root.style.setProperty("--welcome-bar-h", `${bar.getBoundingClientRect().height}px`);
-    publish();
-    root.classList.add("welcome-bar-active");
-    const observer = new ResizeObserver(publish);
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-      root.classList.remove("welcome-bar-active");
-      root.style.removeProperty("--welcome-bar-h");
-    };
-  }, []);
 
   useEffect(() => {
     if (!error) return;
@@ -150,13 +133,15 @@ export function WelcomeScreen() {
             <h2 className={styles.sectionTitle}>Good to know</h2>
             <ul className={styles.notes} data-testid="good-to-know">
               <li>What I hear is sent over the internet so I can write notes. I don&apos;t keep the recording.</li>
-              <li>Your notes are saved on this computer or tablet only.</li>
-              <li>If you clear your browser&apos;s history, your notes will be deleted.</li>
+              <li>
+                Your notes are saved on this computer or tablet only. If you clear your browser&apos;s history,
+                they will be deleted.
+              </li>
               <li>
                 I can make mistakes. If you&apos;re not sure about a call, hang up and call back on a number you
                 trust, like the one on your bill or bank card.
               </li>
-              <li>
+              <li data-designer-flag="recording-reminder-placement">
                 Tell the person on the phone: &ldquo;Just so you know, this call is being recorded.&rdquo;
               </li>
             </ul>
@@ -178,7 +163,7 @@ export function WelcomeScreen() {
               name="name"
               type="text"
               autoComplete="off"
-              placeholder="Sarah"
+              placeholder="For example, Sarah"
               value={fields.name}
               disabled={!loaded}
               onChange={(event) => update("name")(event.target.value)}
@@ -194,6 +179,7 @@ export function WelcomeScreen() {
               type="email"
               autoComplete="off"
               inputMode="email"
+              placeholder="name@example.com"
               value={fields.email}
               disabled={!loaded}
               aria-invalid={error ? "true" : "false"}
@@ -215,6 +201,7 @@ export function WelcomeScreen() {
               type="tel"
               autoComplete="off"
               inputMode="tel"
+              placeholder="So you can call them"
               value={fields.phone}
               disabled={!loaded}
               onChange={(event) => update("phone")(event.target.value)}
@@ -226,16 +213,13 @@ export function WelcomeScreen() {
               {SAVE_ERROR}
             </p>
           ) : null}
-        </section>
 
-        <div
-          className={styles.welcomeBar}
-          role="region"
-          aria-label="Welcome actions"
-          data-testid="welcome-bar"
-          ref={barRef}
-        >
-          <div className={styles.welcomeBarInner}>
+          <div
+            className={styles.cardActions}
+            role="group"
+            aria-label="Save or skip"
+            data-testid="welcome-actions"
+          >
             {editMode ? (
               <button type="submit" className={styles.primaryBtn} disabled={!loaded || busy}>
                 Save changes
@@ -251,7 +235,7 @@ export function WelcomeScreen() {
               </>
             )}
           </div>
-        </div>
+        </section>
       </form>
     </div>
   );

@@ -124,18 +124,24 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }
 
   return (
-    <header className={styles.bar} data-testid="top-bar">
+    <header
+      className={onWelcome ? `${styles.bar} ${styles.barWelcome}` : styles.bar}
+      data-testid="top-bar"
+    >
       <div className={styles.left}>
         {resolved === null ? null : resolved === "home" ? (
           <div className={styles.brand}>
-            <div className={styles.logoTile}>
+            <div className={onWelcome ? styles.logoTileWelcome : styles.logoTile}>
               <SoundWaveMark />
             </div>
             <div className={styles.brandText}>
-              <span className={styles.title} data-testid="top-bar-title">
+              <span
+                className={onWelcome ? styles.titleWelcome : styles.title}
+                data-testid="top-bar-title"
+              >
                 My Call Helper
               </span>
-              {onWelcome ? <span className={styles.subtitle}>antiscamtools.tech</span> : null}
+              {onWelcome ? <span className={styles.subtitleWelcome}>antiscamtools.tech</span> : null}
             </div>
           </div>
         ) : (

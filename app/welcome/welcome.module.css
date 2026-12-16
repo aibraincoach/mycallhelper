@@ -7,7 +7,6 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding-bottom: var(--welcome-bar-h, 0px);
 }
 
 .title {
@@ -187,33 +186,25 @@
   border-left: var(--space-1) solid var(--color-stop);
 }
 
-.welcomeBar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-panel-border);
-}
-
-.welcomeBarInner {
-  max-width: 1080px;
-  margin: 0 auto;
+.cardActions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  padding-top: 6px;
 }
 
-.welcomeBarInner .primaryBtn,
-.welcomeBarInner .secondaryBtn {
-  flex: 1 1 auto;
-  min-height: var(--control-min-size);
+.cardActions .primaryBtn,
+.cardActions .secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
   padding: 0 22px;
   border-radius: 999px;
-  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -243,10 +234,9 @@
 }
 
 @media (max-width: 499.98px) {
-  [data-text-step="3"] .welcomeBarInner .primaryBtn,
-  [data-text-step="3"] .welcomeBarInner .secondaryBtn,
-  [data-text-step="4"] .welcomeBarInner .primaryBtn,
-  [data-text-step="4"] .welcomeBarInner .secondaryBtn {
-    font-size: calc(var(--font-body) * 1.5);
+  .cardActions .primaryBtn,
+  .cardActions .secondaryBtn {
+    flex: 1 1 100%;
+    max-width: 100%;
   }
 }
