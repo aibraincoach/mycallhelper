@@ -107,15 +107,17 @@ export function TopBar({ variant }: TopBarProps = {}) {
           </span>
         </div>
         <div className={styles.right}>
-          <button
-            type="button"
-            className={styles.stop}
-            onClick={listening.onStop}
-            disabled={listening.saving}
-            data-testid="stop-listening"
-          >
-            {listening.saving ? "Saving…" : "Stop listening"}
-          </button>
+          {listening.stopShowing ? null : (
+            <button
+              type="button"
+              className={styles.stop}
+              onClick={listening.onStop}
+              disabled={listening.saving}
+              data-testid="stop-listening"
+            >
+              {listening.saving ? "Saving…" : "Stop listening"}
+            </button>
+          )}
           <TextControls settings={settings} onChange={update} />
         </div>
       </header>

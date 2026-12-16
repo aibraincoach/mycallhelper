@@ -177,6 +177,22 @@ export async function appendFullText(callId: string, text: string): Promise<void
   await txDone(tx);
 }
 
+/**
+ * Record how the call ended: the highest warning level reached, the reasons
+ * behind it, and whether the person pressed "This is a false alarm".
+ */
+export async function setCallOutcome(
+  callId: string,
+  outcome: { verdict: Verdict; reasons: CallReason[]; falseAlarm: boolean },
+): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...existing, ...outcome });
+  await txDone(tx);
+}
+
 /** Record how long the call was, in seconds (when listening stops). */
 export async function setCallLength(callId: string, lengthSeconds: number): Promise<void> {
   const db = await openDb();
@@ -300,6 +316,7 @@ const testBridge = {
   appendNote,
   appendFullText,
   setCallLength,
+  setCallOutcome,
   setHungUp,
   applySummary,
   markSummaryFailed,

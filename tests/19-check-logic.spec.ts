@@ -143,7 +143,7 @@ test.describe("level state", () => {
     let s = applyReply(INITIAL_LEVEL_STATE, reply(1, "stop", ["a"]));
     s = falseAlarm(s);
     expect(s.level).toBe("ok");
-    expect(s.notes[s.notes.length - 1]).toBe(FALSE_ALARM_NOTE);
+    expect(s.ownNotes.map((n) => n.text)).toEqual([FALSE_ALARM_NOTE]);
     expect(FALSE_ALARM_NOTE).toBe("You said this warning was a false alarm.");
   });
 });
