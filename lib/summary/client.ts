@@ -1,5 +1,6 @@
 import type { CallReason, Verdict } from "@/lib/db";
 import { sessionFetch } from "@/lib/session/client";
+import { summaryText } from "./summary-text";
 
 export const SUMMARY_ROUTE = "/mycallhelper/api/summary";
 
@@ -21,7 +22,8 @@ export async function requestSummary(text: string): Promise<SummaryApiResult> {
     const response = await sessionFetch(SUMMARY_ROUTE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      // #77: a call longer than the route takes sends its start and its end.
+      body: JSON.stringify({ text: summaryText(text) }),
     });
     const body = (await response.json()) as SummaryApiResult;
     if (!response.ok || !body.ok) {

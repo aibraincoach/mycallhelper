@@ -3,6 +3,8 @@ import type { CallRecord, Verdict } from "@/lib/db";
 export const WRITING_SUMMARY = "Writing your summary…";
 export const SUMMARY_FAILED =
   "I couldn't write a summary, but everything that was said is saved below.";
+/** #77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
+export const NOTHING_HEARD = "I didn't hear anything on this call.";
 
 export const VERDICT_COPY: Record<
   Verdict,

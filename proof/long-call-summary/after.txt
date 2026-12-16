@@ -1,0 +1,98 @@
+# Slice 22 tests on fix/77-long-call-summary (after)
+
+Running 27 tests using 1 worker
+
+  ✓   1 tests/23-summary-proof.spec.ts:56:3 › slice 08 proof captures › after: summary-filled call screen (5.3s)
+  ✓   2 tests/23-summary-proof.spec.ts:76:3 › slice 08 proof captures › failure path: summary API down, full text saved (1.7s)
+{"t":"2026-12-16T20:39:04.266Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.269Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.269Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.270Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.271Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.272Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.272Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.272Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.273Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.273Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.274Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.274Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.274Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.275Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.275Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.275Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.275Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.276Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.276Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.276Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.276Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.276Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.277Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.277Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.277Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.278Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.278Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.278Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.278Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.278Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.279Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.279Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.279Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.279Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.279Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.280Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.280Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.280Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.280Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.281Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.281Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.281Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.281Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.282Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.282Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.282Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.282Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.282Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.283Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+{"t":"2026-12-16T20:39:04.283Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"7a7935cdfa7d04f0"}
+  ✓   3 tests/41-deploy-gate-limits.spec.ts:92:3 › hole 1: minting › a client with no browser fetch metadata cannot mint (21ms)
+{"t":"2026-12-16T20:39:04.304Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:39:04.304Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:39:04.304Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:39:04.305Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+{"t":"2026-12-16T20:39:04.305Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"db349ba1e6c7a2c9"}
+  ✓   4 tests/41-deploy-gate-limits.spec.ts:99:3 › hole 1: minting › a browser-like client is limited to 60 mints per 10 minutes per IP (20ms)
+{"t":"2026-12-16T20:39:04.324Z","event":"session_mint_refusal","reason":"rate_limited_ip","clientKey":"d084cff2bdcdf947"}
+  ✓   5 tests/41-deploy-gate-limits.spec.ts:107:3 › hole 1: minting › the limit is per IP: another address still mints (16ms)
+{"t":"2026-12-16T20:39:04.332Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"12f39090a1b6f853"}
+{"t":"2026-12-16T20:39:04.333Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"caaa010b965263d4"}
+{"t":"2026-12-16T20:39:04.334Z","event":"session_mint_refusal","reason":"not_browser_fetch","clientKey":"e511ec3ef58e9433"}
+  ✓   6 tests/41-deploy-gate-limits.spec.ts:113:3 › hole 1: minting › real browsers still mint: same-origin fetch metadata, a trusted Origin, or a same-site Referer (6ms)
+  ✓   7 tests/41-deploy-gate-limits.spec.ts:126:3 › hole 2: body cap counts bytes, not the header › helper email: an over-cap streamed body is refused before any send (4ms)
+  ✓   8 tests/41-deploy-gate-limits.spec.ts:134:3 › hole 2: body cap counts bytes, not the header › check: an over-cap streamed body is refused, reading stops at the cap, and the model is never called (4ms)
+  ✓   9 tests/41-deploy-gate-limits.spec.ts:149:3 › hole 2: body cap counts bytes, not the header › summary: an over-cap streamed body is refused, reading stops at the cap, and the model is never called (6ms)
+  ✓  10 tests/41-deploy-gate-limits.spec.ts:164:3 › hole 2: body cap counts bytes, not the header › bad JSON is still 400 (2ms)
+  ✓  11 tests/41-deploy-gate-limits.spec.ts:174:3 › hole 3: helper-email fields are bounded › a 10,000-character quote is refused (send stubbed) (2ms)
+  ✓  12 tests/41-deploy-gate-limits.spec.ts:182:3 › hole 3: helper-email fields are bounded › each field bound is enforced (12ms)
+  ✓  13 tests/41-deploy-gate-limits.spec.ts:201:3 › hole 3: helper-email fields are bounded › a body at every bound is accepted (23ms)
+  ✓  14 tests/41-deploy-gate-limits.spec.ts:211:3 › hole 3: helper-email fields are bounded › a call from 3 days ago is accepted (slice 18: no age rule) (2ms)
+  ✓  15 tests/41-deploy-gate-limits.spec.ts:218:3 › mint limit override (slice 18) › MCH_MINT_LIMIT raises the limit outside production, and is ignored in production (3ms)
+  ✓  16 tests/41-deploy-gate-limits.spec.ts:239:3 › hole 4: the per-call cap holds under parallel requests › two parallel STOP sends for one callId: only one goes out (53ms)
+  ✓  17 tests/41-deploy-gate-limits.spec.ts:250:3 › hole 4: the per-call cap holds under parallel requests › a failed send releases the slot, so a retry can go out (3ms)
+  ✓  18 tests/41-deploy-gate-limits.spec.ts:256:3 › hole 4: the per-call cap holds under parallel requests › at most 3 emails per recipient per 24 hours, across calls (5ms)
+{"t":"2026-12-16T20:39:04.926Z","event":"paid_route_refusal","route":"summary","reason":"hourly_ceiling","clientKey":"6318558edb75e28c"}
+{"t":"2026-12-16T20:39:04.926Z","event":"paid_route_refusal","route":"summary","reason":"hourly_ceiling","clientKey":"63c19992c31e7edc"}
+{"t":"2026-12-16T20:39:04.928Z","event":"paid_route_refusal","route":"summary","reason":"hourly_ceiling","clientKey":"479c6987ba260f04"}
+  ✓  19 tests/41-deploy-gate-limits.spec.ts:270:3 › breaker and eviction › the breaker counts only provider calls: 503 busy and one alarm at the ceiling, until the hour rolls (439ms)
+  ✓  20 tests/41-deploy-gate-limits.spec.ts:320:3 › breaker and eviction › empty rate-limit windows are dropped (15ms)
+  ✓  21 tests/46-long-call-summary.spec.ts:35:3 › R1 the route takes 60,000 characters › 60,000 characters reach the model; 60,001 are refused (4ms)
+  ✓  22 tests/46-long-call-summary.spec.ts:46:3 › R2 a longer call sends its start and its end › at the limit: sent as is; over it: start, marker, end, within the limit, cut at words (91ms)
+  ✓  23 tests/46-long-call-summary.spec.ts:96:5 › failed summary at 1280 › R4: the banner, then the saved text on the Summary tab itself (1.5s)
+  ✓  24 tests/46-long-call-summary.spec.ts:106:5 › failed summary at 1280 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' (1.5s)
+  ✓  25 tests/46-long-call-summary.spec.ts:96:5 › failed summary at 360 › R4: the banner, then the saved text on the Summary tab itself (1.5s)
+  ✓  26 tests/46-long-call-summary.spec.ts:106:5 › failed summary at 360 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' (1.4s)
+  ✓  27 tests/46-long-call-summary.spec.ts:117:1 › R6: a call with a summary shows no saved text on the Summary tab (1.5s)
+
+  27 passed (22.3s)
+
+## npm test (MCH_TEST_PORT=3113, env loaded)
+472 passed, 38 skipped, 1 failed: test 41 asserted main's old summary byte cap (under 30,000 bytes read); updated to the new cap (as in slice 21) and re-run green above.
