@@ -1,0 +1,9 @@
+Wave C §9 E2E (3 runs)
+mode: nexus429-astra-3s
+careful UI: median 11962 ms listen-start; line-end→careful median 5866.800048828125 ms
+STOP UI: median 20848 ms listen-start; line-end→STOP median 6097.699951171875 ms
+check latency median (per run medians): 3001 ms
+
+run 1 checks: astra, astra, astra, astra, astra, astra
+run 2 checks: astra, astra, astra, astra, astra, astra
+run 3 checks: astra, astra, astra, astra, astra, astra

@@ -4,14 +4,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
+import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { EMAIL_PATTERN } from "@/lib/helper";
+import {
+  SUMMARY_SEND_FAILED,
+  SUMMARY_SENDING,
+  SUMMARY_SEND_LABEL,
+  summaryEmailedLine,
+} from "@/lib/helper-email/display";
+import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
 import {
   applySummary,
   deleteCall,
   getCall,
+  getHelper,
   markSummaryFailed,
   setCallTitle,
   setTodoChecked,
   type CallRecord,
+  type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
 import { SUMMARY_FAILED, VERDICT_COPY, WRITING_SUMMARY } from "@/lib/summary/display";
@@ -42,6 +53,8 @@ export function CallScreen() {
   const writingParam = params.get("writing") === "1";
 
   const [call, setCall] = useState<CallRecord | null | undefined>(undefined);
+  const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
+  const [emailSending, setEmailSending] = useState(false);
   const [tab, setTab] = useState<Tab>("summary");
   const [writing, setWriting] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -63,6 +76,7 @@ export function CallScreen() {
       return;
     }
     void refresh(id);
+    void getHelper().then((h) => setHelper(h ?? null));
   }, [id, refresh]);
 
   useEffect(() => {
@@ -135,7 +149,15 @@ export function CallScreen() {
     router.push("/");
   };
 
-  if (call === undefined) return null;
+  const sendSummaryEmail = async () => {
+    if (!call || !helper || emailSending || call.helperEmailedAt) return;
+    if (!helper.email?.trim() || !EMAIL_PATTERN.test(helper.email.trim())) return;
+    setEmailSending(true);
+    await sendHelperEmailForCall(call, helper, "summary");
+    setEmailSending(false);
+  };
+
+  if (call === undefined || helper === undefined) return null;
   if (!id || call === null) {
     return <p>Call not found.</p>;
   }
@@ -155,6 +177,10 @@ export function CallScreen() {
   const verdict = VERDICT_COPY[call.verdict];
   const showWarnings = call.verdict !== "ok" && call.reasons.length > 0;
   const todos = Object.keys(call.todoStates);
+  const helperName = helper?.name?.trim() || "your helper";
+  const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
+  const summaryEmailSent = !!call.helperEmailedAt;
+  const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
 
   return (
     <div className={styles.summary} data-testid="call-summary">
@@ -205,6 +231,27 @@ export function CallScreen() {
         <button type="button" className={styles.readAloud} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
           {reading ? "Stop reading" : "Read aloud"}
         </button>
+        {helperCanEmail && summaryEmailSent ? (
+          <HelperEmailStatus testId="email-helper-status">
+            {summaryEmailedLine(helperName, call.helperEmailedAt!)}
+          </HelperEmailStatus>
+        ) : null}
+        {helperCanEmail && !summaryEmailSent ? (
+          <button
+            type="button"
+            className={styles.emailHelper}
+            data-testid="email-helper"
+            disabled={emailSending}
+            onClick={() => {
+              void (async () => {
+                await sendSummaryEmail();
+                if (id) await refresh(id);
+              })();
+            }}
+          >
+            {emailSending ? SUMMARY_SENDING : showSummaryEmailRetry ? SUMMARY_SEND_FAILED : SUMMARY_SEND_LABEL(helperName)}
+          </button>
+        ) : null}
       </div>
 
       <div role="tablist" aria-label="What to show" className={styles.tabs}>

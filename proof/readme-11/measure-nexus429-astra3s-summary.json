@@ -1,0 +1,50 @@
+{
+  "mode": "nexus429-astra-3s",
+  "runs": 3,
+  "carefulMs": {
+    "median": 11962,
+    "worst": 14966
+  },
+  "stopMs": {
+    "median": 20848,
+    "worst": 23851
+  },
+  "carefulFromLineEndMs": {
+    "median": 5866.800048828125,
+    "worst": 8870.800048828125
+  },
+  "stopFromLineEndMs": {
+    "median": 6097.699951171875,
+    "worst": 9100.699951171875
+  },
+  "checkLatencyMedian": {
+    "median": 3001,
+    "worst": 3001
+  },
+  "providers": [
+    [
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback"
+    ],
+    [
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback"
+    ],
+    [
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback"
+    ]
+  ]
+}
