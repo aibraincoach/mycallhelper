@@ -81,7 +81,22 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
   expect(call).toMatchObject({ id, verdict: "ok", falseAlarm: false, title: "Saved call", hungUp: false });
   expect(call.length).toBeGreaterThanOrEqual(0);
   expect(Object.keys(call).sort()).toEqual(
-    ["about", "falseAlarm", "fullText", "hungUp", "id", "length", "notes", "reasons", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
+    [
+      "about",
+      "demo",
+      "falseAlarm",
+      "fullText",
+      "hungUp",
+      "id",
+      "length",
+      "notes",
+      "reasons",
+      "startTime",
+      "summaryFailed",
+      "title",
+      "todoStates",
+      "verdict",
+    ].sort(),
   );
 });
 

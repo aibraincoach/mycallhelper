@@ -1,0 +1,97 @@
+import { expect, test } from "@playwright/test";
+import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
+import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
+import {
+  handleHelperEmailRequest,
+  resetHelperEmailCapsForTests,
+} from "../lib/server/helper-email/route-handler";
+import { MCH_TEST_BASE, MCH_TEST_HOST_HEADER } from "./test-server";
+
+const SECRET = "playwright-test-session-secret";
+
+const validBody = {
+  callId: "call-1",
+  trigger: "stop" as const,
+  demo: false,
+  helper: { name: "Sarah", email: "delivered@resend.dev" },
+  call: {
+    startTime: "2026-12-16T12:00:00.000Z",
+    verdict: "stop" as const,
+    reasons: [{ quote: "gift cards", why: "Scam pattern." }],
+  },
+};
+
+function authedRequest(body: object, origin = MCH_TEST_BASE) {
+  const token = mintSessionToken(Date.now(), SECRET).token;
+  return new Request(`${MCH_TEST_BASE}/mycallhelper/api/helper-email`, {
+    method: "POST",
+    headers: {
+      host: MCH_TEST_HOST_HEADER,
+      origin,
+      "content-type": "application/json",
+      [SESSION_HEADER]: token,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+let resendCalls = 0;
+
+test.beforeEach(() => {
+  resetPaidRouteBucketsForTests();
+  resetHelperEmailCapsForTests();
+  resendCalls = 0;
+  process.env.SESSION_SECRET = SECRET;
+  process.env.HELPER_EMAIL_ENABLED = "on";
+  process.env.RESEND_API_KEY = "test-key";
+});
+
+test("compose route: demo returns 403 without Resend fetch", async () => {
+  const fetchImpl = () => {
+    resendCalls += 1;
+    return Promise.resolve(new Response(JSON.stringify({ id: "x" }), { status: 200 }));
+  };
+  const gate = guardPaidRoute(authedRequest({ ...validBody, demo: true }), "helper_email");
+  expect(gate.ok).toBe(true);
+  if (!gate.ok) return;
+  const res = await handleHelperEmailRequest(
+    authedRequest({ ...validBody, demo: true }),
+    gate.clientKey,
+    { fetchImpl: fetchImpl as typeof fetch },
+  );
+  expect(res.status).toBe(403);
+  expect(resendCalls).toBe(0);
+});
+
+test("per-call cap: second stop alert is 429", async () => {
+  const fetchImpl = () =>
+    Promise.resolve(new Response(JSON.stringify({ id: "x" }), { status: 200 }));
+  const gate = guardPaidRoute(authedRequest(validBody), "helper_email");
+  expect(gate.ok).toBe(true);
+  if (!gate.ok) return;
+  const first = await handleHelperEmailRequest(authedRequest(validBody), gate.clientKey, { fetchImpl });
+  expect(first.status).toBe(200);
+  const second = await handleHelperEmailRequest(authedRequest(validBody), gate.clientKey, { fetchImpl });
+  expect(second.status).toBe(429);
+});
+
+test("disabled flag returns 503 without Resend", async () => {
+  process.env.HELPER_EMAIL_ENABLED = "off";
+  const fetchImpl = () => {
+    resendCalls += 1;
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  };
+  const gate = guardPaidRoute(authedRequest(validBody), "helper_email");
+  if (!gate.ok) throw new Error("gate");
+  const res = await handleHelperEmailRequest(authedRequest(validBody), gate.clientKey, {
+    fetchImpl: fetchImpl as typeof fetch,
+  });
+  expect(res.status).toBe(503);
+  expect(resendCalls).toBe(0);
+});
+
+test("cross-origin gate refuses helper_email", () => {
+  const req = authedRequest(validBody, "https://evil.example");
+  const gate = guardPaidRoute(req, "helper_email");
+  expect(gate.ok).toBe(false);
+});

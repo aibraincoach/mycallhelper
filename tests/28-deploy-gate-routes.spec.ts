@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
+import { MCH_TEST_BASE, MCH_TEST_HOST_HEADER } from "./test-server";
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
+const BASE = MCH_TEST_BASE;
 const SECRET_URL = `${BASE}/mycallhelper/api/transcription/secret`;
 const SUMMARY_URL = `${BASE}/mycallhelper/api/summary`;
 const SESSION_URL = `${BASE}/mycallhelper/api/session`;
@@ -14,14 +15,14 @@ test.describe("deploy gate on transcription secret", () => {
 
   test("cross-origin POST is 403 without calling provider", async ({ request }) => {
     const res = await request.post(SECRET_URL, {
-      headers: { origin: "https://evil.example", host: "127.0.0.1:3100" },
+      headers: { origin: "https://evil.example", host: MCH_TEST_HOST_HEADER },
     });
     expect(res.status()).toBe(403);
   });
 
   test("same-origin POST without token is 401", async ({ request }) => {
     const res = await request.post(SECRET_URL, {
-      headers: { origin: BASE, host: "127.0.0.1:3100" },
+      headers: { origin: BASE, host: MCH_TEST_HOST_HEADER },
     });
     expect(res.status()).toBe(401);
   });
@@ -32,11 +33,11 @@ test.describe("deploy gate on transcription secret", () => {
     const now = () => 1_700_000_000_000;
     const token = mintSessionToken(now(), secret).token;
     const makeReq = () =>
-      new Request("http://127.0.0.1:3100/mycallhelper/api/transcription/secret", {
+      new Request(`${BASE}/mycallhelper/api/transcription/secret`, {
         method: "POST",
         headers: {
-          host: "127.0.0.1:3100",
-          origin: "http://127.0.0.1:3100",
+          host: MCH_TEST_HOST_HEADER,
+          origin: BASE,
           [SESSION_HEADER]: token,
         },
       });
@@ -53,7 +54,7 @@ test.describe("deploy gate on transcription secret", () => {
     const res = await request.post(SUMMARY_URL, {
       headers: {
         origin: BASE,
-        host: "127.0.0.1:3100",
+        host: MCH_TEST_HOST_HEADER,
         "content-type": "application/json",
       },
       data: { text: "hello" },
