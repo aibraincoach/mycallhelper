@@ -328,7 +328,7 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
 
 ### 4.7 Call summary
 
-**While the summary is being written** (shown right after listening ends): "Writing your summary…" with a spinner. If writing the summary fails, save the raw text anyway and show: "I couldn't write a summary, but everything that was said is saved below."
+**While the summary is being written** (shown right after listening ends): "Writing your summary…" with a spinner. If writing the summary fails, save the raw text anyway and show: "I couldn't write a summary of this call. Everything that was said is saved." with a button, "Show everything that was said", that opens the "Everything that was said" tab. None of the call's words show on the Summary tab. If nothing was heard on the call, show instead: "I didn't hear anything on this call." with no button.
 
 **Header area**
 - Title (generated), for example "Call from "Public Mobile support"".
