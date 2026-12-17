@@ -32,12 +32,8 @@ const STEPS = [
  * Cells that fail today, each a finding for the PM to file, marked as expected
  * failures (slice 24). Slice 26 fixed L1, L2 and P1. Key: cell id.
  */
-const KNOWN_FAILURES: Record<string, string> = {
-  // Slice 26 review (two-line newest note, reviewer at 9663829): at 360 x 640 visible and 200% with the
-  // reminder showing, every phone step leaves the newest note about 5px short of two lines. Known: Issue 119.
-  "phone-h640-calm-200-off": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
-  "phone-h640-calm-200-on": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
-};
+// Slice 41 step 1 (PR 151): the new look fits phone-h640-calm-200 (issue 119's two cells), so none today.
+const KNOWN_FAILURES: Record<string, string> = {};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
   // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).
@@ -64,7 +60,7 @@ type Measure = {
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
   /** Slice 26 (R5): the reminder's colours against the surface and text tokens. */
-  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonText: string; surface: string; ink: string } | null;
+  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonText: string; surface: string; ink: string; buttonContrast: number; buttonHeight: number; buttonRing: string } | null;
 };
 
 for (const surface of SURFACES)
@@ -177,14 +173,33 @@ for (const surface of SURFACES)
                 };
                 const rs = getComputedStyle(r);
                 const bs = getComputedStyle(b);
+                const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+                const lum = (c: string) => {
+                  const [R, G, B] = rgb(c).map((v) => {
+                    const x = v / 255;
+                    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+                  });
+                  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+                };
+                const [hi, lo] = [lum(bs.color), lum(rs.backgroundColor)].sort((x, y) => y - x);
+                const buttonText = bs.color;
+                const buttonBg = bs.backgroundColor;
+                const buttonHeight = b.getBoundingClientRect().height;
+                // The focus ring, as a keyboard user sees it.
+                (b as HTMLElement & { focus(o?: { focusVisible?: boolean; preventScroll?: boolean }): void }).focus({ focusVisible: true, preventScroll: true });
+                const ring = `${getComputedStyle(b).outlineStyle} ${getComputedStyle(b).outlineWidth}`;
+                b.blur();
                 return {
                   bg: rs.backgroundColor,
                   border: rs.borderTopColor,
                   text: rs.color,
-                  buttonBg: bs.backgroundColor,
-                  buttonText: bs.color,
+                  buttonBg,
+                  buttonText,
                   surface: probe("--color-surface"),
                   ink: probe("--color-text"),
+                  buttonContrast: (hi + 0.05) / (lo + 0.05),
+                  buttonHeight,
+                  buttonRing: ring,
                 };
               })(),
             };
@@ -223,8 +238,19 @@ for (const surface of SURFACES)
             if (await card.isVisible()) failures.push("status card still shown beside the reminder");
             const r = m.reminder;
             if (!r) failures.push("reminder not measured");
-            else if (r.bg !== r.surface || r.border !== r.ink || r.text !== r.ink || r.buttonBg !== r.ink || r.buttonText !== r.surface)
-              failures.push(`reminder colours are not the surface and text tokens: ${JSON.stringify(r)}`);
+            // Slice 41 step 1 (S2): "I said it" is a plain text button: no fill, ink text at
+            // 7:1 or more, at least 44px tall, with the app's focus ring.
+            else if (
+              r.bg !== r.surface ||
+              r.border !== r.ink ||
+              r.text !== r.ink ||
+              !/rgba\(0, 0, 0, 0\)|transparent/.test(r.buttonBg) ||
+              r.buttonText !== r.ink ||
+              r.buttonContrast < 7 ||
+              r.buttonHeight < 44 ||
+              !/^(solid|auto) [1-9]/.test(r.buttonRing)
+            )
+              failures.push(`reminder: the card is not surface and ink, or "I said it" is not a plain ink text button (7:1, 44px, focus ring): ${JSON.stringify(r)}`);
           }
           if (state.name === "said" && !(await page.getByTestId("status-ok").isVisible())) failures.push("status card did not come back after I said it");
           // Slice 26 (designer 01:24Z): on a phone in calm the "Hang up if..." card shows, taking the room

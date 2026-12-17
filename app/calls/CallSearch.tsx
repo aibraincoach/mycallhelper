@@ -21,7 +21,7 @@ export function CallSearch({ value, onChange }: Props) {
           data-testid="call-search-input"
         />
         {value.trim() ? (
-          <button type="button" className={styles.callSearchClear} onClick={() => onChange("")} data-testid="call-search-clear">
+          <button type="button" className={`text-button ${styles.callSearchClear}`} onClick={() => onChange("")} data-testid="call-search-clear">
             Clear
           </button>
         ) : null}

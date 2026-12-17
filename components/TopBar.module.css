@@ -78,6 +78,15 @@
   box-sizing: border-box;
 }
 
+/* PR 151 review (PM ruling): the welcome bar keeps the canvas height on iPad landscape and
+   laptop (76px, design/canvas/Welcome.dc.html). One "Aa" button changes what is in the bar,
+   not its height, so nothing below it moves. */
+@media (min-width: 1000px) {
+  .barWelcome {
+    min-height: 76px;
+  }
+}
+
 .titleWelcome {
   font-size: 20px;
   font-weight: 700;
@@ -175,7 +184,7 @@
   color: var(--color-text);
   background: var(--color-surface);
   border: 1.5px solid var(--color-control-border);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   white-space: nowrap;
   cursor: pointer;
 }
