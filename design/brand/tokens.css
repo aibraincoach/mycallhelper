@@ -1,0 +1,43 @@
+:root {
+  /* Brand (#60) */
+  --color-brand: #1F4E8C;          /* Harbour blue: logo tile, primary buttons, links, focus */
+  --color-brand-strong: #173B6B;   /* pressed / hover */
+  --color-on-brand: #FFFFFF;        /* text on brand */
+  --color-brand-tint: #E8EFF7;     /* numbered steps, selected rows, info panels */
+  --color-link: var(--color-brand);
+  --color-focus: var(--color-brand);
+
+  /* Ground and text */
+  --color-bg: #FAF7F2;            /* warm paper */
+  --color-surface: #FFFFFF;
+  --color-text: #1A1F2B;          /* ink */
+  --color-muted: #3E4654;
+  --color-text-muted: #3E4654;
+  --color-tint: #F2EDE4;          /* linen */
+  --color-border: #8A8275;        /* control outlines, 3.6:1 */
+  --color-border-soft: #E3DDD2;
+  --color-panel-border: #E3DDD2;
+
+  /* Status: reserved, unchanged */
+  --color-ok: #1E6B33;
+  --color-careful-text: #7A4B00;
+  --color-careful-bg: #FFF3C4;
+  --color-stop: #9E1B14;
+  --color-stop-text: #FFFFFF;
+}
+
+[data-contrast="high"] {
+  --color-brand: #0F2E57;
+  --color-brand-strong: #0F2E57;
+  --color-brand-tint: #FFFFFF;
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-text: #000000;
+  --color-muted: #000000;
+  --color-text-muted: #000000;
+  --color-tint: #FFFFFF;
+  --color-border: #000000;
+  --color-border-width: 3px;
+  --color-panel-border: #000000;
+  --color-stop: #A00000;
+}
