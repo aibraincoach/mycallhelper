@@ -1,0 +1,16 @@
+{
+  "checks": 4,
+  "levels": [
+    "ok",
+    "careful",
+    "stop"
+  ],
+  "emails": 1,
+  "notes": [
+    "Says he is Kevin from the phone company.",
+    "Says my account will be cut off today.",
+    "Offers a $50 credit because I'm a loyal customer.",
+    "Wants me to install AnyDesk so he can fix it.",
+    "Asks me to read him the code he texted."
+  ]
+}

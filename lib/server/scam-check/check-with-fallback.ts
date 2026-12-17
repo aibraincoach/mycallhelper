@@ -7,7 +7,12 @@
 //
 // SERVER ONLY. The providers are injected so tests can stub them; the default
 // providers call lib/server/scam-check/service.ts (the real APIs).
+//
+// Slice 37: every Astra call (fallback or forced) first takes the `check_astra`
+// hourly breaker (lib/server/deploy-gate/paid-route-guard.ts). When it is open
+// Astra is skipped: the check returns ok:false, as when both providers are down.
 
+import { takeProviderCall } from "../deploy-gate/paid-route-guard";
 import { raiseAlarm } from "./alarm";
 import type { Reason } from "./contracts";
 import { runCheck, type CallOutcome, type Provider } from "./service";
@@ -40,6 +45,8 @@ export type FallbackInput = {
   timeoutMs?: number;
   /** Gate only: run one provider alone ("nexus-auto" = no fallback, "astra" = skip Nexus). */
   forced?: "nexus-auto" | "astra";
+  /** The clock for the `check_astra` breaker (tests). */
+  now?: () => number;
 };
 
 export type FallbackResult = {
@@ -102,7 +109,10 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   const started = performance.now();
   const request: CheckRequest = { text: input.text, lastLevel: input.lastLevel, timeoutMs };
 
+  const now = input.now ?? Date.now;
+
   if (input.forced === "astra") {
+    if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", false, input.seq, started, "skipped");
     const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS }));
     return shape(astra, "astra", false, input.seq, started, "skipped");
   }
@@ -118,9 +128,16 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   // fails. Only the gate's forced Nexus-only path never falls back.
   if (input.forced === "nexus-auto") return shape(nexus, "nexus-auto", false, input.seq, started, nexusStatus);
 
+  // Slice 37: the Astra fallback's hourly ceiling. Open -> Astra is not called;
+  // the check fails as when both are down (the caller shows §4.8 d).
+  if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", true, input.seq, started, nexusStatus);
+
   const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS }));
   return shape(astra, "astra", true, input.seq, started, nexusStatus);
 }
+
+/** What a check gets when the `check_astra` breaker is open: Astra was not called. */
+const ASTRA_CEILING: CallOutcome<unknown> = { ok: false, raw: "", latencyMs: 0, attempt: 1, error: "astra_hourly_ceiling" };
 
 /** A provider that throws (it should return ok:false) still counts as a failure, never an exception. */
 async function safely(call: () => Promise<CallOutcome<unknown>>): Promise<CallOutcome<unknown>> {
