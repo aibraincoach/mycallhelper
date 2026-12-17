@@ -153,8 +153,8 @@
   align-self: stretch;
   width: 100%;
   max-width: 100%;
-  /* PM ruling (PR 155): the segments wrap onto two rows on phones at 150-200%, where
-     "Everything" alone is wider than half the track; one row everywhere else. */
+  /* PM ruling (PR 155): the segments wrap whenever a label is wider than half the track
+     (phones under about 430px, any phone at 150-200%); one row from about 430px up. */
   flex-wrap: wrap;
   box-sizing: border-box;
 }
