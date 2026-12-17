@@ -23,13 +23,14 @@ export type Surface = "phone" | "stacked" | "wide";
 
 /**
  * PM decision 1 (§0 rule 5): STOP on a phone fits by dropping in order. Slice 26
- * (Issue 114, board PhoneStopXL700): "Your notes are saved." goes first.
+ * (Issue 114, board PhoneStopXL700): "Your notes are saved." goes first. Slice 26
+ * review: the email status goes before the codes line, as on wide screens.
  */
 export const STOP_DROPS: readonly DropStep[] = [
   { cls: "drop-notes-saved", label: "“Your notes are saved.”", phoneOnly: true },
   { cls: "drop-hearing", label: "hearing line", phoneOnly: true },
-  { cls: "drop-codes", label: "“Don't share any codes.”", phoneOnly: true },
   { cls: "drop-email", label: "email status" },
+  { cls: "drop-codes", label: "“Don't share any codes.”", phoneOnly: true },
   { cls: "cap-stop-word", label: "STOP word capped at 150%", phoneOnly: true },
 ];
 
@@ -51,12 +52,20 @@ export const WIDE_STOP_DROPS: readonly DropStep[] = [
 ];
 
 /**
- * Slice 26 (Issue 113, boards LapSay / LapCalm at 480): calm on a wide layout. With
- * the reminder showing, its line takes the short form; without it, "I'm
- * listening. Talk as you normally would." goes (the title stays).
+ * Slice 26 (Issue 113, boards LapSay / LapCalm at 480; designer 23:25Z): calm on a
+ * wide layout. Nothing in the advice may scroll, so in order: the reminder's
+ * short form, then the "Hang up if..." card as one sentence; after "I said it",
+ * the card as one sentence, then "I'm listening. Talk as you normally would."
+ * (the title stays).
  */
-export const WIDE_CALM_REMINDER_DROPS: readonly DropStep[] = [{ cls: "short-reminder", label: "short reminder line" }];
-export const WIDE_CALM_DROPS: readonly DropStep[] = [{ cls: "drop-calm-line", label: "“I'm listening. Talk as you normally would.”" }];
+export const WIDE_CALM_REMINDER_DROPS: readonly DropStep[] = [
+  { cls: "short-reminder", label: "short reminder line" },
+  { cls: "short-reference", label: "“Hang up if...” card as one sentence" },
+];
+export const WIDE_CALM_DROPS: readonly DropStep[] = [
+  { cls: "short-reference", label: "“Hang up if...” card as one sentence" },
+  { cls: "drop-calm-line", label: "“I'm listening. Talk as you normally would.”" },
+];
 
 /** PM decision 5 (§4.5): "Be careful" on any surface; step 4 is phones only. */
 export const CAREFUL_DROPS: readonly DropStep[] = [

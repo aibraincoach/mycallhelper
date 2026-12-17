@@ -24,6 +24,12 @@ export function overflows(root: HTMLElement): boolean {
   if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return true;
   const advice = root.querySelector<HTMLElement>("[data-advice]");
   if (advice && advice.scrollHeight > advice.clientHeight + 1) return true;
+  // Slice 26 (designer): nothing inside the advice may scroll inside itself either.
+  if (advice) {
+    for (const el of advice.querySelectorAll<HTMLElement>("*")) {
+      if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+    }
+  }
   const notes = root.querySelector<HTMLElement>("[data-notes]");
   if (notes && getComputedStyle(notes).display !== "none") {
     // Notes must keep their floor: a squeezed Notes box, or a note area with

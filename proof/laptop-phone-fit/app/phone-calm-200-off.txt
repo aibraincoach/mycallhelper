@@ -1,0 +1,1 @@
+phone-calm-200-off: ok; drops ""; screen 360x720; advice 296/296; newest note 254px of line 59.4px

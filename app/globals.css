@@ -568,8 +568,11 @@ main.page:has(.listening) {
 }
 
 .reminder-line {
+  /* Board LapSay: the line takes the room and "I said it" sits beside it when it fits; line height 1.25. */
+  flex: 1 1 300px;
   margin: 0;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .reminder-short {
@@ -913,6 +916,28 @@ main.page:has(.listening) {
 .listening.short-todo .todo-short,
 .listening.short-reminder .reminder-short {
   display: inline;
+}
+
+/* Slice 26 (designer): the "Hang up if..." card as one sentence (the phone's wording). */
+.listening.short-reference .reference-wide {
+  display: none;
+}
+
+.listening.short-reference .reference-phone {
+  display: block;
+}
+
+/* As on phones, the one-sentence card has no divider above it (board LapSayXL). */
+.listening.short-reference .reference-card {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* Issue 106 (designer): the emailed line on STOP is light, a fixed 18px, on one line. */
+.advice-stop span[data-testid="stop-email-status"] {
+  color: var(--color-stop-text);
+  font-size: 18px;
+  white-space: nowrap;
 }
 
 .listening.cap-stop-word .stop-word {

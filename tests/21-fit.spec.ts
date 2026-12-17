@@ -25,11 +25,11 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
   expect(stepsFor("ok", "phone")).toEqual([]);
   expect(stepsFor("ok", "phone", true).map((s) => s.cls)).toEqual(["drop-hearing"]);
   expect(stepsFor("ok", "stacked", true)).toEqual([]);
-  expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder"]);
-  expect(stepsFor("ok", "wide").map((s) => s.cls)).toEqual(["drop-calm-line"]);
+  expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder", "short-reference"]);
+  expect(stepsFor("ok", "wide").map((s) => s.cls)).toEqual(["short-reference", "drop-calm-line"]);
   expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email"]);
   expect(stepsFor("stop", "wide").map((s) => s.cls)).toEqual(["drop-hearing", "drop-email", "drop-why", "drop-codes", "cap-stop-word"]);
-  expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual(["drop-notes-saved", "drop-hearing", "drop-codes", "drop-email", "cap-stop-word"]);
+  expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual(["drop-notes-saved", "drop-hearing", "drop-email", "drop-codes", "cap-stop-word"]);
   expect(stepsFor("careful", "wide").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
   expect(stepsFor("careful", "stacked").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
   expect(stepsFor("careful", "phone").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo", "drop-hearing"]);
@@ -45,22 +45,22 @@ test("steps apply in order, only until the block fits", () => {
     applied: ["drop-notes-saved"],
     fits: true,
   });
-  // 380 box: notes-saved + hearing + codes (114 freed).
-  expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 380 }))).toEqual({
-    applied: ["drop-notes-saved", "drop-hearing", "drop-codes"],
+  // 370 box: notes-saved + hearing + email + codes (142 freed; the first three free only 92 of the 102 needed).
+  expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 370 }))).toEqual({
+    applied: ["drop-notes-saved", "drop-hearing", "drop-email", "drop-codes"],
     fits: true,
   });
-  // 330 box: + email (142 freed).
-  expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 330 }))).toEqual({
-    applied: ["drop-notes-saved", "drop-hearing", "drop-codes", "drop-email"],
+  // 400 box: notes-saved + hearing + email (92 freed) is enough; the codes line stays.
+  expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 400 }))).toEqual({
+    applied: ["drop-notes-saved", "drop-hearing", "drop-email"],
     fits: true,
   });
   // 300 box: all five phone STOP steps.
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 300 })).applied).toEqual([
     "drop-notes-saved",
     "drop-hearing",
-    "drop-codes",
     "drop-email",
+    "drop-codes",
     "cap-stop-word",
   ]);
 });

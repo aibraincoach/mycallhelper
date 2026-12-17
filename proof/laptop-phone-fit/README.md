@@ -1,31 +1,52 @@
-# Slice 26 (#112, #113, #114): laptop and phone fit
+# Slice 26 (#112, #113, #114, #106): laptop and phone fit
 
 ## Listening matrix, before and after
 
 - **Before (main, with the 480 px laptop height added):** 120 cells. 106 pass; 8 are the slice 24 expected failures (L1, L2, P1); 6 new laptop-480 cells fail (STOP at 100% and 200%, calm at 200%, both contrasts). "Be careful" at 480 passed on main and still passes (decision D: nothing changed).
-- **After:** 160 cells, the 120 plus a calm "after I said it" state on every surface. All 160 pass, including the 8 former expected failures, whose marks are removed (`KNOWN_FAILURES` is empty).
-- **New checks in every cell where they apply:**
+- **The designer's "nothing in the advice may scroll" check,** added to the matrix and run on the first build of this slice (77f2911): 18 cells fail. All are calm on wide screens at 200% (and at 480 at 100%), where the "Hang up if..." card scrolled inside itself and was still marked ok.
+- **After:** 215 cells, all pass:
+  - the 120 from main
+  - a calm "after I said it" state on every surface
+  - the phone at 360 x 640
+  - a 390 x 664 phone
+
+  The 8 former expected failures pass and their marks are removed (`KNOWN_FAILURES` is empty).
+- **Checks in every cell where they apply:**
+  - nothing in the advice scrolls inside itself
   - on a wide layout at STOP, Notes are beside the advice (same top, to its right) and the newest note is fully visible
   - the never-dropped STOP lines are present
-  - the reminder's colours equal the surface and text tokens (no green)
+  - the reminder's colours equal the surface and text tokens
   - the status card is hidden while the reminder shows, and comes back after "I said it"
+  - the hearing line is a fixed 16px
+  - the Notes pills are a fixed 18px, don't wrap, and stay inside the Notes panel
+  - the STOP email line is the light STOP text, 18px, on one line
 
-Drop steps used per cell, next to the boards: `SIDE-BY-SIDE.md`.
+Drop steps used per cell, next to the boards: `SIDE-BY-SIDE.md` (the build captures are in `app/`).
+
+## Advice column width
+
+On the laptop the advice column is 546 px at 100-150% (40% of 1366, as the boards and SPEC W2 say); it was a fixed 472 px before. It is 60% (819 px) at 175-200%. The iPad in landscape is unchanged at 472 px (40% of 1180).
 
 ## Captures that change on purpose
 
-Committed proof captures, compared with the same specs run on main (894b4de). Every other capture differs only in clock text, or not at all, and was left as it was.
+Committed proof captures (compared with the same specs run before this slice). Every other capture the suite rewrites differs only in clock text or capture timing, and was left as it was.
 
-- `proof/demo-path/after/levels-stop.png`: wide STOP, Notes now beside it (R1).
-- `proof/long-call-check/after-past-a-cut.png`: the white reminder (R5), now in the status card's place (decision B).
+- `proof/demo-path/after/levels-stop.png`: wide STOP, Notes beside it (R1). The hearing line is 16px and the pills 18px.
+- `proof/demo-path/after/levels-careful.png`: the 16px hearing line and the 18px pills.
+- `proof/long-call-check/after-past-a-cut.png`: the white reminder in the status card's place (R5, decision B). The reminder line's height follows the board.
+- `proof/slice-13/stop-emailed-*.png` (4): the emailed line on STOP is white, 18px, on one line (#106). Notes are beside STOP on wide layouts.
 
 Listening matrix captures (`proof-artifacts/07c-matrix`, not committed):
 
-- **Every calm cell, on all four surfaces:** the reminder is white with a dark border and a dark "I said it" (R5). The status card is gone while the reminder shows (decision B as the designer ruled: every screen, every height); before this slice that already happened on phones at 175%+. At big text the short form is now "“This call is being recorded.”", with no "Say:" (decision E).
-- **Every STOP cell on a wide layout (laptop, iPad landscape):** Notes beside STOP (R1, decision C), advice at 40% / 60% (R2). The hearing line goes first when room is short (decision A).
-- **Phone STOP:** "Your notes are saved." is now the first drop (R6). Phone 175% (full height) drops only it; phone 175% visible drops it and the hearing line. Phone 200% (both heights) drops it, the hearing line and the codes line.
-- **iPad portrait STOP:** unchanged (no drops).
+- **Every calm cell, on all four surfaces:** the white reminder (R5), the status card hidden while it shows (B), the 16px hearing line and the 18px pills.
+- **Wide calm cells:** where room is short, the one-sentence card.
+- **Every wide STOP cell:** Notes beside STOP (R1, C), and 40% / 60% columns (R2).
+- **Phone STOP:**
+  - "Your notes are saved." drops first (R6)
+  - the email line drops before the codes line (reviewer)
+  - the email line is white, 18px, on one line (#106)
+- **Phone calm at 175% and 200%:** the two pills sit on their own line under "Notes" (designer ruling A).
 
 ## Full suite
 
-`npm test` (env loaded, port 3117): 737 passed, 44 skipped, 1 failed. The failure was the colour-literal guard (test 38): it reads "#112"-style issue numbers in CSS comments as colours. I reworded those comments to "Issue 112" and re-ran test 38: 2 passed. Tests 23 and 25 were updated for decisions B and E and re-run: all pass.
+`npm test` (env loaded, port 3117): 791 passed, 44 skipped, 1 failed. The failure was test 22 (call summary screen, which this slice does not touch): it timed out waiting for "Writing your summary…" under full-suite load. Re-run alone, it passes (1 of 1).

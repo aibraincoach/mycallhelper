@@ -16,7 +16,9 @@ const SURFACES = [
   { name: "ipad-landscape", width: 1180, height: 820, visible: 740 },
   { name: "ipad-portrait", width: 820, height: 1180, visible: 1100 },
   { name: "laptop", width: 1366, height: 768, visible: 630, short: 480 },
-  { name: "phone", width: 360, height: 780, visible: 700 },
+  { name: "phone", width: 360, height: 780, visible: 700, short: 640 },
+  // Slice 26 review: a 390-wide phone at its visible 664.
+  { name: "phone-390", width: 390, height: 664, visible: 664 },
 ] as const;
 const STEPS = [
   { pct: 100, textStep: 0, phoneOnly: false },
@@ -42,6 +44,10 @@ const STATES = [
 type Measure = {
   screen: { cw: number; ch: number; sw: number; sh: number };
   advice: { ch: number; sh: number };
+  /** Slice 26 (designer): nothing inside the advice may scroll inside itself. */
+  innerScroll: string[];
+  /** Slice 26 (designer, Issue 106): fixed sizes and the emailed line on STOP. */
+  fixed: { hearing: string | null; pills: { font: string; h: number; lineH: number; out: number }[]; email: { color: string; font: string; h: number; white: string } | null };
   docOverflowX: number;
   drops: string;
   fits: string;
@@ -55,11 +61,11 @@ type Measure = {
 };
 
 for (const surface of SURFACES)
-  for (const height of [surface.height, surface.visible, ...("short" in surface ? [surface.short] : [])])
+  for (const height of [...new Set([surface.height, surface.visible, ...("short" in surface ? [surface.short] : [])])])
   for (const step of STEPS)
     for (const contrast of CONTRASTS)
       for (const state of STATES) {
-        if (step.phoneOnly && surface.name !== "phone") continue;
+        if (step.phoneOnly && !surface.name.startsWith("phone")) continue;
         const wide = surface.width >= 1000 && surface.width >= height;
         // Slice 26: the laptop also at 480 px visible (the boards fit from 630 down to 480).
         const tag = height === surface.visible ? "-visible" : height === surface.height ? "" : `-h${height}`;
@@ -108,6 +114,30 @@ for (const surface of SURFACES)
             return {
               screen: { cw: root.clientWidth, ch: root.clientHeight, sw: root.scrollWidth, sh: root.scrollHeight },
               advice: { ch: advice.clientHeight, sh: advice.scrollHeight },
+              fixed: (() => {
+                const hear = root.querySelector<HTMLElement>(".hearing-line");
+                const pills = [...root.querySelectorAll<HTMLElement>(".tab-pill")]
+                  .filter((el) => el.getBoundingClientRect().height > 0)
+                  .map((el) => {
+                    const notes = el.closest<HTMLElement>("[data-notes]")!.getBoundingClientRect();
+                    const r = el.getBoundingClientRect();
+                    return { font: getComputedStyle(el).fontSize, h: r.height, lineH: parseFloat(getComputedStyle(el).fontSize) * 1.6, out: Math.max(0, r.right - notes.right, notes.left - r.left) };
+                  });
+                const e = root.querySelector<HTMLElement>('span[data-testid="stop-email-status"]');
+                let email = null;
+                if (e && e.getBoundingClientRect().height > 0) {
+                  const probe = document.createElement("span");
+                  probe.style.color = "var(--color-stop-text)";
+                  document.body.append(probe);
+                  const white = getComputedStyle(probe).color;
+                  probe.remove();
+                  email = { color: getComputedStyle(e).color, font: getComputedStyle(e).fontSize, h: e.getBoundingClientRect().height, white };
+                }
+                return { hearing: hear && hear.getBoundingClientRect().height > 0 ? getComputedStyle(hear).fontSize : null, pills, email };
+              })(),
+              innerScroll: [...advice.querySelectorAll<HTMLElement>("*")]
+                .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
+                .map((el) => `${el.dataset.testid ?? el.className} ${el.scrollHeight}/${el.clientHeight}`),
               docOverflowX: document.documentElement.scrollWidth - window.innerWidth,
               drops: root.dataset.drops ?? "",
               fits: root.dataset.fits ?? "",
@@ -158,6 +188,20 @@ for (const surface of SURFACES)
           const failures: string[] = [];
           if (m.screen.sh > m.screen.ch + 1 || m.screen.sw > m.screen.cw + 1) failures.push(`screen clipped: content ${m.screen.sw}x${m.screen.sh} in ${m.screen.cw}x${m.screen.ch}`);
           if (m.advice.sh > m.advice.ch + 1) failures.push(`advice needs scrolling: ${m.advice.sh} in ${m.advice.ch}`);
+          if (m.fixed.hearing && m.fixed.hearing !== "16px") failures.push(`hearing line is ${m.fixed.hearing}, not a fixed 16px`);
+          for (const p of m.fixed.pills) {
+            if (p.font !== "18px") failures.push(`Notes pill is ${p.font}, not a fixed 18px`);
+            // One line: the 44px target, or one line of text inside it.
+            if (p.h > Math.max(44, p.lineH) + 1) failures.push(`Notes pill wraps (${Math.round(p.h)}px tall)`);
+            if (p.out > 0.5) failures.push(`Notes pill sticks out of the Notes panel by ${Math.round(p.out)}px`);
+          }
+          const em = m.fixed.email;
+          if (state.name === "stop" && em) {
+            if (em.color !== em.white) failures.push(`STOP emailed line is ${em.color}, not the light STOP text`);
+            if (em.font !== "18px") failures.push(`STOP emailed line is ${em.font}, not a fixed 18px`);
+            if (em.h > 30) failures.push(`STOP emailed line wraps (${Math.round(em.h)}px tall)`);
+          }
+          if (m.innerScroll.length) failures.push(`part of the advice scrolls inside itself: ${m.innerScroll.join("; ")}`);
           if (m.docOverflowX > 0) failures.push(`page scrolls sideways by ${m.docOverflowX}px`);
           if (m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);

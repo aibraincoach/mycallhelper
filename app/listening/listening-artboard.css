@@ -7,7 +7,8 @@
   gap: var(--space-2);
   margin: 0;
   padding: 6px var(--space-3);
-  font-size: max(16px, calc(var(--font-body) * var(--text-scale) * 0.72));
+  /* Designer (slice 26): a fixed 16px at every text size. */
+  font-size: 16px;
   color: var(--color-ok-strong);
   border-bottom: 1px solid var(--color-panel-border);
   background: var(--color-bg);
@@ -81,6 +82,10 @@
 .notes-head {
   flex: none;
   display: flex;
+  /* Slice 26 (designer ruling A): when the two pills don't fit
+     beside "Notes" (phones at big text), they move under it; a pill never wraps. */
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) 0 var(--space-2);
@@ -102,7 +107,9 @@
   min-height: 44px;
   padding: 0 var(--space-4);
   font: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.72);
+  /* Designer (slice 26): a fixed 18px, so the Notes pills never wrap. */
+  font-size: 18px;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--color-text);
   background: var(--color-surface);
