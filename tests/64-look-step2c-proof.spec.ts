@@ -116,3 +116,67 @@ for (const contrast of ["normal", "high"] as const)
       expect(m.clippers, `row ${index}: nothing clips the ring`).toEqual([]);
     }
   });
+
+// PR 156 review: no mid-word break (nor a lone ".") in a My calls row on phones at
+// 150-200%, with a long-word title, except a word wider than its whole line (issue 125 /
+// issue 128, PM ruling (a); PR 136 breaks those the same way). There the chevron goes and the row has the base's
+// right padding.
+for (const width of [320, 360, 390])
+  for (const step of [2, 3, 4])
+    for (const contrast of ["normal", "high"] as const)
+      test(`call rows: no mid-word break at ${width}px, text step ${step}, ${contrast}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await seedSettings(page, { textStep: step, contrast });
+        await seedCalls(page);
+        await page.evaluate(async (call) => {
+          const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+          await db.putCall(call);
+        }, { ...CALLS[2], id: "b5", startTime: day(0, 8, 40), title: "Appointment reminder from the clinic" });
+        await page.goto(APP);
+        await waitForHydration(page);
+        const rows = page.getByTestId("call-row");
+        await expect(rows).toHaveCount(4);
+        const found: string[] = [];
+        for (let i = 0; i < 4; i += 1) {
+          const row = rows.nth(i);
+          const breaks = await row.evaluate((el) => {
+            const out: string[] = [];
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            let node: Node | null;
+            while ((node = walker.nextNode())) {
+              const text = node.textContent ?? "";
+              let prevTop: number | null = null;
+              for (let k = 0; k < text.length; k += 1) {
+                const range = document.createRange();
+                range.setStart(node, k);
+                range.setEnd(node, k + 1);
+                const rect = range.getClientRects()[0];
+                if (!rect) continue;
+                if (prevTop !== null && rect.top > prevTop + 2 && /\S/.test(text[k]) && /\S/.test(text[k - 1] || "")) {
+                  const start = text.lastIndexOf(" ", k) + 1;
+                  let end = text.indexOf(" ", k);
+                  if (end === -1) end = text.length;
+                  // Issue 125 / issue 128, PM ruling (a): a word wider than its whole line may
+                  // break (PR 136 breaks it the same way). Any other break is a failure.
+                  const host = node.parentElement!;
+                  const cs = getComputedStyle(host);
+                  const line = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                  const probe = document.createElement("span");
+                  probe.style.cssText = `font:${cs.font};letter-spacing:${cs.letterSpacing};white-space:nowrap;position:absolute;visibility:hidden`;
+                  probe.textContent = text.slice(start, end);
+                  document.body.append(probe);
+                  const wide = probe.getBoundingClientRect().width > line + 0.5;
+                  probe.remove();
+                  if (!wide) out.push(`${text.slice(start, k)}|${text.slice(k, end)}`);
+                }
+                prevTop = rect.top;
+              }
+            }
+            return out;
+          });
+          found.push(...breaks);
+          const chevron = await row.evaluate((el) => getComputedStyle(el, "::after").display);
+          expect(chevron, "no chevron on phones at 150-200%").toBe("none");
+        }
+        expect(found).toEqual([]);
+      });

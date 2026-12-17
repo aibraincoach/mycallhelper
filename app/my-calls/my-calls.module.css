@@ -200,6 +200,22 @@
   color: var(--color-muted);
 }
 
+/* PR 156 review (PM ruling): the chevron is decorative (the whole row is the link). On
+   phones at 150-200% it goes, and the row gets the base's 16px right padding back, so the
+   text column is as wide as before. */
+@media (max-width: 430px) {
+  :global([data-text-step="2"]) .callRow,
+  :global([data-text-step="3"]) .callRow,
+  :global([data-text-step="4"]) .callRow {
+    padding-right: var(--space-4);
+  }
+  :global([data-text-step="2"]) .callRow::after,
+  :global([data-text-step="3"]) .callRow::after,
+  :global([data-text-step="4"]) .callRow::after {
+    display: none;
+  }
+}
+
 .callDayRows > li:first-child .callRow {
   border-top-left-radius: 15px;
   border-top-right-radius: 15px;
