@@ -8,9 +8,9 @@
   "brand_strong": "#173B6B",
   "on_brand": "#FFFFFF",
   "brand_tint": "#E8EFF7",
-  "tint": "#F2EDE4",
-  "border": "#8A8275",
-  "panel_border": "#E3DDD2",
+  "tint": "#EEF0F3",
+  "border": "#767B86",
+  "panel_border": "#E4E5E8",
   "ok": "#1E6B33",
   "careful_text": "#7A4B00",
   "careful_bg": "#FFF3C4",
@@ -140,8 +140,8 @@
    "bg": "tint",
    "n": [
     "#1A1F2B",
-    "#F2EDE4",
-    14.13
+    "#EEF0F3",
+    14.43
    ],
    "h": [
     "#000000",
@@ -267,9 +267,9 @@
    "fg": "border",
    "bg": "bg",
    "n": [
-    "#8A8275",
+    "#767B86",
     "#FAF7F2",
-    3.55
+    3.97
    ],
    "h": [
     "#000000",
@@ -283,9 +283,9 @@
    "fg": "border",
    "bg": "surface",
    "n": [
-    "#8A8275",
+    "#767B86",
     "#FFFFFF",
-    3.8
+    4.24
    ],
    "h": [
     "#000000",

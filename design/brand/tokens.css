@@ -13,10 +13,10 @@
   --color-text: #1A1F2B;          /* ink */
   --color-muted: #3E4654;
   --color-text-muted: #3E4654;
-  --color-tint: #F2EDE4;          /* linen */
-  --color-border: #8A8275;        /* control outlines, 3.6:1 */
-  --color-border-soft: #E3DDD2;
-  --color-panel-border: #E3DDD2;
+  --color-tint: #EEF0F3;          /* quiet fills (slice 41 step 2a) */
+  --color-border: #767B86;        /* control outlines, 4.24:1 on white (step 2a) */
+  --color-border-soft: #E4E5E8;
+  --color-panel-border: #E4E5E8;
 
   /* Status: reserved, unchanged */
   --color-ok: #1E6B33;

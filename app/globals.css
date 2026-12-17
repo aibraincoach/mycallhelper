@@ -41,10 +41,10 @@
   --color-bg: #faf7f2; /* warm paper */
   --color-text: #1a1f2b; /* ink */
   --color-surface: #ffffff;
-  --color-border: #8a8275; /* control outlines, 3.6:1 */
-  --color-border-soft: #e3ddd2; /* hairline dividers */
-  --color-panel-border: #e3ddd2;
-  --color-tint: #f2ede4; /* linen */
+  --color-border: #767b86; /* control outlines; slice 41 step 2a (C3): ink-tinted, 4.24:1 on white, 3.97:1 on paper */
+  --color-border-soft: #e4e5e8; /* hairline dividers (step 2a) */
+  --color-panel-border: #e4e5e8;
+  --color-tint: #eef0f3; /* quiet fills (step 2a) */
   --color-border-width: 1px;
   --color-ok: #1e6b33;
   --color-careful-text: #7a4b00;
@@ -60,7 +60,7 @@
   --color-link: var(--color-brand);
   --color-focus: var(--color-brand);
   --color-brand-accent: #ffffff; /* the mark on the logo tile (green is not for marks) */
-  --color-control-border: #8a8275; /* outline of secondary buttons and chips */
+  --color-control-border: #767b86; /* outline of secondary buttons and chips */
 
   /* Component colours (#71) the brand sheet leaves as they were. */
   --color-ok-strong: #2f5310; /* green text and borders ("I can hear", sent) */
