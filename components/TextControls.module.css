@@ -90,7 +90,8 @@
   cursor: not-allowed;
 }
 
-.control[aria-pressed="true"] {
+/* Slice 25: the switch is on (aria-checked; was aria-pressed). */
+.control[aria-checked="true"] {
   background: var(--color-text-button-hover);
 }
 

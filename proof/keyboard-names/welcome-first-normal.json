@@ -1,0 +1,87 @@
+{
+ "screen": "welcome-first",
+ "contrast": "normal",
+ "title": "Welcome · My Call Helper",
+ "lang": "en",
+ "headings": [
+  "h1 Welcome to My Call Helper",
+  "h2 How it works",
+  "h2 Good to know",
+  "h2 Say this when you start listening",
+  "h2 Someone I can warn for you (optional)"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "link",
+   "name": "My calls",
+   "tag": "a",
+   "testid": "top-bar-my-calls",
+   "top": 14,
+   "left": 24,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 14,
+   "left": 322,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "textbox",
+   "name": "Their name",
+   "tag": "input",
+   "testid": "2",
+   "top": 1717,
+   "left": 57,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "textbox",
+   "name": "Their email",
+   "tag": "input",
+   "testid": "3",
+   "top": 1822,
+   "left": 57,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "textbox",
+   "name": "Their phone number (optional)",
+   "tag": "input",
+   "testid": "4",
+   "top": 1953,
+   "left": 57,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 5,
+   "role": "button",
+   "name": "Save and continue",
+   "tag": "button",
+   "testid": "5",
+   "top": 2078,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 6,
+   "role": "button",
+   "name": "Skip for now",
+   "tag": "button",
+   "testid": "6",
+   "top": 2140,
+   "left": 16,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": []
+}

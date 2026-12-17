@@ -1,0 +1,76 @@
+{
+ "screen": "my-calls",
+ "contrast": "normal",
+ "title": "My calls",
+ "lang": "en",
+ "headings": [
+  "h1 My calls"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 8,
+   "left": 330,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "Start listening",
+   "tag": "button",
+   "testid": "1",
+   "top": 76,
+   "left": 32,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "link",
+   "name": "Change",
+   "tag": "a",
+   "testid": "helper-change",
+   "top": 307,
+   "left": 210,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "searchbox",
+   "name": "Find a call",
+   "tag": "input",
+   "testid": "call-search-input",
+   "top": 398,
+   "left": 32,
+   "ring": "outline 1px auto"
+  },
+  {
+   "i": 4,
+   "role": "link",
+   "name": "Call from the bank Account check Be careful Today 3:32 PM · 5 min",
+   "tag": "a",
+   "testid": "call-row",
+   "top": 513,
+   "left": 32,
+   "ring": "outline 1px auto"
+  },
+  {
+   "i": 5,
+   "role": "link",
+   "name": "How to use this",
+   "tag": "a",
+   "testid": "how-to-use",
+   "top": 727,
+   "left": 32,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": [
+  "K2 browser default ring (outline 1px auto): searchbox \"Find a call\"",
+  "K2 browser default ring (outline 1px auto): link \"Call from the bank Account check Be careful <when> · 5 min\""
+ ]
+}

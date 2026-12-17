@@ -667,6 +667,8 @@ main.page:has(.listening) {
 
 .status-title {
   margin: 0;
+  /* Slice 25 (issue 104): the titles are h2; inherit first so only these rules set the font. */
+  font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 1.1);
   font-weight: 700;
   line-height: 1.2;
@@ -853,6 +855,9 @@ main.page:has(.listening) {
 }
 
 .stop-head {
+  /* Slice 25 (issue 104): an h2 with no visible change. */
+  margin: 0;
+  font: inherit;
   display: flex;
   align-items: center;
   gap: var(--space-2);

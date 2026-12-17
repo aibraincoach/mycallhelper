@@ -65,6 +65,17 @@ export function CallScreen() {
   const summaryStarted = useRef(false);
   const stopReadingRef = useRef<(() => void) | null>(null);
   const fullTabRef = useRef<HTMLButtonElement>(null);
+  // Slice 25 (issue 104): the delete confirm takes focus on "Keep it"; Escape or "Keep it"
+  // closes it and focus goes back to "Delete this call".
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (showDeleteConfirm) keepRef.current?.focus();
+  }, [showDeleteConfirm]);
+  const closeDeleteConfirm = () => {
+    setShowDeleteConfirm(false);
+    requestAnimationFrame(() => deleteRef.current?.focus());
+  };
 
   const refresh = useCallback(async (callId: string) => {
     const record = await getCall(callId);
@@ -382,6 +393,7 @@ export function CallScreen() {
           type="button"
           className={`text-button text-button-danger ${styles.deleteCall}`}
           data-testid="delete-call"
+          ref={deleteRef}
           onClick={() => setShowDeleteConfirm(true)}
         >
           <ActionIcon name="trash" />
@@ -390,7 +402,17 @@ export function CallScreen() {
       </div>
 
       {showDeleteConfirm ? (
-        <dialog className={styles.deleteDialog} open data-testid="delete-dialog">
+        <dialog
+          className={styles.deleteDialog}
+          open
+          data-testid="delete-dialog"
+          aria-label="Delete this call?"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            closeDeleteConfirm();
+          }}
+        >
           <p>Delete this call? You can&apos;t undo this.</p>
           <div className={styles.deleteDialogActions}>
             <button
@@ -405,7 +427,8 @@ export function CallScreen() {
               type="button"
               className={`text-button ${styles.deleteKeep}`}
               data-testid="delete-keep"
-              onClick={() => setShowDeleteConfirm(false)}
+              ref={keepRef}
+              onClick={closeDeleteConfirm}
             >
               Keep it
             </button>

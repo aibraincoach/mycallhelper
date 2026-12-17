@@ -1,0 +1,110 @@
+{
+ "careful-360x780-100": {
+  "x": 26,
+  "y": 120.59375,
+  "w": 308,
+  "h": 30.34375,
+  "font": "800 25.3px/30.36px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "stop-360x780-100": {
+  "x": 12,
+  "y": 106.59375,
+  "w": 336,
+  "h": 40,
+  "font": "400 22px/29.7px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "calm-360x780-100": {
+  "x": 26,
+  "y": 120.59375,
+  "w": 308,
+  "h": 58.0625,
+  "font": "700 24.2px/29.04px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "careful-360x780-200": {
+  "x": 26,
+  "y": 120.59375,
+  "w": 308,
+  "h": 121.40625,
+  "font": "800 50.6px/60.72px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "stop-360x780-200": {
+  "x": 12,
+  "y": 106.59375,
+  "w": 336,
+  "h": 70.40625,
+  "font": "400 44px/59.4px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "calm-360x780-200": {
+  "x": 26,
+  "y": 120.59375,
+  "w": 308,
+  "h": 116.15625,
+  "font": "700 48.4px/58.08px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "careful-1180x820-100": {
+  "x": 42,
+  "y": 136.59375,
+  "w": 387,
+  "h": 30.34375,
+  "font": "800 25.3px/30.36px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "stop-1180x820-100": {
+  "x": 24,
+  "y": 118.59375,
+  "w": 423,
+  "h": 40,
+  "font": "400 22px/29.7px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "calm-1180x820-100": {
+  "x": 38,
+  "y": 132.59375,
+  "w": 395,
+  "h": 29.03125,
+  "font": "700 24.2px/29.04px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "careful-1180x820-200": {
+  "x": 42,
+  "y": 136.59375,
+  "w": 623,
+  "h": 60.703125,
+  "font": "800 50.6px/60.72px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "stop-1180x820-200": {
+  "x": 12,
+  "y": 106.59375,
+  "w": 683,
+  "h": 70.40625,
+  "font": "400 44px/59.4px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ },
+ "calm-1180x820-200": {
+  "x": 38,
+  "y": 132.59375,
+  "w": 631,
+  "h": 58.078125,
+  "font": "700 48.4px/58.08px Inter, \"Inter Fallback\", system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif",
+  "margin": "0px",
+  "tag": "h2"
+ }
+}

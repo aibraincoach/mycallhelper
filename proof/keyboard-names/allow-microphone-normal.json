@@ -1,0 +1,43 @@
+{
+ "screen": "allow-microphone",
+ "contrast": "normal",
+ "title": "One more step · My Call Helper",
+ "lang": "en",
+ "headings": [
+  "h1 One more step"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "link",
+   "name": "My calls",
+   "tag": "a",
+   "testid": "top-bar-my-calls",
+   "top": 8,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 8,
+   "left": 330,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "button",
+   "name": "Continue",
+   "tag": "button",
+   "testid": "allow-continue",
+   "top": 583,
+   "left": 32,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": []
+}

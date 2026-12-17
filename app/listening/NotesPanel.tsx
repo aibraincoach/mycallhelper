@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
 import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 
@@ -29,6 +29,8 @@ export function NotesPanel({ state, fullText }: Props) {
   // the Notes view stays; it comes back when the state returns to calm.
   const phoneBig = usePhoneBigText();
   const tabsHidden = warning && phoneBig;
+  // Slice 25 (issue 104): the tabs control the scroll area, which is their tab panel.
+  const tabIds = useId();
   const view = tabsHidden ? "notes" : tab;
 
   const follow = () => {
@@ -91,6 +93,8 @@ export function NotesPanel({ state, fullText }: Props) {
           <button
             type="button"
             role="tab"
+            id={`${tabIds}-notes`}
+            aria-controls={`${tabIds}-panel`}
             aria-selected={view === "notes"}
             className={view === "notes" ? "tab-pill tab-pill-active" : "tab-pill"}
             onClick={() => setTab("notes")}
@@ -100,6 +104,8 @@ export function NotesPanel({ state, fullText }: Props) {
           <button
             type="button"
             role="tab"
+            id={`${tabIds}-all`}
+            aria-controls={`${tabIds}-panel`}
             aria-selected={view === "all"}
             className={view === "all" ? "tab-pill tab-pill-active" : "tab-pill"}
             onClick={() => setTab("all")}
@@ -118,7 +124,12 @@ export function NotesPanel({ state, fullText }: Props) {
         onPointerDown={markUser}
         onKeyDown={markUser}
         tabIndex={0}
-        aria-label={view === "notes" ? "Notes" : "Everything that was said"}
+        // Slice 25 (issue 104): the tabs' panel, named by the selected tab; a named group
+        // when the tabs are hidden (a warning on a phone at big text).
+        id={`${tabIds}-panel`}
+        role={tabsHidden ? "group" : "tabpanel"}
+        aria-labelledby={tabsHidden ? undefined : `${tabIds}-${view === "notes" ? "notes" : "all"}`}
+        aria-label={tabsHidden ? (view === "notes" ? "Notes" : "Everything that was said") : undefined}
         data-testid="note-scroll"
       >
         {view === "notes" ? (

@@ -1,0 +1,84 @@
+{
+ "screen": "listening-calm",
+ "contrast": "high",
+ "title": "Listening to your call · My Call Helper",
+ "lang": "en",
+ "headings": [
+  "h1 Listening to your call",
+  "h2 Notes"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "button",
+   "name": "Stop listening",
+   "tag": "button",
+   "testid": "stop-listening",
+   "top": 7,
+   "left": 182,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 7,
+   "left": 329,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "button",
+   "name": "I said it",
+   "tag": "button",
+   "testid": "2",
+   "top": 185,
+   "left": 27,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "group",
+   "name": "Hang up if anyone asks for:",
+   "tag": "div",
+   "testid": "reference-card",
+   "top": 256,
+   "left": 12,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "tab",
+   "name": "Notes",
+   "tag": "button",
+   "testid": "4",
+   "top": 381,
+   "left": 109,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 5,
+   "role": "tab",
+   "name": "Everything said",
+   "tag": "button",
+   "testid": "5",
+   "top": 381,
+   "left": 204,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 6,
+   "role": "tabpanel",
+   "name": "Notes",
+   "tag": "div",
+   "testid": "note-scroll",
+   "top": 441,
+   "left": 16,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": []
+}
