@@ -202,6 +202,25 @@
   height: calc(32px * var(--text-scale));
 }
 
+/* PR 155 review (PM ruling): on phones at 175% and 200% the icon goes above the heading,
+   so the heading has the card's full width and doesn't break mid-word. Same icon and
+   heading sizes; beside the heading everywhere else. */
+@media (max-width: 430px) {
+  :global([data-text-step="3"]) .verdictCard,
+  :global([data-text-step="4"]) .verdictCard {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+/* At 320px even 150% is too narrow for "warning." beside the icon. */
+@media (max-width: 359px) {
+  :global([data-text-step="2"]) .verdictCard {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
 .verdictText {
   display: flex;
   flex-direction: column;

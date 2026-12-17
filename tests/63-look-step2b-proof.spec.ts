@@ -1,5 +1,5 @@
 import path from "node:path";
-import { test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, say, SARAH, type ReplyFor } from "./listening-script";
 
@@ -77,3 +77,50 @@ for (const screen of SCREENS)
           await page.screenshot({ path: path.join(OUT, `${id}.png`) });
         });
       }
+
+// PR 155 review: the verdict card never breaks a word (nor leaves its final "." alone on a
+// line) on phones at any text size. At 175-200% on phones (and 150% under 360px) the icon sits
+// above the heading.
+for (const width of [320, 360, 390])
+  for (const step of [0, 1, 2, 3, 4])
+    for (const contrast of ["normal", "high"] as const)
+      test(`verdict card: no mid-word break at ${width}px, text step ${step}, ${contrast}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 780 });
+        await seedSettings(page, { textStep: step, contrast });
+        await seedCalls(page);
+        const found: string[] = [];
+        for (const id of ["b1", "b2", "b3"]) {
+          await page.goto(`${APP}call?id=${id}`);
+          await waitForHydration(page);
+          await page.getByTestId("verdict-card").waitFor();
+          const breaks = await page.getByTestId("verdict-card").evaluate((card) => {
+            const out: string[] = [];
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            let node: Node | null;
+            while ((node = walker.nextNode())) {
+              const text = node.textContent ?? "";
+              let prevTop: number | null = null;
+              for (let i = 0; i < text.length; i += 1) {
+                const range = document.createRange();
+                range.setStart(node, i);
+                range.setEnd(node, i + 1);
+                const rect = range.getClientRects()[0];
+                if (!rect) continue;
+                if (prevTop !== null && rect.top > prevTop + 2 && /\S/.test(text[i]) && /\S/.test(text[i - 1] || "")) {
+                  const start = text.lastIndexOf(" ", i) + 1;
+                  let end = text.indexOf(" ", i);
+                  if (end === -1) end = text.length;
+                  out.push(`${text.slice(start, i)}|${text.slice(i, end)}`);
+                }
+                prevTop = rect.top;
+              }
+            }
+            return out;
+          });
+          const iconAbove = await page.getByTestId("verdict-card").evaluate((card) => getComputedStyle(card).flexDirection === "column");
+          // Phones at 175-200% (and 150% under 360px): icon above; beside everywhere else.
+          expect(iconAbove, "icon above the heading only where beside would break a word").toBe(step >= 3 || (step === 2 && width < 360));
+          found.push(...breaks.map((b) => `${id}: ${b}`));
+        }
+        expect(found).toEqual([]);
+      });
