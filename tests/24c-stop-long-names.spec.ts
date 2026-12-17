@@ -14,11 +14,15 @@ const NAMES = [
   { key: "grandma", name: "Grandma Margaret" },
   { key: "christopher", name: "Christopher Johnson" },
   { key: "maximiliana", name: "Maximiliana-Bartholomea" },
+  // Slice 39 (issue 119): a title keeps its next word on the first-word step.
+  { key: "dr", name: "Dr. Anne-Marie Fitzgerald-Wolfe" },
 ] as const;
 const SIZES = [
   { key: "360x700", width: 360, height: 700 },
   { key: "360x640", width: 360, height: 640 },
   { key: "320x568", width: 320, height: 568 },
+  // Slice 39 (issue 119): the smallest phone.
+  { key: "320x500", width: 320, height: 500 },
   { key: "1366x480", width: 1366, height: 480 },
 ] as const;
 const STEPS = [

@@ -1,0 +1,6 @@
+grandma	normal	falseAlarmBottom=506.6	over=6.6px	call="Then call Grandma Margaret:Call Grandma Margaret: 416-555-0123"
+grandma	high	falseAlarmBottom=506.6	over=6.6px	call="Then call Grandma Margaret:Call Grandma Margaret: 416-555-0123"
+maximiliana	normal	falseAlarmBottom=551.2	over=51.2px	call="Then call Maximiliana-Bartholomea:Call Maximiliana-Bartholomea: 416-555-0123"
+maximiliana	high	falseAlarmBottom=551.2	over=51.2px	call="Then call Maximiliana-Bartholomea:Call Maximiliana-Bartholomea: 416-555-0123"
+dr	normal	falseAlarmBottom=506.6	over=6.6px	call="Then call Dr. Anne-Marie Fitzgerald-Wolfe:Call Dr. Anne-Marie Fitzgerald-Wolfe: 416-555-0123"
+dr	high	falseAlarmBottom=506.6	over=6.6px	call="Then call Dr. Anne-Marie Fitzgerald-Wolfe:Call Dr. Anne-Marie Fitzgerald-Wolfe: 416-555-0123"

@@ -30,6 +30,8 @@ export type Surface = "phone" | "stacked" | "wide";
 const CALL_LINE_DROPS: readonly DropStep[] = [
   { cls: "small-call", label: "call line at 150%" },
   { cls: "call-first-name", label: "call line: first word of the name" },
+  // Slice 39 (issue 119, designer ruling): last, the short form "False alarm" (may wrap).
+  { cls: "short-false-alarm", label: "“False alarm” (short form)" },
 ];
 
 /**

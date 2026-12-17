@@ -73,7 +73,10 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       const surface = surfaceNow();
       // Slice 26 review: on a phone in calm the advice comes before old notes, but the
       // newest note keeps two lines (or all of it if shorter); one last line is cut off.
-      const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
+      // Slice 39 (issue 119, designer ruling): at 200% with the reminder up, one line is
+      // enough (two again after "I said it").
+      const biggest = document.documentElement.dataset.textStep === "4";
+      const noteLines = level === "ok" && surface === "phone" && !(biggest && reminderShowing) ? 2 : 1;
       const result = chooseDrops(stepsFor(level, surface, reminderShowing, problemShowing, stripShowing), (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES);
         if (applied.length) root.classList.add(...applied);

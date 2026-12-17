@@ -134,10 +134,10 @@ for (const cell of [
     await page.screenshot({ path: path.join(OUT, `stop-d-lines-${cell.id}.png`) });
   });
 
-// 320x500 at 200%: STOP alone does not fit here today (False alarm ends at 506.6px with every
-// STOP drop applied, no problem on screen; issue 119, planned as slice 39). The strip must not make it worse:
-// it is hidden, and STOP is laid out exactly as with no problem.
-test("STOP at 320x500 200%: the strip is hidden and STOP is laid out as with no problem", async ({ page }) => {
+// 320x500 at 200%: slice 39 (issue 119) makes STOP fit here ("False alarm", the last STOP step).
+// With the problem strip too, STOP still fits fully: the strip gives way (one row or hidden),
+// and STOP is laid out exactly as with no problem.
+test("STOP at 320x500 200%: STOP fits fully; the strip gives way and STOP is laid out as with no problem", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await routeChecks(page, sampleReply);
@@ -147,24 +147,27 @@ test("STOP at 320x500 200%: the strip is hidden and STOP is laid out as with no 
   await page.waitForTimeout(150);
   const root = page.getByTestId("listening");
   const before = { drops: await root.getAttribute("data-drops"), falseAlarm: (await page.getByTestId("false-alarm").boundingBox())! };
+  await expect(root).toHaveAttribute("data-fits", "true");
+  expect(before.falseAlarm.y + before.falseAlarm.height, "False alarm is fully on screen").toBeLessThanOrEqual(500.5);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
   await expect(root).toHaveAttribute("data-strip", "on");
   await page.waitForTimeout(150);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const drops = (await root.getAttribute("data-drops")) ?? "";
-  expect(drops).toContain("strip-hidden");
-  await expect(page.locator('[data-variant="strip"]')).toBeHidden();
+  expect(drops).toMatch(/strip-(compact|hidden)/);
+  await expect(root).toHaveAttribute("data-fits", "true");
   expect(drops.replace(/ ?strip-(compact|hidden)/g, "").trim()).toBe(before.drops);
   const after = (await page.getByTestId("false-alarm").boundingBox())!;
   expect(Math.abs(after.y - before.falseAlarm.y)).toBeLessThanOrEqual(0.5);
+  expect(after.y + after.height, "False alarm is fully on screen with the strip").toBeLessThanOrEqual(500.5);
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(path.join(OUT, "stop-d-320x500-200.json"), JSON.stringify({ cell: "320x500-200", strip: "hidden", drops, falseAlarm: `${after.y.toFixed(1)}-${(after.y + after.height).toFixed(1)}`, withoutProblem: `${before.falseAlarm.y.toFixed(1)}-${(before.falseAlarm.y + before.falseAlarm.height).toFixed(1)}` }, null, 1) + "\n");
+  fs.writeFileSync(path.join(OUT, "stop-d-320x500-200.json"), JSON.stringify({ cell: "320x500-200", strip: drops.includes("strip-hidden") ? "hidden" : "one row", drops, falseAlarm: `${after.y.toFixed(1)}-${(after.y + after.height).toFixed(1)}`, withoutProblem: `${before.falseAlarm.y.toFixed(1)}-${(before.falseAlarm.y + before.falseAlarm.height).toFixed(1)}` }, null, 1) + "\n");
   await page.screenshot({ path: path.join(OUT, "stop-d-320x500-200.png") });
 });
 
 test("the strip steps go right after the hearing line, before any STOP line (codes and email too)", () => {
   expect(stepsFor("stop", "phone", false, false, true).map((s) => s.cls)).toEqual([
-    "drop-notes-saved", "drop-hearing", "strip-compact", "strip-hidden", "drop-email", "drop-codes", "cap-stop-word", "small-call", "call-first-name",
+    "drop-notes-saved", "drop-hearing", "strip-compact", "strip-hidden", "drop-email", "drop-codes", "cap-stop-word", "small-call", "call-first-name", "short-false-alarm",
   ]);
   expect(stepsFor("stop", "wide", false, false, true).map((s) => s.cls).slice(0, 4)).toEqual(["drop-hearing", "strip-compact", "strip-hidden", "drop-email"]);
   expect(stepsFor("stop", "phone").map((s) => s.cls)).not.toContain("strip-compact");

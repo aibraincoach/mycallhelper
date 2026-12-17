@@ -19,6 +19,8 @@ const SURFACES = [
   { name: "phone", width: 360, height: 780, visible: 700, short: 640 },
   // Slice 26 review: a 390-wide phone at its visible 664.
   { name: "phone-390", width: 390, height: 664, visible: 664 },
+  // Slice 39 (issue 119): the smallest phone, 320 x 568.
+  { name: "phone-320", width: 320, height: 568, visible: 568 },
 ] as const;
 const STEPS = [
   { pct: 100, textStep: 0, phoneOnly: false },
@@ -32,12 +34,8 @@ const STEPS = [
  * Cells that fail today, each a finding for the PM to file, marked as expected
  * failures (slice 24). Slice 26 fixed L1, L2 and P1. Key: cell id.
  */
-const KNOWN_FAILURES: Record<string, string> = {
-  // Slice 26 review (two-line newest note, reviewer at 9663829): at 360 x 640 visible and 200% with the
-  // reminder showing, every phone step leaves the newest note about 5px short of two lines. Known: Issue 119.
-  "phone-h640-calm-200-off": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
-  "phone-h640-calm-200-on": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
-};
+// Slice 39 (issue 119): the designer's one-line rule covers the two 360x640 calm cells; none today.
+const KNOWN_FAILURES: Record<string, string> = {};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
   // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).
@@ -231,9 +229,12 @@ for (const surface of SURFACES)
           // it needs; it goes only when the newest note would otherwise be cut off.
           if (surface.name.startsWith("phone") && (state.name === "calm" || state.name === "said")) {
             // Reviewer at 9663829: the newest note keeps two lines (or all of it if shorter).
+            // Slice 39 (issue 119, designer ruling): on a phone at 200% with the reminder up, one
+            // line is enough (two again after "I said it").
             const nn = m.newestNote;
-            if (nn && nn.visible < Math.min(2 * nn.lineHeight + 8, nn.height) - 1)
-              failures.push(`newest note cut to under two lines (${Math.round(nn.visible)}px of ${Math.round(nn.height)}px; two lines are ${Math.round(2 * nn.lineHeight + 8)}px)`);
+            const lines = state.name === "calm" && step.pct === 200 && (await page.getByTestId("recording-reminder").isVisible()) ? 1 : 2;
+            if (nn && nn.visible < Math.min(lines * nn.lineHeight + 8, nn.height) - 1)
+              failures.push(`newest note cut to under ${lines === 1 ? "one line" : "two lines"} (${Math.round(nn.visible)}px of ${Math.round(nn.height)}px; ${lines === 1 ? "one line is" : "two lines are"} ${Math.round(lines * nn.lineHeight + 8)}px)`);
             const dropped = m.drops.split(" ").includes("drop-reference");
             const cardShown = await page.getByTestId("reference-card").isVisible();
             if (!dropped && !cardShown) failures.push(`"Hang up if..." card hidden without the drop step`);

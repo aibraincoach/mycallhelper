@@ -29,8 +29,9 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
   expect(stepsFor("ok", "stacked", true)).toEqual([]);
   expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder", "short-reference"]);
   expect(stepsFor("ok", "wide").map((s) => s.cls)).toEqual(["short-reference", "drop-calm-line"]);
-  // Slice 26 review: every STOP order ends with the smaller call line, then the number alone.
-  expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email", "small-call", "call-first-name"]);
+  // Slice 26 review: every STOP order ends with the smaller call line, then the number alone;
+  // slice 39 (issue 119): then the short form "False alarm".
+  expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email", "small-call", "call-first-name", "short-false-alarm"]);
   expect(stepsFor("stop", "wide").map((s) => s.cls)).toEqual([
     "drop-hearing",
     "drop-email",
@@ -39,6 +40,7 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
     "cap-stop-word",
     "small-call",
     "call-first-name",
+    "short-false-alarm",
   ]);
   expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual([
     "drop-notes-saved",
@@ -48,6 +50,7 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
     "cap-stop-word",
     "small-call",
     "call-first-name",
+    "short-false-alarm",
   ]);
   expect(stepsFor("careful", "wide").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
   expect(stepsFor("careful", "stacked").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
