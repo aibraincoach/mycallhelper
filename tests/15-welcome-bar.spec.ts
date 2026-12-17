@@ -62,7 +62,9 @@ test.describe("before/after positions", () => {
       writeProofText(`${PHASE}-${c.name}.json`, JSON.stringify(m, null, 2));
       await page.screenshot({ path: proofPath(`${PHASE}-${c.name}.png`) });
       if (PHASE === "after" && c.expectInView) {
-        for (const b of m.buttons) expect(b.inViewAtLoad, `${b.name} in view at load`).toBe(true);
+        // Slice 32 (#88): on a phone only "Skip for now" is pinned; "Save and continue" ends the form.
+        for (const b of m.buttons)
+          if (c.width >= 500 || b.name === "Skip for now") expect(b.inViewAtLoad, `${b.name} in view at load`).toBe(true);
       }
     });
   }

@@ -11,6 +11,10 @@ import styles from "./welcome.module.css";
 const EMAIL_ERROR = "Please check the email address.";
 /** Slice 35 (review of PR 133): a save with no name says so on the name box. Proposed; the designer approves. */
 const NAME_ERROR = "Please add their name.";
+const PHONE_QUERY = "(max-width: 499.98px)";
+const HINTS = { name: "For example, Sarah", email: "For example, name@example.com", phone: "So you can call them" };
+/** aria-describedby from the ids that apply (hint first, then the error). */
+const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
 const SAVE_ERROR = "Couldn't save. Try again";
 
 type Fields = HelperFields;
@@ -40,6 +44,16 @@ export function WelcomeScreen() {
   const params = useSearchParams();
   const editMode = params.get("mode") === "edit";
   const emailLive = useHelperEmailLive();
+  // Slice 32 (#89, boards WelcomePhoneFix*): on a phone each example is a line between the
+  // label and its box, not a placeholder. Wider screens keep their placeholders.
+  const [isPhone, setIsPhone] = useState(false);
+  useEffect(() => {
+    const narrow = window.matchMedia(PHONE_QUERY);
+    const sync = () => setIsPhone(narrow.matches);
+    sync();
+    narrow.addEventListener("change", sync);
+    return () => narrow.removeEventListener("change", sync);
+  }, []);
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
@@ -52,6 +66,9 @@ export function WelcomeScreen() {
   const emailId = useId();
   const phoneId = useId();
   const errorId = useId();
+  const nameHintId = useId();
+  const emailHintId = useId();
+  const phoneHintId = useId();
   const nameErrorId = useId();
   const sayThisHeadingId = useId();
 
@@ -60,12 +77,12 @@ export function WelcomeScreen() {
   const emailRef = useRef<HTMLInputElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const dock = actionsRef.current;
     if (!dock) return;
-    const narrow = window.matchMedia("(max-width: 499.98px)");
+    const narrow = window.matchMedia(PHONE_QUERY);
     const root = document.documentElement;
     const publish = () => {
       if (!narrow.matches) {
@@ -165,9 +182,13 @@ export function WelcomeScreen() {
       <button type="submit" className={styles.primaryBtn} disabled={busy}>
         Save and continue
       </button>
-      <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
-        Skip for now
-      </button>
+      {/* Slice 32 (#88): on a phone only "Skip for now" is pinned; on wider screens the dock
+          takes no box of its own and Skip sits beside Save as before. */}
+      <span ref={actionsRef} className={styles.skipDock}>
+        <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
+          Skip for now
+        </button>
+      </span>
     </>
   );
 
@@ -178,7 +199,7 @@ export function WelcomeScreen() {
 
         <form onSubmit={onSubmit} noValidate aria-busy={!loaded} data-testid="helper-form" className={styles.columns}>
           <div className={styles.primaryColumn}>
-            <section>
+            <section className={styles.howSection}>
               <h2 className={styles.sectionTitle}>How it works</h2>
               <ol className={styles.steps} data-testid="how-it-works">
                 <li className={styles.stepRow}>
@@ -262,17 +283,22 @@ export function WelcomeScreen() {
 
             <div className={styles.field} ref={nameFieldRef}>
               <label htmlFor={nameId}>Their name</label>
+              {isPhone ? (
+                <p id={nameHintId} className={styles.hint} data-hint>
+                  {HINTS.name}
+                </p>
+              ) : null}
               <input
                 id={nameId}
                 ref={nameRef}
                 name="name"
                 type="text"
                 autoComplete="off"
-                placeholder="For example, Sarah"
+                placeholder={isPhone ? undefined : HINTS.name}
                 value={fields.name}
                 disabled={!loaded}
                 aria-invalid={error?.name ? "true" : "false"}
-                aria-describedby={error?.name ? nameErrorId : undefined}
+                aria-describedby={describedBy(isPhone && nameHintId, error?.name && nameErrorId)}
                 onChange={(event) => update("name")(event.target.value)}
               />
               {error?.name ? (
@@ -284,6 +310,11 @@ export function WelcomeScreen() {
 
             <div className={styles.field} ref={emailFieldRef}>
               <label htmlFor={emailId}>{emailLive ? "Their email" : "Their email (optional)"}</label>
+              {isPhone ? (
+                <p id={emailHintId} className={styles.hint} data-hint>
+                  {HINTS.email}
+                </p>
+              ) : null}
               <input
                 id={emailId}
                 ref={emailRef}
@@ -291,11 +322,11 @@ export function WelcomeScreen() {
                 type="email"
                 autoComplete="off"
                 inputMode="email"
-                placeholder="name@example.com"
+                placeholder={isPhone ? undefined : "name@example.com"}
                 value={fields.email}
                 disabled={!loaded}
                 aria-invalid={error?.email ? "true" : "false"}
-                aria-describedby={error?.email ? errorId : undefined}
+                aria-describedby={describedBy(isPhone && emailHintId, error?.email && errorId)}
                 onChange={(event) => update("email")(event.target.value)}
               />
               {error?.email ? (
@@ -307,13 +338,19 @@ export function WelcomeScreen() {
 
             <div className={styles.field}>
               <label htmlFor={phoneId}>Their phone number (optional)</label>
+              {isPhone ? (
+                <p id={phoneHintId} className={styles.hint} data-hint>
+                  {HINTS.phone}
+                </p>
+              ) : null}
               <input
                 id={phoneId}
                 name="phone"
                 type="tel"
                 autoComplete="off"
                 inputMode="tel"
-                placeholder="So you can call them"
+                placeholder={isPhone ? undefined : HINTS.phone}
+                aria-describedby={describedBy(isPhone && phoneHintId)}
                 value={fields.phone}
                 disabled={!loaded}
                 onChange={(event) => update("phone")(event.target.value)}
@@ -327,7 +364,6 @@ export function WelcomeScreen() {
             ) : null}
 
             <div
-              ref={actionsRef}
               className={styles.welcomeActions}
               role="group"
               aria-label="Save or skip"
