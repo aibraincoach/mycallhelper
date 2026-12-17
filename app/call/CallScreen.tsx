@@ -30,16 +30,28 @@ import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
 
-function StopVerdictIcon() {
+// Slice 41 step 2b (G2): one icon per verdict, 32px at 100%, in the verdict's colour:
+// a check (no warning signs), the Be careful triangle (as on the listening card), the STOP octagon.
+function VerdictIcon({ verdict }: { verdict: "ok" | "careful" | "stop" }) {
+  if (verdict === "ok") {
+    return (
+      <svg className={styles.verdictIcon} aria-hidden viewBox="0 0 24 24" fill="none" style={{ stroke: "var(--color-ok-strong)" }} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" strokeWidth="2.4" />
+        <path d="M7.5 12.5l3 3 6-6.5" />
+      </svg>
+    );
+  }
+  if (verdict === "careful") {
+    return (
+      <svg className={styles.verdictIcon} aria-hidden viewBox="0 0 24 24">
+        <path d="M12 2.5l10.5 18.5H1.5z" style={{ fill: "var(--color-careful-text)" }} />
+        <path d="M12 9.5v5" style={{ stroke: "var(--color-surface)" }} strokeWidth="2.6" strokeLinecap="round" />
+        <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-surface)" }} />
+      </svg>
+    );
+  }
   return (
-    <svg
-      className={styles.verdictIcon}
-      aria-hidden
-      width="44"
-      height="44"
-      viewBox="0 0 24 24"
-      style={{ fill: "var(--color-stop-mark)" }}
-    >
+    <svg className={styles.verdictIcon} aria-hidden viewBox="0 0 24 24" style={{ fill: "var(--color-stop-mark)" }}>
       <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
       <path d="M8 12h8" style={{ stroke: "var(--color-on-brand)" }} strokeWidth="2.6" strokeLinecap="round" />
     </svg>
@@ -312,7 +324,7 @@ export function CallScreen() {
       ) : (
         <>
           <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-            {shown === "stop" ? <StopVerdictIcon /> : null}
+            <VerdictIcon verdict={shown} />
             <div className={styles.verdictText}>
               <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
               <p className={styles.verdictBody}>{verdict.body}</p>

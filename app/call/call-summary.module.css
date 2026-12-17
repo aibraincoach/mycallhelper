@@ -150,6 +150,8 @@
   align-self: stretch;
   width: 100%;
   max-width: 100%;
+  /* Slice 41 step 2b (S4) asks for no wrap; at 150-200% on a phone "Everything" alone is
+     wider than half the track, so the segments still wrap there (PM/planner to rule). */
   flex-wrap: wrap;
   box-sizing: border-box;
 }
@@ -159,12 +161,13 @@
   min-width: 0;
   flex: 1 1 auto;
   max-width: 100%;
-  padding: 8px 18px;
-  border-radius: 9px;
-  border: none;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 8px;
+  border: 1px solid transparent;
   background: transparent;
   font: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
+  font-size: calc(var(--font-body) * var(--text-scale) * 18 / 22);
+  font-weight: 600;
   color: var(--color-muted);
   cursor: pointer;
   white-space: normal;
@@ -175,37 +178,26 @@
 
 .tabActive {
   background: var(--color-surface);
-  font-weight: 600;
+  border-color: var(--color-panel-border);
   color: var(--color-text);
 }
 
+/* Slice 41 step 2b (G2, C4): a white card with a hairline edge for every verdict. The
+   colour is on the icon and the status word only; no tinted fill, no coloured border. */
 .verdictCard {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 20px 22px;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
   border-radius: 16px;
-  border: max(2px, var(--color-border-width)) solid var(--color-panel-border);
+  border: 1px solid var(--color-panel-border);
   background: var(--color-surface);
-}
-
-.verdictCard[data-verdict="ok"] {
-  border-color: var(--color-ok);
-  background: var(--color-ok-surface);
-}
-
-.verdictCard[data-verdict="careful"] {
-  border-color: var(--color-careful-border);
-  background: var(--color-careful-bg);
-}
-
-.verdictCard[data-verdict="stop"] {
-  border-color: var(--color-stop-mark);
-  background: var(--color-stop-tint);
 }
 
 .verdictIcon {
   flex-shrink: 0;
+  width: calc(32px * var(--text-scale));
+  height: calc(32px * var(--text-scale));
 }
 
 .verdictText {
@@ -219,21 +211,27 @@
   margin: 0;
   /* Slice 34 (issue 128): "warning." is wider than the card's text column at 320px and 200%. */
   overflow-wrap: break-word;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
-  font-weight: 800;
+  font-size: calc(var(--font-body) * var(--text-scale) * 26 / 22);
+  font-weight: 700;
   line-height: 1.2;
 }
 
-/* Issue 79: the brand sheet keeps calm green and careful amber out of text. The colour is in
-   the card's edge and the icon; the heading is ink. */
-.verdictCard[data-verdict="ok"] .verdictHeading,
-.verdictCard[data-verdict="careful"] .verdictHeading {
-  color: var(--color-text);
+/* Step 2b (C4): the status word in its colour (ok 8.88:1, careful 7.41:1, stop 8.01:1 on white). */
+.verdictCard[data-verdict="ok"] .verdictHeading {
+  color: var(--color-ok-strong);
 }
 
-/* High contrast (#92, packet section 3): white cards with the thick black edge. */
+.verdictCard[data-verdict="careful"] .verdictHeading {
+  color: var(--color-careful-text);
+}
+
+.verdictCard[data-verdict="stop"] .verdictHeading {
+  color: var(--color-stop-mark);
+}
+
+/* High contrast (issue 92, packet section 3): white cards with the thick black edge. */
 :global([data-contrast="high"]) .verdictCard {
-  border-color: var(--color-border);
+  border: var(--color-border-width) solid var(--color-border);
   background: var(--color-surface);
 }
 
@@ -248,16 +246,11 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.verdictCard[data-verdict="stop"] .verdictHeading,
-.verdictCard[data-verdict="stop"] .verdictBody,
-.verdictCard[data-verdict="stop"] .hungUp {
-  color: var(--color-stop-deep);
-}
-
 .verdictBody,
 .hungUp {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.86);
+  color: var(--color-text);
+  font-size: calc(var(--font-body) * var(--text-scale) * 20 / 22);
   line-height: 1.4;
 }
 
