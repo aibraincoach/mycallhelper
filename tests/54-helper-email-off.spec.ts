@@ -52,6 +52,33 @@ test.describe("helper email off", () => {
     await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
   });
 
+  test("a save with no name and a phone: the name box is flagged, the email box is not", async ({ page }) => {
+    await page.goto(`${APP}welcome`);
+    await waitForHydration(page);
+    const name = page.getByLabel("Their name");
+    const email = page.getByLabel("Their email (optional)");
+    await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(page.getByTestId("name-error")).toHaveText("Please add their name.");
+    await expect(page.getByTestId("name-error")).toHaveAttribute("role", "alert");
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    const describedBy = await name.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("Please add their name.");
+    await expect(name).toBeFocused();
+    await expect(page.getByTestId("email-error")).toHaveCount(0);
+    await expect(email).toHaveAttribute("aria-invalid", "false");
+    await expect(page).toHaveURL(/\/welcome$/);
+    // A bad email with no name: both are flagged.
+    await email.fill("not an email");
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(page.getByTestId("name-error")).toBeVisible();
+    await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
+    // Typing clears the errors.
+    await name.fill("Sarah");
+    await expect(page.getByTestId("name-error")).toHaveCount(0);
+  });
+
   test("STOP with a helper phone: no email line at all; the summary has no Email button; nothing is sent", async ({ page }) => {
     const sent = helperRequests(page);
     await toStop(page, { ...SARAH, email: "delivered@resend.dev" });
@@ -146,6 +173,24 @@ for (const live of [true, false]) {
             await toStop(page, { ...SARAH, email: "delivered@resend.dev", phone: phone ? SARAH.phone : "" });
             await page.waitForTimeout(1500);
             await page.screenshot({ path: path.join(dir, `stop-${phone ? "phone" : "no-phone"}-${tag}.png`) });
+          });
+        if (!live && size.id === "phone")
+          test(`phone-only save ${tag}`, async ({ page }) => {
+            await page.setViewportSize({ width: size.width, height: size.height });
+            await seedSettings(page, { textStep: step, contrast: "normal" });
+            await page.goto(`${APP}welcome`);
+            await waitForHydration(page);
+            const card = page.locator("section").filter({ has: page.getByLabel(/Their email/) });
+            await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
+            await page.getByRole("button", { name: "Save and continue" }).click();
+            await page.getByRole("alert").filter({ hasText: /Please/ }).first().waitFor();
+            // The error scrolled the page; measure from the top so the screen holds the whole card.
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const box = await card.boundingBox();
+            if (box) await page.setViewportSize({ width: size.width, height: Math.max(size.height, Math.ceil(box.y + box.height) + 400) });
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await page.waitForTimeout(300);
+            await card.screenshot({ path: path.join(dir, `phone-only-save-${tag}.png`) });
           });
         test(`summary ${tag}`, async ({ page }) => {
           await page.setViewportSize({ width: size.width, height: size.height });

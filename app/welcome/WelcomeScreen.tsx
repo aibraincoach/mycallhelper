@@ -9,6 +9,8 @@ import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import styles from "./welcome.module.css";
 
 const EMAIL_ERROR = "Please check the email address.";
+/** Slice 35 (review of #133): a save with no name says so on the name box. Proposed; the designer approves. */
+const NAME_ERROR = "Please add their name.";
 const SAVE_ERROR = "Couldn't save. Try again";
 
 type Fields = HelperFields;
@@ -41,7 +43,8 @@ export function WelcomeScreen() {
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
-  const [error, setError] = useState(false);
+  /** Which boxes the last save flagged; null when none. */
+  const [error, setError] = useState<{ name: boolean; email: boolean } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -49,8 +52,11 @@ export function WelcomeScreen() {
   const emailId = useId();
   const phoneId = useId();
   const errorId = useId();
+  const nameErrorId = useId();
   const sayThisHeadingId = useId();
 
+  const nameRef = useRef<HTMLInputElement>(null);
+  const nameFieldRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
@@ -84,8 +90,10 @@ export function WelcomeScreen() {
 
   useEffect(() => {
     if (!error) return;
-    emailFieldRef.current?.scrollIntoView({ block: "nearest" });
-    emailRef.current?.focus({ preventScroll: true });
+    // The first flagged box takes focus.
+    const [field, input] = error.name ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
+    field.current?.scrollIntoView({ block: "nearest" });
+    input.current?.focus({ preventScroll: true });
   }, [error]);
 
   useEffect(() => {
@@ -111,7 +119,7 @@ export function WelcomeScreen() {
 
   const update = (key: keyof Fields) => (value: string) => {
     setFields((current) => ({ ...current, [key]: value }));
-    if (error) setError(false);
+    if (error) setError(null);
     if (saveFailed) setSaveFailed(false);
   };
 
@@ -126,7 +134,7 @@ export function WelcomeScreen() {
     const outcome = decideHelperSave(fields, { emailRequired: emailLive });
     setSaveFailed(false);
     if (outcome.kind === "invalid") {
-      setError(true);
+      setError({ name: outcome.nameMissing, email: outcome.emailBad });
       return;
     }
     setBusy(true);
@@ -252,18 +260,26 @@ export function WelcomeScreen() {
               </>
             )}
 
-            <div className={styles.field}>
+            <div className={styles.field} ref={nameFieldRef}>
               <label htmlFor={nameId}>Their name</label>
               <input
                 id={nameId}
+                ref={nameRef}
                 name="name"
                 type="text"
                 autoComplete="off"
                 placeholder="For example, Sarah"
                 value={fields.name}
                 disabled={!loaded}
+                aria-invalid={error?.name ? "true" : "false"}
+                aria-describedby={error?.name ? nameErrorId : undefined}
                 onChange={(event) => update("name")(event.target.value)}
               />
+              {error?.name ? (
+                <p id={nameErrorId} className={styles.fieldError} role="alert" data-testid="name-error">
+                  {NAME_ERROR}
+                </p>
+              ) : null}
             </div>
 
             <div className={styles.field} ref={emailFieldRef}>
@@ -278,11 +294,11 @@ export function WelcomeScreen() {
                 placeholder="name@example.com"
                 value={fields.email}
                 disabled={!loaded}
-                aria-invalid={error ? "true" : "false"}
-                aria-describedby={error ? errorId : undefined}
+                aria-invalid={error?.email ? "true" : "false"}
+                aria-describedby={error?.email ? errorId : undefined}
                 onChange={(event) => update("email")(event.target.value)}
               />
-              {error ? (
+              {error?.email ? (
                 <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
                   {EMAIL_ERROR}
                 </p>

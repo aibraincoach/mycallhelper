@@ -131,7 +131,6 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   const invalid: Array<[string, string]> = [
     ["Sarah", "sarah-at-example"],
     ["Sarah", ""],
-    ["", "sarah@example.com"],
     ["Sarah", "sarah@example"],
   ];
   for (const [n, e] of invalid) {
@@ -147,6 +146,23 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
     expect(await getHelper(page)).toBeUndefined();
   }
+  // A valid email with no name: the name box is flagged, not the email (slice 35 review of #133).
+  await name.fill("");
+  await email.fill("sarah@example.com");
+  await save.click();
+  await expect(page.getByTestId("name-error")).toHaveText("Please add their name.");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toBeFocused();
+  await expect(error).toHaveCount(0);
+  await expect(email).toHaveAttribute("aria-invalid", "false");
+  expect(await getHelper(page)).toBeUndefined();
+  await name.fill("Sarah");
+  await expect(page.getByTestId("name-error")).toHaveCount(0);
+  // Back to the last invalid case above, so the proof capture below is unchanged.
+  await email.fill("sarah@example");
+  await save.click();
+  await expect(error).toBeVisible();
+
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p3-01-invalid-email-error.png"), fullPage: true });
 
