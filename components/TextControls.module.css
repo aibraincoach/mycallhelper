@@ -82,9 +82,11 @@
 }
 
 /* A disabled control still says what it is ("Smallest text") and why it can't be pressed. */
+/* PR 151 review: no opacity (it gave 4.38:1). Muted ink keeps 7:1 (8.9:1 on white), and
+   main's dashed edge says it can't be pressed. */
 .control:disabled {
-  color: var(--color-text);
-  opacity: 0.6;
+  color: var(--color-muted);
+  border: var(--color-border-width) dashed var(--color-border);
   cursor: not-allowed;
 }
 

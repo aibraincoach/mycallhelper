@@ -82,3 +82,70 @@ test("every rendered control does what its label says", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
+
+// PR 151 review, blocker 1: Escape from inside the Aa sheet puts focus back on "Aa".
+for (const size of [
+  { id: "ipad", width: 1180, height: 820 },
+  { id: "phone", width: 360, height: 780 },
+]) {
+  test(`Escape inside the Aa sheet returns focus to Aa (${size.id})`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto(APP);
+    const trigger = page.getByRole("button", { name: "Text size and contrast" });
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    // Tab into the sheet: the first control that can take focus.
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.querySelector("#readability-controls")?.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toBeFocused();
+  });
+}
+
+// PR 151 review, blocker 2: a disabled control keeps 7:1 text (no opacity), in normal and high contrast.
+for (const contrast of ["normal", "high"] as const) {
+  test(`disabled "Smallest text" keeps 7:1 at step 0 (${contrast})`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto(APP);
+    if (contrast === "high") {
+      await page.getByRole("button", { name: "Text size and contrast" }).click();
+      await page.getByRole("button", { name: "High contrast: Off", exact: true }).click();
+      await page.keyboard.press("Escape");
+    }
+    await page.getByRole("button", { name: "Text size and contrast" }).click();
+    const smallest = page.getByRole("button", { name: "Smallest text", exact: true });
+    await expect(smallest).toBeDisabled();
+    const ratio = await smallest.evaluate((el) => {
+      const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      // The colour shown: opacity on the element or any parent fades it, so none is allowed.
+      let node: Element | null = el;
+      let opacity = 1;
+      while (node) {
+        opacity *= Number(getComputedStyle(node).opacity);
+        node = node.parentElement;
+      }
+      let bgEl: Element | null = el;
+      let bg = [255, 255, 255];
+      while (bgEl) {
+        const c = parse(getComputedStyle(bgEl).backgroundColor);
+        if (c.length === 3 || (c.length === 4 && c[3] > 0.99)) {
+          bg = c.slice(0, 3);
+          break;
+        }
+        bgEl = bgEl.parentElement;
+      }
+      const fg = parse(getComputedStyle(el).color).slice(0, 3).map((v, i) => v * opacity + bg[i] * (1 - opacity));
+      const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(7);
+  });
+}

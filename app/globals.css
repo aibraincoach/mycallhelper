@@ -385,8 +385,10 @@ html.welcome-dock-active {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Disabled: muted ink (7:1 or more) and a dashed edge, never opacity (PR 151 review). */
 .text-button:disabled {
-  opacity: 0.6;
+  color: var(--color-muted);
+  border: var(--color-border-width) dashed var(--color-border);
   cursor: not-allowed;
 }
 

@@ -17,11 +17,17 @@ const PANEL_ID = "readability-controls";
 export function TextControls({ settings, onChange }: TextControlsProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      // Escape from inside the sheet puts focus back on "Aa", so it doesn't land on a
+      // hidden control or on the page (PR 151 review). A press outside leaves focus alone.
+      const fromInside = rootRef.current?.contains(document.activeElement) ?? false;
+      setOpen(false);
+      if (fromInside) triggerRef.current?.focus();
     };
     const onPointerDown = (event: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
@@ -41,6 +47,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
     <div className={styles.controls} ref={rootRef}>
       <button
         type="button"
+        ref={triggerRef}
         className={styles.trigger}
         aria-expanded={open}
         aria-controls={PANEL_ID}
