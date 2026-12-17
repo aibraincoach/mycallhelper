@@ -1,0 +1,1 @@
+phone-h640-stop-200-off: ok; drops "drop-notes-saved drop-hearing drop-email drop-codes"; screen 360x580; advice 506/506

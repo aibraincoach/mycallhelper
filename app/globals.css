@@ -478,10 +478,11 @@ main.page:has(.listening) {
   .advice {
     padding: var(--space-3);
   }
-  /* NOTES.md carry-forward: phone calm, Notes get priority. The card takes at
-     most 30% of the room below the status block (measured by useLiveFit). */
+  /* Slice 26 (designer 01:24Z): on a phone the one-sentence card takes the room it
+     needs and Notes shrink; it never scrolls inside itself. It goes (drop-reference)
+     only when the newest note would otherwise be cut off. */
   .advice-ok .reference-card {
-    max-height: calc(var(--below-status, 9999px) * 0.3);
+    flex: none;
   }
 }
 
@@ -553,19 +554,26 @@ main.page:has(.listening) {
 }
 
 /* #16 recording reminder (PM decision D4): top of the pinned block in calm. */
+/* Slice 26 (R5, Issues 113 and 90; board LapSay): white box, dark border and text,
+   dark "I said it". Tokens only; no green. */
 .reminder {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-3);
-  border: max(2px, var(--color-border-width)) dashed var(--color-text);
-  border-radius: var(--space-2);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .reminder-line {
+  /* Board LapSay: the line takes the room and "I said it" sits beside it when it fits; line height 1.25. */
+  flex: 1 1 300px;
   margin: 0;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .reminder-short {
@@ -582,10 +590,6 @@ main.page:has(.listening) {
   [data-text-step="3"] .reminder-short,
   [data-text-step="4"] .reminder-short {
     display: inline;
-  }
-  [data-text-step="3"] .listening[data-reminder="on"] .status-card-ok,
-  [data-text-step="4"] .listening[data-reminder="on"] .status-card-ok {
-    display: none;
   }
   /* 4px (the scale's smallest step) inside the Notes box at big text on phones:
      the room goes to the newest line. */
@@ -606,10 +610,11 @@ main.page:has(.listening) {
 }
 
 .reminder-button {
-  color: var(--color-text);
-  background: var(--color-surface);
+  color: var(--color-surface);
+  background: var(--color-text);
   border: max(2px, var(--color-border-width)) solid var(--color-text);
   padding: var(--space-2) var(--space-4);
+  font-weight: 800;
 }
 
 /* Be careful */
@@ -789,11 +794,11 @@ main.page:has(.listening) {
 }
 
 @media (max-width: 499px) {
-  /* §0 rule 8: phones at 175%+ in calm hide the "I'm listening…" line and the reference card. */
+  /* §0 rule 8: phones at 175%+ in calm hide the "I'm listening…" line. Slice 26
+     (designer 01:24Z): the reference card is no longer hidden here; it follows
+     the live fit (it goes only when the newest note would be cut off). */
   [data-text-step="3"] .listening[data-level="ok"] .calm-line,
-  [data-text-step="4"] .listening[data-level="ok"] .calm-line,
-  [data-text-step="3"] .listening[data-level="ok"] .reference-card,
-  [data-text-step="4"] .listening[data-level="ok"] .reference-card {
+  [data-text-step="4"] .listening[data-level="ok"] .calm-line {
     display: none;
   }
   /* §0 rule 5 step 3: on phones at 175%+ the notes give way while STOP shows. */
@@ -897,16 +902,58 @@ main.page:has(.listening) {
 
 /* §0 drop steps, applied live (PM decisions 1 and 5; lib/listening/fit.ts). */
 .listening.drop-hearing .hearing-line,
+.listening.drop-notes-saved .notes-placeholder,
+.listening.drop-why .stop-why,
+.listening.drop-calm-line .calm-line,
+.listening.short-reminder .reminder-long,
 .listening.drop-codes .stop-codes,
 .listening.drop-email [data-testid="stop-email-status"],
+.listening.drop-reference .reference-card,
+.listening.call-first-name .call-name-rest,
 .listening.drop-reason .reason,
 .listening.drop-careful-line .careful-line,
 .listening.short-todo .todo-long {
   display: none;
 }
 
-.listening.short-todo .todo-short {
+.listening.short-todo .todo-short,
+.listening.short-reminder .reminder-short {
   display: inline;
+}
+
+/* Slice 26 (designer): the "Hang up if..." card as one sentence (the phone's wording). */
+.listening.short-reference .reference-wide {
+  display: none;
+}
+
+.listening.short-reference .reference-phone {
+  display: block;
+}
+
+/* As on phones, the one-sentence card has no divider above it (board LapSayXL). */
+.listening.short-reference .reference-card {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* Issue 106 (designer): the emailed line on STOP is light and a fixed 18px. A long
+   name wraps it to a second line (designer 00:39Z); it is never cut off. */
+.advice-stop span[data-testid="stop-email-status"] {
+  align-items: flex-start;
+  max-width: 100%;
+  color: var(--color-stop-text);
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.advice-stop span[data-testid="stop-email-status"] svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Slice 26 review: the last STOP steps keep the five on screen with a long helper name. */
+.listening.small-call .stop-call {
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5));
 }
 
 .listening.cap-stop-word .stop-word {

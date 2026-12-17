@@ -1,0 +1,1 @@
+ipad-landscape-visible-stop-200-off: ok; drops ""; screen 1180x680; advice 645/645; newest note 194px of line 59.4px

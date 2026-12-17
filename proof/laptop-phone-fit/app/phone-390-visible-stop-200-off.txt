@@ -1,0 +1,1 @@
+phone-390-visible-stop-200-off: ok; drops "drop-notes-saved drop-hearing drop-email"; screen 390x604; advice 586/586
