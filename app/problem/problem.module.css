@@ -85,6 +85,6 @@
 }
 
 .tryAgain:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-text);
+  outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }

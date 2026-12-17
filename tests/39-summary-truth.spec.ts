@@ -15,7 +15,7 @@ const BANK = "If you gave out any information, call your bank using the number o
 const FA_HEADING = "You said this warning was a false alarm.";
 
 const TEXT =
-  "Hi, this is Kevin from Public Mobile billing. Your account will be cut off today. Read me the code we just texted you.";
+  "Hi, this is Kevin from the phone company. Your account will be cut off today. Read me the code we just texted you.";
 const IN_CALL_REASON = { quote: "Read me the code we just texted you", why: "That code unlocks your account." };
 
 function record(id: string, over: Record<string, unknown> = {}) {
@@ -23,8 +23,8 @@ function record(id: string, over: Record<string, unknown> = {}) {
     id,
     startTime: "2026-12-16T18:30:00.000Z",
     length: 360,
-    title: 'Call from "Public Mobile support"',
-    about: ["A man said he was from Public Mobile billing."],
+    title: 'Call from "the phone company"',
+    about: ["A man said he was from the phone company."],
     notes: [],
     fullText: TEXT,
     verdict: "stop",
@@ -52,7 +52,7 @@ async function stubSummary(page: Page, body: Record<string, unknown> | "fail") {
       : route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ ok: true, title: 'Call from "Public Mobile support"', about: ["Kevin called."], ...body }),
+          body: JSON.stringify({ ok: true, title: 'Call from "the phone company"', about: ["Kevin called."], ...body }),
         }),
   );
 }
@@ -84,7 +84,7 @@ test.describe("R1 bank to-do (#75)", () => {
     await putCall(page, record("r1-none", { title: "" }));
     await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [] });
     await openSummary(page, "r1-none", true);
-    await expect(page.getByTestId("call-title")).toHaveText('Call from "Public Mobile support"');
+    await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await capture(page, "r1-stop-no-model-todos");
     await expect(todoItems(page).first()).toHaveText(BANK);
     await todoItems(page).first().getByRole("checkbox").check();
@@ -95,10 +95,10 @@ test.describe("R1 bank to-do (#75)", () => {
 
   test("model returns the bank sentence and two more: no duplicate, at most three generated", async ({ page }) => {
     await putCall(page, record("r1-dup", { title: "" }));
-    await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [BANK, "Call Public Mobile using the number on your bill.", "Tell Sarah.", "Change your password.", "Extra item."] });
+    await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [BANK, "Call the phone company using the number on your bill.", "Tell Sarah.", "Change your password.", "Extra item."] });
     await openSummary(page, "r1-dup", true);
-    await expect(page.getByTestId("call-title")).toHaveText('Call from "Public Mobile support"');
-    await expect(todoItems(page)).toHaveText([BANK, "Call Public Mobile using the number on your bill.", "Tell Sarah.", "Change your password."]);
+    await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
+    await expect(todoItems(page)).toHaveText([BANK, "Call the phone company using the number on your bill.", "Tell Sarah.", "Change your password."]);
   });
 
   test("a call saved in the old shape (no to-dos stored) gets it", async ({ page }) => {
@@ -199,7 +199,7 @@ test.describe("R3 warning signs are kept (#78)", () => {
     await putCall(page, record("r3-ok", { title: "" }));
     await stubSummary(page, { verdict: "ok", reasons: [], todo: [] });
     await openSummary(page, "r3-ok", true);
-    await expect(page.getByTestId("call-title")).toHaveText('Call from "Public Mobile support"');
+    await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await capture(page, "r3-stop-summary-ok");
     await expect(page.getByTestId("verdict-card")).toContainText("Scam warning.");
     await expect(warningSection(page).getByRole("listitem")).toHaveCount(1);
@@ -217,7 +217,7 @@ test.describe("R3 warning signs are kept (#78)", () => {
       todo: [],
     });
     await openSummary(page, "r3-fake", true);
-    await expect(page.getByTestId("call-title")).toHaveText('Call from "Public Mobile support"');
+    await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await expect(warningSection(page)).toContainText("Your account will be cut off today");
     await expect(warningSection(page)).not.toContainText("Give me your bank password");
   });
@@ -229,7 +229,7 @@ test.describe("#97 keep the reasons behind the verdict", () => {
     await putCall(page, record("r97-both", { title: "" }));
     await stubSummary(page, { verdict: "careful", reasons: [lesser], todo: [] });
     await openSummary(page, "r97-both", true);
-    await expect(page.getByTestId("call-title")).toHaveText('Call from "Public Mobile support"');
+    await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await capture(page, "r97-stop-plus-careful-summary");
     await expect(page.getByTestId("verdict-card")).toContainText("Scam warning.");
     const items = warningSection(page).getByRole("listitem");
@@ -252,7 +252,7 @@ test.describe("R4 false alarm (#85)", () => {
     await routeChecks(page, stopOnCode);
     await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [] });
     await openScripted(page, { helper: SARAH });
-    await say(page, "Hi, this is Kevin from Public Mobile billing.");
+    await say(page, "Hi, this is Kevin from the phone company.");
     await say(page, "Read me the code we just texted you.");
     await expect(page.getByTestId("status-stop")).toBeVisible();
     await page.getByTestId("false-alarm").click();
@@ -266,7 +266,7 @@ test.describe("R4 false alarm (#85)", () => {
       await page.getByTestId("stop-listening").click();
     }
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByTestId("call-title")).toHaveText('Call from "Public Mobile support"');
+    await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
   }
 
   test("a dismissed STOP shows Be careful in the list and the false-alarm card, signs kept, no bank to-do", async ({ page }) => {

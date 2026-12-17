@@ -46,9 +46,9 @@ const CALLS = {
     id: "wave7-proof-stop",
     startTime: "2026-12-16T18:30:00.000Z",
     length: 360,
-    title: 'Call from "Public Mobile support"',
+    title: 'Call from "the phone company"',
     about: [
-      'A man called "Kevin" said he was from Public Mobile billing',
+      'A man called "Kevin" said he was from the phone company',
       "He wanted me to install AnyDesk and read out a code",
     ],
     notes: [],
@@ -59,7 +59,7 @@ const CALLS = {
       { quote: "Read me the code we just texted you", why: "That code unlocks my account" },
     ],
     todoStates: {
-      "Call Public Mobile using the number on my bill": false,
+      "Call the phone company using the number on my bill": false,
     },
     falseAlarm: false,
     hungUp: true,

@@ -82,8 +82,8 @@
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  background: var(--color-text);
-  color: var(--color-on-brand);
+  background: var(--color-brand-tint);
+  color: var(--color-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -239,7 +239,7 @@
 }
 
 .field input:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-text);
+  outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
 
@@ -280,7 +280,7 @@
 }
 
 .primaryBtn {
-  background: var(--color-text);
+  background: var(--color-brand);
   color: var(--color-on-brand);
   border: none;
 }
@@ -293,7 +293,7 @@
 
 .primaryBtn:focus-visible,
 .secondaryBtn:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-text);
+  outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
 

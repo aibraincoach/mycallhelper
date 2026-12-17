@@ -62,7 +62,7 @@ const R4_CALLS = [
   {
     ...SEEDED_CALLS[1],
     id: "layout-call-careful",
-    title: 'Call from "Public Mobile"',
+    title: 'Call from "the phone company"',
     about: ["Said the account would be cut off today.", "Offered a credit."],
     fullText: "Caller: Your account will be cut off today unless you act now.",
     verdict: "careful" as const,

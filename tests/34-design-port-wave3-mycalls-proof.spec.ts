@@ -27,7 +27,7 @@ async function seedCanvasDemoCalls(page: import("@playwright/test").Page) {
       id: "canvas-stop",
       startTime: todayIso,
       length: 360,
-      title: 'Call from "Public Mobile support"',
+      title: 'Call from "the phone company"',
       about: ["Wanted me to install an app and read out a code. I hung up."],
       notes: [],
       fullText: "",
