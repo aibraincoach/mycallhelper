@@ -189,7 +189,6 @@ test.describe("slice 40D: interruptions during a call", () => {
   });
 
   test("N3 a check that hangs 30 s: a STOP-worthy line still reaches STOP, or a problem shows, within 10 s", async ({ page }) => {
-    test.fail(true, "issue 147: a hung check blocks every later check. check-client.ts has no fetch timeout and allows one check in flight, so STOP waits for the hung check (29.5 s measured) with nothing shown.");
     test.setTimeout(120_000);
     await routeChecks(page, growingReply);
     let hangNext = false;
@@ -358,7 +357,6 @@ test.describe("slice 40D: interruptions during a call", () => {
   });
 
   test("N8 back days later: a call left active 3 days ago does not reopen as a live call", async ({ page }) => {
-    test.fail(true, "issue 148: a call left active days ago resumes as a live call; the timer shows 4320:01 and nothing offers to end it.");
     await routeChecks(page, growingReply);
     await page.goto(APP);
     await waitForHydration(page);
@@ -384,7 +382,6 @@ test.describe("slice 40D: interruptions during a call", () => {
   });
 
   test("N9 the tab is closed mid-call: My calls lists the call with its words and its warning, nothing is still listening", async ({ page, context }) => {
-    test.fail(true, "issue 146: a call whose tab closed at Be careful is saved and shown as calm (\"No warning signs.\"); the in-call level is written only when listening ends.");
     await routeChecks(page, growingReply);
     await openScripted(page, { helper: SARAH });
     const id = await toCareful(page);

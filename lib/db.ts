@@ -44,6 +44,8 @@ export type CallRecord = {
   helperEmailedAt?: string;
   /** Set when the latest helper-email attempt failed (does not clear a prior success). */
   helperEmailFailed?: boolean;
+  /** Issue 148: ISO time of the last note or text written while listening (resume cut-off). */
+  lastActiveAt?: string;
 };
 
 function normalizeCall(record: CallRecord): CallRecord {
@@ -194,7 +196,7 @@ export async function appendNote(callId: string, note: string): Promise<void> {
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
   if (existing) {
-    store.put({ ...existing, notes: [...existing.notes, note] });
+    store.put({ ...existing, notes: [...existing.notes, note], lastActiveAt: new Date().toISOString() });
   }
   await txDone(tx);
 }
@@ -213,7 +215,11 @@ export async function appendFullText(callId: string, text: string): Promise<void
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
   if (existing) {
-    store.put({ ...existing, fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece });
+    store.put({
+      ...existing,
+      fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece,
+      lastActiveAt: new Date().toISOString(),
+    });
   }
   await txDone(tx);
 }

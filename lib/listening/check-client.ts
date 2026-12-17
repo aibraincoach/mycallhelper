@@ -11,6 +11,15 @@
 // arrives during a request, the next request after the reply carries the
 // latest text (never a queue of requests). A failed check shows §4.8 d but
 // never pauses checking: the next tick retries, and a success clears it.
+//
+// Issue 147 (slice 42): a check that hangs must not hold back every later one.
+// A completed line that arrives while a check has been in flight for at least
+// SUPERSEDE_AFTER_MS sends a new check with the latest text (at most
+// MAX_IN_FLIGHT at once). The older check's late reply may still raise the
+// level (never lower it, and after a false alarm only on fresh words), but it
+// no longer touches the notes, and its failure is not shown. Every check is
+// aborted after CHECK_TIMEOUT_MS (just above the server's own worst case:
+// Nexus 6 s, then Astra 15 s) and counts as a failed check.
 
 import { sessionFetch } from "@/lib/session/client";
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
@@ -20,6 +29,12 @@ import { applyReply, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply, type Leve
 export const CHECK_ROUTE = "/mycallhelper/api/check";
 /** How often the trigger is evaluated while idle (the interval itself is 2.5 s). */
 export const TICK_MS = 250;
+/** Issue 147: a completed line supersedes a check in flight this long. */
+export const SUPERSEDE_AFTER_MS = 4_000;
+/** Issue 147: at most this many checks in flight (the stuck one and its successor). */
+export const MAX_IN_FLIGHT = 2;
+/** Issue 147: a check is aborted after this long and counts as failed (§4.8 d). */
+export const CHECK_TIMEOUT_MS = 25_000;
 
 export type CheckClientCallbacks = {
   /** The level state changed (new notes or a higher level). */
@@ -49,6 +64,10 @@ export function createCheckClient(
     route?: string;
     /** Notes restored after a reload (#103): pinned if the call is cut before a reply replaces them. */
     restoredNotes?: string[];
+    /** Issue 146: the level restored after a reload, so the first reply can't lower it. */
+    initialState?: LevelState;
+    /** Tests: the abort timeout (default CHECK_TIMEOUT_MS). */
+    timeoutMs?: number;
   } = {},
 ): CheckClient {
   const fetchImpl =
@@ -57,10 +76,13 @@ export function createCheckClient(
   const now = options.now ?? (() => Date.now());
   const route = options.route ?? CHECK_ROUTE;
 
-  let state: LevelState = INITIAL_LEVEL_STATE;
+  const timeoutMs = options.timeoutMs ?? CHECK_TIMEOUT_MS;
+
+  let state: LevelState = options.initialState ?? INITIAL_LEVEL_STATE;
   let text = "";
   let completedPending = false;
-  let inFlight = false;
+  let inFlight = 0;
+  const controllers = new Set<AbortController>();
   let lastSentText: string | null = null;
   let lastSentAt: number | null = null;
   let seq = 0;
@@ -75,11 +97,26 @@ export function createCheckClient(
 
   const attempt = (completedLine: boolean) => {
     if (stopped) return;
+    if (inFlight > 0) {
+      // Issue 147: a new completed line does not wait behind a slow check.
+      const slow = lastSentAt !== null && now() - lastSentAt >= SUPERSEDE_AFTER_MS;
+      if (
+        inFlight < MAX_IN_FLIGHT &&
+        slow &&
+        (completedLine || completedPending) &&
+        state.level !== "stop" &&
+        text.trim() &&
+        text !== lastSentText
+      ) {
+        void send();
+      }
+      return;
+    }
     const decision = decideCheck({
       text,
       lastSentText,
       lastSentAt,
-      inFlight,
+      inFlight: false,
       level: state.level,
       completedLine,
       now: now(),
@@ -88,7 +125,7 @@ export function createCheckClient(
   };
 
   const send = async () => {
-    inFlight = true;
+    inFlight += 1;
     completedPending = false;
     lastSentText = text;
     lastSentAt = now();
@@ -106,15 +143,33 @@ export function createCheckClient(
     }
     segmentStart = start;
     let ok = false;
+    const controller = new AbortController();
+    controllers.add(controller);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetchImpl(route, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: sentText.slice(start), lastLevel, seq: sentSeq }),
+        signal: controller.signal,
       });
       if (response.ok) {
         const reply = (await response.json()) as Partial<CheckReply> & { ok?: boolean };
-        if (reply.ok !== false && typeof reply.level === "string") {
+        if (sentSeq < seq && reply.ok !== false && typeof reply.level === "string") {
+          // Issue 147: a newer check was sent while this one hung. Its reply may only
+          // raise the level (applyReply keeps the false-alarm fresh-quote rule); the
+          // notes and the cut bookkeeping belong to the newer check.
+          const raised = applyReply(
+            state,
+            { seq: -1, level: reply.level, notes: [], reasons: reply.reasons ?? [], highlight: null },
+            sentText,
+          );
+          if (raised.level !== state.level) {
+            state = { ...raised, reasons: reply.reasons?.length ? reply.reasons : state.reasons };
+            callbacks.onLevel(state);
+          }
+          ok = true;
+        } else if (reply.ok !== false && typeof reply.level === "string") {
           const replyNotes = reply.notes ?? [];
           const highlight = reply.highlight ?? null;
           // R3: pinned notes first, then this reply's; the highlight shifts past the pinned ones.
@@ -152,9 +207,17 @@ export function createCheckClient(
       }
     } catch {
       ok = false;
+    } finally {
+      clearTimeout(timeout);
+      controllers.delete(controller);
     }
-    inFlight = false;
+    inFlight -= 1;
     if (stopped) return;
+    if (sentSeq < seq) {
+      // Superseded: the newer check decides what the screen says about failures.
+      if (inFlight === 0) attempt(completedPending);
+      return;
+    }
     if (!ok) {
       // Both providers failed, or the network failed: §4.8 d stays on screen,
       // but checking does NOT pause (PM 02:14Z): one bad tick must not end
@@ -194,6 +257,7 @@ export function createCheckClient(
     stop() {
       stopped = true;
       clearInterval(timer);
+      for (const controller of controllers) controller.abort();
     },
     falseAlarm() {
       // Back to calm; checking resumes (it stopped at STOP), judging only new words for a raise.
