@@ -1040,6 +1040,11 @@ main.page:has(.listening) {
   display: inline;
 }
 
+/* Review of PR 138 (PM decision): the last resort; the text goes whole, never "Try again". */
+.listening.drop-problem-text .problem-text {
+  display: none;
+}
+
 /* Stacked layouts (boards PadPProblem*): with the problem card, the "Hang up if..." sentence
    keeps the room it needs and Notes shrink, as on a phone; it goes as a fit step, never by
    scrolling inside itself. */
