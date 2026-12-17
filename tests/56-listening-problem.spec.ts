@@ -15,21 +15,24 @@ test.use({ allowedConsoleErrors: [/503|Service Unavailable/] });
 const calmReply: ReplyFor = () => ({ level: "ok", notes: SAMPLE_NOTES.slice(0, 4) });
 
 /** Open a calm scripted call with notes, then make the next check fail: §4.8 d. */
-async function toProblem(page: import("@playwright/test").Page, reply: ReplyFor = calmReply, lines = 2) {
+async function toProblem(page: import("@playwright/test").Page, reply: ReplyFor = calmReply, lines = 2, readyTestId = "note") {
   await routeChecks(page, reply);
   await openScripted(page, { helper: SARAH });
   for (const line of SAMPLE_LINES.slice(0, lines - 1)) await say(page, line);
-  await expect(page.getByTestId("note").first()).toBeVisible({ timeout: 10_000 });
+  // Wait for the level the earlier lines give before the check starts failing (a slow
+  // reply would otherwise land after the 503 route and never arrive).
+  await expect(page.getByTestId(readyTestId).first()).toBeVisible({ timeout: 10_000 });
   // Registered last, so it wins over routeChecks' handler.
   await page.route("**/api/check", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }));
   await say(page, SAMPLE_LINES[lines - 1]);
 }
 
 test.describe("fit steps", () => {
-  test("the boards' order: the list goes, then the text shortens, then (phone) Notes give way", () => {
-    expect(stepsFor("ok", "phone", false, true).map((s) => s.cls)).toEqual(["drop-reference", "short-problem", "drop-notes"]);
-    expect(stepsFor("ok", "stacked", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem"]);
-    expect(stepsFor("ok", "wide", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem"]);
+  test("the boards' order: the list goes, then the text shortens, then (phone) Notes give way; last resort the text", () => {
+    // Review of PR 138 (PM decision): the last step hides the problem text whole, never "Try again".
+    expect(stepsFor("ok", "phone", false, true).map((s) => s.cls)).toEqual(["drop-reference", "short-problem", "drop-notes", "drop-problem-text"]);
+    expect(stepsFor("ok", "stacked", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem", "drop-problem-text"]);
+    expect(stepsFor("ok", "wide", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem", "drop-problem-text"]);
     // Never a step for the title or "Try again".
     for (const s of [...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS]) expect(s.label).not.toMatch(/title|Try again/i);
     // Without a problem, calm is unchanged.
@@ -67,7 +70,7 @@ test("a problem during STOP is not drawn: STOP keeps its place", async ({ page }
     /code|anydesk/i.test(t)
       ? { level: "stop", notes: SAMPLE_NOTES, reasons: [{ quote: "Read me the code", why: "That code unlocks your account." }] }
       : { level: "ok", notes: SAMPLE_NOTES.slice(0, 1) };
-  await toProblem(page, stopReply, 5);
+  await toProblem(page, stopReply, 5, "status-stop");
   await expect(page.getByTestId("status-stop")).toBeVisible();
   await page.waitForTimeout(1500);
   await expect(page.locator('[data-testid^="problem-"]')).toHaveCount(0);
@@ -108,10 +111,10 @@ const SURFACES = [
  * the first sentence and the Notes gone); 79px in high contrast (3px edges, longer wrap). It fits
  * at 360 x 780. Text is never shrunk.
  */
-const KNOWN_FAILURES: Record<string, string> = {
-  "PhoneProblemXL-normal": "360x700 at 200%: advice 656 in 640 after every step (app text 44px vs board 40px); reported",
-  "PhoneProblemXL-high": "360x700 at 200% high contrast: advice 719 in 640 after every step; reported",
-};
+// Review of PR 138 (PM decision): at 360x700 and 200% the problem text now goes as a last step so
+// "Try again" stays reachable; the matrix cells pass. Only "the card matches the board" is still
+// expected to fail there (the board keeps the text); see "phone 360x700 at 200%" below.
+const KNOWN_FAILURES: Record<string, string> = {};
 /** Where the boards show the "Hang up if..." card (normal contrast; high contrast must fit the same way or by later steps). */
 const LIST_ON_BOARD: Record<string, boolean> = {
   PadLProblem: true,
@@ -183,4 +186,40 @@ test.describe("problem matrix", () => {
           if (board === "PhoneProblem" || board === "PadLProblem") expect(m.notes).toBe(true);
         });
       }
+});
+
+// Review of PR 138 (PM decision): "Try again" is always fully on screen and reachable.
+test.describe("phone 360x700 at 200%", () => {
+  for (const contrast of ["normal", "high"] as const) {
+    test(`Try again fully on screen, visible and clickable (${contrast} contrast)`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 700 });
+      await seedSettings(page, { textStep: 4, contrast });
+      await toProblem(page);
+      const tryAgain = page.getByRole("button", { name: "Try again" });
+      await expect(tryAgain).toBeVisible({ timeout: 10_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await expect(tryAgain).toBeInViewport({ ratio: 1 });
+      const box = (await tryAgain.boundingBox())!;
+      expect(box.y + box.height, "inside the viewport").toBeLessThanOrEqual(700);
+      // Not covered or clipped: the point at its centre is the button itself.
+      const onTop = await tryAgain.evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+      expect(onTop, "nothing covers or clips Try again").toBe(true);
+      await tryAgain.click({ trial: true });
+      await expect(page.getByRole("heading", { level: 2 }).filter({ has: page.locator(".problem-icon") })).toBeVisible();
+      await page.screenshot({ path: path.join(__dirname, "..", "proof", "listening-problem", `PhoneProblemXL-360x700-${contrast}-after.png`) });
+    });
+
+    test(`the card matches the board, text shown (${contrast} contrast)`, async ({ page }) => {
+      test.fail(true, "360x700 at 200%: the app's 44px text (board 40px) leaves no room for the problem text; it gives way so Try again stays reachable; reported");
+      await page.setViewportSize({ width: 360, height: 700 });
+      await seedSettings(page, { textStep: 4, contrast });
+      await toProblem(page);
+      await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await expect(page.locator(".problem-text")).toBeVisible();
+    });
+  }
 });
