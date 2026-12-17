@@ -1,0 +1,40 @@
+{
+  "order": [
+    88,
+    290.109375,
+    2069.03125,
+    4570.859375,
+    5825.65625
+  ],
+  "saveInCard": true,
+  "saveFixed": false,
+  "skipFixed": true,
+  "skipBottomGap": 16,
+  "fields": [
+    {
+      "label": "Their name",
+      "placeholder": null,
+      "hint": "For example, Sarah",
+      "hintBetween": true,
+      "hintClipped": false,
+      "labelPx": 44
+    },
+    {
+      "label": "Their email",
+      "placeholder": null,
+      "hint": "For example, name@example.com",
+      "hintBetween": true,
+      "hintClipped": false,
+      "labelPx": 44
+    },
+    {
+      "label": "Their phone number (optional)",
+      "placeholder": null,
+      "hint": "So you can call them",
+      "hintBetween": true,
+      "hintClipped": false,
+      "labelPx": 44
+    }
+  ],
+  "vh": 700
+}

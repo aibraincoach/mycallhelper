@@ -199,7 +199,15 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
         expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
         await noSideScroll(page);
         await page.screenshot({ path: proofPath(`s32-phone-welcome-${width}-${pct}-top.png`) });
-        await page.screenshot({ path: proofPath(`s32-phone-welcome-${width}-${pct}-page.png`), fullPage: true });
+        // The whole page as the board draws it: a full-page shot would stitch the pinned Skip bar
+        // into the middle, so grow the viewport to the page instead (Skip then sits at the bottom).
+        const full = await page.evaluate(
+          () => (document.querySelector("[class*=welcomeScroll]") as HTMLElement).scrollHeight + 200,
+        );
+        await page.setViewportSize({ width, height: Math.max(700, full) });
+        const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+        await page.setViewportSize({ width, height: tall });
+        await page.screenshot({ path: proofPath(`s32-phone-welcome-${width}-${pct}-page.png`) });
       });
     }
   }
