@@ -234,7 +234,7 @@
   font-size: calc(var(--font-body) * var(--text-scale));
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1.5px solid var(--color-control-border);
+  border: max(1.5px, var(--color-border-width)) solid var(--color-control-border);
   border-radius: 12px;
 }
 
