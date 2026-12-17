@@ -186,7 +186,7 @@ test.describe("PR #115 review: keyboard", () => {
         wantOffset: px(root.getPropertyValue("--focus-ring-offset")),
         wantColor: (() => {
           const probe = document.createElement("span");
-          probe.style.color = "var(--color-text)";
+          probe.style.color = "var(--color-focus)";
           document.body.append(probe);
           const c = getComputedStyle(probe).color;
           probe.remove();
