@@ -18,6 +18,7 @@ import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
 import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
+import { ProblemStrip } from "./ProblemStrip";
 import { NotesPanel } from "./NotesPanel";
 import "./listening-artboard.css";
 
@@ -386,18 +387,21 @@ export function ListeningScreen() {
   // Slice 31 (#91): in calm a problem takes the status slot (the reminder steps aside). During
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   const problemShowing = !!problem && levelState.level === "ok";
+  // Issue 149 (slice 41 step 2d): during Be careful or STOP the problem shows as a strip.
+  const stripShowing = !!problem && levelState.level !== "ok";
+  const onProblemTryAgain = () => {
+    if (problemSourceRef.current === "check") {
+      setProblem(null);
+      checkRef.current?.resume();
+    } else {
+      void connect();
+    }
+  };
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
   const listeningProblem: ListeningProblem = problemShowing
     ? {
         kind: problem!,
-        onTryAgain: () => {
-          if (problemSourceRef.current === "check") {
-            setProblem(null);
-            checkRef.current?.resume();
-          } else {
-            void connect();
-          }
-        },
+        onTryAgain: onProblemTryAgain,
       }
     : null;
   const helperName = helperRecordRef.current?.name?.trim() || helper?.name || "your helper";
@@ -421,6 +425,7 @@ export function ListeningScreen() {
     showReminder,
     problem ?? "",
     problemShowing,
+    stripShowing,
     wakeTip,
     hearing,
     stopEmail.phase,
@@ -437,9 +442,11 @@ export function ListeningScreen() {
       data-level={levelState.level}
       data-reminder={showReminder ? "on" : "off"}
       data-problem={problemShowing ? "on" : "off"}
+      data-strip={stripShowing ? "on" : "off"}
       data-testid="listening"
     >
       <h1 className="visually-hidden">Listening to your call</h1>
+      <ProblemStrip kind={stripShowing ? problem : null} onTryAgain={onProblemTryAgain} />
       <p className="hearing-line" data-state={hearing} data-testid="hearing-line">
         <svg className="hearing-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
           <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />

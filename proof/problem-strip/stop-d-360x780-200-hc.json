@@ -1,0 +1,12 @@
+{
+ "cell": "360x780-200-hc",
+ "strip": "one row",
+ "drops": "drop-notes-saved drop-hearing drop-email drop-codes strip-compact",
+ "lines": {
+  "STOP": "142.4-212.8",
+  "Hang up": "224.8-284.2",
+  "I hung up": "296.2-380.5",
+  "helper's number": "453.9-507.9",
+  "False alarm": "523.3-624.3"
+ }
+}

@@ -131,9 +131,27 @@ export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
   ...PROBLEM_DROPS.filter((s) => !s.phoneOnly),
 ];
 
+/**
+ * Slice 41 step 2d (issue 149, PM ruling 19:15Z): STOP always wins. With the problem strip
+ * up at STOP, the strip gives way before anything that changes STOP's own lines: first to
+ * one row (icon and Try again; the title stays as its accessible name), then hidden.
+ */
+export const STOP_STRIP_DROPS: readonly DropStep[] = [
+  { cls: "strip-compact", label: "problem strip: one row, icon and Try again" },
+  { cls: "strip-hidden", label: "problem strip hidden (STOP always wins)" },
+];
+/** The STOP steps that change STOP's own lines; the strip steps go before them. */
+const STOP_LINE_STEPS = new Set(["cap-stop-word", "small-call", "call-first-name"]);
+
+function withStripSteps(steps: DropStep[]): DropStep[] {
+  const at = steps.findIndex((s) => STOP_LINE_STEPS.has(s.cls));
+  const i = at === -1 ? steps.length : at;
+  return [...steps.slice(0, i), ...STOP_STRIP_DROPS, ...steps.slice(i)];
+}
+
 export const ALL_DROP_CLASSES: readonly string[] = [
   ...new Set(
-    [...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS, ...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS].map(
+    [...STOP_STRIP_DROPS, ...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS, ...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS].map(
       (s) => s.cls,
     ),
   ),
@@ -142,8 +160,9 @@ export const ALL_DROP_CLASSES: readonly string[] = [
 export type Level = "ok" | "careful" | "stop";
 
 /** The steps that apply for this state and surface. */
-export function stepsFor(level: Level, surface: Surface, reminderShowing = false, problemShowing = false): DropStep[] {
+export function stepsFor(level: Level, surface: Surface, reminderShowing = false, problemShowing = false, stripShowing = false): DropStep[] {
   const isPhone = surface === "phone";
+  if (level === "stop" && stripShowing) return withStripSteps(stepsFor(level, surface, reminderShowing, problemShowing, false));
   if (level === "ok" && problemShowing) return isPhone ? [...PROBLEM_DROPS] : [...WIDE_PROBLEM_DROPS];
   if (level === "careful") return CAREFUL_DROPS.filter((s) => isPhone || !s.phoneOnly);
   if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => isPhone || !s.phoneOnly);

@@ -8,6 +8,7 @@
 //   completed(text)  — one finished piece of the word-for-word text
 //   partial(text)    — the turn still being spoken
 //   hearing(state)   — "hearing" | "quiet"
+//   problem(kind)    — the session reports §4.8 c or d (issue 150: a dropped session)
 
 import type { Hearing } from "./hearing";
 import type { ListenCallbacks, Listening } from "./listen";
@@ -16,6 +17,7 @@ export type ScriptBridge = {
   completed(text: string): void;
   partial(text: string): void;
   hearing(state: Hearing): void;
+  problem(kind: "c" | "d"): void;
 };
 
 declare global {
@@ -36,6 +38,7 @@ export function startScriptedListening(callbacks: ListenCallbacks): Listening {
     completed: (text) => callbacks.onCompleted(`script-${(n += 1)}`, text),
     partial: (text) => callbacks.onPartial(`script-${n + 1}`, text),
     hearing: (state) => callbacks.onHearing(state),
+    problem: (kind) => callbacks.onProblem(kind),
   };
   return {
     finish: async () => {},
