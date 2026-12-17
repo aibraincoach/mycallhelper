@@ -10,6 +10,7 @@ import {
   SUMMARY_SEND_FAILED,
   SUMMARY_SENDING,
   SUMMARY_SEND_LABEL,
+  useHelperEmailLive,
   summaryEmailedLine,
 } from "@/lib/helper-email/display";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
@@ -54,6 +55,7 @@ export function CallScreen() {
 
   const [call, setCall] = useState<CallRecord | null | undefined>(undefined);
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
+  const emailLive = useHelperEmailLive();
   const [emailSending, setEmailSending] = useState(false);
   const [tab, setTab] = useState<Tab>("summary");
   const [writing, setWriting] = useState(false);
@@ -265,7 +267,7 @@ export function CallScreen() {
             {summaryEmailedLine(helperName, call.helperEmailedAt!)}
           </HelperEmailStatus>
         ) : null}
-        {helperCanEmail && !summaryEmailSent ? (
+        {helperCanEmail && !summaryEmailSent && emailLive ? (
           <button
             type="button"
             className={styles.emailHelper}

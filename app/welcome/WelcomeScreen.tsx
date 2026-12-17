@@ -1,5 +1,6 @@
 "use client";
 
+import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
@@ -36,6 +37,7 @@ export function WelcomeScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const editMode = params.get("mode") === "edit";
+  const emailLive = useHelperEmailLive();
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
@@ -121,7 +123,7 @@ export function WelcomeScreen() {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const outcome = decideHelperSave(fields);
+    const outcome = decideHelperSave(fields, { emailRequired: emailLive });
     setSaveFailed(false);
     if (outcome.kind === "invalid") {
       setError(true);
@@ -230,12 +232,25 @@ export function WelcomeScreen() {
           </div>
 
           <section className={styles.helperCard}>
-            <h2 className={styles.helperTitle}>
-              Someone I can warn for you <span className={styles.helperTitleOptional}>(optional)</span>
-            </h2>
-            <p className={styles.intro}>
-              If a call sounds like a scam, I&apos;ll email this person so they can check on you.
-            </p>
+            {emailLive ? (
+              <>
+                <h2 className={styles.helperTitle}>
+                  Someone I can warn for you <span className={styles.helperTitleOptional}>(optional)</span>
+                </h2>
+                <p className={styles.intro}>
+                  If a call sounds like a scam, I&apos;ll email this person so they can check on you.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className={styles.helperTitle}>
+                  Someone to call if you&apos;re worried <span className={styles.helperTitleOptional}>(optional)</span>
+                </h2>
+                <p className={styles.intro}>
+                  If a call sounds like a scam, I&apos;ll remind you to call this person. I can&apos;t email them for you yet.
+                </p>
+              </>
+            )}
 
             <div className={styles.field}>
               <label htmlFor={nameId}>Their name</label>
@@ -252,7 +267,7 @@ export function WelcomeScreen() {
             </div>
 
             <div className={styles.field} ref={emailFieldRef}>
-              <label htmlFor={emailId}>Their email</label>
+              <label htmlFor={emailId}>{emailLive ? "Their email" : "Their email (optional)"}</label>
               <input
                 id={emailId}
                 ref={emailRef}

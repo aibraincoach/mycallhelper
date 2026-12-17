@@ -15,12 +15,15 @@ export type HelperSaveDecision =
   /** Anything else: show "Please check the email address." and store nothing. */
   | { kind: "invalid" };
 
-export function decideHelperSave(raw: HelperFields): HelperSaveDecision {
+export function decideHelperSave(raw: HelperFields, options: { emailRequired?: boolean } = {}): HelperSaveDecision {
+  const emailRequired = options.emailRequired ?? true;
   const name = raw.name.trim();
   const email = raw.email.trim();
   const phone = raw.phone.trim();
   if (!name && !email && !phone) return { kind: "none" };
-  if (name && email && EMAIL_PATTERN.test(email)) {
+  // Slice 35: while the helper email is off, the email is optional; one that is typed must still look right.
+  const emailOk = email ? EMAIL_PATTERN.test(email) : !emailRequired;
+  if (name && emailOk) {
     return { kind: "save", helper: { name, email, phone } };
   }
   return { kind: "invalid" };
