@@ -311,7 +311,7 @@ test.describe("breaker and eviction", () => {
     try {
       const hour = Date.UTC(2026, 11, 18, 10, 0, 0);
       const ceiling = PAID_ROUTE_HOURLY_CEILING.summary;
-      expect(ceiling).toBe(300);
+      expect(ceiling).toBe(60);
       // Requests the handler refuses for free never count (S1): far more than the ceiling.
       for (let i = 0; i < ceiling + 50; i += 1) expect((await summaryAt("{not json", hour + i)).status).toBe(400);
       expect(providerCalls).toBe(0);
@@ -332,7 +332,7 @@ test.describe("breaker and eviction", () => {
     } finally {
       console.error = origError;
     }
-    expect(PAID_ROUTE_HOURLY_CEILING).toEqual({ check: 3000, transcription_secret: 300, summary: 300, helper_email: 60 });
+    expect(PAID_ROUTE_HOURLY_CEILING).toEqual({ check_astra: 400, check: 1200, transcription_secret: 60, summary: 60, helper_email: 60 });
   });
 
   test("empty rate-limit windows are dropped", async () => {

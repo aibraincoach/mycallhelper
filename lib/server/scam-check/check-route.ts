@@ -81,7 +81,7 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
 
   const log = deps.log ?? defaultLog;
   const now = deps.now ?? Date.now;
-  const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers }));
+  const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers, now }));
 
   if (!takeProviderCall("check", now())) return breakerResponse();
   const result = await check({ text, lastLevel, seq });
