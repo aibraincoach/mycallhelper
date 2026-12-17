@@ -20,6 +20,10 @@
 // no longer touches the notes, and its failure is not shown. Every check is
 // aborted after CHECK_TIMEOUT_MS (just above the server's own worst case:
 // Nexus 6 s, then Astra 15 s) and counts as a failed check.
+//
+// PR 152 review: d is also based on time. If text has waited CHECK_TIMEOUT_MS
+// with no good reply, d shows, whichever check is in flight (when every check
+// hangs, each is superseded before its own abort). A good reply clears it.
 
 import { sessionFetch } from "@/lib/session/client";
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
@@ -88,6 +92,18 @@ export function createCheckClient(
   let seq = 0;
   let failing = false;
   let stopped = false;
+  // PR 152 review: when the oldest text still without a good reply was sent (null: none waiting).
+  let unansweredSince: number | null = null;
+  const sentAt = new Map<number, number>();
+  const showUnavailable = () => {
+    if (failing) return;
+    failing = true;
+    callbacks.onUnavailable();
+  };
+  const watchdog = () => {
+    if (stopped || unansweredSince === null) return;
+    if (now() - unansweredSince >= timeoutMs) showUnavailable();
+  };
   // #103: only the current segment of the call is sent (lib/listening/check-segment.ts).
   let segmentStart = 0;
   let pinned: string[] = [];
@@ -132,6 +148,8 @@ export function createCheckClient(
     seq += 1;
     const sentSeq = seq;
     const sentText = text;
+    sentAt.set(sentSeq, lastSentAt);
+    if (unansweredSince === null) unansweredSince = lastSentAt;
     const lastLevel = state.level;
     const start = startForSend(sentText, segmentStart);
     if (start !== segmentStart) {
@@ -212,6 +230,11 @@ export function createCheckClient(
       controllers.delete(controller);
     }
     inFlight -= 1;
+    sentAt.delete(sentSeq);
+    if (ok) {
+      // A good reply: the wait now runs from the oldest check still in flight (none: nothing waits).
+      unansweredSince = sentAt.size ? Math.min(...sentAt.values()) : null;
+    }
     if (stopped) return;
     if (sentSeq < seq) {
       // Superseded: the newer check decides what the screen says about failures.
@@ -224,10 +247,7 @@ export function createCheckClient(
       // scam checking for the call. Forget what was sent so the same text is
       // retried on the next tick, which still respects the 2.5 s interval.
       lastSentText = null;
-      if (!failing) {
-        failing = true;
-        callbacks.onUnavailable();
-      }
+      showUnavailable();
       return;
     }
     if (failing) {
@@ -239,17 +259,24 @@ export function createCheckClient(
     attempt(completedPending);
   };
 
-  const timer = setInterval(() => attempt(false), TICK_MS);
+  const timer = setInterval(() => {
+    watchdog();
+    attempt(false);
+  }, TICK_MS);
 
   return {
     updateText(next: string, completedLine: boolean) {
       text = next;
       if (completedLine) completedPending = true;
+      watchdog();
       attempt(completedLine);
     },
     resume() {
       if (stopped) return;
-      // "Try again" on §4.8 d: send the current text again at once.
+      // "Try again" on §4.8 d: send the current text again at once. The screen has
+      // cleared d, so a fresh wait starts and a new failure shows d again.
+      failing = false;
+      unansweredSince = sentAt.size ? now() : null;
       lastSentAt = null;
       lastSentText = null;
       attempt(completedPending);

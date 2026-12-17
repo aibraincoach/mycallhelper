@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, waitForHydration } from "./helpers";
-import { createCheckClient, MAX_IN_FLIGHT, SUPERSEDE_AFTER_MS } from "../lib/listening/check-client";
+import { CHECK_TIMEOUT_MS, createCheckClient, MAX_IN_FLIGHT, SUPERSEDE_AFTER_MS } from "../lib/listening/check-client";
 import { canResumeCall, MAX_LISTEN_MS, RESUME_IDLE_MS } from "../lib/listening/active-call";
 import type { LevelState } from "../lib/listening/level";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say } from "./listening-script";
@@ -56,6 +56,45 @@ function manualFetch() {
 const tick = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
 test.describe("issue 147: a hung check no longer blocks later checks", () => {
+  // PR 152 review: when EVERY check hangs while the caller keeps talking, each one was
+  // superseded before its own abort, and a superseded failure is not shown, so d never
+  // came (70 s, 6 checks, measured). d is now based on the time since the last good reply.
+  test("every check hangs, a line every 2 s: d within 25 s, never more than 2 in flight, cleared by a good reply", async () => {
+    let clock = 0;
+    const f = manualFetch();
+    let unavailable = 0;
+    let recovered = 0;
+    let maxPending = 0;
+    const client = createCheckClient(
+      { onLevel: () => {}, onUnavailable: () => (unavailable += 1), onRecovered: () => (recovered += 1) },
+      { fetchImpl: f.fetchImpl, now: () => clock },
+    );
+    try {
+      let words = "Hello.";
+      client.updateText(words, true);
+      let dAt: number | null = null;
+      for (let t = 2_000; t <= 40_000; t += 2_000) {
+        clock = t;
+        words += ` Line ${t / 1000}.`;
+        client.updateText(words, true);
+        await tick(60);
+        maxPending = Math.max(maxPending, f.pending.length);
+        if (unavailable && dAt === null) dAt = t;
+      }
+      expect(dAt, "d is shown while every check hangs").not.toBeNull();
+      expect(dAt!).toBeGreaterThanOrEqual(CHECK_TIMEOUT_MS);
+      expect(dAt!).toBeLessThanOrEqual(CHECK_TIMEOUT_MS + 2_000);
+      expect(unavailable, "d is reported once, not on every tick").toBe(1);
+      expect(maxPending, `at most ${MAX_IN_FLIGHT} in flight`).toBeLessThanOrEqual(MAX_IN_FLIGHT);
+      // Replies come back: the newest check answers, d clears.
+      f.reply(f.pending[f.pending.length - 1], "ok", ["A"]);
+      await tick();
+      expect(recovered).toBe(1);
+    } finally {
+      client.stop();
+    }
+  });
+
   test("a completed line supersedes a check in flight for 4 s; never more than 2 in flight", async () => {
     let clock = 0;
     const f = manualFetch();
@@ -155,8 +194,9 @@ test.describe("issue 147: a hung check no longer blocks later checks", () => {
       await tick(400); // aborted at 200 ms
       expect(events).toEqual(["d"]);
       expect(f.pending[0].signal?.aborted).toBe(true);
-      clock += 3_000; // the interval passes; the tick retries the same text
-      await tick(100);
+      clock += 3_000; // the interval passes; the next tick (every 250 ms) retries the same text
+      // Answer the retry as soon as it is sent (it too would be aborted after 200 ms).
+      for (let waited = 0; f.sent.length < 2 && waited < 600; waited += 10) await tick(10);
       expect(f.sent).toHaveLength(2);
       f.reply(f.pending[1], "ok", ["Says hello."]);
       await tick();
