@@ -478,10 +478,11 @@ main.page:has(.listening) {
   .advice {
     padding: var(--space-3);
   }
-  /* NOTES.md carry-forward: phone calm, Notes get priority. The card takes at
-     most 30% of the room below the status block (measured by useLiveFit). */
+  /* Slice 26 (designer 01:24Z): on a phone the one-sentence card takes the room it
+     needs and Notes shrink; it never scrolls inside itself. It goes (drop-reference)
+     only when the newest note would otherwise be cut off. */
   .advice-ok .reference-card {
-    max-height: calc(var(--below-status, 9999px) * 0.3);
+    flex: none;
   }
 }
 
@@ -793,11 +794,11 @@ main.page:has(.listening) {
 }
 
 @media (max-width: 499px) {
-  /* §0 rule 8: phones at 175%+ in calm hide the "I'm listening…" line and the reference card. */
+  /* §0 rule 8: phones at 175%+ in calm hide the "I'm listening…" line. Slice 26
+     (designer 01:24Z): the reference card is no longer hidden here; it follows
+     the live fit (it goes only when the newest note would be cut off). */
   [data-text-step="3"] .listening[data-level="ok"] .calm-line,
-  [data-text-step="4"] .listening[data-level="ok"] .calm-line,
-  [data-text-step="3"] .listening[data-level="ok"] .reference-card,
-  [data-text-step="4"] .listening[data-level="ok"] .reference-card {
+  [data-text-step="4"] .listening[data-level="ok"] .calm-line {
     display: none;
   }
   /* §0 rule 5 step 3: on phones at 175%+ the notes give way while STOP shows. */

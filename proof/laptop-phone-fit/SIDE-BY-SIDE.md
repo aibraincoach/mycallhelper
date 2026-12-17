@@ -22,7 +22,7 @@ Boards: `design/laptop-fit/` and `design/canvas/PadLStop*` (rendered offline at 
 
 Long helper names on STOP (review round 2): [stop-christopher-360x700-100](app/stop-christopher-360x700-100-off.png) (none), [stop-maximiliana-320x568-100](app/stop-maximiliana-320x568-100-off.png) (notes saved), [stop-christopher-320x568-200](app/stop-christopher-320x568-200-off.png) (notes saved, hearing line, email, codes, smaller STOP, smaller call line), [stop-grandma-1366x480-200](app/stop-grandma-1366x480-200-off.png) (hearing line, email, Why, codes, smaller STOP, smaller call line), and [the last step at 320 x 545, 200%](app/stop-christopher-320x545-200-off.png) ("Call Christopher: 416-555-0123").
 
-More build captures: [phone-calm-200](app/phone-calm-200-off.png) (none), [phone-visible-calm-200](app/phone-visible-calm-200-off.png) (none), [phone-390-visible-stop-200](app/phone-390-visible-stop-200-off.png) (notes saved, hearing line, email), [phone-h640-stop-200](app/phone-h640-stop-200-off.png) (notes saved, hearing line, email, codes).
+More build captures: [phone-calm-150](app/phone-calm-150-off.png) (hearing line), [phone-visible-calm-150](app/phone-visible-calm-150-off.png) (hearing line, card), [phone-calm-200](app/phone-calm-200-off.png) (hearing line, card), [phone-visible-calm-200](app/phone-visible-calm-200-off.png) (hearing line, card), [phone-390-visible-stop-200](app/phone-390-visible-stop-200-off.png) (notes saved, hearing line, email), [phone-h640-stop-200](app/phone-h640-stop-200-off.png) (notes saved, hearing line, email, codes).
 
 ## Reading the drops
 
@@ -41,7 +41,7 @@ More build captures: [phone-calm-200](app/phone-calm-200-off.png) (none), [phone
   - The emailed line wraps to two lines and is never cut off.
   - The last two STOP steps on every surface are a smaller call line, then only the first word of the name.
   - The five lines always show.
-- **Phone calm at 150%:** the one-sentence card goes rather than scroll inside itself.
+- **Phone calm (designer 01:24Z):** the one-sentence card takes the room it needs and Notes shrink. It never scrolls inside itself, and it goes only when the newest note would otherwise be cut off (at 150% it shows on the 780 phone and goes at 700).
 - **iPad landscape (decision C):** Notes are beside STOP, as on its boards.
 - **Fixed sizes (designer):**
   - "I can hear the call." is a fixed 16px.

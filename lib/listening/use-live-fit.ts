@@ -66,13 +66,6 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       });
       root.dataset.drops = result.applied.join(" ");
       root.dataset.fits = String(result.fits);
-      // Phone calm: the reference card takes at most 30% of the room below the status block.
-      const body = root.querySelector<HTMLElement>("[data-listening-body]");
-      const status = root.querySelector<HTMLElement>("[data-status-block]");
-      if (body && status) {
-        const below = Math.max(0, body.clientHeight - status.offsetHeight);
-        root.style.setProperty("--below-status", `${below}px`);
-      }
       if (!result.fits && process.env.NODE_ENV !== "production") {
         const advice = root.querySelector<HTMLElement>("[data-advice]");
         console.warn(

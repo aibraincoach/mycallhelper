@@ -99,9 +99,9 @@ export const PHONE_CALM_REMINDER_DROPS: readonly DropStep[] = [
 ];
 
 /**
- * Slice 26 review: on a phone the card is already one sentence and takes at most
- * 30% of the room below the status block (Notes come first). It never scrolls
- * inside itself: when the sentence doesn't fit there, it goes, as it does at 175%+.
+ * Slice 26 (designer 01:24Z): on a phone the card is already one sentence and
+ * takes the room it needs; Notes shrink. It never scrolls inside itself, and it
+ * goes only when the newest note would otherwise be cut off.
  */
 export const PHONE_CALM_DROPS: readonly DropStep[] = [{ cls: "drop-reference", label: "“Hang up if...” card", phoneOnly: true }];
 

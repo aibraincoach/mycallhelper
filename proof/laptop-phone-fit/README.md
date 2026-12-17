@@ -42,7 +42,7 @@ What changed:
 
 - **The emailed line wraps to two lines** with a long name (designer). It is still white and a fixed 18px, and it still drops in its usual place when room runs out. The name is never shortened. The live fit also counts any text cut off at the side as overflow.
 - **Two last STOP steps on every surface:** a smaller call line (150%), then only the first word of the name ("Call Christopher: 416-555-0123"). The number and the other four are never dropped.
-- **Phone calm:** the card is already one sentence on phones. It never scrolls inside itself; when the sentence doesn't fit its 30% share, it goes, as it does at 175%+.
+- **Phone calm (designer 01:24Z):** the one-sentence card no longer has a 30% cap and is no longer hidden at 175%+. It takes the room it needs and Notes shrink. It never scrolls inside itself, and it goes only when the newest note would otherwise be cut off. The matrix checks both ways: the card shows unless that step ran, and with the step undone the newest note would be cut off.
 - **The Notes pills (Issue 118)** carry the app's focus ring (`.button:focus-visible`'s width, colour and offset).
 
 ## Advice column width

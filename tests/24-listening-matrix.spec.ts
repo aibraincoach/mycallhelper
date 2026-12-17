@@ -222,6 +222,33 @@ for (const surface of SURFACES)
               failures.push(`reminder colours are not the surface and text tokens: ${JSON.stringify(r)}`);
           }
           if (state.name === "said" && !(await page.getByTestId("status-ok").isVisible())) failures.push("status card did not come back after I said it");
+          // Slice 26 (designer 01:24Z): on a phone in calm the "Hang up if..." card shows, taking the room
+          // it needs; it goes only when the newest note would otherwise be cut off.
+          if (surface.name.startsWith("phone") && (state.name === "calm" || state.name === "said")) {
+            const dropped = m.drops.split(" ").includes("drop-reference");
+            const cardShown = await page.getByTestId("reference-card").isVisible();
+            if (!dropped && !cardShown) failures.push(`"Hang up if..." card hidden without the drop step`);
+            if (dropped) {
+              const without = await page.evaluate(() => {
+                const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
+                root.classList.remove("drop-reference");
+                const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]');
+                const notes = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')];
+                let cut = true;
+                if (scroll && notes.length && scroll.getBoundingClientRect().height > 0) {
+                  const sr = scroll.getBoundingClientRect();
+                  const n = notes[notes.length - 1].getBoundingClientRect();
+                  const line = parseFloat(getComputedStyle(notes[notes.length - 1]).lineHeight);
+                  cut = Math.max(0, Math.min(n.bottom, sr.bottom) - Math.max(n.top, sr.top)) < line + 8 - 1;
+                }
+                const advice = root.querySelector<HTMLElement>("[data-advice]")!;
+                const clipped = advice.scrollHeight > advice.clientHeight + 1 || root.scrollHeight > root.clientHeight + 1;
+                root.classList.add("drop-reference");
+                return cut || clipped;
+              });
+              if (!without) failures.push(`"Hang up if..." card dropped although the newest note would fit with it`);
+            }
+          }
           if (state.name === "stop" && wide) {
             const l = m.layout;
             if (!l.notesShown) failures.push("Notes hidden during STOP on a wide layout");
