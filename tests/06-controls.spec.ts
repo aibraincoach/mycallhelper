@@ -10,7 +10,7 @@ test("every rendered control does what its label says", async ({ page }) => {
   // helper" and "How to use this". Both are exercised in 13-welcome.spec.ts.
   await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
   const links = await page.locator("a").allInnerTexts();
-  expect(links.map((text) => text.trim())).toEqual(["Add a helper", "How to use this"]);
+  expect(links.map((text) => text.trim())).toEqual(["Add a helper", "Try a sample call", "How to use this"]);
 
   // Wide layout: the three readability controls, in order, then (from slice 07
   // wave A) the start card's "Start listening". Nothing else.

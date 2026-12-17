@@ -1,0 +1,1 @@
+stop-maximiliana-320x568-100-off: ok; drops "drop-notes-saved"; call "Then call Maximiliana-Bartholomea: 416-555-0123"; email shown

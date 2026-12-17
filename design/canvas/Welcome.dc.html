@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Newsreader:opsz,wght@6..72,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F6F2}
+a{color:#1F1F1C}a:hover{color:#000}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 960px; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #1F1F1C; background: #F7F6F2">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 24px; ">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 40px; height: 40px; border-radius: 10px; background: #1F1F1C; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7F6F2" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></div><div style="display: flex; flex-direction: column"><div style="font-size: 20px; font-weight: 700">My Call Helper</div><div style="font-size: 13px; color: #45443E">antiscamtools.tech</div></div></div>
+<div style="flex-grow: 1"></div>
+
+<div role="group" aria-label="Text size and contrast" style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid #CFCCC2; background: #FFFFFF; color: #1F1F1C; font-size: 17px; font-weight: 600"><span aria-hidden="true" style="font-size: 14px; font-weight: 700">A</span>Smaller text</button>
+<button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid #CFCCC2; background: #FFFFFF; color: #1F1F1C; font-size: 17px; font-weight: 600"><span aria-hidden="true" style="font-size: 23px; font-weight: 700">A</span>Bigger text</button>
+<button aria-pressed="false" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid #CFCCC2; background: #FFFFFF; color: #1F1F1C; font-size: 17px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>High contrast: Off</button>
+</div>
+</header>
+<main style="width: 100%; max-width: 1080px; margin: 0 auto; padding: 16px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<h1 style="font-family: Newsreader, Georgia, serif; font-weight: 500; letter-spacing: -0.4px; margin: 0; font-size: 46px">Welcome to My Call Helper</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<div style="flex: 1 1 440px; display: flex; flex-direction: column; gap: 24px">
+<section style="display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">How it works</h2><ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px"><li style="display: flex; gap: 16px; align-items: flex-start"><span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; background: #1F1F1C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700">1</span><span style="font-size: 22px; line-height: 1.45; padding-top: 4px">When you're on a phone call, turn on the speaker on your phone.</span></li><li style="display: flex; gap: 16px; align-items: flex-start"><span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; background: #1F1F1C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700">2</span><span style="font-size: 22px; line-height: 1.45; padding-top: 4px">Put the phone next to this screen and press <b>Start listening</b>.</span></li><li style="display: flex; gap: 16px; align-items: flex-start"><span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; background: #1F1F1C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700">3</span><span style="font-size: 22px; line-height: 1.45; padding-top: 4px">I'll write notes as you talk and warn you if it sounds like a scam.</span></li></ol></section>
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 16px; background: #EFEEE8"><h2 style="margin: 0; font-size: 22px; font-weight: 700">Good to know</h2>
+<ul style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 19px; line-height: 1.45">
+<li>What I hear is sent over the internet so I can write notes. I don't keep the recording.</li>
+<li>Your notes are saved on this computer or tablet only. If you clear your browser's history, they will be deleted.</li>
+<li>I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.</li></ul></section>
+<section aria-labelledby="say-this" style="display: flex; gap: 16px; align-items: flex-start; padding: 20px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #1F1F1C"><div aria-hidden="true" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; background: #1F1F1C; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7F6F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></div><div style="display: flex; flex-direction: column; gap: 6px"><h2 id="say-this" style="margin: 0; font-size: 22px; font-weight: 700">Say this when you start listening</h2><div style="font-family: Newsreader, Georgia, serif; font-size: 24px; line-height: 1.35">“Just so you know, this call is being recorded.”</div><div style="font-size: 18px; line-height: 1.45; color: #45443E">Some places require it. A scammer may hang up when they hear it.</div></div></section>
+</div>
+<section style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E0D8">
+<h2 style="margin: 0; font-size: 24px; font-weight: 700">Someone I can warn for you <span style="font-weight: 500; color: #45443E">(optional)</span></h2>
+<div style="font-size: 19px; line-height: 1.45; color: #45443E">If a call sounds like a scam, I'll email this person so they can check on you.</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="hn" style="font-size: 18px; font-weight: 600">Their name</label><input id="hn" type="text" placeholder="For example, Sarah" style="height: 56px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #8C897F; background: #FFFFFF; font-family: inherit; font-size: 20px; color: #1F1F1C"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="he" style="font-size: 18px; font-weight: 600">Their email</label><input id="he" type="email" placeholder="name@example.com" style="height: 56px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #8C897F; background: #FFFFFF; font-family: inherit; font-size: 20px; color: #1F1F1C"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="hp" style="font-size: 18px; font-weight: 600">Their phone number (optional)</label><input id="hp" type="tel" placeholder="So you can call them" style="height: 56px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #8C897F; background: #FFFFFF; font-family: inherit; font-size: 20px; color: #1F1F1C"></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px"><a href="PadLHome.dc.html" style="display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 999px; font-size: 18px; font-weight: 600; text-decoration: none; white-space: nowrap; background: #1F1F1C; color: #FFFFFF; border: none;">Save and continue</a><a href="PadLHome.dc.html" style="display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 999px; font-size: 18px; font-weight: 600; text-decoration: none; white-space: nowrap; background: #FFFFFF; color: #1F1F1C; border: 1.5px solid #1F1F1C;">Skip for now</a></div>
+</section></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

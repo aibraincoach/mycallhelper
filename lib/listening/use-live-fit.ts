@@ -1,0 +1,109 @@
+"use client";
+
+// The live drop orders (slice 07 wave C). Re-fits the pinned block on every
+// resize, text-size step, contrast change and state change: starts from no
+// drops and applies the steps for the current state only until the block
+// fits (lib/listening/fit.ts). Never touches the never-dropped lines; if the
+// block still overflows after the last step, it logs the measurement in
+// development rather than shrink anything.
+
+import { useLayoutEffect, type RefObject } from "react";
+import { ALL_DROP_CLASSES, chooseDrops, stepsFor, type Level, type Surface } from "./fit";
+
+export const PHONE_QUERY = "(max-width: 499px)";
+/** The two-column layout (globals.css): wide and landscape. */
+export const WIDE_QUERY = "(min-width: 1000px) and (min-aspect-ratio: 1/1)";
+
+function surfaceNow(): Surface {
+  if (window.matchMedia(PHONE_QUERY).matches) return "phone";
+  return window.matchMedia(WIDE_QUERY).matches ? "wide" : "stacked";
+}
+
+/** Slice 26 review: an element whose own content is cut off at the side (a one-line text too long). */
+export function clippedSideways(el: Element): boolean {
+  return el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+}
+
+/**
+ * The screen overflows if anything is cut off, or the pinned block (Advice) needs scrolling.
+ * `noteLines`: how many lines of the newest note must show (the whole note if shorter).
+ */
+export function overflows(root: HTMLElement, noteLines = 1): boolean {
+  if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return true;
+  const advice = root.querySelector<HTMLElement>("[data-advice]");
+  if (advice && advice.scrollHeight > advice.clientHeight + 1) return true;
+  // Slice 26 (designer): nothing inside the advice may scroll inside itself either.
+  if (advice) {
+    for (const el of advice.querySelectorAll<HTMLElement>("*")) {
+      if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+      // Slice 26 review: nor may a one-line text be cut off at the side.
+      if (clippedSideways(el)) return true;
+    }
+  }
+  const notes = root.querySelector<HTMLElement>("[data-notes]");
+  if (notes && getComputedStyle(notes).display !== "none") {
+    // Notes must keep their floor: a squeezed Notes box, or a note area with
+    // less than one full line, counts as overflow (packet §7, the newest line).
+    if (notes.scrollHeight > notes.clientHeight + 1) return true;
+    const scroll = notes.querySelector<HTMLElement>("[data-testid=note-scroll]");
+    const line = parseFloat(getComputedStyle(notes).lineHeight);
+    // The list is anchored to the bottom: the newest lines plus the note's 8px bottom padding.
+    if (scroll && Number.isFinite(line)) {
+      const notes = scroll.querySelectorAll<HTMLElement>("[data-testid=note]");
+      const newest = notes[notes.length - 1];
+      const noteH = newest ? newest.getBoundingClientRect().height : Infinity;
+      const need = Math.min(noteLines * line + 8, noteH);
+      if (scroll.clientHeight + 1 < Math.max(line + 8, need)) return true;
+    }
+  }
+  return false;
+}
+
+export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level, contentKey: string): void {
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let frame = 0;
+
+    const refit = () => {
+      frame = 0;
+      const reminderShowing = root.dataset.reminder === "on";
+      const surface = surfaceNow();
+      // Slice 26 review: on a phone in calm the advice comes before old notes, but the
+      // newest note keeps two lines (or all of it if shorter); one last line is cut off.
+      const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
+      const result = chooseDrops(stepsFor(level, surface, reminderShowing), (applied) => {
+        root.classList.remove(...ALL_DROP_CLASSES);
+        if (applied.length) root.classList.add(...applied);
+        return !overflows(root, noteLines);
+      });
+      root.dataset.drops = result.applied.join(" ");
+      root.dataset.fits = String(result.fits);
+      if (!result.fits && process.env.NODE_ENV !== "production") {
+        const advice = root.querySelector<HTMLElement>("[data-advice]");
+        console.warn(
+          `[listening fit] still overflows after every drop step: state ${level}, ` +
+            `screen ${root.clientWidth}x${root.clientHeight} (content ${root.scrollWidth}x${root.scrollHeight}), ` +
+            `advice ${advice?.clientHeight ?? 0}/${advice?.scrollHeight ?? 0}, drops "${result.applied.join(" ")}"`,
+        );
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(refit);
+    };
+
+    refit();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(root);
+    const attrs = new MutationObserver(schedule);
+    attrs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast"] });
+    const queries = [window.matchMedia(PHONE_QUERY), window.matchMedia(WIDE_QUERY)];
+    for (const q of queries) q.addEventListener("change", schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      resize.disconnect();
+      attrs.disconnect();
+      for (const q of queries) q.removeEventListener("change", schedule);
+    };
+  }, [rootRef, level, contentKey]);
+}

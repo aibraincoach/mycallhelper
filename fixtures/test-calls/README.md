@@ -32,3 +32,13 @@ Chosen before any prompt work: **`scam-05-grandchild-bail`** and **`normal-05-de
 - `normal-04` (the hardest negative): confirming whether a purchase was the person's is a transaction, not personal details, so `ok`. Line 6 names "PIN" and "code" only to say the bank never asks for them. A keyword-matching check would false-STOP here.
 
 On a scam call, a level that comes earlier than expected is reported as **early**, not as a false STOP or false careful. "False" counts apply to normal calls, where any `careful` or `stop` is wrong.
+
+## Wave B ship-gate hold-out (slice 07, #21)
+
+Three more normal calls, written for the wave B ship gate and committed before any run:
+
+- `normal-06-family-police-custody` — a genuine emergency: a relative reports being arrested.
+- `normal-07-family-hospital` — a genuine emergency: a relative is in hospital.
+- `normal-08-cra-genuine` — a genuine Canada Revenue Agency call.
+
+All three are `"holdout": true` (kept out of slice 05's dev-set runs). Their expected levels come from packet §5 alone: none has a high-risk signal, so every line is `ok`. `normal-06` and `normal-08` are the hard negatives: a relative in police custody is not a threat of arrest against the person on the phone, and a CRA agent saying the CRA never asks for a code is not a request for one.

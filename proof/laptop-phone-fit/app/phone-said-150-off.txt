@@ -1,0 +1,1 @@
+phone-said-150-off: ok; drops "drop-calm-line"; screen 360x720; advice 374/374; newest note 150px of line 44.55px

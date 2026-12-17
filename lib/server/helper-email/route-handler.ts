@@ -1,0 +1,224 @@
+import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
+import { createHash } from "node:crypto";
+import type { CallReason, Verdict } from "@/lib/db";
+import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
+import { checkSlidingWindow, pruneWindows, type RateLimitWindow } from "@/lib/server/deploy-gate/rate-limit";
+import { composeHelperEmail, validTimeZone } from "./compose";
+import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
+import { sendViaResend } from "./send";
+
+if (typeof window !== "undefined") {
+  throw new Error("lib/server/helper-email/route-handler.ts is server-only.");
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Request body cap in bytes (#82). */
+export const HELPER_EMAIL_MAX_BODY_BYTES = 8_192;
+
+/** Field bounds (#82). */
+export { HELPER_EMAIL_LIMITS } from "@/lib/helper-email/limits";
+import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
+
+/** The app's own call ids: `call-<ms timestamp>-<random base36>` (ListeningScreen). */
+const CALL_ID_RE = /^call-\d{10,16}-[a-z0-9]{1,12}$/;
+
+
+export type HelperEmailRequestBody = {
+  callId: string;
+  trigger: "stop" | "summary";
+  demo?: boolean;
+  helper: { name: string; email: string };
+  call: { startTime: string; verdict: Verdict; reasons: CallReason[] };
+  /** The person's IANA time zone; UTC when missing or unknown (#74). */
+  timeZone: string;
+};
+
+type CallSendCounts = { stop: number; summary: number };
+
+const perCallCounts = new Map<string, CallSendCounts & { at: number }>();
+const perRecipient = new Map<string, RateLimitWindow>();
+
+export function resetHelperEmailCapsForTests(): void {
+  perCallCounts.clear();
+  perRecipient.clear();
+}
+
+/** The recipient is held only as a hash of the lower-cased address (packet §6). */
+function recipientKey(email: string): string {
+  return createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 24);
+}
+
+function json(status: number, body: object): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null {
+  const L = HELPER_EMAIL_LIMITS;
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const trigger = o.trigger;
+  if (trigger !== "stop" && trigger !== "summary") return null;
+  if (typeof o.callId !== "string" || !CALL_ID_RE.test(o.callId.trim())) return null;
+  const helper = o.helper;
+  if (!helper || typeof helper !== "object") return null;
+  const h = helper as Record<string, unknown>;
+  if (typeof h.name !== "string" || typeof h.email !== "string") return null;
+  if (h.name.trim().length > L.nameChars || new RegExp(NAME_CONTROL_CHARS.source).test(h.name)) return null;
+  if (h.email.trim().length > L.emailChars || !EMAIL_RE.test(h.email.trim())) return null;
+  const call = o.call;
+  if (!call || typeof call !== "object") return null;
+  const c = call as Record<string, unknown>;
+  if (typeof c.startTime !== "string") return null;
+  const started = Date.parse(c.startTime);
+  // Any age is fine (the caller sets startTime, so an age rule stops nobody); it must parse and not be in the future.
+  if (!Number.isFinite(started) || started > now + L.clockSkewMs) return null;
+  const verdict = c.verdict;
+  if (verdict !== "ok" && verdict !== "careful" && verdict !== "stop") return null;
+  if (!Array.isArray(c.reasons) || c.reasons.length > L.reasons) return null;
+  for (const r of c.reasons) {
+    if (!r || typeof r !== "object") return null;
+    const rr = r as Record<string, unknown>;
+    if (typeof rr.quote !== "string" || typeof rr.why !== "string") return null;
+    if (rr.quote.length > L.quoteChars || rr.why.length > L.whyChars) return null;
+  }
+  return {
+    callId: o.callId.trim(),
+    trigger,
+    demo: o.demo === true,
+    helper: { name: h.name.trim(), email: h.email.trim() },
+    call: {
+      startTime: c.startTime,
+      verdict,
+      reasons: c.reasons as CallReason[],
+    },
+    timeZone: validTimeZone(o.timeZone) ? o.timeZone : "UTC",
+  };
+}
+
+/**
+ * Take a per-call send slot BEFORE sending (#82), so parallel requests cannot
+ * both pass. Returns false when the call's cap is used up.
+ */
+function takeCallSlot(callId: string, trigger: "stop" | "summary", now: number): boolean {
+  for (const [id, c] of perCallCounts) if (now - c.at > HELPER_EMAIL_LIMITS.callSlotEvictMs) perCallCounts.delete(id);
+  const counts = perCallCounts.get(callId) ?? { stop: 0, summary: 0, at: now };
+  if (trigger === "stop" && counts.stop >= 1) return false;
+  if (trigger === "summary" && counts.summary >= 2) return false;
+  if (counts.stop + counts.summary >= 3) return false;
+  if (trigger === "stop") counts.stop += 1;
+  else counts.summary += 1;
+  perCallCounts.set(callId, counts);
+  return true;
+}
+
+/** Give the slot back when the send failed, so a retry can go out. */
+function releaseCallSlot(callId: string, trigger: "stop" | "summary"): void {
+  const counts = perCallCounts.get(callId);
+  if (!counts) return;
+  if (trigger === "stop") counts.stop = Math.max(0, counts.stop - 1);
+  else counts.summary = Math.max(0, counts.summary - 1);
+}
+
+/** At most 3 emails per recipient per 24 hours, slot taken before the send. */
+function takeRecipientSlot(key: string, now: number): boolean {
+  const cfg = HELPER_EMAIL_LIMITS.perRecipient;
+  pruneWindows(perRecipient, cfg.windowMs, now);
+  const result = checkSlidingWindow(perRecipient.get(key) ?? { timestamps: [] }, cfg, now);
+  perRecipient.set(key, result.state);
+  return result.allowed;
+}
+
+function releaseRecipientSlot(key: string, now: number): void {
+  const w = perRecipient.get(key);
+  if (!w) return;
+  const i = w.timestamps.lastIndexOf(now);
+  if (i >= 0) w.timestamps.splice(i, 1);
+}
+
+export type HelperEmailRouteDeps = {
+  fetchImpl?: typeof fetch;
+  apiKey?: string;
+  log?: (entry: Record<string, unknown>) => void;
+};
+
+export async function handleHelperEmailRequest(
+  request: Request,
+  clientKey: string,
+  deps: HelperEmailRouteDeps = {},
+): Promise<Response> {
+  const log = deps.log ?? ((entry) => console.log(JSON.stringify(entry)));
+
+  if (!isHelperEmailEnabled()) {
+    log({ t: new Date().toISOString(), route: "helper_email", clientKey, status: "disabled" });
+    return json(503, { ok: false, error: "disabled" });
+  }
+
+  // #82: the byte cap holds whether or not Content-Length is sent.
+  const read = await readJsonBody(request, HELPER_EMAIL_MAX_BODY_BYTES);
+  if (!read.ok) {
+    return read.status === 413 ? json(413, { ok: false, error: "too_long" }) : json(400, { ok: false, error: "invalid_json" });
+  }
+
+  const now = Date.now();
+  const body = validateBody(read.value, now);
+  if (!body) return json(400, { ok: false, error: "invalid_body" });
+  if (body.demo) {
+    log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "demo_blocked" });
+    return json(403, { ok: false, error: "demo_blocked" });
+  }
+  if (!takeCallSlot(body.callId, body.trigger, now)) {
+    log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "cap_exceeded" });
+    return json(429, { ok: false, error: "cap_exceeded" });
+  }
+  const recipient = recipientKey(body.helper.email);
+  if (!takeRecipientSlot(recipient, now)) {
+    releaseCallSlot(body.callId, body.trigger);
+    log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "recipient_cap_exceeded" });
+    return json(429, { ok: false, error: "cap_exceeded" });
+  }
+
+  if (!takeProviderCall("helper_email", now)) {
+    releaseRecipientSlot(recipient, now);
+    releaseCallSlot(body.callId, body.trigger);
+    return breakerResponse();
+  }
+
+  const { subject, text } = composeHelperEmail({
+    startTime: body.call.startTime,
+    verdict: body.call.verdict,
+    reasons: body.call.reasons,
+    timeZone: body.timeZone,
+  });
+
+  const result = await sendViaResend(
+    {
+      from: helperEmailFromAddress(),
+      to: body.helper.email,
+      subject,
+      text,
+    },
+    deps,
+  );
+
+  log({
+    t: new Date().toISOString(),
+    route: "helper_email",
+    trigger: body.trigger,
+    callId: body.callId,
+    clientKey,
+    resendStatus: result.ok ? "ok" : result.error,
+    resendHttp: result.ok ? 200 : "status" in result ? result.status ?? null : null,
+  });
+
+  if (!result.ok) {
+    releaseCallSlot(body.callId, body.trigger);
+    releaseRecipientSlot(recipient, now);
+    return json(503, { ok: false, error: "send_failed" });
+  }
+
+  return json(200, { ok: true, id: result.id });
+}

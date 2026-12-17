@@ -1,0 +1,44 @@
+# tests/47-call-list-date.spec.ts on origin/main (before)
+
+Running 4 tests using 1 worker
+
+  ✘  1 tests/47-call-list-date.spec.ts:32:1 › calls all from one older day: the day is shown (13.2s)
+  ✓  2 tests/47-call-list-date.spec.ts:42:1 › calls only from today: no heading (the rows say Today) (1.6s)
+  ✓  3 tests/47-call-list-date.spec.ts:47:1 › calls only from yesterday: no heading (the rows say Yesterday) (1.4s)
+  ✓  4 tests/47-call-list-date.spec.ts:52:1 › two days: both headings, as before (1.7s)
+
+
+  1) tests/47-call-list-date.spec.ts:32:1 › calls all from one older day: the day is shown ─────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('call-day-group').locator('h3')
+    Timeout: 10000ms
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "Sunday, December 13",
+    - ]
+    + Array []
+
+    Call log:
+      - Expect "toHaveText" getByTestId('call-day-group').locator('h3') with timeout 10000ms
+      - waiting for getByTestId('call-day-group').locator('h3')
+        24 × locator resolved to 0 elements
+
+
+      37 |   ]);
+      38 |   await page.screenshot({ path: "proof/call-list-date/one-older-day.png" });
+    > 39 |   await expect(headings(page)).toHaveText([weekdayHeading(day)]);
+         |                                ^
+      40 | });
+      41 |
+      42 | test("calls only from today: no heading (the rows say Today)", async ({ page }) => {
+        at tests/47-call-list-date.spec.ts:39:32
+
+    Error Context: test-results/47-call-list-date-calls-al-e4e45--older-day-the-day-is-shown/error-context.md
+
+  1 failed
+    tests/47-call-list-date.spec.ts:32:1 › calls all from one older day: the day is shown ──────────
+  3 passed (29.6s)

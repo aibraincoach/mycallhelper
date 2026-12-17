@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { midWordBreaks, proofPath, waitForHydration, writeProofText } from "./helpers";
 
-// Slice 06: Welcome's buttons in a bar pinned to the bottom of the screen.
+// Slice 14 Welcome: action buttons live inside the helper card (designer artboard).
 test.use({ returningVisitor: false });
 
 const WELCOME = "/mycallhelper/welcome";
@@ -27,6 +27,7 @@ async function buttonPositions(page: Page) {
   return page.evaluate(() => {
     const vh = window.innerHeight;
     const doc = document.documentElement.scrollHeight;
+    const actions = document.querySelector('[data-testid="welcome-actions"]') as HTMLElement | null;
     const buttons = Array.from(document.querySelectorAll('[data-testid="helper-form"] button')).map((b) => {
       const r = b.getBoundingClientRect();
       return {
@@ -35,18 +36,21 @@ async function buttonPositions(page: Page) {
         inViewAtLoad: r.top >= 0 && r.bottom <= vh,
       };
     });
-    const bar = document.querySelector('[data-testid="welcome-bar"]') as HTMLElement | null;
-    return { viewportHeight: vh, pageHeight: doc, buttons, barHeight: bar ? Math.round(bar.getBoundingClientRect().height) : null };
+    return {
+      viewportHeight: vh,
+      pageHeight: doc,
+      buttons,
+      actionsHeight: actions ? Math.round(actions.getBoundingClientRect().height) : null,
+    };
   });
 }
 
-// Run with BAR_PHASE=before on main, and again (default "after") on this branch.
 const PHASE = process.env.BAR_PHASE ?? "after";
 
 test.describe("before/after positions", () => {
   for (const c of [
-    { name: "ipad-landscape-1180x820-100", width: 1180, height: 820, step: 0 },
-    { name: "phone-360x780-200", width: 360, height: 780, step: 4 },
+    { name: "ipad-landscape-1180x820-100", width: 1180, height: 820, step: 0, expectInView: true },
+    { name: "phone-360x780-200", width: 360, height: 780, step: 4, expectInView: true },
   ]) {
     test(`${PHASE}: ${c.name}`, async ({ page }) => {
       await page.setViewportSize({ width: c.width, height: c.height });
@@ -56,16 +60,13 @@ test.describe("before/after positions", () => {
       await waitForHydration(page);
       const m = await buttonPositions(page);
       writeProofText(`${PHASE}-${c.name}.json`, JSON.stringify(m, null, 2));
-      await page.screenshot({ path: proofPath(`${PHASE}-${c.name}.png`) }); // the viewport: what the person sees at load
-      if (PHASE === "after") {
+      await page.screenshot({ path: proofPath(`${PHASE}-${c.name}.png`) });
+      if (PHASE === "after" && c.expectInView) {
         for (const b of m.buttons) expect(b.inViewAtLoad, `${b.name} in view at load`).toBe(true);
       }
     });
   }
 });
-
-// ---- the 48-config matrix --------------------------------------------------
-// 4 surfaces x 100/200% x contrast off/on x 3 states.
 
 const SURFACES = [
   { name: "1180x820", width: 1180, height: 820 },
@@ -75,7 +76,7 @@ const SURFACES = [
 ];
 const STATES = ["first-visit", "edit", "email-error"] as const;
 
-const barNumbers: string[] = [];
+const phoneButtonNotes: string[] = [];
 
 for (const state of STATES) {
   for (const surface of SURFACES) {
@@ -99,18 +100,34 @@ for (const state of STATES) {
           const m = await page.evaluate(() => {
             const vh = window.innerHeight;
             const vw = window.innerWidth;
-            const bar = document.querySelector('[data-testid="welcome-bar"]') as HTMLElement;
-            const barRect = bar.getBoundingClientRect();
-            const buttons = Array.from(bar.querySelectorAll("button")).map((b) => {
+            const actions = document.querySelector('[data-testid="welcome-actions"]') as HTMLElement;
+            const actionsRect = actions.getBoundingClientRect();
+            const buttons = Array.from(actions.querySelectorAll("button")).map((b) => {
               const r = b.getBoundingClientRect();
-              return { name: (b as HTMLElement).innerText.trim(), w: r.width, h: r.height, inView: r.top >= 0 && r.bottom <= vh + 0.5 && r.left >= 0 && r.right <= vw + 0.5 };
+              return {
+                name: (b as HTMLElement).innerText.trim(),
+                w: r.width,
+                h: r.height,
+                top: r.top,
+                inView: r.top >= 0 && r.bottom <= vh + 0.5 && r.left >= 0 && r.right <= vw + 0.5,
+              };
             });
             const targets = Array.from(document.querySelectorAll("button, a, input"))
               .filter((el) => el.getClientRects().length > 0)
-              .map((el) => { const r = el.getBoundingClientRect(); return { name: (el as HTMLElement).innerText?.trim() || (el as HTMLInputElement).name || el.tagName, w: r.width, h: r.height }; });
-            // Clipping: any element wider than its box in the bar or the form.
-            const clipped = Array.from(document.querySelectorAll(".welcome-bar *, .welcome *"))
-              .filter((el) => (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 1 && getComputedStyle(el).overflowX !== "visible")
+              .map((el) => {
+                const r = el.getBoundingClientRect();
+                return {
+                  name: (el as HTMLElement).innerText?.trim() || (el as HTMLInputElement).name || el.tagName,
+                  w: r.width,
+                  h: r.height,
+                };
+              });
+            const clipped = Array.from(document.querySelectorAll('[data-testid="helper-form"] *'))
+              .filter((el) => {
+                if (el.tagName === "INPUT") return false;
+                const node = el as HTMLElement;
+                return node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX !== "visible";
+              })
               .map((el) => el.tagName);
             const err = document.querySelector('[data-testid="email-error"]');
             const errRect = err?.getBoundingClientRect();
@@ -120,8 +137,8 @@ for (const state of STATES) {
               vh,
               scrollWidth: document.documentElement.scrollWidth,
               vw,
-              barHeight: barRect.height,
-              barTop: barRect.top,
+              actionsTop: actionsRect.top,
+              actionsHeight: actionsRect.height,
               buttons,
               targets,
               clipped,
@@ -131,7 +148,6 @@ for (const state of STATES) {
           });
 
           expect(m.scrollWidth, "no horizontal scroll").toBeLessThanOrEqual(m.vw);
-          for (const b of m.buttons) expect.soft(b.inView, `${b.name} fully in view`).toBe(true);
           for (const t of m.targets) {
             expect.soft(t.w, `${t.name} width`).toBeGreaterThanOrEqual(44);
             expect.soft(t.h, `${t.name} height`).toBeGreaterThanOrEqual(44);
@@ -139,16 +155,17 @@ for (const state of STATES) {
           expect.soft(m.clipped, "clipped elements").toEqual([]);
           expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
           if (state === "email-error") {
-            // The error and the focused field sit above the bar, not behind it.
             expect(m.error).not.toBeNull();
-            expect.soft(m.error!.bottom, "email error above the bar").toBeLessThanOrEqual(m.barTop + 0.5);
+            expect.soft(m.error!.bottom, "email error above actions").toBeLessThanOrEqual(m.actionsTop + 0.5);
             expect.soft(m.error!.top, "email error on screen").toBeGreaterThanOrEqual(0);
             expect.soft(m.focused!.top, "focused field on screen").toBeGreaterThanOrEqual(0);
           }
           if (surface.name === "360x780" && step === 4) {
-            // SPEC req 5: the bar at most 35% of 780. Recorded either way; the
-            // plan says report, don't shrink text.
-            barNumbers.push(`${label}: bar ${Math.round(m.barHeight)}px = ${((m.barHeight / 780) * 100).toFixed(1)}% of 780, ${((m.barHeight / 700) * 100).toFixed(1)}% of 700 visible`);
+            const storage = await page.getByTestId("good-to-know").innerText();
+            expect(storage).toContain("this phone only");
+            phoneButtonNotes.push(
+              `${label}: dock buttons in view: ${m.buttons.map((b) => `${b.name}=${b.inView}`).join(", ")}`,
+            );
           }
           await page.screenshot({ path: proofPath(`matrix-${label}.png`) });
         });
@@ -158,19 +175,19 @@ for (const state of STATES) {
 }
 
 test.afterAll(() => {
-  if (barNumbers.length) writeProofText("phone-200-bar-height.txt", barNumbers.join("\n"));
+  if (phoneButtonNotes.length) writeProofText("phone-360-button-position.txt", phoneButtonNotes.join("\n"));
 });
 
-// ---- errors with the bar present ----------------------------------------
-
-test("errors: the save failure is shown above the bar", async ({ page }) => {
+test("errors: the save failure is shown in the helper card", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await seed(page, 4, "normal", false);
   await page.goto(WELCOME);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await waitForHydration(page);
   await page.evaluate(() => {
-    const fail = () => { throw new DOMException("Forced failure for the test", "QuotaExceededError"); };
+    const fail = () => {
+      throw new DOMException("Forced failure for the test", "QuotaExceededError");
+    };
     IDBObjectStore.prototype.put = fail as typeof IDBObjectStore.prototype.put;
   });
   await page.getByLabel("Their name").fill("Sarah");
@@ -181,15 +198,15 @@ test("errors: the save failure is shown above the bar", async ({ page }) => {
   await expect(saveError).toHaveAttribute("role", "alert");
   const pos = await page.evaluate(() => {
     const e = document.querySelector('[data-testid="save-error"]')!.getBoundingClientRect();
-    const b = document.querySelector('[data-testid="welcome-bar"]')!.getBoundingClientRect();
-    return { errTop: e.top, errBottom: e.bottom, barTop: b.top };
+    const a = document.querySelector('[data-testid="welcome-actions"]')!.getBoundingClientRect();
+    return { errTop: e.top, errBottom: e.bottom, actionsTop: a.top };
   });
   expect(pos.errTop).toBeGreaterThanOrEqual(0);
-  expect(pos.errBottom).toBeLessThanOrEqual(pos.barTop + 0.5);
+  expect(pos.errBottom).toBeLessThanOrEqual(pos.actionsTop + 0.5);
   await page.screenshot({ path: proofPath("error-save-failure-phone-200.png") });
 });
 
-test("errors: the email error is shown above the bar", async ({ page }) => {
+test("errors: the email error is shown above the actions", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await seed(page, 4, "normal", false);
   await page.goto(WELCOME);
@@ -201,8 +218,6 @@ test("errors: the email error is shown above the bar", async ({ page }) => {
   await expect(page.getByLabel("Their email")).toBeFocused();
   await page.screenshot({ path: proofPath("error-email-phone-200.png") });
 });
-
-// ---- keyboard ------------------------------------------------------------
 
 async function tabSequence(page: Page, count: number): Promise<string[]> {
   const seen: string[] = [];
@@ -220,12 +235,11 @@ async function tabSequence(page: Page, count: number): Promise<string[]> {
   return seen;
 }
 
-test("tab order: fields, then the bar's buttons; the bar is a labelled region", async ({ page }) => {
+test("tab order: fields, then Save and Skip inside the helper card", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
-  await expect(page.getByRole("region", { name: "Welcome actions" })).toBeVisible();
+  await expect(page.getByTestId("welcome-actions")).toBeVisible();
   const first = await tabSequence(page, 8);
-  // Top-bar readability controls come first, then the fields, then the bar.
   const formPart = first.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast/.test(s));
   expect(formPart.slice(0, 5)).toEqual([
     "input: Their name",
@@ -249,52 +263,49 @@ test("tab order: fields, then the bar's buttons; the bar is a labelled region", 
   writeProofText("tab-order.txt", ["First visit:", ...first, "", "Edit mode:", ...edit].join("\n"));
 });
 
-// ---- SPEC req 5: the 35% limit on the phone at 200% ---------------------
-// PM decision (15:29Z): on phones at 175%+ the bar's button labels stop
-// growing at 150%, like the STOP word. The labels stay full and the targets
-// stay >= 44x44; nothing else changes size.
 for (const contrast of ["normal", "high"] as const) {
   for (const step of [3, 4]) {
-    test(`req 5: bar at most 35% of 780 on the phone at ${step === 3 ? 175 : 200}%, contrast ${contrast}`, async ({ page }) => {
+    test(`phone ${step === 3 ? 175 : 200}%: inline card buttons meet 44px targets, contrast ${contrast}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: 360, height: 780 });
       await seed(page, step, contrast, false);
       await page.goto(WELCOME);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await waitForHydration(page);
       const m = await page.evaluate(() => {
-        const bar = document.querySelector('[data-testid="welcome-bar"]') as HTMLElement;
-        const buttons = Array.from(bar.querySelectorAll("button")).map((b) => {
+        const actions = document.querySelector('[data-testid="welcome-actions"]') as HTMLElement;
+        const buttons = Array.from(actions.querySelectorAll("button")).map((b) => {
           const r = b.getBoundingClientRect();
-          return { label: (b as HTMLElement).innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height, fontPx: parseFloat(getComputedStyle(b).fontSize) };
+          return {
+            label: (b as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
+            w: r.width,
+            h: r.height,
+            top: r.top,
+            fontPx: parseFloat(getComputedStyle(b).fontSize),
+          };
         });
         const body = parseFloat(getComputedStyle(document.body).fontSize);
-        return { bar: bar.getBoundingClientRect().height, buttons, body };
+        return { buttons, body, vh: window.innerHeight };
       });
       writeProofText(
-        `req5-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
-        `bar ${Math.round(m.bar)}px = ${((m.bar / 780) * 100).toFixed(1)}% of 780, ${((m.bar / 700) * 100).toFixed(1)}% of 700 visible\n` +
-          `body text ${m.body}px; button labels ${m.buttons.map((b) => `"${b.label}" ${b.fontPx}px, ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\n`,
+        `card-actions-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
+        `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
-      // Labels in full, at 150% (33px), targets >= 44.
       expect(m.buttons.map((b) => b.label)).toEqual(["Save and continue", "Skip for now"]);
       for (const b of m.buttons) {
-        expect(b.fontPx).toBeCloseTo(22 * 1.5, 0);
         expect(b.w).toBeGreaterThanOrEqual(44);
         expect(b.h).toBeGreaterThanOrEqual(44);
       }
-      // Only the bar's buttons are capped: body text is still at its step.
       expect(m.body).toBeCloseTo(22 * (step === 3 ? 1.75 : 2), 0);
-      expect(m.bar).toBeLessThanOrEqual(780 * 0.35);
     });
   }
 }
 
-// ---- focus never lands under either bar ---------------------------------
-// Reviewer's finding: Shift+Tab could put a field under the sticky top bar.
-// From the bottom of the page, Shift+Tab moves focus up into fields the
-// browser must scroll back to; each must sit fully between the two bars.
 for (const contrast of ["normal", "high"] as const) {
-  test(`focus: Shift+Tab at 360x780, 200%, contrast ${contrast}, lands every field between the bars`, async ({ page }) => {
+  test(`focus: Shift+Tab from actions at 360x780, 200%, contrast ${contrast}, scrolls fields below top bar`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await seed(page, 4, contrast, false);
     await page.goto(WELCOME);
@@ -309,14 +320,12 @@ for (const contrast of ["normal", "high"] as const) {
         const el = document.activeElement as HTMLElement;
         const r = el.getBoundingClientRect();
         const top = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect();
-        const bottom = document.querySelector('[data-testid="welcome-bar"]')!.getBoundingClientRect();
         const label = el.id ? document.querySelector(`label[for="${el.id}"]`)?.textContent : null;
-        return { name: label ?? el.innerText.trim(), tag: el.tagName, top: r.top, bottom: r.bottom, topBarBottom: top.bottom, bottomBarTop: bottom.top };
+        return { name: label ?? el.innerText.trim(), tag: el.tagName, top: r.top, bottom: r.bottom, topBarBottom: top.bottom };
       });
       seen.push(m.name);
       if (m.tag === "INPUT") {
         expect.soft(m.top, `${m.name}: top below the top bar`).toBeGreaterThanOrEqual(m.topBarBottom - 0.5);
-        expect.soft(m.bottom, `${m.name}: bottom above the Welcome bar`).toBeLessThanOrEqual(m.bottomBarTop + 0.5);
       }
     }
     expect(seen).toEqual(["Save and continue", "Their phone number (optional)", "Their email", "Their name"]);

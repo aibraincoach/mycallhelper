@@ -8,6 +8,8 @@
 // No dependency: a small promise wrapper around IndexedDB is enough.
 
 import type { ContrastMode } from "./settings";
+import { mergeVerdict } from "./summary/merge-verdict";
+import { isVerbatimQuote } from "./server/scam-check/rules";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -23,6 +25,8 @@ export type CallRecord = {
   /** Length of the call in seconds. */
   length: number;
   title: string;
+  /** Three to five bullets from the summary model (packet §4.7). */
+  about: string[];
   notes: string[];
   fullText: string;
   verdict: Verdict;
@@ -30,7 +34,29 @@ export type CallRecord = {
   /** Checkbox state for each "what to do next" item, keyed by item text. */
   todoStates: Record<string, boolean>;
   falseAlarm: boolean;
+  /** True when the person ended with "I hung up" (slice 07 wave C). */
+  hungUp: boolean;
+  /** Set when the summary route failed after listening ended. */
+  summaryFailed?: boolean;
+  /** Slice 11: sample demo calls must not trigger helper email. */
+  demo?: boolean;
+  /** ISO timestamp when the helper was emailed successfully (STOP or summary). */
+  helperEmailedAt?: string;
+  /** Set when the latest helper-email attempt failed (does not clear a prior success). */
+  helperEmailFailed?: boolean;
 };
+
+function normalizeCall(record: CallRecord): CallRecord {
+  return {
+    ...record,
+    about: record.about ?? [],
+    hungUp: record.hungUp ?? false,
+    notes: record.notes ?? [],
+    reasons: record.reasons ?? [],
+    todoStates: record.todoStates ?? {},
+    demo: record.demo ?? false,
+  };
+}
 
 export type HelperRecord = {
   name: string;
@@ -99,20 +125,54 @@ export async function getAllCalls(): Promise<CallRecord[]> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
   const calls = await requestResult(tx.objectStore(CALLS).getAll() as IDBRequest<CallRecord[]>);
-  return calls.sort((a, b) => b.startTime.localeCompare(a.startTime));
+  return calls.map(normalizeCall).sort((a, b) => b.startTime.localeCompare(a.startTime));
 }
 
 export async function getCall(id: string): Promise<CallRecord | undefined> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readonly");
-  return requestResult(tx.objectStore(CALLS).get(id) as IDBRequest<CallRecord | undefined>);
+  const record = await requestResult(tx.objectStore(CALLS).get(id) as IDBRequest<CallRecord | undefined>);
+  return record ? normalizeCall(record) : undefined;
 }
 
 export async function putCall(call: CallRecord): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
-  tx.objectStore(CALLS).put(call);
+  tx.objectStore(CALLS).put(normalizeCall(call));
   await txDone(tx);
+}
+
+/**
+ * #80 Part B: a sample that never reached its summary (the tab was closed or
+ * left mid-sample). A finished sample has `about` from its summary, or
+ * `summaryFailed`. The title is no guide: a sample is "Sample call" from the start.
+ */
+export function isUnfinishedSample(call: CallRecord): boolean {
+  return call.demo === true && call.about.length === 0 && !call.summaryFailed;
+}
+
+/** Leftover samples older than this are deleted when My calls loads (another tab may still be playing a newer one). */
+export const LEFTOVER_SAMPLE_AGE_MS = 10 * 60 * 1000;
+
+/**
+ * Deletes unfinished samples, except `keepId`, that started at least `olderThanMs`
+ * ago (0: whatever their age). Never touches real calls or finished samples.
+ * Returns the ids deleted.
+ */
+export async function deleteUnfinishedSamples(options: { keepId?: string; olderThanMs?: number; now?: number } = {}): Promise<string[]> {
+  const now = options.now ?? Date.now();
+  const olderThan = options.olderThanMs ?? 0;
+  const doomed = (await getAllCalls()).filter((c) => {
+    if (c.id === options.keepId || !isUnfinishedSample(c)) return false;
+    const started = Date.parse(c.startTime);
+    return olderThan === 0 || (Number.isFinite(started) && now - started >= olderThan);
+  });
+  if (!doomed.length) return [];
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  for (const c of doomed) tx.objectStore(CALLS).delete(c.id);
+  await txDone(tx);
+  return doomed.map((c) => c.id);
 }
 
 export async function deleteCall(id: string): Promise<void> {
@@ -164,7 +224,151 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...existing, length: Math.max(0, Math.round(lengthSeconds)) });
+  if (existing) store.put({ ...normalizeCall(existing), length: Math.max(0, Math.round(lengthSeconds)) });
+  await txDone(tx);
+}
+
+/** Persist in-call verdict before navigating to summary (slice 07 wave C). */
+export async function setCallOutcome(
+  callId: string,
+  outcome: { verdict: Verdict; reasons: CallReason[]; falseAlarm: boolean },
+): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...normalizeCall(existing), ...outcome });
+  await txDone(tx);
+}
+
+export async function setHungUp(callId: string, hungUp: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...normalizeCall(existing), hungUp });
+  await txDone(tx);
+}
+
+export type SummaryFields = {
+  title: string;
+  about: string[];
+  verdict: Verdict;
+  reasons: CallReason[];
+  todo: string[];
+};
+
+const VERDICT_RANK: Record<Verdict, number> = { ok: 0, careful: 1, stop: 2 };
+
+/** At most this many warning signs are kept when in-call and summary reasons are combined (#97). */
+export const MAX_KEPT_REASONS = 5;
+
+const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * The warning signs to keep after a summary.
+ * - A summary reason whose quote is not in the call text is dropped (#78; the
+ *   in-call check's own rule).
+ * - When the in-call verdict is higher than the summary's (#97), the stored
+ *   verdict is the in-call one, so its reasons are kept and listed first,
+ *   followed by genuine summary reasons that repeat no quote, at most 5 in all.
+ * - Otherwise: the genuine summary reasons; if none remain and the call is
+ *   still Be careful or Scam warning, the in-call reasons (#78).
+ */
+export function keptReasons(
+  call: CallRecord,
+  summaryReasons: CallReason[],
+  inCallVerdict: Verdict,
+  summaryVerdict: Verdict,
+): CallReason[] {
+  const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
+  if (VERDICT_RANK[inCallVerdict] > VERDICT_RANK[summaryVerdict] && call.reasons.length) {
+    const seen = new Set(call.reasons.map((r) => quoteKey(r.quote)));
+    const extra = verified.filter((r) => {
+      const key = quoteKey(r.quote);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return [...call.reasons, ...extra].slice(0, MAX_KEPT_REASONS);
+  }
+  if (verified.length || mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return verified;
+  return call.reasons;
+}
+
+/** Merge a successful summary into the call (packet §4.7 / slice 08). */
+export async function applySummary(callId: string, summary: SummaryFields, inCallVerdict: Verdict): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
+  const verdict = mergeVerdict(inCallVerdict, summary.verdict);
+  store.put({
+    ...base,
+    title: summary.title,
+    about: summary.about,
+    verdict,
+    reasons: keptReasons(base, summary.reasons, inCallVerdict, summary.verdict),
+    todoStates,
+    summaryFailed: false,
+  });
+  await txDone(tx);
+}
+
+export async function markSummaryFailed(callId: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (existing) store.put({ ...normalizeCall(existing), summaryFailed: true });
+  await txDone(tx);
+}
+
+export async function setCallTitle(callId: string, title: string): Promise<void> {
+  const trimmed = title.trim();
+  if (!trimmed) return;
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  store.put({ ...normalizeCall(existing), title: trimmed });
+  await txDone(tx);
+}
+
+export async function setTodoChecked(callId: string, item: string, checked: boolean): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  store.put({ ...base, todoStates: { ...base.todoStates, [item]: checked } });
+  await txDone(tx);
+}
+
+export async function markHelperEmailed(callId: string, emailedAt: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  store.put({ ...base, helperEmailedAt: emailedAt, helperEmailFailed: false });
+  await txDone(tx);
+}
+
+export async function markHelperEmailFailed(callId: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!existing) return;
+  const base = normalizeCall(existing);
+  store.put({ ...base, helperEmailFailed: true });
   await txDone(tx);
 }
 
@@ -223,6 +427,14 @@ const testBridge = {
   appendNote,
   appendFullText,
   setCallLength,
+  setCallOutcome,
+  setHungUp,
+  applySummary,
+  markSummaryFailed,
+  setTodoChecked,
+  setCallTitle,
+  markHelperEmailed,
+  markHelperEmailFailed,
   getHelper,
   setHelper,
   clearHelper,

@@ -15,7 +15,10 @@
   --text-scale: 1;
   --font-body: 22px;
   --line-height-body: 1.35;
-  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-family: var(--font-inter, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: var(--font-newsreader, "Newsreader"), Georgia, "Times New Roman", serif;
+  --color-muted: #45443e;
+  --color-text-muted: #45443e;
 
   /* Top bar — fixed 60px tall, fixed 18px bold text at every step */
   --bar-height: 60px;
@@ -30,15 +33,38 @@
 
   /* Normal palette */
   --color-bg: #f7f6f2;
-  --color-text: #1a1a1a;
+  --color-text: #1f1f1c;
   --color-surface: #ffffff;
   --color-border: #c9c6be;
+  --color-border-soft: #cfccc2;
+  --color-panel-border: #e2e0d8;
+  --color-tint: #efeee8;
   --color-border-width: 1px;
   --color-ok: #1e6b33;
   --color-careful-text: #7a4b00;
   --color-careful-bg: #fff3c4;
   --color-stop: #9e1b14;
   --color-stop-text: #ffffff;
+
+  /* Component colours (#71). These hold the exact values the screens used as
+     literals before the move, so nothing changes on screen. They have no
+     high-contrast override on purpose: none of these literals changed in high
+     contrast before either. Brand palette #60 (#72) changes values here only. */
+  --color-brand: #1f1f1c; /* dark buttons, logo tile, check marks */
+  --color-on-brand: #ffffff; /* text and marks on brand and stop red */
+  --color-brand-accent: #9bd162; /* green mark on the dark logo tile */
+  --color-control-border: #8c897f; /* outline of secondary buttons and chips */
+  --color-ok-strong: #2f5310; /* green text and borders ("I can hear", sent) */
+  --color-ok-strong-text: #24400b; /* text on the light green tint */
+  --color-ok-tint: #eef4e6; /* light green panel */
+  --color-ok-surface: #f3faf5; /* summary "no warning" card */
+  --color-careful-border: #9a6b00; /* summary "be careful" card edge */
+  --color-stop-mark: #9e1b14; /* stop red that stays the same in high contrast */
+  --color-stop-tint: #fdedeb; /* summary stop card */
+  --color-stop-deep: #5c0f0a; /* dark red text on the stop tint */
+  --color-mic-allow: #1a56c4; /* browser "Allow" button in the mic picture */
+  --color-mic-focus: #ffe58a; /* highlight ring around that button */
+  --shadow-dialog: 0 10px 30px rgb(0 0 0 / 12%); /* mic picture browser card */
 }
 
 /* Text steps — 100%, 125%, 150%, 175%, 200% */
@@ -109,12 +135,25 @@ h1 {
 }
 
 .page {
-  padding: var(--space-5) var(--space-4) var(--space-6);
+  padding: 16px 32px 48px;
 }
 
 .page-content {
-  max-width: 72ch;
+  max-width: min(72ch, 100%);
   margin: 0 auto;
+  min-width: 0;
+}
+
+.page-content:has([data-testid="helper-form"]) {
+  max-width: none;
+}
+
+.page-content:has([data-testid="call-summary"]) {
+  max-width: 860px;
+}
+
+.page-content:has([data-testid="problem-page"]) {
+  max-width: 860px;
 }
 
 .helper-line {
@@ -267,6 +306,10 @@ html.welcome-bar-active {
   scroll-padding-bottom: var(--welcome-bar-h, 0px);
 }
 
+html.welcome-dock-active {
+  scroll-padding-bottom: var(--welcome-dock-h, 0px);
+}
+
 .button {
   min-height: var(--control-min-size);
   min-width: var(--control-min-size);
@@ -317,49 +360,14 @@ html.welcome-bar-active {
   margin: 0 0 var(--space-4);
 }
 
-/* ---- Listening (wave A) and problem screens ----------------------------- */
-
-.hearing-line {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-left: var(--space-1) solid var(--color-ok);
-  background: var(--color-surface);
-}
-
-/* Amber: the outline and fill only; text stays the text colour (§3 contrast rule). */
-.hearing-line[data-state="quiet"] {
-  border-left-color: var(--color-careful-text);
-  background: var(--color-careful-bg);
-  color: var(--color-text);
-  font-weight: 700;
-}
-
 .wake-tip {
-  margin: 0 0 var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
 }
 
 .full-text {
   margin: 0;
   white-space: pre-wrap;
-}
-
-.problem {
-  margin: var(--space-5) 0 0;
-}
-
-.problem p {
-  margin: var(--space-3) 0 var(--space-5);
-}
-
-/* Same heading rule as the other h2s: never below body size, never a mid-word
-   break at 200% on a phone. */
-.problem h2 {
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale)),
-    min(calc(var(--font-body) * var(--text-scale) * 1.2), 13vw)
-  );
-  line-height: 1.25;
-  margin: 0 0 var(--space-2);
 }
 
 .allow-drawing {
@@ -368,4 +376,593 @@ html.welcome-bar-active {
   height: auto;
   margin: var(--space-4) 0;
   color: var(--color-text);
+}
+
+/* ---- Listening screen (slice 07 wave C; packet §0, §4.4–§4.6) -----------
+   Ported from design/mockups/_mockup.css. Surfaces by real media queries:
+   two columns when the screen is wide and landscape (iPad landscape, laptop),
+   stacked otherwise (iPad portrait, phones); phones are under 500px. The
+   drop-step classes on .listening are applied live by useLiveFit. */
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The page never scrolls while listening: exactly the screen's height. */
+html:has(.listening),
+body:has(.listening) {
+  overflow: hidden;
+}
+
+main.page:has(.listening) {
+  padding: 0;
+}
+
+.page-content:has(.listening) {
+  max-width: none;
+}
+
+.listening {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--bar-height));
+  overflow: hidden;
+  /* PM decision 8: words never break mid-word. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.listening-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .listening-body {
+    flex-direction: row;
+  }
+}
+
+/* ---- Advice ---- */
+
+.advice {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  overflow: hidden;
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .advice {
+    flex: 0 0 40%;
+  }
+  /* §0 rule 7: Advice widens to 60% at the biggest text sizes. */
+  [data-text-step="3"] .advice,
+  [data-text-step="4"] .advice {
+    flex-basis: 60%;
+  }
+}
+
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  /* PM decision 2: stacked calm Advice may shrink to give the notes room; only the card gives way. */
+  .advice-ok {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 499px) {
+  /* PM decision 8: phone Advice padding 12px. */
+  .advice {
+    padding: var(--space-3);
+  }
+  /* Slice 26 (designer 01:24Z): on a phone the one-sentence card takes the room it
+     needs and Notes shrink; it never scrolls inside itself. It goes (drop-reference)
+     only when the newest note would otherwise be cut off. */
+  .advice-ok .reference-card {
+    flex: none;
+  }
+}
+
+.status-block {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.status-card {
+  padding: var(--space-3);
+  border: 3px solid var(--color-ok);
+  border-radius: var(--space-2);
+}
+
+/* §3 contrast rule: the amber is an outline and fill only; text stays the text colour. */
+.status-card-careful {
+  border-color: var(--color-careful-text);
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.status-title {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.status-line {
+  margin: var(--space-1) 0 0;
+}
+
+.reference-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--color-border-width) solid var(--color-border);
+}
+
+.reference-card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.ask-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.ask-list {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.ask-list li {
+  margin: 0 0 var(--space-1);
+}
+
+.tip {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: var(--color-border-width) solid var(--color-border);
+}
+
+/* #16 recording reminder (PM decision D4): top of the pinned block in calm. */
+/* Slice 26 (R5, Issues 113 and 90; board LapSay): white box, dark border and text,
+   dark "I said it". Tokens only; no green. */
+.reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.reminder-line {
+  /* Board LapSay: the line takes the room and "I said it" sits beside it when it fits; line height 1.25. */
+  flex: 1 1 300px;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.reminder-short {
+  display: none;
+}
+
+/* Phones at 175%+ in calm: the reminder, in its short form, takes the status
+   card's place while it shows; the card comes back after "I said it". */
+@media (max-width: 499px) {
+  [data-text-step="3"] .reminder-long,
+  [data-text-step="4"] .reminder-long {
+    display: none;
+  }
+  [data-text-step="3"] .reminder-short,
+  [data-text-step="4"] .reminder-short {
+    display: inline;
+  }
+  /* 4px (the scale's smallest step) inside the Notes box at big text on phones:
+     the room goes to the newest line. */
+  [data-text-step="3"] .notes,
+  [data-text-step="4"] .notes {
+    gap: var(--space-1);
+  }
+  [data-text-step="3"] .tabs,
+  [data-text-step="4"] .tabs {
+    padding-bottom: var(--space-1);
+  }
+  /* Spacing scale: 8px between the related reminder line and its button, and 8px inside the box. */
+  [data-text-step="3"] .reminder,
+  [data-text-step="4"] .reminder {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+}
+
+.reminder-button {
+  color: var(--color-surface);
+  background: var(--color-text);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  padding: var(--space-2) var(--space-4);
+  font-weight: 800;
+}
+
+/* Be careful */
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-left: var(--space-1) solid var(--color-careful-text);
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.reason-quote {
+  margin: 0;
+  font-weight: 700;
+}
+
+.reason-why {
+  margin: var(--space-1) 0 0;
+}
+
+.what-to-do {
+  margin: 0;
+  font-weight: 700;
+}
+
+.todo-short {
+  display: none;
+}
+
+/* STOP: the whole Advice panel turns red. */
+.advice-stop {
+  background: var(--color-stop);
+  color: var(--color-stop-text);
+  border-color: var(--color-stop);
+}
+
+.stop-block {
+  gap: var(--space-3);
+}
+
+.stop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stop-octagon {
+  flex: none;
+  color: var(--color-stop-text);
+}
+
+.stop-word {
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.6);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stop-line {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stop-button {
+  align-self: flex-start;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-stop);
+  background: #ffffff;
+  border: 3px solid #ffffff;
+  border-radius: var(--space-2);
+  cursor: pointer;
+}
+
+.stop-call {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stop-email-pending {
+  margin: 0;
+  font-weight: 600;
+}
+
+.stop-email-failed {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* NOTES.md carry-forward: the helper's number never wraps. */
+.nowrap {
+  white-space: nowrap;
+}
+
+.stop-why {
+  display: none;
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+}
+
+/* Packet §4.6: the "Why" line shows in landscape at normal text only. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  [data-text-step="0"] .stop-why {
+    display: block;
+  }
+}
+
+.stop-false {
+  align-self: flex-start;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: 0;
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  color: inherit;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.stop-button:focus-visible,
+.stop-false:focus-visible {
+  outline: var(--focus-ring-width) solid #ffffff;
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* §0 rule 6: short wording at 175% and 200%. */
+.wording-short {
+  display: none;
+}
+
+[data-text-step="3"] .wording-long,
+[data-text-step="4"] .wording-long {
+  display: none;
+}
+
+[data-text-step="3"] .wording-short,
+[data-text-step="4"] .wording-short {
+  display: inline;
+}
+
+/* ---- Notes ---- */
+
+.notes {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-border);
+  border-radius: var(--space-2);
+  overflow: hidden;
+}
+
+/* Stacked layouts: the Notes keep room for the newest line (packet §7). */
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  .notes {
+    flex: 1 1 0;
+    /* The floor counts the tabs as they are in the app: up to two rows of 44px
+       targets (row gap, bottom padding, divider), the gap, one newest line with
+       the note's own padding, and the box's padding and borders. */
+    min-height: calc(
+      var(--control-min-size) * 2 + var(--space-2) * 2 + var(--color-border-width) + var(--space-2) +
+        var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-4) * 2 +
+        var(--color-border-width) * 2
+    );
+  }
+}
+
+@media (max-width: 499px) {
+  /* §0 rule 8: phones at 175%+ in calm hide the "I'm listening…" line. Slice 26
+     (designer 01:24Z): the reference card is no longer hidden here; it follows
+     the live fit (it goes only when the newest note would be cut off). */
+  [data-text-step="3"] .listening[data-level="ok"] .calm-line,
+  [data-text-step="4"] .listening[data-level="ok"] .calm-line {
+    display: none;
+  }
+  /* §0 rule 5 step 3: on phones at 175%+ the notes give way while STOP shows. */
+  [data-text-step="3"] .listening[data-level="stop"] .notes,
+  [data-text-step="4"] .listening[data-level="stop"] .notes {
+    display: none;
+  }
+  /* PM decision 6: at 175%+ during a warning the tabs are hidden; the floor drops their room. */
+  [data-text-step="3"] .listening[data-level="careful"] .notes,
+  [data-text-step="4"] .listening[data-level="careful"] .notes {
+    min-height: calc(
+      var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-4) * 2 +
+        var(--color-border-width) * 2
+    );
+  }
+}
+
+.tabs {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: var(--color-border-width) solid var(--color-border);
+  padding-bottom: var(--space-2);
+}
+
+.tab {
+  min-height: var(--control-min-size);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  color: var(--color-text);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.tab-active {
+  font-weight: 700;
+  border-bottom-color: var(--color-text);
+}
+
+.tab:focus-visible,
+.note-scroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* §0 rule 4: the notes stick to the newest line; older lines fade at the top edge. */
+.note-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.note-scroll[data-scrolled="true"] {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 0.6em);
+}
+
+.note-list {
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note {
+  flex: none;
+  padding: var(--space-2);
+  border-radius: var(--space-1);
+}
+
+.note-hot {
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+  outline: 2px solid var(--color-careful-text);
+}
+
+.note-own {
+  font-style: italic;
+}
+
+.notes-empty {
+  margin: auto 0 0;
+}
+
+.jump-newest {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  color: var(--color-surface);
+  background: var(--color-text);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* §0 drop steps, applied live (PM decisions 1 and 5; lib/listening/fit.ts). */
+.listening.drop-hearing .hearing-line,
+.listening.drop-notes-saved .notes-placeholder,
+.listening.drop-why .stop-why,
+.listening.drop-calm-line .calm-line,
+.listening.short-reminder .reminder-long,
+.listening.drop-codes .stop-codes,
+.listening.drop-email [data-testid="stop-email-status"],
+.listening.drop-reference .reference-card,
+.listening.call-first-name .call-name-rest,
+.listening.drop-reason .reason,
+.listening.drop-careful-line .careful-line,
+.listening.short-todo .todo-long {
+  display: none;
+}
+
+.listening.short-todo .todo-short,
+.listening.short-reminder .reminder-short {
+  display: inline;
+}
+
+/* Slice 26 (designer): the "Hang up if..." card as one sentence (the phone's wording). */
+.listening.short-reference .reference-wide {
+  display: none;
+}
+
+.listening.short-reference .reference-phone {
+  display: block;
+}
+
+/* As on phones, the one-sentence card has no divider above it (board LapSayXL). */
+.listening.short-reference .reference-card {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* Issue 106 (designer): the emailed line on STOP is light and a fixed 18px. A long
+   name wraps it to a second line (designer 00:39Z); it is never cut off. */
+.advice-stop span[data-testid="stop-email-status"] {
+  align-items: flex-start;
+  max-width: 100%;
+  color: var(--color-stop-text);
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.advice-stop span[data-testid="stop-email-status"] svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Slice 26 review: the last STOP steps keep the five on screen with a long helper name. */
+.listening.small-call .stop-call {
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5));
+}
+
+.listening.cap-stop-word .stop-word {
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

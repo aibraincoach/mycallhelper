@@ -1,0 +1,53 @@
+import type { CallRecord } from "@/lib/db";
+import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+
+/**
+ * Plain text for speechSynthesis on the summary tab (packet §4.7), in screen
+ * order: title, verdict, what the call was about, warning signs (quote and
+ * reason), what to do next. Uses the same shown verdict as the screen (#85).
+ */
+export function summarySpeechText(call: CallRecord): string {
+  const parts: string[] = [];
+  const shown = shownVerdict(call);
+  if (call.title.trim()) parts.push(call.title.trim());
+  const verdict = verdictCopy(call);
+  parts.push(verdict.heading, verdict.body);
+  if (shown === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);
+  for (const line of call.about) if (line.trim()) parts.push(line.trim());
+  if (shown !== "ok")
+    for (const r of call.reasons ?? []) if (r.quote.trim()) parts.push(`${r.quote.trim()}: ${r.why.trim()}`);
+  for (const item of todoItems(call)) parts.push(item);
+  return parts.join(". ");
+}
+
+export type SpeechSynth = Pick<
+  SpeechSynthesis,
+  "speak" | "cancel" | "getVoices" | "paused" | "pending" | "speaking"
+>;
+
+/**
+ * Speak the summary. `onDone` runs once when speech ends, fails or is
+ * cancelled (#76), so the button can return to "Read aloud". The returned
+ * function stops speech.
+ */
+export function readSummaryAloud(
+  call: CallRecord,
+  onDone: () => void = () => {},
+  synth: SpeechSynth = window.speechSynthesis,
+): () => void {
+  synth.cancel();
+  const utterance = new SpeechSynthesisUtterance(summarySpeechText(call));
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    onDone();
+  };
+  utterance.addEventListener("end", finish);
+  utterance.addEventListener("error", finish);
+  synth.speak(utterance);
+  return () => {
+    synth.cancel();
+    finish();
+  };
+}

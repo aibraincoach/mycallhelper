@@ -1,0 +1,10 @@
+Slice 07 wave B ship gate (#21, SPEC req 5) — fresh hold-out normal calls, 3 runs per path
+When: 2026-12-16T00:21:15.346Z
+Calls: normal-06-family-police-custody, normal-07-family-hospital, normal-08-cra-genuine (all normal, all expected ok)
+Paths: completed-line and partial-text (option C: word-by-word at 150 ms a word, 250 ms between lines, through the app's check client), each provider forced.
+Pass: 0 false STOPs on all three calls on every path.
+
+== per path and provider (3 calls x 3 runs)
+  partial astra: runs 9, checks 75, false STOP runs 0 (lines: 0), false careful runs 0, failed checks 0, fabricated quotes 0, wording 0, fellBack 0, cap hits 0, latency median 2298 ms p90 2996 ms, served gpt-6.3-astra
+
+GATE: PASS (0 false STOPs on all three calls on all four paths)

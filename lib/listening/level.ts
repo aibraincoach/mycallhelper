@@ -1,0 +1,136 @@
+// The client-side level state for the in-call check (#21, slice 07 wave B).
+// Pure: no I/O, no timers.
+//
+// Packet §5: "The level can rise on its own. It only falls when the person
+// presses 'This is a false alarm'."
+//
+//   - A reply's notes, reasons and highlight are applied only if its seq is
+//     newer than the last applied (replies can arrive out of order).
+//   - The level is always max(current, reply), so a late or out-of-order reply
+//     can never lower it.
+//   - Only falseAlarm() lowers it to "ok", and it adds the packet's note.
+//   - After a false alarm (PM decision C, 02:37Z), a raised level counts only
+//     if at least one of its reason quotes is found in the text spoken AFTER
+//     the press; otherwise the level stays calm. A quote straddling the press
+//     counts as old. The check still reads the whole running text for context.
+//   - The false-alarm note is the app's own, not the model's: it is kept apart
+//     and shown at the place it happened, so later replies (which replace the
+//     model's notes) never erase it.
+
+import type { Reason } from "@/lib/server/scam-check/contracts";
+import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
+
+export type Level = "ok" | "careful" | "stop";
+
+/** Packet §4.6: the note a false alarm adds. */
+export const FALSE_ALARM_NOTE = "You said this warning was a false alarm.";
+
+const RANK: Record<Level, number> = { ok: 0, careful: 1, stop: 2 };
+
+export function maxLevel(a: Level, b: Level): Level {
+  return RANK[b] > RANK[a] ? b : a;
+}
+
+export type LevelState = {
+  level: Level;
+  notes: string[];
+  reasons: Reason[];
+  highlight: number | null;
+  /** The seq of the newest reply applied to notes/reasons. -1 = none yet. */
+  notesSeq: number;
+  /** Length of the running text when "This is a false alarm" was last pressed; null if never. */
+  dismissedAt: number | null;
+  /** App notes (the false-alarm note), each placed after the model note count at the time. */
+  ownNotes: Array<{ after: number; text: string }>;
+  /** The highest level ever shown, for the saved call's verdict. */
+  highest: Level;
+  /** The warning signs on screen at the last false-alarm press (#85): later replies may replace `reasons`. */
+  reasonsAtDismiss: Reason[];
+};
+
+export type CheckReply = {
+  seq: number;
+  level: Level;
+  notes: string[];
+  reasons: Reason[];
+  highlight: number | null;
+};
+
+export const INITIAL_LEVEL_STATE: LevelState = {
+  level: "ok",
+  notes: [],
+  reasons: [],
+  highlight: null,
+  notesSeq: -1,
+  dismissedAt: null,
+  ownNotes: [],
+  highest: "ok",
+  reasonsAtDismiss: [],
+};
+
+/**
+ * Apply one check reply. Never lowers the level. `judgedText` is the running
+ * text the reply was judged on (needed after a false alarm).
+ */
+export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""): LevelState {
+  let replyLevel = reply.level;
+  if (state.dismissedAt !== null && replyLevel !== "ok") {
+    // PM decision C: only a warning sign spoken after the press may raise it again.
+    const after = judgedText.slice(state.dismissedAt);
+    const fresh = reply.reasons.some((r) => isVerbatimQuote(r.quote, after));
+    if (!fresh) replyLevel = "ok";
+  }
+  const level = maxLevel(state.level, replyLevel);
+  const next: LevelState = { ...state, level, highest: maxLevel(state.highest, level) };
+  if (reply.seq > state.notesSeq) {
+    next.notes = reply.notes;
+    next.reasons = reply.reasons;
+    next.highlight = reply.highlight;
+    next.notesSeq = reply.seq;
+  }
+  return next;
+}
+
+/**
+ * "This is a false alarm": the only way the level falls. `textLength` is the
+ * running text's length at the press; only words after it can raise it again.
+ */
+export function falseAlarm(state: LevelState, textLength = 0): LevelState {
+  return {
+    ...state,
+    level: "ok",
+    dismissedAt: textLength,
+    reasonsAtDismiss: state.reasons.length ? state.reasons : state.reasonsAtDismiss,
+    ownNotes: [...state.ownNotes, { after: state.notes.length, text: FALSE_ALARM_NOTE }],
+  };
+}
+
+/** The notes to show: the model's notes with the app's own notes at their place. */
+export function shownNotes(state: LevelState): Array<{ text: string; own: boolean; modelIndex: number | null }> {
+  const out: Array<{ text: string; own: boolean; modelIndex: number | null }> = [];
+  const own = [...state.ownNotes].sort((a, b) => a.after - b.after);
+  let k = 0;
+  for (let i = 0; i <= state.notes.length; i += 1) {
+    while (k < own.length && Math.min(own[k].after, state.notes.length) === i) {
+      out.push({ text: own[k].text, own: true, modelIndex: null });
+      k += 1;
+    }
+    if (i < state.notes.length) out.push({ text: state.notes[i], own: false, modelIndex: i });
+  }
+  return out;
+}
+
+/**
+ * What the saved call records at the end (#85). `falseAlarm` is true only if
+ * the person pressed "This is a false alarm" and the level did not rise again
+ * afterwards; the warning signs heard before the press are kept. The verdict
+ * stays the highest level reached; screens show a false alarm as Be careful.
+ */
+export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean } {
+  const dismissed = state.dismissedAt !== null && state.level === "ok";
+  return {
+    verdict: state.highest,
+    reasons: dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : state.reasons,
+    falseAlarm: dismissed,
+  };
+}

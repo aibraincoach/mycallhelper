@@ -51,7 +51,7 @@ const NEXUS_MODEL = "auto";
 const OPENAI_URL = "https://api.openai.com/v1/responses";
 const ASTRA_MODEL = "gpt-6.3-astra";
 
-const TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 30_000;
 
 const PROMPT_DIR = path.join(process.cwd(), "lib", "server", "scam-check", "prompts");
 
@@ -80,7 +80,7 @@ function parseJson(text: string): { ok: true; value: unknown } | { ok: false; er
 
 type RawCall = { text: string; servedModel?: string; usage?: Usage };
 
-async function callNexus(system: string, user: string): Promise<RawCall> {
+async function callNexus(system: string, user: string, timeoutMs: number): Promise<RawCall> {
   const response = await fetch(NEXUS_URL, {
     method: "POST",
     headers: {
@@ -96,7 +96,7 @@ async function callNexus(system: string, user: string): Promise<RawCall> {
       response_format: { type: "json_object" },
       temperature: 0,
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const body = await response.text();
   if (!response.ok) throw new Error(`Nexus HTTP ${response.status}: ${body.slice(0, 500)}`);
@@ -120,6 +120,7 @@ async function callAstra(
   schemaName: string,
   schema: object,
   effort: string | undefined,
+  timeoutMs: number,
 ): Promise<RawCall> {
   const response = await fetch(OPENAI_URL, {
     method: "POST",
@@ -135,7 +136,7 @@ async function callAstra(
       text: { format: { type: "json_schema", name: schemaName, strict: true, schema } },
       store: false,
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const body = await response.text();
   if (!response.ok) throw new Error(`OpenAI HTTP ${response.status}: ${body.slice(0, 500)}`);
@@ -186,12 +187,14 @@ async function timed<T>(
     }
     return { ok: true, result: checked.value, raw: raw.text, latencyMs, attempt: 1, servedModel: raw.servedModel, usage: raw.usage };
   } catch (error) {
+    const err = error as Error;
     return {
       ok: false,
       raw: "",
       latencyMs: Math.round(performance.now() - started),
       attempt: 1,
-      error: (error as Error).message,
+      // A timeout has its own name, so callers can tell it from other errors.
+      error: err?.name === "TimeoutError" ? `timeout: ${err.message}` : err.message,
     };
   }
 }
@@ -201,14 +204,17 @@ export function runCheck(input: {
   provider: Provider;
   text: string;
   lastLevel: Level;
+  /** Per-call timeout; the in-call check passes a short one so it can fall back. */
+  timeoutMs?: number;
 }): Promise<CallOutcome<CheckResult>> {
+  const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const system = loadPrompt("check");
   const user = JSON.stringify({ text: input.text, last_level: input.lastLevel });
   return timed(
     () =>
       input.provider === "astra"
-        ? callAstra(system, user, "scam_check", CHECK_JSON_SCHEMA, astraCheckEffort())
-        : callNexus(system, user),
+        ? callAstra(system, user, "scam_check", CHECK_JSON_SCHEMA, astraCheckEffort(), timeoutMs)
+        : callNexus(system, user, timeoutMs),
     validateCheck,
   );
 }
@@ -217,5 +223,5 @@ export function runCheck(input: {
 export function runSummary(input: { text: string }): Promise<CallOutcome<SummaryResult>> {
   const system = loadPrompt("summary");
   const user = JSON.stringify({ text: input.text });
-  return timed(() => callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined), validateSummary);
+  return timed(() => callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined, DEFAULT_TIMEOUT_MS), validateSummary);
 }

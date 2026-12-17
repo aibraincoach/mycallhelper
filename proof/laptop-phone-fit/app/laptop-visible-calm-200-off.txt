@@ -1,0 +1,1 @@
+laptop-visible-calm-200-off: ok; drops "short-reminder short-reference"; screen 1366x570; advice 535/535; newest note 135px of line 59.4px

@@ -1,0 +1,36 @@
+{
+  "runs": 3,
+  "carefulMs": {
+    "median": 11472,
+    "worst": 14552
+  },
+  "stopMs": {
+    "median": 21891,
+    "worst": 26517
+  },
+  "providers": [
+    [
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback"
+    ],
+    [
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback"
+    ],
+    [
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback",
+      "astra+fallback"
+    ]
+  ]
+}

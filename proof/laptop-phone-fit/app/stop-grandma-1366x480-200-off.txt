@@ -1,0 +1,1 @@
+stop-grandma-1366x480-200-off: ok; drops "drop-hearing drop-email drop-why drop-codes cap-stop-word small-call"; call "Call Grandma Margaret: 416-555-0123"; email dropped

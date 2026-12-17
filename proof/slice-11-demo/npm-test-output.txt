@@ -1,0 +1,409 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> mycallhelper@0.1.0 test
+> playwright test
+
+[WebServer] npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+Running 321 tests using 1 worker
+
+(node:3711324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓    1 tests/01-app.spec.ts:8:1 › the app runs under /mycallhelper and shows the placeholder My calls screen (3.9s)
+  ✓    2 tests/03-readability.spec.ts:26:7 › layout holds at 1180x820, 100%, contrast normal (1.1s)
+  ✓    3 tests/03-readability.spec.ts:26:7 › layout holds at 1180x820, 100%, contrast high (1.1s)
+  ✓    4 tests/03-readability.spec.ts:26:7 › layout holds at 1180x820, 200%, contrast normal (1.1s)
+  ✓    5 tests/03-readability.spec.ts:26:7 › layout holds at 1180x820, 200%, contrast high (1.1s)
+  ✓    6 tests/03-readability.spec.ts:26:7 › layout holds at 820x1180, 100%, contrast normal (1.1s)
+  ✓    7 tests/03-readability.spec.ts:26:7 › layout holds at 820x1180, 100%, contrast high (1.2s)
+  ✓    8 tests/03-readability.spec.ts:26:7 › layout holds at 820x1180, 200%, contrast normal (1.0s)
+  ✓    9 tests/03-readability.spec.ts:26:7 › layout holds at 820x1180, 200%, contrast high (965ms)
+  ✓   10 tests/03-readability.spec.ts:26:7 › layout holds at 360x780, 100%, contrast normal (1.0s)
+  ✓   11 tests/03-readability.spec.ts:26:7 › layout holds at 360x780, 100%, contrast high (1.0s)
+  ✓   12 tests/03-readability.spec.ts:26:7 › layout holds at 360x780, 200%, contrast normal (1.3s)
+  ✓   13 tests/03-readability.spec.ts:26:7 › layout holds at 360x780, 200%, contrast high (978ms)
+  ✓   14 tests/04-settings.spec.ts:4:1 › text size and high contrast survive a reload (2.8s)
+  ✓   15 tests/05-storage.spec.ts:21:1 › a call and the helper round-trip, and notes survive a dropped page (3.2s)
+  ✘   16 tests/06-controls.spec.ts:4:1 › every rendered control does what its label says (1.3s)
+(node:3712135) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   17 tests/13-welcome.spec.ts:35:1 › P1: a first visit opens Welcome; Skip for now opens My calls; a reload opens My calls (5.9s)
+  ✓   18 tests/13-welcome.spec.ts:62:1 › P2: the Welcome copy is exact (1.1s)
+  ✓   19 tests/13-welcome.spec.ts:116:1 › P3: a valid helper is stored and shown; an invalid email shows the error and stores nothing (2.0s)
+  ✓   20 tests/13-welcome.spec.ts:172:1 › P3b: a failed save says so, stays on Welcome and stores nothing new (1.1s)
+  ✓   21 tests/13-welcome.spec.ts:209:1 › P4: Skip for now stores no helper and reaches My calls (1.3s)
+  ✓   22 tests/13-welcome.spec.ts:225:1 › P5: first visit to My calls is one press with no blocking step (1.7s)
+  ✓   23 tests/13-welcome.spec.ts:256:1 › P6: edit mode from each My calls link: prefilled, My calls in the top bar, only Save changes (6.1s)
+  ✓   24 tests/13-welcome.spec.ts:346:9 › P7: welcome-1180x820-100-normal has no clipped or overlapping content (847ms)
+  ✓   25 tests/13-welcome.spec.ts:346:9 › P7: welcome-1180x820-100-high has no clipped or overlapping content (879ms)
+  ✓   26 tests/13-welcome.spec.ts:346:9 › P7: welcome-1180x820-200-normal has no clipped or overlapping content (936ms)
+  ✓   27 tests/13-welcome.spec.ts:346:9 › P7: welcome-1180x820-200-high has no clipped or overlapping content (944ms)
+  ✓   28 tests/13-welcome.spec.ts:346:9 › P7: welcome-820x1180-100-normal has no clipped or overlapping content (857ms)
+  ✓   29 tests/13-welcome.spec.ts:346:9 › P7: welcome-820x1180-100-high has no clipped or overlapping content (852ms)
+  ✓   30 tests/13-welcome.spec.ts:346:9 › P7: welcome-820x1180-200-normal has no clipped or overlapping content (924ms)
+  ✓   31 tests/13-welcome.spec.ts:346:9 › P7: welcome-820x1180-200-high has no clipped or overlapping content (977ms)
+  ✓   32 tests/13-welcome.spec.ts:346:9 › P7: welcome-1366x768-100-normal has no clipped or overlapping content (853ms)
+  ✓   33 tests/13-welcome.spec.ts:346:9 › P7: welcome-1366x768-100-high has no clipped or overlapping content (896ms)
+  ✓   34 tests/13-welcome.spec.ts:346:9 › P7: welcome-1366x768-200-normal has no clipped or overlapping content (925ms)
+  ✓   35 tests/13-welcome.spec.ts:346:9 › P7: welcome-1366x768-200-high has no clipped or overlapping content (923ms)
+  ✓   36 tests/13-welcome.spec.ts:346:9 › P7: welcome-360x780-100-normal has no clipped or overlapping content (808ms)
+  ✓   37 tests/13-welcome.spec.ts:346:9 › P7: welcome-360x780-100-high has no clipped or overlapping content (798ms)
+  ✓   38 tests/13-welcome.spec.ts:346:9 › P7: welcome-360x780-200-normal has no clipped or overlapping content (922ms)
+  ✓   39 tests/13-welcome.spec.ts:346:9 › P7: welcome-360x780-200-high has no clipped or overlapping content (911ms)
+  ✓   40 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1180x820-100-normal has no clipped or overlapping content (865ms)
+  ✓   41 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1180x820-100-high has no clipped or overlapping content (829ms)
+  ✓   42 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1180x820-200-normal has no clipped or overlapping content (927ms)
+  ✓   43 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1180x820-200-high has no clipped or overlapping content (1.1s)
+  ✓   44 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-820x1180-100-normal has no clipped or overlapping content (1.1s)
+  ✓   45 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-820x1180-100-high has no clipped or overlapping content (942ms)
+  ✓   46 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-820x1180-200-normal has no clipped or overlapping content (1.0s)
+  ✓   47 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-820x1180-200-high has no clipped or overlapping content (1.1s)
+  ✓   48 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1366x768-100-normal has no clipped or overlapping content (960ms)
+  ✓   49 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1366x768-100-high has no clipped or overlapping content (977ms)
+  ✓   50 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1366x768-200-normal has no clipped or overlapping content (1.1s)
+  ✓   51 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-1366x768-200-high has no clipped or overlapping content (1.1s)
+  ✓   52 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-360x780-100-normal has no clipped or overlapping content (1.2s)
+  ✓   53 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-360x780-100-high has no clipped or overlapping content (1.2s)
+  ✓   54 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-360x780-200-normal has no clipped or overlapping content (1.1s)
+  ✓   55 tests/13-welcome.spec.ts:346:9 › P7: welcome-edit-360x780-200-high has no clipped or overlapping content (1.1s)
+  ✓   56 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1180x820-100-normal has no clipped or overlapping content (1.0s)
+  ✓   57 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1180x820-100-high has no clipped or overlapping content (1.0s)
+  ✓   58 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1180x820-200-normal has no clipped or overlapping content (984ms)
+  ✓   59 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1180x820-200-high has no clipped or overlapping content (1.0s)
+  ✓   60 tests/13-welcome.spec.ts:346:9 › P7: my-calls-820x1180-100-normal has no clipped or overlapping content (1.1s)
+  ✓   61 tests/13-welcome.spec.ts:346:9 › P7: my-calls-820x1180-100-high has no clipped or overlapping content (944ms)
+  ✓   62 tests/13-welcome.spec.ts:346:9 › P7: my-calls-820x1180-200-normal has no clipped or overlapping content (939ms)
+  ✓   63 tests/13-welcome.spec.ts:346:9 › P7: my-calls-820x1180-200-high has no clipped or overlapping content (1.0s)
+  ✓   64 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1366x768-100-normal has no clipped or overlapping content (1.0s)
+  ✓   65 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1366x768-100-high has no clipped or overlapping content (1.1s)
+  ✓   66 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1366x768-200-normal has no clipped or overlapping content (1.3s)
+  ✓   67 tests/13-welcome.spec.ts:346:9 › P7: my-calls-1366x768-200-high has no clipped or overlapping content (1.1s)
+  ✓   68 tests/13-welcome.spec.ts:346:9 › P7: my-calls-360x780-100-normal has no clipped or overlapping content (1.0s)
+  ✓   69 tests/13-welcome.spec.ts:346:9 › P7: my-calls-360x780-100-high has no clipped or overlapping content (1.1s)
+  ✓   70 tests/13-welcome.spec.ts:346:9 › P7: my-calls-360x780-200-normal has no clipped or overlapping content (949ms)
+  ✓   71 tests/13-welcome.spec.ts:346:9 › P7: my-calls-360x780-200-high has no clipped or overlapping content (978ms)
+  ✘   72 tests/13-welcome.spec.ts:488:1 › P8: every rendered button and link does what its label says (1.0s)
+(node:3714262) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   73 tests/14-helper-rules.spec.ts:19:5 › decideHelperSave › invalid: name only (7ms)
+  ✓   74 tests/14-helper-rules.spec.ts:19:5 › decideHelperSave › invalid: email only (2ms)
+  ✓   75 tests/14-helper-rules.spec.ts:19:5 › decideHelperSave › invalid: malformed email (1ms)
+  ✓   76 tests/14-helper-rules.spec.ts:19:5 › decideHelperSave › invalid: phone only (2ms)
+  ✓   77 tests/14-helper-rules.spec.ts:19:5 › decideHelperSave › invalid: name with a spaces-only email (1ms)
+  ✓   78 tests/14-helper-rules.spec.ts:24:3 › decideHelperSave › valid: name and a valid email are saved, every field trimmed (1ms)
+  ✓   79 tests/14-helper-rules.spec.ts:30:3 › decideHelperSave › valid: the phone is optional (1ms)
+  ✓   80 tests/14-helper-rules.spec.ts:37:3 › decideHelperSave › all empty (spaces count as empty) stores nothing (2ms)
+  ✓   81 tests/14-helper-rules.spec.ts:42:3 › decideHelperSave › EMAIL_PATTERN: the shape check it promises, no more (4ms)
+  ✓   82 tests/15-welcome-bar.spec.ts:55:5 › before/after positions › after: ipad-landscape-1180x820-100 (937ms)
+  ✓   83 tests/15-welcome-bar.spec.ts:55:5 › before/after positions › after: phone-360x780-200 (903ms)
+  ✓   84 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1180x820-100-normal (1.3s)
+  ✓   85 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1180x820-100-high (966ms)
+  ✓   86 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1180x820-200-normal (997ms)
+  ✓   87 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1180x820-200-high (943ms)
+  ✓   88 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-820x1180-100-normal (1.1s)
+  ✓   89 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-820x1180-100-high (1.1s)
+  ✓   90 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-820x1180-200-normal (956ms)
+  ✓   91 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-820x1180-200-high (1.0s)
+  ✓   92 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1366x768-100-normal (1.1s)
+  ✓   93 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1366x768-100-high (1.1s)
+  ✓   94 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1366x768-200-normal (1.2s)
+  ✓   95 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-1366x768-200-high (1.2s)
+  ✓   96 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-360x780-100-normal (1.1s)
+  ✓   97 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-360x780-100-high (918ms)
+  ✓   98 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-360x780-200-normal (1.1s)
+  ✓   99 tests/15-welcome-bar.spec.ts:86:9 › matrix: first-visit-360x780-200-high (925ms)
+  ✓  100 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1180x820-100-normal (993ms)
+  ✓  101 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1180x820-100-high (1.2s)
+  ✓  102 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1180x820-200-normal (980ms)
+  ✓  103 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1180x820-200-high (1.0s)
+  ✓  104 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-820x1180-100-normal (892ms)
+  ✓  105 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-820x1180-100-high (926ms)
+  ✓  106 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-820x1180-200-normal (935ms)
+  ✓  107 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-820x1180-200-high (889ms)
+  ✓  108 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1366x768-100-normal (960ms)
+  ✓  109 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1366x768-100-high (1.0s)
+  ✓  110 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1366x768-200-normal (1.0s)
+  ✓  111 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-1366x768-200-high (1.0s)
+  ✓  112 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-360x780-100-normal (1.1s)
+  ✓  113 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-360x780-100-high (912ms)
+  ✓  114 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-360x780-200-normal (921ms)
+  ✓  115 tests/15-welcome-bar.spec.ts:86:9 › matrix: edit-360x780-200-high (1.1s)
+  ✓  116 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1180x820-100-normal (1.2s)
+  ✓  117 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1180x820-100-high (1.1s)
+  ✓  118 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1180x820-200-normal (1.2s)
+  ✓  119 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1180x820-200-high (1.1s)
+  ✓  120 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-820x1180-100-normal (1.0s)
+  ✓  121 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-820x1180-100-high (1.3s)
+  ✓  122 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-820x1180-200-normal (1.1s)
+  ✓  123 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-820x1180-200-high (1.1s)
+  ✓  124 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1366x768-100-normal (1.1s)
+  ✓  125 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1366x768-100-high (1.2s)
+  ✓  126 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1366x768-200-normal (1.2s)
+  ✓  127 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-1366x768-200-high (1.1s)
+  ✓  128 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-360x780-100-normal (1.3s)
+  ✓  129 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-360x780-100-high (1.5s)
+  ✓  130 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-360x780-200-normal (1.2s)
+  ✓  131 tests/15-welcome-bar.spec.ts:86:9 › matrix: email-error-360x780-200-high (1.4s)
+  ✓  132 tests/15-welcome-bar.spec.ts:181:1 › errors: the save failure is shown in the helper card (1.4s)
+  ✓  133 tests/15-welcome-bar.spec.ts:209:1 › errors: the email error is shown above the actions (1.4s)
+  ✓  134 tests/15-welcome-bar.spec.ts:238:1 › tab order: fields, then Save and Skip inside the helper card (2.1s)
+  ✓  135 tests/15-welcome-bar.spec.ts:268:5 › phone 175%: inline card buttons meet 44px targets, contrast normal (1.0s)
+  ✓  136 tests/15-welcome-bar.spec.ts:268:5 › phone 200%: inline card buttons meet 44px targets, contrast normal (926ms)
+  ✓  137 tests/15-welcome-bar.spec.ts:268:5 › phone 175%: inline card buttons meet 44px targets, contrast high (871ms)
+  ✓  138 tests/15-welcome-bar.spec.ts:268:5 › phone 200%: inline card buttons meet 44px targets, contrast high (853ms)
+  ✓  139 tests/15-welcome-bar.spec.ts:306:3 › focus: Shift+Tab from actions at 360x780, 200%, contrast normal, scrolls fields below top bar (963ms)
+  ✓  140 tests/15-welcome-bar.spec.ts:306:3 › focus: Shift+Tab from actions at 360x780, 200%, contrast high, scrolls fields below top bar (951ms)
+  ✓  141 tests/16-transcription-logic.spec.ts:20:3 › commit policy › no commit before any speech, however long the silence (3ms)
+  ✓  142 tests/16-transcription-logic.spec.ts:26:3 › commit policy › commits 600 ms after speech stops, once (4ms)
+  ✓  143 tests/16-transcription-logic.spec.ts:38:3 › commit policy › a pause shorter than the window does not commit (1ms)
+  ✓  144 tests/16-transcription-logic.spec.ts:45:3 › commit policy › continuous speech with no gap commits at the 4500 ms ceiling, and keeps going (1ms)
+  ✓  145 tests/16-transcription-logic.spec.ts:53:3 › commit policy › after 3000 ms of speech, commits at the next word gap, not at the cap (1ms)
+  ✓  146 tests/16-transcription-logic.spec.ts:61:3 › commit policy › a word gap before 3000 does not commit (1ms)
+  ✓  147 tests/16-transcription-logic.spec.ts:69:3 › commit policy › a plain cap is the ceiling with no gap: wordGapMs huge behaves like the old cap (1ms)
+  ✓  148 tests/16-transcription-logic.spec.ts:74:3 › commit policy › markCommitted clears pending speech (end-of-call commit) (1ms)
+  ✓  149 tests/16-transcription-logic.spec.ts:84:3 › delay arithmetic › words: lowercase, punctuation and apostrophes stripped, numbers as words (2ms)
+  ✓  150 tests/16-transcription-logic.spec.ts:90:3 › delay arithmetic › delta and completed delays use the line's last word and its item (3ms)
+  ✓  151 tests/16-transcription-logic.spec.ts:113:3 › delay arithmetic › a last word that never arrives is reported as missed, not as zero (1ms)
+  ✓  152 tests/16-transcription-logic.spec.ts:123:3 › delay arithmetic › 'any desk' is a miss for the AnyDesk trigger (0ms)
+  ✓  153 tests/16-transcription-logic.spec.ts:131:3 › delay arithmetic › stats: median, p90 and worst (1ms)
+  ✓  154 tests/17a-listening-start.spec.ts:10:3 › start card (packet §4.2) › My calls shows the start card, verbatim (987ms)
+  ✓  155 tests/17a-listening-start.spec.ts:25:3 › §4.8 e: a browser that can't listen › no RTCPeerConnection -> 'This browser can't listen', no button (2.5s)
+  ✓  156 tests/18-listening-logic.spec.ts:9:3 › hearing line (packet §4.4) › copy is the packet's, verbatim (1ms)
+  ✓  157 tests/18-listening-logic.spec.ts:14:3 › hearing line (packet §4.4) › turns quiet after exactly 10000 ms without sound, and back on sound (4ms)
+  ✓  158 tests/18-listening-logic.spec.ts:23:3 › hearing line (packet §4.4) › counts from the start of listening, not from the first sound (1ms)
+  ✓  159 tests/18-listening-logic.spec.ts:31:3 › listening pill › formats the timer as mm:ss, minutes carrying on past an hour (3ms)
+  ✓  160 tests/18-listening-logic.spec.ts:38:3 › listening pill › the phone pill's accessible name is spoken words (design decision 3) (2ms)
+  ✓  161 tests/18-listening-logic.spec.ts:45:1 › problem screens: packet §4.8 copy, verbatim (5ms)
+  ✓  162 tests/19-check-logic.spec.ts:63:3 › check trigger (option C) › first text sends (1ms)
+  ✓  163 tests/19-check-logic.spec.ts:66:3 › check trigger (option C) › no new text since the last request: skip (1ms)
+  ✓  164 tests/19-check-logic.spec.ts:69:3 › check trigger (option C) › a tick within 2500 ms of the last send skips; after it, sends (1ms)
+  ✓  165 tests/19-check-logic.spec.ts:74:3 › check trigger (option C) › a completed line sends immediately, even inside the interval (1ms)
+  ✓  166 tests/19-check-logic.spec.ts:77:3 › check trigger (option C) › nothing is sent while a request is in flight (0ms)
+  ✓  167 tests/19-check-logic.spec.ts:80:3 › check trigger (option C) › nothing is sent once the level is STOP (0ms)
+  ✓  168 tests/19-check-logic.spec.ts:83:3 › check trigger (option C) › empty text is never sent (0ms)
+  ✓  169 tests/19-check-logic.spec.ts:87:3 › check trigger (option C) › by effect: a captured timeline of the trigger (ticks, completed lines, in-flight, STOP) (1ms)
+  ✓  170 tests/19-check-logic.spec.ts:118:3 › level state › the level rises and never falls on a reply (3ms)
+  ✓  171 tests/19-check-logic.spec.ts:127:3 › level state › an out-of-order (older seq) reply never changes notes, and never lowers the level (1ms)
+  ✓  172 tests/19-check-logic.spec.ts:135:3 › level state › a late stop reply still raises the level even if its seq is older (1ms)
+  ✓  173 tests/19-check-logic.spec.ts:142:3 › level state › falseAlarm lowers to ok and appends the packet note (1ms)
+  ✓  174 tests/19-check-logic.spec.ts:152:3 › check with fallback › Nexus answers: no fallback (2ms)
+  ✓  175 tests/19-check-logic.spec.ts:159:3 › check with fallback › Nexus 429: Astra answers, fellBack true, alarm logged once (3ms)
+  ✓  176 tests/19-check-logic.spec.ts:179:3 › check with fallback › Nexus timeout: Astra answers (1ms)
+  ✓  177 tests/19-check-logic.spec.ts:198:5 › check with fallback › Nexus fails with HTTP 500: Astra answers (SPEC req 4), no alarm (2ms)
+  ✓  178 tests/19-check-logic.spec.ts:198:5 › check with fallback › Nexus fails with HTTP 503: Astra answers (SPEC req 4), no alarm (3ms)
+  ✓  179 tests/19-check-logic.spec.ts:198:5 › check with fallback › Nexus fails with a network error (provider throws): Astra answers (SPEC req 4), no alarm (1ms)
+  ✓  180 tests/19-check-logic.spec.ts:198:5 › check with fallback › Nexus fails with invalid JSON: Astra answers (SPEC req 4), no alarm (1ms)
+  ✓  181 tests/19-check-logic.spec.ts:198:5 › check with fallback › Nexus fails with a contract failure: Astra answers (SPEC req 4), no alarm (1ms)
+{"event":"ALARM","kind":"nexus_429","t":"2026-12-16T09:15:59.148Z"}
+  ✓  182 tests/19-check-logic.spec.ts:215:3 › check with fallback › both down: ok false (2ms)
+  ✓  183 tests/19-check-logic.spec.ts:224:3 › check with fallback › forced nexus-auto never falls back (a pass carried by Astra does not count for Nexus) (1ms)
+  ✓  184 tests/19-check-logic.spec.ts:239:3 › check with fallback › forced astra skips Nexus (1ms)
+  ✓  185 tests/19-check-logic.spec.ts:255:3 › check route › by effect: Nexus stubbed to 429 -> Astra answers, fellBack true, one log line, alarm line once (11ms)
+  ✓  186 tests/19-check-logic.spec.ts:306:3 › check route › both down: the route returns the §4.8 d signal (503) (3ms)
+  ✓  187 tests/19-check-logic.spec.ts:320:3 › check route › validation: method, same-origin, body size, fields (8ms)
+  ✓  188 tests/19-check-logic.spec.ts:336:3 › check client › one request in flight; new text during a request sends once after the reply with the latest text (35ms)
+  ✓  189 tests/19-check-logic.spec.ts:369:3 › check client › a failed check shows §4.8 d but never pauses: the next tick retries, a success clears it (1.6s)
+  ✓  190 tests/19-check-logic.spec.ts:413:3 › check client › "Try again" on §4.8 d sends the current text at once (47ms)
+  ✓  191 tests/19-check-logic.spec.ts:432:3 › check client › nothing is sent once the level is STOP (21ms)
+  ✓  192 tests/19-summary-logic.spec.ts:45:3 › mergeVerdict › keeps the higher of in-call and summary levels (1ms)
+  ✓  193 tests/19-summary-logic.spec.ts:58:3 › summary route › validation: method, same-origin, body size, fields (3ms)
+  ✓  194 tests/19-summary-logic.spec.ts:89:3 › summary route › stubbed success returns contract fields (3ms)
+{"t":"2026-12-16T09:16:00.940Z","provider":"astra","servedModel":null,"latencyMs":1,"status":"error"}
+  ✓  195 tests/19-summary-logic.spec.ts:108:3 › summary route › stubbed failure → 503 (1ms)
+  ✓  196 tests/19-summary-logic.spec.ts:123:1 › summary client maps HTTP failure to service_unavailable (1ms)
+  ✓  197 tests/20-finish-call.spec.ts:4:1 › finishCall waits for pending writes before length (31ms)
+  ✓  198 tests/21-fit.spec.ts:24:1 › calm has no steps; STOP drops only on phones; Be careful's step 4 is phones only (2ms)
+  ✓  199 tests/21-fit.spec.ts:32:1 › a block that fits drops nothing (1ms)
+  ✓  200 tests/21-fit.spec.ts:36:1 › steps apply in order, only until the block fits (1ms)
+  ✓  201 tests/21-fit.spec.ts:45:1 › still too tall after the last step: reports it, never goes past the listed steps (4ms)
+  ✓  202 tests/21-fit.spec.ts:53:1 › live re-fit: after a resize to a taller box, the engine starts from no drops again (2ms)
+  ✓  203 tests/22-call-summary.spec.ts:4:1 › call summary screen after a stubbed summary request (3.4s)
+  ✓  204 tests/22-false-alarm.spec.ts:25:1 › after the press, the old quote alone stays calm (STOP and Be careful both ignored) (3ms)
+  ✓  205 tests/22-false-alarm.spec.ts:36:1 › a new high-risk quote after the press raises STOP (1ms)
+  ✓  206 tests/22-false-alarm.spec.ts:43:1 › a quote straddling the press counts as old (2ms)
+  ✓  207 tests/22-false-alarm.spec.ts:51:1 › the false-alarm note stays where it happened, even when later replies replace the model's notes (3ms)
+  ✓  208 tests/22-false-alarm.spec.ts:59:1 › without a false alarm, nothing changes: a raise needs no fresh quote (1ms)
+  -  209 tests/23-listening-screen.spec.ts:14:3 › peek: calm -> careful -> STOP on ipad-landscape
+  -  210 tests/23-listening-screen.spec.ts:14:3 › peek: calm -> careful -> STOP on phone
+reminder-fit 175%: {"reminder":206,"clipped":false,"drops":"","noteVisible":172,"line":51.975}
+  ✓  211 tests/23-listening-screen.spec.ts:37:3 › phone 175% calm: the reminder (measured fallback sentence) fits with the newest note line visible (3.1s)
+reminder-fit 200%: {"reminder":288,"clipped":false,"drops":"","noteVisible":254,"line":59.4}
+  ✓  212 tests/23-listening-screen.spec.ts:37:3 › phone 200% calm: the reminder (measured fallback sentence) fits with the newest note line visible (1.6s)
+  ✓  213 tests/23-listening-screen.spec.ts:73:1 › phone 200% calm: the amber 'can't hear' line is never dropped for the reminder; the reminder steps aside until sound returns (1.4s)
+  ✓  214 tests/23-listening-screen.spec.ts:93:1 › phone 175% calm: reminder hides on careful and STOP; returns after false alarm until I said it (1.8s)
+  ✓  215 tests/23-summary-proof.spec.ts:56:3 › slice 08 proof captures › after: summary-filled call screen (3.4s)
+  ✓  216 tests/23-summary-proof.spec.ts:76:3 › slice 08 proof captures › failure path: summary API down, full text saved (1.5s)
+  ✓  217 tests/24-calls-list-logic.spec.ts:23:3 › calls list helpers › groups Today and Yesterday (1ms)
+  ✓  218 tests/24-calls-list-logic.spec.ts:35:3 › calls list helpers › search matches notes and title (1ms)
+  ✓  219 tests/24-calls-list-logic.spec.ts:44:3 › calls list helpers › legacy list title and line fallbacks (1ms)
+  ✓  220 tests/24-calls-list-logic.spec.ts:50:3 › calls list helpers › verdict labels are packet copy (1ms)
+  ✓  221 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-calm-100-off (1.5s)
+  ✓  222 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-careful-100-off (1.6s)
+  ✓  223 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-stop-100-off (1.6s)
+  ✓  224 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-calm-100-on (1.7s)
+  ✓  225 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-careful-100-on (1.6s)
+  ✓  226 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-stop-100-on (1.7s)
+  ✓  227 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-calm-200-off (1.7s)
+  ✓  228 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-careful-200-off (1.6s)
+  ✓  229 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-stop-200-off (1.7s)
+  ✓  230 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-calm-200-on (1.5s)
+  ✓  231 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-careful-200-on (1.6s)
+  ✓  232 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-landscape-stop-200-on (1.9s)
+  ✓  233 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-calm-100-off (1.5s)
+  ✓  234 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-careful-100-off (2.2s)
+  ✓  235 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-stop-100-off (2.8s)
+  ✓  236 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-calm-100-on (1.9s)
+  ✓  237 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-careful-100-on (1.7s)
+  ✓  238 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-stop-100-on (1.6s)
+  ✓  239 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-calm-200-off (1.7s)
+  ✓  240 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-careful-200-off (2.1s)
+  ✓  241 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-stop-200-off (1.7s)
+  ✓  242 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-calm-200-on (1.7s)
+  ✓  243 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-careful-200-on (1.7s)
+  ✓  244 tests/24-listening-matrix.spec.ts:46:9 › matrix ipad-portrait-stop-200-on (1.6s)
+  ✓  245 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-calm-100-off (1.7s)
+  ✓  246 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-careful-100-off (1.7s)
+  ✓  247 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-stop-100-off (1.6s)
+  ✓  248 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-calm-100-on (1.7s)
+  ✓  249 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-careful-100-on (2.1s)
+  ✓  250 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-stop-100-on (1.6s)
+  ✓  251 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-calm-200-off (1.6s)
+  ✓  252 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-careful-200-off (1.7s)
+  ✓  253 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-stop-200-off (1.7s)
+  ✓  254 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-calm-200-on (1.5s)
+  ✓  255 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-careful-200-on (1.6s)
+  ✓  256 tests/24-listening-matrix.spec.ts:46:9 › matrix laptop-stop-200-on (1.6s)
+  ✓  257 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-calm-100-off (1.5s)
+  ✓  258 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-careful-100-off (1.6s)
+  ✓  259 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-stop-100-off (1.6s)
+  ✓  260 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-calm-100-on (1.6s)
+  ✓  261 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-careful-100-on (1.5s)
+  ✓  262 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-stop-100-on (1.5s)
+  ✓  263 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-calm-200-off (1.6s)
+  ✓  264 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-careful-200-off (1.5s)
+  ✓  265 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-stop-200-off (1.7s)
+  ✓  266 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-calm-200-on (1.5s)
+  ✓  267 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-careful-200-on (1.7s)
+  ✓  268 tests/24-listening-matrix.spec.ts:46:9 › matrix phone-stop-200-on (1.9s)
+  ✓  269 tests/25-calls-list.spec.ts:4:1 › My calls list: groups, search, clear, empty search message (1.8s)
+  ✓  270 tests/25-calls-list.spec.ts:57:1 › empty state when no calls stored (1.4s)
+  ✓  271 tests/25-listening-wave-c-proof.spec.ts:27:1 › reload mid-call keeps notes and text from storage (2.6s)
+  ✓  272 tests/25-listening-wave-c-proof.spec.ts:46:1 › after I hung up at STOP the call stores verdict stop and falseAlarm when used (1.9s)
+  ✓  273 tests/25-listening-wave-c-proof.spec.ts:72:1 › scripted listening never plays audio or uses speech synthesis (1.7s)
+  ✓  274 tests/25-listening-wave-c-proof.spec.ts:101:1 › Jump to newest returns follow mode after the person scrolls up (1.9s)
+  ✓  275 tests/25-listening-wave-c-proof.spec.ts:125:1 › phone 360x780 100% calm: at least three full note lines are visible (2.0s)
+  ✓  276 tests/26-calls-list-proof.spec.ts:67:3 › slice 09a proof captures › after: My calls list with three verdict labels (5.3s)
+  ✓  277 tests/27-deploy-gate-logic.spec.ts:8:3 › deploy gate helpers › session token mints, verifies, and expires (7ms)
+  ✓  278 tests/27-deploy-gate-logic.spec.ts:17:3 › deploy gate helpers › sliding window enforces limit (3ms)
+  ✓  279 tests/28-deploy-gate-routes.spec.ts:18:3 › deploy gate on transcription secret › cross-origin POST is 403 without calling provider (987ms)
+  ✓  280 tests/28-deploy-gate-routes.spec.ts:25:3 › deploy gate on transcription secret › same-origin POST without token is 401 (32ms)
+{"t":"2026-12-16T09:17:58.873Z","event":"paid_route_refusal","route":"transcription_secret","reason":"rate_limited_token","clientKey":"a97dd8c2da6efc4e"}
+  ✓  281 tests/28-deploy-gate-routes.spec.ts:32:3 › deploy gate on transcription secret › valid token but over limit is 429 (8ms)
+  ✓  282 tests/28-deploy-gate-routes.spec.ts:55:3 › deploy gate on transcription secret › summary POST without token is 401 (468ms)
+  ✓  283 tests/28-deploy-gate-routes.spec.ts:67:3 › deploy gate on transcription secret › browser session mint + secret rejects bad cross-origin (integration) (1.1s)
+  ✓  284 tests/29-call-summary-ui.spec.ts:46:3 › call summary UI §4.7 › change name saves on Enter (3.7s)
+  ✓  285 tests/29-call-summary-ui.spec.ts:58:3 › call summary UI §4.7 › todo persists and hungUp line on stop verdict (2.5s)
+  ✓  286 tests/29-call-summary-ui.spec.ts:68:3 › call summary UI §4.7 › read aloud toggles label (2.0s)
+  ✓  287 tests/29-call-summary-ui.spec.ts:79:3 › call summary UI §4.7 › helper email UI omitted until designed (wave 7) (1.8s)
+  ✓  288 tests/29-call-summary-ui.spec.ts:85:3 › call summary UI §4.7 › delete confirm removes call from list (1.9s)
+  ✓  289 tests/29-call-summary-ui.spec.ts:100:1 › summary speech text includes hungUp line (1ms)
+  ✓  290 tests/30-summary-ui-proof.spec.ts:29:3 › slice 09b proof captures › after: §4.7 summary UI with actions (5.1s)
+  ✓  291 tests/30-summary-ui-proof.spec.ts:46:3 › slice 09b proof captures › after: delete confirm dialog (2.0s)
+  ✓  292 tests/31-helper-email-compose.spec.ts:5:3 › helper email compose › subject uses helper name per §6 (26ms)
+  ✓  293 tests/31-helper-email-compose.spec.ts:18:3 › helper email compose › body omits fields that are not passed in (1ms)
+{"t":"2026-12-16T09:18:19.469Z","route":"helper_email","trigger":"stop","callId":"call-1","clientKey":"15c28ae36d51cf1f","status":"demo_blocked"}
+  ✓  294 tests/32-helper-email-route.spec.ts:49:1 › compose route: demo returns 403 without Resend fetch (3ms)
+{"t":"2026-12-16T09:18:19.473Z","route":"helper_email","trigger":"stop","callId":"call-1","clientKey":"99b604ece5554ee9","resendStatus":"ok","resendHttp":200}
+{"t":"2026-12-16T09:18:19.474Z","route":"helper_email","trigger":"stop","callId":"call-1","clientKey":"99b604ece5554ee9","status":"cap_exceeded"}
+  ✓  295 tests/32-helper-email-route.spec.ts:66:1 › per-call cap: second stop alert is 429 (3ms)
+{"t":"2026-12-16T09:18:19.478Z","route":"helper_email","clientKey":"9fd30d40d9a5607d","status":"disabled"}
+  ✓  296 tests/32-helper-email-route.spec.ts:78:1 › disabled flag returns 503 without Resend (2ms)
+{"t":"2026-12-16T09:18:19.481Z","event":"paid_route_refusal","route":"helper_email","reason":"forbidden_origin","clientKey":"7ad6abec8ea0bd54"}
+  ✓  297 tests/32-helper-email-route.spec.ts:93:1 › cross-origin gate refuses helper_email (1ms)
+  ✓  298 tests/34-design-port-wave3-mycalls-proof.spec.ts:58:3 › design port wave 3 proof › My calls matches canvas demo content at four sizes (8.9s)
+  ✓  299 tests/35-design-port-wave7-summary-proof.spec.ts:72:5 › design port wave 7 summary proof › summary UI — ok at 1280 and 360 (5.5s)
+  ✓  300 tests/35-design-port-wave7-summary-proof.spec.ts:72:5 › design port wave 7 summary proof › summary UI — careful at 1280 and 360 (5.2s)
+  ✓  301 tests/35-design-port-wave7-summary-proof.spec.ts:72:5 › design port wave 7 summary proof › summary UI — stop at 1280 and 360 (6.2s)
+  ✓  302 tests/36-design-port-wave8-problems-proof.spec.ts:21:5 › design port wave 8 problems proof › problem a at 1280 and 360 (5.3s)
+  ✓  303 tests/36-design-port-wave8-problems-proof.spec.ts:21:5 › design port wave 8 problems proof › problem b at 1280 and 360 (4.1s)
+  ✓  304 tests/36-design-port-wave8-problems-proof.spec.ts:21:5 › design port wave 8 problems proof › problem c at 1280 and 360 (4.2s)
+  ✓  305 tests/36-design-port-wave8-problems-proof.spec.ts:21:5 › design port wave 8 problems proof › problem d at 1280 and 360 (4.0s)
+  ✓  306 tests/36-design-port-wave8-problems-proof.spec.ts:21:5 › design port wave 8 problems proof › problem e at 1280 and 360 (4.2s)
+(node:3721227) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  307 tests/17b-listening-blocked.spec.ts:11:1 › Block on the browser prompt -> 'I can't use the microphone', Try again (2.8s)
+(node:3721359) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  308 tests/17c-listening-no-mic.spec.ts:11:1 › no audio device -> 'I can't find a microphone', Try again (1.7s)
+(node:3721502) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  309 tests/17d-listening-fake-mic.spec.ts:16:1 › §4.3 copy; the service failing to start -> 'Something went wrong on our side', timer kept (4.3s)
+  ✓  310 tests/17d-listening-fake-mic.spec.ts:44:1 › 'Stop listening' -> 'Saving…' -> summary flow (slice 08) (3.0s)
+  ✓  311 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 360x780-100-normal (2.1s)
+  ✓  312 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 360x780-100-high (2.0s)
+  ✓  313 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 360x780-200-normal (2.1s)
+  ✓  314 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 360x780-200-high (1.9s)
+  ✓  315 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 1180x820-100-normal (1.8s)
+  ✓  316 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 1180x820-100-high (1.7s)
+  ✓  317 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 1180x820-200-normal (1.8s)
+  ✓  318 tests/17d-listening-fake-mic.spec.ts:97:7 › listening top bar fits: 1180x820-200-high (1.9s)
+(node:3722054) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  319 tests/37-demo-sample.spec.ts:14:3 › slice 11 sample demo › /demo starts a demo call on the listening screen (5.1s)
+  ✓  320 tests/37-demo-sample.spec.ts:34:3 › slice 11 sample demo › empty My calls shows Try a sample call (971ms)
+  ✓  321 tests/37-demo-sample.spec.ts:40:3 › slice 11 sample demo › public demo WAV is served (90ms)
+
+
+  1) tests/06-controls.spec.ts:4:1 › every rendered control does what its label says ───────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "Add a helper",
+    +   "Try a sample call",
+        "How to use this",
+      ]
+
+      11 |   await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
+      12 |   const links = await page.locator("a").allInnerTexts();
+    > 13 |   expect(links.map((text) => text.trim())).toEqual(["Add a helper", "How to use this"]);
+         |                                            ^
+      14 |
+      15 |   // Wide layout: the three readability controls, in order, then (from slice 07
+      16 |   // wave A) the start card's "Start listening". Nothing else.
+        at /home/ubuntu/Projects/mycallhelper-worktrees/demo-11/tests/06-controls.spec.ts:13:44
+
+    Error Context: test-results/06-controls-every-rendered-control-does-what-its-label-says/error-context.md
+
+  2) tests/13-welcome.spec.ts:488:1 › P8: every rendered button and link does what its label says ──
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "Add a helper",
+    +   "Try a sample call",
+        "How to use this",
+      ]
+
+      503 |
+      504 |   // My calls with no helper: exactly "Add a helper" and "How to use this".
+    > 505 |   expect((await page.locator("main a").allInnerTexts()).map((t) => t.trim())).toEqual([
+          |                                                                               ^
+      506 |     "Add a helper",
+      507 |     "How to use this",
+      508 |   ]);
+        at /home/ubuntu/Projects/mycallhelper-worktrees/demo-11/tests/13-welcome.spec.ts:505:79
+
+    Error Context: test-results/13-welcome-P8-every-render-3edfa-nk-does-what-its-label-says/error-context.md
+
+  2 failed
+    tests/06-controls.spec.ts:4:1 › every rendered control does what its label says ────────────────
+    tests/13-welcome.spec.ts:488:1 › P8: every rendered button and link does what its label says ───
+  2 skipped
+  317 passed (6.6m)

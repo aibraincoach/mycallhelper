@@ -14,6 +14,13 @@ export type ListeningBar = {
   onStop: () => void;
   /** True while the call is being saved ("Saving…", packet §0 button states). */
   saving: boolean;
+  /**
+   * True while STOP shows: "I hung up" in the STOP panel replaces "Stop
+   * listening" in the top bar, so there is only one way out (packet §4.6).
+   */
+  stopShowing?: boolean;
+  /** Slice 11: sample-call demo pill copy instead of "Listening". */
+  sampleDemo?: boolean;
 };
 
 let state: ListeningBar | null = null;
@@ -31,6 +38,11 @@ export const listeningBarStore = {
   },
 };
 
+if (typeof window !== "undefined") {
+  (window as unknown as { __mchListeningBarStore?: typeof listeningBarStore }).__mchListeningBarStore =
+    listeningBarStore;
+}
+
 /** "04:12" for a duration in ms. Minutes keep counting past 59 ("75:03"). */
 export function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -39,11 +51,20 @@ export function formatElapsed(ms: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-/** "Listening, 4 minutes 12 seconds" — the phone pill's accessible name. */
-export function spokenElapsed(ms: number): string {
+function spokenDuration(ms: number, prefix: string): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(total / 60);
   const s = total % 60;
   const part = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  return `Listening, ${m ? `${part(m, "minute")} ` : ""}${part(s, "second")}`;
+  return `${prefix}, ${m ? `${part(m, "minute")} ` : ""}${part(s, "second")}`;
+}
+
+/** "Listening, 4 minutes 12 seconds" — the phone pill's accessible name. */
+export function spokenElapsed(ms: number): string {
+  return spokenDuration(ms, "Listening");
+}
+
+/** Sample-call demo pill (artboard PhoneListenSample). */
+export function spokenSampleElapsed(ms: number): string {
+  return spokenDuration(ms, "Sample call");
 }

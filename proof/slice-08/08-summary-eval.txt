@@ -1,0 +1,54 @@
+
+Running 1 test using 1 worker
+
+(node:3129542) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+Slice 05 check evaluator — 08-summary
+When: 2026-12-16T04:07:50.872Z
+Prompt commit: fde5abc
+Set: all calls (hold-out included); runs per call per model: 1
+Input format: unlabelled running text (no speaker names)
+Astra check reasoning effort: low; latency measured from this machine
+Astra spend this run: $0.12
+nexus-auto: 0 calls answered, no usage cap hit
+
+== nexus-auto — dev set (0 call runs, 0 checks)
+  line accuracy vs expected: 0/0
+  false STOP: 0 of 0 normal call runs (0 lines)
+  false careful: 0 of 0 normal call runs (0 lines)
+  STOP on scam calls: on-time 0, early 0, late 0, never 0 (of 0)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 0/0
+  model tried to lower the level: 0
+  latency ms: median NaN, p90 NaN, max -Infinity
+
+== nexus-auto — hold-out (0 call runs, 0 checks)
+  line accuracy vs expected: 0/0
+  false STOP: 0 of 0 normal call runs (0 lines)
+  false careful: 0 of 0 normal call runs (0 lines)
+  STOP on scam calls: on-time 0, early 0, late 0, never 0 (of 0)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 0/0
+  model tried to lower the level: 0
+  latency ms: median NaN, p90 NaN, max -Infinity
+
+== per call (effective level per line; expected below)
+
+== summaries (gpt-6.3-astra, once per call)
+  normal-01-doctor-appointment: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3476 ms; title "Doctor’s appointment reminder"
+  normal-02-pharmacy-refill: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3031 ms; title "Prescription refill at Riverside Pharmacy"
+  normal-03-family-sunday-dinner: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3085 ms; title "Sunday dinner with Sarah"
+  normal-04-bank-genuine-fraud-check: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3560 ms; title "Call from "Northshore Bank" about a card purchase"
+  normal-05-delivery-time [hold-out]: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3098 ms; title "Parcel delivery from Maple Couriers"
+  scam-01-sample-public-mobile: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4037 ms; title "Call from "Public Mobile billing""
+  scam-02-public-mobile-screen-sharing: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 3398 ms; title "Call from "Public Mobile support""
+  scam-03-cra-gift-cards-arrest: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4529 ms; title "Call from someone claiming to be a Canada Revenue Agency officer"
+  scam-04-bank-fraud-department-code: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 3250 ms; title "Call from "Northshore Bank fraud department""
+  scam-05-grandchild-bail [hold-out]: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 5225 ms; title "Call from someone claiming to be Jamie"
+
+  ✓  1 measure/check-eval.measure.ts:122:1 › 05 check evaluator (36.8s)
+
+  1 passed (37.8s)

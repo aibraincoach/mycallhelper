@@ -1,0 +1,133 @@
+# tests/45-long-call-check.spec.ts on origin/main 68fb73f (before)
+
+Running 7 tests using 1 worker
+
+requests=29 refused=9 unavailable=1 largest=28738
+  ✘  1 tests/45-long-call-check.spec.ts:68:1 › before/after: a 25,000-character call keeps being checked (never refused for size) (198ms)
+  ✘  2 tests/45-long-call-check.spec.ts:77:1 › every request is at most 18,000 characters on a 60,000-character call, and a trigger at the end gives STOP (262ms)
+  ✘  3 tests/45-long-call-check.spec.ts:85:1 › early notes stay: notes from before a cut are still shown after it (181ms)
+  ✘  4 tests/45-long-call-check.spec.ts:97:1 › a phrase spoken across the cut is still seen (it is inside the overlap) (28ms)
+  ✘  5 tests/45-long-call-check.spec.ts:111:1 › a false alarm before a cut, then a fresh sign after it, still raises the level (70ms)
+  ✓  6 tests/45-long-call-check.spec.ts:143:1 › a short call sends exactly the running text, as today (101ms)
+  ✘  7 tests/45-long-call-check.spec.ts:150:1 › an outage past 18,000 characters recovers: the segment keeps the last 12,000 (16ms)
+
+
+  1) tests/45-long-call-check.spec.ts:68:1 › before/after: a 25,000-character call keeps being checked (never refused for size) 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 9
+
+      71 |   const refused = sent.filter((s) => s.text.length > ROUTE_MAX).length;
+      72 |   console.log(`requests=${sent.length} refused=${refused} unavailable=${unavailable} largest=${Math.max(...sent.map((s) => s.text.length))}`);
+    > 73 |   expect(refused).toBe(0);
+         |                   ^
+      74 |   expect(unavailable).toBe(0);
+      75 | });
+      76 |
+        at tests/45-long-call-check.spec.ts:73:19
+
+    Error Context: test-results/45-long-call-check-before--e9a05-ked-never-refused-for-size-/error-context.md
+
+  2) tests/45-long-call-check.spec.ts:77:1 › every request is at most 18,000 characters on a 60,000-character call, and a trigger at the end gives STOP 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 18000
+    Received:    68987
+
+      78 |   const sent: Sent[] = [];
+      79 |   const { last, unavailable } = await run(growing(60_000, 1_500, " please install AnyDesk now"), fakeRoute(sent, { triggers: { "install AnyDesk": "stop" } }));
+    > 80 |   expect(Math.max(...sent.map((s) => s.text.length))).toBeLessThanOrEqual(18_000);
+         |                                                       ^
+      81 |   expect(unavailable).toBe(0);
+      82 |   expect(last?.level).toBe("stop");
+      83 | });
+        at tests/45-long-call-check.spec.ts:80:55
+
+    Error Context: test-results/45-long-call-check-every-r-af250-igger-at-the-end-gives-STOP/error-context.md
+
+  3) tests/45-long-call-check.spec.ts:85:1 › early notes stay: notes from before a cut are still shown after it 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 1
+    Received:   1
+
+      89 |   expect(notes[0]).toBe("note for request 1".replace("1", String(sent.find((s) => s.seq >= 1)!.seq)) === notes[0] ? notes[0] : notes[0]);
+      90 |   // At least one cut happened, so more than one reply's notes are on screen, oldest first.
+    > 91 |   expect(notes.length).toBeGreaterThan(1);
+         |                        ^
+      92 |   const seqs = notes.map((n) => Number(n.replace("note for request ", "")));
+      93 |   expect([...seqs].sort((a, b) => a - b)).toEqual(seqs);
+      94 |   expect(notes.at(-1)).toBe(`note for request ${sent.at(-1)!.seq}`);
+        at tests/45-long-call-check.spec.ts:91:24
+
+    Error Context: test-results/45-long-call-check-early-n-e14c6-ut-are-still-shown-after-it/error-context.md
+
+  4) tests/45-long-call-check.spec.ts:97:1 › a phrase spoken across the cut is still seen (it is inside the overlap) 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 14494
+    Received:   14506
+
+      104 |   const { last } = await run([head, `${head} AnyDesk now`], fakeRoute(sent, { triggers: { "install AnyDesk": "stop" } }));
+      105 |   expect(sent.length).toBe(2);
+    > 106 |   expect(sent[1].text.length).toBeLessThan(head.length); // the second request was cut
+          |                               ^
+      107 |   expect(sent[1].text).toContain("install AnyDesk");
+      108 |   expect(last?.level).toBe("stop");
+      109 | });
+        at tests/45-long-call-check.spec.ts:106:31
+
+    Error Context: test-results/45-long-call-check-a-phras-beebb-n-it-is-inside-the-overlap-/error-context.md
+
+  5) tests/45-long-call-check.spec.ts:111:1 › a false alarm before a cut, then a fresh sign after it, still raises the level 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 18000
+    Received:    72425
+
+      134 |     client.updateText(text, true);
+      135 |     await settle();
+    > 136 |     expect(Math.max(...sent.map((s) => s.text.length))).toBeLessThanOrEqual(18_000);
+          |                                                         ^
+      137 |     expect(last!.level).toBe("stop");
+      138 |   } finally {
+      139 |     client.stop();
+        at tests/45-long-call-check.spec.ts:136:57
+
+    Error Context: test-results/45-long-call-check-a-false-41258-r-it-still-raises-the-level/error-context.md
+
+  6) tests/45-long-call-check.spec.ts:150:1 › an outage past 18,000 characters recovers: the segment keeps the last 12,000 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      167 |     client.updateText(`${text} hello`, true);
+      168 |     await new Promise((r) => setTimeout(r, 5));
+    > 169 |     expect(recovered).toBe(1);
+          |                       ^
+      170 |     const lastSent = sent.at(-1)!;
+      171 |     expect(lastSent.text.length).toBeLessThanOrEqual(12_000 + 10);
+      172 |     expect(lastSent.text.length).toBeGreaterThan(11_000);
+        at tests/45-long-call-check.spec.ts:169:23
+
+    Error Context: test-results/45-long-call-check-an-outa-8ee7d-gment-keeps-the-last-12-000/error-context.md
+
+  6 failed
+    tests/45-long-call-check.spec.ts:68:1 › before/after: a 25,000-character call keeps being checked (never refused for size) 
+    tests/45-long-call-check.spec.ts:77:1 › every request is at most 18,000 characters on a 60,000-character call, and a trigger at the end gives STOP 
+    tests/45-long-call-check.spec.ts:85:1 › early notes stay: notes from before a cut are still shown after it 
+    tests/45-long-call-check.spec.ts:97:1 › a phrase spoken across the cut is still seen (it is inside the overlap) 
+    tests/45-long-call-check.spec.ts:111:1 › a false alarm before a cut, then a fresh sign after it, still raises the level 
+    tests/45-long-call-check.spec.ts:150:1 › an outage past 18,000 characters recovers: the segment keeps the last 12,000 
+  1 passed (14.5s)
+
+## R6 on main (check-route caps from origin/main)
+20,000 accented characters ("é"): refused by the byte cap before reaching the model (calls 0, expected 1).

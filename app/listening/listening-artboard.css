@@ -1,0 +1,221 @@
+/* Designer canvas overrides (waves 4–6). Behaviour CSS lives in globals.css. */
+
+.hearing-line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 6px var(--space-3);
+  /* Designer (slice 26): a fixed 16px at every text size. */
+  font-size: 16px;
+  color: var(--color-ok-strong);
+  border-bottom: 1px solid var(--color-panel-border);
+  background: var(--color-bg);
+}
+
+.hearing-line[data-state="quiet"] {
+  color: var(--color-careful-text);
+  font-weight: 700;
+}
+
+.hearing-icon {
+  flex: none;
+}
+
+@media (max-width: 499px) {
+  [data-text-step="3"] .listening[data-reminder="on"] .hearing-line,
+  [data-text-step="4"] .listening[data-reminder="on"] .hearing-line {
+    display: none;
+  }
+}
+
+.status-card-ok {
+  background: var(--color-ok-tint);
+  border: 2px solid var(--color-ok-strong);
+  color: var(--color-ok-strong-text);
+  border-radius: 14px;
+}
+
+.status-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.status-check {
+  flex: none;
+  display: flex;
+}
+
+.listening-body {
+  gap: 0;
+  padding: 0;
+}
+
+.advice {
+  background: var(--color-surface);
+  border: none;
+  border-radius: 0;
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .advice {
+    border-right: 1px solid var(--color-panel-border);
+    padding: var(--space-5);
+  }
+}
+
+.notes {
+  background: var(--color-bg);
+  border: none;
+  border-radius: 0;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+}
+
+@media (max-width: 499px) {
+  .notes {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+.notes-head {
+  flex: none;
+  display: flex;
+  /* Slice 26 (designer ruling A): when the two pills don't fit
+     beside "Notes" (phones at big text), they move under it; a pill never wraps. */
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-2);
+}
+
+.notes-title {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.9);
+  font-weight: 700;
+}
+
+.notes-switch {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.tab-pill {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font: inherit;
+  /* Designer (slice 26): a fixed 18px, so the Notes pills never wrap. */
+  font-size: 18px;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-control-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tab-pill-active {
+  font-weight: 700;
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+/* Issue 118 (designer): the app's own focus ring (.button:focus-visible), on both pills. */
+.tab-pill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.reference-wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reference-phone {
+  display: none;
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.35;
+}
+
+@media (max-width: 499px) {
+  .reference-wide {
+    display: none;
+  }
+  .reference-phone {
+    display: block;
+  }
+  .reference-card {
+    border-top: none;
+    padding-top: 0;
+  }
+}
+
+.advice-stop {
+  background: var(--color-stop);
+  border-color: var(--color-stop);
+}
+
+.stop-button {
+  align-self: stretch;
+  width: 100%;
+  min-height: 64px;
+  border-radius: 14px;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.05);
+  font-weight: 800;
+}
+
+/* Slice 26 (Issue 112, R1): on wide layouts Notes stay beside STOP (boards LapStop,
+   PadLStop); stacked layouts are a column from the base rule. */
+
+.notes-placeholder {
+  display: none;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.78);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* PhoneStop artboard: notes hide during STOP on stacked layouts. */
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  .listening[data-level="stop"] .notes {
+    display: none !important;
+  }
+  .listening[data-level="stop"] .notes-placeholder {
+    display: flex;
+  }
+  /* Slice 26 (Issue 114, R6): the first thing phone STOP drops. */
+  .listening.drop-notes-saved[data-level="stop"] .notes-placeholder {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .listening-body {
+    align-items: stretch;
+  }
+  .advice {
+    align-self: stretch;
+    min-height: 0;
+  }
+  [data-text-step="3"] .advice.advice-stop,
+  [data-text-step="4"] .advice.advice-stop {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+}
+
+/* Slice 26 (Issue 113, R4; decision B as the designer ruled): on every screen and
+   height, the reminder takes the status card's place while it shows; the card
+   comes back after "I said it". Be careful and STOP replace the reminder. */
+.listening[data-reminder="on"] .status-card-ok {
+  display: none;
+}

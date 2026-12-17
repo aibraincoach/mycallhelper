@@ -7,7 +7,7 @@ import styles from "./TopBar.module.css";
 import { TextControls } from "./TextControls";
 import { setStoredSettings } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
-import { formatElapsed, listeningBarStore, spokenElapsed } from "@/lib/listening/top-bar-store";
+import { formatElapsed, listeningBarStore, spokenElapsed, spokenSampleElapsed } from "@/lib/listening/top-bar-store";
 import {
   DEFAULT_SETTINGS,
   applySettings,
@@ -21,8 +21,8 @@ function SoundWaveMark({ animated = false }: { animated?: boolean }) {
     <svg
       className={animated ? `${styles.logo} ${styles.wave}` : styles.logo}
       viewBox="0 0 28 24"
-      width="28"
-      height="24"
+      width={animated ? 20 : 28}
+      height={animated ? 20 : 24}
       aria-hidden="true"
       focusable="false"
     >
@@ -60,6 +60,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }, [pathname]);
 
   // usePathname() excludes the basePath, so My calls is "/".
+  const onWelcome = pathname === "/welcome";
   const resolved: TopBarVariant | null =
     variant ??
     (pathname === "/" ? "home" : firstVisitDone === null ? null : firstVisitDone ? "back" : "home");
@@ -93,29 +94,48 @@ export function TopBar({ variant }: TopBarProps = {}) {
 
   if (listening) {
     const elapsed = now - listening.startedAt;
+    const sample = listening.sampleDemo === true;
+    const pillLabel = sample ? spokenSampleElapsed(elapsed) : spokenElapsed(elapsed);
     return (
-      <header className={styles.bar} data-testid="top-bar">
+      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar">
         <div className={styles.left}>
-          <SoundWaveMark animated />
-          {/* One timer: CSS shows "Listening · 04:12" or, on phones, "04:12".
-              Its accessible name is always the spoken form. */}
-          <span className={styles.title} role="timer" aria-label={spokenElapsed(elapsed)} data-testid="listening-pill">
-            <span className={styles.pillWord} aria-hidden="true">
-              Listening ·{" "}
-            </span>
+          <span
+            className={`${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`}
+            role="timer"
+            aria-label={pillLabel}
+            data-testid="listening-pill"
+            data-sample-demo={sample ? "true" : undefined}
+          >
+            <SoundWaveMark animated />
+            {sample ? (
+              <>
+                <span className={styles.pillSampleLong} aria-hidden="true">
+                  Sample call ·{" "}
+                </span>
+                <span className={styles.pillSampleShort} aria-hidden="true">
+                  Sample ·{" "}
+                </span>
+              </>
+            ) : (
+              <span className={styles.pillWord} aria-hidden="true">
+                Listening ·{" "}
+              </span>
+            )}
             <span aria-hidden="true">{formatElapsed(elapsed)}</span>
           </span>
         </div>
         <div className={styles.right}>
-          <button
-            type="button"
-            className={styles.stop}
-            onClick={listening.onStop}
-            disabled={listening.saving}
-            data-testid="stop-listening"
-          >
-            {listening.saving ? "Saving…" : "Stop listening"}
-          </button>
+          {listening.stopShowing ? null : (
+            <button
+              type="button"
+              className={styles.stop}
+              onClick={listening.onStop}
+              disabled={listening.saving}
+              data-testid="stop-listening"
+            >
+              {listening.saving ? "Saving…" : "Stop listening"}
+            </button>
+          )}
           <TextControls settings={settings} onChange={update} />
         </div>
       </header>
@@ -123,15 +143,26 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }
 
   return (
-    <header className={styles.bar} data-testid="top-bar">
+    <header
+      className={onWelcome ? `${styles.bar} ${styles.barWelcome}` : styles.bar}
+      data-testid="top-bar"
+    >
       <div className={styles.left}>
         {resolved === null ? null : resolved === "home" ? (
-          <>
-            <SoundWaveMark />
-            <span className={styles.title} data-testid="top-bar-title">
-              My Call Helper
-            </span>
-          </>
+          <div className={styles.brand}>
+            <div className={onWelcome ? styles.logoTileWelcome : styles.logoTile}>
+              <SoundWaveMark />
+            </div>
+            <div className={styles.brandText}>
+              <span
+                className={onWelcome ? styles.titleWelcome : styles.title}
+                data-testid="top-bar-title"
+              >
+                My Call Helper
+              </span>
+              {onWelcome ? <span className={styles.subtitleWelcome}>antiscamtools.tech</span> : null}
+            </div>
+          </div>
         ) : (
           // Next applies basePath to "/" itself.
           <Link href="/" className={styles.back} data-testid="top-bar-my-calls">

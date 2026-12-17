@@ -1,0 +1,47 @@
+// End-of-listening orchestration (#22): teardown, persist hungUp, navigate to summary.
+
+import { setCallLength, setHungUp } from "@/lib/db";
+import { createPendingWrites, finishCall, type PendingWrites } from "@/lib/listening/finish-call";
+
+export type EndCallRouter = { push: (url: string) => void };
+
+export type EndCallListen = {
+  callId: string;
+  startedAt: number;
+  finish: () => Promise<void>;
+  close: () => void;
+  stopSource: () => void;
+  clearBar: () => void;
+  pending: PendingWrites;
+};
+
+/**
+ * Stop listening (or "I hung up" in slice 07C): finish transcription, flush
+ * writes, set length and hungUp, then open the call route in "writing" mode.
+ */
+export async function endCall(input: {
+  hungUp: boolean;
+  listen: EndCallListen;
+  router: EndCallRouter;
+  clearActiveSession: () => void;
+}): Promise<void> {
+  const { listen, hungUp, router, clearActiveSession } = input;
+  await setHungUp(listen.callId, hungUp).catch(() => {});
+  await finishCall({
+    finish: listen.finish,
+    pending: listen.pending,
+    setLength: async () => {
+      await setCallLength(listen.callId, (Date.now() - listen.startedAt) / 1000);
+    },
+  });
+  listen.close();
+  listen.stopSource();
+  clearActiveSession();
+  listen.clearBar();
+  router.push(`/call?id=${encodeURIComponent(listen.callId)}&writing=1`);
+}
+
+/** Fresh pending-write tracker for a listening session. */
+export function newListeningWrites(): PendingWrites {
+  return createPendingWrites();
+}

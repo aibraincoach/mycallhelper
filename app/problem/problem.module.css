@@ -1,0 +1,90 @@
+/* Problem screens — ported from design/canvas/Problems.dc.html (slice 14 wave 8). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-5) - 2px);
+  width: 100%;
+}
+
+.pageTitle {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  margin: 0;
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.82), 13vw)
+  );
+  line-height: 1.1;
+}
+
+.card {
+  flex: 1 1 340px;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 18px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.cardTitle {
+  margin: 0;
+  /* Same narrow-screen cap as .start-card h2 — no mid-word breaks at 200% on 360px */
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale)),
+    min(calc(var(--font-body) * var(--text-scale) * 1.18), 13vw)
+  );
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: normal;
+}
+
+.cardText {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.91);
+  line-height: 1.45;
+}
+
+.cardSpacer {
+  flex-grow: 1;
+  min-height: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tryAgain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  border: none;
+  cursor: pointer;
+}
+
+.tryAgain:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.tryAgain:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}

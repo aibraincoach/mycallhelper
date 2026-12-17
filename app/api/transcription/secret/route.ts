@@ -1,3 +1,4 @@
+import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { mintTranscriptionSecret } from "@/lib/server/realtime-secret";
 
 // POST /mycallhelper/api/transcription/secret
@@ -5,14 +6,14 @@ import { mintTranscriptionSecret } from "@/lib/server/realtime-secret";
 // so the browser connects to OpenAI over WebRTC without ever holding the API
 // key. Returns ONLY the secret's value: nothing else from the key or the
 // OpenAI response goes back to the browser.
-//
-// Open before deploy (raised in the slice 07 plan, for #2): once public,
-// anyone can call this route. It needs rate limiting or a signed session
-// token before it ships.
+// Deploy gate (#2): signed session token, rate limits, same-origin (slice 10).
 
 export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
+export async function POST(request: Request): Promise<Response> {
+  const gate = guardPaidRoute(request, "transcription_secret", { maxBodyBytes: 1024 });
+  if (!gate.ok) return gate.response;
+  if (!takeProviderCall("transcription_secret")) return breakerResponse();
   try {
     const secret = await mintTranscriptionSecret();
     return Response.json({ value: secret.value }, { headers: { "Cache-Control": "no-store" } });

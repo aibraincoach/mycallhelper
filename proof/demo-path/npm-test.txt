@@ -1,0 +1,3 @@
+# npm test on fix/80-demo-path (Part A), MCH_TEST_PORT=3110, env loaded
+  22 skipped
+  435 passed (13.3m)

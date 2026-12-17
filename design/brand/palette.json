@@ -1,0 +1,314 @@
+{
+ "normal": {
+  "bg": "#FAF7F2",
+  "surface": "#FFFFFF",
+  "text": "#1A1F2B",
+  "muted": "#3E4654",
+  "brand": "#1F4E8C",
+  "brand_strong": "#173B6B",
+  "on_brand": "#FFFFFF",
+  "brand_tint": "#E8EFF7",
+  "tint": "#F2EDE4",
+  "border": "#8A8275",
+  "panel_border": "#E3DDD2",
+  "ok": "#1E6B33",
+  "careful_text": "#7A4B00",
+  "careful_bg": "#FFF3C4",
+  "careful_ink": "#1A1F2B",
+  "stop": "#9E1B14",
+  "stop_text": "#FFFFFF"
+ },
+ "high": {
+  "bg": "#FFFFFF",
+  "surface": "#FFFFFF",
+  "text": "#000000",
+  "muted": "#000000",
+  "brand": "#0F2E57",
+  "brand_strong": "#0F2E57",
+  "on_brand": "#FFFFFF",
+  "brand_tint": "#FFFFFF",
+  "tint": "#FFFFFF",
+  "border": "#000000",
+  "panel_border": "#000000",
+  "ok": "#1E6B33",
+  "careful_text": "#7A4B00",
+  "careful_bg": "#FFF3C4",
+  "careful_ink": "#000000",
+  "stop": "#A00000",
+  "stop_text": "#FFFFFF"
+ },
+ "rows": [
+  {
+   "label": "Body text on page",
+   "fg": "text",
+   "bg": "bg",
+   "n": [
+    "#1A1F2B",
+    "#FAF7F2",
+    15.42
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Body text on cards and top bar",
+   "fg": "text",
+   "bg": "surface",
+   "n": [
+    "#1A1F2B",
+    "#FFFFFF",
+    16.47
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Secondary text on page",
+   "fg": "muted",
+   "bg": "bg",
+   "n": [
+    "#3E4654",
+    "#FAF7F2",
+    8.9
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Secondary text on cards",
+   "fg": "muted",
+   "bg": "surface",
+   "n": [
+    "#3E4654",
+    "#FFFFFF",
+    9.51
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Text on brand tint",
+   "fg": "text",
+   "bg": "brand_tint",
+   "n": [
+    "#1A1F2B",
+    "#E8EFF7",
+    14.21
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Secondary text on brand tint",
+   "fg": "muted",
+   "bg": "brand_tint",
+   "n": [
+    "#3E4654",
+    "#E8EFF7",
+    8.2
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Text on warm tint",
+   "fg": "text",
+   "bg": "tint",
+   "n": [
+    "#1A1F2B",
+    "#F2EDE4",
+    14.13
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Brand-blue text and links on page",
+   "fg": "brand",
+   "bg": "bg",
+   "n": [
+    "#1F4E8C",
+    "#FAF7F2",
+    7.78
+   ],
+   "h": [
+    "#0F2E57",
+    "#FFFFFF",
+    13.56
+   ],
+   "need": 7
+  },
+  {
+   "label": "Brand-blue text and links on cards",
+   "fg": "brand",
+   "bg": "surface",
+   "n": [
+    "#1F4E8C",
+    "#FFFFFF",
+    8.31
+   ],
+   "h": [
+    "#0F2E57",
+    "#FFFFFF",
+    13.56
+   ],
+   "need": 7
+  },
+  {
+   "label": "Brand-blue text on brand tint",
+   "fg": "brand",
+   "bg": "brand_tint",
+   "n": [
+    "#1F4E8C",
+    "#E8EFF7",
+    7.17
+   ],
+   "h": [
+    "#0F2E57",
+    "#FFFFFF",
+    13.56
+   ],
+   "need": 7
+  },
+  {
+   "label": "White on brand button",
+   "fg": "on_brand",
+   "bg": "brand",
+   "n": [
+    "#FFFFFF",
+    "#1F4E8C",
+    8.31
+   ],
+   "h": [
+    "#FFFFFF",
+    "#0F2E57",
+    13.56
+   ],
+   "need": 7
+  },
+  {
+   "label": "White on pressed button",
+   "fg": "on_brand",
+   "bg": "brand_strong",
+   "n": [
+    "#FFFFFF",
+    "#173B6B",
+    11.2
+   ],
+   "h": [
+    "#FFFFFF",
+    "#0F2E57",
+    13.56
+   ],
+   "need": 7
+  },
+  {
+   "label": "Text on Be careful fill",
+   "fg": "careful_ink",
+   "bg": "careful_bg",
+   "n": [
+    "#1A1F2B",
+    "#FFF3C4",
+    14.8
+   ],
+   "h": [
+    "#000000",
+    "#FFF3C4",
+    18.87
+   ],
+   "need": 7
+  },
+  {
+   "label": "White on STOP",
+   "fg": "stop_text",
+   "bg": "stop",
+   "n": [
+    "#FFFFFF",
+    "#9E1B14",
+    8.01
+   ],
+   "h": [
+    "#FFFFFF",
+    "#A00000",
+    8.42
+   ],
+   "need": 7
+  },
+  {
+   "label": "Control outline on page (non-text, needs 3:1)",
+   "fg": "border",
+   "bg": "bg",
+   "n": [
+    "#8A8275",
+    "#FAF7F2",
+    3.55
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 3
+  },
+  {
+   "label": "Control outline on card (non-text, needs 3:1)",
+   "fg": "border",
+   "bg": "surface",
+   "n": [
+    "#8A8275",
+    "#FFFFFF",
+    3.8
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 3
+  },
+  {
+   "label": "Focus ring on page (non-text, needs 3:1)",
+   "fg": "brand",
+   "bg": "bg",
+   "n": [
+    "#1F4E8C",
+    "#FAF7F2",
+    7.78
+   ],
+   "h": [
+    "#0F2E57",
+    "#FFFFFF",
+    13.56
+   ],
+   "need": 3
+  }
+ ]
+}

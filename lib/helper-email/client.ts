@@ -1,0 +1,33 @@
+import type { CallReason, Verdict } from "@/lib/db";
+import { sessionFetch } from "@/lib/session/client";
+
+export const HELPER_EMAIL_ROUTE = "/mycallhelper/api/helper-email";
+
+export type HelperEmailPayload = {
+  callId: string;
+  trigger: "stop" | "summary";
+  demo?: boolean;
+  helper: { name: string; email: string };
+  call: { startTime: string; verdict: Verdict; reasons: CallReason[] };
+  /** The browser's IANA time zone, so the email shows the person's own time (#74). */
+  timeZone?: string;
+};
+
+export type HelperEmailApiResult = { ok: true; id?: string } | { ok: false; error: string };
+
+export async function postHelperEmail(body: HelperEmailPayload): Promise<HelperEmailApiResult> {
+  try {
+    const response = await sessionFetch(HELPER_EMAIL_ROUTE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const parsed = (await response.json()) as HelperEmailApiResult;
+    if (!response.ok || !parsed.ok) {
+      return { ok: false, error: "ok" in parsed && !parsed.ok ? parsed.error : "request_failed" };
+    }
+    return parsed;
+  } catch {
+    return { ok: false, error: "network" };
+  }
+}

@@ -6,12 +6,14 @@ const CALL = {
   startTime: "2026-12-15T11:30:00.000Z",
   length: 360,
   title: "Call from Public Mobile support",
+  about: ["Billing follow-up"],
   notes: ["Says he is Kevin from Public Mobile billing."],
   fullText: "Caller: Hi, this is Kevin from Public Mobile billing.",
   verdict: "careful" as const,
   reasons: [{ quote: "Read me the code", why: "That code unlocks your account." }],
   todoStates: { "Call the bank": true },
   falseAlarm: false,
+  hungUp: false,
 };
 
 const HELPER = { name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" };
@@ -37,7 +39,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
 
   await page.reload();
   await expect(page.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah (sarah@example.com) Change",
+    "Your helper: Sarah Change",
   );
 
   const readBack = await page.evaluate(async () => {
@@ -77,7 +79,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   // own evidence that the record survived; screenshotting before it resolves
   // would catch the pre-load frame and show a false "No helper set up.".
   await expect(reopened.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah (sarah@example.com) Change",
+    "Your helper: Sarah Change",
   );
 
   const afterDroppedPage = await reopened.evaluate(async () => {

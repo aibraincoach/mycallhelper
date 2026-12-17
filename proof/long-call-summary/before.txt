@@ -1,0 +1,161 @@
+# tests/46-long-call-summary.spec.ts on origin/main c4b88bc (before)
+
+Running 7 tests using 1 worker
+
+  ✘  1 tests/46-long-call-summary.spec.ts:35:3 › R1 the route takes 60,000 characters › 60,000 characters reach the model; 60,001 are refused (25ms)
+  ✘  2 tests/46-long-call-summary.spec.ts:46:3 › R2 a longer call sends its start and its end › at the limit: sent as is; over it: start, marker, end, within the limit, cut at words (301ms)
+  ✘  3 tests/46-long-call-summary.spec.ts:96:5 › failed summary at 1280 › R4: the banner, then the saved text on the Summary tab itself (13.3s)
+  ✘  4 tests/46-long-call-summary.spec.ts:106:5 › failed summary at 1280 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' (16.3s)
+  ✘  5 tests/46-long-call-summary.spec.ts:96:5 › failed summary at 360 › R4: the banner, then the saved text on the Summary tab itself (11.5s)
+  ✘  6 tests/46-long-call-summary.spec.ts:106:5 › failed summary at 360 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' (16.7s)
+  ✓  7 tests/46-long-call-summary.spec.ts:117:1 › R6: a call with a summary shows no saved text on the Summary tab (1.5s)
+
+
+  1) tests/46-long-call-summary.spec.ts:35:3 › R1 the route takes 60,000 characters › 60,000 characters reach the model; 60,001 are refused 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 60000
+    Received: 20000
+
+      34 | test.describe("R1 the route takes 60,000 characters", () => {
+      35 |   test("60,000 characters reach the model; 60,001 are refused", async () => {
+    > 36 |     expect(MAX_SUMMARY_TEXT_CHARS).toBe(60_000);
+         |                                    ^
+      37 |     expect((await summaryStatus(20_001)).reached).toBe(true);
+      38 |     expect((await summaryStatus(60_000)).reached).toBe(true);
+      39 |     const over = await summaryStatus(60_001);
+        at tests/46-long-call-summary.spec.ts:36:36
+
+    Error Context: test-results/46-long-call-summary-R1-th-fe11f-he-model-60-001-are-refused/error-context.md
+
+  2) tests/46-long-call-summary.spec.ts:46:3 › R2 a longer call sends its start and its end › at the limit: sent as is; over it: start, marker, end, within the limit, cut at words 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 20000
+    Received: 60000
+
+      46 |   test("at the limit: sent as is; over it: start, marker, end, within the limit, cut at words", async () => {
+      47 |     const { summaryText, SUMMARY_MAX_CHARS } = await import("../lib/summary/summary-text");
+    > 48 |     expect(SUMMARY_MAX_CHARS).toBe(MAX_SUMMARY_TEXT_CHARS);
+         |                               ^
+      49 |     const fits = words(20_000).slice(0, 60_000);
+      50 |     expect(summaryText(fits)).toBe(fits);
+      51 |     for (const len of [60_001, 61_000, 250_000]) {
+        at tests/46-long-call-summary.spec.ts:48:31
+
+    Error Context: test-results/46-long-call-summary-R2-a--ace4e-thin-the-limit-cut-at-words/error-context.md
+
+  3) tests/46-long-call-summary.spec.ts:96:5 › failed summary at 1280 › R4: the banner, then the saved text on the Summary tab itself 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByTestId('failed-summary-full-text')
+    Expected substring: "install AnyDesk"
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByTestId('failed-summary-full-text') with timeout 10000ms
+      - waiting for getByTestId('failed-summary-full-text')
+
+
+      100 |       await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED, { timeout: 15_000 });
+      101 |       await expect(page.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+    > 102 |       await expect(page.getByTestId("failed-summary-full-text")).toContainText("install AnyDesk");
+          |                                                                  ^
+      103 |       await page.screenshot({ path: `proof/long-call-summary/failed-summary-${width}.png`, fullPage: true });
+      104 |     });
+      105 |
+        at tests/46-long-call-summary.spec.ts:102:66
+
+    Error Context: test-results/46-long-call-summary-faile-0571c-t-on-the-Summary-tab-itself/error-context.md
+
+  4) tests/46-long-call-summary.spec.ts:106:5 › failed summary at 1280 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('summary-failed')
+    Expected: "I didn't hear anything on this call."
+    Received: "I couldn't write a summary, but everything that was said is saved below."
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('summary-failed') with timeout 15000ms
+      - waiting for getByTestId('summary-failed')
+        32 × locator resolved to <p data-testid="summary-failed" class="call-summary_failed__Fpm7g">I couldn't write a summary, but everything that w…</p>
+           - unexpected value "I couldn't write a summary, but everything that was said is saved below."
+
+
+      107 |       await seed(page, { ...CALL, id: `silent-${width}`, verdict: "ok", fullText: "" });
+      108 |       await page.goto(`${APP}call?id=silent-${width}&writing=1`);
+    > 109 |       await expect(page.getByTestId("summary-failed")).toHaveText(NOTHING_HEARD, { timeout: 15_000 });
+          |                                                        ^
+      110 |       await expect(page.getByText("saved below")).toHaveCount(0);
+      111 |       await expect(page.getByTestId("failed-summary-full-text")).toHaveCount(0);
+      112 |       await page.screenshot({ path: `proof/long-call-summary/nothing-heard-${width}.png`, fullPage: true });
+        at tests/46-long-call-summary.spec.ts:109:56
+
+    Error Context: test-results/46-long-call-summary-faile-0803a-his-call-never-saved-below-/error-context.md
+
+  5) tests/46-long-call-summary.spec.ts:96:5 › failed summary at 360 › R4: the banner, then the saved text on the Summary tab itself 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByTestId('failed-summary-full-text')
+    Expected substring: "install AnyDesk"
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByTestId('failed-summary-full-text') with timeout 10000ms
+      - waiting for getByTestId('failed-summary-full-text')
+
+
+      100 |       await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED, { timeout: 15_000 });
+      101 |       await expect(page.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+    > 102 |       await expect(page.getByTestId("failed-summary-full-text")).toContainText("install AnyDesk");
+          |                                                                  ^
+      103 |       await page.screenshot({ path: `proof/long-call-summary/failed-summary-${width}.png`, fullPage: true });
+      104 |     });
+      105 |
+        at tests/46-long-call-summary.spec.ts:102:66
+
+    Error Context: test-results/46-long-call-summary-faile-73bf2-t-on-the-Summary-tab-itself/error-context.md
+
+  6) tests/46-long-call-summary.spec.ts:106:5 › failed summary at 360 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('summary-failed')
+    Expected: "I didn't hear anything on this call."
+    Received: "I couldn't write a summary, but everything that was said is saved below."
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('summary-failed') with timeout 15000ms
+      - waiting for getByTestId('summary-failed')
+        32 × locator resolved to <p data-testid="summary-failed" class="call-summary_failed__Fpm7g">I couldn't write a summary, but everything that w…</p>
+           - unexpected value "I couldn't write a summary, but everything that was said is saved below."
+
+
+      107 |       await seed(page, { ...CALL, id: `silent-${width}`, verdict: "ok", fullText: "" });
+      108 |       await page.goto(`${APP}call?id=silent-${width}&writing=1`);
+    > 109 |       await expect(page.getByTestId("summary-failed")).toHaveText(NOTHING_HEARD, { timeout: 15_000 });
+          |                                                        ^
+      110 |       await expect(page.getByText("saved below")).toHaveCount(0);
+      111 |       await expect(page.getByTestId("failed-summary-full-text")).toHaveCount(0);
+      112 |       await page.screenshot({ path: `proof/long-call-summary/nothing-heard-${width}.png`, fullPage: true });
+        at tests/46-long-call-summary.spec.ts:109:56
+
+    Error Context: test-results/46-long-call-summary-faile-95955-his-call-never-saved-below-/error-context.md
+
+  6 failed
+    tests/46-long-call-summary.spec.ts:35:3 › R1 the route takes 60,000 characters › 60,000 characters reach the model; 60,001 are refused 
+    tests/46-long-call-summary.spec.ts:46:3 › R2 a longer call sends its start and its end › at the limit: sent as is; over it: start, marker, end, within the limit, cut at words 
+    tests/46-long-call-summary.spec.ts:96:5 › failed summary at 1280 › R4: the banner, then the saved text on the Summary tab itself 
+    tests/46-long-call-summary.spec.ts:106:5 › failed summary at 1280 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' 
+    tests/46-long-call-summary.spec.ts:96:5 › failed summary at 360 › R4: the banner, then the saved text on the Summary tab itself 
+    tests/46-long-call-summary.spec.ts:106:5 › failed summary at 360 › R5: nothing said: 'I didn't hear anything on this call.', never 'saved below' 
+  1 passed (1.2m)
