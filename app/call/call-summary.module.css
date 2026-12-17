@@ -71,7 +71,7 @@
   font-size: calc(var(--font-body) * var(--text-scale) * 1.91);
   line-height: 1.1;
   min-width: 0;
-  /* Slice 34 (#125): a word wider than the screen wraps instead of
+  /* Slice 34 (issue 125): a word wider than the screen wraps instead of
      running off it. Words that fit are never broken. */
   overflow-wrap: break-word;
 }
@@ -119,7 +119,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  /* Slice 34 (#128): on a narrow screen at big text the label wraps inside the button instead of
+  /* Slice 34 (issue 128): on a narrow screen at big text the label wraps inside the button instead of
      pushing it off the screen; on one line it is the same 52px pill. */
   min-height: 52px;
   max-width: 100%;
@@ -217,7 +217,7 @@
 
 .verdictHeading {
   margin: 0;
-  /* Slice 34 (#128): "warning." is wider than the card's text column at 320px and 200%. */
+  /* Slice 34 (issue 128): "warning." is wider than the card's text column at 320px and 200%. */
   overflow-wrap: break-word;
   font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
   font-weight: 800;
@@ -309,7 +309,7 @@
 }
 
 .todoList label {
-  /* Slice 34 (#128): the label may shrink to the row, so its sentence wraps. */
+  /* Slice 34 (issue 128): the label may shrink to the row, so its sentence wraps. */
   min-width: 0;
   display: flex;
   align-items: center;
@@ -320,7 +320,7 @@
   cursor: pointer;
 }
 
-/* Slice 34 (#128): the sentence may shrink to the row; only a word wider than the row
+/* Slice 34 (issue 128): the sentence may shrink to the row; only a word wider than the row
    ("information," at 320px and 200%) breaks. */
 .todoText {
   flex: 1 1 auto;
