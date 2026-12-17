@@ -15,19 +15,19 @@ Measured numbers are in [measured/](measured/) (one JSON per case); captures are
 |---|---|---|---|---|---|---|---|---|
 | N1 | Offline 10 s mid-call, then back | **Pass** (see note 1) | ✓ problem in 114 ms | ✓ | ✓ cleared by itself in 0.2 s, STOP reached, same call | ✓ Be careful stayed | `n1-offline.png`, `n1-back-online.png` | — |
 | N2 | Check answers 500 ×3, then ok | **Pass** | ✓ d in 12 ms (first failure; no silent retry on main) | ✓ | ✓ cleared by itself 7.6 s later | ✓ | `n2-server-error.png`, `n2-recovered.png` | — |
-| N3 | A check hangs 30 s | **Fail** | ✗ STOP-worthy line → STOP after **29.6 s**, nothing shown meanwhile | ✓ | ✓ once the hung check returns | ✓ | `n3-after-hang.png`, `measured/n3.json` | 40D-N3 (to file) |
+| N3 | A check hangs 30 s | **Fail** | ✗ STOP-worthy line → STOP after **29.6 s**, nothing shown meanwhile | ✓ | ✓ once the hung check returns | ✓ | `n3-after-hang.png`, `measured/n3.json` | issue 147 |
 | N4 | Same line completed twice | **Pass** | — | ✓ 5 notes, no duplicates | — | ✓ levels ok → careful → stop, once each; 1 helper email; 4 checks | `n4-same-line-twice.png` | — |
 | N5 | Secret route 503, then 500, at the start | **Pass** | ✓ d; "I can hear the call." hidden | — | ✓ Try again asks for a new secret (2 requests), d again | — | `n5-secret-failed.png` | — |
 | N6 | Page hidden → visible | **Pass** | — | ✓ | ✓ wake lock asked again (1 → 2), checking carries on | ✓ | `n6-visible-again.png` | — |
 | N7 | Reload after five lines | **Pass** (see note 2) | ✓ | ✓ 5 notes restored | ✓ same call | ✓ STOP back (re-checked) in 8 ms | `n7-just-after-reload.png`, `n7-after-reload.png` | — |
-| N8 | Back 3 days later, call still active | **Fail** | ✗ resumes as live: "I can hear the call.", timer **4320:01**, the recording reminder | ✓ | ✗ nothing offers to end the old call | — | `n8-three-days-later.png` | 40D-N8 (to file) |
-| N9 | Tab closed mid-call, reopen | **Fail** | ✓ no ghost listening | ✓ words on "Everything that was said" | — | ✗ the call reached **Be careful**; the row ("✓ No warning signs") and the call page ("No warning signs.") say calm | `n9-my-calls.png`, `n9-the-call.png`, `n9-everything-said.png` | 40D-N9 (to file) |
+| N8 | Back 3 days later, call still active | **Fail** | ✗ resumes as live: "I can hear the call.", timer **4320:01**, the recording reminder | ✓ | ✗ nothing offers to end the old call | — | `n8-three-days-later.png` | issue 148 |
+| N9 | Tab closed mid-call, reopen | **Fail** | ✓ no ghost listening | ✓ words on "Everything that was said" | — | ✗ the call reached **Be careful**; the row ("✓ No warning signs") and the call page ("No warning signs.") say calm | `n9-my-calls.png`, `n9-the-call.png`, `n9-everything-said.png` | issue 146 |
 | N10 | Back button mid-call | **Pass** (see note 3) | ✓ My calls shows; no listening pill | ✓ | ✓ Start listening resumes the same call with its notes | — | `n10-after-back.png` | — |
 | N11a | Double tap "I hung up" (40 ms) | **Pass** | — | ✓ | — | — | 1 summary request, 1 call, hungUp saved; `n11-hung-up-summary.png` | — |
 | N11b | Double tap "False alarm" (40 ms) | **Pass** | — | ✓ one false-alarm note | — | — | `n11-false-alarm.png` | — |
 
 **3 of 12 fail (N3, N8, N9).** Each is `test.fail` in the spec, so the suite stays green; the mark
-names the case until the PM files the issue, then it cites "issue N".
+cites its issue.
 
 ### Notes
 
@@ -67,9 +67,9 @@ one row per device.
 | D6 | Control Center 10 s | | | | | | | |
 | D7 | Speakerphone call on the same phone | | | | | | | |
 
-## Drafted issues (for the PM to file; label `robustness`, refer to issue 144)
+## Filed issues (label `robustness`, refer to issue 144)
 
-### 40D-N3: A hung check blocks every later check, so STOP can come 30 s late with nothing shown
+### Issue 147 (40D-N3): A hung check blocks every later check, so STOP can come 30 s late with nothing shown
 
 - **Steps:** listening, the caller says one line; the check for it takes 30 s to answer (slow network
   or a slow provider). Meanwhile the caller says "Install AnyDesk… read me the code we just texted you."
@@ -81,7 +81,7 @@ one row per device.
 - **Evidence:** `tests/60-interruptions.spec.ts` N3, `proof/interruptions/n3-after-hang.png`,
   `proof/interruptions/measured/n3.json`.
 
-### 40D-N8: A call left active days ago reopens as a live call
+### Issue 148 (40D-N8): A call left active days ago reopens as a live call
 
 - **Steps:** a call is left on the listening screen (tab kept, browser restored) and the person opens
   listening again 3 days later.
@@ -92,7 +92,7 @@ one row per device.
   however old.
 - **Evidence:** N8, `proof/interruptions/n8-three-days-later.png`.
 
-### 40D-N9: A call whose tab closed at Be careful is saved and shown as "No warning signs."
+### Issue 146 (40D-N9): A call whose tab closed at Be careful is saved and shown as "No warning signs."
 
 - **Steps:** listening, Be careful shows; the tab is closed (or the browser killed). Open the app again.
 - **Expected (P2/P4):** My calls and the call show the warning the call reached.
