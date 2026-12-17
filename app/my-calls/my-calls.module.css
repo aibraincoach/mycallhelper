@@ -129,7 +129,7 @@
 .callList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .callDayGroup {
@@ -138,32 +138,74 @@
   gap: var(--space-2);
 }
 
+/* Slice 41 step 2c (G1): one grouped list per day, aligned with the row text. */
 .callDayHeading {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-2) var(--space-4);
+  /* Size kept as before (the plan's 18px would shrink it): text never gets smaller. */
   font-size: calc(var(--font-body) * var(--text-scale) * 0.86);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-muted);
 }
 
+/* One white container per day; rows are separated by a hairline inset 16px. */
 .callDayRows {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--color-panel-border);
+  background: var(--color-surface);
+}
+
+.callDayRows > li {
+  position: relative;
+}
+
+.callDayRows > li + li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-4);
+  right: 0;
+  height: 1px;
+  background: var(--color-panel-border);
 }
 
 .callRow {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-panel-border);
+  gap: var(--space-1);
+  /* Room on the right for the chevron. */
+  padding: var(--space-4) calc(var(--space-4) + 28px * var(--text-scale)) var(--space-4) var(--space-4);
   color: var(--color-text);
   text-decoration: none;
+}
+
+/* The chevron is decoration: empty alternative text, so it is never read out. */
+.callRow::after {
+  content: "\203A" / "";
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: calc(20px * var(--text-scale));
+  line-height: 1;
+  color: var(--color-muted);
+}
+
+.callRow:hover,
+.callRow:active {
+  background: var(--color-tint);
+}
+
+/* Inset so the container's rounded clip doesn't cut the ring. */
+.shell .callRow:focus-visible {
+  outline-offset: -3px;
 }
 
 .callRowTitle {
@@ -183,7 +225,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .callRowMeta {
@@ -191,25 +234,26 @@
   color: var(--color-muted);
 }
 
+/* Status chips: the status colour on the status itself (step 2c). */
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 999px;
+  border: none;
+  /* Size kept as before (the plan's 16px would shrink it): text never gets smaller. */
   font-size: calc(var(--font-body) * var(--text-scale) * 0.91);
   font-weight: 700;
 }
 
 .pillOk {
-  border: 1.5px solid var(--color-ok-strong);
   color: var(--color-ok-strong);
-  background: transparent;
+  background: var(--color-ok-tint);
 }
 
-/* Issue 79: ink text; the amber stays in the edge and the fill. */
+/* Issue 79 and the 7:1 bar: amber text on the amber fill is 6.66:1, so the text stays ink. */
 .pillCareful {
-  border: 1.5px solid var(--color-careful-text);
   color: var(--color-text);
   background: var(--color-careful-bg);
 }
@@ -217,7 +261,23 @@
 .pillStop {
   background: var(--color-stop-mark);
   color: var(--color-on-brand);
-  border: 1.5px solid var(--color-stop-mark);
+}
+
+/* High contrast: the day list has the thick black edge, separators 2px, and the ok and
+   careful chips are white with a 2px black edge. */
+:global([data-contrast="high"]) .callDayRows {
+  border-width: var(--color-border-width);
+}
+
+:global([data-contrast="high"]) .callDayRows > li + li::before {
+  height: 2px;
+}
+
+:global([data-contrast="high"]) .pillOk,
+:global([data-contrast="high"]) .pillCareful {
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .footer {
