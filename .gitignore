@@ -48,3 +48,6 @@ tmp/
 proof-artifacts/
 test-results/
 playwright-report/
+
+# Python bytecode (design/brand/palette.py)
+__pycache__/
