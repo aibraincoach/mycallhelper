@@ -27,8 +27,8 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
 1. **Three zones, top to bottom or left to right:**
    - the **top bar**, pinned
    - the **Advice panel**, in two parts:
-     - the **pinned status block**: the status card, its what-to-do line, and on STOP the whole STOP content. It never scrolls and never moves.
-     - the **reference card**: "Hang up if anyone asks for:" with its five items and the "You can always say…" tip. It shows only in the calm "No warning signs" state and is hidden in "Be careful" and STOP, where the status block already says what to do. When it doesn't fit, it scrolls inside its own box below the pinned status block. On phones at 175% and above it is hidden (rule 8).
+     - the **pinned status block**: the status card (or the "Say this" reminder in its place, see 4.4), its what-to-do line, and on STOP the whole STOP content. It never scrolls and never moves.
+     - the **reference card**: "Hang up if anyone asks for:" with its five items and the "You can always say…" tip. It shows only in the calm "No warning signs" state and is hidden in "Be careful" and STOP, where the status block already says what to do. Nothing in the Advice panel scrolls inside itself. When the card doesn't fit, it shortens or goes, in the order in rule 8.
    - the **Notes**, which scroll in their own panel
 2. **The page itself never scrolls while listening.** It is exactly the screen's height (`100dvh`).
 3. **Eye flow:**
@@ -36,17 +36,26 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    2. What to do, with the "I hung up" button, in the same panel.
    3. The notes.
 4. **Notes stick to the newest line.** New notes appear at the bottom, and the panel keeps the newest line in view. If Grandma scrolls up to read, it stops following. A **"Jump to newest"** button then appears at the bottom of the notes until she taps it. Older lines fade at the top edge.
-5. **The STOP panel must fit without scrolling at every text size on every surface.** When space is short, content drops in this order:
-   1. the "Why" line
-   2. the long wording, which switches to the short wording below
-   3. on phones, the notes, which are replaced by nothing while STOP shows
-   4. on phones at 175% and 200%, if STOP still doesn't fit, these go in this order until it does:
-      1. the hearing line ("I can hear the call.")
-      2. "Don't share any codes." (the short form of the second line)
-      3. the email status line
-      4. the "STOP" word stops growing past 150% text. The octagon and the word are a signal, not reading text.
+5. **The STOP panel must fit without scrolling at every text size on every surface.** The app measures the screen and drops content one step at a time, only until STOP fits.
+   - **In landscape and on the laptop** (Notes stay beside STOP), in this order:
+     1. the hearing line ("I can hear the call.")
+     2. the email status line
+     3. the "Why" block
+     4. "Don't share any codes."
+     5. the "STOP" word stops growing past 150% text. The octagon and the word are a signal, not reading text.
+   - **On phones and in portrait on the iPad** the notes give way while STOP shows, and the line "Your notes are saved. Read them after the call." stands in their place.
+   - **On phones,** in this order:
+     1. the "Your notes are saved." line
+     2. the hearing line
+     3. the email status line
+     4. "Don't share any codes."
+     5. the "STOP" word stops growing past 150% text
+   - **In portrait on the iPad,** only the email status line is dropped.
+   - **Last, on any surface, when the helper's name is long:** the call line stops growing past 150% text, then only the first word of the name is shown ("Call Grandma: 416-555-0123"). The number is always shown in full.
 
-   Never dropped: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm". If STOP still doesn't fit after step 4, report the measurement; never shrink these lines.
+   The short wording in rule 6 applies at 175% and 200%. The email status line may wrap to a second line; it is never cut off.
+
+   Never dropped: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm". If STOP still doesn't fit after every step, report the measurement; never shrink these lines.
 
    "Be careful" has its own drop order for when its pinned block doesn't fit, on any surface and at any text size. It is in 4.5.
 
@@ -63,8 +72,11 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
 
    The "Be careful" short form is not tied to text size. It is step 3 of the "Be careful" drop order in 4.5, used only when the pinned block doesn't fit.
 
-7. **Advice panel width in landscape:** 40% at normal text and 60% at the biggest text, so STOP never wraps into a scroll.
-8. **On phones at 175% and above,** the "I'm listening…" line and the "Hang up if…" reference card are hidden while things are calm, to leave room for the notes. On every other surface and text size the reference card follows rule 1 and scrolls inside its own box when it doesn't fit.
+7. **Advice panel width in landscape:** 40% of the screen at 100% to 150% text and 60% at 175% and 200%, so STOP never wraps into a scroll.
+8. **The calm advice fits without scrolling too.** When space is short, the app shortens or drops content in this order, only until it fits:
+   - **In landscape and on the laptop, while the "Say this" reminder shows:** the reminder's short form, then the reference card as one sentence ("**Hang up** if they ask for a code, a password, gift cards, or to see your screen.").
+   - **In landscape and on the laptop, after "I said it":** the reference card as one sentence, then the "I'm listening…" line.
+   - **On phones** the reference card is always the one sentence, and at 175% and above the "I'm listening…" line is hidden. The card takes the room it needs and the notes shrink. If the newest note would lose its second line: the hearing line (only while the reminder shows), then the "I'm listening…" line, then the reference card, then the reminder's short form.
 9. **Top bar size:** 60px tall at every text size. The top bar's own text is fixed at 18px bold. Only the content grows. That keeps the controls reachable at 200%.
 
 **Readability controls by width:**
@@ -251,12 +263,14 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 
 **Hearing indicator** (under the top bar, one line):
 - Sound in the last 10 seconds: "I can hear the call."
+- The line is a fixed 16px at every text size.
 - No sound for 10 seconds: "I can't hear the call. Turn up your phone's speaker or move the phone closer." Shown in amber.
 
 **Left panel: "Advice"** (in landscape and on the laptop; across the top in portrait and on phones, as section 0 says)
 - **Pinned status block**, never scrolls:
+  - **"Say this" reminder**, at the start of each call: "Say this: "Just so you know, this call is being recorded."" with an "I said it" button. White box, dark border, dark button. It takes the status card's place on every screen until "I said it" is pressed; then the status card shows. Its short form is ""This call is being recorded."" (section 0, rule 8). "Be careful" and STOP replace it.
   - Status card (green outline): "No warning signs so far", then "I'm listening. Talk as you normally would."
-- **Reference card**, only in this calm state; when it doesn't fit, it scrolls inside its own box below the status block (section 0, rule 1):
+- **Reference card**, only in this calm state; when it doesn't fit, it shortens to one sentence or goes (section 0, rule 8):
   - "Hang up if anyone asks for:"
     - "A code sent to your phone"
     - "Your password or PIN"
@@ -269,7 +283,8 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 - Before the first note: "Notes will appear here as people talk."
 - Notes are short bullets in plain words, written in the first person, for example "Says he is Kevin from Public Mobile billing."
 - New notes appear at the bottom, and the panel scrolls itself.
-- A small tab switch: "Notes" / "Everything that was said". The second shows the word-for-word text with "Caller" and "You" labels where the speakers can be told apart, otherwise no labels.
+- A small tab switch: "Notes" / "Everything that was said". The second shows the word-for-word text with "Caller" and "You" labels where the speakers can be told apart, otherwise no labels. The two buttons are a fixed 18px and never wrap; on phones at big text they move under the "Notes" heading when they don't fit beside it.
+- On phones and in portrait on the iPad, while STOP shows, the line "Your notes are saved. Read them after the call." stands where the notes were (section 0, rule 5).
 - On phones at 175% and above, while "Be careful" or STOP shows, the tab switch is hidden and the Notes view stays shown. During a warning the person should read the advice and the notes, not switch to the word-for-word view. The switch comes back when the state returns to calm.
 
 **Button:** "Stop listening" ends listening and goes to 4.7, via "Writing your summary…".
