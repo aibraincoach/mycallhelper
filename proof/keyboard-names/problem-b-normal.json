@@ -1,0 +1,44 @@
+{
+ "screen": "problem-b",
+ "contrast": "normal",
+ "title": "When something goes wrong · My Call Helper",
+ "lang": "en",
+ "headings": [
+  "h1 When something goes wrong",
+  "h2 I can't find a microphone"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "link",
+   "name": "My calls",
+   "tag": "a",
+   "testid": "top-bar-my-calls",
+   "top": 8,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 8,
+   "left": 330,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "button",
+   "name": "Try again",
+   "tag": "button",
+   "testid": "2",
+   "top": 460,
+   "left": 59,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": []
+}

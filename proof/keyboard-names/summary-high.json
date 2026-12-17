@@ -1,0 +1,99 @@
+{
+ "screen": "summary",
+ "contrast": "high",
+ "title": "Call summary · My Call Helper",
+ "lang": "en",
+ "headings": [
+  "h1 Call from the bank",
+  "h2 Be careful.",
+  "h2 What the call was about",
+  "h2 Warning signs I heard"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "link",
+   "name": "My calls",
+   "tag": "a",
+   "testid": "top-bar-my-calls",
+   "top": 7,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 7,
+   "left": 329,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "button",
+   "name": "Change name",
+   "tag": "button",
+   "testid": "change-name",
+   "top": 127,
+   "left": 32,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "button",
+   "name": "Read aloud",
+   "tag": "button",
+   "testid": "read-aloud",
+   "top": 241,
+   "left": 32,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "button",
+   "name": "Email to Sarah",
+   "tag": "button",
+   "testid": "email-helper",
+   "top": 307,
+   "left": 32,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 5,
+   "role": "tab",
+   "name": "Summary",
+   "tag": "button",
+   "testid": "5",
+   "top": 385,
+   "left": 36,
+   "ring": "outline 1px auto"
+  },
+  {
+   "i": 6,
+   "role": "tab",
+   "name": "Everything that was said",
+   "tag": "button",
+   "testid": "6",
+   "top": 433,
+   "left": 36,
+   "ring": "outline 1px auto"
+  },
+  {
+   "i": 7,
+   "role": "button",
+   "name": "Delete this call",
+   "tag": "button",
+   "testid": "delete-call",
+   "top": 890,
+   "left": 32,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": [
+  "K2 browser default ring (outline 1px auto): tab \"Summary\"",
+  "K2 browser default ring (outline 1px auto): tab \"Everything that was said\""
+ ]
+}
