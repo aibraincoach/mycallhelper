@@ -2,10 +2,17 @@ import path from "node:path";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { HELPER_EMAIL_LIVE } from "../lib/helper-email/display";
 
-// Slice 35 (Issue 6): while the helper email is off (HELPER_EMAIL_LIVE = false, the app's
-// setting), nothing promises or sends an email. The suite's other tests run with the switch
-// on (the fixture's default) and prove today's screens are unchanged.
+// Slice 38: the live check answered 200 twice on production, so the app's setting is on.
+test("the app's setting: the helper email is live", () => {
+  expect(HELPER_EMAIL_LIVE).toBe(true);
+});
+
+// Slice 35 (Issue 6): while the helper email is off (HELPER_EMAIL_LIVE = false), nothing
+// promises or sends an email. Slice 38 turned the app's setting on; this file keeps the off
+// position covered through the test-only override. The suite's other tests run with the
+// switch on (the fixture's default), the app's own setting.
 
 const helperRequests = (page: import("@playwright/test").Page) => {
   const seen: string[] = [];

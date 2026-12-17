@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 
 /**
- * Issue 6 / slice 35: is the helper email live? The server's HELPER_EMAIL_ENABLED is off in
- * production, so the app must not promise an email. Flip this one line (in the same PR that
- * turns the server flag on) and every screen is back to the email wording.
+ * Issue 6: is the helper email live? Slice 35 added this switch (off) while production could
+ * not send. Slice 38 turned it on after the live check: two sends through the production route
+ * answered 200 on 2026-12-17 (Resend's test inbox and a real inbox). Set it back to false to
+ * return every screen to the honest "I can't email them for you yet" wording.
  */
-export const HELPER_EMAIL_LIVE = false;
+export const HELPER_EMAIL_LIVE = true;
 
 /**
  * The switch as the app reads it. Tests may override it by setting
