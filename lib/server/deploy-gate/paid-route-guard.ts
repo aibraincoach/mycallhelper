@@ -10,6 +10,14 @@ if (typeof window !== "undefined") {
 
 export type PaidRouteKind = "transcription_secret" | "check" | "summary" | "helper_email";
 
+/**
+ * What the hourly breakers count: each paid route, plus `check_astra` (slice
+ * 37), the Astra fallback inside a check. Nexus answers most checks at no
+ * OpenAI cost; only the Astra fallback spends the OpenAI credit, so it has its
+ * own ceiling below the route's.
+ */
+export type BreakerKind = PaidRouteKind | "check_astra";
+
 const ROUTE_LIMITS: Record<PaidRouteKind, RateLimitConfig> = {
   transcription_secret: { limit: 6, windowMs: 10 * 60 * 1000 },
   check: { limit: 40, windowMs: 60 * 1000 },
@@ -26,25 +34,36 @@ const MAX_WINDOW_MS = 10 * 60 * 1000;
  * malformed requests (which cost nothing) cannot trip it. Past it the route
  * returns 503 until the hour rolls, and one alarm is raised. One place to raise
  * them if launch traffic needs more.
+ *
+ * Slice 37: set against the monthly OpenAI budget (about $4 an hour worst case).
+ * The counts are PER SERVER INSTANCE, held in this process's memory: there is
+ * no shared store, so the real worst case is these numbers times the number of
+ * warm instances. That is why they are low.
+ * - check_astra: the Astra fallback, the one priced call (about $0.006 each).
+ * - check: all checks; bounds load, no longer the money limit.
+ * - summary, transcription_secret: placeholders until their prices are read
+ *   off the usage page; one a minute each.
+ * - helper_email: not OpenAI; unchanged.
  */
-export const PAID_ROUTE_HOURLY_CEILING: Record<PaidRouteKind, number> = {
-  check: 3000,
-  transcription_secret: 300,
-  summary: 300,
+export const PAID_ROUTE_HOURLY_CEILING: Record<BreakerKind, number> = {
+  check_astra: 400,
+  check: 1200,
+  transcription_secret: 60,
+  summary: 60,
   helper_email: 60,
 };
 
 const HOUR_MS = 60 * 60 * 1000;
-const breakers = new Map<PaidRouteKind, { hour: number; count: number }>();
+const breakers = new Map<BreakerKind, { hour: number; count: number }>();
 
-function breakerState(route: PaidRouteKind, now: number): { hour: number; count: number } {
+function breakerState(route: BreakerKind, now: number): { hour: number; count: number } {
   const hour = Math.floor(now / HOUR_MS);
   const current = breakers.get(route);
   return current && current.hour === hour ? current : { hour, count: 0 };
 }
 
 /** True when this hour's ceiling is already reached. Counts nothing. */
-function breakerOpen(route: PaidRouteKind, now: number): boolean {
+function breakerOpen(route: BreakerKind, now: number): boolean {
   return breakerState(route, now).count >= PAID_ROUTE_HOURLY_CEILING[route];
 }
 
@@ -54,7 +73,7 @@ function breakerOpen(route: PaidRouteKind, now: number): boolean {
  * (with one alarm per process) when the hour's ceiling is reached, and the
  * caller then answers {@link breakerResponse} without calling the provider.
  */
-export function takeProviderCall(route: PaidRouteKind, now: number = Date.now()): boolean {
+export function takeProviderCall(route: BreakerKind, now: number = Date.now()): boolean {
   const state = breakerState(route, now);
   if (state.count >= PAID_ROUTE_HOURLY_CEILING[route]) {
     breakers.set(route, state);

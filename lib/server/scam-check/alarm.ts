@@ -12,6 +12,8 @@ export type AlarmKind =
   | "nexus_429"
   // #82: a paid route reached its hourly ceiling on this instance.
   | "breaker_check"
+  // Slice 37: the Astra fallback reached its hourly ceiling on this instance.
+  | "breaker_check_astra"
   | "breaker_transcription_secret"
   | "breaker_summary"
   | "breaker_helper_email";
