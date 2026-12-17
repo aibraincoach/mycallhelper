@@ -116,10 +116,11 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
       test(`${width}px ${pct}%: helper form first, Save at its end, only Skip pinned, examples as hint lines`, async ({
         page,
       }) => {
-        // Reported to the PM (slice 32): no board is drawn at 320 px; at 200% "Save and continue"
-        // (44px, the board's size) breaks inside "continue", and the unchanged "Say this" card
-        // inside "recorded.". No size was picked.
-        if (width === 320 && step === 4) test.fail(true, "320px at 200%: 'continue' and 'recorded.' break mid-word; reported");
+        // Issue 140 (https://github.com/aibraincoach/mycallhelper/issues/140): no board is drawn at
+        // 320 px; at 200% "Save and continue" (44px, the board's size) breaks inside "continue",
+        // and the "Say this" card inside "recorded." (main already breaks it there). No size was picked.
+        if (width === 320 && step === 4)
+          test.fail(true, "issue 140: at 320px and 200%, 'continue' and 'recorded.' break mid-word");
         await page.setViewportSize({ width, height: 700 });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(WELCOME);
