@@ -73,7 +73,7 @@ test.describe("B2: 10 quiet minutes (the PM may strike this)", () => {
 });
 
 test.describe("B4: what the server asks OpenAI for", () => {
-  test("the secret request sets no session length: the API has none to set (see FINDINGS-B4)", async () => {
+  test("the secret opens sessions for 60 seconds only; no session length is sent (the API has none, see FINDINGS-B4)", async () => {
     let sent: { url: string; body: unknown } | null = null;
     const realFetch = globalThis.fetch;
     const realKey = process.env.OPENAI_API_KEY;
@@ -94,7 +94,9 @@ test.describe("B4: what the server asks OpenAI for", () => {
     expect(sent!.url).toBe("https://api.openai.com/v1/realtime/client_secrets");
     // expires_after only bounds when the secret can open a session ("The session itself may
     // continue after that time once started"); there is no session-length field to send.
+    // PM decision: 60 seconds instead of the default 600, so a leaked secret is worth a minute.
     expect(sent!.body).toEqual({
+      expires_after: { anchor: "created_at", seconds: 60 },
       session: { type: "transcription", audio: { input: { transcription: { model: "gpt-live-transcribe" } } } },
     });
   });

@@ -17,6 +17,7 @@ if (typeof window !== "undefined") {
 
 export const TRANSCRIPTION_MODEL = "gpt-live-transcribe";
 
+AD
 /** Languages sent as the transcription language hint (ISO-639-1). English sends none, as before. */
 export type TranscriptionLang = "en" | "fr" | "es";
 
@@ -31,6 +32,13 @@ export function transcriptionSessionBody(lang: TranscriptionLang = "en") {
   if (lang === "fr" || lang === "es") transcription.language = lang;
   return { session: { type: "transcription", audio: { input: { transcription } } } };
 }
+/**
+ * Slice 37 Part B (PM decision): the secret may open sessions for 60 seconds, not OpenAI's
+ * default 10 minutes. The browser uses it within a second or two of minting, so a leaked secret
+ * is worth one minute. It does not shorten a running session (OpenAI: "The session itself may
+ * continue after that time once started"); the session length is the client's (45 minutes).
+ */
+export const SECRET_TTL_SECONDS = 60;
 
 export type TranscriptionSecret = {
   /** The ephemeral bearer token for the browser. Never log it. */
@@ -45,7 +53,10 @@ export async function mintTranscriptionSecret(lang: TranscriptionLang = "en"): P
   const response = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify(transcriptionSessionBody(lang)),
+    body: JSON.stringify({
+      expires_after: { anchor: "created_at", seconds: SECRET_TTL_SECONDS },
+      ...transcriptionSessionBody(lang),
+    }),
   });
   const body = await response.text();
   if (!response.ok) throw new Error(`client_secrets HTTP ${response.status}: ${body.slice(0, 400)}`);
