@@ -13,7 +13,7 @@ Measured numbers are in [measured/](measured/) (one JSON per case); captures are
 
 | id | Case | Result | P1 | P2 | P3 | P4 | Evidence | Issue |
 |---|---|---|---|---|---|---|---|---|
-| N1 | Offline 10 s mid-call, then back | **Pass** (see note 1) | ✓ problem in 114 ms | ✓ | ✓ cleared by itself in 0.2 s, STOP reached, same call | ✓ Be careful stayed | `n1-offline.png`, `n1-back-online.png` | — |
+| N1 | Offline 10 s mid-call, then back | **Pass** (see note 1) | ✓ problem in 114 ms | ✓ | ✓ (scripted path only) cleared by itself in 0.2 s, STOP reached, same call | ✓ Be careful stayed | `n1-offline.png`, `n1-back-online.png` | — |
 | N2 | Check answers 500 ×3, then ok | **Pass** | ✓ d in 12 ms (first failure; no silent retry on main) | ✓ | ✓ cleared by itself 7.6 s later | ✓ | `n2-server-error.png`, `n2-recovered.png` | — |
 | N3 | A check hangs 30 s | **Fail** | ✗ STOP-worthy line → STOP after **29.6 s**, nothing shown meanwhile | ✓ | ✓ once the hung check returns | ✓ | `n3-after-hang.png`, `measured/n3.json` | issue 147 |
 | N4 | Same line completed twice | **Pass** | — | ✓ 5 notes, no duplicates | — | ✓ levels ok → careful → stop, once each; 1 helper email; 4 checks | `n4-same-line-twice.png` | — |
@@ -44,13 +44,18 @@ cites its issue.
    is unfinished. The active call is kept, so Start listening carries on the same call. Not silent
    loss, because the screen no longer claims to listen. But the user isn't asked either.
 
-### Suspected, not proven (code reading; D4 will show it)
+### Session dropped while online: issue 150 (corrected; proven by the PR 145 review)
 
-The real path, offline then back: listen.ts reports c (source "listen"). A failing check then sets
-`problemSourceRef` to "check" without changing the card. When a later check succeeds, `onRecovered`
-clears the card, but the transcription session that reported c may still be dead. Then the screen
-says nothing while nothing is heard: **silent loss**. ListeningScreen.tsx `onUnavailable` /
-`onRecovered` (lines 293–301).
+*Corrected: the first draft of this paragraph had c and d the wrong way round.*
+
+The session drops while the phone is still online (Wi-Fi to mobile data): listen.ts reports **d**
+(source "listen"). A failing check then set `problemSourceRef` to "check" without changing the card.
+When a later check succeeded, `onRecovered` cleared it (it clears only d), so the screen went back to
+Be careful and "I can hear the call." while the transcription session was dead: **silent loss**.
+Offline, the session reports **c**, which `onRecovered` never clears, so c stays (correctly).
+Fixed in slice 42b: a separate session-problem flag; only a reconnect clears a session problem.
+Tests: `tests/61-interruption-fixes.spec.ts`, "issue 150" (d and c). Reviewer's repro:
+`slices/40-design-audit-arshan-adili/review/r145-recover-*.png`.
 
 ## Section B: real phones (D1–D7)
 
