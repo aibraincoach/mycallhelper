@@ -25,7 +25,14 @@ function declarations(file: string, selector: (sel: string) => boolean): Record<
 }
 const isHigh = (sel: string) => sel.includes('[data-contrast="high"]') && !sel.includes(":not(");
 const NORMAL = { ...declarations("tokens.css", (s) => s === ":root"), ...declarations("app-tokens.css", (s) => !isHigh(s)) };
-const HIGH = { ...NORMAL, ...declarations("tokens.css", isHigh), ...declarations("app-tokens.css", isHigh) };
+const HIGH = {
+  ...NORMAL,
+  ...declarations("tokens.css", isHigh),
+  ...declarations("app-tokens.css", isHigh),
+  // Slice 29 (#92): the designer's later fix (design/fixes/critique-90-92-93/README.md) gives
+  // every text box a black edge in high contrast. The brand sheet predates it.
+  "--color-control-border": "#000000",
+};
 
 test("every brand token has its value in the app, at normal and high contrast", async ({ page }) => {
   const failures: string[] = [];
