@@ -32,12 +32,8 @@ const STEPS = [
  * Cells that fail today, each a finding for the PM to file, marked as expected
  * failures (slice 24). Slice 26 fixed L1, L2 and P1. Key: cell id.
  */
-const KNOWN_FAILURES: Record<string, string> = {
-  // Slice 26 review (two-line newest note, reviewer at 9663829): at 360 x 640 visible and 200% with the
-  // reminder showing, every phone step leaves the newest note about 5px short of two lines. Known: Issue 119.
-  "phone-h640-calm-200-off": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
-  "phone-h640-calm-200-on": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
-};
+// Slice 41 step 1 (PR 151): the new look fits phone-h640-calm-200 (issue 119's two cells), so none today.
+const KNOWN_FAILURES: Record<string, string> = {};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
   // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).
