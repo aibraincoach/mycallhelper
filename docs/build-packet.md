@@ -168,9 +168,18 @@ The real-world sequence:
 | "High contrast" | Switches between the normal look and black on white with thicker outlines. It shows "On" or "Off". |
 
 - **Text size steps:** 100%, 125%, 150%, 175% and 200%. The default is 100%, where body text is 22px. At 200% body text is 44px. WCAG 2.2 SC 1.4.4 requires text to resize to 200% without losing content: https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html
-- **Normal palette:** the background is #F7F6F2, text is #1A1A1A, raised surfaces (cards, the top bar) are #FFFFFF, borders are 1px #C9C6BE, the "No warning signs" green is #1E6B33, the "Be careful" pair is #7A4B00 on #FFF3C4, and the STOP panel is #9E1B14 with #FFFFFF text (section 4.6 states the STOP colour too). These are the only normal-state colours; no other colour is introduced.
-- **High contrast:** the background is #FFFFFF, text is #000000, borders are 3px #000, the STOP colour is #A00000 and the "Be careful" colour is #7A4B00 on #FFF3C4. The two settings work together.
-- **Contrast:** section 7 requires text contrast of at least 7:1. The green #1E6B33 on #F7F6F2 reaches 6.1:1 and the "Be careful" pair #7A4B00 on #FFF3C4 reaches 6.7:1, so both are for outlines, icons and fills only — never for text. Text on those backgrounds uses #1A1A1A (16.1:1 on #F7F6F2, 17.4:1 on #FFFFFF, 15.6:1 on #FFF3C4). White on the STOP panel #9E1B14 is 8.0:1 and is safe for text.
+- **Normal palette** (the brand palette, slice 28; the tokens are in `app/globals.css` and the designer's source is `design/brand/`):
+  - Page: warm paper #FAF7F2. Text: ink #1A1F2B. Quieter text (hints, the hearing line): slate #3E4654. Raised surfaces (cards, the top bar): #FFFFFF. Soft panels: linen #F2EDE4.
+  - Brand blue #1F4E8C: the logo tile, the main button on each screen, links and the focus ring. Pressed and hover: #173B6B. Text and marks on blue are #FFFFFF. Light blue #E8EFF7 is for numbered steps and selected rows.
+  - Outlines of controls are #8A8275. Dividers and panel edges are the softer #E3DDD2, 1px.
+  - Status colours keep their meaning and are used for nothing else. Green means "no warning signs" or "done": #1E6B33 for fills and icons, #2F5310 where green is text or a border, and #24400B for text on the light green panel #EEF4E6. "Be careful" is #7A4B00 on #FFF3C4. The STOP panel is #9E1B14 with #FFFFFF text (section 4.6 states the STOP colour too).
+  - Green is not a brand colour. It is never used for a button, a link, the logo or decoration.
+  - No other colour is introduced. Colours are written once, as tokens; a test fails the build if a literal colour appears elsewhere.
+- **High contrast:** the background is #FFFFFF, text and quieter text are #000000, borders are 3px #000, brand blue becomes #0F2E57, the STOP colour is #A00000 and the "Be careful" colour is #7A4B00 on #FFF3C4. The two settings work together.
+- **Contrast:** section 7 requires text contrast of at least 7:1. Measured (WCAG 2.x):
+  - Safe for text: ink on paper 15.4:1, on white 16.5:1, on the "Be careful" yellow 14.8:1; slate on paper 8.9:1; white on brand blue 8.3:1; brand blue on paper 7.8:1; dark green #2F5310 on paper 8.3:1; white on the STOP panel 8.0:1.
+  - Not for text: the green #1E6B33 on paper is 6.1:1 and the "Be careful" pair #7A4B00 on #FFF3C4 is 6.7:1, so both are for outlines, icons and fills only. Text on those backgrounds uses ink.
+  - The control outline #8A8275 is 3.6:1 on paper. That passes the 3:1 rule for the edges of controls and is never used for text.
 - **Saving:** both settings are saved on this device in localStorage and apply right away on every screen.
 - **Layout:** see the layout rules in section 0. Nothing may be cut off, and the Advice panel never scrolls.
 
