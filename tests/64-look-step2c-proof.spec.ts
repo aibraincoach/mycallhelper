@@ -1,5 +1,5 @@
 import path from "node:path";
-import { test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, say, SARAH, type ReplyFor } from "./listening-script";
 
@@ -75,3 +75,44 @@ for (const screen of SCREENS)
           await page.screenshot({ path: path.join(OUT, `${id}.png`) });
         });
       }
+
+// PR 156 review: the focus ring on a call row was clipped to a thin top line (an equal
+// shell rule won, and the list clipped its rows). The ring must be whole on the first,
+// middle and last row of a day, in both contrasts.
+for (const contrast of ["normal", "high"] as const)
+  test(`call rows: the focus ring is whole on the first, middle and last row (${contrast})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast });
+    await seedCalls(page);
+    // A third call today, so the day has a middle row.
+    await page.evaluate(async (call) => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+      await db.putCall(call);
+    }, { ...CALLS[2], id: "b4", startTime: day(0, 10, 20), title: "Pharmacy refill" });
+    await page.goto(APP);
+    await waitForHydration(page);
+    const rows = page.locator('[data-testid="call-day-group"]').first().getByTestId("call-row");
+    await expect(rows).toHaveCount(3);
+    for (const index of [0, 1, 2]) {
+      const m = await rows.nth(index).evaluate((row) => {
+        (row as HTMLElement & { focus(o?: { focusVisible?: boolean }): void }).focus({ focusVisible: true });
+        const cs = getComputedStyle(row);
+        const width = parseFloat(cs.outlineWidth);
+        const offset = parseFloat(cs.outlineOffset);
+        // Anything between the row and the page that clips its overflow.
+        const clippers: string[] = [];
+        for (let e = row.parentElement; e && e !== document.body; e = e.parentElement) {
+          const s = getComputedStyle(e);
+          if (s.overflow !== "visible" || s.overflowX !== "visible" || s.overflowY !== "visible") clippers.push(`${e.tagName}.${e.className}`);
+        }
+        return { style: cs.outlineStyle, width, offset, clippers, focused: document.activeElement === row };
+      });
+      expect(m.focused).toBe(true);
+      expect(m.style, `row ${index}: a solid ring`).toBe("solid");
+      expect(m.width, `row ${index}: ring width`).toBeGreaterThanOrEqual(2);
+      // The ring is drawn inside the row (outline-offset of -(width) or less) ...
+      expect(m.offset + m.width, `row ${index}: the ring is inside the row`).toBeLessThanOrEqual(0);
+      // ... and nothing around the row clips it.
+      expect(m.clippers, `row ${index}: nothing clips the ring`).toEqual([]);
+    }
+  });
