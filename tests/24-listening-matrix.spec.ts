@@ -64,7 +64,7 @@ type Measure = {
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
   /** Slice 26 (R5): the reminder's colours against the surface and text tokens. */
-  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonText: string; surface: string; ink: string } | null;
+  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonText: string; surface: string; ink: string; hairline: string } | null;
 };
 
 for (const surface of SURFACES)
@@ -185,6 +185,7 @@ for (const surface of SURFACES)
                   buttonText: bs.color,
                   surface: probe("--color-surface"),
                   ink: probe("--color-text"),
+                  hairline: probe("--color-panel-border"),
                 };
               })(),
             };
@@ -223,7 +224,8 @@ for (const surface of SURFACES)
             if (await card.isVisible()) failures.push("status card still shown beside the reminder");
             const r = m.reminder;
             if (!r) failures.push("reminder not measured");
-            else if (r.bg !== r.surface || r.border !== r.ink || r.text !== r.ink || r.buttonBg !== r.ink || r.buttonText !== r.surface)
+            // Slice 41 step 2d: the reminder card has the calm card's hairline edge (it was ink).
+            else if (r.bg !== r.surface || r.border !== r.hairline || r.text !== r.ink || r.buttonBg !== r.ink || r.buttonText !== r.surface)
               failures.push(`reminder colours are not the surface and text tokens: ${JSON.stringify(r)}`);
           }
           if (state.name === "said" && !(await page.getByTestId("status-ok").isVisible())) failures.push("status card did not come back after I said it");
