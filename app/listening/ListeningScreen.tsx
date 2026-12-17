@@ -14,6 +14,7 @@ import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } from "@/lib/listening/level";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
+import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
@@ -37,6 +38,7 @@ function newCallRecord(): CallRecord {
   return {
     id: `call-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     startTime: new Date().toISOString(),
+    lastActiveAt: new Date().toISOString(),
     length: 0,
     title: "",
     about: [],
@@ -60,7 +62,8 @@ async function openCall(demo: boolean): Promise<CallRecord> {
   const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
   if (activeId) {
     const existing = await getCall(activeId);
-    if (existing && !demo && !existing.demo) return existing;
+    // Issue 148: a call idle for a while is over; start a new one (the old one stays on My calls).
+    if (existing && !demo && !existing.demo && canResumeCall(existing, Date.now())) return existing;
     sessionStorage.removeItem(ACTIVE_CALL_KEY);
     if (existing?.demo) await deleteCall(existing.id).catch(() => {});
   }
@@ -93,6 +96,8 @@ export function ListeningScreen() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
   const notesWrittenRef = useRef(0);
+  // Issue 146: the outcome last written to the call record (written as the level changes).
+  const outcomeWrittenRef = useRef("");
   const scriptedRef = useRef(false);
   const helperRecordRef = useRef<HelperRecord | null>(null);
   const stopEmailStartedRef = useRef(false);
@@ -237,9 +242,21 @@ export function ListeningScreen() {
       setText(call.fullText);
       setSaidIt(sessionStorage.getItem(SAID_IT_KEY(call.id)) === "1");
       notesWrittenRef.current = call.notes.length;
-      if (call.notes.length) {
-        // A reload mid-call keeps the notes on screen until the next check replaces them.
-        levelRef.current = { ...INITIAL_LEVEL_STATE, notes: call.notes };
+      if (call.notes.length || call.verdict !== "ok") {
+        // A reload mid-call keeps the notes on screen until the next check replaces them,
+        // and (issue 146) the level the call had reached, with its warning signs. After a
+        // false alarm the screen is calm again, and only words heard from now can raise it.
+        const dismissed = call.falseAlarm;
+        levelRef.current = {
+          ...INITIAL_LEVEL_STATE,
+          notes: call.notes,
+          level: dismissed ? "ok" : call.verdict,
+          highest: call.verdict,
+          reasons: dismissed ? [] : call.reasons,
+          reasonsAtDismiss: dismissed ? call.reasons : [],
+          dismissedAt: dismissed ? call.fullText.length : null,
+        };
+        outcomeWrittenRef.current = JSON.stringify(callOutcome(levelRef.current));
         setLevelState(levelRef.current);
       }
       void getHelper()
@@ -288,6 +305,14 @@ export function ListeningScreen() {
             void writesRef.current.track(appendNote(call.id, next.notes[i]));
           }
           notesWrittenRef.current = Math.max(notesWrittenRef.current, next.notes.length);
+          // Issue 146: the level is saved as it changes, so a call cut off mid-way
+          // (tab closed, browser killed) keeps the warning it reached.
+          const outcome = callOutcome(next);
+          const key = JSON.stringify(outcome);
+          if (key !== outcomeWrittenRef.current) {
+            outcomeWrittenRef.current = key;
+            void writesRef.current.track(setCallOutcome(call.id, outcome));
+          }
         }
       },
       onUnavailable: () => {
@@ -301,7 +326,7 @@ export function ListeningScreen() {
       },
       },
       // Issue 103: after a reload into a long call, the saved notes stay on screen past the first cut.
-      { restoredNotes: callRef.current?.notes ?? [] },
+      { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current },
     );
     checkRef.current = client;
     if (textRef.current.trim()) client.updateText(runningText(), true);
