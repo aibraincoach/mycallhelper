@@ -9,7 +9,7 @@ import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import styles from "./welcome.module.css";
 
 const EMAIL_ERROR = "Please check the email address.";
-/** Slice 35 (review of #133): a save with no name says so on the name box. Proposed; the designer approves. */
+/** Slice 35 (review of PR 133): a save with no name says so on the name box. Proposed; the designer approves. */
 const NAME_ERROR = "Please add their name.";
 const SAVE_ERROR = "Couldn't save. Try again";
 
