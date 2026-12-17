@@ -32,8 +32,10 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
    - `OPENAI_API_KEY` — gpt-6.3-astra (call summary) and gpt-live-transcribe (realtime transcription)
    - `NEXUS_API_KEY` — Fireworks Nexus `auto` (in-call scam check)
-   - `RESEND_API_KEY` — production alarm email when Nexus rate-limits (deploy only)
+   - `RESEND_API_KEY` — the helper email on STOP and from the summary, and the production alarm email when Nexus rate-limits
    - `SESSION_SECRET` — signs browser session tokens for paid API routes (transcription secret, in-call check, summary)
+
+   Optional: `HELPER_EMAIL_ENABLED` (turns the helper email off without a deploy), `HELPER_EMAIL_FROM` (sender address), `TRUSTED_ORIGINS` (extra origins the deploy gate accepts), `ASTRA_CHECK_EFFORT` (reasoning effort for the Astra fallback check).
 
 3. Run the dev server (port **3100**; the app is served under `/mycallhelper`):
 
@@ -58,24 +60,34 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 - [https://www.antiscamtools.tech/mycallhelper](https://www.antiscamtools.tech/mycallhelper) (hub)
 - [https://mycallhelper.vercel.app/mycallhelper](https://mycallhelper.vercel.app/mycallhelper) (Vercel)
 
-**Packet §9 sample call (no microphone)** — not on production yet
+**Sample call (no microphone needed)**
 
-- Planned URL: [https://www.antiscamtools.tech/mycallhelper/demo](https://www.antiscamtools.tech/mycallhelper/demo) ([PR #64](https://github.com/aibraincoach/mycallhelper/pull/64)).
+- [https://www.antiscamtools.tech/mycallhelper/demo](https://www.antiscamtools.tech/mycallhelper/demo): the packet §9 sample call (a fictional phone-company scam) through the real listening, check and summary path.
 
-**How to try it today (live app)**
+**How to try it**
 
-1. Open a live app link above. On first visit, choose **Skip for now** on Welcome (or add a helper name/email if you like).
-2. On **My calls**, tap **Start listening** and allow the microphone — put a call on speakerphone (live transcription, hearing line, careful/STOP, summary).
-3. Data stays in the browser (**IndexedDB**).
+1. Open the [sample call](https://www.antiscamtools.tech/mycallhelper/demo) (press **Start the sample call** if asked). Watch the notes, then **Be careful**, then **STOP**. Press **I hung up** to see the call summary.
+2. Open the [live app](https://www.antiscamtools.tech/mycallhelper). On first visit, choose **Skip for now** on Welcome (or add a helper's name and email to be warned on STOP).
+3. On **My calls**, tap **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
 
-**After PR #64 merges (§9 sample, no mic)**
+**Video:** link to follow.
 
-1. Open `/mycallhelper/demo`, or on **My calls** (empty history) use **Try a sample call** — committed §9 audio through the real listening → summary path with no room speaker audio.
+## Built in the buildathon
 
-**Owner TODO (submission assets)**
+- Live listening and large-type notes: [#39](https://github.com/aibraincoach/mycallhelper/pull/39), [#59](https://github.com/aibraincoach/mycallhelper/pull/59), [#117](https://github.com/aibraincoach/mycallhelper/pull/117).
+- In-call scam check, Fireworks Nexus `auto` first with gpt-6.3-astra fallback: [#35](https://github.com/aibraincoach/mycallhelper/pull/35), [#40](https://github.com/aibraincoach/mycallhelper/pull/40), [#108](https://github.com/aibraincoach/mycallhelper/pull/108).
+- STOP with what to do now, and the helper email: [#51](https://github.com/aibraincoach/mycallhelper/pull/51), [#61](https://github.com/aibraincoach/mycallhelper/pull/61), [#102](https://github.com/aibraincoach/mycallhelper/pull/102), [#135](https://github.com/aibraincoach/mycallhelper/pull/135).
+- Call summary: [#41](https://github.com/aibraincoach/mycallhelper/pull/41), [#96](https://github.com/aibraincoach/mycallhelper/pull/96), [#109](https://github.com/aibraincoach/mycallhelper/pull/109).
+- Sample call: [#64](https://github.com/aibraincoach/mycallhelper/pull/64), [#100](https://github.com/aibraincoach/mycallhelper/pull/100), [#101](https://github.com/aibraincoach/mycallhelper/pull/101).
+- Deploy gate and spend ceilings on the paid routes: [#45](https://github.com/aibraincoach/mycallhelper/pull/45), [#99](https://github.com/aibraincoach/mycallhelper/pull/99), [#134](https://github.com/aibraincoach/mycallhelper/pull/134).
+- Interruption handling (network, microphone, check and session problems): [#145](https://github.com/aibraincoach/mycallhelper/pull/145), [#152](https://github.com/aibraincoach/mycallhelper/pull/152), [#153](https://github.com/aibraincoach/mycallhelper/pull/153).
 
-- Demo video walkthrough
-- Fireworks Nexus dashboard screenshot
+## How Fireworks Nexus is used
+
+1. **In the product.** Every in-call scam check calls Fireworks Nexus `auto` first and falls back to gpt-6.3-astra on any Nexus failure (`lib/server/scam-check/check-with-fallback.ts`). On the frozen check prompt Nexus met the p90 under 3 s target (2.37 s; see [What we measured](#in-call-scam-check-and-summary-prompts-slice-05-issues-45)).
+2. **To build it.** The coding agents that built this repo ran Claude Code through Fireworks Nexus.
+
+Nexus screenshots (Analytics → Usage, then Savings, redacted): `docs/submission/nexus-usage.png` and `docs/submission/nexus-savings.png`, to follow.
 
 ## What we measured
 
