@@ -232,7 +232,10 @@ export function createCheckClient(
     inFlight -= 1;
     sentAt.delete(sentSeq);
     if (ok) {
-      // A good reply: the wait now runs from the oldest check still in flight (none: nothing waits).
+      // A good reply covers the text of every older check, so those no longer wait (PR 152
+      // review: a stale hung check made d flash at 25 s while checking worked). The wait now
+      // runs from the oldest newer check still in flight (none: nothing waits).
+      for (const older of [...sentAt.keys()]) if (older < sentSeq) sentAt.delete(older);
       unansweredSince = sentAt.size ? Math.min(...sentAt.values()) : null;
     }
     if (stopped) return;

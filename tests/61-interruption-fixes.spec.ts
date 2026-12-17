@@ -59,6 +59,44 @@ test.describe("issue 147: a hung check no longer blocks later checks", () => {
   // PR 152 review: when EVERY check hangs while the caller keeps talking, each one was
   // superseded before its own abort, and a superseded failure is not shown, so d never
   // came (70 s, 6 checks, measured). d is now based on the time since the last good reply.
+  // PR 152 review (second pass): one old check hangs while every later check answers at
+  // once. The later replies cover its text, so d must never show (it showed for ~2 s at 25 s).
+  test("one check hangs, later checks answer at once, a line every 3 s for 40 s: d never shows", async () => {
+    let clock = 0;
+    const f = manualFetch();
+    let unavailable = 0;
+    const client = createCheckClient(
+      { onLevel: () => {}, onUnavailable: () => (unavailable += 1), onRecovered: () => {} },
+      { fetchImpl: f.fetchImpl, now: () => clock },
+    );
+    try {
+      let words = "Hello.";
+      client.updateText(words, true); // check 1: never answered
+      const hung = f.pending[0];
+      let answered = 0;
+      for (let t = 3_000; t <= 40_000; t += 1_000) {
+        clock = t;
+        if (t % 3_000 === 0) {
+          words += ` Line ${t / 1000}.`;
+          client.updateText(words, true);
+        }
+        await tick(40);
+        // Every later check answers at once.
+        for (const p of f.pending) {
+          if (p === hung || (p as Pending & { done?: boolean }).done) continue;
+          (p as Pending & { done?: boolean }).done = true;
+          f.reply(p, "ok", ["n"]);
+          answered += 1;
+        }
+        await tick(20);
+      }
+      expect(answered, "the later checks were sent and answered").toBeGreaterThan(3);
+      expect(unavailable, "d never shows while later checks answer").toBe(0);
+    } finally {
+      client.stop();
+    }
+  });
+
   test("every check hangs, a line every 2 s: d within 25 s, never more than 2 in flight, cleared by a good reply", async () => {
     let clock = 0;
     const f = manualFetch();
