@@ -28,7 +28,7 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
    - the **top bar**, pinned
    - the **Advice panel**, in two parts:
      - the **pinned status block**: the status card (or the "Say this" reminder in its place, see 4.4), its what-to-do line, and on STOP the whole STOP content. It never scrolls and never moves.
-     - the **reference card**: "Hang up if anyone asks for:" with its five items and the "You can always say…" tip. It shows only in the calm "No warning signs" state and is hidden in "Be careful" and STOP, where the status block already says what to do. Nothing in the Advice panel scrolls inside itself. When the card doesn't fit, it shortens or goes, in the order in rule 8.
+     - the **reference card**: "Hang up if anyone asks for:" with its four items. It shows only in the calm "No warning signs" state and is hidden in "Be careful" and STOP, where the status block already says what to do. Nothing in the Advice panel scrolls inside itself. When the card doesn't fit, it shortens or goes, in the order in rule 8.
    - the **Notes**, which scroll in their own panel
 2. **The page itself never scrolls while listening.** It is exactly the screen's height (`100dvh`).
 3. **Eye flow:**
@@ -74,7 +74,7 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
 
 7. **Advice panel width in landscape:** 40% of the screen at 100% to 150% text and 60% at 175% and 200%, so STOP never wraps into a scroll.
 8. **The calm advice fits without scrolling too.** When space is short, the app shortens or drops content in this order, only until it fits:
-   - **In landscape and on the laptop, while the "Say this" reminder shows:** the reminder's short form, then the reference card as one sentence ("**Hang up** if they ask for a code, a password, gift cards, or to see your screen.").
+   - **In landscape and on the laptop, while the "Say this" reminder shows:** the reminder's short form, then the reference card as one sentence ("**Hang up** if they ask for a code, a password, a card number, gift cards, or to see your screen.").
    - **In landscape and on the laptop, after "I said it":** the reference card as one sentence, then the "I'm listening…" line.
    - **On phones** the reference card is always the one sentence, and at 175% and above the "I'm listening…" line is hidden. The card takes the room it needs and the notes shrink. If the newest note would lose its second line: the hearing line (only while the reminder shows), then the "I'm listening…" line, then the reference card, then the reminder's short form.
 9. **Top bar size:** 60px tall at every text size. The top bar's own text is fixed at 18px bold. Only the content grows. That keeps the controls reachable at 200%.
@@ -273,11 +273,10 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 - **Reference card**, only in this calm state; when it doesn't fit, it shortens to one sentence or goes (section 0, rule 8):
   - "Hang up if anyone asks for:"
     - "A code sent to your phone"
-    - "Your password or PIN"
+    - "Your password, PIN or card number"
     - "Gift cards, crypto or a money transfer"
     - "To see or control your screen"
-    - "Your bank card or account numbers"
-  - Tip: "You can always say "I'll call you back", hang up, and call the number on your bill or card."
+  - Four items and no tip, on purpose, so the card fits beside the notes at 200% text. The advice to say "I'll call you back", hang up and call a number you trust is not on this card; the app gives it in three other places: on Welcome ("Good to know"), in the "Be careful" what-to-do line (4.5), and on the problem cards (4.8).
 
 **Right panel: "Notes"**
 - Before the first note: "Notes will appear here as people talk."
