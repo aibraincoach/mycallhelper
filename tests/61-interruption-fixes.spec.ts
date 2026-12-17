@@ -406,3 +406,34 @@ test.describe("issue 146: the warning level is saved as it rises", () => {
     await expect(page.getByTestId("status-stop")).toHaveCount(0);
   });
 });
+
+// ---- issue 150: a check recovery never clears a problem the session raised ---
+
+test.describe("issue 150: the session's own problem stays until the session is back", () => {
+  test.use({ allowedConsoleErrors: [/status of 500/] });
+
+  for (const kind of ["d", "c"] as const) {
+    test(`session ${kind}, then a check fails, then a check succeeds: ${kind} must stay`, async ({ page }) => {
+      await routeChecks(page, sampleReply);
+      let failing = false;
+      await page.route("**/api/check", (route) => (failing ? route.fulfill({ status: 500, body: "" }) : route.fallback()));
+      await openScripted(page, { helper: SARAH });
+      await say(page, SAMPLE_LINES[0]);
+      await say(page, SAMPLE_LINES[1]);
+      await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
+
+      // The transcription session drops (Wi-Fi to data: d; offline: c).
+      await page.evaluate((k) => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem(k), kind);
+      await expect(page.getByTestId(`problem-${kind}`)).toBeVisible();
+
+      // A check fails, then one succeeds. The session is still dead: the problem stays.
+      failing = true;
+      await say(page, SAMPLE_LINES[2]);
+      await page.waitForTimeout(1_000);
+      failing = false;
+      await page.waitForTimeout(3_500); // the next tick retries and succeeds
+      await expect(page.getByTestId(`problem-${kind}`)).toBeVisible();
+      await expect(page.getByTestId("status-careful")).toBeVisible();
+    });
+  }
+});

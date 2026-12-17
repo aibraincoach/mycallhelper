@@ -113,6 +113,9 @@ export function ListeningScreen() {
   const partialRef = useRef("");
   const checkRef = useRef<CheckClient | null>(null);
   const problemSourceRef = useRef<"listen" | "check">("listen");
+  // Issue 150: the transcription session itself is down (it raised c or d, or could not
+  // start). Only a reconnect clears this; a check that recovers never does.
+  const sessionProblemRef = useRef(false);
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
 
   // Start (or restart after c/d) the transcription session on the open source.
@@ -144,6 +147,7 @@ export function ListeningScreen() {
         },
         onHearing: setHearing,
         onProblem: (kind: "c" | "d") => {
+          sessionProblemRef.current = true;
           problemSourceRef.current = "listen";
           setProblem(kind);
         },
@@ -151,8 +155,11 @@ export function ListeningScreen() {
       listeningRef.current = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
         : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true });
+      sessionProblemRef.current = false;
       setProblem(null);
     } catch {
+      sessionProblemRef.current = true;
+      problemSourceRef.current = "listen";
       setProblem(navigator.onLine ? "d" : "c");
     }
   }, []);
@@ -318,10 +325,13 @@ export function ListeningScreen() {
       onUnavailable: () => {
         // Both providers failed: §4.8 d, notes and timer kept (§4.8). Checking
         // carries on underneath; the next good check clears it.
-        problemSourceRef.current = "check";
+        // Issue 150: a session problem already on screen keeps its source, so "Try
+        // again" still reconnects and a later good check can't clear it.
+        if (!sessionProblemRef.current) problemSourceRef.current = "check";
         setProblem((p) => p ?? "d");
       },
       onRecovered: () => {
+        if (sessionProblemRef.current) return;
         if (problemSourceRef.current === "check") setProblem((p) => (p === "d" ? null : p));
       },
       },
