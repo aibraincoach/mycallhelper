@@ -1,0 +1,108 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration, writeProofText } from "./helpers";
+
+// Slice 32 (Issue 87, 94, 88, 89). Sizes come from the signed canvas boards in
+// design/canvas/ and the phone Welcome fix boards in design/fixes/ (welcome.py).
+
+const WELCOME = "/mycallhelper/welcome";
+const MIC = "/mycallhelper/allow-microphone";
+const BODY = 22;
+
+// Canvas Start listening: PhoneHome 27 / PhoneHomeXL 54; PadLHome, PadPHome,
+// LapHome 29 / their XL boards 59. Top-bar controls do not grow (18 px, 17 px on Welcome's
+// wide bar as the Welcome board draws it).
+const SURFACES = [
+  { name: "phone-360x700", width: 360, height: 700, start: [27, 54] },
+  { name: "padL-1180x740", width: 1180, height: 740, start: [29, 59] },
+  { name: "padP-820x1100", width: 820, height: 1100, start: [29, 59] },
+  { name: "lap-1366x630", width: 1366, height: 630, start: [29, 59] },
+] as const;
+
+/** Every visible button, input label and link-button outside the top bar, with its font size. */
+async function controlSizes(page: Page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector('[data-testid="top-bar"]');
+    return Array.from(document.querySelectorAll("button, label"))
+      .filter((el) => el.getClientRects().length > 0 && !(bar && bar.contains(el)))
+      .map((el) => ({
+        name: (el as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
+        px: parseFloat(getComputedStyle(el).fontSize),
+      }));
+  });
+}
+
+async function topBarSizes(page: Page) {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-testid="top-bar"] button'))
+      .filter((el) => el.getClientRects().length > 0)
+      .map((el) => ({ name: (el as HTMLElement).innerText.trim(), px: parseFloat(getComputedStyle(el).fontSize) })),
+  );
+}
+
+async function noSideScroll(page: Page) {
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: window.innerWidth }));
+  expect(m.sw, "no sideways scroll").toBeLessThanOrEqual(m.vw);
+}
+
+test.describe("sizes (Issue 87, 94)", () => {
+  for (const s of SURFACES) {
+    for (const step of [0, 4] as const) {
+      const scale = step === 0 ? 1 : 2;
+      const pct = step === 0 ? 100 : 200;
+
+      test(`my calls ${s.name} ${pct}%: Start listening follows the canvas; buttons and labels at body size or more`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: s.width, height: s.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await waitForHydration(page);
+        const start = page.getByRole("button", { name: "Start listening" });
+        await expect(start).toBeVisible();
+        const startPx = await start.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(Math.abs(startPx - s.start[step === 0 ? 0 : 1]), `Start listening ${startPx}px`).toBeLessThanOrEqual(1);
+        const sizes = await controlSizes(page);
+        const names = sizes.map((c) => c.name);
+        expect(names).toContain("Find a call");
+        for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        const helper = page.getByTestId("helper-line");
+        const helperPx = await helper.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(helperPx, "No helper set up").toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} stays put`).toBeLessThanOrEqual(18);
+        await noSideScroll(page);
+        writeProofText(
+          `s32-sizes-my-calls-${s.name}-${pct}.txt`,
+          [`Start listening ${startPx}px`, `helper line ${helperPx}px`, ...sizes.map((c) => `${c.name}: ${c.px}px`)].join("\n"),
+        );
+        await page.screenshot({ path: proofPath(`s32-my-calls-${s.name}-${pct}.png`) });
+      });
+
+      test(`welcome ${s.name} ${pct}%: Save, Skip and the form labels at body size or more`, async ({ page }) => {
+        await page.setViewportSize({ width: s.width, height: s.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(WELCOME);
+        await waitForHydration(page);
+        const sizes = await controlSizes(page);
+        for (const n of ["Save and continue", "Skip for now", "Their name", "Their phone number (optional)"]) {
+          expect(sizes.map((c) => c.name)).toContain(n);
+        }
+        for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} stays put`).toBeLessThanOrEqual(18);
+        await noSideScroll(page);
+        expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
+      });
+
+      test(`allow microphone ${s.name} ${pct}%: Continue at body size or more`, async ({ page }) => {
+        await page.setViewportSize({ width: s.width, height: s.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(MIC);
+        await waitForHydration(page);
+        const sizes = await controlSizes(page);
+        expect(sizes.map((c) => c.name)).toContain("Continue");
+        for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        await noSideScroll(page);
+      });
+    }
+  }
+});
