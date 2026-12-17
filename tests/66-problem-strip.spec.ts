@@ -167,7 +167,7 @@ test("STOP at 320x500 200%: STOP fits fully; the strip gives way and STOP is lai
 
 test("the strip steps go right after the hearing line, before any STOP line (codes and email too)", () => {
   expect(stepsFor("stop", "phone", false, false, true).map((s) => s.cls)).toEqual([
-    "drop-notes-saved", "drop-hearing", "strip-compact", "strip-hidden", "drop-email", "drop-codes", "cap-stop-word", "small-call", "call-first-name", "short-false-alarm",
+    "drop-notes-saved", "drop-hearing", "strip-compact", "strip-hidden", "drop-email", "drop-codes", "cap-stop-word", "small-call", "call-first-name", "tight-stop", "short-stop-wording", "short-false-alarm",
   ]);
   expect(stepsFor("stop", "wide", false, false, true).map((s) => s.cls).slice(0, 4)).toEqual(["drop-hearing", "strip-compact", "strip-hidden", "drop-email"]);
   expect(stepsFor("stop", "phone").map((s) => s.cls)).not.toContain("strip-compact");

@@ -30,9 +30,20 @@ export type Surface = "phone" | "stacked" | "wide";
 const CALL_LINE_DROPS: readonly DropStep[] = [
   { cls: "small-call", label: "call line at 150%" },
   { cls: "call-first-name", label: "call line: first word of the name" },
-  // Slice 39 (issue 119, designer ruling): last, the short form "False alarm" (may wrap).
-  { cls: "short-false-alarm", label: "“False alarm” (short form)" },
 ];
+
+/**
+ * Slice 39 (issue 119; PM ruling 22:38Z, provisional for the designer): on phones 360px wide
+ * or less at 150-200%, first STOP's spacing tightens, then the designer's short wordings start
+ * at 150% (not 175%). Both are scoped in CSS to those sizes, so elsewhere they change nothing.
+ */
+const SMALL_PHONE_STOP_DROPS: readonly DropStep[] = [
+  { cls: "tight-stop", label: "STOP spacing tightened (phones 360px or less, 150-200%)", phoneOnly: true },
+  { cls: "short-stop-wording", label: "STOP short wording from 150% (phones 360px or less)", phoneOnly: true },
+];
+
+/** Slice 39 (issue 119, designer ruling): last, the short form "False alarm" (may wrap). */
+const FALSE_ALARM_SHORT: DropStep = { cls: "short-false-alarm", label: "“False alarm” (short form)" };
 
 /**
  * PM decision 1 (§0 rule 5): STOP on a phone fits by dropping in order. Slice 26
@@ -46,6 +57,8 @@ export const STOP_DROPS: readonly DropStep[] = [
   { cls: "drop-codes", label: "“Don't share any codes.”", phoneOnly: true },
   { cls: "cap-stop-word", label: "STOP word capped at 150%", phoneOnly: true },
   ...CALL_LINE_DROPS,
+  ...SMALL_PHONE_STOP_DROPS,
+  FALSE_ALARM_SHORT,
 ];
 
 /** Phone STOP uses the full {@link STOP_DROPS} order (kept for wave-C tests and mockups). */
@@ -64,6 +77,7 @@ export const WIDE_STOP_DROPS: readonly DropStep[] = [
   { cls: "drop-codes", label: "“Don't share any codes.”" },
   { cls: "cap-stop-word", label: "STOP word capped at 150%" },
   ...CALL_LINE_DROPS,
+  FALSE_ALARM_SHORT,
 ];
 
 /**

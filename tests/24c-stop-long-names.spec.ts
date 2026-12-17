@@ -158,3 +158,31 @@ test("last step: the call line keeps the first word of a long name", async ({ pa
     expect(box.y + box.height).toBeLessThanOrEqual(vh + 0.5);
   }
 });
+
+// Slice 39 (PM ruling 22:38Z): where STOP still does not fit after every step, it scrolls,
+// and "This is a false alarm" stays reachable by scroll and keyboard (never hidden or
+// dropped). No tested size needs it today (320x500 fits at 150-200%), so it is proven on a
+// screen far too small for STOP: 320x380 at 200%.
+test("STOP that cannot fit scrolls: This is a false alarm is reachable by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 380 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: { name: "Maximiliana-Bartholomea", email: "helper@example.com", phone: PHONE } });
+  for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(300);
+  const root = page.getByTestId("listening");
+  await expect(root).toHaveAttribute("data-fits", "false");
+  const button = page.getByTestId("false-alarm");
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAccessibleName("This is a false alarm");
+  // Keyboard: Tab from "I hung up" reaches it (nothing focusable between them on STOP but the
+  // number's own links, if any), and focus scrolls it fully into view.
+  await page.getByTestId("i-hung-up").focus();
+  for (let i = 0; i < 6 && !(await button.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  const box = (await button.boundingBox())!;
+  expect(box.y, "top on screen").toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height, "bottom on screen").toBeLessThanOrEqual(380.5);
+  expect(await page.locator(".advice-stop").evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
+});

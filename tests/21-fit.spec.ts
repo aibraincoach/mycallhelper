@@ -50,6 +50,8 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
     "cap-stop-word",
     "small-call",
     "call-first-name",
+    "tight-stop",
+    "short-stop-wording",
     "short-false-alarm",
   ]);
   expect(stepsFor("careful", "wide").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);

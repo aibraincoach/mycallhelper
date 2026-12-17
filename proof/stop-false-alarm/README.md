@@ -1,24 +1,28 @@
-# Slice 39 (issue 119): "False alarm" on the smallest phone: STOPPED, needs a designer ruling
+# Slice 39 (issue 119): "False alarm" on the smallest phone
 
-STOP at 320x500, all STOP drop steps applied, including the new last step "False alarm".
-"over" = how far "False alarm" ends below the 500px screen. Same in both contrasts.
+PM ruling 22:38Z (provisional; the designer may change it on the PR). On phones 360px wide or
+less at 150-200%, STOP fits by, in order, after the existing steps:
+1. `tight-stop`: STOP's gaps and padding 12px to 8px (spacing only; fonts and 44px targets unchanged);
+2. `short-stop-wording`: the designer's short wordings ("Hang up now.", "Call X:") from 150%, not 175%;
+3. `short-false-alarm`: "False alarm" (accessible name stays "This is a false alarm").
+Where STOP still cannot fit, it scrolls; "This is a false alarm" is reachable by keyboard
+(test at 320x380, 200%). No tested size needs that.
 
-| Text | Name | Before (74f152a) | After |
-|---|---|---|---|
-| 200% | Grandma Margaret | 6.6px over | fits (bottom 456px) |
-| 200% | Christopher Johnson | (not measured) | fits (456px) |
-| 200% | Dr. Anne-Marie Fitzgerald-Wolfe | 6.6px over | 0.7px over |
-| 200% | Maximiliana-Bartholomea | 51.2px over | 0.7px over |
-| 150% | Grandma / Christopher / Dr. Anne-Marie | (not measured) | 8.3px over |
-| 150% | Maximiliana-Bartholomea | (not measured) | 52.9px over |
+STOP at 320x500: where "This is a false alarm" ends (the screen is 500px). The same in both
+contrasts. `before/` = 74f152a, `after/` = this PR, with `measure.txt` in each.
 
-At 150% the short wordings ("Hang up now.", "Call X:") do not apply (they start at 175%), so the
-long call line stays; with the long single-word name it wraps. At 200% the two long names
-wrap the call line to two lines.
+| Text | Name | Before | After | Steps used |
+|---|---|---|---|---|
+| 150% | Grandma / Christopher / Dr. Anne-Marie | 508.3 (8.3 over) | 488.3, fits | tight-stop |
+| 150% | Maximiliana-Bartholomea | 552.9 (52.9 over) | 443.8, fits | + short wording |
+| 175% | Grandma / Christopher | n/a | 478.7, fits | none new |
+| 175% | Dr. Anne-Marie / Maximiliana-Bartholomea | n/a | 459.1, fits ("False alarm") | all three |
+| 200% | Grandma | 506.6 (6.6 over) | 486.6, fits | tight-stop |
+| 200% | Christopher | n/a | 486.6, fits | tight-stop |
+| 200% | Dr. Anne-Marie | 506.6 (6.6 over) | 480.7, fits ("False alarm") | all three |
+| 200% | Maximiliana-Bartholomea | 551.2 (51.2 over) | 480.7, fits ("False alarm") | all three |
 
-The matrix's new 320x568 phone (calm and after "I said it") also fails at 175-200%:
-- calm 175%: newest note 81-85px of the 112px two lines need;
-- calm 200% (reminder up): the advice needs 296/300px in 286/280px; the note gets 61px of 67px (one line);
-- said 200%: newest note 86px of the 127px two lines need.
+Before figures for 150% were measured on this branch before the ruling (9ffc8da), for 200% on 74f152a.
 
-Per the plan: no new drops, smaller fonts or scrolling were added. `measure.txt` in each folder has the raw numbers.
+The 320x568 calm and "I said it" note cells that this PR's new matrix size adds are KNOWN as
+issue 160 (slice 44), with their measurements in the entries.

@@ -1,7 +1,7 @@
 {
  "cell": "320x545-200",
  "strip": "hidden",
- "drops": "drop-notes-saved drop-hearing drop-email drop-codes strip-compact strip-hidden cap-stop-word small-call",
+ "drops": "drop-notes-saved drop-hearing strip-compact strip-hidden drop-email drop-codes cap-stop-word small-call",
  "lines": {
   "STOP": "72.0-124.8",
   "Hang up": "136.8-196.2",
