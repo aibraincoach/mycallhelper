@@ -176,9 +176,11 @@
   word-break: normal;
 }
 
+/* The selected segment's edge is the control border (3:1 or more for state); a hairline
+   alone was about 1.15:1 (planner recheck of step 2). */
 .tabActive {
   background: var(--color-surface);
-  border-color: var(--color-panel-border);
+  border-color: var(--color-control-border);
   color: var(--color-text);
 }
 
