@@ -240,7 +240,8 @@ test("tab order: fields, then Save and Skip inside the helper card", async ({ pa
   await page.goto(WELCOME);
   await expect(page.getByTestId("welcome-actions")).toBeVisible();
   const first = await tabSequence(page, 8);
-  const formPart = first.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast/.test(s));
+  // Slice 41 step 1: the bar's controls are one "Aa" button; it is filtered out like the old labels.
+  const formPart = first.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast|: Aa$/.test(s));
   expect(formPart.slice(0, 5)).toEqual([
     "input: Their name",
     "input: Their email",
@@ -253,7 +254,7 @@ test("tab order: fields, then Save and Skip inside the helper card", async ({ pa
   await page.goto(EDIT);
   await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
   const edit = await tabSequence(page, 9);
-  const editForm = edit.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast|My calls/.test(s));
+  const editForm = edit.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast|My calls|: Aa$/.test(s));
   expect(editForm.slice(0, 4)).toEqual([
     "input: Their name",
     "input: Their email",
