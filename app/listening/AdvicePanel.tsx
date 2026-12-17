@@ -3,6 +3,7 @@
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { EMAILING_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
 import type { Level, LevelState } from "@/lib/listening/level";
+import { PROBLEMS, PROBLEM_TEXT_SHORT } from "@/lib/listening/problems";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
 // design/mockups. The pinned status block never scrolls; the calm reference
@@ -28,8 +29,13 @@ export type StopEmailUi =
   | { phase: "sent"; helperName: string; emailedAt: string }
   | { phase: "failed"; helperName: string };
 
+/** Slice 31 (#91): a problem while listening (packet §4.8 c or d), shown in the status slot. */
+export type ListeningProblem = { kind: "c" | "d"; onTryAgain: () => void } | null;
+
 type Props = {
   state: LevelState;
+  /** Drawn only in calm (designer: during Be careful or STOP the warning keeps its place). */
+  problem: ListeningProblem;
   helper: HelperLine;
   stopEmail: StopEmailUi;
   showReminder: boolean;
@@ -56,11 +62,45 @@ function Octagon() {
   );
 }
 
-function Calm({ showReminder, onSaidIt }: { showReminder: boolean; onSaidIt: () => void }) {
+function AlertIcon() {
+  return (
+    <svg className="problem-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 7v6" strokeLinecap="round" />
+      <circle cx="12" cy="16.5" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * Slice 31 (#91, boards design/fixes/*Problem*): the problem takes the status card's place.
+ * The title and "Try again" never go; the text's first sentence goes as a fit step.
+ */
+function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
+  const copy = PROBLEMS[problem.kind];
+  return (
+    <div className="problem-card" data-testid={`problem-${problem.kind}`}>
+      <h2 className="problem-title">
+        <AlertIcon />
+        <span>{copy.title}</span>
+      </h2>
+      <p className="problem-text">
+        <span className="problem-text-long">{copy.text}</span>
+        <span className="problem-text-short">{PROBLEM_TEXT_SHORT}</span>
+      </p>
+      <button type="button" className="button button-primary problem-try-again" onClick={problem.onTryAgain}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
+function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSaidIt: () => void; problem: ListeningProblem }) {
   return (
     <>
       <div className="status-block" data-status-block>
-        {showReminder ? (
+        {problem ? <ProblemCard problem={problem} /> : null}
+        {!problem && showReminder ? (
           // #16 (PM decision D4): calm only; hidden when the level rises; back
           // after a false alarm unless "I said it" was pressed.
           <div className="reminder" data-testid="recording-reminder">
@@ -73,6 +113,7 @@ function Calm({ showReminder, onSaidIt }: { showReminder: boolean; onSaidIt: () 
             </button>
           </div>
         ) : null}
+        {problem ? null : (
         <div className="status-card status-card-ok" data-testid="status-ok">
           <p className="status-title status-title-row">
             <CheckMark />
@@ -83,6 +124,7 @@ function Calm({ showReminder, onSaidIt }: { showReminder: boolean; onSaidIt: () 
           </p>
           <p className="status-line calm-line">I&apos;m listening. Talk as you normally would.</p>
         </div>
+        )}
       </div>
       <div className="reference-card" tabIndex={0} aria-label="Hang up if anyone asks for:" data-testid="reference-card">
         <p className="reference-phone">
@@ -142,7 +184,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt">) {
+function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem">) {
   return (
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
       <div className="stop-head">
@@ -198,7 +240,7 @@ export function AdvicePanel(props: Props) {
   const level: Level = props.state.level;
   return (
     <section className={`advice advice-${level}`} data-advice aria-label="Advice" aria-live="polite" data-testid="advice">
-      {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} /> : null}
+      {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} /> : null}
       {level === "careful" ? <Careful state={props.state} /> : null}
       {level === "stop" ? <Stop {...props} /> : null}
     </section>

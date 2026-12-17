@@ -9,7 +9,6 @@ import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
-import { ProblemPanel } from "@/app/problem/ProblemPanel";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } from "@/lib/listening/level";
@@ -17,7 +16,7 @@ import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/
 import { useLiveFit } from "@/lib/listening/use-live-fit";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
-import { AdvicePanel, type HelperLine, type StopEmailUi } from "./AdvicePanel";
+import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
 import "./listening-artboard.css";
@@ -384,7 +383,23 @@ export function ListeningScreen() {
   const shown = [text, partial].filter(Boolean).join(" ");
   // PM 02:53Z: a dead microphone outranks the reminder. While the amber "I can't
   // hear the call" line shows, the reminder steps aside (and so never drops it).
-  const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet";
+  // Slice 31 (#91): in calm a problem takes the status slot (the reminder steps aside). During
+  // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
+  const problemShowing = !!problem && levelState.level === "ok";
+  const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
+  const listeningProblem: ListeningProblem = problemShowing
+    ? {
+        kind: problem!,
+        onTryAgain: () => {
+          if (problemSourceRef.current === "check") {
+            setProblem(null);
+            checkRef.current?.resume();
+          } else {
+            void connect();
+          }
+        },
+      }
+    : null;
   const helperName = helperRecordRef.current?.name?.trim() || helper?.name || "your helper";
   const helperCanEmail =
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
@@ -405,6 +420,7 @@ export function ListeningScreen() {
     helper?.phone ?? "",
     showReminder,
     problem ?? "",
+    problemShowing,
     wakeTip,
     hearing,
     stopEmail.phase,
@@ -420,6 +436,7 @@ export function ListeningScreen() {
       ref={rootRef}
       data-level={levelState.level}
       data-reminder={showReminder ? "on" : "off"}
+      data-problem={problemShowing ? "on" : "off"}
       data-testid="listening"
     >
       <h1 className="visually-hidden">Listening to your call</h1>
@@ -434,22 +451,10 @@ export function ListeningScreen() {
           {WAKE_TIP}
         </p>
       ) : null}
-      {problem ? (
-        <ProblemPanel
-          kind={problem}
-          onTryAgain={() => {
-            if (problemSourceRef.current === "check") {
-              setProblem(null);
-              checkRef.current?.resume();
-            } else {
-              void connect();
-            }
-          }}
-        />
-      ) : null}
       <div className="listening-body" data-listening-body>
         <AdvicePanel
           state={levelState}
+          problem={listeningProblem}
           helper={helper}
           stopEmail={stopEmail}
           showReminder={showReminder}

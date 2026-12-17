@@ -978,3 +978,75 @@ main.page:has(.listening) {
     transition: none !important;
   }
 }
+
+/* Slice 31 (#91, boards design/fixes/*Problem*): a listening problem in the status slot.
+   White card, ink edge; the title and "Try again" never go (lib/listening/fit.ts). */
+.problem-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  border-radius: var(--space-2);
+}
+
+.problem-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  /* The boards: the title is the text's size, heavier. */
+  font-size: calc(var(--font-body) * var(--text-scale));
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.problem-icon {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  margin-top: 0.1em;
+}
+
+.problem-text {
+  margin: 0;
+}
+
+/* The boards' "Try again": the primary button with their tighter spacing (8px, line 1.2). */
+.problem-try-again {
+  padding: var(--space-2) var(--space-5);
+  line-height: 1.2;
+}
+
+.problem-text-short {
+  display: none;
+}
+
+.listening.short-problem .problem-text-long {
+  display: none;
+}
+
+.listening.short-problem .problem-text-short {
+  display: inline;
+}
+
+/* Stacked layouts (boards PadPProblem*): with the problem card, the "Hang up if..." sentence
+   keeps the room it needs and Notes shrink, as on a phone; it goes as a fit step, never by
+   scrolling inside itself. */
+.listening[data-problem="on"] .advice-ok .reference-card {
+  flex: none;
+}
+
+/* While the problem shows, "I can hear the call." is not true to show (B2). */
+.listening[data-problem="on"] .hearing-line {
+  display: none;
+}
+
+/* The last phone step: the Notes give way so the card has the screen (board PhoneProblemXL). */
+.listening.drop-notes .notes,
+.listening.drop-notes .notes-placeholder {
+  display: none;
+}
