@@ -1,1 +1,1 @@
-laptop-h480-stop-100-off: ok; drops "drop-hearing"; screen 1366x420; advice 420/420; newest note 46px of line 29.7px
+laptop-h480-stop-100-off: ok; drops "drop-hearing drop-email"; screen 1366x420; advice 420/420; newest note 46px of line 29.7px

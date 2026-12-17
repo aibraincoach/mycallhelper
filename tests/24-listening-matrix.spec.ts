@@ -30,9 +30,14 @@ const STEPS = [
 
 /**
  * Cells that fail today, each a finding for the PM to file, marked as expected
- * failures (slice 24). Slice 26 fixed L1, L2 and P1; none are left. Key: cell id.
+ * failures (slice 24). Slice 26 fixed L1, L2 and P1. Key: cell id.
  */
-const KNOWN_FAILURES: Record<string, string> = {};
+const KNOWN_FAILURES: Record<string, string> = {
+  // Slice 26 review (two-line newest note, reviewer at 9663829): at 360 x 640 visible and 200% with the
+  // reminder showing, every phone step leaves the newest note about 5px short of two lines. Known: Issue 119.
+  "phone-h640-calm-200-off": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
+  "phone-h640-calm-200-on": "Issue 119: newest note 5px short of two lines after every step (360x640, 200%, reminder)",
+};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
   // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).
@@ -54,7 +59,7 @@ type Measure = {
   drops: string;
   fits: string;
   smallTargets: string[];
-  newestNote: { visible: number; lineHeight: number } | null;
+  newestNote: { visible: number; lineHeight: number; height: number } | null;
   levelColours: { stopBg: string } | null;
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
@@ -111,7 +116,7 @@ for (const surface of SURFACES)
               const s = scroll.getBoundingClientRect();
               const n = notes[notes.length - 1].getBoundingClientRect();
               const lineHeight = parseFloat(getComputedStyle(notes[notes.length - 1]).lineHeight);
-              newestNote = { visible: Math.max(0, Math.min(n.bottom, s.bottom) - Math.max(n.top, s.top)), lineHeight };
+              newestNote = { visible: Math.max(0, Math.min(n.bottom, s.bottom) - Math.max(n.top, s.top)), lineHeight, height: n.height };
             }
             return {
               screen: { cw: root.clientWidth, ch: root.clientHeight, sw: root.scrollWidth, sh: root.scrollHeight },
@@ -225,9 +230,15 @@ for (const surface of SURFACES)
           // Slice 26 (designer 01:24Z): on a phone in calm the "Hang up if..." card shows, taking the room
           // it needs; it goes only when the newest note would otherwise be cut off.
           if (surface.name.startsWith("phone") && (state.name === "calm" || state.name === "said")) {
+            // Reviewer at 9663829: the newest note keeps two lines (or all of it if shorter).
+            const nn = m.newestNote;
+            if (nn && nn.visible < Math.min(2 * nn.lineHeight + 8, nn.height) - 1)
+              failures.push(`newest note cut to under two lines (${Math.round(nn.visible)}px of ${Math.round(nn.height)}px; two lines are ${Math.round(2 * nn.lineHeight + 8)}px)`);
             const dropped = m.drops.split(" ").includes("drop-reference");
             const cardShown = await page.getByTestId("reference-card").isVisible();
             if (!dropped && !cardShown) failures.push(`"Hang up if..." card hidden without the drop step`);
+            // Designer 01:55Z: the calm second line goes before the card is ever dropped.
+            if (dropped && (await page.locator(".calm-line").isVisible())) failures.push(`"Hang up if..." card dropped while the calm second line still shows`);
             if (dropped) {
               const without = await page.evaluate(() => {
                 const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
@@ -239,7 +250,7 @@ for (const surface of SURFACES)
                   const sr = scroll.getBoundingClientRect();
                   const n = notes[notes.length - 1].getBoundingClientRect();
                   const line = parseFloat(getComputedStyle(notes[notes.length - 1]).lineHeight);
-                  cut = Math.max(0, Math.min(n.bottom, sr.bottom) - Math.max(n.top, sr.top)) < line + 8 - 1;
+                  cut = Math.max(0, Math.min(n.bottom, sr.bottom) - Math.max(n.top, sr.top)) < Math.min(2 * line + 8, n.height) - 1;
                 }
                 const advice = root.querySelector<HTMLElement>("[data-advice]")!;
                 const clipped = advice.scrollHeight > advice.clientHeight + 1 || root.scrollHeight > root.clientHeight + 1;

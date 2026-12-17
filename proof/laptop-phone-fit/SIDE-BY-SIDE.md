@@ -5,7 +5,7 @@ Boards: `design/laptop-fit/` and `design/canvas/PadLStop*` (rendered offline at 
 | Board | Board picture | Build | Board drops | Build drops |
 |---|---|---|---|---|
 | LapStop 630 (100%) | ![](boards/LapStop630.png) | ![](app/laptop-visible-stop-100-off.png) | none | none |
-| LapStop 480 (100%) | ![](boards/LapStop480.png) | ![](app/laptop-h480-stop-100-off.png) | email, Why | hearing line |
+| LapStop 480 (100%) | ![](boards/LapStop480.png) | ![](app/laptop-h480-stop-100-off.png) | email, Why | hearing line, email |
 | LapStopXL 630 (200%) | ![](boards/LapStopXL630.png) | ![](app/laptop-visible-stop-200-off.png) | none | none |
 | LapStopXL 480 (200%) | ![](boards/LapStopXL480.png) | ![](app/laptop-h480-stop-200-off.png) | email, codes, smaller STOP | hearing line, email, Why, codes |
 | LapCalm 630 (100%, after I said it) | ![](boards/LapCalm630.png) | ![](app/laptop-visible-said-100-off.png) | none | none |
@@ -22,7 +22,18 @@ Boards: `design/laptop-fit/` and `design/canvas/PadLStop*` (rendered offline at 
 
 Long helper names on STOP (review round 2): [stop-christopher-360x700-100](app/stop-christopher-360x700-100-off.png) (none), [stop-maximiliana-320x568-100](app/stop-maximiliana-320x568-100-off.png) (notes saved), [stop-christopher-320x568-200](app/stop-christopher-320x568-200-off.png) (notes saved, hearing line, email, codes, smaller STOP, smaller call line), [stop-grandma-1366x480-200](app/stop-grandma-1366x480-200-off.png) (hearing line, email, Why, codes, smaller STOP, smaller call line), and [the last step at 320 x 545, 200%](app/stop-christopher-320x545-200-off.png) ("Call Christopher: 416-555-0123").
 
-More build captures: [phone-calm-150](app/phone-calm-150-off.png) (hearing line), [phone-visible-calm-150](app/phone-visible-calm-150-off.png) (hearing line, card), [phone-calm-200](app/phone-calm-200-off.png) (hearing line, card), [phone-visible-calm-200](app/phone-visible-calm-200-off.png) (hearing line, card), [phone-390-visible-stop-200](app/phone-390-visible-stop-200-off.png) (notes saved, hearing line, email), [phone-h640-stop-200](app/phone-h640-stop-200-off.png) (notes saved, hearing line, email, codes).
+## Phone at 150% (designer 01:24Z and 01:55Z)
+
+The "Hang up if..." card takes the room it needs. On a phone the calm second line goes first, then the card, each only when the newest note would otherwise show fewer than two lines (reviewer). At 360 x 700 after "I said it" the card goes for that reason; the designer rules on it.
+
+| Screen | Build | Drops |
+|---|---|---|
+| 360 x 780, calm (reminder showing) | ![](app/phone-calm-150-off.png) | hearing line, calm line, card |
+| 360 x 700, calm (reminder showing) | ![](app/phone-visible-calm-150-off.png) | hearing line, calm line, card |
+| 360 x 780, after "I said it" | ![](app/phone-said-150-off.png) | calm line |
+| 360 x 700, after "I said it" | ![](app/phone-visible-said-150-off.png) | calm line, card |
+
+More build captures: [phone-said-150](app/phone-said-150-off.png) (calm line), [phone-visible-said-150](app/phone-visible-said-150-off.png) (calm line, card), [phone-calm-200](app/phone-calm-200-off.png) (hearing line, calm line, card), [phone-visible-calm-200](app/phone-visible-calm-200-off.png) (hearing line, calm line, card), [phone-390-visible-stop-200](app/phone-390-visible-stop-200-off.png) (notes saved, hearing line, email), [phone-h640-stop-200](app/phone-h640-stop-200-off.png) (notes saved, hearing line, email, codes).
 
 ## Reading the drops
 
@@ -41,7 +52,7 @@ More build captures: [phone-calm-150](app/phone-calm-150-off.png) (hearing line)
   - The emailed line wraps to two lines and is never cut off.
   - The last two STOP steps on every surface are a smaller call line, then only the first word of the name.
   - The five lines always show.
-- **Phone calm (designer 01:24Z):** the one-sentence card takes the room it needs and Notes shrink. It never scrolls inside itself, and it goes only when the newest note would otherwise be cut off (at 150% it shows on the 780 phone and goes at 700).
+- **Phone calm (designer 01:24Z and 01:55Z; reviewer):** the one-sentence card takes the room it needs and Notes shrink. The calm second line goes first, then the card, then the reminder's short form, each only when the newest note would otherwise show fewer than two lines. Nothing scrolls inside itself.
 - **iPad landscape (decision C):** Notes are beside STOP, as on its boards.
 - **Fixed sizes (designer):**
   - "I can hear the call." is a fixed 16px.

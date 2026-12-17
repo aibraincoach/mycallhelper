@@ -1,1 +1,1 @@
-phone-calm-150-off: ok; drops "drop-hearing"; screen 360x720; advice 483/483; newest note 85px of line 44.55px
+phone-calm-150-off: ok; drops "drop-hearing drop-calm-line drop-reference"; screen 360x720; advice 248/248; newest note 150px of line 44.55px

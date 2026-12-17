@@ -95,15 +95,22 @@ export const CAREFUL_DROPS: readonly DropStep[] = [
  */
 export const PHONE_CALM_REMINDER_DROPS: readonly DropStep[] = [
   { cls: "drop-hearing", label: "hearing line", phoneOnly: true },
+  { cls: "drop-calm-line", label: "“I'm listening. Talk as you normally would.”", phoneOnly: true },
   { cls: "drop-reference", label: "“Hang up if...” card", phoneOnly: true },
+  // Slice 26 review: last, the reminder's short form, so the newest note keeps two lines.
+  { cls: "short-reminder", label: "short reminder line", phoneOnly: true },
 ];
 
 /**
  * Slice 26 (designer 01:24Z): on a phone the card is already one sentence and
  * takes the room it needs; Notes shrink. It never scrolls inside itself, and it
- * goes only when the newest note would otherwise be cut off.
+ * goes only when the newest note would otherwise be cut off. Designer 01:55Z: the
+ * calm second line goes first, as on wide screens after "I said it".
  */
-export const PHONE_CALM_DROPS: readonly DropStep[] = [{ cls: "drop-reference", label: "“Hang up if...” card", phoneOnly: true }];
+export const PHONE_CALM_DROPS: readonly DropStep[] = [
+  { cls: "drop-calm-line", label: "“I'm listening. Talk as you normally would.”", phoneOnly: true },
+  { cls: "drop-reference", label: "“Hang up if...” card", phoneOnly: true },
+];
 
 export const ALL_DROP_CLASSES: readonly string[] = [
   ...new Set(

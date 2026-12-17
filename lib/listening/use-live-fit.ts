@@ -24,8 +24,11 @@ export function clippedSideways(el: Element): boolean {
   return el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
 }
 
-/** The screen overflows if anything is cut off, or the pinned block (Advice) needs scrolling. */
-export function overflows(root: HTMLElement): boolean {
+/**
+ * The screen overflows if anything is cut off, or the pinned block (Advice) needs scrolling.
+ * `noteLines`: how many lines of the newest note must show (the whole note if shorter).
+ */
+export function overflows(root: HTMLElement, noteLines = 1): boolean {
   if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return true;
   const advice = root.querySelector<HTMLElement>("[data-advice]");
   if (advice && advice.scrollHeight > advice.clientHeight + 1) return true;
@@ -44,8 +47,14 @@ export function overflows(root: HTMLElement): boolean {
     if (notes.scrollHeight > notes.clientHeight + 1) return true;
     const scroll = notes.querySelector<HTMLElement>("[data-testid=note-scroll]");
     const line = parseFloat(getComputedStyle(notes).lineHeight);
-    // The list is anchored to the bottom: the newest line plus the note's 8px bottom padding.
-    if (scroll && Number.isFinite(line) && scroll.clientHeight + 1 < line + 8) return true;
+    // The list is anchored to the bottom: the newest lines plus the note's 8px bottom padding.
+    if (scroll && Number.isFinite(line)) {
+      const notes = scroll.querySelectorAll<HTMLElement>("[data-testid=note]");
+      const newest = notes[notes.length - 1];
+      const noteH = newest ? newest.getBoundingClientRect().height : Infinity;
+      const need = Math.min(noteLines * line + 8, noteH);
+      if (scroll.clientHeight + 1 < Math.max(line + 8, need)) return true;
+    }
   }
   return false;
 }
@@ -59,10 +68,14 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
     const refit = () => {
       frame = 0;
       const reminderShowing = root.dataset.reminder === "on";
-      const result = chooseDrops(stepsFor(level, surfaceNow(), reminderShowing), (applied) => {
+      const surface = surfaceNow();
+      // Slice 26 review: on a phone in calm the advice comes before old notes, but the
+      // newest note keeps two lines (or all of it if shorter); one last line is cut off.
+      const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
+      const result = chooseDrops(stepsFor(level, surface, reminderShowing), (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES);
         if (applied.length) root.classList.add(...applied);
-        return !overflows(root);
+        return !overflows(root, noteLines);
       });
       root.dataset.drops = result.applied.join(" ");
       root.dataset.fits = String(result.fits);
