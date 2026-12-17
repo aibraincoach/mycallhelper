@@ -144,14 +144,17 @@
 .tabs {
   display: flex;
   gap: 4px;
-  padding: 4px;
+  /* Planner sign-off: the tint alone is 1.07:1 on the paper, so the track has a control-
+     border edge (as the Notes tabs); 3px padding keeps the height. */
+  padding: 3px;
+  border: 1px solid var(--color-control-border);
   border-radius: 12px;
   background: var(--color-tint);
   align-self: stretch;
   width: 100%;
   max-width: 100%;
-  /* Slice 41 step 2b (S4) asks for no wrap; at 150-200% on a phone "Everything" alone is
-     wider than half the track, so the segments still wrap there (PM/planner to rule). */
+  /* PM ruling (PR 155): the segments wrap onto two rows on phones at 150-200%, where
+     "Everything" alone is wider than half the track; one row everywhere else. */
   flex-wrap: wrap;
   box-sizing: border-box;
 }
