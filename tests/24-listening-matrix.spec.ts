@@ -22,6 +22,8 @@ const SURFACES = [
 ] as const;
 const STEPS = [
   { pct: 100, textStep: 0, phoneOnly: false },
+  // Slice 26 review: 150% on phones, where the "Hang up if..." card could scroll.
+  { pct: 150, textStep: 2, phoneOnly: true },
   { pct: 175, textStep: 3, phoneOnly: true },
   { pct: 200, textStep: 4, phoneOnly: false },
 ] as const;
@@ -199,7 +201,8 @@ for (const surface of SURFACES)
           if (state.name === "stop" && em) {
             if (em.color !== em.white) failures.push(`STOP emailed line is ${em.color}, not the light STOP text`);
             if (em.font !== "18px") failures.push(`STOP emailed line is ${em.font}, not a fixed 18px`);
-            if (em.h > 30) failures.push(`STOP emailed line wraps (${Math.round(em.h)}px tall)`);
+            // Designer 00:39Z: a long name may wrap it to two lines, never more.
+            if (em.h > 2 * 18 * 1.3 + 1) failures.push(`STOP emailed line takes more than two lines (${Math.round(em.h)}px tall)`);
           }
           if (m.innerScroll.length) failures.push(`part of the advice scrolls inside itself: ${m.innerScroll.join("; ")}`);
           if (m.docOverflowX > 0) failures.push(`page scrolls sideways by ${m.docOverflowX}px`);

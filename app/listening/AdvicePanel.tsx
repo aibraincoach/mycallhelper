@@ -127,6 +127,21 @@ function Careful({ state }: { state: LevelState }) {
   );
 }
 
+/**
+ * Slice 26 review (designer): with a long name the last fit step keeps only the
+ * first word ("Call Grandma:"); the rest is a span the step hides.
+ */
+function HelperName({ name }: { name: string }) {
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const rest = name.trim().slice(first.length);
+  return (
+    <>
+      {first}
+      {rest ? <span className="call-name-rest">{rest}</span> : null}
+    </>
+  );
+}
+
 function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt">) {
   return (
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
@@ -147,8 +162,12 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
       </button>
       {helper?.phone ? (
         <p className="stop-call" data-testid="stop-call">
-          <span className="wording-long">Then call {helper.name}:</span>
-          <span className="wording-short">Call {helper.name}:</span>{" "}
+          <span className="wording-long">
+            Then call <HelperName name={helper.name} />:
+          </span>
+          <span className="wording-short">
+            Call <HelperName name={helper.name} />:
+          </span>{" "}
           <span className="nowrap">{helper.phone}</span>
         </p>
       ) : null}

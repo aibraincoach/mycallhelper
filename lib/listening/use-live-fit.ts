@@ -19,6 +19,11 @@ function surfaceNow(): Surface {
   return window.matchMedia(WIDE_QUERY).matches ? "wide" : "stacked";
 }
 
+/** Slice 26 review: an element whose own content is cut off at the side (a one-line text too long). */
+export function clippedSideways(el: Element): boolean {
+  return el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+}
+
 /** The screen overflows if anything is cut off, or the pinned block (Advice) needs scrolling. */
 export function overflows(root: HTMLElement): boolean {
   if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return true;
@@ -28,6 +33,8 @@ export function overflows(root: HTMLElement): boolean {
   if (advice) {
     for (const el of advice.querySelectorAll<HTMLElement>("*")) {
       if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+      // Slice 26 review: nor may a one-line text be cut off at the side.
+      if (clippedSideways(el)) return true;
     }
   }
   const notes = root.querySelector<HTMLElement>("[data-notes]");

@@ -1,0 +1,1 @@
+stop-christopher-360x700-100-off: ok; drops ""; call "Then call Christopher Johnson: 416-555-0123"; email shown

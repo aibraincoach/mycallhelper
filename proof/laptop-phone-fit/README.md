@@ -23,6 +23,28 @@
 
 Drop steps used per cell, next to the boards: `SIDE-BY-SIDE.md` (the build captures are in `app/`).
 
+## Review round 2 (blocked at c5ade7e; designer rulings 00:39Z)
+
+`tests/24c-stop-long-names.spec.ts`: STOP with "Grandma Margaret", "Christopher Johnson" and "Maximiliana-Bartholomea", at 360x700, 360x640, 320x568 and 1366x480, at 100/150/200%, both contrasts (72 cells). Each cell checks:
+
+- the five (STOP, Hang up, I hung up, the helper's number, This is a false alarm) are fully on the screen and inside the red panel
+- the emailed line is not cut off at the side, takes at most two lines and keeps the whole name
+- the call line keeps the name
+
+The file also has a test of the last step at 320 x 545 and 200%, and the #118 focus-ring test.
+
+- **Before (c5ade7e):**
+  - 34 cells fail: the emailed line cut off at the side (18), "This is a false alarm" off the screen (16), the helper's number cut off by the panel (6)
+  - the focus-ring test fails
+- **After:** all pass. The 150% phone cells in the main matrix failed 16 times before (the "Hang up if..." card scrolled inside itself) and now pass.
+
+What changed:
+
+- **The emailed line wraps to two lines** with a long name (designer). It is still white and a fixed 18px, and it still drops in its usual place when room runs out. The name is never shortened. The live fit also counts any text cut off at the side as overflow.
+- **Two last STOP steps on every surface:** a smaller call line (150%), then only the first word of the name ("Call Christopher: 416-555-0123"). The number and the other four are never dropped.
+- **Phone calm:** the card is already one sentence on phones. It never scrolls inside itself; when the sentence doesn't fit its 30% share, it goes, as it does at 175%+.
+- **The Notes pills (Issue 118)** carry the app's focus ring (`.button:focus-visible`'s width, colour and offset).
+
 ## Advice column width
 
 On the laptop the advice column is 546 px at 100-150% (40% of 1366, as the boards and SPEC W2 say); it was a fixed 472 px before. It is 60% (819 px) at 175-200%. The iPad in landscape is unchanged at 472 px (40% of 1180).
@@ -34,7 +56,7 @@ Committed proof captures (compared with the same specs run before this slice). E
 - `proof/demo-path/after/levels-stop.png`: wide STOP, Notes beside it (R1). The hearing line is 16px and the pills 18px.
 - `proof/demo-path/after/levels-careful.png`: the 16px hearing line and the 18px pills.
 - `proof/long-call-check/after-past-a-cut.png`: the white reminder in the status card's place (R5, decision B). The reminder line's height follows the board.
-- `proof/slice-13/stop-emailed-*.png` (4): the emailed line on STOP is white, 18px, on one line (#106). Notes are beside STOP on wide layouts.
+- `proof/slice-13/stop-emailed-*.png` (4): the emailed line on STOP is white and 18px, its tick aligned to the first line (#106). Notes are beside STOP on wide layouts.
 
 Listening matrix captures (`proof-artifacts/07c-matrix`, not committed):
 
@@ -49,4 +71,4 @@ Listening matrix captures (`proof-artifacts/07c-matrix`, not committed):
 
 ## Full suite
 
-`npm test` (env loaded, port 3117): 791 passed, 44 skipped, 1 failed. The failure was test 22 (call summary screen, which this slice does not touch): it timed out waiting for "Writing your summary…" under full-suite load. Re-run alone, it passes (1 of 1).
+`npm test` (env loaded, port 3117) on the final build: 899 passed, 44 skipped, 0 failed.

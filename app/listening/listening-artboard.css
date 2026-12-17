@@ -124,6 +124,12 @@
   outline-offset: 1px;
 }
 
+/* Issue 118 (designer): the app's own focus ring (.button:focus-visible), on both pills. */
+.tab-pill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .reference-wide {
   display: flex;
   flex-direction: column;

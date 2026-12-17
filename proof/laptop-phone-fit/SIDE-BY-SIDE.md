@@ -20,6 +20,8 @@ Boards: `design/laptop-fit/` and `design/canvas/PadLStop*` (rendered offline at 
 | PadLStop (iPad landscape 740, 100%) | ![](boards/PadLStop.png) | ![](app/ipad-landscape-visible-stop-100-off.png) | (not drawn) | none |
 | PadLStopXL (iPad landscape 740, 200%) | ![](boards/PadLStopXL.png) | ![](app/ipad-landscape-visible-stop-200-off.png) | (not drawn) | none |
 
+Long helper names on STOP (review round 2): [stop-christopher-360x700-100](app/stop-christopher-360x700-100-off.png) (none), [stop-maximiliana-320x568-100](app/stop-maximiliana-320x568-100-off.png) (notes saved), [stop-christopher-320x568-200](app/stop-christopher-320x568-200-off.png) (notes saved, hearing line, email, codes, smaller STOP, smaller call line), [stop-grandma-1366x480-200](app/stop-grandma-1366x480-200-off.png) (hearing line, email, Why, codes, smaller STOP, smaller call line), and [the last step at 320 x 545, 200%](app/stop-christopher-320x545-200-off.png) ("Call Christopher: 416-555-0123").
+
 More build captures: [phone-calm-200](app/phone-calm-200-off.png) (none), [phone-visible-calm-200](app/phone-visible-calm-200-off.png) (none), [phone-390-visible-stop-200](app/phone-390-visible-stop-200-off.png) (notes saved, hearing line, email), [phone-h640-stop-200](app/phone-h640-stop-200-off.png) (notes saved, hearing line, email, codes).
 
 ## Reading the drops
@@ -34,9 +36,15 @@ More build captures: [phone-calm-200](app/phone-calm-200-off.png) (none), [phone
   - STOP at 480 and 200% uses the hearing line, email, Why and codes, but not the smaller STOP word.
   - Calm at 480 and 200% with the reminder uses the reminder's short form and the one-sentence card, which matches LapSayXL480.
   - After "I said it" it uses the one-sentence card and the calm line; LapCalmXL480 shows the calm line gone.
-- **Phone STOP at 200% / 700:** the board drops only "notes saved". The build drops "notes saved", the hearing line and the email line, and keeps the codes line. The email line is now white, a fixed 18px, on one line (#106).
+- **Phone STOP at 200% / 700:** the board drops only "notes saved". The build drops "notes saved", the hearing line and the email line, and keeps the codes line. The email line is now white and a fixed 18px (#106); a long name wraps it to two lines.
+- **Long helper names (review round 2):**
+  - The emailed line wraps to two lines and is never cut off.
+  - The last two STOP steps on every surface are a smaller call line, then only the first word of the name.
+  - The five lines always show.
+- **Phone calm at 150%:** the one-sentence card goes rather than scroll inside itself.
 - **iPad landscape (decision C):** Notes are beside STOP, as on its boards.
 - **Fixed sizes (designer):**
   - "I can hear the call." is a fixed 16px.
   - The Notes pills are a fixed 18px and never wrap. On a phone at big text they move under "Notes" when they don't fit beside it (designer ruling A).
-  - The STOP email line is white, 18px, on one line.
+  - The STOP email line is white and 18px; a long name wraps it to two lines.
+  - The Notes pills carry the app's focus ring (Issue 118).

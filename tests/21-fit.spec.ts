@@ -22,14 +22,32 @@ const phoneStop: Model = {
 };
 
 test("drop orders per state and surface (slice 26: wide STOP and calm; phone STOP drops the notes-saved line first)", () => {
-  expect(stepsFor("ok", "phone")).toEqual([]);
-  expect(stepsFor("ok", "phone", true).map((s) => s.cls)).toEqual(["drop-hearing"]);
+  // Slice 26 review: on a phone the one-sentence card goes rather than scroll inside itself.
+  expect(stepsFor("ok", "phone").map((s) => s.cls)).toEqual(["drop-reference"]);
+  expect(stepsFor("ok", "phone", true).map((s) => s.cls)).toEqual(["drop-hearing", "drop-reference"]);
   expect(stepsFor("ok", "stacked", true)).toEqual([]);
   expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder", "short-reference"]);
   expect(stepsFor("ok", "wide").map((s) => s.cls)).toEqual(["short-reference", "drop-calm-line"]);
-  expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email"]);
-  expect(stepsFor("stop", "wide").map((s) => s.cls)).toEqual(["drop-hearing", "drop-email", "drop-why", "drop-codes", "cap-stop-word"]);
-  expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual(["drop-notes-saved", "drop-hearing", "drop-email", "drop-codes", "cap-stop-word"]);
+  // Slice 26 review: every STOP order ends with the smaller call line, then the number alone.
+  expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email", "small-call", "call-first-name"]);
+  expect(stepsFor("stop", "wide").map((s) => s.cls)).toEqual([
+    "drop-hearing",
+    "drop-email",
+    "drop-why",
+    "drop-codes",
+    "cap-stop-word",
+    "small-call",
+    "call-first-name",
+  ]);
+  expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual([
+    "drop-notes-saved",
+    "drop-hearing",
+    "drop-email",
+    "drop-codes",
+    "cap-stop-word",
+    "small-call",
+    "call-first-name",
+  ]);
   expect(stepsFor("careful", "wide").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
   expect(stepsFor("careful", "stacked").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
   expect(stepsFor("careful", "phone").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo", "drop-hearing"]);
@@ -74,7 +92,21 @@ test("slice 26: wide STOP drops hearing, email, Why, codes, then the smaller STO
   };
   expect(chooseDrops(WIDE_STOP_DROPS, fitsWith({ ...wideStop, box: 488 })).applied).toEqual([]);
   expect(chooseDrops(WIDE_STOP_DROPS, fitsWith({ ...wideStop, box: 430 })).applied).toEqual(["drop-hearing", "drop-email"]);
-  expect(chooseDrops(WIDE_STOP_DROPS, fitsWith({ ...wideStop, box: 300 })).applied).toEqual(WIDE_STOP_DROPS.map((s) => s.cls));
+  expect(chooseDrops(WIDE_STOP_DROPS, fitsWith({ ...wideStop, box: 300 })).applied).toEqual(["drop-hearing", "drop-email", "drop-why", "drop-codes", "cap-stop-word"]);
+});
+
+test("slice 26 review: a long helper name shrinks the call line, then keeps only the first word of the name", () => {
+  const longName: Model = {
+    box: 0,
+    lines: { stopWord: 120, stopLine: 80, hangUp: 60, helper: 160, email: 28 },
+    never: ["stopWord", "stopLine", "hangUp", "helper"],
+    stepFrees: { "drop-email": 28, "small-call": 50, "call-first-name": 60 },
+  };
+  expect(chooseDrops(stepsFor("stop", "stacked"), fitsWith({ ...longName, box: 400 })).applied).toEqual(["drop-email", "small-call"]);
+  expect(chooseDrops(stepsFor("stop", "stacked"), fitsWith({ ...longName, box: 340 }))).toEqual({
+    applied: ["drop-email", "small-call", "call-first-name"],
+    fits: true,
+  });
 });
 
 test("STOP on a stacked tablet (iPad portrait) may drop only the email status line", () => {
