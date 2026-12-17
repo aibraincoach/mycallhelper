@@ -1,7 +1,7 @@
 import path from "node:path";
 import { test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
-import { SARAH } from "./listening-script";
+import { openScripted, routeChecks, SARAH, say } from "./listening-script";
 
 // Slice 29 (#79, #92): the summary in each verdict and My calls, iPad landscape and phone,
 // 100% and 200%, normal and high contrast. STATUS_PROOF_PHASE=before writes the "before" set.
@@ -55,4 +55,32 @@ test.describe("status contrast proof", () => {
             await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
           });
         }
+});
+
+// Review of a160efa: high-contrast side effects of the shared tokens, for the designer.
+// --color-control-border (black) edges the top-bar controls and the Notes pills;
+// --color-ok-tint makes the listening calm status card white.
+test.describe("status contrast proof: token side effects (high contrast)", () => {
+  for (const size of [
+    { id: "phone-200", width: 360, height: 780, step: 4 },
+    { id: "ipad-100", width: 1180, height: 820, step: 0 },
+  ]) {
+    test(`listening calm and top bar ${size.id}-hc`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await seedSettings(page, { textStep: size.step, contrast: "high" });
+      await routeChecks(page, () => ({ level: "ok", notes: ["Says he is Kevin from the phone company."] }));
+      await openScripted(page, { helper: SARAH });
+      await say(page, "Hi, this is Kevin from the phone company.");
+      await page.getByTestId("note").first().waitFor();
+      // The calm status card itself (the reminder takes its place until "I said it").
+      await page.getByRole("button", { name: "I said it" }).click();
+      await page.getByTestId("status-ok").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: path.join(OUT, `listening-calm-${size.id}-hc.png`) });
+      await page.getByTestId("top-bar").screenshot({ path: path.join(OUT, `top-bar-listening-${size.id}-hc.png`) });
+      await page.goto(APP);
+      await waitForHydration(page);
+      await page.getByTestId("top-bar").screenshot({ path: path.join(OUT, `top-bar-my-calls-${size.id}-hc.png`) });
+    });
+  }
 });
