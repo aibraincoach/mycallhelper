@@ -23,7 +23,7 @@ Open any HTML file directly in a browser. Nothing needs to be built or served.
 | `icon/icon-legibility.html` | The exported PNG files at 512 (with the safe circle drawn), 180 and 32 on light (#FFFFFF) and dark (#111111); the SVG source on dark; the mark at top-bar size. | #24 |
 | `tools/build-mockups.mjs` | Generates the four surface files from one panel template, so the copy and markup cannot drift between surfaces. `node design/tools/build-mockups.mjs`. | #12 |
 | `tools/export-icons.mjs` | Exports the three PNGs from `icon.svg` and prints the measured safe-circle check. `node design/tools/export-icons.mjs`. | #24 |
-| `launch/` | Product Hunt launch kit: paste-ready copy, the 1270×760 gallery, the thumbnail and the demo clip script. See `launch/README.md`. | #13 |
+| `launch/` | Product Hunt launch kit: paste-ready copy and the demo clip script. The gallery and thumbnail are in `launch-brand/`. See `launch/README.md`. | #13 |
 | `i18n/` | French and Spanish for every fixed string, with measured FR/ES mockups in `mockups/fr/` and `mockups/es/`. See `i18n/README.md`. | #14 |
 
 Note on the onboarding sheet: its heading ("Getting your call onto the speaker") and one-line intro are labels for this design sheet, not proposed screen copy. Every on-screen string in it — the three steps, the start card, the amber line, the button names — is verbatim from the packet.

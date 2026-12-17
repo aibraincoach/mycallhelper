@@ -1,0 +1,31 @@
+surface	state	lang	card	item 2	drops	fits	advice over	newest note
+ipad-landscape	reminder	en	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 3.27 of 3.27 lines
+ipad-landscape	reminder	es	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 3.27 of 3.27 lines
+ipad-landscape	reminder	fr	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 3.27 of 3.27 lines
+ipad-landscape	said	en	one sentence	-	drops: short-reference	fits: true	advice over: 0px	newest note shows 3.27 of 3.27 lines
+ipad-landscape	said	es	one sentence	-	drops: short-reference	fits: true	advice over: 0px	newest note shows 3.27 of 3.27 lines
+ipad-landscape	said	fr	one sentence	-	drops: short-reference	fits: true	advice over: 0px	newest note shows 3.27 of 3.27 lines
+ipad-portrait	reminder	en	four-item list	2 lines	drops: none	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+ipad-portrait	reminder	es	four-item list	2 lines	drops: none	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+ipad-portrait	reminder	fr	four-item list	2 lines	drops: none	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+ipad-portrait	said	en	four-item list	2 lines	drops: none	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+ipad-portrait	said	es	four-item list	2 lines	drops: none	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+ipad-portrait	said	fr	four-item list	2 lines	drops: none	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop	reminder	en	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop	reminder	es	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop	reminder	fr	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop	said	en	one sentence	-	drops: short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop	said	es	one sentence	-	drops: short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop	said	fr	one sentence	-	drops: short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop-480	reminder	en	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop-480	reminder	es	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop-480	reminder	fr	one sentence	-	drops: short-reminder short-reference	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop-480	said	en	one sentence	-	drops: short-reference drop-calm-line	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop-480	said	es	one sentence	-	drops: short-reference drop-calm-line	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+laptop-480	said	fr	one sentence	-	drops: short-reference drop-calm-line	fits: true	advice over: 0px	newest note shows 2.27 of 2.27 lines
+phone	reminder	en	dropped	-	drops: drop-hearing drop-calm-line drop-reference	fits: true	advice over: 0px	newest note shows 3.06 of 4.27 lines
+phone	reminder	es	dropped	-	drops: drop-hearing drop-calm-line drop-reference	fits: true	advice over: 0px	newest note shows 3.06 of 4.27 lines
+phone	reminder	fr	dropped	-	drops: drop-hearing drop-calm-line drop-reference	fits: true	advice over: 0px	newest note shows 3.06 of 4.27 lines
+phone	said	en	dropped	-	drops: drop-calm-line drop-reference	fits: true	advice over: 0px	newest note shows 4.27 of 4.27 lines
+phone	said	es	dropped	-	drops: drop-calm-line drop-reference	fits: true	advice over: 0px	newest note shows 4.27 of 4.27 lines
+phone	said	fr	dropped	-	drops: drop-calm-line drop-reference	fits: true	advice over: 0px	newest note shows 4.27 of 4.27 lines

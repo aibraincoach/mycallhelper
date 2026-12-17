@@ -72,6 +72,8 @@ Zones: **pinned** = Advice panel or STOP, never scrolls; **bar** = top bar (60px
 | §4.2 | body | Saturday 12 December | samedi 12 décembre | 90% | sábado 12 de diciembre | 110% |
 | §4.2 | body | 11:30 · 6 min | 11 h 30 · 6 min | 115% | 11:30 · 6 min | 100% |
 | §4.2 | body | No calls yet. When you use Start listening, your calls will show up here. | Aucun appel pour l'instant. Quand vous utiliserez Commencer l'écoute, vos appels apparaîtront ici. | 134% | Todavía no hay llamadas. Cuando use Empezar a escuchar, sus llamadas aparecerán aquí. | 116% |
+| §4.2 empty state | body | Try a sample call | Essayer un appel d'exemple | 153% | Probar una llamada de ejemplo | 171% |
+| §4.4 sample call row title | body | Sample call | Appel d'exemple | 136% | Llamada de ejemplo | 164% |
 | §4.2 | body | How to use this | Mode d'emploi | 87% | Cómo usarlo | 73% |
 
 - **On a phone call?**: No space before ? : the OQLF's preferred spacing.
@@ -82,7 +84,7 @@ Zones: **pinned** = Advice panel or STOP, never scrolls; **bar** = top bar (60px
 
 | Where | Zone | English | Français (Canada) | FR length | Español | ES length |
 |---|---|---|---|---|---|---|
-| §4.2 label | body | No warning signs | Rien d'inquiétant | 106% | Sin alertas | 69% |
+| §4.2 label | body | No warning signs | Aucune alerte | 81% | Sin alertas | 69% |
 | §4.2 label | body | Be careful | Prudence | 80% | Cuidado | 70% |
 | §4.2 label | body | Scam warning | Alerte arnaque | 117% | Alerta de estafa | 133% |
 
@@ -102,16 +104,22 @@ Zones: **pinned** = Advice panel or STOP, never scrolls; **bar** = top bar (60px
 |---|---|---|---|---|---|---|
 | §4.4 | pinned | I can hear the call. | J'entends l'appel. | 90% | Oigo la llamada. | 80% |
 | §4.4 | pinned | I can't hear the call. Turn up your phone's speaker or move the phone closer. | Je n'entends pas l'appel. Montez le volume du haut-parleur ou rapprochez le téléphone. | 112% | No oigo la llamada. Suba el volumen del altavoz o acerque el teléfono. | 91% |
-| §4.4 | pinned | No warning signs so far | Rien d'inquiétant jusqu'ici | 117% | Sin alertas por ahora | 91% |
-| §0 rule 6 | pinned | No warning signs | Rien d'inquiétant | 106% | Sin alertas | 69% |
+| §4.4 | pinned | No warning signs so far | Aucune alerte jusqu'ici | 100% | Sin alertas por ahora | 91% |
+| §0 rule 6 | pinned | No warning signs | Aucune alerte | 81% | Sin alertas | 69% |
 | §4.4 | pinned | I'm listening. Talk as you normally would. | J'écoute. Parlez comme d'habitude. | 81% | Estoy escuchando. Hable como siempre. | 88% |
 | §4.4 reference card | pinned | Hang up if anyone asks for: | Raccrochez si on vous demande : | 115% | Cuelgue si le piden: | 74% |
 | §4.4 reference card | pinned | A code sent to your phone | Un code reçu sur votre téléphone | 128% ⚠ | Un código que le llegó al teléfono | 136% ⚠ |
-| §4.4 reference card | pinned | Your password or PIN | Votre mot de passe ou NIP | 125% ⚠ | Su contraseña o PIN | 95% |
+| §4.4 reference card | pinned | Your password, PIN or card number | Votre mot de passe, NIP ou numéro de carte | 127% ⚠ | Su contraseña, PIN o número de tarjeta | 115% |
 | §4.4 reference card | pinned | Gift cards, crypto or a money transfer | Des cartes-cadeaux, de la cryptomonnaie ou un virement | 142% ⚠ | Tarjetas de regalo, criptomonedas o una transferencia | 139% ⚠ |
 | §4.4 reference card | pinned | To see or control your screen | Voir ou contrôler votre écran | 100% | Ver o controlar su pantalla | 93% |
-| §4.4 reference card | pinned | Your bank card or account numbers | Vos numéros de carte ou de compte bancaire | 127% ⚠ | Los números de su tarjeta o cuenta bancaria | 130% ⚠ |
-| §4.4 reference card | pinned | You can always say "I'll call you back", hang up, and call the number on your bill or card. | Vous pouvez toujours dire « Je vous rappelle », raccrocher et appeler le numéro inscrit sur votre facture ou votre carte. | 133% ⚠ | Siempre puede decir «Le devuelvo la llamada», colgar y llamar al número de su factura o su tarjeta. | 109% |
+| §0 rule 8 (card as one sentence; phones always) | pinned | Hang up if they ask for a code, a password, a card number, gift cards, or to see your screen. | Raccrochez si on veut un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou votre écran. | 110% | Cuelgue si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o ver su pantalla. | 114% |
+| §4.4 "Say this" reminder | pinned | Say this: "Just so you know, this call is being recorded." | Dites ceci : « Je vous informe que cet appel est enregistré. » | 107% | Diga esto: «Le informo que esta llamada se está grabando.» | 100% |
+| §0 rule 8 (reminder short form) | pinned | "This call is being recorded." | « Cet appel est enregistré. » | 97% | «Esta llamada se está grabando.» | 107% |
+| §4.4 reminder button | pinned | I said it | Je l'ai dit | 122% ⚠ | Ya lo dije | 111% |
+| §0 rule 5, §4.4 (phone and iPad portrait, STOP) | pinned | Your notes are saved. Read them after the call. | Vos notes sont gardées. Lisez-les après l'appel. | 102% | Sus notas están guardadas. Léalas después de la llamada. | 119% |
+| §4.4 sample call (#23) | bar | Sample call · 04:12 | Appel d'exemple · 04:12 | 121% ⚠ | Llamada de ejemplo · 04:12 | 137% ⚠ |
+| §4.4 sample call, phones | bar | Sample · 04:12 | Exemple · 04:12 | 107% | Ejemplo · 04:12 | 107% |
+| §4.4 sample call (accessible name) | body | Sample call, 4 minutes 12 seconds | Appel d'exemple, 4 minutes 12 secondes | 115% | Llamada de ejemplo, 4 minutos 12 segundos | 124% |
 | §4.4 | body | Notes will appear here as people talk. | Les notes apparaîtront ici pendant la conversation. | 134% | Las notas aparecerán aquí mientras hablan. | 111% |
 | §4.4 | bar | Notes | Notes | 100% | Notas | 100% |
 | §4.4 | bar | Everything that was said | Tout ce qui a été dit | 88% | Todo lo que se dijo | 79% |
@@ -121,7 +129,8 @@ Zones: **pinned** = Advice panel or STOP, never scrolls; **bar** = top bar (60px
 | §4.4 | body | Tip: keep this screen awake so I can keep listening. | Conseil : gardez cet écran allumé pour que je puisse continuer d'écouter. | 140% | Consejo: mantenga esta pantalla encendida para que pueda seguir escuchando. | 144% |
 | §4.4, §4.7 | body | Writing your summary… | J'écris votre résumé… | 100% | Estoy escribiendo su resumen… | 138% |
 
-- **Your password or PIN**: NIP is the Québec term for PIN (OQLF).
+- **Your password, PIN or card number**: NIP is the Québec term for PIN (OQLF). Card number added by the #122 ruling.
+- **Hang up if they ask for a code, a password, a card number, gift cards, or to see your screen.**: The first words are bold in the app: "Hang up" / "Raccrochez" / "Cuelgue".
 
 ## 4.5 Be careful
 
@@ -157,12 +166,14 @@ Zones: **pinned** = Advice panel or STOP, never scrolls; **bar** = top bar (60px
 
 | Where | Zone | English | Français (Canada) | FR length | Español | ES length |
 |---|---|---|---|---|---|---|
-| §4.7 | body | I couldn't write a summary, but everything that was said is saved below. | Je n'ai pas pu écrire de résumé, mais tout ce qui a été dit est gardé ci-dessous. | 113% | No pude escribir un resumen, pero todo lo que se dijo está guardado abajo. | 103% |
+| §4.7 | body | I couldn't write a summary of this call. Everything that was said is saved. | Je n'ai pas pu résumer cet appel. Tout ce qui a été dit est gardé. | 88% | No pude resumir esta llamada. Todo lo que se dijo está guardado. | 85% |
+| §4.7 failed summary | button | Show everything that was said | Voir tout ce qui a été dit | 90% | Ver todo lo que se dijo | 79% |
+| §4.7 | body | I didn't hear anything on this call. | Je n'ai rien entendu pendant cet appel. | 108% | No escuché nada en esta llamada. | 89% |
 | §4.7 | button | Change name | Renommer | 73% | Cambiar nombre | 127% ⚠ |
 | §4.7 | body | Today, 11:30 · 6 minutes | Aujourd'hui, 11 h 30 · 6 minutes | 133% | Hoy, 11:30 · 6 minutos | 92% |
 | §4.7 | button | Summary | Résumé | 86% | Resumen | 100% |
 | §4.7 | button | Everything that was said | Tout ce qui a été dit | 88% | Todo lo que se dijo | 79% |
-| §4.7 | body | No warning signs. | Rien d'inquiétant. | 106% | Sin alertas. | 71% |
+| §4.7 | body | No warning signs. | Aucune alerte. | 82% | Sin alertas. | 71% |
 | §4.7 | body | Nothing in this call looked like a scam. | Rien dans cet appel ne ressemblait à une arnaque. | 123% | Nada en esta llamada parecía una estafa. | 100% |
 | §4.7 | body | Be careful. | Prudence. | 82% | Cuidado. | 73% |
 | §4.7 | body | Some things in this call were warning signs. See below. | Certaines choses dans cet appel étaient des signes d'alerte. Voyez plus bas. | 138% | Algunas cosas en esta llamada eran señales de alerta. Vea abajo. | 116% |
@@ -209,8 +220,13 @@ Zones: **pinned** = Advice panel or STOP, never scrolls; **bar** = top bar (60px
 
 | Where | Zone | English | Français (Canada) | FR length | Español | ES length |
 |---|---|---|---|---|---|---|
-| §6 | body | {name} may have had a scam call | {name} a peut-être reçu un appel frauduleux | 141% | {name} puede haber recibido una llamada de estafa | 162% |
+| §6 (Be careful or Scam warning) | body | A possible scam call. Please check in. | Un appel frauduleux possible. Prenez des nouvelles, s'il vous plaît. | 179% | Una posible llamada de estafa. Por favor, comuníquese. | 142% |
+| §6 (calm call) | body | A call summary from My Call Helper | Un résumé d'appel de My Call Helper | 103% | Un resumen de llamada de My Call Helper | 115% |
+| §6 | body | The person who added you as their helper on My Call Helper had a phone call that sounded like a scam. | Vous êtes la personne de confiance de quelqu'un dans My Call Helper. Cette personne a eu un appel qui ressemblait à une arnaque. | 127% | Usted es la persona de confianza de alguien en My Call Helper. Esa persona tuvo una llamada que parecía una estafa. | 114% |
+| §6 | body | The person who added you as their helper on My Call Helper had a phone call with some warning signs. | Vous êtes la personne de confiance de quelqu'un dans My Call Helper. Cette personne a eu un appel avec des signes d'alerte. | 123% | Usted es la persona de confianza de alguien en My Call Helper. Esa persona tuvo una llamada con algunas señales de alerta. | 122% |
+| §6 | body | The person who added you as their helper on My Call Helper shared a call summary. | Vous êtes la personne de confiance de quelqu'un dans My Call Helper. Cette personne vous envoie le résumé d'un appel. | 144% | Usted es la persona de confianza de alguien en My Call Helper. Esa persona le comparte el resumen de una llamada. | 140% |
 | §6 | body | You may want to call them. | Vous voudrez peut-être l'appeler. | 127% | Tal vez quiera llamarle. | 92% |
 
-- **{name} may have had a scam call**: Language of the email = the language of the app when the helper was saved.
+- **A possible scam call. Please check in.**: Language of the email = the language of the app when the helper was saved. Never include the helper's name (§6).
+- **The person who added you as their helper on My Call Helper had a phone call that sounded like a scam.**: French and Spanish are recast as two sentences so no word has to agree with the helper's gender ("ajouté(e)").
 

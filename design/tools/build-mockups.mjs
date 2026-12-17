@@ -42,10 +42,9 @@ let NOTES = [
 
 let ASK_ITEMS = [
   "A code sent to your phone",
-  "Your password or PIN",
+  "Your password, PIN or card number",
   "Gift cards, crypto or a money transfer",
   "To see or control your screen",
-  "Your bank card or account numbers",
 ];
 
 let COPY = {
@@ -62,7 +61,6 @@ let COPY = {
   okTitleShort: "No warning signs",
   okLine: "I'm listening. Talk as you normally would.",
   askTitle: "Hang up if anyone asks for:",
-  tip: 'You can always say "I\'ll call you back", hang up, and call the number on your bill or card.',
   carefulTitle: "Be careful",
   carefulLine: "Something in this call is a warning sign.",
   carefulQuote: "Read me the code we just texted you",
@@ -95,7 +93,7 @@ if (LANG !== "en") {
   const fill = (s) => s.replace("{name}", "Sarah").replace("{phone}", "416-555-0123").replace("{time}", LANG === "fr" ? "11\u00A0h\u00A036" : "11:36");
   const s = (id) => fill(t(id, LANG));
   NOTES = SAMPLE.notes[LANG];
-  ASK_ITEMS = ["listen.ask1", "listen.ask2", "listen.ask3", "listen.ask4", "listen.ask5"].map(s);
+  ASK_ITEMS = ["listen.ask1", "listen.ask2", "listen.ask3", "listen.ask4"].map(s);
   COPY = {
     listening: s("bar.listening"),
     listeningPhone: COPY.listeningPhone,
@@ -108,7 +106,6 @@ if (LANG !== "en") {
     okTitleShort: s("listen.okTitleShort"),
     okLine: s("listen.okLine"),
     askTitle: s("listen.askTitle"),
-    tip: s("listen.tip"),
     carefulTitle: s("careful.title"),
     carefulLine: s("careful.line"),
     carefulQuote: SAMPLE.carefulQuote[LANG],
@@ -218,8 +215,7 @@ function askBlock() {
       <ul class="ask-list">
         ${ASK_ITEMS.map((item) => `<li>${esc(item)}</li>`).join("\n        ")}
       </ul>
-    </div>
-    <p class="tip">${esc(COPY.tip)}</p>`;
+    </div>`;
 }
 
 function advice(state, step, surface) {
@@ -243,7 +239,7 @@ function advice(state, step, surface) {
     </section>`;
   }
 
-  // Decision 2: the reference card ("Hang up if…" and the tip) shows only in
+  // Decision 2: the reference card ("Hang up if…", four items since #122) shows only in
   // the calm state. "Be careful" is the pinned status block alone.
   if (state === "careful") {
     return `
