@@ -175,7 +175,7 @@
   color: var(--color-text);
   background: var(--color-surface);
   border: 1.5px solid var(--color-control-border);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   white-space: nowrap;
   cursor: pointer;
 }

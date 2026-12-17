@@ -65,10 +65,9 @@
 
 .title {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.4px;
+  font-weight: 700;
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.91);
+  font-size: var(--font-title);
   line-height: 1.1;
   min-width: 0;
 }
@@ -76,7 +75,7 @@
 .titleInput {
   font: inherit;
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
   width: min(100%, 28rem);
   padding: var(--space-2) var(--space-3);
@@ -87,15 +86,7 @@
 
 .changeName {
   flex-shrink: 0;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
-  color: var(--color-text);
-  cursor: pointer;
 }
 
 .facts {
@@ -113,25 +104,9 @@
 
 .readAloud,
 .emailHelper {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 52px;
-  padding: 0 22px;
-  border-radius: 999px;
-  font: inherit;
+  min-height: 52px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 600;
   white-space: nowrap;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1.5px solid var(--color-control-border);
-  cursor: pointer;
-}
-
-.emailHelper:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
 }
 
 .tabs {
@@ -318,16 +293,8 @@
 }
 
 .deleteCall {
-  height: 52px;
-  padding: 0 22px;
-  border-radius: 999px;
-  border: 1.5px solid var(--color-stop-mark);
-  background: var(--color-surface);
-  color: var(--color-stop-mark);
-  font: inherit;
+  min-height: 52px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .deleteDialog {
@@ -347,12 +314,5 @@
 }
 
 .deleteKeep {
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  min-height: 44px;
 }

@@ -6,6 +6,7 @@ import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import styles from "./welcome.module.css";
+import { ActionIcon } from "@/components/ActionIcon";
 
 const EMAIL_ERROR = "Please check the email address.";
 const SAVE_ERROR = "Couldn't save. Try again";
@@ -155,8 +156,9 @@ export function WelcomeScreen() {
       <button type="submit" className={styles.primaryBtn} disabled={busy}>
         Save and continue
       </button>
-      <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
+      <button type="button" className={`text-button ${styles.secondaryBtn}`} disabled={busy} onClick={onSkip}>
         Skip for now
+        <ActionIcon name="arrow" />
       </button>
     </>
   );

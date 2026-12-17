@@ -3,6 +3,7 @@
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { EMAILING_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
 import type { Level, LevelState } from "@/lib/listening/level";
+import { ActionIcon } from "@/components/ActionIcon";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
 // design/mockups. The pinned status block never scrolls; the calm reference
@@ -68,7 +69,8 @@ function Calm({ showReminder, onSaidIt }: { showReminder: boolean; onSaidIt: () 
               <span className="reminder-long">Say this: &ldquo;{RECORDING_LINE}&rdquo;</span>
               <span className="reminder-short">&ldquo;{RECORDING_LINE_FALLBACK}&rdquo;</span>
             </p>
-            <button type="button" className="button reminder-button" onClick={onSaidIt}>
+            <button type="button" className="text-button reminder-button" onClick={onSaidIt}>
+              <ActionIcon name="check" />
               I said it
             </button>
           </div>

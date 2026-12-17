@@ -12,9 +12,17 @@ test("every rendered control does what its label says", async ({ page }) => {
   const links = await page.locator("a").allInnerTexts();
   expect(links.map((text) => text.trim())).toEqual(["Add a helper", "Try a sample call", "How to use this"]);
 
-  // Wide layout: the three readability controls, in order, then (from slice 07
-  // wave A) the start card's "Start listening". Nothing else.
+  // Slice 41 step 1 (S3): the bar has one "Aa" button at every width, then (from
+  // slice 07 wave A) the start card's "Start listening". Nothing else. (Visible text;
+  // the button's accessible name is "Text size and contrast".)
+  expect(await visibleButtonNames(page)).toEqual(["Aa", "Start listening"]);
+
+  // "Aa" opens the three readability controls, in order.
+  const wideTrigger = page.getByRole("button", { name: "Text size and contrast" });
+  await wideTrigger.click();
+  await expect(wideTrigger).toHaveAttribute("aria-expanded", "true");
   expect(await visibleButtonNames(page)).toEqual([
+    "Aa",
     "Smallest text",
     "Bigger text",
     "High contrast: Off",
@@ -47,7 +55,11 @@ test("every rendered control does what its label says", async ({ page }) => {
 
   await page.screenshot({ path: proofPath("06-controls-wide-top-end.png"), fullPage: true });
 
-  // Folded layout: the fold button opens the same three controls, and they work.
+  // A press outside closes the sheet.
+  await page.mouse.click(5, 400);
+  await expect(wideTrigger).toHaveAttribute("aria-expanded", "false");
+
+  // Phone: the same button opens the same three controls, and they work.
   await page.setViewportSize({ width: 360, height: 780 });
   const trigger = page.getByRole("button", { name: "Text size and contrast" });
   await expect(trigger).toBeVisible();
