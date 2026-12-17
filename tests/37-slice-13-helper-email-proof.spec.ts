@@ -18,7 +18,7 @@ const SUMMARY_CALL = {
   // Within the last 24 h, or the summary hides Email (#82).
   startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
   length: 360,
-  title: 'Call from "Public Mobile support"',
+  title: 'Call from "the phone company"',
   about: ["Wanted a code"],
   notes: [],
   fullText: "Caller: Read me the code.",

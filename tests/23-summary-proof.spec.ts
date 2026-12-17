@@ -16,15 +16,15 @@ const FILLED_CALL = {
   id: "proof-summary-filled",
   startTime: "2026-12-15T11:30:00.000Z",
   length: 360,
-  title: 'Call from "Public Mobile support"',
+  title: 'Call from "the phone company"',
   about: [
-    "Kevin said he was from Public Mobile billing.",
+    "Kevin said he was from the phone company.",
     "He asked for a verification code sent by text.",
     "The appointment was confirmed for Thursday at 2 pm.",
   ],
   notes: [],
   fullText:
-    'Caller: Hi, this is Kevin from Public Mobile billing. We need the code that was just sent to your phone. Please read it to me now.',
+    'Caller: Hi, this is Kevin from the phone company. We need the code that was just sent to your phone. Please read it to me now.',
   verdict: "careful" as const,
   reasons: [
     {
@@ -34,7 +34,7 @@ const FILLED_CALL = {
   ],
   todoStates: {
     "If you gave out any information, call your bank using the number on your card.": false,
-    "Call Public Mobile back using the number on your bill, not this number.": false,
+    "Call the phone company back using the number on your bill, not this number.": false,
   },
   falseAlarm: false,
   hungUp: false,

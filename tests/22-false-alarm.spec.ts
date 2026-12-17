@@ -5,7 +5,7 @@ import { applyReply, falseAlarm, FALSE_ALARM_NOTE, INITIAL_LEVEL_STATE, shownNot
 // level counts only if one of its reason quotes is found in text spoken after
 // the press. Pure, no browser.
 
-const BEFORE = "Hi, this is Kevin from Public Mobile billing. Your account will be cut off today. Read me the code we just texted you.";
+const BEFORE = "Hi, this is Kevin from the phone company. Your account will be cut off today. Read me the code we just texted you.";
 const reply = (seq: number, level: CheckReply["level"], quotes: string[], notes = ["a", "b"]): CheckReply => ({
   seq,
   level,

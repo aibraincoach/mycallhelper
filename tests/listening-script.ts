@@ -16,7 +16,7 @@ export type ScriptedReply = {
 export type ReplyFor = (text: string) => ScriptedReply;
 
 export const SAMPLE_NOTES = [
-  "Says he is Kevin from Public Mobile billing.",
+  "Says he is Kevin from the phone company.",
   "Says my account will be cut off today.",
   "Offers a $50 credit because I'm a loyal customer.",
   "Wants me to install AnyDesk so he can fix it.",
@@ -95,7 +95,7 @@ export async function sayPartial(page: Page, line: string): Promise<void> {
 }
 
 export const SAMPLE_LINES = [
-  "Hi, this is Kevin from Public Mobile billing.",
+  "Hi, this is Kevin from the phone company.",
   "There is a problem with your account and it will be cut off today.",
   "As a loyal customer you get a fifty dollar credit.",
   "I need you to install AnyDesk so I can fix it.",

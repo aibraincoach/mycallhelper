@@ -9,7 +9,8 @@
   padding: 6px var(--space-3);
   /* Designer (slice 26): a fixed 16px at every text size. */
   font-size: 16px;
-  color: var(--color-ok-strong);
+  /* Slice 28 (Issue 90): slate, not green; green means only "No warning signs". */
+  color: var(--color-muted);
   border-bottom: 1px solid var(--color-panel-border);
   background: var(--color-bg);
 }
@@ -126,7 +127,7 @@
 
 /* Issue 118 (designer): the app's own focus ring (.button:focus-visible), on both pills. */
 .tab-pill:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-text);
+  outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
 

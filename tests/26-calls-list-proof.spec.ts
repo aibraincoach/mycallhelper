@@ -36,7 +36,7 @@ async function seedListProofCalls(page: import("@playwright/test").Page) {
         id: "proof-careful",
         startTime: todayIso,
         length: 240,
-        title: "Public Mobile billing",
+        title: "Phone company billing call",
         about: ["Asked for a verification code"],
         notes: [],
         fullText: "",

@@ -50,11 +50,11 @@ test.describe("R2 a longer call sends its start and its end", () => {
     const fits = words(20_000).slice(0, 60_000);
     expect(summaryText(fits)).toBe(fits);
     for (const len of [60_001, 61_000, 250_000]) {
-      const full = `Kevin from Public Mobile calls. ${words(Math.ceil(len / 3))}`.slice(0, len - 23) + " please install AnyDesk";
+      const full = `Kevin from the phone company calls. ${words(Math.ceil(len / 3))}`.slice(0, len - 23) + " please install AnyDesk";
       expect(full.length).toBe(len);
       const sent = summaryText(full);
       expect(sent.length).toBeLessThanOrEqual(60_000);
-      expect(sent.startsWith("Kevin from Public Mobile calls.")).toBe(true);
+      expect(sent.startsWith("Kevin from the phone company calls.")).toBe(true);
       expect(sent.endsWith("please install AnyDesk")).toBe(true);
       const [head, tail] = sent.split(`\n${SUMMARY_GAP_LINE}\n`);
       expect(tail, "the marker line is there once").toBeDefined();
@@ -186,7 +186,7 @@ test.describe("PR #115 review: keyboard", () => {
         wantOffset: px(root.getPropertyValue("--focus-ring-offset")),
         wantColor: (() => {
           const probe = document.createElement("span");
-          probe.style.color = "var(--color-text)";
+          probe.style.color = "var(--color-focus)";
           document.body.append(probe);
           const c = getComputedStyle(probe).color;
           probe.remove();

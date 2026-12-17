@@ -31,15 +31,21 @@
   width: 36px;
   height: 36px;
   border-radius: 9px;
-  background: var(--color-text);
+  background: var(--color-brand);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
 }
 
-.logoTile .logo {
-  color: var(--color-bg);
+/* Slice 28 (#60): the brand mark on the blue tile. */
+.mark {
+  display: block;
+  color: var(--color-on-brand);
+}
+
+.markWave {
+  fill: var(--color-brand);
 }
 
 .brandText {
@@ -90,15 +96,11 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: var(--color-text);
+  background: var(--color-brand);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-}
-
-.logoTileWelcome .logo {
-  color: var(--color-bg);
 }
 
 /* "My calls" button on every screen except My calls (packet §3). */
@@ -121,7 +123,7 @@
 }
 
 .back:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-text);
+  outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
 
@@ -179,7 +181,7 @@
 }
 
 .stop:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-text);
+  outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
 
