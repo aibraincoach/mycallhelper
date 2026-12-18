@@ -14,7 +14,7 @@ import {
   useHelperEmailLive,
   summaryEmailedLine,
 } from "@/lib/helper-email/display";
-import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
+import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
 import {
   applySummary,
   deleteCall,
@@ -79,6 +79,8 @@ export function CallScreen() {
   const emailSendingRef = useRef(false);
   // Issue 204: the send failed and nothing could be stored (an IndexedDB write failed).
   const [emailError, setEmailError] = useState(false);
+  // Issue 204: when the email went, if this device couldn't store it (the email still went).
+  const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
   const [writing, setWriting] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -312,17 +314,23 @@ export function CallScreen() {
   // Issue 204: the button stays busy until the stored result is on screen ("Emailed to …" or
   // "Couldn't send. Try again"); success is never shown before the send and its record succeed.
   const sendSummaryEmail = async () => {
-    if (!id || !call || !helper || emailSendingRef.current || call.helperEmailedAt) return;
+    if (!id || !call || !helper || emailSendingRef.current || call.helperEmailedAt || emailedAtUnstored) return;
     if (!helper.email?.trim() || !EMAIL_PATTERN.test(helper.email.trim())) return;
     emailSendingRef.current = true;
     setEmailSending(true);
     setEmailError(false);
     let sent = false;
     try {
-      const result = await sendHelperEmailForCall(call, helper, "summary");
-      const record = await refresh(id);
-      sent = !!record?.helperEmailedAt;
-      if (!sent && result !== "skipped") setEmailError(true);
+      const { result, sentAt, stored } = await sendHelperEmailForCallDetailed(call, helper, "summary");
+      if (result === "sent" && sentAt && !stored) {
+        // The email went but this device couldn't record it: say it was sent, never "Couldn't send".
+        setEmailedAtUnstored(sentAt);
+        sent = true;
+      } else {
+        const record = await refresh(id);
+        sent = !!record?.helperEmailedAt;
+        if (!sent && result !== "skipped") setEmailError(true);
+      }
     } catch {
       // A failed IndexedDB read or write: the button comes back with the failure words.
       setEmailError(true);
@@ -373,7 +381,8 @@ export function CallScreen() {
   const todos = todoItems(call);
   const helperName = helper?.name?.trim() || "your helper";
   const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
-  const summaryEmailSent = !!call.helperEmailedAt;
+  const summaryEmailedAt = call.helperEmailedAt ?? emailedAtUnstored ?? undefined;
+  const summaryEmailSent = !!summaryEmailedAt;
   const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
 
   return (
@@ -513,7 +522,7 @@ export function CallScreen() {
           <span className={styles.emailArea} role="status" data-testid="email-helper-live">
         {helperCanEmail && summaryEmailSent ? (
           <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedInk}>
-            {summaryEmailedLine(helperName, call.helperEmailedAt!)}
+            {summaryEmailedLine(helperName, summaryEmailedAt!)}
           </HelperEmailStatus>
         ) : null}
         {helperCanEmail && !summaryEmailSent && emailLive ? (

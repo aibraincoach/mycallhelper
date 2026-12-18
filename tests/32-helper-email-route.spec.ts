@@ -96,12 +96,69 @@ test("issue 204: two summary requests at once reach the provider once; a failed 
     handleHelperEmailRequest(authedRequest(summaryBody), gate.clientKey, { fetchImpl, log: () => {} }),
     handleHelperEmailRequest(authedRequest(summaryBody), gate.clientKey, { fetchImpl, log: () => {} }),
   ]);
-  expect([a.status, b.status].sort()).toEqual([200, 429]);
+  expect([a.status, b.status].sort()).toEqual([200, 409]);
   expect(providerCalls).toBe(1);
-  // And once sent, a later summary request for the same call is refused without a send.
+  // Once sent, a retry to the same helper (a device that lost its record) is told it already
+  // went, and when; nothing is sent. Another address for the same call is refused.
   const again = await handleHelperEmailRequest(authedRequest(summaryBody), gate.clientKey, { fetchImpl, log: () => {} });
-  expect(again.status).toBe(429);
+  expect(again.status).toBe(200);
+  const answer = (await again.json()) as { ok: boolean; alreadySent?: boolean; sentAt?: string };
+  expect(answer.ok).toBe(true);
+  expect(answer.alreadySent).toBe(true);
+  expect(Number.isFinite(Date.parse(answer.sentAt ?? ""))).toBe(true);
+  const other = await handleHelperEmailRequest(
+    authedRequest({ ...summaryBody, helper: { name: "Sarah", email: "someone-else@resend.dev" } }),
+    gate.clientKey,
+    { fetchImpl, log: () => {} },
+  );
+  expect(other.status).toBe(429);
   expect(providerCalls).toBe(1);
+});
+
+test("issue 204: a request while the call's send is still running is \"in progress\", never \"already sent\"", async () => {
+  const body = { ...validBody, callId: `call-${Date.now()}-run204`, trigger: "summary" as const };
+  let providerCalls = 0;
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const fetchImpl = (async () => {
+    providerCalls += 1;
+    await held;
+    return new Response(JSON.stringify({ id: "x" }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const gate = guardPaidRoute(authedRequest(body), "helper_email");
+  if (!gate.ok) throw new Error("gate");
+  const first = handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl, log: () => {} });
+  // Let the first request reach the held provider call.
+  await expect.poll(() => providerCalls).toBe(1);
+  const second = await handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl, log: () => {} });
+  expect(second.status).toBe(409);
+  const secondBody = (await second.json()) as { ok: boolean; error?: string; alreadySent?: boolean };
+  expect(secondBody).toEqual({ ok: false, error: "in_progress" });
+  release();
+  expect((await first).status).toBe(200);
+  expect(providerCalls).toBe(1);
+  // Only now that the provider accepted it does a retry hear "already sent".
+  const third = await handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl, log: () => {} });
+  expect(((await third.json()) as { alreadySent?: boolean }).alreadySent).toBe(true);
+  expect(providerCalls).toBe(1);
+});
+
+test("issue 204: a failed send never answers \"already sent\"; the retry sends", async () => {
+  const body = { ...validBody, callId: `call-${Date.now()}-fail204`, trigger: "summary" as const };
+  let providerCalls = 0;
+  let ok = false;
+  const fetchImpl = (async () => {
+    providerCalls += 1;
+    return ok ? new Response(JSON.stringify({ id: "x" }), { status: 200 }) : new Response("{}", { status: 500 });
+  }) as unknown as typeof fetch;
+  const gate = guardPaidRoute(authedRequest(body), "helper_email");
+  if (!gate.ok) throw new Error("gate");
+  expect((await handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl, log: () => {} })).status).toBe(503);
+  ok = true;
+  const retry = await handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl, log: () => {} });
+  expect(retry.status).toBe(200);
+  expect(((await retry.json()) as { alreadySent?: boolean }).alreadySent).toBeUndefined();
+  expect(providerCalls).toBe(2);
 });
 
 test("disabled flag returns 503 without Resend", async () => {

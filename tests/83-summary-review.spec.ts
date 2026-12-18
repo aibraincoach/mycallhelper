@@ -126,6 +126,78 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     expect(posts).toBe(1);
   });
 
+  test("a send that went but can't be stored still shows the emailed line; a retry learns it was sent", async ({ page }) => {
+    // Stands in for the server: the first request sends; later ones answer "already sent".
+    let sends = 0;
+    let requests = 0;
+    const SENT_AT = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+      requests += 1;
+      if (sends === 0) {
+        sends += 1;
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, alreadySent: true, sentAt: SENT_AT }) });
+    });
+    await seed(page, CALL, true);
+    await openCall(page);
+    await failWrites(page);
+    await page.getByTestId("email-helper").click();
+    // The email went, so the screen says so, never "Couldn't send".
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toBeFocused();
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    // After a reload the device has no record, so Email is back; pressing it sends nothing new.
+    await page.reload();
+    await waitForHydration(page);
+    await page.getByTestId("email-helper").click();
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    expect(sends).toBe(1);
+    expect(requests).toBe(2);
+    // And it is stored now: another reload keeps the line, with no button and no request.
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    expect(requests).toBe(2);
+    expect(sends).toBe(1);
+  });
+
+  test.describe("in progress", () => {
+    test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 409/] });
+    test("a press in a second tab while the first tab's send runs never shows the emailed line; one email goes", async ({ page, context }) => {
+      // Stands in for the server's rule: while a send runs, another request is "in progress".
+      let sends = 0;
+      let running = false;
+      let release: () => void = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await context.route("**/mycallhelper/api/helper-email", async (route) => {
+        if (running) {
+          await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, error: "in_progress" }) });
+          return;
+        }
+        running = true;
+        sends += 1;
+        await held;
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
+      });
+      await seed(page, CALL, true);
+      await openCall(page);
+      const second = await context.newPage();
+      await openCall(second);
+      await page.getByTestId("email-helper").click();
+      await expect(page.getByTestId("email-helper")).toHaveText("Sending…");
+      await second.getByTestId("email-helper").click();
+      await expect(second.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again");
+      await expect(second.getByTestId("email-helper-status")).toHaveCount(0);
+      release();
+      await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+      expect(sends).toBe(1);
+      await second.close();
+    });
+  });
+
   test.describe("failure", () => {
     test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
     test("a send whose result can't be stored gives the button back with the failure words", async ({ page }) => {
