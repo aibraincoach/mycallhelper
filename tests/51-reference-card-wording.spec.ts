@@ -7,8 +7,8 @@ import { openScripted, routeChecks, sampleReply, SARAH } from "./listening-scrip
 
 const LIST = [
   "A code sent to your phone",
-  "Your password, PIN or card number",
-  "Gift cards, crypto or a money transfer",
+  "Your password, PIN, or card number",
+  "Gift cards, crypto, or a money transfer",
   "To see or control your screen",
 ];
 const SENTENCE = "Hang up if they ask for a code, a password, a card number, gift cards, or to see your screen.";
@@ -19,7 +19,10 @@ test("the full card: the four items, with card number", async ({ page }) => {
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   const card = page.getByTestId("reference-card");
-  await expect(card).toHaveAttribute("aria-label", "Hang up if anyone asks for:");
+  // Slice 25 (issue 104): the card is named by its title through aria-labelledby.
+  await expect(card).toHaveAttribute("role", "group");
+  const titleId = await card.getAttribute("aria-labelledby");
+  await expect(card.locator(`[id="${titleId}"]`)).toHaveText("Hang up if anyone asks for:");
   await expect(card.locator(".ask-title")).toBeVisible();
   await expect(card.locator(".ask-list li")).toHaveText(LIST);
   await expect(card.locator(".ask-list li").nth(1)).toBeVisible();

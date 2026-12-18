@@ -67,7 +67,7 @@ test.describe("helper email UI (slice 13)", () => {
       await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
       await waitForHydration(page);
       await page.getByTestId("email-helper").click();
-      await expect(page.getByTestId("email-helper")).toHaveText("Couldn't send. Try again");
+      await expect(page.getByTestId("email-helper")).toHaveText("Couldn't send. Try again.");
       await expect(page.getByTestId("email-helper-status")).toHaveCount(0);
     });
   });

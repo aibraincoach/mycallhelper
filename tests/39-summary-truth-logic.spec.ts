@@ -44,7 +44,7 @@ test("shownVerdict and verdictCopy: a false alarm is Be careful with the packet 
     body: "Some things in this call were warning signs. See below.",
   });
   expect(shownVerdict(call())).toBe("stop");
-  expect(verdictCopy(call()).heading).toBe("Scam warning.");
+  expect(verdictCopy(call()).heading).toBe("Scam warning");
 });
 
 test("todoItems: bank first on Scam warning only, no duplicate, at most three generated", () => {

@@ -409,7 +409,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     await again.getByTestId("call-row").click();
     await expect(again).toHaveURL(/\/call\?id=/);
     await expect(again.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 10_000 });
-    const calmHeading = await again.getByRole("heading", { name: "No warning signs." }).count();
+    const calmHeading = await again.getByRole("heading", { name: "No warning signs" }).count();
     await shot(again, "n9-the-call");
     // P2: everything said before the tab closed is on the call.
     await again.getByRole("tab", { name: "Everything said" }).click();
@@ -419,7 +419,7 @@ test.describe("slice 40D: interruptions during a call", () => {
 
     // P4: the Be careful that was on screen when the tab closed is not lost.
     expect(rowVerdict, "My calls row shows the warning the call reached").toBe("careful");
-    expect(calmHeading, '"No warning signs." on a call that reached Be careful').toBe(0);
+    expect(calmHeading, '"No warning signs" on a call that reached Be careful').toBe(0);
   });
 
   test("N10 Back mid-call: listening is not kept running unseen, the notes are kept, Start listening resumes the same call", async ({ page }) => {

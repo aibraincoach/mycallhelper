@@ -92,8 +92,8 @@ There is still only one place for readability.
 |---|---|
 | "Start listening" | Ready, then "Starting…" while the microphone opens. If that fails, go to the Problems screen. |
 | Listening pill | "Listening · 04:12" while hearing sound (on phones under 500px: the sound-wave and "04:12" only; see 4.4). If nothing is heard for 10 seconds, it turns amber, and the hearing line says what to do. |
-| "Stop listening" / "I hung up" | Tapped, then "Saving…", then the summary. If the save fails: "Couldn't save. Try again". |
-| "Email to Sarah" | "Sending…", then "Emailed to Sarah at 11:36". If it fails: "Couldn't send. Try again". |
+| "Stop listening" / "I hung up" | Tapped, then "Saving…", then the summary. If the save fails: "Couldn't save. Try again." |
+| "Email to Sarah" | "Sending…", then "Emailed to Sarah at 11:36 AM". If it fails: "Couldn't send. Try again." |
 | "Bigger text" at 200% | Disabled, with the label changed to **"Biggest text"** so it says why. "Smaller text" at 100% changes to **"Smallest text"**. |
 | "Read aloud" | "Read aloud", then "Stop reading" while speaking. |
 
@@ -210,7 +210,7 @@ The real-world sequence:
   - "Your first name (optional)". The person's own first name, so the helper email can say who it is about (§6). Shown only while the helper email is on. For example line: "So they know the email is about you". Saving with only this field filled shows "Add their name and email first. Your first name goes only in the email to them." under it, moves focus to "Their name" and saves nothing. Signed by the designer on PR 193 (10:47Z).
 
 **Buttons:**
-- "Save and continue" checks the email format. On an error it shows: "Please check the email address." If valid, it saves and goes to My calls.
+- "Save and continue" checks the email format. On an error it shows: "Check the email address." If valid, it saves and goes to My calls.
 - "Skip for now" saves no helper and goes to My calls.
 - The buttons sit in a bar pinned to the bottom of the screen, so they are always visible. On phones at 175% and 200% text, the bar's button labels stop growing at 150%, like the STOP word (§0 rule 5); the labels stay in full.
 
@@ -238,19 +238,19 @@ The real-world sequence:
 - With no results: "No calls match "{word}"."
 
 **Call list**
-- Grouped by "Today", "Yesterday", then dates such as "Saturday 12 December".
+- Grouped by "Today", "Yesterday", then dates such as "Saturday, December 12".
 - Each row shows:
   - the title (generated)
   - one line of summary (generated)
   - a label
-  - the start time and the length, for example "11:30 · 6 min"
+  - the start time and the length, for example "11:30 AM · 6 min"
 - The whole row is one button that opens 4.7.
 - The three labels always have an icon and a word, never colour alone:
   - "No warning signs", with a tick, green outline
   - "Be careful", with a triangle, amber
   - "Scam warning", with an octagon, red
 
-**Empty state:** "No calls yet. When you use Start listening, your calls will show up here." While there are no saved calls, a secondary text link **"Try a sample call"** (not a primary button) plays the committed §9 sample recording through the real listening path so visitors can see how warnings work. Public URL: `/mycallhelper/demo`.
+**Empty state:** "No calls yet. When you press Start listening, your calls appear here." While there are no saved calls, a secondary text link **"Try a sample call"** (not a primary button) plays the committed §9 sample recording through the real listening path so visitors can see how warnings work. Public URL: `/mycallhelper/demo`.
 
 **Footer link:** "How to use this" opens 4.1 in edit mode.
 
@@ -283,13 +283,13 @@ getUserMedia only works on HTTPS pages: https://developer.mozilla.org/en-US/docs
 - **Reference card**, only in this calm state; when it doesn't fit, it shortens to one sentence or goes (section 0, rule 8):
   - "Hang up if anyone asks for:"
     - "A code sent to your phone"
-    - "Your password, PIN or card number"
-    - "Gift cards, crypto or a money transfer"
+    - "Your password, PIN, or card number"
+    - "Gift cards, crypto, or a money transfer"
     - "To see or control your screen"
   - Four items and no tip, on purpose, so the card fits beside the notes at 200% text. The advice to say "I'll call you back", hang up and call a number you trust is not on this card; the app gives it in three other places: on Welcome ("Good to know"), in the "Be careful" what-to-do line (4.5), and on the problem cards (4.8).
 
 **Right panel: "Notes"**
-- Before the first note: "Notes will appear here as people talk."
+- Before the first note: "Notes appear here as people talk."
 - Notes are short bullets in plain words, written in the first person, for example "Says he is Kevin from Public Mobile billing."
 - New notes appear at the bottom, and the panel scrolls itself.
 - A small tab switch: "Notes" / "Everything that was said". The second shows the word-for-word text with "Caller" and "You" labels where the speakers can be told apart, otherwise no labels. The two buttons are a fixed 18px and never wrap; on phones at big text they move under the "Notes" heading when they don't fit beside it.
@@ -342,8 +342,8 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
   - "Call Sarah: 416-555-0123", with the number in large type. The laptop can't place the call. They read the number and call from their phone. Hide this line if there's no phone number.
   - Email status:
     - While sending: "Emailing Sarah…"
-    - When sent: "I emailed Sarah at 11:36."
-    - If it failed: "I couldn't email Sarah. Please call them."
+    - When sent: "I emailed Sarah at 11:36 AM."
+    - If it failed: "I couldn't email Sarah. Call them."
 - **Small text button:** "This is a false alarm"
   - It returns to the "No warning signs so far" state.
   - It adds a note: "You said this warning was a false alarm."
@@ -361,38 +361,38 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
   - "Cancel" (or Escape) keeps the old name, closes the box and puts focus on "Change name". Tapping elsewhere does nothing; the box stays open.
   - An empty box can't be saved ("Save changes" is disabled; Enter keeps the old name).
   - If the save fails, the box stays open with the typed name and shows: "I couldn't save the new name. Try again."
-- Facts: "Today, 11:30 · 6 minutes".
+- Facts: "Today, 11:30 AM · 6 minutes".
 - Tab switch, right under the facts: "Summary" / "Everything that was said". Summary is the default.
 
 **Verdict card** (one of three):
-- "No warning signs." with the line "Nothing in this call looked like a scam."
-- "Be careful." with "Some things in this call were warning signs. See below."
-- "Scam warning." with "This call sounded like a scam." If the person pressed "I hung up", add: "You hung up. Well done."
+- "No warning signs" with the line "Nothing in this call looked like a scam."
+- "Be careful" with "Some things in this call were warning signs. See below."
+- "Scam warning" with "This call sounded like a scam." If the person pressed "I hung up", add: "You hung up. Well done."
 
 **Sections:**
 - "What the call was about": three to five bullets (generated).
 - "Warning signs I heard": quote plus reason. Only shown when the verdict is Be careful or Scam warning.
 - "What to do next": a checklist with real checkboxes, saved on this device.
   - Always, on a scam warning: "If you gave out any information, call your bank using the number on your card."
-  - Generated items are allowed, up to three. For example: "Doctor's appointment: Thursday 2 pm."
+  - Generated items are allowed, up to three. For example: "Doctor's appointment: Thursday at 2 PM."
 
 **Buttons:** the way back is the "My calls" button in the top bar. There is no second back button.
 
 | Button | Action |
 |---|---|
 | "Read aloud" | Reads the summary with the browser's speech synthesis. While reading, the button becomes "Stop reading". |
-| "Email to Sarah" | Shown only if a helper is set and this call wasn't already emailed. Sends the summary, then turns into the status line "Emailed to Sarah at 11:36". If the STOP alert already emailed Sarah, only the status line shows. |
+| "Email to Sarah" | Shown only if a helper is set and this call wasn't already emailed. Sends the summary, then turns into the status line "Emailed to Sarah at 11:36 AM". If the STOP alert already emailed Sarah, only the status line shows. |
 | "Delete this call" | Asks "Delete this call? You can't undo this." with the buttons "Delete" and "Keep it". |
 
 ### 4.8 Problems
 
 | State | Title | Text | Button(s) |
 |---|---|---|---|
-| a. Microphone blocked | "I can't use the microphone" | "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again." | "Try again" |
+| a. Microphone blocked | "I can't use the microphone" | "Your browser is blocking the microphone. Press the small icon to the left of the web address, choose Allow for Microphone, then press Try again." | "Try again" |
 | b. No microphone found | "I can't find a microphone" | "This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in." | "Try again" |
 | c. Lost internet while listening | "I've lost the internet connection" | "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust." | "Try again" (resumes listening) |
 | d. Service not working | "Something went wrong on our side" | Same text as c. | "Try again" |
-| e. Unsupported browser | "This browser can't listen" | "Please open this page in Chrome, Edge or Safari." | none |
+| e. Unsupported browser | "This browser can't listen" | "Open this page in Chrome, Edge, or Safari." | none |
 | f. Microphone stopped by the phone | "The microphone stopped" | "It stopped when the screen locked or you switched to another app. Press Try again to keep listening." | "Try again" (resumes the same call) |
 
 The way back is the "My calls" button in the top bar. There is no second back button.

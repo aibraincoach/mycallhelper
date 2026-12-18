@@ -106,9 +106,9 @@ export const fr: Messages = {
     },
     firstNameOnlyError: "Ajoutez d'abord son nom et son courriel. Votre prénom figure seulement dans le courriel qui lui est envoyé.",
     emailPlaceholder: "nom@exemple.com",
-    nameError: "Veuillez ajouter son nom.",
-    emailError: "Veuillez vérifier l'adresse courriel.",
-    saveError: "Impossible d'enregistrer. Réessayez",
+    nameError: "Ajoutez son nom.",
+    emailError: "Vérifiez l'adresse courriel.",
+    saveError: "Impossible d'enregistrer. Réessayez.",
     actionsLabel: "Enregistrer ou passer",
     saveChanges: "Enregistrer les changements",
     saveAndContinue: "Enregistrer et continuer",
@@ -129,7 +129,7 @@ export const fr: Messages = {
     searchHint: "Par exemple, médecin",
     searchClear: "Effacer",
     noMatch: (query: string) => `Aucun appel ne correspond à «${NB}${query}${NB}».`,
-    empty: "Aucun appel pour l'instant. Quand vous utiliserez Écouter, vos appels s'afficheront ici.",
+    empty: "Aucun appel pour l'instant. Quand vous appuyez sur Écouter, vos appels s'affichent ici.",
     trySample: "Essayer un appel d'exemple",
     sampleTitle: "Appel d'exemple",
     untitled: "Appel",
@@ -163,9 +163,9 @@ export const fr: Messages = {
     retryFailed: "Il n'a pas redémarré. Appuyez sur Réessayer.",
     a: {
       title: "Je ne peux pas utiliser le microphone",
-      text: "Votre navigateur bloque le microphone. Cliquez sur la petite icône à gauche de l'adresse Web, choisissez Autoriser pour le microphone, puis appuyez sur Réessayer.",
+      text: "Votre navigateur bloque le microphone. Appuyez sur la petite icône à gauche de l'adresse Web, choisissez Autoriser pour le microphone, puis appuyez sur Réessayer.",
       rich: {
-        before: "Votre navigateur bloque le microphone. Cliquez sur la petite icône à gauche de l'adresse Web, choisissez ",
+        before: "Votre navigateur bloque le microphone. Appuyez sur la petite icône à gauche de l'adresse Web, choisissez ",
         bold: "Autoriser",
         after: " pour le microphone, puis appuyez sur Réessayer.",
       },
@@ -184,7 +184,7 @@ export const fr: Messages = {
     },
     e: {
       title: "Ce navigateur ne peut pas écouter",
-      text: "Veuillez ouvrir cette page dans Chrome, Edge ou Safari.",
+      text: "Ouvrez cette page dans Chrome, Edge ou Safari.",
     },
     f: {
       title: "Le micro s'est arrêté",
@@ -205,9 +205,9 @@ export const fr: Messages = {
     showEverythingSaid: "Afficher tout ce qui a été dit",
     nothingHeard: "Je n'ai rien entendu pendant cet appel.",
     verdict: {
-      ok: { heading: "Aucun signe d'alerte.", body: "Rien dans cet appel ne ressemblait à une fraude." },
-      careful: { heading: "Attention.", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
-      stop: { heading: "Alerte à la fraude.", body: "Cet appel ressemblait à une fraude.", hungUpExtra: "Vous avez raccroché. Bravo." },
+      ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },
+      careful: { heading: "Attention", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
+      stop: { heading: "Alerte à la fraude", body: "Cet appel ressemblait à une fraude.", hungUpExtra: "Vous avez raccroché. Bravo." },
     },
     falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte.",
     bankTodo: "Si vous avez fourni des données, appelez votre banque au numéro inscrit sur votre carte.",
@@ -231,14 +231,14 @@ export const fr: Messages = {
   },
 
   helperEmail: {
-    pleaseCall: (name: string) => `Veuillez appeler ${name}.`,
+    pleaseCall: (name: string) => `Appelez ${name}.`,
     summaryEmailed: (name: string, time: string) => `Envoyé par courriel à ${name} à ${time}`,
     stopEmailed: (name: string, time: string) => `J'ai envoyé un courriel à ${name} à ${time}.`,
     emailing: (name: string) => `Envoi du courriel à ${name}…`,
-    stopFailed: (name: string) => `Je n'ai pas pu envoyer de courriel à ${name}. Veuillez l'appeler.`,
+    stopFailed: (name: string) => `Je n'ai pas pu envoyer de courriel à ${name}. Appelez ${name}.`,
     sendLabel: (name: string) => `Envoyer par courriel à ${name}`,
     sending: "Envoi…",
-    sendFailed: "Échec de l'envoi. Réessayez",
+    sendFailed: "Échec de l'envoi. Réessayez.",
   },
 
   demo: {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { en, localeOf, type Messages } from "@/lib/i18n";
+import { formatClockTime } from "@/lib/time/clock";
 
 /**
  * Issue 6: is the helper email live? Slice 35 added this switch (off) while production could
@@ -37,7 +38,7 @@ export const STOP_CALL_HELPER = en.helperEmail.pleaseCall;
 
 /** Local time as on the designer artboards (e.g. 11:36). */
 export function formatHelperEmailTime(iso: string, locale?: string): string {
-  return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  return formatClockTime(iso, locale);
 }
 
 export function summaryEmailedLine(helperName: string, emailedAt: string, t: Messages = en): string {

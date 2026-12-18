@@ -85,7 +85,7 @@ test.describe("F5: the email result is announced and keeps focus", () => {
       await seed(page, CALL, true);
       await openCall(page);
       await page.getByTestId("email-helper").click();
-      await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again");
+      await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again.");
       await expect(page.getByTestId("email-helper")).toBeFocused();
     });
   });
@@ -189,7 +189,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
       await page.getByTestId("email-helper").click();
       await expect(page.getByTestId("email-helper")).toHaveText("Sending…");
       await second.getByTestId("email-helper").click();
-      await expect(second.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again");
+      await expect(second.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again.");
       await expect(second.getByTestId("email-helper-status")).toHaveCount(0);
       release();
       await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
@@ -211,7 +211,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
       await failWrites(page);
       const button = page.getByTestId("email-helper");
       await button.click();
-      await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again");
+      await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again.");
       await expect(button).toBeEnabled();
       await expect(button).toBeFocused();
       await expect(page.getByTestId("email-helper-status")).toHaveCount(0);
@@ -273,7 +273,7 @@ test.describe("F12: failed writes on the Summary", () => {
     await page.getByTestId("delete-call").click();
     await failWrites(page);
     await page.getByTestId("delete-confirm").click();
-    await expect(page.getByTestId("delete-error")).toHaveText("Couldn't save. Try again");
+    await expect(page.getByTestId("delete-error")).toHaveText("Couldn't save. Try again.");
     await expect(page.getByTestId("delete-dialog")).toBeVisible();
     await expect(page).toHaveURL(/call\?id=summary-review/);
   });
@@ -285,7 +285,7 @@ test.describe("F12: failed writes on the Summary", () => {
     await expect(box).not.toBeChecked();
     await failWrites(page);
     await box.click();
-    await expect(page.getByTestId("todo-error")).toHaveText("Couldn't save. Try again");
+    await expect(page.getByTestId("todo-error")).toHaveText("Couldn't save. Try again.");
     await expect(box).not.toBeChecked();
   });
 
