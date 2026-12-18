@@ -164,6 +164,11 @@ export async function routeFakeCall(page: Page, replyFor: ReplyFor, options: { c
 
 /** Open /listening on the real path and wait until the fake connection is up. */
 export async function openRealListening(page: Page): Promise<void> {
+  // Slice 51 (issue 166): the microphone opens only after a press. Leave the same
+  // one-shot token a Start listening press leaves (lib/listening/start-intent.ts),
+  // so this opens the real path the way a press does.
+  if (!page.url().startsWith("http")) await page.goto(APP);
+  await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
   await page.getByTestId("listening-pill").waitFor();
   await waitConnected(page);
