@@ -121,9 +121,14 @@
   cursor: progress;
 }
 
-/* An empty name: Save changes can't be used (not the busy state, which keeps its look). */
+/* An empty name: Save changes can't be used. The base's disabled look (.text-button and
+   .control): muted ink on white (7:1 or more), a dashed edge, never opacity (PR 174 rule).
+   The busy state keeps the primary look. */
 .titleAction:disabled:not([aria-busy="true"]) {
-  opacity: 0.6;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border-color: var(--color-control-border);
+  border-style: dashed;
   cursor: not-allowed;
 }
 
