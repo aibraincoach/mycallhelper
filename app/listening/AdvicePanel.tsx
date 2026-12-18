@@ -36,7 +36,11 @@ export type StopEmailUi =
  * words and size, and the card stays until the retry really succeeds.
  */
 /** Slice 48 (issue 144): f, the phone cut the microphone off, follows the same rules as c and d. */
-export type ListeningProblem = { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean } | null;
+export type ListeningProblem =
+  | { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean }
+  /** Slice 37 Part B (B3): listening stopped itself; the same slot, never "Something went wrong". */
+  | { kind: "stopped"; reason: "max" | "quiet" | "closed"; busy: boolean; onStartAgain: () => void }
+  | null;
 
 type Props = {
   state: LevelState;
@@ -98,7 +102,7 @@ function AlertIcon() {
  * Slice 31 (#91, boards design/fixes/*Problem*): the problem takes the status card's place.
  * The title and "Try again" never go; the text's first sentence goes as a fit step.
  */
-function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
+function ProblemCard({ problem }: { problem: Extract<NonNullable<ListeningProblem>, { kind: "c" | "d" | "f" }> }) {
   const t = useT();
   const copy = problemsCopy(t)[problem.kind];
   const busy = problem.busy === true;
@@ -146,6 +150,31 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
   );
 }
 
+/**
+ * Slice 37 Part B (B3): listening stopped itself (45 minutes, 10 quiet minutes, or the session
+ * closed). The problem card's place and fit steps; no alert icon (nothing went wrong). "Start
+ * again" stays busy (disabled, aria-busy, same words and size) until the new session is open.
+ */
+function StoppedCard({ stopped }: { stopped: Extract<NonNullable<ListeningProblem>, { kind: "stopped" }> }) {
+  const t = useT().listening.sessionStopped;
+  return (
+    <div className="problem-card" data-testid="session-stopped" data-reason={stopped.reason}>
+      <h2 className="problem-title">{t.title}</h2>
+      <p className="problem-text">{stopped.reason === "quiet" ? t.quiet : t.max}</p>
+      <button
+        type="button"
+        className="button button-primary problem-try-again"
+        onClick={stopped.onStartAgain}
+        disabled={stopped.busy}
+        aria-busy={stopped.busy}
+        data-testid="start-again"
+      >
+        {t.startAgain}
+      </button>
+    </div>
+  );
+}
+
 function Calm({
   showReminder,
   onSaidIt,
@@ -164,7 +193,7 @@ function Calm({
   return (
     <>
       <div className="status-block" data-status-block>
-        {problem ? <ProblemCard problem={problem} /> : null}
+        {problem?.kind === "stopped" ? <StoppedCard stopped={problem} /> : problem ? <ProblemCard problem={problem} /> : null}
         {!problem && showReminder ? (
           // #16 (PM decision D4): calm only; hidden when the level rises; back
           // after a false alarm unless "I said it" was pressed.

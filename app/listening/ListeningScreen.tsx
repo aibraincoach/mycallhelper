@@ -17,6 +17,8 @@ import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
+import { useSessionLimit } from "@/lib/listening/use-session-limit";
+import type { SessionEnd } from "@/lib/listening/session-limit";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
@@ -106,6 +108,14 @@ async function openCall(demo: boolean): Promise<CallRecord> {
 
 type WakeLockSentinelLike = { release(): Promise<void> };
 
+/** The listening source: the microphone, or in development a fixture or the scripted source. */
+async function openSource(scripted: boolean, demoSample: boolean, fixture: string | null): Promise<AudioSource> {
+  if (scripted) return { stream: scriptedStream(), stop: () => {} };
+  if (demoSample) return openDemoSampleCall();
+  if (fixture) return openFixture(fixture);
+  return openMicrophone();
+}
+
 export function ListeningScreen() {
   const t = useT();
   const words = t.listening;
@@ -142,6 +152,12 @@ export function ListeningScreen() {
   const [emailFields, setEmailFields] = useState<{ helperEmailedAt?: string; helperEmailFailed?: boolean }>({});
   const [saidIt, setSaidIt] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Slice 37 Part B: the open session's start (null while none is open), why listening stopped
+  // itself, and "Start again" in progress.
+  const [sessionStart, setSessionStart] = useState<number | null>(null);
+  const [stopped, setStopped] = useState<SessionEnd | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  const restartingRef = useRef(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
   const notesWrittenRef = useRef(0);
@@ -272,6 +288,11 @@ export function ListeningScreen() {
         onMicStopped: () => {
           if (current()) setMicStopped(true);
         },
+        onEnded: () => {
+          // Only the session this screen owns may stop it (never a stale or closing one, nor during saving).
+          if (!current() || savingRef.current) return;
+          stopSessionRef.current("closed");
+        },
       };
       const listening = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
@@ -293,6 +314,9 @@ export function ListeningScreen() {
       // is open (lib/transcription/session.ts), so the problem clears here and not on the press.
       sessionProblemRef.current = false;
       setProblem(null);
+      // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
+      // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
+      setSessionStart(Date.now());
       return true;
     } catch {
       if (!current() || savingRef.current) return false;
@@ -342,6 +366,68 @@ export function ListeningScreen() {
     return "ok";
   }, [connect, router]);
   restartMicrophoneRef.current = restartMicrophone;
+
+  // Slice 37 Part B (B1, B2): listening stops itself. The transcription connection closes and
+  // the microphone stops, so nothing more is sent or billed; the call, notes and timer are kept
+  // and the person stays here (they may still be on the phone).
+  const stopSessionRef = useRef<(why: SessionEnd) => void>(() => {});
+  const stoppedAtRef = useRef(0);
+  stopSessionRef.current = (why: SessionEnd) => {
+    stoppedAtRef.current = Date.now();
+    const listening = listeningRef.current;
+    listeningRef.current = null;
+    // Close the session first: stopping the track fires track:ended while session.ts's
+    // listener is still attached, which would raise the microphone problem (f).
+    listening?.close();
+    sourceRef.current?.stop();
+    sourceRef.current = null;
+    setSessionStart(null);
+    setStopped(why);
+  };
+  useSessionLimit(sessionStart, hearing, (why) => stopSessionRef.current(why));
+
+  // "Start again": the same call, a new session (a new secret) and a new 45 minutes. Busy until
+  // the session is really open; on failure the existing failure state shows.
+  const startAgain = useCallback(async () => {
+    if (restartingRef.current || savingRef.current) return;
+    restartingRef.current = true;
+    setRestarting(true);
+    // Hanging up or leaving the screen while the microphone opens supersedes this attempt.
+    const before = connectRunRef.current;
+    try {
+      if (!sourceRef.current) {
+        const demo = callRef.current?.demo === true;
+        const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+        if (before !== connectRunRef.current || savingRef.current) {
+          source.stop();
+          restartingRef.current = false;
+          setRestarting(false);
+          return;
+        }
+        sourceRef.current = source;
+      }
+    } catch (error) {
+      restartingRef.current = false;
+      setRestarting(false);
+      if (before !== connectRunRef.current || savingRef.current) return;
+      // The microphone can't be opened again: the same problem page as at the start.
+      const kind = error instanceof AudioSourceError ? error.kind : "b";
+      router.replace(`/problem?kind=${kind}`);
+      return;
+    }
+    // A fresh session's monitor starts from "hearing"; the person pressed to start again.
+    hearingRef.current = "hearing";
+    setHearing("hearing");
+    const ok = await connect();
+    restartingRef.current = false;
+    setRestarting(false);
+    // The stopped card gives way to the session: to listening when it opens, to the
+    // existing failure card (d, or c offline) when it fails.
+    setStopped(null);
+    if (!ok || savingRef.current) return;
+    setMicStopped(false);
+    setRetryFailed(false);
+  }, [connect, router]);
 
   const endListening = useCallback(
     async (hungUp: boolean) => {
@@ -426,13 +512,7 @@ export function ListeningScreen() {
         }
       }
       try {
-        source = scriptedRef.current
-          ? { stream: scriptedStream(), stop: () => {} }
-          : demoSample
-            ? await openDemoSampleCall()
-            : fixture
-              ? await openFixture(fixture)
-              : await openMicrophone();
+        source = await openSource(scriptedRef.current, demoSample, fixture);
       } catch (error) {
         if (cancelled) return;
         if (realMicrophone) spendStart();
@@ -630,13 +710,21 @@ export function ListeningScreen() {
   useEffect(() => {
     const bar = listeningBarStore.get();
     const stopShowing = levelState.level === "stop";
+    // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
+    // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
+    const stoppedOn = !!stopped;
+    const stoppedElapsedMs = stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
     if (
       bar &&
-      (!!bar.stopShowing !== stopShowing || (bar.problem ?? null) !== shownProblem || (bar.problemAnnouncement ?? "") !== announcement)
+      (!!bar.stopShowing !== stopShowing ||
+        (bar.problem ?? null) !== shownProblem ||
+        (bar.problemAnnouncement ?? "") !== announcement ||
+        !!bar.stopped !== stoppedOn ||
+        bar.stoppedElapsedMs !== stoppedElapsedMs)
     ) {
-      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement });
+      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs });
     }
-  }, [levelState.level, ready, shownProblem, announcement]);
+  }, [levelState.level, ready, shownProblem, announcement, stopped]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -678,7 +766,8 @@ export function ListeningScreen() {
   // hear the call" line shows, the reminder steps aside (and so never drops it).
   // Slice 31 (#91): in calm a problem takes the status slot (the reminder steps aside). During
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
-  const problemShowing = !!shownProblem && levelState.level === "ok";
+  // Slice 37 Part B: "stopped" takes the same slot, and outranks a problem.
+  const problemShowing = (!!shownProblem || !!stopped) && levelState.level === "ok";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
@@ -686,8 +775,11 @@ export function ListeningScreen() {
   // Slice 47 (review 52 F1/F2): Try again goes busy at once and the problem stays on screen
   // until the retry really succeeds: a good check, or the session open again. A failure or the
   // time limit re-enables it with the problem still up. A second press while busy does nothing.
-  const listeningProblem: ListeningProblem = problemShowing
-    ? {
+  const listeningProblem: ListeningProblem = !problemShowing
+    ? null
+    : stopped
+      ? { kind: "stopped", reason: stopped, busy: restarting, onStartAgain: () => void startAgain() }
+      : {
         kind: shownProblem!,
         busy: retrying,
         failed: shownProblem === "f" && retryFailed,
@@ -716,8 +808,7 @@ export function ListeningScreen() {
             });
           }
         },
-      }
-    : null;
+      };
   const helperName = helperRecordRef.current?.name?.trim() || helper?.name || t.summary.yourHelper;
   const helperCanEmail =
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
@@ -747,6 +838,7 @@ export function ListeningScreen() {
     // Slice 48 part 2 (review of PR 216): the card's busy/failed copy changes the fit, so re-fit.
     retrying,
     retryFailed,
+    stopped ?? "",
     wakeTip,
     hearing,
     stopEmail.phase,
@@ -768,6 +860,7 @@ export function ListeningScreen() {
       data-problem={problemShowing ? "on" : "off"}
       data-quiet-card={quietCard ? "on" : "off"}
       data-mic={micStopped ? "stopped" : "on"}
+      data-stopped={stopped ? "on" : "off"}
       data-testid="listening"
     >
       <h1 className="visually-hidden">{words.heading}</h1>

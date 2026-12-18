@@ -53,6 +53,8 @@ export const fr: Messages = {
     saving: "Sauvegarde en cours…",
     problemWord: "Problème · ",
     spokenProblem: "Problème",
+    stoppedWord: "Arrêté · ",
+    spokenStopped: "Arrêté",
   },
 
   textControls: {
@@ -253,6 +255,12 @@ export const fr: Messages = {
       title: "Je n'entends pas l'appel",
       fix: "Montez le volume du haut-parleur ou rapprochez le téléphone.",
       why: "Je ne peux pas repérer de signes d'alerte tant que je ne l'entends pas.",
+    },
+    sessionStopped: {
+      title: "J'ai arrêté d'écouter",
+      startAgain: "Recommencer",
+      max: "J'écoute pendant 45 minutes à la fois. Appuyez sur Recommencer pour continuer. Si vous avez un doute sur cet appel, raccrochez et rappelez à un numéro de confiance.",
+      quiet: `Je n'ai pas entendu d'appel pendant 10 minutes. Appuyez sur Recommencer quand vous êtes en appel.`,
     },
     hearing: {
       hearing: "J'entends l'appel.",

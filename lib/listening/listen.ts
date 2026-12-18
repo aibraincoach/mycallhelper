@@ -34,6 +34,8 @@ export type ListenCallbacks = {
    * muted while the page was hidden and is still muted after the page came back.
    */
   onMicStopped?(): void;
+  /** Slice 37 Part B: the session closed by itself (not a connection failure); shown as stopped. */
+  onEnded?(): void;
 };
 
 /** Issue 144: how long a dropped connection may take to come back before c shows. */
@@ -161,11 +163,19 @@ export async function startListening(
   };
 
   let session: TranscriptionSession;
+  // Slice 37 Part B: one report per session when the session closes by itself (not by our close()).
+  let reported = false;
   try {
     session = await startTranscriptionSession({
       secret,
       stream,
       policy: options.maxSpeechMs ? { maxSpeechMs: options.maxSpeechMs } : undefined,
+      // One report per session: a close that follows a failure (or the reverse) is not reported twice.
+      onClosed: () => {
+        if (reported) return;
+        reported = true;
+        callbacks.onEnded?.();
+      },
       onLevel: (rms, now) => {
         const changed = hearing.change(rms, now);
         if (changed) callbacks.onHearing(changed);

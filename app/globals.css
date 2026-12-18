@@ -1290,6 +1290,17 @@ main.page:has(.listening) {
   display: none;
 }
 
+/* Slice 37 Part B (B3): while listening is stopped, "I can hear the call." is hidden at every
+   level (during Be careful or STOP the stopped card is not drawn, but listening has stopped). */
+.listening[data-stopped="on"] .hearing-line {
+  display: none;
+}
+
+/* "Start again" while the new session opens: same words, size and colours; disabled and aria-busy. */
+.problem-try-again[aria-busy="true"] {
+  cursor: progress;
+}
+
 /* The last phone step: the Notes give way so the card has the screen (board PhoneProblemXL). */
 .listening.drop-notes .notes,
 .listening.drop-notes .notes-placeholder {

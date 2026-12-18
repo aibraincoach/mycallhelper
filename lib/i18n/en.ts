@@ -59,6 +59,9 @@ export const en = {
     /** Slice 47: the pill words while a problem is on; the space after the dot is part of them. */
     problemWord: "Problem · ",
     spokenProblem: "Problem",
+    /** Slice 37 Part B: the pill while listening has stopped itself; the space after the dot is part of it. */
+    stoppedWord: "Stopped · ",
+    spokenStopped: "Stopped",
   },
 
   textControls: {
@@ -273,6 +276,13 @@ export const en = {
       title: "I can't hear the call",
       fix: "Turn up your phone's speaker or move the phone closer.",
       why: "I can't check for warning signs until I can hear it.",
+    },
+    /** Slice 37 Part B (B3, issue 225): listening stopped itself; the words the designer signs at merge. */
+    sessionStopped: {
+      title: "I've stopped listening",
+      startAgain: "Start again",
+      max: "I listen for 45 minutes at a time. Press Start again to keep going. If you're not sure about this call, hang up and call back on a number you trust.",
+      quiet: "I couldn't hear a call for 10 minutes. Press Start again when you're on a call.",
     },
     hearing: {
       hearing: "I can hear the call.",

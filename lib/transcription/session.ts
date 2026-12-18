@@ -52,6 +52,12 @@ export type StartOptions = {
   onEvent?: (event: TimedEvent) => void;
   /** Each level reading (RMS, 0..1) with its performance.now() time, for the hearing line. */
   onLevel?: (rms: number, nowMs: number) => void;
+  /**
+   * Slice 37 Part B (PM decision): the session closed without our close() (for example
+   * OpenAI's own 60-minute maximum, whose behaviour is undocumented). Called once, so the
+   * screen can show it as stopped rather than hang.
+   */
+  onClosed?: () => void;
 };
 
 const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
@@ -81,7 +87,20 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     const type = (data as { type?: string })?.type ?? "unknown";
     emit({ t, from: "server", type, data });
   };
-  pc.onconnectionstatechange = () => client(`pc:${pc.connectionState}`);
+  let live = false;
+  let closedByUs = false;
+  let closedReported = false;
+  const closedByThem = () => {
+    if (!live || closedByUs || closedReported) return;
+    closedReported = true;
+    client("session-closed");
+    options.onClosed?.();
+  };
+  dc.onclose = closedByThem;
+  pc.onconnectionstatechange = () => {
+    client(`pc:${pc.connectionState}`);
+    if (pc.connectionState === "closed") closedByThem();
+  };
   // Issue 144: the phone can end or mute the microphone in the background.
   const onEnded = () => client("track:ended");
   const onMute = () => client("track:muted");
@@ -108,6 +127,7 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
   }
   await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
   await opened;
+  live = true;
   client("data-channel-open");
 
   // Client-side commit policy on the stream's RMS level.
@@ -155,6 +175,7 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
       void ctx.resume().catch(() => {});
     },
     close() {
+      closedByUs = true;
       track.removeEventListener("ended", onEnded);
       track.removeEventListener("mute", onMute);
       track.removeEventListener("unmute", onUnmute);

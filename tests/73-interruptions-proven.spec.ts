@@ -350,7 +350,8 @@ test.describe("issue 144 case 6: a listening tab reopened days later", () => {
     // The phone sleeps with the tab in the background; the connection drops and dies.
     await setHidden(page, true);
     await setConnection(page, "disconnected");
-    await page.clock.fastForward(72 * 60 * 60 * 1000);
+    // Slice 37 Part B (issue 225): a session ends itself at 45 minutes, so the tab sleeps 30.
+    await page.clock.fastForward(30 * 60 * 1000);
     await setConnection(page, "failed");
     await setHidden(page, false);
     await expect(page.getByTestId("problem-c")).toBeVisible({ timeout: 10_000 });
