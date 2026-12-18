@@ -101,6 +101,11 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
     "placeholder",
     "So you can call them",
   );
+  // Slice 53 (issue 171): the person's own first name.
+  await expect(page.getByLabel("Your first name (optional)")).toHaveAttribute(
+    "placeholder",
+    "So they know the email is about you",
+  );
   await expect(formButtons(page)).toHaveText(["Save and continue", "Skip for now"]);
 
   // Plain words only (packet §1 rule 5).

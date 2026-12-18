@@ -5,6 +5,8 @@ export type ResendSendInput = {
   to: string;
   subject: string;
   text: string;
+  /** Slice 53 (issue 171): the same words as `text`, as a plain single-column HTML body. */
+  html?: string;
 };
 
 export type ResendSendResult =
@@ -30,6 +32,7 @@ export async function sendViaResend(
         to: [input.to],
         subject: input.subject,
         text: input.text,
+        ...(input.html ? { html: input.html } : {}),
       }),
     });
     const body = (await response.json().catch(() => ({}))) as { id?: string };

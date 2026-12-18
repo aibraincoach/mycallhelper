@@ -19,10 +19,11 @@ async function activeCall(page: Page): Promise<Rec | null> {
   });
 }
 
+// Issue 202: the sample plays through the real transcription path, so the secret is the
+// fixture's fake one and the OpenAI call is held, never sent (issue 173). A 502 here made the
+// session raise d, and a problem replaces the sample look on the pill (slice 47, issue 149).
 async function blockPaid(page: Page) {
-  await page.route("https://api.openai.com/**", (r) => r.abort());
   await page.route("https://api.fireworks.ai/**", (r) => r.abort());
-  await page.route("**/api/transcription/secret", (r) => r.fulfill({ status: 502, body: "" }));
   await page.route("**/api/check", (r) => r.abort());
 }
 

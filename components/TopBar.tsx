@@ -7,7 +7,13 @@ import styles from "./TopBar.module.css";
 import { TextControls } from "./TextControls";
 import { setStoredSettings } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
-import { formatElapsed, listeningBarStore, spokenElapsed, spokenSampleElapsed } from "@/lib/listening/top-bar-store";
+import {
+  formatElapsed,
+  listeningBarStore,
+  spokenElapsed,
+  spokenProblemElapsed,
+  spokenSampleElapsed,
+} from "@/lib/listening/top-bar-store";
 import {
   DEFAULT_SETTINGS,
   applySettings,
@@ -37,20 +43,26 @@ function SoundWaveMark({ animated = false }: { animated?: boolean }) {
 }
 
 /**
- * Slice 28 (#60): the brand mark (design/brand/mch-mark.svg), a speech bubble
- * holding the sound wave. The tile behind it is the blue square; the bubble is
- * white and the wave is cut out in the tile's blue.
+ * Slice 47 (issue 149): the pill's mark while a listening problem is on. A "!" in a circle, the
+ * same drawing as the problem card's icon, in the wave's box. It never moves.
  */
-function BrandMark({ size }: { size: number }) {
+function AlertMark() {
   return (
-    <svg className={styles.mark} viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" focusable="false">
-      <path
-        d="M11 14.5a4.5 4.5 0 0 1 4.5-4.5h17a4.5 4.5 0 0 1 4.5 4.5v12a4.5 4.5 0 0 1-4.5 4.5H21l-6.5 6.2V31a4.5 4.5 0 0 1-3.5-4.4z"
-        fill="currentColor"
-      />
-      <rect className={styles.markWave} x="18.2" y="17" width="3.2" height="7" rx="1.6" />
-      <rect className={styles.markWave} x="22.4" y="14" width="3.2" height="13" rx="1.6" />
-      <rect className={styles.markWave} x="26.6" y="17" width="3.2" height="7" rx="1.6" />
+    <svg
+      className={`${styles.logo} ${styles.alertMark}`}
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      aria-hidden="true"
+      focusable="false"
+      data-testid="pill-alert-mark"
+    >
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 7v6" strokeLinecap="round" />
+      <circle cx="12" cy="16.5" r="0.6" fill="currentColor" />
     </svg>
   );
 }
@@ -115,20 +127,34 @@ export function TopBar({ variant }: TopBarProps = {}) {
 
   if (listening) {
     const elapsed = now - listening.startedAt;
-    const sample = listening.sampleDemo === true;
-    const pillLabel = sample ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t);
+    // Slice 47 (issue 149, designer ruling on 91): a problem wins over the sample look.
+    const problem = listening.problem ?? null;
+    const sample = listening.sampleDemo === true && !problem;
+    const pillLabel = problem
+      ? spokenProblemElapsed(elapsed, t)
+      : sample
+        ? spokenSampleElapsed(elapsed, t)
+        : spokenElapsed(elapsed, t);
+    const pillClass = problem
+      ? `${styles.pill} ${styles.pillProblem}`
+      : `${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`;
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar">
         <div className={styles.left}>
           <span
-            className={`${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`}
+            className={pillClass}
             role="timer"
             aria-label={pillLabel}
             data-testid="listening-pill"
             data-sample-demo={sample ? "true" : undefined}
+            data-problem={problem ?? undefined}
           >
-            <SoundWaveMark animated />
-            {sample ? (
+            {problem ? <AlertMark /> : <SoundWaveMark animated />}
+            {problem ? (
+              <span className={styles.pillWord} aria-hidden="true">
+                {t.topBar.problemWord}
+              </span>
+            ) : sample ? (
               <>
                 <span className={styles.pillSampleLong} aria-hidden="true">
                   {t.topBar.sampleLong}
@@ -144,6 +170,11 @@ export function TopBar({ variant }: TopBarProps = {}) {
             )}
             <span aria-hidden="true">{formatElapsed(elapsed)}</span>
           </span>
+          {/* Slice 47: always mounted, so a problem during Be careful or STOP (no card then) is
+              announced once; empty otherwise. */}
+          <p className="visually-hidden" role="status" data-testid="listening-problem-status">
+            {listening.problemAnnouncement ?? ""}
+          </p>
         </div>
         <div className={styles.right}>
           {listening.stopShowing ? null : (
@@ -170,10 +201,8 @@ export function TopBar({ variant }: TopBarProps = {}) {
     >
       <div className={styles.left}>
         {resolved === null ? null : resolved === "home" ? (
+          // Large-print look: the wordmark is text only (no tile).
           <div className={styles.brand}>
-            <div className={onWelcome ? styles.logoTileWelcome : styles.logoTile}>
-              <BrandMark size={onWelcome ? 40 : 36} />
-            </div>
             <div className={styles.brandText}>
               <span
                 className={onWelcome ? styles.titleWelcome : styles.title}

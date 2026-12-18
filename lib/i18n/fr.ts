@@ -49,6 +49,8 @@ export const fr: Messages = {
     spokenSample: "Appel d'exemple",
     stopListening: "Arrêter l'écoute",
     saving: "Sauvegarde en cours…",
+    problemWord: "Problème · ",
+    spokenProblem: "Problème",
   },
 
   textControls: {
@@ -93,7 +95,14 @@ export const fr: Messages = {
     emailLabel: "Son courriel",
     emailLabelOptional: "Son courriel (facultatif)",
     phoneLabel: "Son numéro de téléphone (facultatif)",
-    hints: { name: "Par exemple, Sarah", email: "Par exemple, nom@exemple.com", phone: "Pour pouvoir l'appeler" },
+    personFirstNameLabel: "Votre prénom (facultatif)",
+    hints: {
+      name: "Par exemple, Sarah",
+      email: "Par exemple, nom@exemple.com",
+      phone: "Pour pouvoir l'appeler",
+      personFirstName: "Pour qu'ils sachent que le courriel vous concerne",
+    },
+    firstNameOnlyError: "Ajoutez d'abord leur nom et leur courriel. Votre prénom figure seulement dans le courriel qui leur est envoyé.",
     emailPlaceholder: "nom@exemple.com",
     nameError: "Veuillez ajouter son nom.",
     emailError: "Veuillez vérifier l'adresse courriel.",
@@ -115,7 +124,7 @@ export const fr: Messages = {
     title: "Mes appels",
     howToUse: "Comment l'utiliser",
     searchLabel: "Trouver un appel",
-    searchPlaceholder: "Tapez un mot, comme médecin",
+    searchHint: "Par exemple, médecin",
     searchClear: "Effacer",
     noMatch: (query: string) => `Aucun appel ne correspond à «${NB}${query}${NB}».`,
     empty: "Aucun appel pour l'instant. Quand vous utiliserez Commencer l'écoute, vos appels s'afficheront ici.",
@@ -208,6 +217,8 @@ export const fr: Messages = {
     deleteConfirmText: "Supprimer cet appel? Vous ne pourrez pas revenir en arrière.",
     deleteConfirm: "Supprimer",
     deleteKeep: "Le garder",
+    cancelRename: "Annuler",
+    renameFailed: "Impossible d'enregistrer le nouveau nom. Réessayez",
     yourHelper: "votre personne-ressource",
   },
 
@@ -230,6 +241,11 @@ export const fr: Messages = {
 
   listening: {
     heading: "Écoute de votre appel",
+    quietCard: {
+      title: "Je n'entends pas l'appel",
+      fix: "Montez le volume du haut-parleur de votre téléphone ou rapprochez-le de l'appareil.",
+      why: "Je ne peux pas vérifier les signes d'alerte tant que je ne l'entends pas.",
+    },
     hearing: {
       hearing: "J'entends l'appel.",
       quiet: "Je n'entends pas l'appel. Montez le volume du haut-parleur ou rapprochez le téléphone.",
@@ -294,19 +310,49 @@ export const fr: Messages = {
   },
 
   email: {
-    subject: {
-      stop: "Appel possiblement frauduleux. Veuillez prendre de ses nouvelles.",
-      careful: "Appel possiblement frauduleux. Veuillez prendre de ses nouvelles.",
-      ok: "Un résumé d'appel de My Call Helper",
+    named: {
+      subjectStop: "{personName} a reçu un avertissement lors d'un appel téléphonique",
+      subjectSummary: "Un résumé de l'appel téléphonique de {personName}",
+      opening:
+        "{personName} vous a inscrit comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et avertit des fraudes. C'est pourquoi vous recevez ce courriel.",
+      happenedStop: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit d'arrêter et de raccrocher.",
+      happenedCareful: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit de faire attention.",
+      happenedOk:
+        "{personName} vous a envoyé un résumé d'un appel téléphonique le {time} (heure de {personName}). My Call Helper n'a trouvé aucun signe d'alerte.",
+      whatToDo:
+        "Appelez {personName} au numéro que vous avez déjà pour cette personne. Demandez si tout va bien et si elle a payé quelque chose ou communiqué un code ou un mot de passe. Si elle a payé ou communiqué quelque chose, aidez-la à appeler sa banque au numéro inscrit au dos de sa carte. My Call Helper ne fait que prendre des notes et avertir. Il ne peut pas savoir si un paiement ou un code a été communiqué.",
+      toStop: "Pour ne plus recevoir ces courriels, demandez à {personName} de vous retirer de ses personnes-ressources dans My Call Helper.",
+      reasonAdvice: 'My Call Helper a dit à {personName}${NB}: «${NB}{reasonWhy}${NB}»',
     },
-    opening: {
-      stop: "La personne qui a indiqué votre adresse comme personne-ressource dans My Call Helper a reçu un appel qui ressemblait à une fraude.",
-      careful:
-        "La personne qui a indiqué votre adresse comme personne-ressource dans My Call Helper a reçu un appel qui présentait des signes d'alerte.",
-      ok: "La personne qui a indiqué votre adresse comme personne-ressource dans My Call Helper vous transmet un résumé d'appel.",
+    noName: {
+      subjectStop: "Un avertissement de My Call Helper au sujet d'un appel téléphonique",
+      subjectSummary: "Un résumé de My Call Helper au sujet d'un appel téléphonique",
+      opening:
+        "Quelqu'un vous a inscrit comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et avertit des fraudes. C'est pourquoi vous recevez ce courriel.",
+      happenedStop: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui vous a inscrit d'arrêter et de raccrocher.",
+      happenedCareful: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui vous a inscrit de faire attention.",
+      happenedOk:
+        "Quelqu'un qui vous a inscrit comme personne-ressource vous a envoyé un résumé d'un appel téléphonique le {time} (heure de cette personne). My Call Helper n'a trouvé aucun signe d'alerte.",
+      whatToDo:
+        "Appelez la personne qui vous a inscrit au numéro que vous avez déjà pour elle. Demandez si tout va bien et si elle a payé quelque chose ou communiqué un code ou un mot de passe. Si elle a payé ou communiqué quelque chose, aidez-la à appeler sa banque au numéro inscrit au dos de sa carte. My Call Helper ne fait que prendre des notes et avertir. Il ne peut pas savoir si un paiement ou un code a été communiqué.",
+      toStop: "Pour ne plus recevoir ces courriels, demandez à la personne qui vous a inscrit de vous retirer de ses personnes-ressources dans My Call Helper.",
+      reasonAdvice: 'My Call Helper lui a dit${NB}: «${NB}{reasonWhy}${NB}»',
     },
-    callTime: (time: string) => `Heure de l'appel${NB}: ${time}`,
-    quote: (text: string) => `«${NB}${text}${NB}»`,
-    mayWantToCall: "Vous pourriez l'appeler.",
+    verdictLine: {
+      stop: "Alerte à la fraude. Cet appel ressemblait à une fraude.",
+      careful: "Faites attention. Certains éléments de cet appel étaient des signes d'alerte.",
+    },
+    headingHappened: "Ce qui s'est passé",
+    headingWhy: "Pourquoi un avertissement a été donné",
+    headingWhatToDo: "Ce que vous pouvez faire",
+    headingReal: "Comment savoir que ce courriel est authentique",
+    sentTheMoment: "My Call Helper a envoyé ce courriel dès que l'avertissement est apparu.",
+    summaryAbout: "Objet de l'appel${NB}: {summaryTitle}",
+    reasonQuote: 'L\'appelant a dit${NB}: «${NB}{reasonQuote}${NB}»',
+    real: "Ce courriel ne contient aucun lien et aucune pièce jointe. My Call Helper ne vous demande jamais d'argent, de code ni de mot de passe. Si un courriel qui ressemble à celui-ci vous demande l'un de ces éléments, n'y répondez pas.",
+    utcZone: "UTC (heure universelle)",
+    removedWebAddress: "[adresse Web supprimée]",
+    removedEmailAddress: "[adresse courriel supprimée]",
+    removedNumber: "[numéro supprimé]",
   },
 };

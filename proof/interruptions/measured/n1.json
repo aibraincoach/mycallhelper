@@ -1,5 +1,6 @@
 {
-  "toldMs": 112,
+  "toldMs": 140,
   "kind": "d",
-  "clearedByItselfMs": 211
+  "told": "pill",
+  "clearedByItselfMs": 570
 }

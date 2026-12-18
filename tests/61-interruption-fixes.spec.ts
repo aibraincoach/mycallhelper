@@ -424,7 +424,10 @@ test.describe("issue 150: the session's own problem stays until the session is b
 
       // The transcription session drops (Wi-Fi to data: d; offline: c).
       await page.evaluate((k) => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem(k), kind);
-      await expect(page.getByTestId(`problem-${kind}`)).toBeVisible();
+      // Issue 186: during Be careful the card waits for calm (PR 138); the pill carries the problem.
+      const pill = page.getByTestId("listening-pill");
+      await expect(pill).toHaveAttribute("data-problem", kind);
+      await expect(page.getByTestId(`problem-${kind}`)).toHaveCount(0);
 
       // A check fails, then one succeeds. The session is still dead: the problem stays.
       failing = true;
@@ -432,7 +435,7 @@ test.describe("issue 150: the session's own problem stays until the session is b
       await page.waitForTimeout(1_000);
       failing = false;
       await page.waitForTimeout(3_500); // the next tick retries and succeeds
-      await expect(page.getByTestId(`problem-${kind}`)).toBeVisible();
+      await expect(pill).toHaveAttribute("data-problem", kind);
       await expect(page.getByTestId("status-careful")).toBeVisible();
     });
   }

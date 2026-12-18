@@ -1,16 +1,50 @@
 import type { CallReason, Verdict } from "@/lib/db";
+import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import { en, localeOf, type Messages } from "@/lib/i18n";
 
+// Slice 53 (issue 171): the helper email reads as real, not as a scam.
+// Who (the person's own first name, when they gave one), who sent it (in words,
+// no domain), when (a named zone), why (the warning signs in plain words) and
+// how (call them, how to know this email is real, how to stop these emails).
+// No links, no images, no phone numbers, no domain names in the body.
+//
+// Slice 49 (issue 14): every word is in lib/i18n/en.ts (email.*); the email is
+// written in the call's language once every email.* key of that language is
+// reviewed (emailLang in lib/i18n/index.ts).
+
+export type HelperEmailTrigger = "stop" | "summary";
+
 export type HelperEmailComposeInput = {
+  trigger: HelperEmailTrigger;
   startTime: string;
   verdict: Verdict;
   reasons: CallReason[];
   /** The person's IANA time zone, already validated; anything else is shown in UTC. */
   timeZone?: string;
+  /** The person's own first name as typed; sanitized here, dropped when it isn't a plain name. */
+  personFirstName?: string | null;
+  /** The summary's title; used for the summary trigger only. */
+  summaryTitle?: string | null;
+  /** For the "add the year only if it isn't this year" rule; defaults to now. */
+  now?: Date;
 };
 
-// The subject, opening and closing line are in lib/i18n/en.ts (email); the verdict
-// sentence is the summary screen's (summary.verdict).
+export type ComposedHelperEmail = { subject: string; text: string; html: string };
+
+/** The English words, for tests that check the copy (the dictionary's email section). */
+export const HELPER_EMAIL_WORDS = en.email;
+
+/** At most this many warning signs in the email (the rest are on the person's device). */
+export const HELPER_EMAIL_MAX_REASONS = 2;
+
+/** Ink on white only (the app's ink token, about 16:1 on white). */
+const INK = "#1a1f2b";
+const PAPER = "#ffffff";
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+function fill(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match));
+}
 
 /** True when the runtime knows this IANA zone. */
 export function validTimeZone(zone: unknown): zone is string {
@@ -24,58 +58,149 @@ export function validTimeZone(zone: unknown): zone is string {
 }
 
 /**
- * "Dec 16, 2026, 8:32 PM GMT+8" in the person's zone (fixed locale), or in UTC labelled "UTC".
- * Slice 49 (issue 14): French and Spanish use their own locale's date (`locale`, from the
- * dictionary); English keeps this exact format.
+ * "Thursday, December 17 at 3:42 PM Mountain Time" in the person's zone; the year only when
+ * it isn't this year (in that zone). The long generic zone name holds in winter and summer.
+ * A missing or unknown zone is shown in UTC as "... UTC (world time)".
+ * Slice 49: French and Spanish use their own locale; English keeps the en-US format.
  */
-export function formatCallTime(startTime: string, timeZone?: string, locale?: string): string {
-  const zone = validTimeZone(timeZone) ? timeZone : "UTC";
-  if (locale) {
-    return new Intl.DateTimeFormat(locale, {
-      timeZone: zone,
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-    }).format(new Date(startTime));
-  }
-  const parts = new Intl.DateTimeFormat("en-US", {
+export function formatEmailTime(startTime: string, timeZone?: string, now: Date = new Date(), t: Messages = en): string {
+  const utc = !validTimeZone(timeZone) || timeZone === "UTC" || timeZone === "Etc/UTC";
+  const zone = utc ? "UTC" : (timeZone as string);
+  const locale = localeOf(t) || "en-US";
+  const when = new Date(startTime);
+  const yearOf = (d: Date) => new Intl.DateTimeFormat(locale, { timeZone: zone, year: "numeric" }).format(d);
+  const options: Intl.DateTimeFormatOptions = {
     timeZone: zone,
-    month: "short",
+    weekday: "long",
+    month: "long",
     day: "numeric",
-    year: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
-  }).formatToParts(new Date(startTime));
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  const zoneName = zone === "UTC" ? "UTC" : get("timeZoneName");
-  return `${get("month")} ${get("day")}, ${get("year")}, ${get("hour")}:${get("minute")} ${get("dayPeriod")} ${zoneName}`;
+    ...(yearOf(when) !== yearOf(now) ? { year: "numeric" } : {}),
+    ...(utc ? {} : { timeZoneName: "longGeneric" }),
+  };
+  const text = new Intl.DateTimeFormat(locale, options).format(when).replace(/\u202f/g, " ");
+  return utc ? `${text} ${t.email.utcZone}` : text;
+}
+
+const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'>\]])?/gi;
+/*
+ * Bare domains. Rule: when unsure, remove it. Over-removal is safe; a live scam domain in
+ * the helper email is not.
+ * - DOMAINISH: dotted parts in any case ending in ANY lowercase top-level domain of 2-24
+ *   letters ("amazon-refund.support", "PayPal-Secure.click"). The top-level domain is
+ *   case-sensitive on purpose, so a capitalised next word ("Mr.Smith", "no.Then", "2:30.Okay") is ordinary speech and stays.
+ * - DOMAINISH_KNOWN: a second pass for well-known top-level domains in any case
+ *   ("Amazon-Refund.COM", "PayPal.com").
+ */
+const DOMAINISH = /\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[a-z]{2,24}\b/g;
+const TLDS = "com|net|org|io|co|info|biz|tech|app|dev|ca|us|uk|au|my|nz|in|xyz|online|site|shop|store|top|me|ly|link|cc|tv|gov|edu";
+const DOMAINISH_KNOWN = new RegExp(`\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:${TLDS})\\b`, "gi");
+const EMAILISH = /[^\s@"'(<\[]*@(?:[^\s@]*[^\s@.,;:!?)"'>\]])?/g;
+const PHONEISH = /\+?\d[\d\s().-]{5,}\d/g;
+
+/**
+ * Quoted call text, reasons and titles come from speech and models. A web address,
+ * email address or phone number in them would be linked by mail apps, so each is
+ * replaced with words.
+ */
+export function defang(text: string, t: Messages = en): string {
+  return text
+    .replace(EMAILISH, t.email.removedEmailAddress)
+    .replace(URLISH, t.email.removedWebAddress)
+    .replace(DOMAINISH, t.email.removedWebAddress)
+    .replace(DOMAINISH_KNOWN, t.email.removedWebAddress)
+    .replace(PHONEISH, (m) => (m.replace(/\D/g, "").length >= 7 ? t.email.removedNumber : m));
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** A paragraph is one or more lines; a section has an optional bold heading. */
+type Section = { heading?: string; paragraphs: string[][] };
+
+function toText(sections: Section[]): string {
+  return sections
+    .map((s) => [s.heading, s.paragraphs.map((p) => p.join("\n")).join("\n\n")].filter(Boolean).join("\n"))
+    .join("\n\n");
+}
+
+function toHtml(subject: string, sections: Section[], lang: string): string {
+  const p = (inner: string, extra = "") => `<p style="margin:0 0 18px 0;${extra}">${inner}</p>`;
+  const body = sections
+    .map((s) => {
+      const heading = s.heading ? `<p style="margin:28px 0 4px 0;font-weight:bold;">${escapeHtml(s.heading)}</p>` : "";
+      // Escape first, then turn every line break (including one inside a quote) into <br>.
+      return heading + s.paragraphs.map((lines) => p(escapeHtml(lines.join("\n")).replace(/\r?\n/g, "<br>"))).join("");
+    })
+    .join("\n");
+  return [
+    "<!DOCTYPE html>",
+    `<html lang="${lang}">`,
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="color-scheme" content="light">',
+    `<title>${escapeHtml(subject)}</title>`,
+    "</head>",
+    `<body style="margin:0;padding:0;background:${PAPER};color:${INK};">`,
+    `<div style="max-width:600px;margin:0 auto;padding:24px 20px;font-family:${FONT};font-size:18px;line-height:1.5;color:${INK};background:${PAPER};">`,
+    body,
+    "</div>",
+    "</body>",
+    "</html>",
+  ].join("\n");
 }
 
 /**
- * Packet §6 (subject and opening per the PM's decision on #74): plain language
- * only; no transcript or notes; the helper's own name never appears.
+ * Packet §6 (slice 53, issue 171): plain language; no transcript or notes; no links,
+ * domain names or phone numbers; the helper's own name never appears. The only name is
+ * the person's own first name, and only when it passes the sanitizer.
  */
-export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages = en): { subject: string; text: string } {
-  const verdict = t.summary.verdict[input.verdict];
-  const lines = [
-    t.email.opening[input.verdict],
-    "",
-    t.email.callTime(formatCallTime(input.startTime, input.timeZone, localeOf(t))),
-    "",
-    `${verdict.heading} ${verdict.body}`,
-    "",
+export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages = en): ComposedHelperEmail {
+  const W = t.email;
+  const name = sanitizePersonFirstName(input.personFirstName);
+  const words = name ? W.named : W.noName;
+  const values = { personName: name ?? "", time: formatEmailTime(input.startTime, input.timeZone, input.now, t) };
+  const say = (template: string, extra: Record<string, string> = {}) => fill(template, { ...values, ...extra });
+
+  const summary = input.trigger === "summary";
+  const title = summary ? defang((input.summaryTitle ?? "").replace(/\s+/g, " ").trim(), t) : "";
+  const verdict = input.verdict;
+
+  // The STOP trigger is sent only at STOP; a Be careful call is emailed only as a summary.
+  const subject = say(summary ? words.subjectSummary : words.subjectStop);
+
+  const happened: string[] = [
+    say(verdict === "stop" ? words.happenedStop : verdict === "careful" ? words.happenedCareful : words.happenedOk),
   ];
-  if (input.verdict !== "ok") {
-    for (const reason of input.reasons) {
-      lines.push(t.email.quote(reason.quote));
-      lines.push(reason.why);
-      lines.push("");
-    }
-    lines.push(t.email.mayWantToCall);
+  if (!summary && verdict !== "ok") happened.push(W.sentTheMoment);
+  const happenedParagraphs: string[][] = [[happened.join(" ")]];
+  if (title) happenedParagraphs.push([say(W.summaryAbout, { summaryTitle: title })]);
+
+  const sections: Section[] = [
+    { paragraphs: [[say(words.opening)]] },
+    { heading: W.headingHappened, paragraphs: happenedParagraphs },
+  ];
+
+  if (verdict !== "ok") {
+    // The caller's words first, then the check's advice, quoted and attributed to the person.
+    const reasons = input.reasons.slice(0, HELPER_EMAIL_MAX_REASONS).map((r) => [
+      say(W.reasonQuote, { reasonQuote: defang(r.quote.trim(), t) }),
+      say(words.reasonAdvice, { reasonWhy: defang(r.why.trim(), t) }),
+    ]);
+    sections.push({ heading: W.headingWhy, paragraphs: [[W.verdictLine[verdict as "stop" | "careful"]], ...reasons] });
+    sections.push({ heading: W.headingWhatToDo, paragraphs: [[say(words.whatToDo)]] });
   }
-  return { subject: t.email.subject[input.verdict], text: lines.join("\n").trim() };
+
+  sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
+  sections.push({ paragraphs: [[say(words.toStop)]] });
+
+  return { subject, text: toText(sections), html: toHtml(subject, sections, t.format.locale || "en") };
 }

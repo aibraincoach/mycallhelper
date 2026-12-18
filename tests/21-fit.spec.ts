@@ -29,6 +29,9 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
   expect(stepsFor("ok", "stacked", true)).toEqual([]);
   expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder", "short-reference"]);
   expect(stepsFor("ok", "wide").map((s) => s.cls)).toEqual(["short-reference", "drop-calm-line"]);
+  // Slice 57 (PM ruling on PR 176): the quiet card. The second sentence goes after the card and Notes.
+  expect(stepsFor("ok", "phone", false, false, true).map((s) => s.cls)).toEqual(["drop-reference", "drop-notes", "short-quiet", "drop-quiet-text"]);
+  expect(stepsFor("ok", "wide", false, false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-quiet", "drop-quiet-text"]);
   // Slice 26 review: every STOP order ends with the smaller call line, then the number alone.
   expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email", "small-call", "call-first-name"]);
   expect(stepsFor("stop", "wide").map((s) => s.cls)).toEqual([

@@ -124,6 +124,9 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
         await waitForHydration(page);
         // Slice 35's switch applies one render after hydration (the fixture turns it on).
         await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+        // Issue 168: the hint lines replace the placeholders only once the phone media query has
+        // been checked after hydration, so wait for all four (slice 53 adds the first-name hint) before measuring the form.
+        await expect(page.locator("[data-hint]")).toHaveCount(4);
 
         const m = await page.evaluate(() => {
           const top = (el: Element | null) => (el ? el.getBoundingClientRect().top + window.scrollY : NaN);
@@ -157,7 +160,8 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
           });
           const cardRect = card.getBoundingClientRect();
           const saveRect = save.getBoundingClientRect();
-          const lastInput = card.querySelectorAll("input")[2].getBoundingClientRect();
+          const inputs = card.querySelectorAll("input");
+          const lastInput = inputs[inputs.length - 1].getBoundingClientRect();
           const skipRect = skip.getBoundingClientRect();
           return {
             order: [
@@ -184,11 +188,14 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
         expect(m.saveFixed, "Save and continue is not pinned").toBe(false);
         expect(m.skipFixed, "Skip for now is pinned").toBe(true);
         expect(m.skipBottomGap).toBeLessThan(40);
+        // Slice 53 (issue 171): the person's own first name has its hint line like the others.
         expect(m.fields.map((f) => f.hint)).toEqual([
           "For example, Sarah",
           "For example, name@example.com",
           "So you can call them",
+          "So they know the email is about you",
         ]);
+        expect(m.fields[3].label).toBe("Your first name (optional)");
         for (const f of m.fields) {
           expect(f.placeholder, `${f.label}: no placeholder on phones`).toBeNull();
           expect(f.hintBetween, `${f.label}: hint between label and box`).toBe(true);
@@ -223,6 +230,9 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
   test("wide screens keep their layout: placeholders, no hint lines, helper card beside How it works", async ({
     page,
   }) => {
+    // Large-print look (issue 185): with Atkinson, Skip and Save stopped sharing a row at 1180.
+    // At 1180x820 slice 53's short-wide block (actions gap 8px, welcome.module.css) puts them back
+    // on one row, so the expected-failure mark is gone; screens taller than 860px are still open in issue 185.
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(WELCOME);
     await waitForHydration(page);

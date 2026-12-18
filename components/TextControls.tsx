@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./TextControls.module.css";
 import { LAST_TEXT_STEP, type Settings } from "@/lib/settings";
 import { useLangChoice, useT } from "@/lib/i18n/react";
@@ -46,37 +46,33 @@ type TextControlsProps = {
 
 const PANEL_ID = "readability-controls";
 
+// Slice 41 step 1 (S3): one "Aa" button at every width opens a small sheet with
+// the three readability controls (same controls, same storage as before). Its
+// accessible name says what it does. Escape, or a press outside, closes it.
 export function TextControls({ settings, onChange }: TextControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [narrow, setNarrow] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
-  // Under 500px the fold button is the icon "Aa", whose accessible name has to
-  // say what it does. The visible label and the folding itself are pure CSS.
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 499.98px)");
-    const sync = () => setNarrow(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-
-  // The panel is only ever open in the folded layout: close it on Escape and
-  // whenever the wide layout comes back.
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      // Escape from inside the sheet puts focus back on "Aa", so it doesn't land on a
+      // hidden control or on the page (PR 151 review). A press outside leaves focus alone.
+      const fromInside = rootRef.current?.contains(document.activeElement) ?? false;
+      setOpen(false);
+      if (fromInside) triggerRef.current?.focus();
     };
-    const wide = window.matchMedia("(min-width: 1000px)");
-    const onWide = () => {
-      if (wide.matches) setOpen(false);
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    wide.addEventListener("change", onWide);
+    window.addEventListener("pointerdown", onPointerDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      wide.removeEventListener("change", onWide);
+      window.removeEventListener("pointerdown", onPointerDown);
     };
   }, [open]);
 
@@ -84,20 +80,20 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
   const atLargest = settings.textStep >= LAST_TEXT_STEP;
 
   return (
-    <div className={styles.controls}>
+    <div className={styles.controls} ref={rootRef}>
       <button
         type="button"
+        ref={triggerRef}
         className={styles.trigger}
         aria-expanded={open}
         aria-controls={PANEL_ID}
-        aria-label={narrow ? t.textControls.triggerLabel : undefined}
+        aria-label={t.textControls.triggerLabel}
         data-testid="text-size-trigger"
         onClick={() => setOpen((value) => !value)}
       >
         <span className={styles.triggerAa} aria-hidden="true">
           {t.textControls.aa}
         </span>
-        <span className={styles.triggerLabel}>{t.textControls.textSize}</span>
       </button>
 
       <div

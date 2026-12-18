@@ -88,7 +88,9 @@ export function NotesPanel({ state, fullText }: Props) {
   return (
     <section className="notes" data-notes aria-label={words.label} data-testid="notes">
       <div className="notes-head" role="tablist" data-testid="notes-tabs" hidden={tabsHidden}>
-        <h2 className="notes-title">{words.title}</h2>
+        {/* Large-print look (designer, PR 176): no visible "Notes" title; the tabs say it. The
+            heading stays for screen readers. */}
+        <h2 className="visually-hidden">{words.title}</h2>
         <div className="notes-switch">
           <button
             type="button"

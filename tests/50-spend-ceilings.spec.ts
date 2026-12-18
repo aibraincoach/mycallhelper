@@ -218,6 +218,7 @@ test.describe("the ceilings as built", () => {
     expect(PAID_ROUTE_HOURLY_CEILING).toEqual({
       check_astra: 400,
       check: 1200,
+      summary_astra: 60,
       summary: 60,
       transcription_secret: 60,
       helper_email: 60,
@@ -380,8 +381,10 @@ test.describe("what a visitor sees", () => {
     // Nexus fails and Astra is at its ceiling: §4.8 d; the warning and its notes stay.
     nexusDown = true;
     await say(page, SAMPLE_LINES[2]);
-    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
+    // Issue 189: during Be careful the card waits for calm (PR 138); the pill carries the problem.
+    const pill = page.getByTestId("listening-pill");
+    await expect(pill).toHaveAttribute("data-problem", "d", { timeout: 10_000 });
+    await expect(page.getByTestId("problem-d")).toHaveCount(0);
     await expect(page.getByTestId("status-careful")).toBeVisible();
     await expect(page.getByTestId("note")).toHaveCount(2);
 
@@ -391,6 +394,7 @@ test.describe("what a visitor sees", () => {
     await say(page, SAMPLE_LINES[4]);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("problem-d")).toHaveCount(0);
+    await expect(pill).not.toHaveAttribute("data-problem", /.+/);
     await expect(page.getByTestId("note")).toHaveCount(5);
 
     // At the ceiling again with STOP showing: nothing displaces it.

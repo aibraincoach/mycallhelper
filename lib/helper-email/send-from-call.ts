@@ -1,5 +1,6 @@
 import { helperEmailLive } from "./display";
 import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
+import { PERSON_FIRST_NAME_SEND_MAX } from "@/lib/helper-email/person-name";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { shownVerdict } from "@/lib/summary/display";
 import {
@@ -45,6 +46,11 @@ export async function sendHelperEmailForCall(
   const fresh = (await getCall(call.id)) ?? call;
   if (trigger === "stop" && fresh.helperEmailedAt) return "skipped";
 
+  // Slice 53 (issue 171): the summary title says what the call was about (summary email only,
+  // and never the fallback when the summary failed); the person's first name says who.
+  const title = trigger === "summary" && !fresh.summaryFailed ? (fresh.title ?? "").trim().slice(0, HELPER_EMAIL_LIMITS.titleChars) : "";
+  const firstName = (helper.personFirstName ?? "").replace(NAME_CONTROL_CHARS, " ").trim().slice(0, PERSON_FIRST_NAME_SEND_MAX);
+
   const result = await postHelperEmail({
     callId: call.id,
     trigger,
@@ -58,7 +64,9 @@ export async function sendHelperEmailForCall(
       reasons: (outcome?.reasons ?? call.reasons)
         .slice(0, HELPER_EMAIL_LIMITS.reasons)
         .map((r) => ({ quote: r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars), why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars) })),
+      ...(title ? { title } : {}),
     },
+    ...(firstName ? { person: { firstName } } : {}),
     timeZone: browserTimeZone(),
     // Slice 49 (issue 14): the email is in the call's language (stored with the call).
     ...(fresh.lang && fresh.lang !== "en" ? { lang: fresh.lang } : {}),

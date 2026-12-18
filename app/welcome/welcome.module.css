@@ -25,13 +25,10 @@
 
 .title {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.4px;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   margin: 0;
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale) * 1.45),
-    min(46px, calc(var(--font-body) * var(--text-scale) * 2.1))
-  );
+  font-size: var(--font-title-welcome);
   line-height: 1.15;
 }
 
@@ -56,7 +53,8 @@
     calc(var(--font-body) * var(--text-scale)),
     min(calc(var(--font-body) * var(--text-scale) * 1.1), 13vw)
   );
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.25;
 }
 
@@ -81,7 +79,7 @@
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--color-brand-tint);
   color: var(--color-text);
   display: flex;
@@ -106,7 +104,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--color-tint);
 }
 
@@ -129,7 +127,7 @@
   gap: 16px;
   align-items: flex-start;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--color-surface);
   border: 1.5px solid var(--color-text);
 }
@@ -138,7 +136,7 @@
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--color-text);
   color: var(--color-on-brand);
   display: flex;
@@ -159,13 +157,15 @@
     calc(var(--font-body) * var(--text-scale) * 0.95),
     min(calc(var(--font-body) * var(--text-scale) * 1.05), 13vw)
   );
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.25;
 }
 
+/* Slice 41 step 1 (T3): the recorded-call line is Inter 600 in quotes, no serif. */
 .sayThisQuote {
   margin: 0;
-  font-family: var(--font-display);
+  font-weight: 600;
   font-size: max(
     calc(var(--font-body) * var(--text-scale) * 1.05),
     min(24px, calc(var(--font-body) * var(--text-scale) * 1.2))
@@ -186,7 +186,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   background: var(--color-surface);
   border: 1px solid var(--color-panel-border);
   min-width: 0;
@@ -198,7 +198,8 @@
     calc(var(--font-body) * var(--text-scale)),
     min(calc(var(--font-body) * var(--text-scale) * 1.1), 13vw)
   );
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.25;
 }
 
@@ -234,8 +235,8 @@
   font-size: calc(var(--font-body) * var(--text-scale));
   color: var(--color-text);
   background: var(--color-surface);
-  border: max(1.5px, var(--color-border-width)) solid var(--color-control-border);
-  border-radius: 12px;
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius);
 }
 
 /* Slice 35: a focused box scrolls in with its label, clear of the top bar (which is taller
@@ -269,18 +270,18 @@
   padding-top: 6px;
 }
 
-.welcomeActions .primaryBtn,
-.welcomeActions .secondaryBtn {
+.welcomeActions .primaryBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 52px;
+  min-height: var(--button-primary-min-height);
   max-width: 100%;
-  padding: 4px 22px;
-  border-radius: 999px;
+  padding: var(--button-primary-padding);
+  border-radius: var(--radius-control);
+  /* PM ruling 03:21Z: body size (slice 32's large-print rule), not 0.82. */
   font-size: calc(var(--font-body) * var(--text-scale));
-  font-weight: 600;
+  font-weight: 700;
   font-family: inherit;
   line-height: 1.2;
   text-align: center;
@@ -301,16 +302,18 @@
   overflow-wrap: anywhere;
 }
 
+/* Slice 41 step 1: "Skip for now" is a plain text button (globals .text-button). */
+.welcomeActions .secondaryBtn {
+  justify-content: center;
+  min-height: 52px;
+  font-size: calc(var(--font-body) * var(--text-scale)); /* PM ruling 03:21Z: body size. */
+  white-space: nowrap;
+}
+
 .primaryBtn {
   background: var(--color-brand);
   color: var(--color-on-brand);
   border: none;
-}
-
-.secondaryBtn {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1.5px solid var(--color-text);
 }
 
 .primaryBtn:focus-visible,
@@ -319,9 +322,15 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.primaryBtn:disabled,
-.secondaryBtn:disabled {
-  opacity: 0.6;
+/* Skip is a .text-button: its globals :disabled (muted ink, dashed edge) applies. */
+.primaryBtn:disabled {
+  /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
+     treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
+     dashed ink edge, drawn inside so the button keeps its size. */
+  background: var(--color-surface);
+  color: var(--color-muted);
+  outline: var(--rule-control) dashed var(--color-control-border);
+  outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }
 
@@ -455,5 +464,25 @@
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-3);
+  }
+}
+
+/* Slice 53 (issue 171), default taken, designer to confirm: with the person's first-name field,
+   Save and Skip fell below the fold at 1180x820 (Skip wraps under Save at large-print sizes).
+   On wide but short screens only, the helper card's gaps are tighter; no text size changes,
+   and phones and tall screens are unchanged. Last in the file so it wins over the base rules. */
+@media (min-width: 500px) and (max-height: 860px) {
+  .helperCard {
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .helperCard .field {
+    gap: var(--space-1);
+  }
+
+  .helperCard .welcomeActions {
+    gap: var(--space-2);
+    padding-top: 0;
   }
 }

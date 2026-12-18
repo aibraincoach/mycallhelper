@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import type { Level, LevelState } from "@/lib/listening/level";
 import { problemsCopy } from "@/lib/listening/problems";
-import { en } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
+import { ActionIcon } from "@/components/ActionIcon";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
 // design/mockups. The pinned status block never scrolls; the calm reference
@@ -35,7 +36,11 @@ export type StopEmailUi =
   | { phase: "call"; helperName: string };
 
 /** Slice 31 (#91): a problem while listening (packet §4.8 c or d), shown in the status slot. */
-export type ListeningProblem = { kind: "c" | "d"; onTryAgain: () => void } | null;
+/**
+ * Slice 47: `busy` while a "Try again" runs. The button is disabled with aria-busy, keeps its
+ * words and size, and the card stays until the retry really succeeds.
+ */
+export type ListeningProblem = { kind: "c" | "d"; onTryAgain: () => void; busy?: boolean } | null;
 
 type Props = {
   state: LevelState;
@@ -44,6 +49,11 @@ type Props = {
   helper: HelperLine;
   stopEmail: StopEmailUi;
   showReminder: boolean;
+  /**
+   * Slice 57 (issue 178): calm, no problem, and no sound for 10 s. The card must not say
+   * "No warning signs" while the app can't hear the call; it shows the designer's quiet card.
+   */
+  quiet: boolean;
   onSaidIt: () => void;
   onHungUp: () => void;
   onFalseAlarm: () => void;
@@ -95,6 +105,18 @@ function AlertIcon() {
 function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
   const t = useT();
   const copy = problemsCopy(t)[problem.kind];
+  const busy = problem.busy === true;
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    // Slice 47 (review 52 F1): a retry that failed gives focus back to Try again (a disabled
+    // button loses it), unless the person has moved on to something else.
+    if (wasBusy.current && !busy) {
+      const active = document.activeElement;
+      if (!active || active === document.body || active === buttonRef.current) buttonRef.current?.focus();
+    }
+    wasBusy.current = busy;
+  }, [busy]);
   return (
     <div className="problem-card" data-testid={`problem-${problem.kind}`}>
       <h2 className="problem-title">
@@ -105,16 +127,35 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         <span className="problem-text-long">{copy.text}</span>
         <span className="problem-text-short">{t.problems.textShort}</span>
       </p>
-      <button type="button" className="button button-primary problem-try-again" onClick={problem.onTryAgain}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="button button-primary problem-try-again"
+        onClick={busy ? undefined : problem.onTryAgain}
+        disabled={busy}
+        aria-busy={busy ? "true" : undefined}
+        data-testid="listening-try-again"
+      >
         {t.problems.tryAgain}
       </button>
     </div>
   );
 }
 
-function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSaidIt: () => void; problem: ListeningProblem }) {
+function Calm({
+  showReminder,
+  onSaidIt,
+  problem,
+  quiet,
+}: {
+  showReminder: boolean;
+  onSaidIt: () => void;
+  problem: ListeningProblem;
+  quiet: boolean;
+}) {
   const a = useT().listening.advice;
   const f = useT().format;
+  const q = useT().listening.quietCard;
   return (
     <>
       <div className="status-block" data-status-block>
@@ -130,12 +171,23 @@ function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSa
               </span>
               <span className="reminder-short">{f.quote(a.recordingLineShort)}</span>
             </p>
-            <button type="button" className="button reminder-button" onClick={onSaidIt}>
+            <button type="button" className="text-button reminder-button" onClick={onSaidIt}>
+              <ActionIcon name="check" />
               {a.saidIt}
             </button>
           </div>
         ) : null}
-        {problem ? null : (
+        {!problem && quiet ? (
+          // Slice 57 (issue 178, designer ruling): the problem card's neutral look; no green,
+          // no amber, no tick while the app can't hear the call.
+          <div className="problem-card status-quiet" data-testid="status-quiet">
+            <h2 className="problem-title">{q.title}</h2>
+            <p className="status-quiet-text">
+              <span className="status-quiet-fix">{q.fix}</span> <span className="status-quiet-why">{q.why}</span>
+            </p>
+          </div>
+        ) : null}
+        {problem || quiet ? null : (
         <div className="status-card status-card-ok" data-testid="status-ok">
           <p className="status-title status-title-row">
             <CheckMark />
@@ -216,7 +268,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem">) {
+function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet">) {
   const t = useT();
   const s = t.listening.advice.stop;
   const e = t.helperEmail;
@@ -285,7 +337,7 @@ export function AdvicePanel(props: Props) {
   const level: Level = props.state.level;
   return (
     <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
-      {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} /> : null}
+      {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} /> : null}
       {level === "careful" ? <Careful state={props.state} /> : null}
       {level === "stop" ? <Stop {...props} /> : null}
     </section>

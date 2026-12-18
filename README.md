@@ -10,11 +10,11 @@ Put a phone call on speakerphone and My Call Helper:
 
 Part of [Anti-Scam Tools](https://antiscamtools.tech).
 
-The product spec (screens, copy, behaviour, data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
+The product spec (screens, copy, behavior, and data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
 
 ---
 
-Built during the **Fireworks Ultra-Fast Buildathon** (started Dec 14, 2026); all code written during the event.
+Built during the **Fireworks Ultra-Fast Buildathon** (started December 14, 2026). All code was written during the event.
 
 AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
@@ -30,12 +30,12 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 2. Set these environment variables (names only; use your own values, never commit them):
 
-   - `OPENAI_API_KEY` — gpt-6.3-astra (call summary) and gpt-live-transcribe (realtime transcription)
-   - `NEXUS_API_KEY` — Fireworks Nexus `auto` (in-call scam check)
+   - `OPENAI_API_KEY` — gpt-6.3-astra (the check and summary fallback) and gpt-live-transcribe (realtime transcription)
+   - `NEXUS_API_KEY` — Fireworks Nexus `auto` (in-call scam check and call summary)
    - `RESEND_API_KEY` — the helper email on STOP and from the summary, and the production alarm email when Nexus rate-limits
    - `SESSION_SECRET` — signs browser session tokens for paid API routes (transcription secret, in-call check, summary)
 
-   Optional: `HELPER_EMAIL_ENABLED` (turns the helper email off without a deploy), `HELPER_EMAIL_FROM` (sender address), `TRUSTED_ORIGINS` (extra origins the deploy gate accepts), `ASTRA_CHECK_EFFORT` (reasoning effort for the Astra fallback check).
+   Optional: `HELPER_EMAIL_ENABLED` (turns the helper email off without a deploy), `HELPER_EMAIL_FROM` (sender address), `TRUSTED_ORIGINS` (extra origins the deploy gate accepts), `ASTRA_CHECK_EFFORT` (reasoning effort for the Astra fallback check), `SUMMARY_PROVIDER` (`nexus`, the default, or `astra` to run the summary on Astra alone).
 
 3. Run the dev server (port **3100**; the app is served under `/mycallhelper`):
 
@@ -68,9 +68,7 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 1. Open the [sample call](https://www.antiscamtools.tech/mycallhelper/demo) (press **Start the sample call** if asked). Watch the notes, then **Be careful**, then **STOP**. Press **I hung up** to see the call summary.
 2. Open the [live app](https://www.antiscamtools.tech/mycallhelper). On first visit, choose **Skip for now** on Welcome (or add a helper's name and email to be warned on STOP).
-3. On **My calls**, tap **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
-
-**Video:** link to follow.
+3. On **My calls**, press **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
 
 ## Built in the buildathon
 
@@ -80,18 +78,16 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 - Call summary: [#41](https://github.com/aibraincoach/mycallhelper/pull/41), [#96](https://github.com/aibraincoach/mycallhelper/pull/96), [#109](https://github.com/aibraincoach/mycallhelper/pull/109).
 - Sample call: [#64](https://github.com/aibraincoach/mycallhelper/pull/64), [#100](https://github.com/aibraincoach/mycallhelper/pull/100), [#101](https://github.com/aibraincoach/mycallhelper/pull/101).
 - Deploy gate and spend ceilings on the paid routes: [#45](https://github.com/aibraincoach/mycallhelper/pull/45), [#99](https://github.com/aibraincoach/mycallhelper/pull/99), [#134](https://github.com/aibraincoach/mycallhelper/pull/134).
-- Interruption handling (network, microphone, check and session problems): [#145](https://github.com/aibraincoach/mycallhelper/pull/145), [#152](https://github.com/aibraincoach/mycallhelper/pull/152), [#153](https://github.com/aibraincoach/mycallhelper/pull/153).
+- Interruption handling (network, microphone, check, and session problems): [#145](https://github.com/aibraincoach/mycallhelper/pull/145), [#152](https://github.com/aibraincoach/mycallhelper/pull/152), [#153](https://github.com/aibraincoach/mycallhelper/pull/153).
 
 ## How Fireworks Nexus is used
 
 1. **In the product.** Every in-call scam check calls Fireworks Nexus `auto` first and falls back to gpt-6.3-astra on any Nexus failure (`lib/server/scam-check/check-with-fallback.ts`). On the frozen check prompt Nexus met the p90 under 3 s target (2.37 s; see [What we measured](#in-call-scam-check-and-summary-prompts-slice-05-issues-45)).
 2. **To build it.** The coding agents that built this repo ran Claude Code through Fireworks Nexus.
 
-Nexus screenshots (Analytics → Usage, then Savings, redacted): `docs/submission/nexus-usage.png` and `docs/submission/nexus-savings.png`, to follow.
-
 ## What we measured
 
-Numbers below are copied verbatim from committed result files in this repo (paths in parentheses).
+The numbers in this section are copied verbatim from committed result files in this repo (paths in parentheses).
 
 ### Live transcription delay (slice 04, issue #3)
 
@@ -119,7 +115,7 @@ Aggregated JSON for the stub-429 mode: [`proof/readme-11/measure-nexus429-astra3
 - **IndexedDB** for calls, helper, and settings (no account login).
 - **gpt-live-transcribe** over **WebRTC** for live transcription (`lib/transcription/session.ts`).
 - **Fireworks Nexus `auto`** for the in-call scam check, with **gpt-6.3-astra** fallback when Nexus fails for any reason (`lib/server/scam-check/check-with-fallback.ts`).
-- **gpt-6.3-astra** (OpenAI Responses API) for the after-call summary (`lib/server/scam-check/service.ts`).
+- **Fireworks Nexus `auto`** for the after-call summary too, with **gpt-6.3-astra** (OpenAI Responses API) as the fallback when Nexus fails (`lib/server/scam-check/summary-with-fallback.ts`).
 - **Deploy gate** on paid routes: same-origin check, sliding-window rate limits, HMAC session tokens (`lib/server/deploy-gate/`).
 
 ## License

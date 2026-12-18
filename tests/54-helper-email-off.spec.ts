@@ -88,6 +88,15 @@ test.describe("helper email off", () => {
 
   test("STOP with a helper phone: no email line at all; the summary has no Email button; nothing is sent", async ({ page }) => {
     const sent = helperRequests(page);
+    // Queued runs carry no model keys (issue 173), so the real summary route answers 503 and the
+    // browser logs it, which failed this test. It is about the email, not the summary: stub it.
+    await page.route("**/mycallhelper/api/summary", (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, title: "Call about a code", about: ["Asked for a code."], verdict: "stop", reasons: [{ quote: "Read me the code we just texted you", why: "That code unlocks your account. Keep it private." }], todo: [] }),
+      }),
+    );
     await toStop(page, { ...SARAH, email: "delivered@resend.dev" });
     await expect(page.getByTestId("stop-call")).toContainText("416-555-0123");
     await page.waitForTimeout(1500);

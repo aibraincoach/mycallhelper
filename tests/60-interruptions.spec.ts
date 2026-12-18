@@ -68,8 +68,13 @@ const growingReply: ReplyFor = (text) => {
   return { ...reply, notes: SAMPLE_NOTES.slice(0, Math.max(1, heard)) };
 };
 
-/** Any listening problem card (c or d) on screen. */
-const anyProblem = (page: Page) => page.locator('[data-testid="problem-c"], [data-testid="problem-d"]');
+/** Any listening problem on screen: a card (c or d, at calm) or (slice 47) the pill with data-problem. */
+const anyProblem = (page: Page) =>
+  page.locator('[data-testid="problem-c"], [data-testid="problem-d"], [data-testid="listening-pill"][data-problem]');
+/** Slice 47: a problem card. During Be careful or STOP it waits; only the pill tells. */
+const problemCard = (page: Page) => page.locator('[data-testid="problem-c"], [data-testid="problem-d"]');
+/** How the person was told: "pill" or "card". */
+const told = async (page: Page) => ((await problemCard(page).count()) ? "card" : (await anyProblem(page).count()) ? "pill" : null);
 
 /** Milliseconds until `ready()` is true, polled every 100 ms, or null after `capMs`. */
 async function msUntil(ready: () => Promise<boolean>, capMs: number): Promise<number | null> {
@@ -126,10 +131,12 @@ test.describe("slice 40D: interruptions during a call", () => {
     const offlineAt = Date.now();
     await say(page, SAMPLE_LINES[2]); // the caller keeps talking
     const toldMs = await msUntil(async () => (await anyProblem(page).count()) > 0, 12_000);
-    const kind = (await page.getByTestId("problem-c").count()) ? "c" : (await page.getByTestId("problem-d").count()) ? "d" : null;
+    const kind = await page.getByTestId("listening-pill").getAttribute("data-problem");
+    const toldBy = await told(page);
     await shot(page, "n1-offline");
-    // P4: Be careful stays.
+    // P4: Be careful stays; slice 47: the card waits, the pill tells.
     await expect(page.getByTestId("status-careful")).toBeVisible();
+    await expect(problemCard(page)).toHaveCount(0);
     // P2: the notes stay on screen and in storage.
     await expect(page.getByTestId("note")).toHaveCount(2);
     expect((await storedCall(page, id))?.notes).toEqual(SAMPLE_NOTES.slice(0, 2));
@@ -144,7 +151,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     await expect(page.getByTestId("note")).toHaveCount(5);
     expect(await activeCallId(page)).toBe(id);
     await shot(page, "n1-back-online");
-    record("n1", { toldMs, kind, clearedByItselfMs: clearedMs });
+    record("n1", { toldMs, kind, told: toldBy, clearedByItselfMs: clearedMs });
 
     // P1: told within 10 s. The plan expects c ("I've lost the internet connection");
     // on the scripted source the check's own failure shows d. The kind is recorded.
@@ -173,15 +180,18 @@ test.describe("slice 40D: interruptions during a call", () => {
 
     failuresLeft = 3;
     await say(page, SAMPLE_LINES[2]);
-    const toldMs = await msUntil(async () => (await page.getByTestId("problem-d").count()) > 0, 12_000);
+    const toldMs = await msUntil(async () => (await anyProblem(page).count()) > 0, 12_000);
+    const toldBy = await told(page);
     await shot(page, "n2-server-error");
     await expect(page.getByTestId("status-careful")).toBeVisible(); // P4
+    await expect(problemCard(page)).toHaveCount(0); // slice 47: the card waits during Be careful
+    await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
     await expect(page.getByTestId("note")).toHaveCount(2); // P2
-    const clearedMs = await msUntil(async () => (await page.getByTestId("problem-d").count()) === 0, 15_000);
+    const clearedMs = await msUntil(async () => (await anyProblem(page).count()) === 0, 15_000);
     await expect(page.getByTestId("note")).toHaveCount(3);
     expect((await storedCall(page, id))?.notes.length).toBe(3);
     await shot(page, "n2-recovered");
-    record("n2", { toldMs, clearedByItselfMs: clearedMs, statuses });
+    record("n2", { toldMs, told: toldBy, clearedByItselfMs: clearedMs, statuses });
 
     expect(toldMs).not.toBeNull();
     expect(toldMs!).toBeLessThanOrEqual(10_000);
@@ -402,7 +412,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     const calmHeading = await again.getByRole("heading", { name: "No warning signs." }).count();
     await shot(again, "n9-the-call");
     // P2: everything said before the tab closed is on the call.
-    await again.getByRole("tab", { name: "Everything that was said" }).click();
+    await again.getByRole("tab", { name: "Everything said" }).click();
     await expect(again.getByTestId("saved-full-text")).toContainText(SAMPLE_LINES[1]);
     await shot(again, "n9-everything-said");
     record("n9", { listed: true, notes: stored?.notes.length, rowVerdict, shownAsNoWarningSigns: calmHeading > 0 });

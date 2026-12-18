@@ -1,6 +1,7 @@
 {
-  "toldMs": 116,
-  "clearedByItselfMs": 7444,
+  "toldMs": 135,
+  "told": "pill",
+  "clearedByItselfMs": 7555,
   "statuses": [
     200,
     200,

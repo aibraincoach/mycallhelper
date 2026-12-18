@@ -54,6 +54,9 @@ export const en = {
     spokenSample: "Sample call",
     stopListening: "Stop listening",
     saving: "Saving…",
+    /** Slice 47: the pill words while a problem is on; the space after the dot is part of them. */
+    problemWord: "Problem · ",
+    spokenProblem: "Problem",
   },
 
   textControls: {
@@ -96,7 +99,15 @@ export const en = {
     emailLabel: "Their email",
     emailLabelOptional: "Their email (optional)",
     phoneLabel: "Their phone number (optional)",
-    hints: { name: "For example, Sarah", email: "For example, name@example.com", phone: "So you can call them" },
+    personFirstNameLabel: "Your first name (optional)",
+    hints: {
+      name: "For example, Sarah",
+      email: "For example, name@example.com",
+      phone: "So you can call them",
+      /** Slice 53 (issue 171): the designer's words for the first-name hint. */
+      personFirstName: "So they know the email is about you",
+    },
+    firstNameOnlyError: "Add their name and email above. Your first name only goes in the email to them.",
     emailPlaceholder: "name@example.com",
     nameError: "Please add their name.",
     emailError: "Please check the email address.",
@@ -117,7 +128,7 @@ export const en = {
     title: "My calls",
     howToUse: "How to use this",
     searchLabel: "Find a call",
-    searchPlaceholder: "Type a word, like doctor",
+    searchHint: "For example, doctor",
     searchClear: "Clear",
     noMatch: (query: string) => `No calls match "${query}".`,
     empty: "No calls yet. When you use Start listening, your calls will show up here.",
@@ -221,6 +232,9 @@ export const en = {
     deleteConfirmText: "Delete this call? You can't undo this.",
     deleteConfirm: "Delete",
     deleteKeep: "Keep it",
+    /** Slice 59 (issue 180): the name editor's buttons and error line. */
+    cancelRename: "Cancel",
+    renameFailed: "I couldn't save the new name. Try again.",
     /** Stands in for the helper's name when they have none. */
     yourHelper: "your helper",
   },
@@ -246,6 +260,12 @@ export const en = {
 
   listening: {
     heading: "Listening to your call",
+    /** Slice 57 (issue 178): calm while the app can't hear the call. */
+    quietCard: {
+      title: "I can't hear the call",
+      fix: "Turn up your phone's speaker or move the phone closer.",
+      why: "I can't check for warning signs until I can hear it.",
+    },
     hearing: {
       hearing: "I can hear the call.",
       quiet: "I can't hear the call. Turn up your phone's speaker or move the phone closer.",
@@ -315,19 +335,53 @@ export const en = {
 
   /** The helper email (packet §6). Server side; the helper's own name never appears. */
   email: {
-    subject: {
-      stop: "A possible scam call. Please check in.",
-      careful: "A possible scam call. Please check in.",
-      ok: "A call summary from My Call Helper",
+    named: {
+      subjectStop: "{personName} got a warning on a phone call",
+      subjectSummary: "A summary of {personName}'s phone call",
+      opening:
+        "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+      happenedStop: "During a phone call on {time} ({personName}'s time), My Call Helper told them to stop and hang up.",
+      happenedCareful: "During a phone call on {time} ({personName}'s time), My Call Helper told them to be careful.",
+      happenedOk:
+        "{personName} sent you a summary of a phone call on {time} ({personName}'s time). My Call Helper didn't find any warning signs.",
+      whatToDo:
+        "Call {personName} on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
+      toStop: "To stop these emails, ask {personName} to remove you as their helper in My Call Helper.",
+      /** The check's advice was written to the person, so it is quoted and attributed to them. */
+      reasonAdvice: 'My Call Helper told {personName}: "{reasonWhy}"',
     },
-    opening: {
-      stop: "The person who added you as their helper on My Call Helper had a phone call that sounded like a scam.",
-      careful: "The person who added you as their helper on My Call Helper had a phone call with some warning signs.",
-      ok: "The person who added you as their helper on My Call Helper shared a call summary.",
+    noName: {
+      subjectStop: "A My Call Helper warning about a phone call",
+      subjectSummary: "A My Call Helper summary of a phone call",
+      opening:
+        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+      happenedStop: "During a phone call on {time} (their time), My Call Helper told the person who added you to stop and hang up.",
+      happenedCareful: "During a phone call on {time} (their time), My Call Helper told the person who added you to be careful.",
+      happenedOk:
+        "Someone who added you as their helper sent you a summary of a phone call on {time} (their time). My Call Helper didn't find any warning signs.",
+      whatToDo:
+        "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
+      toStop: "To stop these emails, ask the person who added you to remove you as their helper in My Call Helper.",
+      reasonAdvice: 'My Call Helper told them: "{reasonWhy}"',
     },
-    callTime: (time: string) => `Call time: ${time}`,
-    /** A reason's quote in the plain-text email. */
-    quote: (text: string) => `"${text}"`,
-    mayWantToCall: "You may want to call them.",
+    /** The verdict line under "Why it warned them" (the app's verdict copy, without "See below."). */
+    verdictLine: {
+      stop: "Scam warning. This call sounded like a scam.",
+      careful: "Be careful. Some things in this call were warning signs.",
+    },
+    headingHappened: "What happened",
+    headingWhy: "Why it warned them",
+    headingWhatToDo: "What you can do",
+    headingReal: "How to know this email is real",
+    sentTheMoment: "My Call Helper sent this email as soon as the warning appeared.",
+    summaryAbout: "What the call was about: {summaryTitle}",
+    reasonQuote: 'The caller said: "{reasonQuote}"',
+    real: "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
+    /** The zone label when the person's zone is missing or unknown. */
+    utcZone: "UTC (world time)",
+    /** Put in place of a web address, email address or phone number inside quoted call text, so mail apps link nothing. */
+    removedWebAddress: "[web address removed]",
+    removedEmailAddress: "[email address removed]",
+    removedNumber: "[number removed]",
   },
 } as const;

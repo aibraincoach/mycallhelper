@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { QUIET_CARD } from "../lib/listening/hearing";
 
 // Wave C: the listening screen's three states, offline (scripted source,
 // scripted /api/check; no paid calls).
@@ -73,7 +74,7 @@ for (const textStep of [3, 4]) {
   });
 }
 
-test("phone 200% calm: the amber 'can't hear' line is never dropped for the reminder; the reminder steps aside until sound returns", async ({ page }) => {
+test("phone 200% calm: the amber 'can't hear' sentence is never dropped for the reminder; the reminder steps aside until sound returns", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await routeChecks(page, sampleReply);
@@ -84,10 +85,15 @@ test("phone 200% calm: the amber 'can't hear' line is never dropped for the remi
   await expect(reminder).toBeVisible();
   await expect(hearingLine).toBeHidden(); // the green line gives way to the reminder
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"));
-  await expect(hearingLine).toBeVisible();
   await expect(hearingLine).toHaveAttribute("data-state", "quiet");
   await expect(reminder).toHaveCount(0);
-  await expect(page.getByTestId("status-ok")).toBeVisible();
+  // Slice 57 (issue 178): in calm the quiet card shows, not "No warning signs"; the top line
+  // steps aside so "I can't hear the call" isn't on screen twice.
+  await expect(page.getByTestId("status-quiet")).toBeVisible();
+  await expect(page.getByTestId("status-quiet")).toContainText(QUIET_CARD.title);
+  await expect(page.getByTestId("status-quiet")).toContainText(QUIET_CARD.text);
+  await expect(page.getByTestId("status-ok")).toHaveCount(0);
+  await expect(hearingLine).toBeHidden();
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("hearing"));
   await expect(reminder).toBeVisible();
   await expect(hearingLine).toBeHidden();

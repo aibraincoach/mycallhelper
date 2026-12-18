@@ -7,7 +7,9 @@ import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
+import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import styles from "./welcome.module.css";
+import { ActionIcon } from "@/components/ActionIcon";
 
 // The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
 // with no name says so on the name box (welcome.nameError).
@@ -15,8 +17,8 @@ const PHONE_QUERY = "(max-width: 499.98px)";
 /** aria-describedby from the ids that apply (hint first, then the error). */
 const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
 
-type Fields = HelperFields;
-const EMPTY: Fields = { name: "", email: "", phone: "" };
+type Fields = Required<HelperFields>;
+const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
 
 function SayThisIcon() {
   return (
@@ -59,13 +61,16 @@ export function WelcomeScreen() {
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
   /** Which boxes the last save flagged; null when none. */
-  const [error, setError] = useState<{ name: boolean; email: boolean } | null>(null);
+  const [error, setError] = useState<{ name: boolean; email: boolean; firstNameOnly?: boolean } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const nameId = useId();
   const emailId = useId();
   const phoneId = useId();
+  const personNameId = useId();
+  const personNameHintId = useId();
+  const personNameErrorId = useId();
   const errorId = useId();
   const nameHintId = useId();
   const emailHintId = useId();
@@ -108,8 +113,8 @@ export function WelcomeScreen() {
 
   useEffect(() => {
     if (!error) return;
-    // The first flagged box takes focus.
-    const [field, input] = error.name ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
+    // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
+    const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
     field.current?.scrollIntoView({ block: "nearest" });
     input.current?.focus({ preventScroll: true });
   }, [error]);
@@ -124,7 +129,13 @@ export function WelcomeScreen() {
     getHelper()
       .then((helper) => {
         if (cancelled) return;
-        if (helper) setFields({ name: helper.name, email: helper.email, phone: helper.phone ?? "" });
+        if (helper)
+          setFields({
+            name: helper.name,
+            email: helper.email,
+            phone: helper.phone ?? "",
+            personFirstName: helper.personFirstName ?? "",
+          });
         setLoaded(true);
       })
       .catch(() => {
@@ -149,10 +160,10 @@ export function WelcomeScreen() {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const outcome = decideHelperSave(fields, { emailRequired: emailLive });
+    const outcome = decideHelperSave(fields, { emailRequired: emailLive, personFirstNameShown: emailLive });
     setSaveFailed(false);
     if (outcome.kind === "invalid") {
-      setError({ name: outcome.nameMissing, email: outcome.emailBad });
+      setError({ name: outcome.nameMissing, email: outcome.emailBad, firstNameOnly: outcome.firstNameOnly });
       return;
     }
     setBusy(true);
@@ -186,8 +197,9 @@ export function WelcomeScreen() {
       {/* Slice 32 (#88): on a phone only "Skip for now" is pinned; on wider screens the dock
           takes no box of its own and Skip sits beside Save as before. */}
       <span ref={actionsRef} className={styles.skipDock}>
-        <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
+        <button type="button" className={`text-button ${styles.secondaryBtn}`} disabled={busy} onClick={onSkip}>
           {w.skip}
+          <ActionIcon name="arrow" />
         </button>
       </span>
     </>
@@ -340,6 +352,36 @@ export function WelcomeScreen() {
                 onChange={(event) => update("phone")(event.target.value)}
               />
             </div>
+
+            {emailLive ? (
+              <div className={styles.field}>
+                <label htmlFor={personNameId}>{w.personFirstNameLabel}</label>
+                {isPhone ? (
+                  <p id={personNameHintId} className={styles.hint} data-hint>
+                    {HINTS.personFirstName}
+                  </p>
+                ) : null}
+                <input
+                  id={personNameId}
+                  name="personFirstName"
+                  type="text"
+                  autoComplete="given-name"
+                  maxLength={PERSON_FIRST_NAME_MAX}
+                  placeholder={isPhone ? undefined : HINTS.personFirstName}
+                  value={fields.personFirstName}
+                  disabled={!loaded}
+                  aria-invalid={error?.firstNameOnly ? "true" : "false"}
+                  aria-describedby={describedBy(isPhone && personNameHintId, error?.firstNameOnly && personNameErrorId)}
+                  data-testid="person-first-name"
+                  onChange={(event) => update("personFirstName")(event.target.value)}
+                />
+                {error?.firstNameOnly ? (
+                  <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
+                    {w.firstNameOnlyError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             {saveFailed ? (
               <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>

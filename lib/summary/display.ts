@@ -4,8 +4,24 @@ import { en, localeOf, type Messages } from "@/lib/i18n";
 // The words are in lib/i18n/en.ts (summary). These names stay for the code and
 // tests that use them; screens read the dictionary from context.
 export const WRITING_SUMMARY = en.summary.writing;
+/** #77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
 export const SUMMARY_FAILED = en.summary.failed;
 export const SHOW_EVERYTHING_SAID = en.summary.showEverythingSaid;
+/**
+ * Slice 59 (issue 180): the Summary's name editor. "Save changes" is Welcome's wording;
+ * "Cancel" and the error line are PM rulings (Q1, Q2); all are in the dictionary.
+ */
+export const SAVE_CHANGES = en.welcome.saveChanges;
+export const CANCEL_RENAME = en.summary.cancelRename;
+export const RENAME_FAILED = en.summary.renameFailed;
+/**
+ * Slice 52 F11: the Summary tab that shows the whole transcript. One name on Listening
+ * and Summary, "Everything said" (large-print SPEC, Summary), from the dictionary.
+ */
+export const EVERYTHING_SAID_TAB = en.listening.notes.tabEverything;
+/** Slice 52 F12: a failed to-do tick or delete on the Summary (the same words as Welcome's SAVE_ERROR). */
+export const SAVE_FAILED = en.welcome.saveError;
+/** #77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
 export const NOTHING_HEARD = en.summary.nothingHeard;
 
 export type VerdictCopy = { heading: string; body: string; hungUpExtra?: string };

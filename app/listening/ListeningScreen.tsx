@@ -8,13 +8,15 @@ import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
 import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import type { Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
-import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
+import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
+import { PROBLEMS } from "@/lib/listening/problems";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, callOutcome, type LevelState } from "@/lib/listening/level";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
+import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
@@ -35,6 +37,13 @@ import "./listening-artboard.css";
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
 const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
+/**
+ * Slice 47: a "Try again" that has heard nothing back by now has failed. Just past the check's
+ * own abort (CHECK_TIMEOUT_MS), and past the session's 15 s data-channel limit plus its two
+ * requests, so neither path can leave the button busy for ever.
+ */
+const CHECK_RETRY_LIMIT_MS = CHECK_TIMEOUT_MS + 2_000;
+const CONNECT_RETRY_LIMIT_MS = 25_000;
 
 function newCallRecord(lang: Lang = "en"): CallRecord {
   return {
@@ -56,6 +65,20 @@ function newCallRecord(lang: Lang = "en"): CallRecord {
   };
 }
 
+/** This tab's active call, if a reload may resume it. Reads only; creates and deletes nothing. */
+async function activeCall(): Promise<{ existing: CallRecord | undefined; resumable: boolean } | null> {
+  const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
+  if (!activeId) return null;
+  const existing = (await getCall(activeId)) ?? undefined;
+  // Issue 148: a call idle for a while is over; start a new one (the old one stays on My calls).
+  return { existing, resumable: !!existing && !existing.demo && canResumeCall(existing, Date.now()) };
+}
+
+/** Issue 166: a reload during a live call may reopen the microphone without a new press. */
+async function hasResumableCall(): Promise<boolean> {
+  return (await activeCall())?.resumable === true;
+}
+
 /**
  * The call to append to: the active one after a reload, or a new one.
  * #81: a sample and a real call never mix. Only a real call resumes, and only
@@ -63,11 +86,10 @@ function newCallRecord(lang: Lang = "en"): CallRecord {
  * left unfinished is deleted when the next call starts (it is a made-up call).
  */
 async function openCall(demo: boolean): Promise<CallRecord> {
-  const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
-  if (activeId) {
-    const existing = await getCall(activeId);
-    // Issue 148: a call idle for a while is over; start a new one (the old one stays on My calls).
-    if (existing && !demo && !existing.demo && canResumeCall(existing, Date.now())) return existing;
+  const active = await activeCall();
+  if (active) {
+    const { existing, resumable } = active;
+    if (existing && !demo && resumable) return existing;
     sessionStorage.removeItem(ACTIVE_CALL_KEY);
     if (existing?.demo) await deleteCall(existing.id).catch(() => {});
   }
@@ -94,8 +116,16 @@ export function ListeningScreen() {
   const [partial, setPartial] = useState("");
   const [hearing, setHearing] = useState<Hearing>("hearing");
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
+  // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
+  const [retrying, setRetrying] = useState(false);
+  // Slice 47: the bar's hidden status line (a problem during Be careful or STOP; a failed retry).
+  const [announcement, setAnnouncement] = useState("");
   const [wakeTip, setWakeTip] = useState(false);
   const [ready, setReady] = useState(false);
+  // Issue 190: nothing of the listening screen shows until the start is allowed (a press,
+  // a reload of a live call, the sample or a fixture). A cold open goes to "One more step"
+  // without ever showing "I can hear the call".
+  const [cleared, setCleared] = useState(false);
   const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
   const [helper, setHelper] = useState<HelperLine>(null);
   const [stopEmailSending, setStopEmailSending] = useState(false);
@@ -126,18 +156,54 @@ export function ListeningScreen() {
   // Issue 150: the transcription session itself is down (it raised c or d, or could not
   // start). Only a reconnect clears this; a check that recovers never does.
   const sessionProblemRef = useRef(false);
+  const problemRef = useRef<"c" | "d" | null>(null);
+  problemRef.current = problem;
+  const retryingRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Slice 47: say the problem's title (again) through the bar's status line. Emptied first, so
+  // the same words are announced again; nothing is said if the problem has cleared meanwhile.
+  const reannounce = useCallback(() => {
+    if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+    setAnnouncement("");
+    announceTimerRef.current = setTimeout(() => {
+      announceTimerRef.current = null;
+      const kind = problemRef.current;
+      if (kind) setAnnouncement(PROBLEMS[kind].title);
+    }, 150);
+  }, []);
+  // Slice 47 (review 52 F1/F2): the retry has an answer. Success has already cleared the
+  // problem; a failure leaves it up, re-enables the button and says the title again.
+  const endRetry = useCallback(
+    (failed: boolean) => {
+      if (!retryingRef.current) return;
+      retryingRef.current = false;
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+      setRetrying(false);
+      if (failed) reannounce();
+    },
+    [reannounce],
+  );
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
+  // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
+  // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
+  const connectRunRef = useRef(0);
 
   // Start (or restart after c/d) the transcription session on the open source.
-  const connect = useCallback(async () => {
+  const connect = useCallback(async (): Promise<boolean> => {
+    const run = ++connectRunRef.current;
+    const current = () => run === connectRunRef.current;
     const source = sourceRef.current;
     const call = callRef.current;
-    if (!source || !call) return;
+    if (!source || !call) return false;
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
+      // These belong to this attempt: a session closed late can't write notes or set a problem.
       const listenCallbacks = {
         onCompleted: (_id: string, piece: string) => {
+          if (!current()) return;
           const clean = piece.trim();
           if (!clean) return;
           textRef.current = textRef.current ? `${textRef.current} ${clean}` : clean;
@@ -150,29 +216,50 @@ export function ListeningScreen() {
           checkRef.current?.updateText(runningText(), true);
         },
         onPartial: (_id: string, live: string) => {
+          if (!current()) return;
           partialRef.current = live.trim();
           setPartial(partialRef.current);
           // The in-progress turn is part of the running text the check sees.
           checkRef.current?.updateText(runningText(), false);
         },
-        onHearing: setHearing,
+        onHearing: (state: Hearing) => {
+          if (current()) setHearing(state);
+        },
         onProblem: (kind: "c" | "d") => {
+          // Issue 205: a hang-up is saving; no problem card or pill while it saves.
+          if (!current() || savingRef.current) return;
           sessionProblemRef.current = true;
           problemSourceRef.current = "listen";
+          problemRef.current = kind;
           setProblem(kind);
+          // A retry in progress has failed; the new kind shows.
+          endRetry(true);
         },
       };
-      listeningRef.current = scriptedRef.current
+      const listening = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
         : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true, lang: call.lang ?? "en" });
+      if (!current()) {
+        // Superseded while it connected: close it; the newer attempt owns the screen.
+        listening.close();
+        return false;
+      }
+      listeningRef.current = listening;
+      // Slice 47: real success. startListening resolves only once the session's data channel
+      // is open (lib/transcription/session.ts), so the problem clears here and not on the press.
       sessionProblemRef.current = false;
       setProblem(null);
+      return true;
     } catch {
+      if (!current() || savingRef.current) return false;
       sessionProblemRef.current = true;
       problemSourceRef.current = "listen";
-      setProblem(navigator.onLine ? "d" : "c");
+      const kind = navigator.onLine ? "d" : "c";
+      problemRef.current = kind;
+      setProblem(kind);
+      return false;
     }
-  }, []);
+  }, [endRetry]);
 
   const endListening = useCallback(
     async (hungUp: boolean) => {
@@ -202,6 +289,9 @@ export function ListeningScreen() {
             await listeningRef.current?.finish();
           },
           close: () => {
+            // Issue 195: a connect still pending closes its own session when it lands. Not
+            // before finish: the live session's last words arrive through its callbacks.
+            connectRunRef.current += 1;
             listeningRef.current?.close();
             listeningRef.current = null;
           },
@@ -218,11 +308,16 @@ export function ListeningScreen() {
   );
 
   const stopListeningRef = useRef<() => void>(() => {});
+  const startRunRef = useRef(0);
   stopListeningRef.current = () => void endListening(false);
 
   // Open the audio source and the call, then connect.
   useEffect(() => {
     let cancelled = false;
+    // Issue 166: the run that owns the start spends the press, whether it opens, fails
+    // or is unmounted first. In development React mounts twice; the discarded first run
+    // is followed at once by a new run, so it leaves the press to that run.
+    const run = ++startRunRef.current;
     (async () => {
       let source: AudioSource;
       const demoSample = isDemoSampleEntry();
@@ -234,6 +329,21 @@ export function ListeningScreen() {
         router.replace("/demo");
         return;
       }
+      // Issue 166: the real microphone opens only after a press (a fresh one-shot token
+      // from Start listening, Continue or Try again) or for a reload of a call that is
+      // still live. A bookmark, a restored tab or Back goes to "One more step" instead.
+      const realMicrophone = !scriptedRef.current && !demoSample && !fixture;
+      if (realMicrophone && !hasStartIntent()) {
+        // Without a press, only a real reload of a call still live resumes it.
+        const live = isReloadOfListening() && (await hasResumableCall());
+        if (cancelled) return;
+        if (!live) {
+          spendStart();
+          router.replace("/allow-microphone");
+          return;
+        }
+      }
+      setCleared(true);
       try {
         source = scriptedRef.current
           ? { stream: scriptedStream(), stop: () => {} }
@@ -243,6 +353,8 @@ export function ListeningScreen() {
               ? await openFixture(fixture)
               : await openMicrophone();
       } catch (error) {
+        if (cancelled) return;
+        if (realMicrophone) spendStart();
         const kind = error instanceof AudioSourceError ? error.kind : "b";
         router.replace(`/problem?kind=${kind}`);
         return;
@@ -251,6 +363,8 @@ export function ListeningScreen() {
         source.stop();
         return;
       }
+      // The press is spent: Back, Forward or a later visit to /listening needs a new one.
+      if (realMicrophone) spendStart();
       sourceRef.current = source;
       const call = await openCall(demoSample);
       callRef.current = call;
@@ -298,6 +412,10 @@ export function ListeningScreen() {
     })();
     return () => {
       cancelled = true;
+      setTimeout(() => {
+        if (startRunRef.current === run) spendStart();
+      }, 0);
+      connectRunRef.current += 1; // issue 195: a pending connect closes itself
       listeningRef.current?.close();
       listeningRef.current = null;
       sourceRef.current?.stop();
@@ -339,11 +457,16 @@ export function ListeningScreen() {
         // Issue 150: a session problem already on screen keeps its source, so "Try
         // again" still reconnects and a later good check can't clear it.
         if (!sessionProblemRef.current) problemSourceRef.current = "check";
+        problemRef.current = problemRef.current ?? "d";
         setProblem((p) => p ?? "d");
+        // Slice 47: a check-source "Try again" failed (or timed out): d stays, the button is back.
+        if (!sessionProblemRef.current) endRetry(true);
       },
       onRecovered: () => {
         if (sessionProblemRef.current) return;
         if (problemSourceRef.current === "check") setProblem((p) => (p === "d" ? null : p));
+        // Slice 47: the retry worked; d has gone.
+        endRetry(false);
       },
       },
       // Issue 103: after a reload into a long call, the saved notes stay on screen past the first cut.
@@ -355,7 +478,16 @@ export function ListeningScreen() {
       client.stop();
       checkRef.current = null;
     };
-  }, [ready]);
+  }, [ready, endRetry]);
+
+  // Slice 47: timers end with the screen.
+  useEffect(
+    () => () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+    },
+    [],
+  );
 
   // Screen Wake Lock while listening (packet §4.4), re-acquired when the page
   // becomes visible again. Unsupported: show the tip once.
@@ -384,13 +516,31 @@ export function ListeningScreen() {
     };
   }, [ready]);
 
+  // Slice 47 (issue 149): the bar's status line says a problem that starts during Be careful or
+  // STOP once (the card waits for calm then). At calm the card shows the title itself. Clearing
+  // says nothing.
+  useEffect(() => {
+    if (!problem) {
+      if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+      announceTimerRef.current = null;
+      setAnnouncement("");
+      return;
+    }
+    if (levelRef.current.level !== "ok") setAnnouncement(PROBLEMS[problem].title);
+  }, [problem]);
+
   // STOP: "I hung up" in the panel is the one way out (packet §4.6).
+  // Slice 47: the pill shows a problem at every level, and the bar's status line its words.
   useEffect(() => {
     const bar = listeningBarStore.get();
-    if (bar && !!bar.stopShowing !== (levelState.level === "stop")) {
-      listeningBarStore.set({ ...bar, stopShowing: levelState.level === "stop" });
+    const stopShowing = levelState.level === "stop";
+    if (
+      bar &&
+      (!!bar.stopShowing !== stopShowing || (bar.problem ?? null) !== problem || (bar.problemAnnouncement ?? "") !== announcement)
+    ) {
+      listeningBarStore.set({ ...bar, stopShowing, problem, problemAnnouncement: announcement });
     }
-  }, [levelState.level, ready]);
+  }, [levelState.level, ready, problem, announcement]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -434,15 +584,31 @@ export function ListeningScreen() {
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   const problemShowing = !!problem && levelState.level === "ok";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
+  // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
+  // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
+  const quietCard = levelState.level === "ok" && hearing === "quiet" && !problemShowing;
+  // Slice 47 (review 52 F1/F2): Try again goes busy at once and the problem stays on screen
+  // until the retry really succeeds: a good check, or the session open again. A failure or the
+  // time limit re-enables it with the problem still up. A second press while busy does nothing.
   const listeningProblem: ListeningProblem = problemShowing
     ? {
         kind: problem!,
+        busy: retrying,
         onTryAgain: () => {
-          if (problemSourceRef.current === "check") {
-            setProblem(null);
+          if (retryingRef.current) return;
+          retryingRef.current = true;
+          setRetrying(true);
+          const fromCheck = problemSourceRef.current === "check";
+          retryTimerRef.current = setTimeout(() => endRetry(true), fromCheck ? CHECK_RETRY_LIMIT_MS : CONNECT_RETRY_LIMIT_MS);
+          if (fromCheck) {
             checkRef.current?.resume();
           } else {
-            void connect();
+            const attempt = connect();
+            const run = connectRunRef.current;
+            // Issue 195: only the current attempt answers this press; a superseded one never fails it.
+            void attempt.then((ok) => {
+              if (run === connectRunRef.current) endRetry(!ok);
+            });
           }
         },
       }
@@ -479,8 +645,11 @@ export function ListeningScreen() {
     emailFields.helperEmailedAt ?? "",
     emailFields.helperEmailFailed ?? "",
     helperCanEmail,
+    cleared,
   ].join("|");
   useLiveFit(rootRef, levelState.level, fitKey);
+
+  if (!cleared) return null;
 
   return (
     <div
@@ -489,6 +658,7 @@ export function ListeningScreen() {
       data-level={levelState.level}
       data-reminder={showReminder ? "on" : "off"}
       data-problem={problemShowing ? "on" : "off"}
+      data-quiet-card={quietCard ? "on" : "off"}
       data-testid="listening"
     >
       <h1 className="visually-hidden">{words.heading}</h1>
@@ -510,6 +680,7 @@ export function ListeningScreen() {
           helper={helper}
           stopEmail={stopEmail}
           showReminder={showReminder}
+          quiet={quietCard}
           onSaidIt={onSaidIt}
           onHungUp={() => void endListening(true)}
           onFalseAlarm={onFalseAlarm}

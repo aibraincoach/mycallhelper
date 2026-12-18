@@ -1,0 +1,44 @@
+{
+ "drops": "",
+ "fits": "true",
+ "scroll": {
+  "sh": 784,
+  "ch": 784,
+  "sw": 390,
+  "cw": 390
+ },
+ "ink": "rgb(17, 17, 17)",
+ "surface": "rgb(255, 255, 255)",
+ "onBrand": "rgb(255, 255, 255)",
+ "older": "rgb(74, 74, 74)",
+ "okStrong": "rgb(47, 83, 16)",
+ "newest": {
+  "color": "rgb(17, 17, 17)",
+  "weight": "700",
+  "bar": "6px rgb(17, 17, 17)",
+  "pad": "12px"
+ },
+ "olderNote": {
+  "color": "rgb(74, 74, 74)",
+  "weight": "400",
+  "pad": "12px",
+  "barW": "6px"
+ },
+ "okCard": null,
+ "pill": {
+  "bg": "rgb(17, 17, 17)",
+  "color": "rgb(255, 255, 255)",
+  "border": "0px rgb(255, 255, 255)",
+  "problem": ""
+ },
+ "tabActive": {
+  "bg": "rgb(17, 17, 17)",
+  "color": "rgb(255, 255, 255)"
+ },
+ "tabOther": {
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(17, 17, 17)",
+  "border": "2px rgb(17, 17, 17)"
+ },
+ "reminder": null
+}

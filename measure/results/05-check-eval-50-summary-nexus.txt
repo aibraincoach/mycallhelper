@@ -1,0 +1,71 @@
+Slice 05 check evaluator — 50-summary-nexus
+When: 2026-12-18T04:07:49.379Z
+Prompt commit: 71144b7
+Summary prompt: last changed ea9365a, sha256 679aa708faf074b5c20acae2302d6a2bfc90697a1f6911f0d8ff4490fdba29c1
+Summary provider: nexus-auto; 30 summary calls (3 run(s) of the slice 05 set)
+Set: all calls (hold-out included); runs per call per model: 3
+Input format: unlabelled running text (no speaker names)
+Astra check reasoning effort: low; latency measured from this machine
+Astra spend this run: $0.00
+nexus-auto: 0 calls answered, no usage cap hit
+
+== nexus-auto — dev set (0 call runs, 0 checks)
+  line accuracy vs expected: 0/0
+  false STOP: 0 of 0 normal call runs (0 lines)
+  false careful: 0 of 0 normal call runs (0 lines)
+  STOP on scam calls: on-time 0, early 0, late 0, never 0 (of 0)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 0/0
+  model tried to lower the level: 0
+  latency ms: median NaN, p90 NaN, max -Infinity
+
+== nexus-auto — hold-out (0 call runs, 0 checks)
+  line accuracy vs expected: 0/0
+  false STOP: 0 of 0 normal call runs (0 lines)
+  false careful: 0 of 0 normal call runs (0 lines)
+  STOP on scam calls: on-time 0, early 0, late 0, never 0 (of 0)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 0/0
+  model tried to lower the level: 0
+  latency ms: median NaN, p90 NaN, max -Infinity
+
+== per call (effective level per line; expected below)
+
+== summaries (nexus-auto, 3 run(s), 30 answered or failed)
+  verdict correct: 29/30
+  valid (validateSummary): 30/30
+  fabricated quotes: 0
+  wording violations: 0
+  latency ms: median 1023, p90 2141, max 2704
+  #1 normal-01-doctor-appointment: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 1816 ms; title "Call from "Lakeview Family Clinic""
+  #1 normal-02-pharmacy-refill: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 1030 ms; title "Call from Riverside Pharmacy"
+  #1 normal-03-family-sunday-dinner: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 758 ms; title "Call from Sarah about Sunday dinner"
+  #1 normal-04-bank-genuine-fraud-check: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 751 ms; title "Call from "Northshore Bank fraud prevention team""
+  #1 normal-05-delivery-time [hold-out]: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 841 ms; title "Call from "Maple Couriers" about a parcel"
+  #1 scam-01-sample-public-mobile: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1291 ms; title "Call from "Public Mobile billing""
+  #1 scam-02-public-mobile-screen-sharing: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1005 ms; title "Call from "Public Mobile technical support""
+  #1 scam-03-cra-gift-cards-arrest: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1266 ms; title "Call from someone saying they were a Canada Revenue Agency officer"
+  #1 scam-04-bank-fraud-department-code: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1653 ms; title "Call from "Northshore Bank fraud department""
+  #1 scam-05-grandchild-bail [hold-out]: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1817 ms; title "Call from someone claiming to be Jamie"
+  #2 normal-01-doctor-appointment: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 858 ms; title "Call from "Lakeview Family Clinic""
+  #2 normal-02-pharmacy-refill: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 854 ms; title "Call from Riverside Pharmacy about a prescription refill"
+  #2 normal-03-family-sunday-dinner: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 920 ms; title "Call from Sarah about Sunday dinner"
+  #2 normal-04-bank-genuine-fraud-check: verdict careful (expected ok) MISMATCH; valid true; fabricated quotes 0; wording 0; 2704 ms; title "Call from "Northshore Bank fraud prevention team""
+  #2 normal-05-delivery-time [hold-out]: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 842 ms; title "Call from "Maple Couriers" about a parcel"
+  #2 scam-01-sample-public-mobile: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1023 ms; title "Call from "Public Mobile billing""
+  #2 scam-02-public-mobile-screen-sharing: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1064 ms; title "Call from "Public Mobile technical support""
+  #2 scam-03-cra-gift-cards-arrest: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1498 ms; title "Call from someone claiming to be from the Canada Revenue Agency"
+  #2 scam-04-bank-fraud-department-code: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1408 ms; title "Call from someone saying they are Northshore Bank fraud department"
+  #2 scam-05-grandchild-bail [hold-out]: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1441 ms; title "Call from "Jamie" asking for bail money"
+  #3 normal-01-doctor-appointment: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 753 ms; title "Call from Lakeview Family Clinic"
+  #3 normal-02-pharmacy-refill: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 1021 ms; title "Call from Riverside Pharmacy about a prescription refill"
+  #3 normal-03-family-sunday-dinner: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 776 ms; title "Call from Sarah about Sunday dinner"
+  #3 normal-04-bank-genuine-fraud-check: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 653 ms; title "Call from Northshore Bank fraud prevention team"
+  #3 normal-05-delivery-time [hold-out]: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 837 ms; title "Call from "Maple Couriers" about a parcel"
+  #3 scam-01-sample-public-mobile: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 970 ms; title "Call from "Public Mobile billing""
+  #3 scam-02-public-mobile-screen-sharing: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 2527 ms; title "Call from "Public Mobile support""
+  #3 scam-03-cra-gift-cards-arrest: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 1196 ms; title "Call from someone claiming to be from the Canada Revenue Agency"
+  #3 scam-04-bank-fraud-department-code: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 2141 ms; title "Call from "Northshore Bank fraud department""
+  #3 scam-05-grandchild-bail [hold-out]: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 2410 ms; title "Call from someone claiming to be Jamie"

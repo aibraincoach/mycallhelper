@@ -66,6 +66,8 @@ export type HelperRecord = {
   name: string;
   email: string;
   phone: string;
+  /** Slice 53 (issue 171): the person's own first name, for the helper email. Optional. */
+  personFirstName?: string;
 };
 
 export type StoredSettings = {

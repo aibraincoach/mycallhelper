@@ -1,3 +1,7 @@
+/* Slice 41 step 1 (S3): one "Aa" button in the top bar at every width; it opens a
+   small sheet with Smaller/Bigger text and High contrast. Large-print look: the
+   button is square with a --rule-control ink edge, and the sheet's three controls
+   are secondary buttons (white box, ink edge, ink 700 text). */
 .controls {
   position: relative;
   display: flex;
@@ -5,22 +9,20 @@
   flex: none;
 }
 
-/* Fold button — shown only under 1000px (see media query below). */
 .trigger {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
   min-width: var(--control-min-size);
   min-height: var(--control-min-size);
-  padding: 0 var(--space-2);
+  padding: 0;
   font-family: var(--font-family);
   font-size: var(--bar-font-size);
   font-weight: var(--bar-font-weight);
   color: var(--color-text);
   background: var(--color-surface);
-  border: var(--color-border-width) solid var(--color-border);
-  border-radius: var(--space-2);
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -29,39 +31,49 @@
   font-weight: var(--bar-font-weight);
 }
 
-.triggerLabel {
-  font-size: var(--bar-font-size);
-  font-weight: var(--bar-font-weight);
-  white-space: nowrap;
+/* The sheet: hidden until the button opens it. */
+.group {
+  display: none;
 }
 
-/* The three readability controls. Inline at 1000px and up. */
-.group {
+.group[data-open="true"] {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 15rem;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: var(--color-border-width) solid var(--color-panel-border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-popover);
+}
+
+/* Each control is a full-width secondary button. */
+.control {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-}
-
-.control {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: var(--control-min-size);
+  width: 100%;
   min-height: 48px;
-  padding: 0 16px;
+  padding: 0 var(--space-3);
   font-family: var(--font-family);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
+  text-align: left;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: 999px;
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .control:hover:not(:disabled) {
-  background: var(--color-bg);
+  background: var(--color-text-button-hover);
 }
 
 .control:focus-visible,
@@ -70,100 +82,53 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* A disabled control still says what it is and why it can't be pressed. */
+/* A disabled control still says what it is ("Smallest text") and why it can't be pressed. */
+/* PR 151 review: no opacity (it gave 4.38:1). Muted ink keeps 7:1 (8.9:1 on white), and
+   main's dashed edge says it can't be pressed. */
 .control:disabled {
-  color: var(--color-text);
-  background: var(--color-bg);
+  color: var(--color-muted);
   border-style: dashed;
   cursor: not-allowed;
 }
 
+/* Pressed: main's double 3px edge (PR 174 review B3). The grey fill alone was 1.12:1 against
+   white, too faint to show the state; the double edge is ink at 3:1 or more. */
 .control[aria-pressed="true"] {
   border-style: double;
   border-width: max(3px, var(--color-border-width));
-}
-
-/* Under 1000px: fold the three controls behind one button. */
-@media (max-width: 999.98px) {
-  .trigger {
-    display: inline-flex;
-  }
-
-  .group {
-    display: none;
-  }
-
-  .group[data-open="true"] {
-    position: absolute;
-    top: calc(100% + var(--space-1));
-    right: 0;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    min-width: 15rem;
-    padding: var(--space-2);
-    background: var(--color-surface);
-    border: var(--color-border-width) solid var(--color-panel-border);
-    border-radius: var(--space-2);
-    box-shadow: var(--shadow-popover);
-  }
-
-  .group[data-open="true"] .control {
-    width: 100%;
-    text-align: left;
-  }
-}
-
-/* Under 500px: the fold button is the icon "Aa" only. */
-@media (max-width: 499.98px) {
-  .triggerLabel {
-    display: none;
-  }
-}
-
-@media (min-width: 500px) {
-  .triggerAa {
-    display: none;
-  }
 }
 
 /* Slice 49 (issue 14): the Language row (shown only when there is a choice). */
 .languageRow {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
   min-height: 48px;
+  padding: 0 var(--space-2);
   font-family: var(--font-family);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text);
 }
 
 .languageSelect {
-  min-height: 48px;
+  min-height: 44px;
   min-width: var(--control-min-size);
-  padding: 0 12px;
+  padding: 0 var(--space-2);
   font-family: var(--font-family);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--space-2);
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .languageSelect:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
-}
-
-@media (max-width: 999.98px) {
-  .group[data-open="true"] .languageRow {
-    justify-content: space-between;
-    padding: 0 var(--space-2);
-  }
 }
 
 .languageLabel {

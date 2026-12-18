@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { en, emailLang, messages, type Lang, type ReviewedFlags } from "../lib/i18n";
 import { frReviewed } from "../lib/i18n/fr.reviewed";
-import { composeHelperEmail, formatCallTime } from "../lib/server/helper-email/compose";
+import { composeHelperEmail, formatEmailTime } from "../lib/server/helper-email/compose";
 import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
 import { handleHelperEmailRequest, resetHelperEmailCapsForTests } from "../lib/server/helper-email/route-handler";
@@ -10,8 +10,11 @@ import { MCH_TEST_BASE, MCH_TEST_HOST_HEADER } from "./test-server";
 // Slice 49 (issue 14), phase (b): the helper email in the call's language.
 // PM default (2026-12-18): one email is wholly English or wholly French/Spanish, never
 // mixed. Until every email.* key of the language is reviewed, the email is English.
+// Rebased on slice 53 (issue 171, PR 175): the email's words are email.named / email.noName
+// and the headings and helpers beside them in lib/i18n/en.ts.
 
 const INPUT = {
+  trigger: "stop" as const,
   startTime: "2026-12-16T20:05:00.000Z",
   verdict: "stop" as const,
   reasons: [{ quote: "read me the code", why: "That code unlocks your account." }],
@@ -21,15 +24,17 @@ const INPUT = {
 const EMAIL_KEYS = Object.keys(frReviewed).filter((k) => k.startsWith("email."));
 const allTrue = Object.fromEntries(Object.keys(frReviewed).map((k) => [k, true])) as ReviewedFlags;
 
-/** Every English sentence the email section and its verdict lines can put in the email. */
+/** Every English string the email section can put in the email (including the verdict lines). */
 function englishEmailStrings(): string[] {
-  return [
-    ...Object.values(en.email.subject),
-    ...Object.values(en.email.opening),
-    en.email.mayWantToCall,
-    en.email.callTime(""),
-    ...Object.values(en.summary.verdict).flatMap((v) => [v.heading, v.body]),
-  ].map((s) => s.trim());
+  const out: string[] = [];
+  const walk = (o: unknown) => {
+    if (typeof o === "string") out.push(o);
+    else if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === "object") Object.values(o).forEach(walk);
+  };
+  walk(en.email);
+  for (const v of Object.values(en.summary.verdict)) out.push(v.heading, v.body);
+  return out.map((s) => s.trim()).filter((s) => s.length > 2);
 }
 
 for (const lang of ["fr", "es"] as const) {
@@ -37,13 +42,15 @@ for (const lang of ["fr", "es"] as const) {
     expect(emailLang(lang, allTrue)).toBe(lang);
     for (const verdict of ["stop", "careful", "ok"] as const) {
       const t = messages(emailLang(lang, allTrue));
-      const mail = composeHelperEmail({ ...INPUT, verdict, reasons: verdict === "ok" ? [] : INPUT.reasons }, t);
-      expect(mail.subject).toBe(t.email.subject[verdict]);
-      expect(mail.text.startsWith(t.email.opening[verdict])).toBe(true);
+      const trigger = verdict === "ok" ? ("summary" as const) : ("stop" as const);
+      const mail = composeHelperEmail({ ...INPUT, trigger, verdict, reasons: verdict === "ok" ? [] : INPUT.reasons }, t);
+      expect(mail.subject).toBe(t.email.noName[trigger === "summary" ? "subjectSummary" : "subjectStop"]);
+      expect(mail.text.startsWith(t.email.noName.opening)).toBe(true);
       for (const english of englishEmailStrings()) {
         expect(`${mail.subject}\n${mail.text}`, `${lang} ${verdict}: "${english}"`).not.toContain(english);
       }
-      if (verdict !== "ok") expect(mail.text).toContain(t.email.mayWantToCall);
+      expect(mail.text).toContain(t.email.headingReal);
+      if (verdict !== "ok") expect(mail.text).toContain(t.email.noName.whatToDo);
     }
   });
 
@@ -58,11 +65,13 @@ for (const lang of ["fr", "es"] as const) {
   });
 
   test(`${lang}: the call time is written in the language's own date format`, () => {
-    const time = formatCallTime(INPUT.startTime, INPUT.timeZone, messages(lang).format.locale);
-    if (lang === "fr") expect(time).toMatch(/16 décembre 2026.*15 h 05/);
-    else expect(time).toMatch(/16 de diciembre de 2026.*3:05/);
-    // English keeps its fixed format.
-    expect(formatCallTime(INPUT.startTime, INPUT.timeZone)).toBe("Dec 16, 2026, 3:05 PM EST");
+    const time = formatEmailTime(INPUT.startTime, INPUT.timeZone, new Date("2026-12-18T00:00:00.000Z"), messages(lang));
+    if (lang === "fr") expect(time).toMatch(/16 décembre 2026.*15.*05/);
+    else expect(time).toMatch(/16 de diciembre de 2026.*15.*05|16 de diciembre de 2026.*3.*05/);
+    // English keeps its fixed en-US format.
+    expect(formatEmailTime(INPUT.startTime, INPUT.timeZone, new Date("2026-12-18T00:00:00.000Z"))).toBe(
+      "Wednesday, December 16, 2026 at 3:05 PM Eastern Standard Time",
+    );
   });
 }
 
@@ -109,6 +118,6 @@ test("route: a French call's email (lang: fr) goes out wholly in English while e
   expect(res.status).toBe(200);
   expect(sent).toHaveLength(1);
   const expected = emailLang("fr") === "fr" ? messages("fr") : en;
-  expect(sent[0].subject).toBe(expected.email.subject.stop);
-  expect(sent[0].text.startsWith(expected.email.opening.stop)).toBe(true);
+  expect(sent[0].subject).toBe(expected.email.noName.subjectStop);
+  expect(sent[0].text.startsWith(expected.email.noName.opening)).toBe(true);
 });

@@ -8,7 +8,9 @@ export type HelperEmailPayload = {
   trigger: "stop" | "summary";
   demo?: boolean;
   helper: { name: string; email: string };
-  call: { startTime: string; verdict: Verdict; reasons: CallReason[] };
+  call: { startTime: string; verdict: Verdict; reasons: CallReason[]; title?: string };
+  /** Slice 53 (issue 171): the person's own first name, when they gave one on Welcome. */
+  person?: { firstName: string };
   /** The browser's IANA time zone, so the email shows the person's own time (#74). */
   timeZone?: string;
   /** Slice 49 (issue 14): the call's language, so the email is written in it. */

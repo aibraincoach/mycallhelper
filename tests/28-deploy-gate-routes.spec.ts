@@ -33,6 +33,9 @@ test.describe("deploy gate on transcription secret", () => {
     expect(res.status()).toBe(403);
   });
 
+  // Issue 173: these "not forbidden" checks send a body the route rejects before any
+  // provider is called, so they prove the hub Origin gets past the origin check
+  // without minting a real OpenAI secret or running a real model call.
   test("trusted hub Origin passes gate when Host is dev server", async ({ request }) => {
     const { token } = await mintToken(request);
     const res = await request.post(SECRET_URL, {
@@ -41,8 +44,11 @@ test.describe("deploy gate on transcription secret", () => {
         host: HOST_HEADER,
         [SESSION_HEADER]: token,
       },
+      // Over the route's 1 KB body cap: the gate answers 413 after the origin check passes.
+      data: "x".repeat(2048),
     });
     expect(res.status()).not.toBe(403);
+    expect(res.status()).toBe(413);
   });
 
   test("same-origin POST without token is 401", async ({ request }) => {
@@ -83,9 +89,11 @@ test.describe("deploy gate on transcription secret", () => {
         host: HOST_HEADER,
         [SESSION_HEADER]: token,
       },
-      data: { text: "hello", lastLevel: "ok", seq: 1 },
+      // A negative seq fails validation after the gate (origin, token, limits) passes.
+      data: { text: "hello", lastLevel: "ok", seq: -1 },
     });
     expect(res.status()).not.toBe(403);
+    expect(res.status()).toBe(400);
   });
 
   test("trusted hub Origin on summary route is not forbidden", async ({ request }) => {
@@ -96,9 +104,11 @@ test.describe("deploy gate on transcription secret", () => {
         host: HOST_HEADER,
         [SESSION_HEADER]: token,
       },
-      data: { text: "Caller said hello." },
+      // Blank text fails validation after the gate (origin, token, limits) passes.
+      data: { text: "   " },
     });
     expect(res.status()).not.toBe(403);
+    expect(res.status()).toBe(400);
   });
 
   test("evil origin on check route is 403", async ({ request }) => {
