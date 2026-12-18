@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { EMAILING_HELPER, STOP_CALL_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
+import { splitFirstName } from "@/lib/listening/first-name";
 import { QUIET_CARD } from "@/lib/listening/hearing";
 import type { Level, LevelState } from "@/lib/listening/level";
 import { PROBLEMS, PROBLEM_TEXT_SHORT } from "@/lib/listening/problems";
@@ -254,8 +255,8 @@ function Careful({ state }: { state: LevelState }) {
  * first word ("Call Grandma:"); the rest is a span the step hides.
  */
 function HelperName({ name }: { name: string }) {
-  const first = name.trim().split(/\s+/)[0] ?? "";
-  const rest = name.trim().slice(first.length);
+  // Slice 63 (issue 119): a leading title keeps the next word ("Call Dr. Anne-Marie:").
+  const { first, rest } = splitFirstName(name);
   return (
     <>
       {first}
@@ -314,8 +315,18 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
         </p>
       ) : null}
       {state.reasons[0]?.why ? <p className="stop-why">Why: {state.reasons[0].why}</p> : null}
-      <button type="button" className="stop-false" onClick={onFalseAlarm} disabled={saving} data-testid="false-alarm">
-        This is a false alarm
+      {/* Slice 63 (issue 119, the designer's PR 159 wording): the last STOP step on the smallest
+          phones shows "False alarm"; the button's name stays "This is a false alarm". */}
+      <button
+        type="button"
+        className="stop-false"
+        onClick={onFalseAlarm}
+        disabled={saving}
+        data-testid="false-alarm"
+        aria-label="This is a false alarm"
+      >
+        <span className="false-alarm-long">This is a false alarm</span>
+        <span className="false-alarm-short">False alarm</span>
       </button>
     </div>
   );

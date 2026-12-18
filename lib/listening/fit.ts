@@ -33,6 +33,21 @@ const CALL_LINE_DROPS: readonly DropStep[] = [
 ];
 
 /**
+ * Slice 63 (issue 119; the PM's PR 159 ruling: spacing first, on the large-print look): on
+ * phones 360px wide or less at 150-200%, STOP's spacing goes one large-print token step
+ * tighter before any STOP line goes (spacing only: no font, target or colour changes); the
+ * designer's short STOP wordings start at 150% instead of 175% after the call-line steps;
+ * last, the designer's short form "False alarm" (its accessible name stays "This is a false
+ * alarm"). Each is scoped in CSS to those sizes.
+ */
+const TIGHT_STOP: DropStep = { cls: "tight-stop", label: "STOP spacing one token tighter (phones 360px or less, 150-200%)", phoneOnly: true };
+const SHORT_STOP_WORDING: DropStep = { cls: "short-stop-wording", label: "STOP short wording from 150% (phones 360px or less)", phoneOnly: true };
+const SHORT_FALSE_ALARM: DropStep = { cls: "short-false-alarm", label: "“False alarm” (short form; phones 360px or less)", phoneOnly: true };
+/** These only act on phones 360px wide or less; above that they are left out of the order. */
+const SMALL_PHONE_ONLY = new Set([TIGHT_STOP.cls, SHORT_STOP_WORDING.cls, SHORT_FALSE_ALARM.cls]);
+const smallPhone = () => typeof window === "undefined" || window.matchMedia("(max-width: 360px)").matches;
+
+/**
  * PM decision 1 (§0 rule 5): STOP on a phone fits by dropping in order. Slice 26
  * (Issue 114, board PhoneStopXL700): "Your notes are saved." goes first. Slice 26
  * review: the email status goes before the codes line, as on wide screens.
@@ -40,10 +55,13 @@ const CALL_LINE_DROPS: readonly DropStep[] = [
 export const STOP_DROPS: readonly DropStep[] = [
   { cls: "drop-notes-saved", label: "“Your notes are saved.”", phoneOnly: true },
   { cls: "drop-hearing", label: "hearing line", phoneOnly: true },
+  TIGHT_STOP,
   { cls: "drop-email", label: "email status" },
   { cls: "drop-codes", label: "“Don't share any codes.”", phoneOnly: true },
   { cls: "cap-stop-word", label: "STOP word capped at 150%", phoneOnly: true },
   ...CALL_LINE_DROPS,
+  SHORT_STOP_WORDING,
+  SHORT_FALSE_ALARM,
 ];
 
 /** Phone STOP uses the full {@link STOP_DROPS} order (kept for wave-C tests and mockups). */
@@ -169,7 +187,7 @@ export function stepsFor(level: Level, surface: Surface, reminderShowing = false
   if (level === "ok" && problemShowing) return isPhone ? [...PROBLEM_DROPS] : [...WIDE_PROBLEM_DROPS];
   if (level === "ok" && quietShowing) return isPhone ? [...QUIET_DROPS] : [...WIDE_QUIET_DROPS];
   if (level === "careful") return CAREFUL_DROPS.filter((s) => isPhone || !s.phoneOnly);
-  if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => isPhone || !s.phoneOnly);
+  if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => (isPhone || !s.phoneOnly) && (!SMALL_PHONE_ONLY.has(s.cls) || smallPhone()));
   if (level === "ok" && isPhone) return [...(reminderShowing ? PHONE_CALM_REMINDER_DROPS : PHONE_CALM_DROPS)];
   if (level === "ok" && surface === "wide") return [...(reminderShowing ? WIDE_CALM_REMINDER_DROPS : WIDE_CALM_DROPS)];
   return [];

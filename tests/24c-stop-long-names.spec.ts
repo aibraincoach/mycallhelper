@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { splitFirstName } from "../lib/listening/first-name";
 import { proofPath, seedSettings, writeProofText } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 
@@ -14,11 +15,15 @@ const NAMES = [
   { key: "grandma", name: "Grandma Margaret" },
   { key: "christopher", name: "Christopher Johnson" },
   { key: "maximiliana", name: "Maximiliana-Bartholomea" },
+  // Slice 63 (issue 119): a title keeps its next word on the first-word step.
+  { key: "dr", name: "Dr. Anne-Marie Fitzgerald-Wolfe" },
 ] as const;
 const SIZES = [
   { key: "360x700", width: 360, height: 700 },
   { key: "360x640", width: 360, height: 640 },
   { key: "320x568", width: 320, height: 568 },
+  // Slice 63 (issue 119): the smallest phone.
+  { key: "320x500", width: 320, height: 500 },
   { key: "1366x480", width: 1366, height: 480 },
 ] as const;
 const STEPS = [
@@ -96,7 +101,8 @@ for (const who of NAMES)
           if (m.email && m.emailCut > 1) failures.push(`emailed line cut off at the side by ${m.emailCut}px ("${m.emailText}")`);
           if (m.email && m.email.bottom - m.email.top > 2 * 18 * 1.3 + 1) failures.push(`emailed line takes more than two lines (${Math.round(m.email.bottom - m.email.top)}px)`);
           if (m.email && !m.emailText.includes(who.name)) failures.push(`emailed line shortened the name: "${m.emailText}"`);
-          const first = who.name.split(" ")[0];
+          // Slice 63 (issue 119): a leading title keeps its next word ("Dr. Anne-Marie").
+          const { first } = splitFirstName(who.name);
           if (!m.callText.includes(first)) failures.push(`call line lost the name: "${m.callText}"`);
           if (m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
           writeProofText(
@@ -134,8 +140,10 @@ test("Notes pills show the app's focus ring from the keyboard", async ({ page })
 
 // The last step (designer 00:39Z), on a screen small enough to need it: the call
 // line keeps the first word of the name; the five still all show.
+// Slice 63 (issue 119): with the tighter spacing first, 320x545 keeps the full name, so this is
+// proven at 320x530, a height that still needs the first-word step.
 test("last step: the call line keeps the first word of a long name", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 545 });
+  await page.setViewportSize({ width: 320, height: 530 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: { name: "Christopher Johnson", email: "helper@example.com", phone: PHONE } });
@@ -147,10 +155,37 @@ test("last step: the call line keeps the first word of a long name", async ({ pa
   const root = page.getByTestId("listening");
   await expect(root).toHaveAttribute("data-drops", /call-first-name/);
   expect((await page.getByTestId("stop-call").innerText()).replace(/\s+/g, " ").trim()).toBe("Call Christopher: 416-555-0123");
-  await page.screenshot({ path: proofPath("07c-matrix/long/stop-christopher-320x545-200-off.png") });
-  const vh = 545;
+  await page.screenshot({ path: proofPath("07c-matrix/long/stop-christopher-320x530-200-off.png") });
+  const vh = 530;
   for (const loc of [page.locator(".stop-word"), page.locator(".stop-line").first(), page.getByTestId("i-hung-up"), page.getByText(PHONE), page.getByTestId("false-alarm")]) {
     const box = (await loc.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(vh + 0.5);
   }
+});
+
+// Slice 63 (issue 119; PM ruling for PR 159): where STOP still does not fit after every step,
+// it scrolls, and "This is a false alarm" stays reachable by scroll and keyboard (never hidden
+// or dropped). No tested size needs it, so it is proven on a screen far too small for STOP:
+// 320x380 at 200%.
+test("STOP that cannot fit scrolls: This is a false alarm is reachable by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 380 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: { name: "Maximiliana-Bartholomea", email: "helper@example.com", phone: PHONE } });
+  for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(300);
+  const root = page.getByTestId("listening");
+  await expect(root).toHaveAttribute("data-fits", "false");
+  const button = page.getByTestId("false-alarm");
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAccessibleName("This is a false alarm");
+  // Keyboard: Tab from "I hung up" reaches it, and focus scrolls it fully into view.
+  await page.getByTestId("i-hung-up").focus();
+  for (let i = 0; i < 6 && !(await button.evaluate((b) => b === document.activeElement)); i += 1) await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  const box = (await button.boundingBox())!;
+  expect(box.y, "top on screen").toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height, "bottom on screen").toBeLessThanOrEqual(380.5);
+  expect(await page.locator(".advice-stop").evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
 });

@@ -47,11 +47,17 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
   expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual([
     "drop-notes-saved",
     "drop-hearing",
+    // Slice 63 (issue 119; PM ruling for PR 159, spacing first): on phones 360px wide or less
+    // (the Node model counts as one), the tighter spacing comes before any STOP line goes,
+    // then the short wordings from 150% after the call-line steps, then "False alarm".
+    "tight-stop",
     "drop-email",
     "drop-codes",
     "cap-stop-word",
     "small-call",
     "call-first-name",
+    "short-stop-wording",
+    "short-false-alarm",
   ]);
   expect(stepsFor("careful", "wide").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
   expect(stepsFor("careful", "stacked").map((s) => s.cls)).toEqual(["drop-reason", "drop-careful-line", "short-todo"]);
@@ -69,19 +75,22 @@ test("steps apply in order, only until the block fits", () => {
     fits: true,
   });
   // 370 box: notes-saved + hearing + email + codes (142 freed; the first three free only 92 of the 102 needed).
+  // Slice 63 (issue 119; PM ruling for PR 159): the tighter spacing is tried before any STOP
+  // line; it frees nothing in this model.
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 370 }))).toEqual({
-    applied: ["drop-notes-saved", "drop-hearing", "drop-email", "drop-codes"],
+    applied: ["drop-notes-saved", "drop-hearing", "tight-stop", "drop-email", "drop-codes"],
     fits: true,
   });
   // 400 box: notes-saved + hearing + email (92 freed) is enough; the codes line stays.
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 400 }))).toEqual({
-    applied: ["drop-notes-saved", "drop-hearing", "drop-email"],
+    applied: ["drop-notes-saved", "drop-hearing", "tight-stop", "drop-email"],
     fits: true,
   });
-  // 300 box: all five phone STOP steps.
+  // 300 box: all five phone STOP steps (and the tighter spacing before the STOP lines).
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 300 })).applied).toEqual([
     "drop-notes-saved",
     "drop-hearing",
+    "tight-stop",
     "drop-email",
     "drop-codes",
     "cap-stop-word",
