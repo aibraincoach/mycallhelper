@@ -544,9 +544,12 @@ export function CallScreen() {
       ) : (
         <>
           <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-            {shown === "stop" ? <StopVerdictIcon /> : null}
             <div className={styles.verdictText}>
-              <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
+              {/* Planner polish (PR 184): the STOP icon sits inline before the first word. */}
+              <h2 className={styles.verdictHeading}>
+                {shown === "stop" ? <StopVerdictIcon /> : null}
+                {verdict.heading}
+              </h2>
               <p className={styles.verdictBody}>{verdict.body}</p>
               {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
                 <p className={styles.hungUp} data-testid="hung-up-well-done">

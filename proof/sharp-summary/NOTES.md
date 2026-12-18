@@ -38,3 +38,8 @@ Rebased onto PR 174 head 308c3f0 (main's title sizes): the phone cap now reads `
 Test findings on 40df334 (168 passed, 2 failed):
 - tests/58 at 320px, 200%, high contrast: "Change name" was 2px past the right edge (its 3px edge in high contrast; normal contrast fit). `.changeName` now has `max-width: 100%`, so the label wraps inside the box like Read aloud and Email.
 - tests/54 "STOP with a helper phone": not a Summary change. Since issue 173 queued runs carry no model keys, so the real summary route answers 503 after "I hung up", the browser logs it and the fixture fails the test. That also explains the earlier unexplained failure in L3. The test now stubs the summary route (it is about the email).
+
+Planner polish (PR 184):
+- To-do rows: the row and label align to the start, and the 28px checkbox gets `margin-top: max(0px, (1lh - 28px) / 2)`, so it centres on the first line of a long item (0px at 100%, 14px at 200%) instead of the middle of the block.
+- STOP verdict: the icon moved inside the heading, inline before "Scam warning." (1.2em, aligned to the first line), instead of its own centred column. It is `aria-hidden`, so the heading's name is unchanged.
+Captures for both: `after/summary-*-390x844-100*` and `after/summary-*-320x568-200*`.
