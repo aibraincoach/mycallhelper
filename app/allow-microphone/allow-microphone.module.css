@@ -39,7 +39,9 @@
 
 .browserCardSite {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  /* Issue 212: at 360x780 200% the site name is 297px wide in a 254px card, so it broke
+     mid-word. Cap this drawing's size at 7.5vw so the whole name fits the card. */
+  font-size: min(calc(var(--font-body) * var(--text-scale) * 0.82), 7.5vw);
 }
 
 .browserCardRow {
