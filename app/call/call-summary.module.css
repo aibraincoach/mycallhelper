@@ -162,6 +162,16 @@
   border-left: var(--space-1) solid var(--color-stop);
 }
 
+/* Slice 52 F12: a failed to-do tick or delete, in the same form as Welcome's save error. */
+.saveError {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-text);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
 .changeName {
   flex-shrink: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
@@ -192,6 +202,13 @@
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
   line-height: 1.2;
   text-align: center;
+}
+
+/* Slice 52 F5: the status region around the email button or its sent line; it lays out as before. */
+.emailArea {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .emailHelper:disabled {
