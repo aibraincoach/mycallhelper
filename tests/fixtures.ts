@@ -17,7 +17,13 @@ import { test as base, expect } from "@playwright/test";
  * caused, by screenshotting before hydration; see waitForHydration in
  * helpers.ts.)
  */
-export const test = base.extend<{ returningVisitor: boolean; helperEmailLive: boolean; allowedConsoleErrors: RegExp[]; pageErrors: string[] }>({
+export const test = base.extend<{
+  returningVisitor: boolean;
+  helperEmailLive: boolean;
+  allowedConsoleErrors: RegExp[];
+  pageErrors: string[];
+  fakeTranscription: boolean;
+}>({
   returningVisitor: [true, { option: true }],
   /**
    * Slice 35: the helper-email switch (HELPER_EMAIL_LIVE; on in the app since slice 38) as the page sees it.
@@ -25,6 +31,14 @@ export const test = base.extend<{ returningVisitor: boolean; helperEmailLive: bo
    * the off state set it to false. The override only exists outside production builds.
    */
   helperEmailLive: [true, { option: true }],
+  /**
+   * Issue 173: test runs have no keys, so the real secret route answers 502. By default the
+   * browser gets a fake secret in the route's real shape ({ value }) instead, and its realtime
+   * call to OpenAI is held open, never sent: no key, no paid call, and the listening screen
+   * stays as it is while a session connects. A test of the real route's errors sets this to
+   * false; a test's own page.route for either URL also wins over these.
+   */
+  fakeTranscription: [true, { option: true }],
   /** Console errors a test causes on purpose (for example a 404 it asserts). Name them; nothing else is allowed. */
   allowedConsoleErrors: [[], { option: true }],
   pageErrors: [
@@ -33,7 +47,19 @@ export const test = base.extend<{ returningVisitor: boolean; helperEmailLive: bo
     },
     { scope: "test" },
   ],
-  context: async ({ context, returningVisitor, helperEmailLive, allowedConsoleErrors, pageErrors }, use) => {
+  context: async ({ context, returningVisitor, helperEmailLive, allowedConsoleErrors, pageErrors, fakeTranscription }, use) => {
+    if (fakeTranscription) {
+      await context.route("**/mycallhelper/api/transcription/secret", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Cache-Control": "no-store" },
+          body: JSON.stringify({ value: "mch-test-fake-secret" }),
+        }),
+      );
+      // Held, not answered: the request never leaves the browser.
+      await context.route("https://api.openai.com/**", () => {});
+    }
     await context.addInitScript((live) => {
       (window as unknown as { __mchHelperEmailLive?: boolean }).__mchHelperEmailLive = live;
     }, helperEmailLive);
