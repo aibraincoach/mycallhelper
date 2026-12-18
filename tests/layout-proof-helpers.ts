@@ -50,11 +50,7 @@ export function resetLayoutMatrix(): void {
  * pass is recorded as FAIL ("now passes"), so this list cannot go stale. Key: cell tag.
  */
 export const KNOWN_LAYOUT_FAILURES: Record<string, string> = {
-  // Slice 34 (issue 128, issue 125): before, these words ran off the screen instead.
-  "summary-360x780-200-normal": "issue 128 / issue 125: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
-  "summary-360x780-200-high": "issue 128 / issue 125: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
-  "summary-careful-360x780-200-normal": "issue 125: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
-  "summary-failed-360x780-200-normal": "issue 128: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
+  // Issue 212: the four slice-34 summary-360x780-200-* entries now pass on main and were removed.
 };
 
 export function recordLayoutResult(cell: LayoutCell, ok: boolean, detail?: string): void {
@@ -130,9 +126,13 @@ function near(a: number, b: number, tolerance = 0.5): boolean {
   return Math.abs(a - b) <= tolerance;
 }
 
-/** Welcome header is taller on the artboard (subtitle under the title); see design/canvas/Welcome.dc.html */
+/**
+ * Welcome header is taller on the artboard (subtitle under the title); see design/canvas/Welcome.dc.html.
+ * Issue 212: at <1000px the large-print look's 3px --rule-bar under .barWelcome makes the bar 75px
+ * (14px + 44px control + 14px + 3px), so 820x1180 and 360x780 expect 75.
+ */
 function welcomeBarHeightForSurface(surface: string): number {
-  return surface === "1180x820" || surface === "1366x768" ? 76 : 72;
+  return surface === "1180x820" || surface === "1366x768" ? 76 : 75;
 }
 
 export async function assertLayoutCell(page: Page, cell: LayoutCell): Promise<void> {

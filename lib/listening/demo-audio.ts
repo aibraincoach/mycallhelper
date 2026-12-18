@@ -77,6 +77,10 @@ export async function openDemoSampleCall(): Promise<AudioSource> {
   return {
     stream: dest.stream,
     anchor,
+    // Issue 144: the held context is suspended in the background too.
+    resume: () => {
+      if (ctx.state !== "closed") void ctx.resume().catch(() => {});
+    },
     stop: () => {
       try {
         source.stop();

@@ -33,6 +33,13 @@ export type TranscriptionSession = {
    * commit with under 100 ms of audio (input_audio_buffer_commit_empty).
    */
   commit(reason: string): void;
+  /** The microphone track the session sends (issue 144: listen.ts checks it on return). */
+  track: MediaStreamTrack;
+  /**
+   * Issue 144: resume the level meter's AudioContext, which a phone suspends
+   * when the screen locks or the app goes to the background.
+   */
+  resume(): void;
   close(): void;
 };
 
@@ -75,6 +82,13 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     emit({ t, from: "server", type, data });
   };
   pc.onconnectionstatechange = () => client(`pc:${pc.connectionState}`);
+  // Issue 144: the phone can end or mute the microphone in the background.
+  const onEnded = () => client("track:ended");
+  const onMute = () => client("track:muted");
+  const onUnmute = () => client("track:unmuted");
+  track.addEventListener("ended", onEnded);
+  track.addEventListener("mute", onMute);
+  track.addEventListener("unmute", onUnmute);
 
   const opened = new Promise<void>((resolve, reject) => {
     dc.onopen = () => resolve();
@@ -133,7 +147,17 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
   return {
     events,
     commit,
+    track,
+    resume() {
+      // "suspended" in Chrome, "interrupted" in Safari; resume() on a running context does nothing.
+      if (ctx.state === "closed") return;
+      client("audio-resume", { state: ctx.state });
+      void ctx.resume().catch(() => {});
+    },
     close() {
+      track.removeEventListener("ended", onEnded);
+      track.removeEventListener("mute", onMute);
+      track.removeEventListener("unmute", onUnmute);
       clearInterval(timer);
       void ctx.close();
       dc.close();

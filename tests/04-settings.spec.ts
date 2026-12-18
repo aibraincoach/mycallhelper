@@ -16,7 +16,7 @@ test("text size and high contrast survive a reload", async ({ page }) => {
   await page.getByRole("button", { name: "Text size and contrast" }).click();
   await page.getByRole("button", { name: "Bigger text" }).click();
   await page.getByRole("button", { name: "Bigger text" }).click();
-  await page.getByRole("button", { name: "High contrast: Off" }).click();
+  await page.getByRole("switch", { name: "High contrast" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "2");
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
@@ -27,7 +27,7 @@ test("text size and high contrast survive a reload", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "2");
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
   await page.getByRole("button", { name: "Text size and contrast" }).click();
-  await expect(page.getByRole("button", { name: "High contrast: On" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "High contrast" })).toHaveAttribute("aria-checked", "true");
 
   const fontSize = await page.evaluate(() =>
     parseFloat(getComputedStyle(document.body).fontSize),
