@@ -13,7 +13,7 @@ export function CallSearch({ value, onChange }: Props) {
       <label htmlFor="call-search-input">Find a call</label>
       {/* Large-print look (SPEC item 6): the hint sits above the box, not as a placeholder. */}
       <p id="call-search-hint" className={styles.callSearchHint} data-testid="call-search-hint">
-        Type a word, like doctor
+        For example, doctor
       </p>
       <div className={styles.callSearchRow}>
         <input

@@ -28,7 +28,7 @@ Sizes: no font size changed. Contrast: text is #111 / #3A3A3A on white (18.88:1,
 ## Rulings I defaulted (designer to confirm)
 
 1. Start listening stays 80px tall with its 27/29px text and the wave icon (not an arrow), weight 700 (the primary spec) instead of 800. The 56px is a minimum; nothing shrinks.
-2. The search hint moves above the box at every width (SPEC item 6), same words. Welcome currently keeps placeholders on wide screens; that is the Welcome lane's call.
+2. The search hint moves above the box at every width (SPEC item 6). Designer ruling on PR 192: it reads "For example, doctor" (was "Type a word, like doctor"). Welcome currently keeps placeholders on wide screens; that is the Welcome lane's call.
 3. Row hover: the title underlines (2px, 3px offset, as links), since rows no longer have an edge. No fill.
 4. "My calls" page title now ink (was slate #3A3A3A); day headings ink.
 5. Chip edges use `--rule-control` (2px; 3px in high contrast), up from 1.5px, per tokens.css.

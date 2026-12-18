@@ -83,7 +83,7 @@ for (const vp of [
       await expect(input).not.toHaveAttribute("placeholder");
       await expect(input).toHaveAttribute("aria-describedby", "call-search-hint");
       const hint = page.getByTestId("call-search-hint");
-      await expect(hint).toHaveText("Type a word, like doctor");
+      await expect(hint).toHaveText("For example, doctor");
       await expect(hint).toBeVisible();
       const box = await hint.evaluate((el) => {
         const cs = getComputedStyle(el);
