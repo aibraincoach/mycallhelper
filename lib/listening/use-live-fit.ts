@@ -47,8 +47,12 @@ export function overflows(root: HTMLElement, noteLines = 1): boolean {
     if (notes.scrollHeight > notes.clientHeight + 1) return true;
     const scroll = notes.querySelector<HTMLElement>("[data-testid=note-scroll]");
     const line = parseFloat(getComputedStyle(notes).lineHeight);
+    // Slice 65 (issue 164, designer ruling 15:46Z): on screens under 520px tall at 175%+ while
+    // the reminder shows, Notes shrink to their tabs row (the note area is hidden on purpose),
+    // so it does not count as overflow; the notes themselves keep being written.
+    const shrunkToTabs = scroll !== null && getComputedStyle(scroll).display === "none";
     // The list is anchored to the bottom: the newest lines plus the note's 8px bottom padding.
-    if (scroll && Number.isFinite(line)) {
+    if (scroll && !shrunkToTabs && Number.isFinite(line)) {
       const notes = scroll.querySelectorAll<HTMLElement>("[data-testid=note]");
       const newest = notes[notes.length - 1];
       const noteH = newest ? newest.getBoundingClientRect().height : Infinity;
