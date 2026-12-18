@@ -3,7 +3,7 @@ Subject: A My Call Helper warning about a phone call
 Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.
 
 What happened
-During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (their time), My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.
+During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (their time), My Call Helper told the person who added you to stop and hang up. My Call Helper sent this email as soon as the warning appeared.
 
 Why it warned them
 Scam warning. This call sounded like a scam.

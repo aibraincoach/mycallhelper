@@ -53,8 +53,8 @@ export const HELPER_EMAIL_WORDS = {
     subjectSummary: "A My Call Helper summary of a phone call",
     opening:
       "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
-    happenedStop: "During a phone call on {time} (their time), My Call Helper told them to stop and hang up.",
-    happenedCareful: "During a phone call on {time} (their time), My Call Helper told them to be careful.",
+    happenedStop: "During a phone call on {time} (their time), My Call Helper told the person who added you to stop and hang up.",
+    happenedCareful: "During a phone call on {time} (their time), My Call Helper told the person who added you to be careful.",
     happenedOk:
       "Someone who added you as their helper sent you a summary of a phone call on {time} (their time). My Call Helper didn't find any warning signs.",
     whatToDo:
