@@ -19,7 +19,8 @@
 
 .title {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.15;
 }
 

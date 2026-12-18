@@ -1,6 +1,7 @@
 /* Slice 41 step 1 (S3): one "Aa" button in the top bar at every width; it opens a
-   small sheet with Smaller/Bigger text and High contrast. 12px radius on the
-   button and the rows (S1); no pills. */
+   small sheet with Smaller/Bigger text and High contrast. Large-print look: the
+   button is square with a --rule-control ink edge, and the sheet's three controls
+   are secondary buttons (white box, ink edge, ink 700 text). */
 .controls {
   position: relative;
   display: flex;
@@ -14,13 +15,13 @@
   justify-content: center;
   min-width: var(--control-min-size);
   min-height: var(--control-min-size);
-  padding: 0 var(--space-2);
+  padding: 0;
   font-family: var(--font-family);
   font-size: var(--bar-font-size);
   font-weight: var(--bar-font-weight);
   color: var(--color-text);
   background: var(--color-surface);
-  border: var(--color-border-width) solid var(--color-border);
+  border: var(--rule-control) solid var(--color-control-border);
   border-radius: var(--radius-control);
   cursor: pointer;
 }
@@ -43,7 +44,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 15rem;
   padding: var(--space-2);
   background: var(--color-surface);
@@ -52,7 +53,7 @@
   box-shadow: var(--shadow-popover);
 }
 
-/* Each control is a full-width row: ink text, no outline, 12px hover/focus area. */
+/* Each control is a full-width secondary button. */
 .control {
   display: flex;
   align-items: center;
@@ -61,12 +62,12 @@
   padding: 0 var(--space-3);
   font-family: var(--font-family);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
   text-align: left;
   color: var(--color-text);
-  background: transparent;
-  border: none;
+  background: var(--color-surface);
+  border: var(--rule-control) solid var(--color-control-border);
   border-radius: var(--radius-control);
   cursor: pointer;
 }
@@ -86,15 +87,10 @@
    main's dashed edge says it can't be pressed. */
 .control:disabled {
   color: var(--color-muted);
-  border: var(--color-border-width) dashed var(--color-border);
+  border-style: dashed;
   cursor: not-allowed;
 }
 
 .control[aria-pressed="true"] {
   background: var(--color-text-button-hover);
-}
-
-[data-contrast="high"] .control {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
 }

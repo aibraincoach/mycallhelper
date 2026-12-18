@@ -1,43 +1,55 @@
+/* Large-print direction (owner approved Dec 18). Drop-in values for app/globals.css :root
+   and [data-contrast="high"]. Status colours (ok / careful / stop) are NOT listed: they stay exactly as on main.
+   Contrast on white: #111 18.88:1, #3A3A3A 11.37:1, #4A4A4A 8.86:1, #111 on #F2F2F2 16.87:1. */
+
 :root {
-  /* Brand (#60) */
-  --color-brand: #1F4E8C;          /* Harbour blue: logo tile, primary buttons, links, focus */
-  --color-brand-strong: #173B6B;   /* pressed / hover */
-  --color-on-brand: #FFFFFF;        /* text on brand */
-  --color-brand-tint: #E8EFF7;     /* numbered steps, selected rows, info panels */
-  --color-link: var(--color-brand);
-  --color-focus: var(--color-brand);
+  /* One typeface. Self-host the latin woff2 (OFL) like the hub does; weights 400, 700, 800. */
+  --font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-family);
+  --heading-weight: 800;
+  --heading-tracking: -0.01em;
 
-  /* Ground and text */
-  --color-bg: #FAF7F2;            /* warm paper */
+  /* Shape: square everywhere. */
+  --radius: 0;
+
+  /* Rules */
+  --rule-bar: 3px;      /* under the top bar; between Advice and Notes */
+  --rule-control: 2px;  /* edge of every secondary button, input, chip, tab */
+  --rule-row: 1px;      /* between list rows (decorative, colour --color-rule) */
+  --rule-section: 8px;  /* hub only: above each section and the footer */
+  --rule-newest: 6px;   /* left bar on the newest note */
+}
+
+:root:not([data-contrast="high"]) {
+  --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-text: #1A1F2B;          /* ink */
-  --color-muted: #3E4654;
-  --color-text-muted: #3E4654;
-  --color-tint: #F2EDE4;          /* linen */
-  --color-border: #8A8275;        /* control outlines, 3.6:1 */
-  --color-border-soft: #E3DDD2;
-  --color-panel-border: #E3DDD2;
+  --color-text: #111111;
+  --color-muted: #3A3A3A;
+  --color-text-muted: #3A3A3A;
+  --color-note-older: #4A4A4A;
+  --color-tint: #F2F2F2;
+  --color-rule: #CFCFCF;
 
-  /* Status: reserved, unchanged */
-  --color-ok: #1E6B33;
-  --color-careful-text: #7A4B00;
-  --color-careful-bg: #FFF3C4;
-  --color-stop: #9E1B14;
-  --color-stop-text: #FFFFFF;
+  --color-brand: #111111;
+  --color-brand-strong: #000000;
+  --color-brand-tint: #F2F2F2;
+  --color-on-brand: #FFFFFF;
+  --color-brand-accent: #FFFFFF;
+  --color-link: #111111;
+  --color-focus: #111111;
+
+  --color-border: #111111;
+  --color-control-border: #111111;
+  --color-panel-border: #111111;
+  --color-border-soft: #CFCFCF;
 }
 
 [data-contrast="high"] {
-  --color-brand: #0F2E57;
-  --color-brand-strong: #0F2E57;
-  --color-brand-tint: #FFFFFF;
-  --color-bg: #FFFFFF;
-  --color-surface: #FFFFFF;
-  --color-text: #000000;
-  --color-muted: #000000;
-  --color-text-muted: #000000;
-  --color-tint: #FFFFFF;
-  --color-border: #000000;
-  --color-border-width: 3px;
-  --color-panel-border: #000000;
-  --color-stop: #A00000;
+  /* As today: black on white. Only these change: */
+  --color-brand: #000000;
+  --color-brand-strong: #000000;
+  --color-note-older: #000000;
+  --color-rule: #000000;
+  --rule-control: 3px;
+  --rule-bar: 3px;
 }

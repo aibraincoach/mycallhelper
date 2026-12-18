@@ -5,9 +5,11 @@ import { APP, seedSettings, waitForHydration } from "./helpers";
 
 // Slice 28 (#60): the app wears the signed brand. Replaces the two "#71 changed
 // nothing" tests (38-color-token-values, 38-color-token-parity), whose job is done.
+// Large-print look: design/brand/tokens.css is now the designer's design/sharp/tokens.css,
+// and design/brand/app-tokens.css holds what the app keeps (status colours, high contrast).
 //
-// 1. Every token in design/brand/tokens.css, and the two the gallery was shot with in
-//    design/brand/app-tokens.css, has that value in the app, at normal and high contrast.
+// 1. Every token in design/brand/tokens.css and design/brand/app-tokens.css has that value
+//    in the app, at normal and high contrast. The typeface is checked by its loaded face.
 // 2. Every pair in design/brand/palette.json, computed from the app's own colours, meets
 //    its WCAG need: 7:1 for text, 3:1 for control outlines and the focus ring (Issue 79).
 
@@ -24,14 +26,11 @@ function declarations(file: string, selector: (sel: string) => boolean): Record<
   return out;
 }
 const isHigh = (sel: string) => sel.includes('[data-contrast="high"]') && !sel.includes(":not(");
-const NORMAL = { ...declarations("tokens.css", (s) => s === ":root"), ...declarations("app-tokens.css", (s) => !isHigh(s)) };
+const NORMAL = { ...declarations("tokens.css", (s) => !isHigh(s)), ...declarations("app-tokens.css", (s) => !isHigh(s)) };
 const HIGH = {
   ...NORMAL,
   ...declarations("tokens.css", isHigh),
   ...declarations("app-tokens.css", isHigh),
-  // Slice 29 (#92): the designer's later fix (design/fixes/critique-90-92-93/README.md) gives
-  // every text box a black edge in high contrast. The brand sheet predates it.
-  "--color-control-border": "#000000",
 };
 
 test("every brand token has its value in the app, at normal and high contrast", async ({ page }) => {
@@ -41,11 +40,27 @@ test("every brand token has its value in the app, at normal and high contrast", 
     await page.goto(APP);
     await waitForHydration(page);
     await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast);
-    const got = await page.evaluate((want) => {
+    const got = await page.evaluate(async (want) => {
+      await document.fonts.ready;
       const out: Record<string, { app: string; brand: string }> = {};
       const probe = document.createElement("div");
       document.body.append(probe);
+      const css = (name: string) => getComputedStyle(probe).getPropertyValue(name).trim();
       for (const [name, value] of Object.entries(want)) {
+        // The typeface: the app's stack puts the self-hosted face (next/font/local, a generated
+        // family name) first, then the brand's stack word for word; that face must be loaded.
+        if (name === "--font-family") {
+          const app = css(name);
+          const first = app.split(",")[0].trim().replace(/^['"]|['"]$/g, "");
+          const loaded = [...document.fonts].some((f) => f.family.replace(/^['"]|['"]$/g, "") === first && f.status === "loaded");
+          out[name] = { app: app.endsWith(value) && loaded ? value : `${app} (face ${first} loaded: ${loaded})`, brand: value };
+          continue;
+        }
+        // A non-colour token that names another token resolves to the same value in the app.
+        if (!name.startsWith("--color") && /^var\(--[\w-]+\)$/.test(value)) {
+          out[name] = { app: css(name), brand: css(value.slice(4, -1)) };
+          continue;
+        }
         // Colours compare as computed colours (a var() resolves to its target); anything else as text.
         if (/^(#|var\()/.test(value)) {
           probe.style.color = `var(${name})`;
@@ -78,6 +93,8 @@ const TOKEN: Record<string, string> = {
   brand_strong: "--color-brand-strong",
   on_brand: "--color-on-brand",
   brand_tint: "--color-brand-tint",
+  note_older: "--color-note-older",
+  control_border: "--color-control-border",
   tint: "--color-tint",
   border: "--color-border",
   panel_border: "--color-panel-border",

@@ -13,7 +13,8 @@
 
 .micLayout h1 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   font-size: var(--font-title);
   line-height: 1.1;
 }
@@ -26,7 +27,7 @@
 
 .browserCard {
   width: min(100%, 440px);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--color-surface);
   border: 1px solid var(--color-panel-border);
   box-shadow: var(--shadow-dialog);
@@ -57,14 +58,14 @@
 
 .browserBlock {
   padding: 8px 18px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   border: 1px solid var(--color-panel-border);
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
 }
 
 .browserAllow {
   padding: 8px 18px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--color-mic-allow);
   color: var(--color-on-brand);
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
@@ -83,13 +84,13 @@
   align-items: center;
   justify-content: center;
   min-height: 64px;
-  padding: 0 36px;
+  padding: var(--button-primary-padding);
   border-radius: var(--radius-control);
   border: none;
   background: var(--color-brand);
   color: var(--color-on-brand);
   font-size: calc(var(--font-body) * var(--text-scale));
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 

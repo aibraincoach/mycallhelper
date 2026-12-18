@@ -9,7 +9,8 @@
 
 .pageTitle {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   margin: 0;
   font-size: max(calc(var(--font-body) * var(--text-scale)), min(var(--font-title), 13vw));
   line-height: 1.1;
@@ -21,7 +22,7 @@
   max-width: 100%;
   background: var(--color-surface);
   border: 1px solid var(--color-panel-border);
-  border-radius: 18px;
+  border-radius: var(--radius);
   padding: 26px;
   display: flex;
   flex-direction: column;
@@ -36,7 +37,8 @@
     calc(var(--font-body) * var(--text-scale)),
     min(calc(var(--font-body) * var(--text-scale) * 1.18), 13vw)
   );
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.25;
   overflow-wrap: normal;
 }
@@ -62,12 +64,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 52px;
-  padding: 0 22px;
+  min-height: var(--button-primary-min-height);
+  padding: var(--button-primary-padding);
   border-radius: var(--radius-control);
   font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   background: var(--color-brand);
   color: var(--color-on-brand);

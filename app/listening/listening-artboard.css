@@ -35,7 +35,7 @@
   background: var(--color-ok-tint);
   border: 2px solid var(--color-ok-strong);
   color: var(--color-ok-strong-text);
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 
 .status-title-row {
@@ -57,7 +57,7 @@
 .advice {
   background: var(--color-surface);
   border: none;
-  border-radius: 0;
+  border-radius: var(--radius);
 }
 
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
@@ -70,7 +70,7 @@
 .notes {
   background: var(--color-bg);
   border: none;
-  border-radius: 0;
+  border-radius: var(--radius);
   padding: var(--space-3) var(--space-5) var(--space-4);
 }
 
@@ -95,7 +95,8 @@
 .notes-title {
   margin: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.9);
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
 }
 
 .notes-switch {
@@ -115,7 +116,7 @@
   color: var(--color-text);
   background: var(--color-surface);
   border: 1.5px solid var(--color-control-border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -166,7 +167,7 @@
   align-self: stretch;
   width: 100%;
   min-height: 64px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   font-size: calc(var(--font-body) * var(--text-scale) * 1.05);
   font-weight: 800;
 }

@@ -1,20 +1,22 @@
 {
  "normal": {
-  "bg": "#FAF7F2",
+  "bg": "#FFFFFF",
   "surface": "#FFFFFF",
-  "text": "#1A1F2B",
-  "muted": "#3E4654",
-  "brand": "#1F4E8C",
-  "brand_strong": "#173B6B",
+  "text": "#111111",
+  "muted": "#3A3A3A",
+  "note_older": "#4A4A4A",
+  "brand": "#111111",
+  "brand_strong": "#000000",
   "on_brand": "#FFFFFF",
-  "brand_tint": "#E8EFF7",
-  "tint": "#F2EDE4",
-  "border": "#8A8275",
-  "panel_border": "#E3DDD2",
+  "brand_tint": "#F2F2F2",
+  "tint": "#F2F2F2",
+  "border": "#111111",
+  "control_border": "#111111",
+  "panel_border": "#111111",
   "ok": "#1E6B33",
   "careful_text": "#7A4B00",
   "careful_bg": "#FFF3C4",
-  "careful_ink": "#1A1F2B",
+  "careful_ink": "#111111",
   "stop": "#9E1B14",
   "stop_text": "#FFFFFF"
  },
@@ -23,12 +25,14 @@
   "surface": "#FFFFFF",
   "text": "#000000",
   "muted": "#000000",
-  "brand": "#0F2E57",
-  "brand_strong": "#0F2E57",
+  "note_older": "#000000",
+  "brand": "#000000",
+  "brand_strong": "#000000",
   "on_brand": "#FFFFFF",
   "brand_tint": "#FFFFFF",
   "tint": "#FFFFFF",
   "border": "#000000",
+  "control_border": "#000000",
   "panel_border": "#000000",
   "ok": "#1E6B33",
   "careful_text": "#7A4B00",
@@ -43,9 +47,9 @@
    "fg": "text",
    "bg": "bg",
    "n": [
-    "#1A1F2B",
-    "#FAF7F2",
-    15.42
+    "#111111",
+    "#FFFFFF",
+    18.88
    ],
    "h": [
     "#000000",
@@ -59,9 +63,9 @@
    "fg": "text",
    "bg": "surface",
    "n": [
-    "#1A1F2B",
+    "#111111",
     "#FFFFFF",
-    16.47
+    18.88
    ],
    "h": [
     "#000000",
@@ -75,9 +79,9 @@
    "fg": "muted",
    "bg": "bg",
    "n": [
-    "#3E4654",
-    "#FAF7F2",
-    8.9
+    "#3A3A3A",
+    "#FFFFFF",
+    11.37
    ],
    "h": [
     "#000000",
@@ -91,9 +95,9 @@
    "fg": "muted",
    "bg": "surface",
    "n": [
-    "#3E4654",
+    "#3A3A3A",
     "#FFFFFF",
-    9.51
+    11.37
    ],
    "h": [
     "#000000",
@@ -103,13 +107,29 @@
    "need": 7
   },
   {
-   "label": "Text on brand tint",
+   "label": "Older notes on cards",
+   "fg": "note_older",
+   "bg": "surface",
+   "n": [
+    "#4A4A4A",
+    "#FFFFFF",
+    8.86
+   ],
+   "h": [
+    "#000000",
+    "#FFFFFF",
+    21.0
+   ],
+   "need": 7
+  },
+  {
+   "label": "Text on brand tint (numbered steps)",
    "fg": "text",
    "bg": "brand_tint",
    "n": [
-    "#1A1F2B",
-    "#E8EFF7",
-    14.21
+    "#111111",
+    "#F2F2F2",
+    16.87
    ],
    "h": [
     "#000000",
@@ -123,9 +143,9 @@
    "fg": "muted",
    "bg": "brand_tint",
    "n": [
-    "#3E4654",
-    "#E8EFF7",
-    8.2
+    "#3A3A3A",
+    "#F2F2F2",
+    10.16
    ],
    "h": [
     "#000000",
@@ -135,13 +155,13 @@
    "need": 7
   },
   {
-   "label": "Text on warm tint",
+   "label": "Text on quiet tint",
    "fg": "text",
    "bg": "tint",
    "n": [
-    "#1A1F2B",
-    "#F2EDE4",
-    14.13
+    "#111111",
+    "#F2F2F2",
+    16.87
    ],
    "h": [
     "#000000",
@@ -151,66 +171,50 @@
    "need": 7
   },
   {
-   "label": "Brand-blue text and links on page",
+   "label": "Ink links on page",
    "fg": "brand",
    "bg": "bg",
    "n": [
-    "#1F4E8C",
-    "#FAF7F2",
-    7.78
+    "#111111",
+    "#FFFFFF",
+    18.88
    ],
    "h": [
-    "#0F2E57",
+    "#000000",
     "#FFFFFF",
-    13.56
+    21.0
    ],
    "need": 7
   },
   {
-   "label": "Brand-blue text and links on cards",
+   "label": "Ink links on cards",
    "fg": "brand",
    "bg": "surface",
    "n": [
-    "#1F4E8C",
+    "#111111",
     "#FFFFFF",
-    8.31
+    18.88
    ],
    "h": [
-    "#0F2E57",
+    "#000000",
     "#FFFFFF",
-    13.56
+    21.0
    ],
    "need": 7
   },
   {
-   "label": "Brand-blue text on brand tint",
-   "fg": "brand",
-   "bg": "brand_tint",
-   "n": [
-    "#1F4E8C",
-    "#E8EFF7",
-    7.17
-   ],
-   "h": [
-    "#0F2E57",
-    "#FFFFFF",
-    13.56
-   ],
-   "need": 7
-  },
-  {
-   "label": "White on brand button",
+   "label": "White on the ink primary button",
    "fg": "on_brand",
    "bg": "brand",
    "n": [
     "#FFFFFF",
-    "#1F4E8C",
-    8.31
+    "#111111",
+    18.88
    ],
    "h": [
     "#FFFFFF",
-    "#0F2E57",
-    13.56
+    "#000000",
+    21.0
    ],
    "need": 7
   },
@@ -220,13 +224,13 @@
    "bg": "brand_strong",
    "n": [
     "#FFFFFF",
-    "#173B6B",
-    11.2
+    "#000000",
+    21.0
    ],
    "h": [
     "#FFFFFF",
-    "#0F2E57",
-    13.56
+    "#000000",
+    21.0
    ],
    "need": 7
   },
@@ -235,9 +239,9 @@
    "fg": "careful_ink",
    "bg": "careful_bg",
    "n": [
-    "#1A1F2B",
+    "#111111",
     "#FFF3C4",
-    14.8
+    16.97
    ],
    "h": [
     "#000000",
@@ -267,9 +271,9 @@
    "fg": "border",
    "bg": "bg",
    "n": [
-    "#8A8275",
-    "#FAF7F2",
-    3.55
+    "#111111",
+    "#FFFFFF",
+    18.88
    ],
    "h": [
     "#000000",
@@ -279,13 +283,13 @@
    "need": 3
   },
   {
-   "label": "Control outline on card (non-text, needs 3:1)",
-   "fg": "border",
+   "label": "Secondary button and input edge on card (non-text, needs 3:1)",
+   "fg": "control_border",
    "bg": "surface",
    "n": [
-    "#8A8275",
+    "#111111",
     "#FFFFFF",
-    3.8
+    18.88
    ],
    "h": [
     "#000000",
@@ -299,14 +303,14 @@
    "fg": "brand",
    "bg": "bg",
    "n": [
-    "#1F4E8C",
-    "#FAF7F2",
-    7.78
+    "#111111",
+    "#FFFFFF",
+    18.88
    ],
    "h": [
-    "#0F2E57",
+    "#000000",
     "#FFFFFF",
-    13.56
+    21.0
    ],
    "need": 3
   }

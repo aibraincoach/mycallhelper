@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
 import { TopBar } from "@/components/TopBar";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
+// Large-print look: one self-hosted typeface, Atkinson Hyperlegible Next (SIL OFL,
+// public/fonts/OFL.txt). Google serves one variable latin file for 400, 700 and 800.
+const atkinson = localFont({
+  src: [{ path: "../public/fonts/atkinson-hyperlegible-next-latin.woff2", weight: "400 800", style: "normal" }],
+  variable: "--font-atkinson",
   display: "swap",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Arial", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -22,14 +25,8 @@ const NO_FLASH_SCRIPT = `(function(){try{var raw=window.localStorage.getItem("mc
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
+    <html lang="en" suppressHydrationWarning className={atkinson.variable}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body>

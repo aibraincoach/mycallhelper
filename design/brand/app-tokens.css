@@ -1,4 +1,25 @@
-:root:not([data-contrast="high"]){--color-brand:#1F4E8C;--color-brand-strong:#173B6B;--color-brand-tint:#E8EFF7;--color-on-brand:#FFFFFF;--color-brand-accent:#FFFFFF;
---color-bg:#FAF7F2;--color-text:#1A1F2B;--color-muted:#3E4654;--color-text-muted:#3E4654;--color-tint:#F2EDE4;
---color-border:#8A8275;--color-control-border:#8A8275;--color-border-soft:#E3DDD2;--color-panel-border:#E3DDD2;}
-[data-contrast="high"]{--color-brand:#0F2E57;--color-brand-strong:#0F2E57;--color-brand-tint:#FFFFFF;--color-brand-accent:#FFFFFF;}
+/* Large-print look: what the app keeps alongside tokens.css (design/sharp/SPEC.md).
+   Status colours stay exactly as before; high contrast stays black on white with 3px edges. */
+:root {
+  --color-ok: #1E6B33;
+  --color-careful-text: #7A4B00;
+  --color-careful-bg: #FFF3C4;
+  --color-stop: #9E1B14;
+  --color-stop-text: #FFFFFF;
+  --color-on-brand: #FFFFFF;
+}
+[data-contrast="high"] {
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-text: #000000;
+  --color-muted: #000000;
+  --color-text-muted: #000000;
+  --color-tint: #FFFFFF;
+  --color-brand-tint: #FFFFFF;
+  --color-brand-accent: #FFFFFF;
+  --color-border: #000000;
+  --color-border-width: 3px;
+  --color-panel-border: #000000;
+  --color-control-border: #000000;
+  --color-stop: #A00000;
+}
