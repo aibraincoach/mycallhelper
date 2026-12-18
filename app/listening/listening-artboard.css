@@ -38,6 +38,25 @@
   border-radius: var(--radius);
 }
 
+/* Slice 57 (issue 178): calm while the app can't hear the call. The card is the problem
+   card's neutral look (globals.css .problem-card); its text never goes. */
+.status-quiet-text {
+  margin: 0;
+}
+
+/* Fit steps on phones at large text (PM ruling 05:55Z, as the large-print lane): the second
+   sentence goes and the action ("Turn up...") stays; as a last resort the text goes whole.
+   The heading never goes. */
+.listening.short-quiet .status-quiet-why,
+.listening.drop-quiet-text .status-quiet-text {
+  display: none;
+}
+
+/* The card says it, so the top line steps aside in calm. */
+.listening[data-quiet-card="on"] .hearing-line {
+  display: none;
+}
+
 .status-title-row {
   display: flex;
   align-items: center;

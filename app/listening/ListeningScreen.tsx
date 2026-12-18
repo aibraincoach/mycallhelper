@@ -551,6 +551,9 @@ export function ListeningScreen() {
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   const problemShowing = !!problem && levelState.level === "ok";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
+  // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
+  // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
+  const quietCard = levelState.level === "ok" && hearing === "quiet" && !problemShowing;
   // Slice 47 (review 52 F1/F2): Try again goes busy at once and the problem stays on screen
   // until the retry really succeeds: a good check, or the session open again. A failure or the
   // time limit re-enables it with the problem still up. A second press while busy does nothing.
@@ -617,6 +620,7 @@ export function ListeningScreen() {
       data-level={levelState.level}
       data-reminder={showReminder ? "on" : "off"}
       data-problem={problemShowing ? "on" : "off"}
+      data-quiet-card={quietCard ? "on" : "off"}
       data-testid="listening"
     >
       <h1 className="visually-hidden">Listening to your call</h1>
@@ -638,6 +642,7 @@ export function ListeningScreen() {
           helper={helper}
           stopEmail={stopEmail}
           showReminder={showReminder}
+          quiet={quietCard}
           onSaidIt={onSaidIt}
           onHungUp={() => void endListening(true)}
           onFalseAlarm={onFalseAlarm}
