@@ -1,0 +1,55 @@
+/* Large-print direction (owner approved Dec 18). Drop-in values for app/globals.css :root
+   and [data-contrast="high"]. Status colours (ok / careful / stop) are NOT listed: they stay exactly as on main.
+   Contrast on white: #111 18.88:1, #3A3A3A 11.37:1, #4A4A4A 8.86:1, #111 on #F2F2F2 16.87:1. */
+
+:root {
+  /* One typeface. Self-host the latin woff2 (OFL) like the hub does; weights 400, 700, 800. */
+  --font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-family);
+  --heading-weight: 800;
+  --heading-tracking: -0.01em;
+
+  /* Shape: square everywhere. */
+  --radius: 0;
+
+  /* Rules */
+  --rule-bar: 3px;      /* under the top bar; between Advice and Notes */
+  --rule-control: 2px;  /* edge of every secondary button, input, chip, tab */
+  --rule-row: 1px;      /* between list rows (decorative, colour --color-rule) */
+  --rule-section: 8px;  /* hub only: above each section and the footer */
+  --rule-newest: 6px;   /* left bar on the newest note */
+}
+
+:root:not([data-contrast="high"]) {
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-text: #111111;
+  --color-muted: #3A3A3A;
+  --color-text-muted: #3A3A3A;
+  --color-note-older: #4A4A4A;
+  --color-tint: #F2F2F2;
+  --color-rule: #CFCFCF;
+
+  --color-brand: #111111;
+  --color-brand-strong: #000000;
+  --color-brand-tint: #F2F2F2;
+  --color-on-brand: #FFFFFF;
+  --color-brand-accent: #FFFFFF;
+  --color-link: #111111;
+  --color-focus: #111111;
+
+  --color-border: #111111;
+  --color-control-border: #111111;
+  --color-panel-border: #111111;
+  --color-border-soft: #CFCFCF;
+}
+
+[data-contrast="high"] {
+  /* As today: black on white. Only these change: */
+  --color-brand: #000000;
+  --color-brand-strong: #000000;
+  --color-note-older: #000000;
+  --color-rule: #000000;
+  --rule-control: 3px;
+  --rule-bar: 3px;
+}
