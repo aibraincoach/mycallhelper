@@ -7,8 +7,14 @@ import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { CallNotFound } from "./CallNotFound";
 import { EMAIL_PATTERN } from "@/lib/helper";
-import { useHelperEmailLive, summaryEmailedLine } from "@/lib/helper-email/display";
-import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
+import {
+  SUMMARY_SEND_FAILED,
+  SUMMARY_SENDING,
+  SUMMARY_SEND_LABEL,
+  useHelperEmailLive,
+  summaryEmailedLine,
+} from "@/lib/helper-email/display";
+import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
 import {
   applySummary,
   deleteCall,
@@ -71,6 +77,12 @@ export function CallScreen() {
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   const emailLive = useHelperEmailLive();
   const [emailSending, setEmailSending] = useState(false);
+  // Issue 204: set at the press itself, so a second press before the next render does nothing.
+  const emailSendingRef = useRef(false);
+  // Issue 204: the send failed and nothing could be stored (an IndexedDB write failed).
+  const [emailError, setEmailError] = useState(false);
+  // Issue 204: when the email went, if this device couldn't store it (the email still went).
+  const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
   const [writing, setWriting] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -115,6 +127,8 @@ export function CallScreen() {
   // Slice 52 F5: focus goes to the sent line, or back to the Email button after a failure.
   const emailButtonRef = useRef<HTMLButtonElement>(null);
   const emailSentRef = useRef<HTMLSpanElement>(null);
+  // Issue 204: when the summary fails, focus goes to the failure card (its button comes next).
+  const failedCardRef = useRef<HTMLDivElement>(null);
   // Slice 52 F12: a to-do tick that could not be saved (it is reverted and this says so).
   const [todoError, setTodoError] = useState(false);
   // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done),
@@ -182,9 +196,10 @@ export function CallScreen() {
       const record = call ?? (await refresh(id));
       if (!record?.fullText.trim()) {
         await markSummaryFailed(id);
+        // Issue 204: the stored result is on screen before "Writing your summary…" goes.
+        await refresh(id);
         setWriting(false);
         router.replace(`/call?id=${encodeURIComponent(id)}`);
-        await refresh(id);
         return;
       }
       const inCallVerdict = record.verdict;
@@ -204,9 +219,9 @@ export function CallScreen() {
       } else {
         await markSummaryFailed(id);
       }
+      await refresh(id);
       setWriting(false);
       router.replace(`/call?id=${encodeURIComponent(id)}`);
-      await refresh(id);
     })();
   }, [call, id, refresh, router, writingParam]);
 
@@ -303,14 +318,35 @@ export function CallScreen() {
     }
   };
 
+  // Issue 204: the button stays busy until the stored result is on screen ("Emailed to …" or
+  // "Couldn't send. Try again"); success is never shown before the send and its record succeed.
   const sendSummaryEmail = async () => {
-    if (!call || !helper || emailSending || call.helperEmailedAt) return;
+    if (!id || !call || !helper || emailSendingRef.current || call.helperEmailedAt || emailedAtUnstored) return;
     if (!helper.email?.trim() || !EMAIL_PATTERN.test(helper.email.trim())) return;
+    emailSendingRef.current = true;
     setEmailSending(true);
-    const result = await sendHelperEmailForCall(call, helper, "summary");
-    setEmailSending(false);
-    // F5: the button that had focus goes away when sent; focus the sent line, or the button again.
-    focusNext.current = result === "sent" ? emailSentRef : emailButtonRef;
+    setEmailError(false);
+    let sent = false;
+    try {
+      const { result, sentAt, stored } = await sendHelperEmailForCallDetailed(call, helper, "summary");
+      if (result === "sent" && sentAt && !stored) {
+        // The email went but this device couldn't record it: say it was sent, never "Couldn't send".
+        setEmailedAtUnstored(sentAt);
+        sent = true;
+      } else {
+        const record = await refresh(id);
+        sent = !!record?.helperEmailedAt;
+        if (!sent && result !== "skipped") setEmailError(true);
+      }
+    } catch {
+      // A failed IndexedDB read or write: the button comes back with the failure words.
+      setEmailError(true);
+    } finally {
+      emailSendingRef.current = false;
+      setEmailSending(false);
+      // F5: the button that had focus goes away when sent; focus the sent line, or the button again.
+      focusNext.current = sent ? emailSentRef : emailButtonRef;
+    }
   };
 
   const showWriting =
@@ -322,7 +358,8 @@ export function CallScreen() {
     }
     if (shownWritingRef.current && call) {
       shownWritingRef.current = false;
-      titleRef.current?.focus();
+      // Issue 204: a failed summary puts focus on its failure card, which comes before the title.
+      (failedCardRef.current ?? titleRef.current)?.focus();
     }
   }, [showWriting, call]);
 
@@ -351,13 +388,14 @@ export function CallScreen() {
   const todos = todoItems(call, t);
   const helperName = helper?.name?.trim() || s.yourHelper;
   const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
-  const summaryEmailSent = !!call.helperEmailedAt;
+  const summaryEmailedAt = call.helperEmailedAt ?? emailedAtUnstored ?? undefined;
+  const summaryEmailSent = !!summaryEmailedAt;
   const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
 
   return (
     <div className={styles.summary} data-testid="call-summary">
       {showFailureBanner ? (
-        <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card">
+        <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
             {nothingHeard ? s.nothingHeard : s.failed}
           </p>
@@ -491,7 +529,7 @@ export function CallScreen() {
           <span className={styles.emailArea} role="status" data-testid="email-helper-live">
         {helperCanEmail && summaryEmailSent ? (
           <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedInk}>
-            {summaryEmailedLine(helperName, call.helperEmailedAt!, t)}
+            {summaryEmailedLine(helperName, summaryEmailedAt!, t)}
           </HelperEmailStatus>
         ) : null}
         {helperCanEmail && !summaryEmailSent && emailLive ? (
@@ -501,15 +539,15 @@ export function CallScreen() {
             className={`text-button ${styles.emailHelper}`}
             data-testid="email-helper"
             disabled={emailSending}
-            onClick={() => {
-              void (async () => {
-                await sendSummaryEmail();
-                if (id) await refresh(id);
-              })();
-            }}
+            aria-busy={emailSending || undefined}
+            onClick={() => void sendSummaryEmail()}
           >
             <ActionIcon name="envelope" />
-            {emailSending ? t.helperEmail.sending : showSummaryEmailRetry ? t.helperEmail.sendFailed : t.helperEmail.sendLabel(helperName)}
+            {emailSending
+              ? t.helperEmail.sending
+              : showSummaryEmailRetry || emailError
+                ? t.helperEmail.sendFailed
+                : t.helperEmail.sendLabel(helperName)}
           </button>
         ) : null}
           </span>

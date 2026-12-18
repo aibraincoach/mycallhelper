@@ -23,7 +23,10 @@ const QUIET_FIX = "Turn up your phone's speaker or move the phone closer.";
 const QUIET_WHY = "I can't check for warning signs until I can hear it.";
 export const QUIET_CARD = {
   title: "I can't hear the call",
-  /** The two sentences, so the fit can let the first go before the second (lib/listening/fit.ts). */
+  /**
+   * The two sentences apart, so the fit (lib/listening/fit.ts) can let the second ("why") go
+   * and keep the first, the action ("Turn up..."); the whole text goes only as a last resort.
+   */
   fix: QUIET_FIX,
   why: QUIET_WHY,
   text: `${QUIET_FIX} ${QUIET_WHY}`,
@@ -33,17 +36,29 @@ export type Hearing = "hearing" | "quiet";
 
 export function createHearingMonitor(
   startMs: number,
-  options: { quietAfterMs?: number; threshold?: number; pinHearing?: boolean } = {},
+  options: { quietAfterMs?: number; threshold?: number; pinHearing?: boolean; initial?: Hearing } = {},
 ) {
   const quietAfter = options.quietAfterMs ?? QUIET_AFTER_MS;
   const threshold = options.threshold ?? SILENCE_RMS;
-  let lastSound = startMs;
+  // Issue 197: a monitor made for a reconnect starts from the state the screen shows. Seeded
+  // "quiet", it stays quiet until sound comes in (never a flash of "I can hear the call" in a
+  // silent room); the first sound then reports "hearing" as a change.
+  let lastSound = options.initial === "quiet" ? startMs - quietAfter : startMs;
+  let last: Hearing = options.initial ?? "hearing";
+  const step = (rms: number, nowMs: number): Hearing => {
+    if (options.pinHearing) return "hearing";
+    if (rms >= threshold) lastSound = nowMs;
+    return nowMs - lastSound >= quietAfter ? "quiet" : "hearing";
+  };
   return {
     /** Feed one level reading; returns the hearing line's state now. */
-    step(rms: number, nowMs: number): Hearing {
-      if (options.pinHearing) return "hearing";
-      if (rms >= threshold) lastSound = nowMs;
-      return nowMs - lastSound >= quietAfter ? "quiet" : "hearing";
+    step,
+    /** Feed one level reading; returns the new state only when it differs from the last one. */
+    change(rms: number, nowMs: number): Hearing | null {
+      const now = step(rms, nowMs);
+      if (now === last) return null;
+      last = now;
+      return now;
     },
   };
 }

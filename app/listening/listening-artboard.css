@@ -43,12 +43,13 @@
 }
 
 /* Slice 57 (issue 178): calm while the app can't hear the call. The card is the problem
-   card's neutral look (globals.css .problem-card); its text never goes. */
+   card's neutral look (globals.css .problem-card); its heading never goes. */
 .status-quiet-text {
   margin: 0;
 }
 
-/* Fit steps on phones at large text (PM ruling 05:55Z, as the large-print lane): the second
+/* Fit steps when the card doesn't fit (phones at large text; tablets and laptops use them too,
+   lib/listening/fit.ts WIDE_QUIET_DROPS), PM ruling 05:55Z, as the large-print lane: the second
    sentence goes and the action ("Turn up...") stays; as a last resort the text goes whole.
    The heading never goes. */
 .listening.short-quiet .status-quiet-why,
@@ -289,4 +290,27 @@
    high contrast (A00000) white is still above 7:1. */
 .advice-stop :focus-visible {
   outline-color: var(--color-on-brand);
+}
+
+/* Slice 62 (issue 160, S2): in calm, the hearing line goes last, only when the newest note
+   would otherwise be cut, under 360px at 175%+, never while a problem or the quiet card
+   shows and never before the first note (the newest note is what shows the app is hearing). */
+@media (max-width: 359px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening.drop-hearing-calm:not([data-problem="on"]):not([data-quiet-card="on"]):has([data-testid="note"]) .hearing-line {
+    display: none;
+  }
+  /* With the same step, the space above the Notes pills tightens (12px to 4px, twice) and
+     the Notes floor counts the one row of pills the large-print look has, not two. Spacing
+     only: text, line height and the 44px pills are unchanged. Measured at 320x500 200%: the
+     hearing line alone left Advice 16px short (228 in 212px). */
+  :is([data-text-step="3"], [data-text-step="4"]) .listening.drop-hearing-calm:not([data-problem="on"]):not([data-quiet-card="on"]):has([data-testid="note"]) .notes {
+    padding-top: var(--space-1);
+    min-height: calc(
+      var(--control-min-size) + var(--space-1) * 2 + var(--space-2) * 2 +
+        var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-4) + var(--rule-bar)
+    );
+  }
+  :is([data-text-step="3"], [data-text-step="4"]) .listening.drop-hearing-calm:not([data-problem="on"]):not([data-quiet-card="on"]):has([data-testid="note"]) .notes-head {
+    padding-top: var(--space-1);
+  }
 }

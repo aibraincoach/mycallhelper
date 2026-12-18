@@ -26,6 +26,8 @@ export const fr: Messages = {
   format: {
     locale: "fr-CA",
     quote: (text: string) => `«${NB}${text}${NB}»`,
+    quoteOpen: `«${NB}`,
+    quoteClose: `${NB}»`,
     colon: `${NB}:`,
   },
 
@@ -296,6 +298,7 @@ export const fr: Messages = {
         call: { long: "Puis appelez ", short: "Appelez " },
         why: (why: string) => `Pourquoi${NB}: ${why}`,
         falseAlarm: "C'est une fausse alerte",
+        falseAlarmShort: "Fausse alerte",
       },
     },
     notes: {

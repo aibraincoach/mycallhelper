@@ -286,3 +286,84 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
     await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
   });
 });
+
+// Slice 48 (issue 144, review on PR 206): the session's "connection is back" (onRecovered) is
+// a real success only for a Try again on the session's own c, and only from the current session.
+type Bridge = {
+  __myCallHelperScript: { problem(k: "c" | "d"): void; recovered(): void };
+  __myCallHelperScriptStale: { recovered(): void };
+};
+
+test.describe("issue 144: a recovery ends only the current session's own c retry", () => {
+  test("5. a superseded session's late recovery clears nothing: c stays up and its Try again stays busy", async ({ page }) => {
+    test.setTimeout(60_000);
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await scriptProblem(page, "c");
+    const tryAgain = page.getByTestId("problem-c").getByRole("button", { name: "Try again" });
+    await expect(tryAgain).toBeEnabled();
+    await holdConnects(page);
+
+    await tryAgain.click();
+    await expect.poll(() => connects(page)).toBe(1);
+    await expect(tryAgain).toBeDisabled();
+    // The old session (closed by the reconnect) reports the connection back, late.
+    await page.evaluate(() => (window as unknown as Bridge).__myCallHelperScriptStale.recovered());
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("problem-c")).toBeVisible();
+    await expect(tryAgain).toBeDisabled();
+    await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "c");
+
+    // The real success: the current attempt opens.
+    await release(page, true);
+    await expect(page.getByTestId("problem-c")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem");
+  });
+});
+
+test.describe("issue 144: a recovery never ends a check's d retry", () => {
+  test.use({ allowedConsoleErrors: [/500|Internal Server Error/] });
+
+  test("6. d's Try again is running and the session's c recovers: d stays up, the button stays busy until the check answers", async ({ page }) => {
+    test.setTimeout(60_000);
+    await routeChecks(page, sampleReply);
+    let sent = 0;
+    let held: Route | null = null;
+    await page.route("**/api/check", async (route) => {
+      sent += 1;
+      if (sent === 1) {
+        await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+        return;
+      }
+      if (sent === 2) {
+        held = route; // the retry's check: answered below
+        return;
+      }
+      await route.fallback();
+    });
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
+    const tryAgain = page.getByTestId("problem-d").getByRole("button", { name: "Try again" });
+    await expect(tryAgain).toBeEnabled();
+
+    await tryAgain.click();
+    await expect.poll(() => sent).toBe(2);
+    await expect(tryAgain).toBeDisabled();
+    // The current session says its connection is back: not this retry's success.
+    await page.evaluate(() => (window as unknown as Bridge).__myCallHelperScript.recovered());
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("problem-d")).toBeVisible();
+    await expect(tryAgain).toBeDisabled();
+    await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
+
+    // The check answers: d clears.
+    await route2(held).fallback();
+    await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
+  });
+});
+
+function route2(route: Route | null): Route {
+  if (!route) throw new Error("the retry's check was not held");
+  return route;
+}

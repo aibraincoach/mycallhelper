@@ -25,6 +25,8 @@ export const en = {
     locale: "",
     /** A quoted phrase on screen. */
     quote: (text: string) => `“${text}”`,
+    quoteOpen: "“",
+    quoteClose: "”",
     /** A colon after a word or a name (French puts a no-break space before it). */
     colon: ":",
   },
@@ -107,7 +109,7 @@ export const en = {
       /** Slice 53 (issue 171): the designer's words for the first-name hint. */
       personFirstName: "So they know the email is about you",
     },
-    firstNameOnlyError: "Add their name and email above. Your first name only goes in the email to them.",
+    firstNameOnlyError: "Add their name and email first. Your first name goes only in the email to them.",
     emailPlaceholder: "name@example.com",
     nameError: "Please add their name.",
     emailError: "Please check the email address.",
@@ -320,6 +322,8 @@ export const en = {
         call: { long: "Then call ", short: "Call " },
         why: (why: string) => `Why: ${why}`,
         falseAlarm: "This is a false alarm",
+        /** Slice 63 (issue 119): the short form on the smallest phones; the button name stays the long one. */
+        falseAlarmShort: "False alarm",
       },
     },
     notes: {

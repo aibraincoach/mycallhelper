@@ -16,7 +16,8 @@ const atkinson = localFont({
 });
 
 export const metadata: Metadata = {
-  title: en.meta.title,
+  // Slice 25 (issue 104): each screen's title names it ("My calls · My Call Helper").
+  title: { default: en.meta.title, template: `%s · ${en.meta.title}` },
   description: en.meta.description,
 };
 

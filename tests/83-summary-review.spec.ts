@@ -55,8 +55,6 @@ async function failWrites(page: Page): Promise<void> {
   });
 }
 
-const activeTestId = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.tagName);
-
 test.describe("F5: the email result is announced and keeps focus", () => {
   test("sending, then the emailed line, in one status region; focus lands on the line", async ({ page }) => {
     let release: () => void = () => {};
@@ -89,6 +87,135 @@ test.describe("F5: the email result is announced and keeps focus", () => {
       await page.getByTestId("email-helper").click();
       await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again");
       await expect(page.getByTestId("email-helper")).toBeFocused();
+    });
+  });
+});
+
+test.describe("Issue 204: one email per press, and a failure always gives the button back", () => {
+  test("two quick presses send one email; the button stays busy until the emailed line is there", async ({ page }) => {
+    let posts = 0;
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+      posts += 1;
+      await held;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
+    });
+    await seed(page, CALL, true);
+    await openCall(page);
+    const button = page.getByTestId("email-helper");
+    // Two presses in the same moment, before React can render the busy button.
+    await button.evaluate((b: HTMLButtonElement) => {
+      b.click();
+      b.click();
+    });
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText("Sending…");
+    // A third press while the send is running: the button is disabled, so nothing happens.
+    await button.click({ force: true });
+    release();
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toBeFocused();
+    await expect(button).toHaveCount(0);
+    expect(posts).toBe(1);
+    // The stored send keeps it at one after a reload too: the button is gone, the line stays.
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    expect(posts).toBe(1);
+  });
+
+  test("a send that went but can't be stored still shows the emailed line; a retry learns it was sent", async ({ page }) => {
+    // Stands in for the server: the first request sends; later ones answer "already sent".
+    let sends = 0;
+    let requests = 0;
+    const SENT_AT = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+      requests += 1;
+      if (sends === 0) {
+        sends += 1;
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, alreadySent: true, sentAt: SENT_AT }) });
+    });
+    await seed(page, CALL, true);
+    await openCall(page);
+    await failWrites(page);
+    await page.getByTestId("email-helper").click();
+    // The email went, so the screen says so, never "Couldn't send".
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toBeFocused();
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    // After a reload the device has no record, so Email is back; pressing it sends nothing new.
+    await page.reload();
+    await waitForHydration(page);
+    await page.getByTestId("email-helper").click();
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    expect(sends).toBe(1);
+    expect(requests).toBe(2);
+    // And it is stored now: another reload keeps the line, with no button and no request.
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    expect(requests).toBe(2);
+    expect(sends).toBe(1);
+  });
+
+  test.describe("in progress", () => {
+    test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 409/] });
+    test("a press in a second tab while the first tab's send runs never shows the emailed line; one email goes", async ({ page, context }) => {
+      // Stands in for the server's rule: while a send runs, another request is "in progress".
+      let sends = 0;
+      let running = false;
+      let release: () => void = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await context.route("**/mycallhelper/api/helper-email", async (route) => {
+        if (running) {
+          await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, error: "in_progress" }) });
+          return;
+        }
+        running = true;
+        sends += 1;
+        await held;
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
+      });
+      await seed(page, CALL, true);
+      await openCall(page);
+      const second = await context.newPage();
+      await openCall(second);
+      await page.getByTestId("email-helper").click();
+      await expect(page.getByTestId("email-helper")).toHaveText("Sending…");
+      await second.getByTestId("email-helper").click();
+      await expect(second.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again");
+      await expect(second.getByTestId("email-helper-status")).toHaveCount(0);
+      release();
+      await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+      expect(sends).toBe(1);
+      await second.close();
+    });
+  });
+
+  test.describe("failure", () => {
+    test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
+    test("a send whose result can't be stored gives the button back with the failure words", async ({ page }) => {
+      let posts = 0;
+      await page.route("**/mycallhelper/api/helper-email", async (route) => {
+        posts += 1;
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) });
+      });
+      await seed(page, CALL, true);
+      await openCall(page);
+      await failWrites(page);
+      const button = page.getByTestId("email-helper");
+      await button.click();
+      await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again");
+      await expect(button).toBeEnabled();
+      await expect(button).toBeFocused();
+      await expect(page.getByTestId("email-helper-status")).toHaveCount(0);
+      expect(posts).toBe(1);
     });
   });
 });
@@ -195,5 +322,21 @@ test.describe("F13: Writing your summary", () => {
     release();
     await expect(page.getByTestId("call-title")).toHaveText("Call about a parcel", { timeout: 15_000 });
     await expect(page.getByTestId("call-title")).toBeFocused();
+  });
+
+  test.describe("failure", () => {
+    test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
+    test("issue 204: when the summary fails, focus goes to the failure card, then its button", async ({ page }) => {
+      await page.route("**/mycallhelper/api/summary", async (route) => {
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) });
+      });
+      await seed(page, { ...CALL, id: "summary-review-failed", title: "", about: [], reasons: [], verdict: "ok", todoStates: {} });
+      await page.goto(`${APP}call?id=summary-review-failed&writing=1`);
+      const card = page.getByTestId("summary-failed-card");
+      await expect(card).toBeVisible({ timeout: 15_000 });
+      await expect(card).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.getByTestId("show-everything-said")).toBeFocused();
+    });
   });
 });

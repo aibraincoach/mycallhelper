@@ -92,8 +92,9 @@
 }
 
 /* Pressed: main's double 3px edge (PR 174 review B3). The grey fill alone was 1.12:1 against
-   white, too faint to show the state; the double edge is ink at 3:1 or more. */
-.control[aria-pressed="true"] {
+   white, too faint to show the state; the double edge is ink at 3:1 or more. Slice 25 (issue
+   104): High contrast is a switch, so its "on" state is aria-checked (was aria-pressed). */
+.control[aria-checked="true"] {
   border-style: double;
   border-width: max(3px, var(--color-border-width));
 }

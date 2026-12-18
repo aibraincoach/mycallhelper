@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
+import { splitFirstName } from "@/lib/listening/first-name";
 import type { Level, LevelState } from "@/lib/listening/level";
 import { problemsCopy } from "@/lib/listening/problems";
 import { en } from "@/lib/i18n";
@@ -15,15 +16,8 @@ import { ActionIcon } from "@/components/ActionIcon";
 // applied live by useLiveFit; short wording at 175% and 200% and the "Why"
 // line (landscape, normal text) are CSS.
 
-// The words are in lib/i18n/en.ts (listening.advice).
+// The words are in lib/i18n/en.ts (listening.advice); these names stay for the code that uses them.
 export const RECORDING_LINE = en.listening.advice.recordingLine;
-/**
- * Phones at 175%+ in calm (PM decision, option 1): the reminder takes the
- * status card's place until "I said it", labelled "Say:" with the full
- * sentence if it fits. Measured (wave C): the full sentence leaves 2px of
- * the newest note's line at 175% and 0px at 200%, so phones at 175%+ use
- * this shorter sentence.
- */
 export const RECORDING_LINE_FALLBACK = en.listening.advice.recordingLineShort;
 
 export type HelperLine = { name: string; phone: string } | null;
@@ -154,6 +148,7 @@ function Calm({
   problem: ListeningProblem;
   quiet: boolean;
 }) {
+  const askTitleId = useId();
   const a = useT().listening.advice;
   const f = useT().format;
   const q = useT().listening.quietCard;
@@ -190,24 +185,30 @@ function Calm({
         ) : null}
         {problem || quiet ? null : (
         <div className="status-card status-card-ok" data-testid="status-ok">
-          <p className="status-title status-title-row">
+          {/* Slice 25 (issue 104): each warning card's title is a heading, so heading
+              navigation reaches the warning; same words, no visible change. */}
+          <h2 className="status-title status-title-row">
             <CheckMark />
             <span>
               <span className="wording-long">{a.calm.title.long}</span>
               <span className="wording-short">{a.calm.title.short}</span>
             </span>
-          </p>
+          </h2>
           <p className="status-line calm-line">{a.calm.line}</p>
         </div>
         )}
       </div>
-      <div className="reference-card" tabIndex={0} aria-label={a.reference.label} data-testid="reference-card">
+      {/* Slice 25 (issue 104, PM ruling 23:24Z): the card is named by the title it shows
+          (hidden on phones, where it is still the name); no new words, no visual change. */}
+      <div className="reference-card" tabIndex={0} role="group" aria-labelledby={askTitleId} data-testid="reference-card">
         <p className="reference-phone">
           <b>{a.reference.phone.bold}</b>
           {a.reference.phone.after}
         </p>
         <div className="reference-wide">
-          <p className="ask-title">{a.reference.title}</p>
+          <p className="ask-title" id={askTitleId}>
+            {a.reference.title}
+          </p>
           <ul className="ask-list">
             {a.reference.list.map((item) => (
               <li key={item}>{item}</li>
@@ -227,10 +228,10 @@ function Careful({ state }: { state: LevelState }) {
       {/* Slice 36 (#86, boards design/fixes/*Careful*): what they said sits in a white box
           inside the card, after "Something in this call…". */}
       <div className="status-card status-card-careful" data-testid="status-careful">
-        <p className="status-title careful-title">
+        <h2 className="status-title careful-title">
           <CarefulIcon />
           {c.title}
-        </p>
+        </h2>
         <p className="status-line careful-line">{c.line}</p>
         {state.reasons.length ? (
           <div className="reason" data-testid="reason">
@@ -259,8 +260,8 @@ function Careful({ state }: { state: LevelState }) {
  * first word ("Call Grandma:"); the rest is a span the step hides.
  */
 function HelperName({ name }: { name: string }) {
-  const first = name.trim().split(/\s+/)[0] ?? "";
-  const rest = name.trim().slice(first.length);
+  // Slice 63 (issue 119): a leading title keeps the next word ("Call Dr. Anne-Marie:").
+  const { first, rest } = splitFirstName(name);
   return (
     <>
       {first}
@@ -275,10 +276,10 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
   const e = t.helperEmail;
   return (
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
-      <div className="stop-head">
+      <h2 className="stop-head">
         <Octagon />
         <span className="stop-word">{s.word}</span>
-      </div>
+      </h2>
       <p className="stop-line">
         <span className="wording-long">{s.hangUp.long}</span>
         <span className="wording-short">{s.hangUp.short}</span>
@@ -326,8 +327,18 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
         </p>
       ) : null}
       {state.reasons[0]?.why ? <p className="stop-why">{s.why(state.reasons[0].why)}</p> : null}
-      <button type="button" className="stop-false" onClick={onFalseAlarm} disabled={saving} data-testid="false-alarm">
-        {s.falseAlarm}
+      {/* Slice 63 (issue 119, the designer's PR 159 wording): the last STOP step on the smallest
+          phones shows "False alarm"; the button's name stays "This is a false alarm". */}
+      <button
+        type="button"
+        className="stop-false"
+        onClick={onFalseAlarm}
+        disabled={saving}
+        data-testid="false-alarm"
+        aria-label={s.falseAlarm}
+      >
+        <span className="false-alarm-long">{s.falseAlarm}</span>
+        <span className="false-alarm-short">{s.falseAlarmShort}</span>
       </button>
     </div>
   );

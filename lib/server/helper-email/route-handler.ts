@@ -43,8 +43,10 @@ export type HelperEmailRequestBody = {
 };
 
 type CallSendCounts = { stop: number; summary: number };
+/** Issue 204: when each trigger's email went, and to whom (as recipientKey), per call. */
+type CallSent = { stop?: { at: string; recipient: string }; summary?: { at: string; recipient: string } };
 
-const perCallCounts = new Map<string, CallSendCounts & { at: number }>();
+const perCallCounts = new Map<string, CallSendCounts & { at: number; sent?: CallSent }>();
 const perRecipient = new Map<string, RateLimitWindow>();
 
 export function resetHelperEmailCapsForTests(): void {
@@ -118,13 +120,15 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
 
 /**
  * Take a per-call send slot BEFORE sending (#82), so parallel requests cannot
- * both pass. Returns false when the call's cap is used up.
+ * both pass. Returns false when the call's cap is used up. Issue 204: one summary
+ * email per call, like the stop alert, so a double press can't send it twice (a
+ * failed send gives its slot back, so "Try again" still works).
  */
 function takeCallSlot(callId: string, trigger: "stop" | "summary", now: number): boolean {
   for (const [id, c] of perCallCounts) if (now - c.at > HELPER_EMAIL_LIMITS.callSlotEvictMs) perCallCounts.delete(id);
   const counts = perCallCounts.get(callId) ?? { stop: 0, summary: 0, at: now };
   if (trigger === "stop" && counts.stop >= 1) return false;
-  if (trigger === "summary" && counts.summary >= 2) return false;
+  if (trigger === "summary" && counts.summary >= 1) return false;
   if (counts.stop + counts.summary >= 3) return false;
   if (trigger === "stop") counts.stop += 1;
   else counts.summary += 1;
@@ -187,11 +191,26 @@ export async function handleHelperEmailRequest(
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "demo_blocked" });
     return json(403, { ok: false, error: "demo_blocked" });
   }
+  const recipient = recipientKey(body.helper.email);
+  // Issue 204: this call's email already went to this helper (a retry after the device lost
+  // its record of it). Nothing is sent; the answer says when it went, so the screen shows that.
+  // "Already sent" only after the provider accepted it (sent is recorded after a success, never
+  // for a send still running or one that failed).
+  const callCounts = perCallCounts.get(body.callId);
+  const earlier = callCounts?.sent?.[body.trigger];
+  if (earlier && earlier.recipient === recipient) {
+    log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "already_sent" });
+    return json(200, { ok: true, alreadySent: true, sentAt: earlier.at });
+  }
+  // A send for this call is still running: say so, never "sent". (A failed send gave its slot back.)
+  if (!earlier && callCounts && callCounts[body.trigger] >= 1) {
+    log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "in_progress" });
+    return json(409, { ok: false, error: "in_progress" });
+  }
   if (!takeCallSlot(body.callId, body.trigger, now)) {
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "cap_exceeded" });
     return json(429, { ok: false, error: "cap_exceeded" });
   }
-  const recipient = recipientKey(body.helper.email);
   if (!takeRecipientSlot(recipient, now)) {
     releaseCallSlot(body.callId, body.trigger);
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "recipient_cap_exceeded" });
@@ -241,5 +260,7 @@ export async function handleHelperEmailRequest(
     return json(503, { ok: false, error: "send_failed" });
   }
 
+  const counts = perCallCounts.get(body.callId);
+  if (counts) counts.sent = { ...counts.sent, [body.trigger]: { at: new Date().toISOString(), recipient } };
   return json(200, { ok: true, id: result.id });
 }

@@ -16,6 +16,12 @@ import { postHelperEmail } from "./client";
 
 export type HelperEmailSendResult = "sent" | "failed" | "skipped";
 
+/**
+ * Issue 204: the result with when it was sent. stored is false when the email went but this
+ * device couldn't record it, so the screen can still say it was sent.
+ */
+export type HelperEmailSendDetail = { result: HelperEmailSendResult; sentAt?: string; stored?: boolean };
+
 function canEmail(helper: HelperRecord | null | undefined): helper is HelperRecord {
   if (!helper?.name?.trim() || !helper.email?.trim()) return false;
   return EMAIL_PATTERN.test(helper.email.trim());
@@ -32,19 +38,50 @@ function browserTimeZone(): string | undefined {
   }
 }
 
+/**
+ * Issue 204: one send per call at a time on this page. A second press (or a second trigger)
+ * while a send is running gets that same send's result and never posts a second email.
+ */
+const inFlight = new Map<string, Promise<HelperEmailSendDetail>>();
+
+export function sendHelperEmailForCallDetailed(
+  call: CallRecord,
+  helper: HelperRecord,
+  trigger: "stop" | "summary",
+  outcome?: HelperEmailOutcome,
+): Promise<HelperEmailSendDetail> {
+  const running = inFlight.get(call.id);
+  if (running) return running;
+  const send = sendOnce(call, helper, trigger, outcome).finally(() => inFlight.delete(call.id));
+  inFlight.set(call.id, send);
+  return send;
+}
+
 export async function sendHelperEmailForCall(
   call: CallRecord,
   helper: HelperRecord,
   trigger: "stop" | "summary",
   outcome?: HelperEmailOutcome,
 ): Promise<HelperEmailSendResult> {
-  if (!helperEmailLive()) return "skipped";
-  if (!canEmail(helper)) return "skipped";
-  if (call.demo) return "skipped";
-  if (trigger === "stop" && call.helperEmailedAt) return "skipped";
+  return (await sendHelperEmailForCallDetailed(call, helper, trigger, outcome)).result;
+}
+
+async function sendOnce(
+  call: CallRecord,
+  helper: HelperRecord,
+  trigger: "stop" | "summary",
+  outcome?: HelperEmailOutcome,
+): Promise<HelperEmailSendDetail> {
+  const skipped: HelperEmailSendDetail = { result: "skipped" };
+  if (!helperEmailLive()) return skipped;
+  if (!canEmail(helper)) return skipped;
+  if (call.demo) return skipped;
+  // Issue 204: an email already sent for this call is never sent again, from either trigger
+  // (the stored helperEmailedAt is read fresh, so a stale screen can't send a second one).
+  if (call.helperEmailedAt) return skipped;
 
   const fresh = (await getCall(call.id)) ?? call;
-  if (trigger === "stop" && fresh.helperEmailedAt) return "skipped";
+  if (fresh.helperEmailedAt) return skipped;
 
   // Slice 53 (issue 171): the summary title says what the call was about (summary email only,
   // and never the fallback when the summary failed); the person's first name says who.
@@ -73,10 +110,16 @@ export async function sendHelperEmailForCall(
   });
 
   if (result.ok) {
-    const at = new Date().toISOString();
-    await markHelperEmailed(call.id, at);
-    return "sent";
+    // Issue 204: the server says it sent this email earlier; record its time, not now.
+    const at = result.alreadySent && result.sentAt && Number.isFinite(Date.parse(result.sentAt)) ? result.sentAt : new Date().toISOString();
+    try {
+      await markHelperEmailed(call.id, at);
+    } catch {
+      // The email went; only this device's record of it failed. Still sent, never "failed".
+      return { result: "sent", sentAt: at, stored: false };
+    }
+    return { result: "sent", sentAt: at, stored: true };
   }
   await markHelperEmailFailed(call.id);
-  return "failed";
+  return { result: "failed" };
 }

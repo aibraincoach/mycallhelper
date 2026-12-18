@@ -23,6 +23,8 @@ export const es: Messages = {
   format: {
     locale: "es-US",
     quote: (text: string) => `“${text}”`,
+    quoteOpen: '"',
+    quoteClose: '"',
     colon: ":",
   },
 
@@ -290,6 +292,7 @@ export const es: Messages = {
         call: { long: "Luego llame a ", short: "Llame a " },
         why: (why: string) => `Por qué: ${why}`,
         falseAlarm: "Es una falsa alarma",
+        falseAlarmShort: "Falsa alarma",
       },
     },
     notes: {

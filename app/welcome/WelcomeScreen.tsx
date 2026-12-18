@@ -9,7 +9,6 @@ import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import styles from "./welcome.module.css";
-import { ActionIcon } from "@/components/ActionIcon";
 
 // The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
 // with no name says so on the name box (welcome.nameError).
@@ -47,16 +46,8 @@ export function WelcomeScreen() {
   const params = useSearchParams();
   const editMode = params.get("mode") === "edit";
   const emailLive = useHelperEmailLive();
-  // Slice 32 (#89, boards WelcomePhoneFix*): on a phone each example is a line between the
-  // label and its box, not a placeholder. Wider screens keep their placeholders.
-  const [isPhone, setIsPhone] = useState(false);
-  useEffect(() => {
-    const narrow = window.matchMedia(PHONE_QUERY);
-    const sync = () => setIsPhone(narrow.matches);
-    sync();
-    narrow.addEventListener("change", sync);
-    return () => narrow.removeEventListener("change", sync);
-  }, []);
+  // Slice 32 (issue 89) and the large-print look (SPEC item 6, issue 94; designer on PR 193):
+  // at every width each example is a line between the label and its box, never a placeholder.
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
@@ -84,6 +75,7 @@ export function WelcomeScreen() {
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLSpanElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const dock = actionsRef.current;
@@ -120,7 +112,12 @@ export function WelcomeScreen() {
   }, [error]);
 
   useEffect(() => {
-    if (saveFailed) saveErrorRef.current?.scrollIntoView({ block: "nearest" });
+    if (!saveFailed) return;
+    saveErrorRef.current?.scrollIntoView({ block: "nearest" });
+    // Design review F9: Save was disabled while it worked, which can drop focus to the page.
+    // Give it back to Save (enabled again) so a keyboard user can retry from where they were.
+    const active = document.activeElement;
+    if (!active || active === document.body) saveRef.current?.focus({ preventScroll: true });
   }, [saveFailed]);
 
   useEffect(() => {
@@ -182,24 +179,44 @@ export function WelcomeScreen() {
   };
 
   const onSkip = () => {
+    // Design review F14 (A-O2): during a save Skip stays enabled, so the person never sees two
+    // dead buttons, but it does nothing: the save is already on its way to the same place (My
+    // calls), and a failed save must still show its error here. No new words are needed.
+    if (busy) return;
     finish();
   };
 
+  // Design review F9 (H2, A-O2): while saving, Save is disabled and aria-busy, keeps its words
+  // and its box, and shows a busy bar (welcome.module.css). Success opens My calls; a failure
+  // re-enables it with SAVE_ERROR in its alert.
   const actionButtons = editMode ? (
-    <button type="submit" className={styles.primaryBtn} disabled={!loaded || busy}>
+    <button
+      ref={saveRef}
+      type="submit"
+      className={styles.primaryBtn}
+      disabled={!loaded || busy}
+      aria-busy={busy}
+      data-testid="welcome-save"
+    >
       {w.saveChanges}
     </button>
   ) : (
     <>
-      <button type="submit" className={styles.primaryBtn} disabled={busy}>
+      <button
+        ref={saveRef}
+        type="submit"
+        className={styles.primaryBtn}
+        disabled={busy}
+        aria-busy={busy}
+        data-testid="welcome-save"
+      >
         {w.saveAndContinue}
       </button>
       {/* Slice 32 (#88): on a phone only "Skip for now" is pinned; on wider screens the dock
           takes no box of its own and Skip sits beside Save as before. */}
       <span ref={actionsRef} className={styles.skipDock}>
-        <button type="button" className={`text-button ${styles.secondaryBtn}`} disabled={busy} onClick={onSkip}>
+        <button type="button" className={`text-button ${styles.secondaryBtn}`} onClick={onSkip}>
           {w.skip}
-          <ActionIcon name="arrow" />
         </button>
       </span>
     </>
@@ -210,7 +227,7 @@ export function WelcomeScreen() {
       <div className={styles.welcomeScroll}>
         <h1 className={styles.title}>{w.title}</h1>
 
-        <form onSubmit={onSubmit} noValidate aria-busy={!loaded} data-testid="helper-form" className={styles.columns}>
+        <form onSubmit={onSubmit} noValidate aria-busy={!loaded || busy} data-testid="helper-form" className={styles.columns}>
           <div className={styles.primaryColumn}>
             <section className={styles.howSection}>
               <h2 className={styles.sectionTitle}>{w.howTitle}</h2>
@@ -253,7 +270,20 @@ export function WelcomeScreen() {
                   {w.sayThisTitle}
                 </h2>
                 <p className={styles.sayThisQuote} data-testid="say-this-quote">
-                  {t.format.quote(t.listening.advice.recordingLine)}
+                  {t.format.quoteOpen}
+                  {(() => {
+                    const line = t.listening.advice.recordingLine;
+                    const cut = line.lastIndexOf(" ");
+                    return (
+                      <>
+                        {line.slice(0, cut)}{" "}
+                        <span className={styles.keepTogether}>
+                          {line.slice(cut + 1)}
+                          {t.format.quoteClose}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </p>
                 <p className={styles.sayThisNote}>{w.sayThisNote}</p>
               </div>
@@ -279,22 +309,19 @@ export function WelcomeScreen() {
 
             <div className={styles.field} ref={nameFieldRef}>
               <label htmlFor={nameId}>{w.nameLabel}</label>
-              {isPhone ? (
-                <p id={nameHintId} className={styles.hint} data-hint>
-                  {HINTS.name}
-                </p>
-              ) : null}
+              <p id={nameHintId} className={styles.hint} data-hint>
+                {HINTS.name}
+              </p>
               <input
                 id={nameId}
                 ref={nameRef}
                 name="name"
                 type="text"
                 autoComplete="off"
-                placeholder={isPhone ? undefined : HINTS.name}
                 value={fields.name}
                 disabled={!loaded}
                 aria-invalid={error?.name ? "true" : "false"}
-                aria-describedby={describedBy(isPhone && nameHintId, error?.name && nameErrorId)}
+                aria-describedby={describedBy(nameHintId, error?.name && nameErrorId)}
                 onChange={(event) => update("name")(event.target.value)}
               />
               {error?.name ? (
@@ -306,11 +333,9 @@ export function WelcomeScreen() {
 
             <div className={styles.field} ref={emailFieldRef}>
               <label htmlFor={emailId}>{emailLive ? w.emailLabel : w.emailLabelOptional}</label>
-              {isPhone ? (
-                <p id={emailHintId} className={styles.hint} data-hint>
-                  {HINTS.email}
-                </p>
-              ) : null}
+              <p id={emailHintId} className={styles.hint} data-hint>
+                {HINTS.email}
+              </p>
               <input
                 id={emailId}
                 ref={emailRef}
@@ -318,11 +343,10 @@ export function WelcomeScreen() {
                 type="email"
                 autoComplete="off"
                 inputMode="email"
-                placeholder={isPhone ? undefined : w.emailPlaceholder}
                 value={fields.email}
                 disabled={!loaded}
                 aria-invalid={error?.email ? "true" : "false"}
-                aria-describedby={describedBy(isPhone && emailHintId, error?.email && errorId)}
+                aria-describedby={describedBy(emailHintId, error?.email && errorId)}
                 onChange={(event) => update("email")(event.target.value)}
               />
               {error?.email ? (
@@ -334,19 +358,16 @@ export function WelcomeScreen() {
 
             <div className={styles.field}>
               <label htmlFor={phoneId}>{w.phoneLabel}</label>
-              {isPhone ? (
-                <p id={phoneHintId} className={styles.hint} data-hint>
-                  {HINTS.phone}
-                </p>
-              ) : null}
+              <p id={phoneHintId} className={styles.hint} data-hint>
+                {HINTS.phone}
+              </p>
               <input
                 id={phoneId}
                 name="phone"
                 type="tel"
                 autoComplete="off"
                 inputMode="tel"
-                placeholder={isPhone ? undefined : HINTS.phone}
-                aria-describedby={describedBy(isPhone && phoneHintId)}
+                aria-describedby={describedBy(phoneHintId)}
                 value={fields.phone}
                 disabled={!loaded}
                 onChange={(event) => update("phone")(event.target.value)}
@@ -356,22 +377,19 @@ export function WelcomeScreen() {
             {emailLive ? (
               <div className={styles.field}>
                 <label htmlFor={personNameId}>{w.personFirstNameLabel}</label>
-                {isPhone ? (
-                  <p id={personNameHintId} className={styles.hint} data-hint>
-                    {HINTS.personFirstName}
-                  </p>
-                ) : null}
+                <p id={personNameHintId} className={styles.hint} data-hint>
+                  {HINTS.personFirstName}
+                </p>
                 <input
                   id={personNameId}
                   name="personFirstName"
                   type="text"
                   autoComplete="given-name"
                   maxLength={PERSON_FIRST_NAME_MAX}
-                  placeholder={isPhone ? undefined : HINTS.personFirstName}
                   value={fields.personFirstName}
                   disabled={!loaded}
                   aria-invalid={error?.firstNameOnly ? "true" : "false"}
-                  aria-describedby={describedBy(isPhone && personNameHintId, error?.firstNameOnly && personNameErrorId)}
+                  aria-describedby={describedBy(personNameHintId, error?.firstNameOnly && personNameErrorId)}
                   data-testid="person-first-name"
                   onChange={(event) => update("personFirstName")(event.target.value)}
                 />

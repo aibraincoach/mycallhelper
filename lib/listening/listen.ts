@@ -23,7 +23,23 @@ export type ListenCallbacks = {
   onHearing(state: Hearing): void;
   /** §4.8 c or d while listening. */
   onProblem(kind: Extract<ProblemKind, "c" | "d">): void;
+  /**
+   * Issue 144: the connection came back after a c this session raised (the
+   * transport is "connected" and the browser is online again). c clears by itself.
+   */
+  onRecovered?(): void;
+  /**
+   * Issue 144 (PM ruling 1, state f): the phone cut the microphone off, because
+   * the screen locked or the person switched apps. The track ended, or it was
+   * muted while the page was hidden and is still muted after the page came back.
+   */
+  onMicStopped?(): void;
 };
+
+/** Issue 144: how long a dropped connection may take to come back before c shows. */
+export const CONNECTION_GRACE_MS = 3_000;
+/** Issue 144: how long a mute from the background may take to lift after the page is back. */
+export const MUTE_GRACE_MS = 3_000;
 
 export type Listening = {
   /**
@@ -31,6 +47,11 @@ export type Listening = {
    * for every committed turn's text to arrive. Used by "Stop listening".
    */
   finish(waitMs?: number): Promise<void>;
+  /**
+   * Issue 144: the page is visible again. Resumes the session's audio (a phone
+   * suspends it in the background) and checks the microphone is still live.
+   */
+  resume(): void;
   close(): void;
 };
 
@@ -55,20 +76,88 @@ export async function fetchClientSecret(lang: Lang = "en"): Promise<string> {
 export async function startListening(
   stream: MediaStream,
   callbacks: ListenCallbacks,
-  options: { maxSpeechMs?: number; demoPlayback?: boolean; lang?: Lang } = {},
+  options: {
+    maxSpeechMs?: number;
+    demoPlayback?: boolean;
+    /** Slice 49 (issue 14): the call's language for the speech-to-text hint. */
+    lang?: Lang;
+    /** Issue 197: what the screen shows now (a reconnect after Try again starts from it). */
+    initialHearing?: Hearing;
+  } = {},
 ): Promise<Listening> {
   const secret = await fetchClientSecret(options.lang);
-  const hearing = createHearingMonitor(performance.now(), { pinHearing: options.demoPlayback === true });
+  const hearing = createHearingMonitor(performance.now(), {
+    pinHearing: options.demoPlayback === true,
+    initial: options.initialHearing,
+  });
   let lastHearing: Hearing = "hearing";
   const partial: Record<string, string> = {};
   const committed = new Set<string>();
   const completed = new Set<string>();
-  let reported = false;
+  // Issue 144: the transport as a small state machine. A drop ("disconnected",
+  // or the browser going offline) waits CONNECTION_GRACE_MS before c shows; if
+  // the connection comes back first, nothing shows. A c that did show clears
+  // by itself when the connection is back. "failed" is final for this session
+  // (WebRTC does not come back from it): d at once, or c when the drop led to it.
+  let transport: "ok" | "pending" | "problem" = "ok";
+  let shown: "c" | "d" | null = null;
+  let pc = "new";
+  let graceTimer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
 
-  const problem = (kind: "c" | "d") => {
-    if (reported) return;
-    reported = true;
+  const show = (kind: "c" | "d") => {
+    clearTimeout(graceTimer);
+    transport = "problem";
+    if (shown) return;
+    shown = kind;
     callbacks.onProblem(kind);
+  };
+  const dropped = () => {
+    if (closed || transport !== "ok") return;
+    transport = "pending";
+    graceTimer = setTimeout(() => {
+      if (transport === "pending") show("c");
+    }, CONNECTION_GRACE_MS);
+  };
+  const maybeRecovered = () => {
+    if (closed || pc !== "connected" || !navigator.onLine) return;
+    if (transport === "pending") {
+      clearTimeout(graceTimer);
+      transport = "ok";
+    } else if (transport === "problem" && shown === "c") {
+      transport = "ok";
+      shown = null;
+      callbacks.onRecovered?.();
+    }
+  };
+  const onPcState = (state: string) => {
+    const wasDropped = transport !== "ok";
+    pc = state;
+    if (state === "connected") maybeRecovered();
+    else if (state === "disconnected") dropped();
+    else if (state === "failed") show(wasDropped || !navigator.onLine ? "c" : "d");
+  };
+
+  // Issue 144: the microphone. "ended" is final: f at once. A mute while the
+  // page is hidden is the phone pausing the mic; f only if it is still muted
+  // MUTE_GRACE_MS after the page is back. A mute while visible is left to the
+  // hearing line (plan 4c).
+  let micStopped = false;
+  let mutedWhileHidden = false;
+  let muteTimer: ReturnType<typeof setTimeout> | undefined;
+  const micStop = () => {
+    if (closed || micStopped) return;
+    micStopped = true;
+    clearTimeout(muteTimer);
+    callbacks.onMicStopped?.();
+  };
+  const onMicEvent = (type: string) => {
+    if (type === "track:ended") micStop();
+    else if (type === "track:muted" && document.visibilityState === "hidden") mutedWhileHidden = true;
+    else if (type === "track:unmuted") {
+      mutedWhileHidden = false;
+      clearTimeout(muteTimer);
+    }
   };
 
   let session: TranscriptionSession;
@@ -78,16 +167,14 @@ export async function startListening(
       stream,
       policy: options.maxSpeechMs ? { maxSpeechMs: options.maxSpeechMs } : undefined,
       onLevel: (rms, now) => {
-        const state = hearing.step(rms, now);
-        if (state !== lastHearing) {
-          lastHearing = state;
-          callbacks.onHearing(state);
-        }
+        const changed = hearing.change(rms, now);
+        if (changed) callbacks.onHearing(changed);
       },
       onEvent: (event) => {
         const data = event.data as { type?: string; item_id?: string; delta?: string; transcript?: string } | undefined;
         if (event.from === "client") {
-          if (event.type === "pc:failed" || event.type === "pc:disconnected") problem(navigator.onLine ? "d" : "c");
+          if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
+          else if (event.type.startsWith("track:")) onMicEvent(event.type);
           return;
         }
         if (!data?.item_id) return;
@@ -107,8 +194,11 @@ export async function startListening(
     throw new Error("transcription session failed to start");
   }
 
-  const onOffline = () => problem("c");
+  const onOffline = () => dropped();
+  const onOnline = () => maybeRecovered();
   window.addEventListener("offline", onOffline);
+  window.addEventListener("online", onOnline);
+  if (!navigator.onLine) dropped();
 
   return {
     async finish(waitMs = 3000) {
@@ -122,8 +212,24 @@ export async function startListening(
         await new Promise((r) => setTimeout(r, 100));
       }
     },
+    resume() {
+      if (closed) return;
+      session.resume();
+      if (session.track.readyState === "ended") micStop();
+      else if (mutedWhileHidden && session.track.muted) {
+        clearTimeout(muteTimer);
+        muteTimer = setTimeout(() => {
+          if (session.track.muted) micStop();
+        }, MUTE_GRACE_MS);
+      }
+      mutedWhileHidden = false;
+    },
     close() {
+      closed = true;
+      clearTimeout(graceTimer);
+      clearTimeout(muteTimer);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
       session.close();
     },
   };

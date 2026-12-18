@@ -123,7 +123,10 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         <button
           type="button"
           className={styles.control}
-          aria-pressed={settings.contrast === "high"}
+          // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
+          role="switch"
+          aria-checked={settings.contrast === "high"}
+          aria-label="High contrast"
           onClick={() =>
             onChange({
               ...settings,

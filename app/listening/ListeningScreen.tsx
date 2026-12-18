@@ -115,16 +115,22 @@ export function ListeningScreen() {
   const [text, setText] = useState("");
   const [partial, setPartial] = useState("");
   const [hearing, setHearing] = useState<Hearing>("hearing");
+  // Issue 197: the hearing state on screen, so a reconnect's new monitor starts from it.
+  const hearingRef = useRef<Hearing>("hearing");
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
   // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
   const [retrying, setRetrying] = useState(false);
   // Slice 47: the bar's hidden status line (a problem during Be careful or STOP; a failed retry).
   const [announcement, setAnnouncement] = useState("");
   const [wakeTip, setWakeTip] = useState(false);
+  // Issue 144 (PM ruling 1): the phone cut the microphone off. Detected now; its
+  // card (state f) comes with the problem pill work, so for now it is only marked.
+  const [micStopped, setMicStopped] = useState(false);
   const [ready, setReady] = useState(false);
   // Issue 190: nothing of the listening screen shows until the start is allowed (a press,
-  // a reload of a live call, the sample or a fixture). A cold open goes to "One more step"
-  // without ever showing "I can hear the call".
+  // a reload of a live call, the sample or a fixture) and (issue 197) the audio source has
+  // opened. A cold open goes to "One more step", and a slow or failing microphone to its
+  // problem page, without ever showing "I can hear the call".
   const [cleared, setCleared] = useState(false);
   const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
   const [helper, setHelper] = useState<HelperLine>(null);
@@ -185,6 +191,7 @@ export function ListeningScreen() {
     },
     [reannounce],
   );
+  const restartMicrophoneRef = useRef<() => Promise<void>>(async () => {});
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
   // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
   // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
@@ -222,9 +229,9 @@ export function ListeningScreen() {
           // The in-progress turn is part of the running text the check sees.
           checkRef.current?.updateText(runningText(), false);
         },
-        onHearing: (state: Hearing) => {
-          if (current()) setHearing(state);
-        },
+        // Issue 199's stale-session guard first (a superseded session can't seed the next
+        // reconnect), then issue 197's seeding: the state on screen, for the next monitor.
+        onHearing: (s: Hearing) => { if (!current()) return; hearingRef.current = s; setHearing(s); },
         onProblem: (kind: "c" | "d") => {
           // Issue 205: a hang-up is saving; no problem card or pill while it saves.
           if (!current() || savingRef.current) return;
@@ -235,10 +242,31 @@ export function ListeningScreen() {
           // A retry in progress has failed; the new kind shows.
           endRetry(true);
         },
+        // Issue 144: the connection came back by itself; its c clears (issue 150's rule:
+        // only the session coming back clears a session problem). That is a real success only
+        // for a Try again on the session's own c; a d's retry runs on to its own answer.
+        onRecovered: () => {
+          if (!current()) return;
+          const ownC = problemSourceRef.current === "listen" && problemRef.current === "c";
+          sessionProblemRef.current = false;
+          if (problemRef.current === "c") problemRef.current = null;
+          setProblem((p) => (p === "c" ? null : p));
+          if (ownC) endRetry(false);
+        },
+        onMicStopped: () => {
+          if (current()) setMicStopped(true);
+        },
       };
       const listening = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
-        : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true, lang: call.lang ?? "en" });
+        : await startListening(source.stream, listenCallbacks, {
+            demoPlayback: call.demo === true,
+            // Slice 49 (issue 14): the call's language for the speech-to-text hint.
+            lang: call.lang ?? "en",
+            // Issue 197: after Try again the new monitor starts from what the screen shows
+            // (never reset to "hearing": that would claim to hear a silent room).
+            initialHearing: hearingRef.current,
+          });
       if (!current()) {
         // Superseded while it connected: close it; the newer attempt owns the screen.
         listening.close();
@@ -260,6 +288,26 @@ export function ListeningScreen() {
       return false;
     }
   }, [endRetry]);
+
+  // Issue 144: "Try again" after the phone cut the microphone off (state f): the
+  // same call carries on with a fresh microphone and a new session; notes and
+  // level are kept. Wired to f's card after the problem pill work lands.
+  const restartMicrophone = useCallback(async () => {
+    if (scriptedRef.current || callRef.current?.demo) return;
+    sourceRef.current?.stop();
+    sourceRef.current = null;
+    try {
+      sourceRef.current = await openMicrophone();
+    } catch (error) {
+      const kind = error instanceof AudioSourceError ? error.kind : "b";
+      router.replace(`/problem?kind=${kind}`);
+      return;
+    }
+    // Slice 48 Try again acceptance: f clears only once the new track is live and the
+    // session is open (audio flowing), never on the press.
+    if (await connect()) setMicStopped(false);
+  }, [connect, router]);
+  restartMicrophoneRef.current = restartMicrophone;
 
   const endListening = useCallback(
     async (hungUp: boolean) => {
@@ -343,7 +391,6 @@ export function ListeningScreen() {
           return;
         }
       }
-      setCleared(true);
       try {
         source = scriptedRef.current
           ? { stream: scriptedStream(), stop: () => {} }
@@ -363,6 +410,8 @@ export function ListeningScreen() {
         source.stop();
         return;
       }
+      // Issue 197: the source is open; only now does the listening screen show.
+      setCleared(true);
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
       sourceRef.current = source;
@@ -488,6 +537,19 @@ export function ListeningScreen() {
     },
     [],
   );
+
+  // Issue 144: back from the background or a locked screen. The phone suspends
+  // audio there: resume it, and check the microphone is still live.
+  useEffect(() => {
+    if (!ready) return;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      sourceRef.current?.resume?.();
+      listeningRef.current?.resume();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [ready]);
 
   // Screen Wake Lock while listening (packet §4.4), re-acquired when the page
   // becomes visible again. Unsupported: show the tip once.
@@ -659,6 +721,7 @@ export function ListeningScreen() {
       data-reminder={showReminder ? "on" : "off"}
       data-problem={problemShowing ? "on" : "off"}
       data-quiet-card={quietCard ? "on" : "off"}
+      data-mic={micStopped ? "stopped" : "on"}
       data-testid="listening"
     >
       <h1 className="visually-hidden">{words.heading}</h1>
