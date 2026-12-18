@@ -176,8 +176,9 @@ async function reloadListeningWithCall(page: Page, id: string, lastActiveMsAgo: 
       const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
       const at = new Date(Date.now() - ago).toISOString();
       await db.putCall({
-        id, startTime: at, lastActiveAt: at, length: 0, title: "", about: [], notes: ["Says he is Kevin from the phone company."],
-        fullText: "Hi, this is Kevin from the phone company.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false,
+        // No text: a resumed call with text would start the check, which this file aborts.
+        id, startTime: at, lastActiveAt: at, length: 0, title: "", about: [], notes: [],
+        fullText: "", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false,
       });
       sessionStorage.setItem("mch.activeCall", id);
     },
