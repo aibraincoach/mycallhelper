@@ -16,7 +16,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export const en = {
   meta: {
     title: "My Call Helper",
-    description: "Notes and scam warnings while you are on a phone call.",
+    description: "Notes and scam warnings while you're on a phone call.",
   },
 
   /** Phase (b): how this language writes dates, quotes and colons. */
@@ -85,8 +85,8 @@ export const en = {
     goodToKnowTitle: "Good to know",
     goodToKnow: {
       sent: "What I hear is sent over the internet so I can write notes. I don't keep the recording.",
-      storageWide: "Your notes are saved on this computer or tablet only. If you clear your browser's history, they will be deleted.",
-      storagePhone: "Your notes are saved on this phone only. If you clear your browser's history, they will be deleted.",
+      storageWide: "Your notes are saved on this computer or tablet only. If you clear your browser's history, they're deleted.",
+      storagePhone: "Your notes are saved on this phone only. If you clear your browser's history, they're deleted.",
       mistakes:
         "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
     },
@@ -111,9 +111,9 @@ export const en = {
     },
     firstNameOnlyError: "Add their name and email first. Your first name goes only in the email to them.",
     emailPlaceholder: "name@example.com",
-    nameError: "Please add their name.",
-    emailError: "Please check the email address.",
-    saveError: "Couldn't save. Try again",
+    nameError: "Add their name.",
+    emailError: "Check the email address.",
+    saveError: "Couldn't save. Try again.",
     actionsLabel: "Save or skip",
     saveChanges: "Save changes",
     saveAndContinue: "Save and continue",
@@ -133,7 +133,7 @@ export const en = {
     searchHint: "For example, doctor",
     searchClear: "Clear",
     noMatch: (query: string) => `No calls match "${query}".`,
-    empty: "No calls yet. When you use Start listening, your calls will show up here.",
+    empty: "No calls yet. When you press Start listening, your calls appear here.",
     trySample: "Try a sample call",
     /** The row title of a sample call, and the title a new sample record is saved with. */
     sampleTitle: "Sample call",
@@ -169,10 +169,10 @@ export const en = {
     retryFailed: "It didn't start again. Press Try again.",
     a: {
       title: "I can't use the microphone",
-      text: "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again.",
+      text: "Your browser is blocking the microphone. Press the small icon to the left of the web address, choose Allow for Microphone, then press Try again.",
       /** The same text as shown, with "Allow" in bold. */
       rich: {
-        before: "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose ",
+        before: "Your browser is blocking the microphone. Press the small icon to the left of the web address, choose ",
         bold: "Allow",
         after: " for Microphone, then press Try again.",
       },
@@ -191,7 +191,7 @@ export const en = {
     },
     e: {
       title: "This browser can't listen",
-      text: "Please open this page in Chrome, Edge or Safari.",
+      text: "Open this page in Chrome, Edge, or Safari.",
     },
     f: {
       title: "The microphone stopped",
@@ -218,9 +218,9 @@ export const en = {
     /** Issue 77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
     nothingHeard: "I didn't hear anything on this call.",
     verdict: {
-      ok: { heading: "No warning signs.", body: "Nothing in this call looked like a scam." },
-      careful: { heading: "Be careful.", body: "Some things in this call were warning signs. See below." },
-      stop: { heading: "Scam warning.", body: "This call sounded like a scam.", hungUpExtra: "You hung up. Well done." },
+      ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },
+      careful: { heading: "Be careful", body: "Some things in this call were warning signs. See below." },
+      stop: { heading: "Scam warning", body: "This call sounded like a scam.", hungUpExtra: "You hung up. Well done." },
     },
     /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, issue 85). */
     falseAlarmHeading: "You said this warning was a false alarm.",
@@ -249,15 +249,15 @@ export const en = {
 
   helperEmail: {
     /** While the email is off, STOP says this when the helper has no phone number. */
-    pleaseCall: (name: string) => `Please call ${name}.`,
+    pleaseCall: (name: string) => `Call ${name}.`,
     summaryEmailed: (name: string, time: string) => `Emailed to ${name} at ${time}`,
     /** Packet §4.6: "I emailed Sarah at 11:36." */
     stopEmailed: (name: string, time: string) => `I emailed ${name} at ${time}.`,
     emailing: (name: string) => `Emailing ${name}…`,
-    stopFailed: (name: string) => `I couldn't email ${name}. Please call them.`,
+    stopFailed: (name: string) => `I couldn't email ${name}. Call them.`,
     sendLabel: (name: string) => `Email to ${name}`,
     sending: "Sending…",
-    sendFailed: "Couldn't send. Try again",
+    sendFailed: "Couldn't send. Try again.",
   },
 
   demo: {
@@ -303,8 +303,8 @@ export const en = {
         title: "Hang up if anyone asks for:",
         list: [
           "A code sent to your phone",
-          "Your password, PIN or card number",
-          "Gift cards, crypto or a money transfer",
+          "Your password, PIN, or card number",
+          "Gift cards, crypto, or a money transfer",
           "To see or control your screen",
         ],
       },
@@ -338,7 +338,7 @@ export const en = {
       tabNotes: "Notes",
       tabEverything: "Everything said",
       everythingLabel: "Everything that was said",
-      empty: "Notes will appear here as people talk.",
+      empty: "Notes appear here as people talk.",
       jumpToNewest: "Jump to newest",
     },
   },

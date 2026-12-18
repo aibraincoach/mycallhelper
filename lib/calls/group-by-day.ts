@@ -16,7 +16,7 @@ export function dayHeading(date: Date, now: Date, t: Messages = en): string {
   const diff = Math.round((startOfLocalDay(now) - startOfLocalDay(date)) / dayMs);
   if (diff === 0) return t.time.today;
   if (diff === 1) return t.time.yesterday;
-  return date.toLocaleDateString(localeOf(t), { weekday: "long", day: "numeric", month: "long" });
+  return date.toLocaleDateString(localeOf(t) || "en-US", { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** Newest-first groups; newest call first inside each group. */

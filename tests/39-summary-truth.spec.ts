@@ -201,7 +201,7 @@ test.describe("R3 warning signs are kept (#78)", () => {
     await openSummary(page, "r3-ok", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await capture(page, "r3-stop-summary-ok");
-    await expect(page.getByTestId("verdict-card")).toContainText("Scam warning.");
+    await expect(page.getByTestId("verdict-card")).toContainText("Scam warning");
     await expect(warningSection(page).getByRole("listitem")).toHaveCount(1);
     await expect(warningSection(page)).toContainText(IN_CALL_REASON.quote);
   });
@@ -231,7 +231,7 @@ test.describe("#97 keep the reasons behind the verdict", () => {
     await openSummary(page, "r97-both", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await capture(page, "r97-stop-plus-careful-summary");
-    await expect(page.getByTestId("verdict-card")).toContainText("Scam warning.");
+    await expect(page.getByTestId("verdict-card")).toContainText("Scam warning");
     const items = warningSection(page).getByRole("listitem");
     await expect(items).toHaveCount(2);
     await expect(items.nth(0)).toContainText(IN_CALL_REASON.quote);
@@ -274,7 +274,7 @@ test.describe("R4 false alarm (#85)", () => {
     await capture(page, "r4-dismissed-summary");
     await expect(page.getByTestId("verdict-card")).toContainText(FA_HEADING);
     await expect(page.getByTestId("verdict-card")).toContainText("Some things in this call were warning signs. See below.");
-    await expect(page.getByTestId("verdict-card")).not.toContainText("Scam warning.");
+    await expect(page.getByTestId("verdict-card")).not.toContainText("Scam warning");
     await expect(warningSection(page)).toContainText(IN_CALL_REASON.quote);
     await expect(todoItems(page).filter({ hasText: BANK })).toHaveCount(0);
     await page.getByTestId("top-bar-my-calls").click();
@@ -286,7 +286,7 @@ test.describe("R4 false alarm (#85)", () => {
   test("a STOP dismissed and then raised again is a Scam warning", async ({ page }) => {
     await dismissedCall(page, true);
     await capture(page, "r4-raised-again-summary");
-    await expect(page.getByTestId("verdict-card")).toContainText("Scam warning.");
+    await expect(page.getByTestId("verdict-card")).toContainText("Scam warning");
     await expect(todoItems(page).first()).toHaveText(BANK);
     await page.getByTestId("top-bar-my-calls").click();
     await expect(page.getByTestId("call-row-label").first()).toHaveText(/Scam warning/);

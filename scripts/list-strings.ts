@@ -244,15 +244,21 @@ export function withIds(rows: RawRow[]): StringRow[] {
   });
 }
 
+/** After slice 49 phase (a), lib/i18n/en.ts is the single source of the app's words. */
+function appCopyFiles(root: string): string[] {
+  const en = "lib/i18n/en.ts";
+  return fs.existsSync(path.join(root, en)) ? [en] : appSourceFiles(root);
+}
+
 export function listAppStrings(root: string): StringRow[] {
   const rows: RawRow[] = [];
-  for (const f of appSourceFiles(root)) rows.push(...extractFromSource(f, fs.readFileSync(path.join(root, f), "utf8")));
+  for (const f of appCopyFiles(root)) rows.push(...extractFromSource(f, fs.readFileSync(path.join(root, f), "utf8")));
   return withIds(rows);
 }
 
 export function listStrings(root: string, hubDir?: string): StringRow[] {
   const rows: RawRow[] = [];
-  for (const f of appSourceFiles(root)) rows.push(...extractFromSource(f, fs.readFileSync(path.join(root, f), "utf8")));
+  for (const f of appCopyFiles(root)) rows.push(...extractFromSource(f, fs.readFileSync(path.join(root, f), "utf8")));
   const packet = "docs/build-packet.md";
   if (fs.existsSync(path.join(root, packet))) rows.push(...extractPacket(packet, fs.readFileSync(path.join(root, packet), "utf8")));
   if (fs.existsSync(path.join(root, "README.md"))) rows.push(...extractMarkdown("README.md", fs.readFileSync(path.join(root, "README.md"), "utf8"), "readme"));

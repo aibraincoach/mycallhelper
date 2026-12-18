@@ -196,7 +196,7 @@ test("errors: the save failure is shown in the helper card", async ({ page }) =>
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save and continue" }).click();
   const saveError = page.getByTestId("save-error");
-  await expect(saveError).toHaveText("Couldn't save. Try again");
+  await expect(saveError).toHaveText("Couldn't save. Try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   const pos = await page.evaluate(() => {
     const e = document.querySelector('[data-testid="save-error"]')!.getBoundingClientRect();
@@ -215,7 +215,7 @@ test("errors: the email error is shown above the actions", async ({ page }) => {
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("not-an-email");
   await page.getByRole("button", { name: "Save and continue" }).click();
-  await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
+  await expect(page.getByTestId("email-error")).toHaveText("Check the email address.");
   await expect(page.getByTestId("email-error")).toHaveAttribute("role", "alert");
   await expect(page.getByLabel("Their email")).toBeFocused();
   await page.screenshot({ path: proofPath("error-email-phone-200.png") });

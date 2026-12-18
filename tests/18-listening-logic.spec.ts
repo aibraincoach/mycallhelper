@@ -54,5 +54,5 @@ test("problem screens: packet §4.8 copy, verbatim", () => {
   expect(PROBLEMS.c.title).toBe("I've lost the internet connection");
   expect(PROBLEMS.d.title).toBe("Something went wrong on our side");
   expect(PROBLEMS.d.text).toBe(PROBLEMS.c.text); // "Same text as c."
-  expect(PROBLEMS.e).toEqual({ title: "This browser can't listen", text: "Please open this page in Chrome, Edge or Safari.", tryAgain: false });
+  expect(PROBLEMS.e).toEqual({ title: "This browser can't listen", text: "Open this page in Chrome, Edge, or Safari.", tryAgain: false });
 });

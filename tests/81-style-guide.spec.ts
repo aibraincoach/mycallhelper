@@ -16,22 +16,9 @@ import { STYLE_CHECKS, styleHits, withPlaceholders, type StyleRow } from "./styl
 const ROOT = path.resolve(__dirname, "..");
 
 const KNOWN: Array<{ rule: string; id: string; note: string }> = [
-  // House rule 1 ("press" for buttons). Designer: "click" may be clearer for a browser icon.
-  { rule: "press-for-buttons", id: "lib/listening/problems:your-browser-is-blocking-the-microphone", note: "problem a, designer" },
-  { rule: "press-for-buttons", id: "app/problem/ProblemPanel:your-browser-is-blocking-the-microphone", note: "problem a, designer" },
-  // Tone: "please". The STOP asks are the designer's call (house conflict 6).
-  { rule: "no-please", id: "app/welcome/WelcomeScreen:please-check-the-email-address", note: "fix in 54b" },
-  { rule: "no-please", id: "app/welcome/WelcomeScreen:please-add-their-name", note: "fix in 54b" },
-  { rule: "no-please", id: "lib/helper-email/display:please-call-x", note: "STOP ask, designer" },
-  { rule: "no-please", id: "lib/helper-email/display:i-couldn-t-email-x-please", note: "STOP ask, designer" },
-  { rule: "no-please", id: "lib/listening/problems:please-open-this-page-in-chrome", note: "problem e, fix in 54b" },
-  // Word list: "just". The words a person says out loud; designer.
-  { rule: "no-filler-words", id: "app/listening/AdvicePanel:just-so-you-know-this-call", note: "Say this line, designer" },
-  { rule: "no-filler-words", id: "app/welcome/WelcomeScreen:just-so-you-know-this-call", note: "Say this line, designer" },
-  // Serial commas (PM: adopted).
-  { rule: "serial-comma", id: "app/listening/AdvicePanel:your-password-pin-or-card-number", note: "fix in 54b" },
-  { rule: "serial-comma", id: "app/listening/AdvicePanel:gift-cards-crypto-or-a-money", note: "fix in 54b" },
-  { rule: "serial-comma", id: "lib/listening/problems:please-open-this-page-in-chrome", note: "problem e, fix in 54b" },
+  // Designer Q3 (issue 172): the "Say this" line is spoken aloud to a caller; "just so you know"
+  // stays. After slice 49 phase (a) the words live in the dictionary, one key for both screens.
+  { rule: "no-filler-words", id: "lib/i18n/en:just-so-you-know-this-call", note: "Say this line, designer Q3: keep" },
 ];
 
 const rows = listAppStrings(ROOT);

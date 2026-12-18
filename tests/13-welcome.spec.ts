@@ -78,7 +78,7 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
   await expect(page.getByTestId("how-it-works")).toHaveJSProperty("tagName", "OL");
   await expect(page.getByTestId("good-to-know").locator("li").filter({ visible: true })).toHaveText([
     "What I hear is sent over the internet so I can write notes. I don't keep the recording.",
-    "Your notes are saved on this computer or tablet only. If you clear your browser's history, they will be deleted.",
+    "Your notes are saved on this computer or tablet only. If you clear your browser's history, they're deleted.",
     "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
   ]);
   await expect(page.getByTestId("say-this-card")).toBeVisible();
@@ -150,7 +150,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     await name.fill(n);
     await email.fill(e);
     await save.click();
-    await expect(error).toHaveText("Please check the email address.");
+    await expect(error).toHaveText("Check the email address.");
     await expect(error).toHaveAttribute("role", "alert");
     await expect(email).toHaveAttribute("aria-invalid", "true");
     const describedBy = await email.getAttribute("aria-describedby");
@@ -159,7 +159,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     expect(describedBy!.split(/\s+/)).toHaveLength(2);
     const [hintId, errorId] = describedBy!.split(/\s+/);
     await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint");
-    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Please check the email address.");
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Check the email address.");
     await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
     expect(await getHelper(page)).toBeUndefined();
   }
@@ -167,7 +167,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await name.fill("");
   await email.fill("sarah@example.com");
   await save.click();
-  await expect(page.getByTestId("name-error")).toHaveText("Please add their name.");
+  await expect(page.getByTestId("name-error")).toHaveText("Add their name.");
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(name).toBeFocused();
   await expect(error).toHaveCount(0);
@@ -223,7 +223,7 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
   // Not getByRole("alert"): Next.js renders its own empty role="alert" route
   // announcer on every page. Target the error, then check its role.
   const saveError = page.getByTestId("save-error");
-  await expect(saveError).toHaveText("Couldn't save. Try again");
+  await expect(saveError).toHaveText("Couldn't save. Try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
   await expect(page.getByRole("button", { name: "Save and continue" })).toBeEnabled();

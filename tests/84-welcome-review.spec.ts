@@ -198,7 +198,7 @@ test("F9: a failed save re-enables Save with the existing error, keeps its box, 
 
   await releaseGate(page, true);
   const saveError = page.getByTestId("save-error");
-  await expect(saveError).toHaveText("Couldn't save. Try again");
+  await expect(saveError).toHaveText("Couldn't save. Try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(save).toBeEnabled();
   await expect(save).toHaveAttribute("aria-busy", "false");

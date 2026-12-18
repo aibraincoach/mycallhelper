@@ -47,5 +47,5 @@ test("call summary screen after a stubbed summary request", async ({ page }) => 
   await expect(page.getByTestId("call-writing")).toContainText("Writing your summary…");
   releaseSummary();
   await expect(page.getByTestId("call-title")).toHaveText('Call from "Sample"', { timeout: 15_000 });
-  await expect(page.getByTestId("verdict-card")).toContainText("No warning signs.");
+  await expect(page.getByTestId("verdict-card")).toContainText("No warning signs");
 });
