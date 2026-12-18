@@ -241,13 +241,15 @@ test("tab order: fields, then Save and Skip inside the helper card", async ({ pa
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
   await expect(page.getByTestId("welcome-actions")).toBeVisible();
-  const first = await tabSequence(page, 8);
+  const first = await tabSequence(page, 9);
   // Slice 41 step 1: the bar's controls are one "Aa" button; it is filtered out like the old labels.
   const formPart = first.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast|: Aa$/.test(s));
-  expect(formPart.slice(0, 5)).toEqual([
+  // Slice 53 (issue 171): the person's own first name comes after the helper's fields.
+  expect(formPart.slice(0, 6)).toEqual([
     "input: Their name",
     "input: Their email",
     "input: Their phone number (optional)",
+    "input: Your first name (optional)",
     "button: Save and continue",
     "button: Skip for now",
   ]);
@@ -255,12 +257,13 @@ test("tab order: fields, then Save and Skip inside the helper card", async ({ pa
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
   await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
-  const edit = await tabSequence(page, 9);
+  const edit = await tabSequence(page, 10);
   const editForm = edit.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast|My calls|: Aa$/.test(s));
-  expect(editForm.slice(0, 4)).toEqual([
+  expect(editForm.slice(0, 5)).toEqual([
     "input: Their name",
     "input: Their email",
     "input: Their phone number (optional)",
+    "input: Your first name (optional)",
     "button: Save changes",
   ]);
   writeProofText("tab-order.txt", ["First visit:", ...first, "", "Edit mode:", ...edit].join("\n"));

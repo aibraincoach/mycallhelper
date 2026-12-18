@@ -29,7 +29,9 @@ export type HelperEmailRequestBody = {
   trigger: "stop" | "summary";
   demo?: boolean;
   helper: { name: string; email: string };
-  call: { startTime: string; verdict: Verdict; reasons: CallReason[] };
+  call: { startTime: string; verdict: Verdict; reasons: CallReason[]; title?: string };
+  /** Slice 53 (issue 171): the person's own first name as typed; the email keeps it only when it is a plain name. */
+  person?: { firstName?: string };
   /** The person's IANA time zone; UTC when missing or unknown (#74). */
   timeZone: string;
 };
@@ -85,6 +87,12 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
     if (typeof rr.quote !== "string" || typeof rr.why !== "string") return null;
     if (rr.quote.length > L.quoteChars || rr.why.length > L.whyChars) return null;
   }
+  // Slice 53 (issue 171): both optional. A title over its bound is refused like any field;
+  // a first name that isn't a plain name is dropped silently by the composer.
+  if (c.title !== undefined && (typeof c.title !== "string" || c.title.length > L.titleChars)) return null;
+  const person = o.person && typeof o.person === "object" ? (o.person as Record<string, unknown>) : null;
+  const firstName =
+    typeof person?.firstName === "string" && person.firstName.length <= L.personNameChars ? person.firstName : undefined;
   return {
     callId: o.callId.trim(),
     trigger,
@@ -94,7 +102,9 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
       startTime: c.startTime,
       verdict,
       reasons: c.reasons as CallReason[],
+      ...(typeof c.title === "string" ? { title: c.title } : {}),
     },
+    ...(firstName !== undefined ? { person: { firstName } } : {}),
     timeZone: validTimeZone(o.timeZone) ? o.timeZone : "UTC",
   };
 }
@@ -187,11 +197,14 @@ export async function handleHelperEmailRequest(
     return breakerResponse();
   }
 
-  const { subject, text } = composeHelperEmail({
+  const { subject, text, html } = composeHelperEmail({
+    trigger: body.trigger,
     startTime: body.call.startTime,
     verdict: body.call.verdict,
     reasons: body.call.reasons,
     timeZone: body.timeZone,
+    personFirstName: body.person?.firstName,
+    summaryTitle: body.call.title,
   });
 
   const result = await sendViaResend(
@@ -200,6 +213,7 @@ export async function handleHelperEmailRequest(
       to: body.helper.email,
       subject,
       text,
+      html,
     },
     deps,
   );

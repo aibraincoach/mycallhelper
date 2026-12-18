@@ -1,25 +1,96 @@
 import type { CallReason, Verdict } from "@/lib/db";
+import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import { VERDICT_COPY } from "@/lib/summary/display";
 
+// Slice 53 (issue 171): the helper email reads as real, not as a scam.
+// Who (the person's own first name, when they gave one), who sent it (in words,
+// no domain), when (a named zone), why (the warning signs in plain words) and
+// how (call them, how to know this email is real, how to stop these emails).
+// No links, no images, no phone numbers, no domain names in the body.
+
+export type HelperEmailTrigger = "stop" | "summary";
+
 export type HelperEmailComposeInput = {
+  trigger: HelperEmailTrigger;
   startTime: string;
   verdict: Verdict;
   reasons: CallReason[];
   /** The person's IANA time zone, already validated; anything else is shown in UTC. */
   timeZone?: string;
+  /** The person's own first name as typed; sanitized here, dropped when it isn't a plain name. */
+  personFirstName?: string | null;
+  /** The summary's title; used for the summary trigger only. */
+  summaryTitle?: string | null;
+  /** For the "add the year only if it isn't this year" rule; defaults to now. */
+  now?: Date;
 };
 
-const OPENING: Record<Verdict, string> = {
-  stop: "The person who added you as their helper on My Call Helper had a phone call that sounded like a scam.",
-  careful: "The person who added you as their helper on My Call Helper had a phone call with some warning signs.",
-  ok: "The person who added you as their helper on My Call Helper shared a call summary.",
-};
+export type ComposedHelperEmail = { subject: string; text: string; html: string };
 
-const SUBJECT: Record<Verdict, string> = {
-  stop: "A possible scam call. Please check in.",
-  careful: "A possible scam call. Please check in.",
-  ok: "A call summary from My Call Helper",
-};
+/**
+ * DRAFT FOR DESIGNER (slice 53, issue 171). Every word of the helper email.
+ * Slice 49 phase (a) moves these into the dictionary under helperEmail.* as they are.
+ * Placeholders: {personName}, {time}, {reasonWhy}, {reasonQuote}, {summaryTitle}.
+ * `named` is used when the person gave a valid first name; `noName` when not.
+ */
+export const HELPER_EMAIL_WORDS = {
+  named: {
+    subjectStop: "{personName} got a warning on a phone call",
+    subjectCareful: "{personName} had a phone call with warning signs",
+    subjectSummary: "A summary of {personName}'s phone call",
+    opening:
+      "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That is why you are getting this email.",
+    happenedStop: "During a phone call on {time}, where {personName} is, My Call Helper told them to stop and hang up.",
+    happenedCareful: "During a phone call on {time}, where {personName} is, My Call Helper told them to be careful.",
+    happenedOk:
+      "{personName} sent you a summary of a phone call on {time}, where {personName} is. My Call Helper didn't find any warning signs.",
+    whatToDo:
+      "Call {personName} on the number you already have for them. Ask if they are OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+    toStop: "To stop these emails, ask {personName} to remove you as their helper in My Call Helper.",
+  },
+  noName: {
+    subjectStop: "Someone who added you as their helper got a warning on a phone call",
+    subjectCareful: "Someone who added you as their helper had a phone call with warning signs",
+    subjectSummary: "A summary of a phone call from someone who added you as their helper",
+    opening:
+      "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That is why you are getting this email.",
+    happenedStop: "During a phone call on {time}, where they are, My Call Helper told them to stop and hang up.",
+    happenedCareful: "During a phone call on {time}, where they are, My Call Helper told them to be careful.",
+    happenedOk:
+      "Someone who added you as their helper sent you a summary of a phone call on {time}, where they are. My Call Helper didn't find any warning signs.",
+    whatToDo:
+      "Call the person who added you on the number you already have for them. Ask if they are OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+    toStop: "To stop these emails, ask the person who added you to remove you as their helper in My Call Helper.",
+  },
+  headingHappened: "What happened",
+  headingWhy: "Why it warned them",
+  headingWhatToDo: "What you can do",
+  headingReal: "How to know this email is real",
+  sentTheMoment: "This email was sent the moment the warning appeared.",
+  summaryAbout: "What the call was about: {summaryTitle}",
+  reasonQuote: 'They heard: "{reasonQuote}"',
+  real: "This email has no links and no attachments. My Call Helper never asks you for money, codes or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
+  /** The zone label when the person's zone is missing or unknown. */
+  utcZone: "UTC (world time)",
+  /** Put in place of a web address, email address or phone number inside quoted call text, so mail apps link nothing. */
+  removedWebAddress: "[web address removed]",
+  removedEmailAddress: "[email address removed]",
+  removedNumber: "[number removed]",
+} as const;
+
+const W = HELPER_EMAIL_WORDS;
+
+/** At most this many warning signs in the email (the rest are on the person's device). */
+export const HELPER_EMAIL_MAX_REASONS = 2;
+
+/** Ink on white only (the app's ink token, about 16:1 on white). */
+const INK = "#1a1f2b";
+const PAPER = "#ffffff";
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+function fill(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match));
+}
 
 /** True when the runtime knows this IANA zone. */
 export function validTimeZone(zone: unknown): zone is string {
@@ -32,44 +103,133 @@ export function validTimeZone(zone: unknown): zone is string {
   }
 }
 
-/** "Dec 16, 2026, 8:32 PM GMT+8" in the person's zone (fixed locale), or in UTC labelled "UTC". */
-export function formatCallTime(startTime: string, timeZone?: string): string {
-  const zone = validTimeZone(timeZone) ? timeZone : "UTC";
-  const parts = new Intl.DateTimeFormat("en-US", {
+/**
+ * "Thursday, December 17 at 3:42 PM Mountain Time" in the person's zone; the year only when
+ * it isn't this year (in that zone). The long generic zone name holds in winter and summer.
+ * A missing or unknown zone is shown in UTC as "... UTC (world time)".
+ */
+export function formatEmailTime(startTime: string, timeZone?: string, now: Date = new Date()): string {
+  const utc = !validTimeZone(timeZone) || timeZone === "UTC" || timeZone === "Etc/UTC";
+  const zone = utc ? "UTC" : (timeZone as string);
+  const when = new Date(startTime);
+  const yearOf = (d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric" }).format(d);
+  const options: Intl.DateTimeFormatOptions = {
     timeZone: zone,
-    month: "short",
+    weekday: "long",
+    month: "long",
     day: "numeric",
-    year: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
-  }).formatToParts(new Date(startTime));
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  const zoneName = zone === "UTC" ? "UTC" : get("timeZoneName");
-  return `${get("month")} ${get("day")}, ${get("year")}, ${get("hour")}:${get("minute")} ${get("dayPeriod")} ${zoneName}`;
+    ...(yearOf(when) !== yearOf(now) ? { year: "numeric" } : {}),
+    ...(utc ? {} : { timeZoneName: "longGeneric" }),
+  };
+  const text = new Intl.DateTimeFormat("en-US", options).format(when).replace(/\u202f/g, " ");
+  return utc ? `${text} ${W.utcZone}` : text;
+}
+
+const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'])?/gi;
+const DOMAINISH = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/gi;
+const EMAILISH = /[^\s@]*@(?:[^\s@]*[^\s@.,;:!?)"'])?/g;
+const PHONEISH = /\+?\d[\d\s().-]{5,}\d/g;
+
+/**
+ * Quoted call text, reasons and titles come from speech and models. A web address,
+ * email address or phone number in them would be linked by mail apps, so each is
+ * replaced with words.
+ */
+export function defang(text: string): string {
+  return text
+    .replace(EMAILISH, W.removedEmailAddress)
+    .replace(URLISH, W.removedWebAddress)
+    .replace(DOMAINISH, W.removedWebAddress)
+    .replace(PHONEISH, (m) => (m.replace(/\D/g, "").length >= 7 ? W.removedNumber : m));
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** A paragraph is one or more lines; a section has an optional bold heading. */
+type Section = { heading?: string; paragraphs: string[][] };
+
+function toText(sections: Section[]): string {
+  return sections
+    .map((s) => [s.heading, s.paragraphs.map((p) => p.join("\n")).join("\n\n")].filter(Boolean).join("\n"))
+    .join("\n\n");
+}
+
+function toHtml(subject: string, sections: Section[]): string {
+  const p = (inner: string, extra = "") => `<p style="margin:0 0 18px 0;${extra}">${inner}</p>`;
+  const body = sections
+    .map((s) => {
+      const heading = s.heading ? `<p style="margin:28px 0 4px 0;font-weight:bold;">${escapeHtml(s.heading)}</p>` : "";
+      return heading + s.paragraphs.map((lines) => p(lines.map(escapeHtml).join("<br>"))).join("");
+    })
+    .join("\n");
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="color-scheme" content="light">',
+    `<title>${escapeHtml(subject)}</title>`,
+    "</head>",
+    `<body style="margin:0;padding:0;background:${PAPER};color:${INK};">`,
+    `<div style="max-width:600px;margin:0 auto;padding:24px 20px;font-family:${FONT};font-size:18px;line-height:1.5;color:${INK};background:${PAPER};">`,
+    body,
+    "</div>",
+    "</body>",
+    "</html>",
+  ].join("\n");
 }
 
 /**
- * Packet §6 (subject and opening per the PM's decision on #74): plain language
- * only; no transcript or notes; the helper's own name never appears.
+ * Packet §6 (slice 53, issue 171): plain language; no transcript or notes; no links,
+ * domain names or phone numbers; the helper's own name never appears. The only name is
+ * the person's own first name, and only when it passes the sanitizer.
  */
-export function composeHelperEmail(input: HelperEmailComposeInput): { subject: string; text: string } {
-  const verdict = VERDICT_COPY[input.verdict];
-  const lines = [
-    OPENING[input.verdict],
-    "",
-    `Call time: ${formatCallTime(input.startTime, input.timeZone)}`,
-    "",
-    `${verdict.heading} ${verdict.body}`,
-    "",
+export function composeHelperEmail(input: HelperEmailComposeInput): ComposedHelperEmail {
+  const name = sanitizePersonFirstName(input.personFirstName);
+  const words = name ? W.named : W.noName;
+  const values = { personName: name ?? "", time: formatEmailTime(input.startTime, input.timeZone, input.now) };
+  const say = (template: string, extra: Record<string, string> = {}) => fill(template, { ...values, ...extra });
+
+  const summary = input.trigger === "summary";
+  const title = summary ? defang((input.summaryTitle ?? "").replace(/\s+/g, " ").trim()) : "";
+  const verdict = input.verdict;
+
+  const subject = say(summary ? words.subjectSummary : verdict === "careful" ? words.subjectCareful : words.subjectStop);
+
+  const happened: string[] = [
+    say(verdict === "stop" ? words.happenedStop : verdict === "careful" ? words.happenedCareful : words.happenedOk),
   ];
-  if (input.verdict !== "ok") {
-    for (const reason of input.reasons) {
-      lines.push(`"${reason.quote}"`);
-      lines.push(reason.why);
-      lines.push("");
-    }
-    lines.push("You may want to call them.");
+  if (!summary && verdict !== "ok") happened.push(W.sentTheMoment);
+  const happenedParagraphs: string[][] = [[happened.join(" ")]];
+  if (title) happenedParagraphs.push([say(W.summaryAbout, { summaryTitle: title })]);
+
+  const sections: Section[] = [
+    { paragraphs: [[say(words.opening)]] },
+    { heading: W.headingHappened, paragraphs: happenedParagraphs },
+  ];
+
+  if (verdict !== "ok") {
+    const copy = VERDICT_COPY[verdict];
+    const reasons = input.reasons.slice(0, HELPER_EMAIL_MAX_REASONS).map((r) => [
+      defang(r.why.trim()),
+      say(W.reasonQuote, { reasonQuote: defang(r.quote.trim()) }),
+    ]);
+    sections.push({ heading: W.headingWhy, paragraphs: [[`${copy.heading} ${copy.body}`], ...reasons] });
+    sections.push({ heading: W.headingWhatToDo, paragraphs: [[say(words.whatToDo)]] });
   }
-  return { subject: SUBJECT[input.verdict], text: lines.join("\n").trim() };
+
+  sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
+  sections.push({ paragraphs: [[say(words.toStop)]] });
+
+  return { subject, text: toText(sections), html: toHtml(subject, sections) };
 }

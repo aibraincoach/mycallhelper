@@ -5,7 +5,13 @@
 /** A simple shape check, not full RFC validation: something@something.tld, no spaces. */
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export type HelperFields = { name: string; email: string; phone: string };
+export type HelperFields = {
+  name: string;
+  email: string;
+  phone: string;
+  /** Slice 53 (issue 171): the person's own first name, optional; kept only with a saved helper. */
+  personFirstName?: string;
+};
 
 export type HelperSaveDecision =
   /** Name and a valid email: store this (every field trimmed). */
@@ -28,7 +34,8 @@ export function decideHelperSave(raw: HelperFields, options: { emailRequired?: b
   // Slice 35: while the helper email is off, the email is optional; one that is typed must still look right.
   const emailBad = email ? !EMAIL_PATTERN.test(email) : emailRequired;
   if (name && !emailBad) {
-    return { kind: "save", helper: { name, email, phone } };
+    const personFirstName = raw.personFirstName?.trim();
+    return { kind: "save", helper: personFirstName ? { name, email, phone, personFirstName } : { name, email, phone } };
   }
   return { kind: "invalid", nameMissing: !name, emailBad };
 }

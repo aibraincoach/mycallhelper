@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
+import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import styles from "./welcome.module.css";
 import { ActionIcon } from "@/components/ActionIcon";
 
@@ -17,9 +18,15 @@ const HINTS = { name: "For example, Sarah", email: "For example, name@example.co
 /** aria-describedby from the ids that apply (hint first, then the error). */
 const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
 const SAVE_ERROR = "Couldn't save. Try again";
+/**
+ * DRAFT FOR DESIGNER (slice 53, issue 171): the person's own first name, so the helper email
+ * can say who it is about. Shown only while the helper email is on. Slice 49 phase (a) moves
+ * this into the dictionary.
+ */
+const PERSON_FIRST_NAME_LABEL = "Your first name (optional)";
 
-type Fields = HelperFields;
-const EMPTY: Fields = { name: "", email: "", phone: "" };
+type Fields = Required<HelperFields>;
+const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
 
 function SayThisIcon() {
   return (
@@ -66,6 +73,7 @@ export function WelcomeScreen() {
   const nameId = useId();
   const emailId = useId();
   const phoneId = useId();
+  const personNameId = useId();
   const errorId = useId();
   const nameHintId = useId();
   const emailHintId = useId();
@@ -124,7 +132,13 @@ export function WelcomeScreen() {
     getHelper()
       .then((helper) => {
         if (cancelled) return;
-        if (helper) setFields({ name: helper.name, email: helper.email, phone: helper.phone ?? "" });
+        if (helper)
+          setFields({
+            name: helper.name,
+            email: helper.email,
+            phone: helper.phone ?? "",
+            personFirstName: helper.personFirstName ?? "",
+          });
         setLoaded(true);
       })
       .catch(() => {
@@ -358,6 +372,23 @@ export function WelcomeScreen() {
                 onChange={(event) => update("phone")(event.target.value)}
               />
             </div>
+
+            {emailLive ? (
+              <div className={styles.field}>
+                <label htmlFor={personNameId}>{PERSON_FIRST_NAME_LABEL}</label>
+                <input
+                  id={personNameId}
+                  name="personFirstName"
+                  type="text"
+                  autoComplete="given-name"
+                  maxLength={PERSON_FIRST_NAME_MAX}
+                  value={fields.personFirstName}
+                  disabled={!loaded}
+                  data-testid="person-first-name"
+                  onChange={(event) => update("personFirstName")(event.target.value)}
+                />
+              </div>
+            ) : null}
 
             {saveFailed ? (
               <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>
