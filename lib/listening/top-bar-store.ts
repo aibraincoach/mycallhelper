@@ -7,6 +7,8 @@
 // calls" button is hidden so nobody leaves a call by accident, and "Stop
 // listening" sits before the readability controls.
 
+import { en, type Messages } from "@/lib/i18n";
+
 export type ListeningBar = {
   /** Epoch ms when listening started; the pill counts up from here. */
   startedAt: number;
@@ -62,25 +64,22 @@ export function formatElapsed(ms: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-function spokenDuration(ms: number, prefix: string): string {
+function spokenDuration(ms: number, prefix: string, t: Messages): string {
   const total = Math.max(0, Math.floor(ms / 1000));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  const part = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  return `${prefix}, ${m ? `${part(m, "minute")} ` : ""}${part(s, "second")}`;
+  return t.time.spokenElapsed(prefix, Math.floor(total / 60), total % 60);
 }
 
 /** "Listening, 4 minutes 12 seconds" — the phone pill's accessible name. */
-export function spokenElapsed(ms: number): string {
-  return spokenDuration(ms, "Listening");
+export function spokenElapsed(ms: number, t: Messages = en): string {
+  return spokenDuration(ms, t.topBar.spokenListening, t);
 }
 
 /** Slice 47: "Problem, 4 minutes 12 seconds" — the pill's name while a problem is on. */
-export function spokenProblemElapsed(ms: number): string {
-  return spokenDuration(ms, "Problem");
+export function spokenProblemElapsed(ms: number, t: Messages = en): string {
+  return spokenDuration(ms, t.topBar.spokenProblem, t);
 }
 
 /** Sample-call demo pill (artboard PhoneListenSample). */
-export function spokenSampleElapsed(ms: number): string {
-  return spokenDuration(ms, "Sample call");
+export function spokenSampleElapsed(ms: number, t: Messages = en): string {
+  return spokenDuration(ms, t.topBar.spokenSample, t);
 }

@@ -46,6 +46,8 @@ export type CallRecord = {
   helperEmailFailed?: boolean;
   /** Issue 148: ISO time of the last note or text written while listening (resume cut-off). */
   lastActiveAt?: string;
+  /** Slice 49 (issue 14): the language the call was heard in; the helper email uses it. Missing: English. */
+  lang?: "en" | "fr" | "es";
 };
 
 function normalizeCall(record: CallRecord): CallRecord {

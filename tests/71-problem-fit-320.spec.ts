@@ -137,10 +137,10 @@ for (const [w, h] of [
   [320, 568],
 ] as const)
   for (const state of ["c", "d", "reminder"] as const) GUARDS.push({ w, h, step: 2, state });
-for (const [w, h] of [
-  [360, 640],
-  [320, 568],
-] as const)
+// Designer ruling 16:35Z on PR 183 brings 320x568 at 175-200% into the Notes-shrink scope
+// (up to 359px wide and 600px tall), so the 320x568 reminder cells at steps 3-4 are no longer
+// "unchanged" guard cells; 360x640 (taller than 600px) stays a guard.
+for (const [w, h] of [[360, 640]] as const)
   for (const step of [3, 4]) GUARDS.push({ w, h, step, state: "reminder" });
 const writing = process.env.MCH_71_WRITE_GUARD === "1";
 const baseline: Record<string, string[]> = !writing && fs.existsSync(GUARD_FILE) ? JSON.parse(fs.readFileSync(GUARD_FILE, "utf8")) : {};

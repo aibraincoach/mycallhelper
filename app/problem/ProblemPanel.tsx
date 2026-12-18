@@ -1,14 +1,17 @@
 import { useEffect, useRef } from "react";
-import { PROBLEMS, type ProblemCopy } from "@/lib/listening/problems";
+import { problemsCopy, type ProblemCopy } from "@/lib/listening/problems";
 import type { ProblemKind } from "@/lib/listening/audio-source";
+import { useT } from "@/lib/i18n/react";
 import styles from "./problem.module.css";
 
 function ProblemBody({ kind, copy }: { kind: ProblemKind; copy: ProblemCopy }) {
+  const rich = useT().problems.a.rich;
   if (kind === "a") {
     return (
       <p className={styles.cardText}>
-        Your browser is blocking the microphone. Click the small icon to the left of the web address, choose{" "}
-        <strong>Allow</strong> for Microphone, then press Try again.
+        {rich.before}
+        <strong>{rich.bold}</strong>
+        {rich.after}
       </p>
     );
   }
@@ -32,7 +35,8 @@ export function ProblemPanel({
    */
   announce?: number;
 }) {
-  const copy = PROBLEMS[kind];
+  const t = useT();
+  const copy = problemsCopy(t)[kind];
   const showTryAgain = copy.tryAgain && onTryAgain;
   const titleRef = useRef<HTMLHeadingElement | null>(null);
 
@@ -61,7 +65,7 @@ export function ProblemPanel({
             disabled={busy}
             aria-busy={busy || undefined}
           >
-            Try again
+            {t.problems.tryAgain}
           </button>
         ) : null}
       </div>

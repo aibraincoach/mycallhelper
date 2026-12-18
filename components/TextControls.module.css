@@ -98,3 +98,40 @@
   border-style: double;
   border-width: max(3px, var(--color-border-width));
 }
+
+/* Slice 49 (issue 14): the Language row (shown only when there is a choice). */
+.languageRow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  font-family: var(--font-family);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.languageSelect {
+  min-height: 44px;
+  min-width: var(--control-min-size);
+  padding: 0 var(--space-2);
+  font-family: var(--font-family);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.languageSelect:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.languageLabel {
+  white-space: nowrap;
+}

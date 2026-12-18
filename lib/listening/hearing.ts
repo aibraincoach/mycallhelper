@@ -7,14 +7,13 @@
 // "Sound" uses the same threshold as the commit policy, so the two agree on
 // what silence is.
 
+import { en } from "@/lib/i18n";
 import { SILENCE_RMS } from "@/lib/transcription/commit-policy";
 
 export const QUIET_AFTER_MS = 10_000;
 
-export const HEARING_COPY = {
-  hearing: "I can hear the call.",
-  quiet: "I can't hear the call. Turn up your phone's speaker or move the phone closer.",
-} as const;
+/** The words are in lib/i18n/en.ts (listening.hearing). */
+export const HEARING_COPY = en.listening.hearing;
 
 /**
  * Slice 57 (issue 178), the designer's words: in calm, while quiet, the status card says this

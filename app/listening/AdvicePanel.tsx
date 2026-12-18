@@ -2,11 +2,12 @@
 
 import { useEffect, useId, useRef } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
-import { EMAILING_HELPER, STOP_CALL_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
+import { stopEmailedLine } from "@/lib/helper-email/display";
 import { splitFirstName } from "@/lib/listening/first-name";
-import { QUIET_CARD } from "@/lib/listening/hearing";
 import type { Level, LevelState } from "@/lib/listening/level";
-import { PROBLEMS, PROBLEM_TEXT_SHORT, type ListeningProblemKind } from "@/lib/listening/problems";
+import { problemsCopy, type ListeningProblemKind } from "@/lib/listening/problems";
+import { en } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/react";
 import { ActionIcon } from "@/components/ActionIcon";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
@@ -15,15 +16,9 @@ import { ActionIcon } from "@/components/ActionIcon";
 // applied live by useLiveFit; short wording at 175% and 200% and the "Why"
 // line (landscape, normal text) are CSS.
 
-export const RECORDING_LINE = "Just so you know, this call is being recorded.";
-/**
- * Phones at 175%+ in calm (PM decision, option 1): the reminder takes the
- * status card's place until "I said it", labelled "Say:" with the full
- * sentence if it fits. Measured (wave C): the full sentence leaves 2px of
- * the newest note's line at 175% and 0px at 200%, so phones at 175%+ use
- * this shorter sentence.
- */
-export const RECORDING_LINE_FALLBACK = "This call is being recorded.";
+// The words are in lib/i18n/en.ts (listening.advice); these names stay for the code that uses them.
+export const RECORDING_LINE = en.listening.advice.recordingLine;
+export const RECORDING_LINE_FALLBACK = en.listening.advice.recordingLineShort;
 
 export type HelperLine = { name: string; phone: string } | null;
 
@@ -104,7 +99,8 @@ function AlertIcon() {
  * The title and "Try again" never go; the text's first sentence goes as a fit step.
  */
 function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
-  const copy = PROBLEMS[problem.kind];
+  const t = useT();
+  const copy = problemsCopy(t)[problem.kind];
   const busy = problem.busy === true;
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const wasBusy = useRef(false);
@@ -127,11 +123,11 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         {problem.kind === "f" ? (
           // Slice 48: the short form is not true for f, so f's text has none (lib/listening/fit.ts).
           // Designer review of PR 216: after a failed Try again the card says so.
-          problem.failed ? "It didn't start again. Press Try again." : copy.text
+          problem.failed ? t.problems.retryFailed : copy.text
         ) : (
           <>
             <span className="problem-text-long">{copy.text}</span>
-            <span className="problem-text-short">{PROBLEM_TEXT_SHORT}</span>
+            <span className="problem-text-short">{t.problems.textShort}</span>
           </>
         )}
       </p>
@@ -144,7 +140,7 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         aria-busy={busy ? "true" : undefined}
         data-testid="listening-try-again"
       >
-        {problem.kind === "f" && busy ? "Trying again…" : "Try again"}
+        {problem.kind === "f" && busy ? t.problems.tryingAgain : t.problems.tryAgain}
       </button>
     </div>
   );
@@ -162,6 +158,9 @@ function Calm({
   quiet: boolean;
 }) {
   const askTitleId = useId();
+  const a = useT().listening.advice;
+  const f = useT().format;
+  const q = useT().listening.quietCard;
   return (
     <>
       <div className="status-block" data-status-block>
@@ -171,12 +170,15 @@ function Calm({
           // after a false alarm unless "I said it" was pressed.
           <div className="reminder" data-testid="recording-reminder">
             <p className="reminder-line">
-              <span className="reminder-long">Say this: &ldquo;{RECORDING_LINE}&rdquo;</span>
-              <span className="reminder-short">&ldquo;{RECORDING_LINE_FALLBACK}&rdquo;</span>
+              <span className="reminder-long">
+                {a.sayThis}
+                {f.quote(a.recordingLine)}
+              </span>
+              <span className="reminder-short">{f.quote(a.recordingLineShort)}</span>
             </p>
             <button type="button" className="text-button reminder-button" onClick={onSaidIt}>
               <ActionIcon name="check" />
-              I said it
+              {a.saidIt}
             </button>
           </div>
         ) : null}
@@ -184,9 +186,9 @@ function Calm({
           // Slice 57 (issue 178, designer ruling): the problem card's neutral look; no green,
           // no amber, no tick while the app can't hear the call.
           <div className="problem-card status-quiet" data-testid="status-quiet">
-            <h2 className="problem-title">{QUIET_CARD.title}</h2>
+            <h2 className="problem-title">{q.title}</h2>
             <p className="status-quiet-text">
-              <span className="status-quiet-fix">{QUIET_CARD.fix}</span> <span className="status-quiet-why">{QUIET_CARD.why}</span>
+              <span className="status-quiet-fix">{q.fix}</span> <span className="status-quiet-why">{q.why}</span>
             </p>
           </div>
         ) : null}
@@ -197,11 +199,11 @@ function Calm({
           <h2 className="status-title status-title-row">
             <CheckMark />
             <span>
-              <span className="wording-long">No warning signs so far</span>
-              <span className="wording-short">No warning signs</span>
+              <span className="wording-long">{a.calm.title.long}</span>
+              <span className="wording-short">{a.calm.title.short}</span>
             </span>
           </h2>
-          <p className="status-line calm-line">I&apos;m listening. Talk as you normally would.</p>
+          <p className="status-line calm-line">{a.calm.line}</p>
         </div>
         )}
       </div>
@@ -209,17 +211,17 @@ function Calm({
           (hidden on phones, where it is still the name); no new words, no visual change. */}
       <div className="reference-card" tabIndex={0} role="group" aria-labelledby={askTitleId} data-testid="reference-card">
         <p className="reference-phone">
-          <b>Hang up</b> if they ask for a code, a password, a card number, gift cards, or to see your screen.
+          <b>{a.reference.phone.bold}</b>
+          {a.reference.phone.after}
         </p>
         <div className="reference-wide">
           <p className="ask-title" id={askTitleId}>
-            Hang up if anyone asks for:
+            {a.reference.title}
           </p>
           <ul className="ask-list">
-            <li>A code sent to your phone</li>
-            <li>Your password, PIN or card number</li>
-            <li>Gift cards, crypto or a money transfer</li>
-            <li>To see or control your screen</li>
+            {a.reference.list.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
         </div>
       </div>
@@ -228,6 +230,8 @@ function Calm({
 }
 
 function Careful({ state }: { state: LevelState }) {
+  const c = useT().listening.advice.careful;
+  const f = useT().format;
   return (
     <div className="status-block" data-status-block>
       {/* Slice 36 (#86, boards design/fixes/*Careful*): what they said sits in a white box
@@ -235,15 +239,16 @@ function Careful({ state }: { state: LevelState }) {
       <div className="status-card status-card-careful" data-testid="status-careful">
         <h2 className="status-title careful-title">
           <CarefulIcon />
-          Be careful
+          {c.title}
         </h2>
-        <p className="status-line careful-line">Something in this call is a warning sign.</p>
+        <p className="status-line careful-line">{c.line}</p>
         {state.reasons.length ? (
           <div className="reason" data-testid="reason">
             {state.reasons.map((r, i) => (
               <div key={i} className="reason-item">
                 <p className="reason-quote">
-                  They said: <b>&ldquo;{r.quote}&rdquo;</b>
+                  {c.theySaid}
+                  <b>{f.quote(r.quote)}</b>
                 </p>
                 <p className="reason-why">{r.why}</p>
               </div>
@@ -252,8 +257,8 @@ function Careful({ state }: { state: LevelState }) {
         ) : null}
       </div>
       <p className="what-to-do">
-        <span className="todo-long">Don&apos;t give out any information. Ask who they are and say you&apos;ll call back.</span>
-        <span className="todo-short">Don&apos;t give out any information.</span>
+        <span className="todo-long">{c.todo.long}</span>
+        <span className="todo-short">{c.todo.short}</span>
       </p>
     </div>
   );
@@ -275,55 +280,62 @@ function HelperName({ name }: { name: string }) {
 }
 
 function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet">) {
+  const t = useT();
+  const s = t.listening.advice.stop;
+  const e = t.helperEmail;
   return (
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
       <h2 className="stop-head">
         <Octagon />
-        <span className="stop-word">STOP</span>
+        <span className="stop-word">{s.word}</span>
       </h2>
       <p className="stop-line">
-        <span className="wording-long">Hang up the phone now.</span>
-        <span className="wording-short">Hang up now.</span>
+        <span className="wording-long">{s.hangUp.long}</span>
+        <span className="wording-short">{s.hangUp.short}</span>
       </p>
       <p className="stop-line stop-codes">
-        <span className="wording-long">Don&apos;t share any codes. Don&apos;t install anything.</span>
-        <span className="wording-short">Don&apos;t share any codes.</span>
+        <span className="wording-long">{s.codes.long}</span>
+        <span className="wording-short">{s.codes.short}</span>
       </p>
       <button type="button" className="stop-button" onClick={onHungUp} disabled={saving} data-testid="i-hung-up">
-        {saving ? "Saving…" : "I hung up"}
+        {saving ? s.saving : s.hungUp}
       </button>
       {helper?.phone ? (
         <p className="stop-call" data-testid="stop-call">
           <span className="wording-long">
-            Then call <HelperName name={helper.name} />:
+            {s.call.long}
+            <HelperName name={helper.name} />
+            {t.format.colon}
           </span>
           <span className="wording-short">
-            Call <HelperName name={helper.name} />:
+            {s.call.short}
+            <HelperName name={helper.name} />
+            {t.format.colon}
           </span>{" "}
           <span className="nowrap">{helper.phone}</span>
         </p>
       ) : null}
       {stopEmail.phase === "sending" ? (
         <p className="stop-email-pending" data-testid="stop-email-status">
-          {EMAILING_HELPER(stopEmail.helperName)}
+          {e.emailing(stopEmail.helperName)}
         </p>
       ) : null}
       {stopEmail.phase === "sent" ? (
         <HelperEmailStatus testId="stop-email-status">
-          {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt)}
+          {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt, t)}
         </HelperEmailStatus>
       ) : null}
       {stopEmail.phase === "call" ? (
         <p className="stop-email-failed" data-testid="stop-call-helper">
-          {STOP_CALL_HELPER(stopEmail.helperName)}
+          {e.pleaseCall(stopEmail.helperName)}
         </p>
       ) : null}
       {stopEmail.phase === "failed" ? (
         <p className="stop-email-failed" data-testid="stop-email-status">
-          {STOP_EMAIL_FAILED(stopEmail.helperName)}
+          {e.stopFailed(stopEmail.helperName)}
         </p>
       ) : null}
-      {state.reasons[0]?.why ? <p className="stop-why">Why: {state.reasons[0].why}</p> : null}
+      {state.reasons[0]?.why ? <p className="stop-why">{s.why(state.reasons[0].why)}</p> : null}
       {/* Slice 63 (issue 119, the designer's PR 159 wording): the last STOP step on the smallest
           phones shows "False alarm"; the button's name stays "This is a false alarm". */}
       <button
@@ -332,19 +344,20 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
         onClick={onFalseAlarm}
         disabled={saving}
         data-testid="false-alarm"
-        aria-label="This is a false alarm"
+        aria-label={s.falseAlarm}
       >
-        <span className="false-alarm-long">This is a false alarm</span>
-        <span className="false-alarm-short">False alarm</span>
+        <span className="false-alarm-long">{s.falseAlarm}</span>
+        <span className="false-alarm-short">{s.falseAlarmShort}</span>
       </button>
     </div>
   );
 }
 
 export function AdvicePanel(props: Props) {
+  const label = useT().listening.advice.label;
   const level: Level = props.state.level;
   return (
-    <section className={`advice advice-${level}`} data-advice aria-label="Advice" aria-live="polite" data-testid="advice">
+    <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
       {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} /> : null}
       {level === "careful" ? <Careful state={props.state} /> : null}
       {level === "stop" ? <Stop {...props} /> : null}

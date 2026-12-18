@@ -19,11 +19,12 @@
 
 import type { Reason } from "@/lib/server/scam-check/contracts";
 import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
+import { en } from "@/lib/i18n";
 
 export type Level = "ok" | "careful" | "stop";
 
-/** Packet §4.6: the note a false alarm adds. */
-export const FALSE_ALARM_NOTE = "You said this warning was a false alarm.";
+/** Packet §4.6: the note a false alarm adds (lib/i18n/en.ts, listening.falseAlarmNote). It is saved with the call. */
+export const FALSE_ALARM_NOTE = en.listening.falseAlarmNote;
 
 const RANK: Record<Level, number> = { ok: 0, careful: 1, stop: 2 };
 
@@ -95,13 +96,13 @@ export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""
  * "This is a false alarm": the only way the level falls. `textLength` is the
  * running text's length at the press; only words after it can raise it again.
  */
-export function falseAlarm(state: LevelState, textLength = 0): LevelState {
+export function falseAlarm(state: LevelState, textLength = 0, note: string = FALSE_ALARM_NOTE): LevelState {
   return {
     ...state,
     level: "ok",
     dismissedAt: textLength,
     reasonsAtDismiss: state.reasons.length ? state.reasons : state.reasonsAtDismiss,
-    ownNotes: [...state.ownNotes, { after: state.notes.length, text: FALSE_ALARM_NOTE }],
+    ownNotes: [...state.ownNotes, { after: state.notes.length, text: note }],
   };
 }
 

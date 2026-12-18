@@ -1295,3 +1295,14 @@ main.page:has(.listening) {
 .listening.drop-notes .notes-placeholder {
   display: none;
 }
+
+
+/* Slice 49 (issue 14): French and Spanish words run longer than English. On the smallest
+   phones the page's 32px sides give them room (spacing only; no text shrinks). */
+@media (max-width: 399px) {
+  html:lang(fr) .page,
+  html:lang(es) .page {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}

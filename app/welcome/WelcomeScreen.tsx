@@ -6,31 +6,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
+import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import styles from "./welcome.module.css";
 
-const EMAIL_ERROR = "Please check the email address.";
-/** Slice 35 (review of PR 133): a save with no name says so on the name box. Proposed; the designer approves. */
-const NAME_ERROR = "Please add their name.";
+// The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
+// with no name says so on the name box (welcome.nameError).
 const PHONE_QUERY = "(max-width: 499.98px)";
-const HINTS = {
-  name: "For example, Sarah",
-  email: "For example, name@example.com",
-  phone: "So you can call them",
-  /** DRAFT FOR DESIGNER (slice 53, issue 171): designer's words for the first-name hint. */
-  personFirstName: "So they know the email is about you",
-};
 /** aria-describedby from the ids that apply (hint first, then the error). */
 const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
-const SAVE_ERROR = "Couldn't save. Try again";
-/**
- * DRAFT FOR DESIGNER (slice 53, issue 171): the person's own first name, so the helper email
- * can say who it is about. Shown only while the helper email is on. Slice 49 phase (a) moves
- * this into the dictionary.
- */
-const PERSON_FIRST_NAME_LABEL = "Your first name (optional)";
-/** Designer's words (PR 193, 10:47Z comment): Save with only the person's first name typed. */
-const FIRST_NAME_ONLY_ERROR = "Add their name and email first. Your first name goes only in the email to them.";
 
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
@@ -55,6 +39,9 @@ function SayThisIcon() {
 }
 
 export function WelcomeScreen() {
+  const t = useT();
+  const w = t.welcome;
+  const HINTS = w.hints;
   const router = useRouter();
   const params = useSearchParams();
   const editMode = params.get("mode") === "edit";
@@ -211,7 +198,7 @@ export function WelcomeScreen() {
       aria-busy={busy}
       data-testid="welcome-save"
     >
-      Save changes
+      {w.saveChanges}
     </button>
   ) : (
     <>
@@ -223,13 +210,13 @@ export function WelcomeScreen() {
         aria-busy={busy}
         data-testid="welcome-save"
       >
-        Save and continue
+        {w.saveAndContinue}
       </button>
       {/* Slice 32 (#88): on a phone only "Skip for now" is pinned; on wider screens the dock
           takes no box of its own and Skip sits beside Save as before. */}
       <span ref={actionsRef} className={styles.skipDock}>
         <button type="button" className={`text-button ${styles.secondaryBtn}`} onClick={onSkip}>
-          Skip for now
+          {w.skip}
         </button>
       </span>
     </>
@@ -238,50 +225,39 @@ export function WelcomeScreen() {
   return (
     <div className={styles.welcomeRoot}>
       <div className={styles.welcomeScroll}>
-        <h1 className={styles.title}>Welcome to My Call Helper</h1>
+        <h1 className={styles.title}>{w.title}</h1>
 
         <form onSubmit={onSubmit} noValidate aria-busy={!loaded || busy} data-testid="helper-form" className={styles.columns}>
           <div className={styles.primaryColumn}>
             <section className={styles.howSection}>
-              <h2 className={styles.sectionTitle}>How it works</h2>
+              <h2 className={styles.sectionTitle}>{w.howTitle}</h2>
               <ol className={styles.steps} data-testid="how-it-works">
                 <li className={styles.stepRow}>
                   <span className={styles.stepBadge} aria-hidden="true" />
-                  <span className={styles.stepText}>
-                    When you&apos;re on a phone call, turn on the speaker on your phone.
-                  </span>
+                  <span className={styles.stepText}>{w.steps.speaker}</span>
                 </li>
                 <li className={styles.stepRow}>
                   <span className={styles.stepBadge} aria-hidden="true" />
                   <span className={styles.stepText}>
-                    Put the phone next to this screen and press <b>Start listening</b>.
+                    {w.steps.press.before}
+                    <b>{w.steps.press.bold}</b>
+                    {w.steps.press.after}
                   </span>
                 </li>
                 <li className={styles.stepRow}>
                   <span className={styles.stepBadge} aria-hidden="true" />
-                  <span className={styles.stepText}>
-                    I&apos;ll write notes as you talk and warn you if it sounds like a scam.
-                  </span>
+                  <span className={styles.stepText}>{w.steps.notes}</span>
                 </li>
               </ol>
             </section>
 
             <section className={styles.goodToKnow}>
-              <h2 className={styles.sectionTitle}>Good to know</h2>
+              <h2 className={styles.sectionTitle}>{w.goodToKnowTitle}</h2>
               <ul className={styles.notes} data-testid="good-to-know">
-                <li>What I hear is sent over the internet so I can write notes. I don&apos;t keep the recording.</li>
-                <li className={styles.storageWide}>
-                  Your notes are saved on this computer or tablet only. If you clear your browser&apos;s history,
-                  they will be deleted.
-                </li>
-                <li className={styles.storagePhone}>
-                  Your notes are saved on this phone only. If you clear your browser&apos;s history, they will be
-                  deleted.
-                </li>
-                <li>
-                  I can make mistakes. If you&apos;re not sure about a call, hang up and call back on a number you
-                  trust, like the one on your bill or bank card.
-                </li>
+                <li>{w.goodToKnow.sent}</li>
+                <li className={styles.storageWide}>{w.goodToKnow.storageWide}</li>
+                <li className={styles.storagePhone}>{w.goodToKnow.storagePhone}</li>
+                <li>{w.goodToKnow.mistakes}</li>
               </ul>
             </section>
 
@@ -291,14 +267,25 @@ export function WelcomeScreen() {
               </div>
               <div className={styles.sayThisBody}>
                 <h2 id={sayThisHeadingId} className={styles.sayThisTitle}>
-                  Say this when you start listening
+                  {w.sayThisTitle}
                 </h2>
                 <p className={styles.sayThisQuote} data-testid="say-this-quote">
-                  &ldquo;Just so you know, this call is being <span className={styles.keepTogether}>recorded.&rdquo;</span>
+                  {t.format.quoteOpen}
+                  {(() => {
+                    const line = t.listening.advice.recordingLine;
+                    const cut = line.lastIndexOf(" ");
+                    return (
+                      <>
+                        {line.slice(0, cut)}{" "}
+                        <span className={styles.keepTogether}>
+                          {line.slice(cut + 1)}
+                          {t.format.quoteClose}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </p>
-                <p className={styles.sayThisNote}>
-                  Some places require it. A scammer may hang up when they hear it.
-                </p>
+                <p className={styles.sayThisNote}>{w.sayThisNote}</p>
               </div>
             </section>
           </div>
@@ -307,25 +294,21 @@ export function WelcomeScreen() {
             {emailLive ? (
               <>
                 <h2 className={styles.helperTitle}>
-                  Someone I can warn for you <span className={styles.helperTitleOptional}>(optional)</span>
+                  {w.helperTitleLive} <span className={styles.helperTitleOptional}>{w.optional}</span>
                 </h2>
-                <p className={styles.intro}>
-                  If a call sounds like a scam, I&apos;ll email this person so they can check on you.
-                </p>
+                <p className={styles.intro}>{w.helperIntroLive}</p>
               </>
             ) : (
               <>
                 <h2 className={styles.helperTitle}>
-                  Someone to call if you&apos;re worried <span className={styles.helperTitleOptional}>(optional)</span>
+                  {w.helperTitleOff} <span className={styles.helperTitleOptional}>{w.optional}</span>
                 </h2>
-                <p className={styles.intro}>
-                  If a call sounds like a scam, I&apos;ll remind you to call this person. I can&apos;t email them for you yet.
-                </p>
+                <p className={styles.intro}>{w.helperIntroOff}</p>
               </>
             )}
 
             <div className={styles.field} ref={nameFieldRef}>
-              <label htmlFor={nameId}>Their name</label>
+              <label htmlFor={nameId}>{w.nameLabel}</label>
               <p id={nameHintId} className={styles.hint} data-hint>
                 {HINTS.name}
               </p>
@@ -343,13 +326,13 @@ export function WelcomeScreen() {
               />
               {error?.name ? (
                 <p id={nameErrorId} className={styles.fieldError} role="alert" data-testid="name-error">
-                  {NAME_ERROR}
+                  {w.nameError}
                 </p>
               ) : null}
             </div>
 
             <div className={styles.field} ref={emailFieldRef}>
-              <label htmlFor={emailId}>{emailLive ? "Their email" : "Their email (optional)"}</label>
+              <label htmlFor={emailId}>{emailLive ? w.emailLabel : w.emailLabelOptional}</label>
               <p id={emailHintId} className={styles.hint} data-hint>
                 {HINTS.email}
               </p>
@@ -368,13 +351,13 @@ export function WelcomeScreen() {
               />
               {error?.email ? (
                 <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
-                  {EMAIL_ERROR}
+                  {w.emailError}
                 </p>
               ) : null}
             </div>
 
             <div className={styles.field}>
-              <label htmlFor={phoneId}>Their phone number (optional)</label>
+              <label htmlFor={phoneId}>{w.phoneLabel}</label>
               <p id={phoneHintId} className={styles.hint} data-hint>
                 {HINTS.phone}
               </p>
@@ -393,7 +376,7 @@ export function WelcomeScreen() {
 
             {emailLive ? (
               <div className={styles.field}>
-                <label htmlFor={personNameId}>{PERSON_FIRST_NAME_LABEL}</label>
+                <label htmlFor={personNameId}>{w.personFirstNameLabel}</label>
                 <p id={personNameHintId} className={styles.hint} data-hint>
                   {HINTS.personFirstName}
                 </p>
@@ -412,7 +395,7 @@ export function WelcomeScreen() {
                 />
                 {error?.firstNameOnly ? (
                   <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
-                    {FIRST_NAME_ONLY_ERROR}
+                    {w.firstNameOnlyError}
                   </p>
                 ) : null}
               </div>
@@ -420,14 +403,14 @@ export function WelcomeScreen() {
 
             {saveFailed ? (
               <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>
-                {SAVE_ERROR}
+                {w.saveError}
               </p>
             ) : null}
 
             <div
               className={styles.welcomeActions}
               role="group"
-              aria-label="Save or skip"
+              aria-label={w.actionsLabel}
               data-testid="welcome-actions"
             >
               {actionButtons}

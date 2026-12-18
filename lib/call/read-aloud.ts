@@ -1,4 +1,5 @@
 import type { CallRecord } from "@/lib/db";
+import { en, localeOf, type Messages } from "@/lib/i18n";
 import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 
 /**
@@ -6,17 +7,17 @@ import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
  * order: title, verdict, what the call was about, warning signs (quote and
  * reason), what to do next. Uses the same shown verdict as the screen (#85).
  */
-export function summarySpeechText(call: CallRecord): string {
+export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   const parts: string[] = [];
   const shown = shownVerdict(call);
   if (call.title.trim()) parts.push(call.title.trim());
-  const verdict = verdictCopy(call);
+  const verdict = verdictCopy(call, t);
   parts.push(verdict.heading, verdict.body);
   if (shown === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);
   for (const line of call.about) if (line.trim()) parts.push(line.trim());
   if (shown !== "ok")
     for (const r of call.reasons ?? []) if (r.quote.trim()) parts.push(`${r.quote.trim()}: ${r.why.trim()}`);
-  for (const item of todoItems(call)) parts.push(item);
+  for (const item of todoItems(call, t)) parts.push(item);
   return parts.join(". ");
 }
 
@@ -34,9 +35,13 @@ export function readSummaryAloud(
   call: CallRecord,
   onDone: () => void = () => {},
   synth: SpeechSynth = window.speechSynthesis,
+  t: Messages = en,
 ): () => void {
   synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(summarySpeechText(call));
+  const utterance = new SpeechSynthesisUtterance(summarySpeechText(call, t));
+  // Slice 49 (issue 14): a French or Spanish voice for French or Spanish words; English unchanged.
+  const locale = localeOf(t);
+  if (locale) utterance.lang = locale;
   let done = false;
   const finish = () => {
     if (done) return;

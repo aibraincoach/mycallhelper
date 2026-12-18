@@ -586,3 +586,76 @@
     line-height: 1.25;
   }
 }
+
+
+/* Slice 49 (issue 14): French and Spanish headings and buttons run longer. On the smallest
+   phones ease the Welcome title back toward the body size (as headings do elsewhere) and
+   tighten the action buttons' sides so a long word ("changements") stays whole. */
+@media (max-width: 399px) {
+  /* Designer ruling 16:35Z on PR 183: under 400px at 175%+ (steps 3-4), a heading or button
+     whose longest word doesn't fit takes the Summary title's 40px cap; words never break. */
+  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .title,
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .title {
+    font-size: min(var(--font-title-welcome), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .sayThisTitle,
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .sayThisTitle {
+    font-size: min(calc(var(--font-body) * var(--text-scale) * 1.05), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn,
+  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn,
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn,
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  :global(html:lang(fr)) .welcomeActions .primaryBtn,
+  :global(html:lang(es)) .welcomeActions .primaryBtn,
+  :global(html:lang(fr)) .welcomeActions .secondaryBtn,
+  :global(html:lang(es)) .welcomeActions .secondaryBtn {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+
+/* Slice 49 (issue 14): French and Spanish run longer than English. The slice 45 no-mid-word
+   spacing (helper card sides, Save/Skip sides, the Say this card stacked) also applies on
+   360-399px phones at 150-200% for fr and es. Spacing only; text size unchanged. */
+@media (max-width: 399px) {
+  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .helperCard,
+  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .helperCard {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn,
+  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn,
+  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    text-align: center;
+  }
+  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard,
+  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard {
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+}

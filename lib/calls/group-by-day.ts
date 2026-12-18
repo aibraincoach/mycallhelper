@@ -1,4 +1,5 @@
 import type { CallRecord } from "@/lib/db";
+import { en, localeOf, type Messages } from "@/lib/i18n";
 
 export type CallDayGroup = {
   heading: string;
@@ -10,22 +11,22 @@ function startOfLocalDay(date: Date): number {
 }
 
 /** Packet §4.2 headings: Today, Yesterday, then weekday + day + month. */
-export function dayHeading(date: Date, now: Date): string {
+export function dayHeading(date: Date, now: Date, t: Messages = en): string {
   const dayMs = 86_400_000;
   const diff = Math.round((startOfLocalDay(now) - startOfLocalDay(date)) / dayMs);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
-  return date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  if (diff === 0) return t.time.today;
+  if (diff === 1) return t.time.yesterday;
+  return date.toLocaleDateString(localeOf(t), { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** Newest-first groups; newest call first inside each group. */
-export function groupCallsByDay(calls: CallRecord[], now = new Date()): CallDayGroup[] {
+export function groupCallsByDay(calls: CallRecord[], now = new Date(), t: Messages = en): CallDayGroup[] {
   const buckets = new Map<string, CallRecord[]>();
   const headings = new Map<string, string>();
   for (const call of calls) {
     const date = new Date(call.startTime);
     const key = String(startOfLocalDay(date));
-    const heading = dayHeading(date, now);
+    const heading = dayHeading(date, now, t);
     headings.set(key, heading);
     const list = buckets.get(key) ?? [];
     list.push(call);
@@ -34,7 +35,7 @@ export function groupCallsByDay(calls: CallRecord[], now = new Date()): CallDayG
   return [...buckets.entries()]
     .sort(([a], [b]) => Number(b) - Number(a))
     .map(([key, groupCalls]) => ({
-      heading: headings.get(key) ?? "Today",
+      heading: headings.get(key) ?? t.time.today,
       calls: groupCalls.sort((a, b) => b.startTime.localeCompare(a.startTime)),
     }));
 }

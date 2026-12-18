@@ -1,4 +1,5 @@
 import type { Verdict } from "@/lib/db";
+import { en, type Messages } from "@/lib/i18n";
 
 export type VerdictLabel = {
   text: string;
@@ -6,13 +7,23 @@ export type VerdictLabel = {
   className: string;
 };
 
-/** Packet §4.2 — icon + word, never colour alone. */
-export const VERDICT_LABELS: Record<Verdict, VerdictLabel> = {
-  ok: { text: "No warning signs", icon: "✓", className: "verdict-ok" },
-  careful: { text: "Be careful", icon: "⚠", className: "verdict-careful" },
-  stop: { text: "Scam warning", icon: "⛔", className: "verdict-stop" },
+const ICONS: Record<Verdict, Omit<VerdictLabel, "text">> = {
+  ok: { icon: "✓", className: "verdict-ok" },
+  careful: { icon: "⚠", className: "verdict-careful" },
+  stop: { icon: "⛔", className: "verdict-stop" },
 };
 
-export function verdictLabel(verdict: Verdict | undefined): VerdictLabel {
-  return VERDICT_LABELS[verdict ?? "ok"];
+/** Packet §4.2 — icon + word, never colour alone. The words are in the dictionary (myCalls.verdict). */
+export function verdictLabels(t: Messages = en): Record<Verdict, VerdictLabel> {
+  return {
+    ok: { text: t.myCalls.verdict.ok, ...ICONS.ok },
+    careful: { text: t.myCalls.verdict.careful, ...ICONS.careful },
+    stop: { text: t.myCalls.verdict.stop, ...ICONS.stop },
+  };
+}
+
+export const VERDICT_LABELS: Record<Verdict, VerdictLabel> = verdictLabels(en);
+
+export function verdictLabel(verdict: Verdict | undefined, t: Messages = en): VerdictLabel {
+  return verdictLabels(t)[verdict ?? "ok"];
 }

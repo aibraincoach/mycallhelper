@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
 import { TopBar } from "@/components/TopBar";
+import { en } from "@/lib/i18n";
+import { LangProvider } from "@/lib/i18n/react";
 
 // Large-print look: one self-hosted typeface, Atkinson Hyperlegible Next (SIL OFL,
 // public/fonts/OFL.txt). Google serves one variable latin file for 400, 700 and 800.
@@ -15,8 +17,8 @@ const atkinson = localFont({
 
 export const metadata: Metadata = {
   // Slice 25 (issue 104): each screen's title names it ("My calls · My Call Helper").
-  title: { default: "My Call Helper", template: "%s · My Call Helper" },
-  description: "Notes and scam warnings while you are on a phone call.",
+  title: { default: en.meta.title, template: `%s · ${en.meta.title}` },
+  description: en.meta.description,
 };
 
 // Runs before first paint so the stored text size and contrast are in effect
@@ -31,11 +33,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body>
-        <SessionBootstrap />
-        <TopBar />
-        <main className="page">
-          <div className="page-content">{children}</div>
-        </main>
+        {/* Slice 49 (issue 14): the provider picks the language in the browser (English on the
+            server, corrected on hydration, with <html lang>); it renders no markup. */}
+        <LangProvider>
+          <SessionBootstrap />
+          <TopBar />
+          <main className="page">
+            <div className="page-content">{children}</div>
+          </main>
+        </LangProvider>
       </body>
     </html>
   );

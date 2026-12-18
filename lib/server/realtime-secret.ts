@@ -17,6 +17,21 @@ if (typeof window !== "undefined") {
 
 export const TRANSCRIPTION_MODEL = "gpt-live-transcribe";
 
+/** Languages sent as the transcription language hint (ISO-639-1). English sends none, as before. */
+export type TranscriptionLang = "en" | "fr" | "es";
+
+/**
+ * Slice 49 (issue 14): the client_secrets body. For French and Spanish it adds
+ * `audio.input.transcription.language` (ISO-639-1), the realtime transcription
+ * language hint (OpenAI API reference, Create client secret, checked 2026-12-18).
+ * English keeps the exact body it had.
+ */
+export function transcriptionSessionBody(lang: TranscriptionLang = "en") {
+  const transcription: { model: string; language?: string } = { model: TRANSCRIPTION_MODEL };
+  if (lang === "fr" || lang === "es") transcription.language = lang;
+  return { session: { type: "transcription", audio: { input: { transcription } } } };
+}
+
 export type TranscriptionSecret = {
   /** The ephemeral bearer token for the browser. Never log it. */
   value: string;
@@ -24,15 +39,13 @@ export type TranscriptionSecret = {
   expiresAt: number;
 };
 
-export async function mintTranscriptionSecret(): Promise<TranscriptionSecret> {
+export async function mintTranscriptionSecret(lang: TranscriptionLang = "en"): Promise<TranscriptionSecret> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OPENAI_API_KEY is not set in the environment.");
   const response = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      session: { type: "transcription", audio: { input: { transcription: { model: TRANSCRIPTION_MODEL } } } },
-    }),
+    body: JSON.stringify(transcriptionSessionBody(lang)),
   });
   const body = await response.text();
   if (!response.ok) throw new Error(`client_secrets HTTP ${response.status}: ${body.slice(0, 400)}`);

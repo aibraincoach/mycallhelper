@@ -1,0 +1,268 @@
+{
+  "png": {
+    "total": 300,
+    "bytesIdentical": 275,
+    "pixelIdentical": 275,
+    "different": [
+      {
+        "name": "listening-calm-empty__1180-100-normal.png",
+        "diff": 3,
+        "box": {
+          "x0": 18,
+          "y0": 78,
+          "x1": 23,
+          "y1": 78
+        }
+      },
+      {
+        "name": "listening-careful__1180-100-normal.png",
+        "diff": 3,
+        "box": {
+          "x0": 18,
+          "y0": 78,
+          "x1": 23,
+          "y1": 78
+        }
+      },
+      {
+        "name": "listening-careful__1180-200-high.png",
+        "diff": 1,
+        "box": {
+          "x0": 23,
+          "y0": 456,
+          "x1": 23,
+          "y1": 456
+        }
+      },
+      {
+        "name": "listening-careful__1180-200-normal.png",
+        "diff": 1,
+        "box": {
+          "x0": 23,
+          "y0": 456,
+          "x1": 23,
+          "y1": 456
+        }
+      },
+      {
+        "name": "listening-false-alarm__1180-100-high.png",
+        "diff": 96,
+        "box": {
+          "x0": 214,
+          "y0": 5,
+          "x1": 215,
+          "y1": 52
+        }
+      },
+      {
+        "name": "listening-false-alarm__1180-200-high.png",
+        "diff": 96,
+        "box": {
+          "x0": 214,
+          "y0": 5,
+          "x1": 215,
+          "y1": 52
+        }
+      },
+      {
+        "name": "listening-false-alarm__1180-200-normal.png",
+        "diff": 99,
+        "box": {
+          "x0": 18,
+          "y0": 5,
+          "x1": 215,
+          "y1": 78
+        }
+      },
+      {
+        "name": "listening-false-alarm__390-100-high.png",
+        "diff": 88,
+        "box": {
+          "x0": 109,
+          "y0": 7,
+          "x1": 110,
+          "y1": 50
+        }
+      },
+      {
+        "name": "listening-false-alarm__390-100-normal.png",
+        "diff": 88,
+        "box": {
+          "x0": 109,
+          "y0": 7,
+          "x1": 110,
+          "y1": 50
+        }
+      },
+      {
+        "name": "listening-false-alarm__390-200-high.png",
+        "diff": 88,
+        "box": {
+          "x0": 109,
+          "y0": 7,
+          "x1": 110,
+          "y1": 50
+        }
+      },
+      {
+        "name": "listening-false-alarm__390-200-normal.png",
+        "diff": 88,
+        "box": {
+          "x0": 109,
+          "y0": 7,
+          "x1": 110,
+          "y1": 50
+        }
+      },
+      {
+        "name": "listening-stop-email-failed__1180-100-high.png",
+        "diff": 6,
+        "box": {
+          "x0": 23,
+          "y0": 406,
+          "x1": 23,
+          "y1": 479
+        }
+      },
+      {
+        "name": "listening-stop-email-failed__1180-100-normal.png",
+        "diff": 6,
+        "box": {
+          "x0": 23,
+          "y0": 406,
+          "x1": 23,
+          "y1": 479
+        }
+      },
+      {
+        "name": "listening-stop-email-failed__1180-200-high.png",
+        "diff": 6,
+        "box": {
+          "x0": 11,
+          "y0": 512,
+          "x1": 11,
+          "y1": 644
+        }
+      },
+      {
+        "name": "listening-stop-email-failed__1180-200-normal.png",
+        "diff": 3,
+        "box": {
+          "x0": 18,
+          "y0": 78,
+          "x1": 23,
+          "y1": 78
+        }
+      },
+      {
+        "name": "listening-stop-email-off__1180-200-high.png",
+        "diff": 4,
+        "box": {
+          "x0": 18,
+          "y0": 78,
+          "x1": 26,
+          "y1": 78
+        }
+      },
+      {
+        "name": "listening-stop-emailed__1180-100-high.png",
+        "diff": 101,
+        "box": {
+          "x0": 23,
+          "y0": 5,
+          "x1": 391,
+          "y1": 515
+        }
+      },
+      {
+        "name": "listening-stop-emailed__1180-200-high.png",
+        "diff": 96,
+        "box": {
+          "x0": 214,
+          "y0": 5,
+          "x1": 215,
+          "y1": 52
+        }
+      },
+      {
+        "name": "listening-stop-emailed__1180-200-normal.png",
+        "diff": 96,
+        "box": {
+          "x0": 214,
+          "y0": 5,
+          "x1": 215,
+          "y1": 52
+        }
+      },
+      {
+        "name": "listening-stop-emailed__390-100-high.png",
+        "diff": 88,
+        "box": {
+          "x0": 109,
+          "y0": 7,
+          "x1": 110,
+          "y1": 50
+        }
+      },
+      {
+        "name": "listening-stop-emailed__390-100-normal.png",
+        "diff": 92,
+        "box": {
+          "x0": 17,
+          "y0": 7,
+          "x1": 110,
+          "y1": 657
+        }
+      },
+      {
+        "name": "listening-stop-emailed__390-200-high.png",
+        "diff": 88,
+        "box": {
+          "x0": 109,
+          "y0": 7,
+          "x1": 110,
+          "y1": 50
+        }
+      },
+      {
+        "name": "listening-stop-emailed__390-200-normal.png",
+        "diff": 88,
+        "box": {
+          "x0": 109,
+          "y0": 7,
+          "x1": 110,
+          "y1": 50
+        }
+      },
+      {
+        "name": "sample-call-start__1180-200-high.png",
+        "diff": 4,
+        "box": {
+          "x0": 18,
+          "y0": 78,
+          "x1": 26,
+          "y1": 78
+        }
+      },
+      {
+        "name": "sample-call-start__1180-200-normal.png",
+        "diff": 3,
+        "box": {
+          "x0": 18,
+          "y0": 78,
+          "x1": 23,
+          "y1": 78
+        }
+      }
+    ]
+  },
+  "txt": {
+    "total": 300,
+    "identical": 299,
+    "different": [
+      "listening-problem-c__390-100-high.txt"
+    ]
+  },
+  "missing": [],
+  "extra": []
+}

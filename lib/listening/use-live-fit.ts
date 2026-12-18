@@ -85,18 +85,41 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
         (s) => !(problemF && s.cls === "short-problem"),
       );
       const result = chooseDrops(steps, (applied) => {
-        root.classList.remove(...ALL_DROP_CLASSES);
+        root.classList.remove(...ALL_DROP_CLASSES, "shrink-notes");
         if (applied.length) root.classList.add(...applied);
         return !overflows(root, noteLines);
       });
-      root.dataset.drops = result.applied.join(" ");
-      root.dataset.fits = String(result.fits);
-      if (!result.fits && process.env.NODE_ENV !== "production") {
+      // Designer ruling 16:35Z on PR 183: on screens up to 359px wide and 600px tall, at 175%+
+      // (steps 3-4), if the advice still doesn't fit after its own drop steps, the Notes shrink
+      // to their tabs row and the advice takes the height (calm with the reminder, Be careful,
+      // a problem card). Notes return as soon as the advice fits again; calm without the
+      // reminder and STOP are not affected. Notes are always the last step.
+      const stepNow = document.documentElement.getAttribute("data-text-step");
+      const shrinkEligible =
+        window.matchMedia("(max-width: 359px) and (max-height: 600px)").matches &&
+        (stepNow === "3" || stepNow === "4") &&
+        level !== "stop" &&
+        (level === "careful" || problemShowing || (level === "ok" && reminderShowing));
+      const applied = [...result.applied];
+      let fits = result.fits;
+      if (!fits && shrinkEligible) {
+        root.classList.add("shrink-notes");
+        if (!overflows(root, noteLines)) {
+          fits = true;
+          applied.push("shrink-notes");
+        } else {
+          root.classList.remove("shrink-notes");
+        }
+      }
+      root.dataset.drops = applied.join(" ");
+      root.dataset.fits = String(fits);
+      if (!fits) root.classList.remove("shrink-notes");
+      if (!fits && process.env.NODE_ENV !== "production") {
         const advice = root.querySelector<HTMLElement>("[data-advice]");
         console.warn(
           `[listening fit] still overflows after every drop step: state ${level}, ` +
             `screen ${root.clientWidth}x${root.clientHeight} (content ${root.scrollWidth}x${root.scrollHeight}), ` +
-            `advice ${advice?.clientHeight ?? 0}/${advice?.scrollHeight ?? 0}, drops "${result.applied.join(" ")}"`,
+            `advice ${advice?.clientHeight ?? 0}/${advice?.scrollHeight ?? 0}, drops "${applied.join(" ")}"`,
         );
       }
     };

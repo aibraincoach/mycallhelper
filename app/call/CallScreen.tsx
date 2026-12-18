@@ -29,7 +29,6 @@ import {
 import { requestSummary } from "@/lib/summary/client";
 import {
   CANCEL_RENAME,
-  EVERYTHING_SAID_TAB,
   NOTHING_HEARD,
   RENAME_FAILED,
   SAVE_CHANGES,
@@ -41,6 +40,7 @@ import {
   todoItems,
   verdictCopy,
 } from "@/lib/summary/display";
+import { useT } from "@/lib/i18n/react";
 import styles from "./call-summary.module.css";
 import { ActionIcon } from "@/components/ActionIcon";
 
@@ -66,6 +66,8 @@ function StopVerdictIcon() {
 }
 
 export function CallScreen() {
+  const t = useT();
+  const s = t.summary;
   const params = useSearchParams();
   const router = useRouter();
   const id = params.get("id");
@@ -271,11 +273,16 @@ export function CallScreen() {
     if (!call) return;
     // #76: back to "Read aloud" when speech ends, fails or is cancelled. Only
     // the current reading may reset it (a cancelled earlier one fires late).
-    const stop = readSummaryAloud(call, () => {
-      if (stopReadingRef.current !== stop) return;
-      stopReadingRef.current = null;
-      setReading(false);
-    });
+    const stop = readSummaryAloud(
+      call,
+      () => {
+        if (stopReadingRef.current !== stop) return;
+        stopReadingRef.current = null;
+        setReading(false);
+      },
+      window.speechSynthesis,
+      t,
+    );
     stopReadingRef.current = stop;
     setReading(true);
   };
@@ -364,7 +371,7 @@ export function CallScreen() {
     return (
       // F13: a status region, so "Writing your summary…" is announced when it appears.
       <div className={styles.writing} data-testid="call-writing" role="status">
-        <p>{WRITING_SUMMARY}</p>
+        <p>{s.writing}</p>
         <p className="spinner" aria-hidden data-testid="summary-spinner">
           …
         </p>
@@ -376,10 +383,10 @@ export function CallScreen() {
   const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
   const shown = shownVerdict(call);
-  const verdict = verdictCopy(call);
+  const verdict = verdictCopy(call, t);
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
-  const todos = todoItems(call);
-  const helperName = helper?.name?.trim() || "your helper";
+  const todos = todoItems(call, t);
+  const helperName = helper?.name?.trim() || s.yourHelper;
   const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
   const summaryEmailedAt = call.helperEmailedAt ?? emailedAtUnstored ?? undefined;
   const summaryEmailSent = !!summaryEmailedAt;
@@ -390,7 +397,7 @@ export function CallScreen() {
       {showFailureBanner ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
-            {nothingHeard ? NOTHING_HEARD : SUMMARY_FAILED}
+            {nothingHeard ? s.nothingHeard : s.failed}
           </p>
           {!nothingHeard && tab === "summary" ? (
             // #77 R4 (design/failed-summary): the words stay on their own tab.
@@ -405,7 +412,7 @@ export function CallScreen() {
                 fullTabRef.current?.focus({ preventScroll: true });
               }}
             >
-              {SHOW_EVERYTHING_SAID}
+              {s.showEverythingSaid}
             </button>
           ) : null}
         </div>
@@ -439,7 +446,7 @@ export function CallScreen() {
                     cancelTitleEdit();
                   }
                 },
-                "aria-label": "Call name",
+                "aria-label": s.callNameLabel,
                 "aria-invalid": titleError || undefined,
                 "aria-describedby": titleError ? titleErrorId : undefined,
                 autoFocus: true,
@@ -481,7 +488,7 @@ export function CallScreen() {
           </div>
         ) : (
           <h1 className={styles.title} data-testid="call-title" ref={titleRef} tabIndex={-1}>
-            {call.title || "Call"}
+            {call.title || t.myCalls.untitled}
           </h1>
         )}
         {!editingTitle ? (
@@ -491,14 +498,14 @@ export function CallScreen() {
             className={`text-button ${styles.changeName}`}
             data-testid="change-name"
             onClick={() => {
-              setTitleDraft(call.title || "Call");
+              setTitleDraft(call.title || t.myCalls.untitled);
               setTitleError(false);
               setTitleAnnounce("");
               setEditingTitle(true);
             }}
           >
             <ActionIcon name="pencil" />
-            Change name
+            {s.changeName}
           </button>
         ) : null}
         {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
@@ -508,13 +515,13 @@ export function CallScreen() {
       </div>
 
       <p className={styles.facts} data-testid="call-facts">
-        {formatCallFacts(call.startTime, call.length)}
+        {formatCallFacts(call.startTime, call.length, t)}
       </p>
 
       <div className={styles.toolbar}>
         <button type="button" className={`text-button ${styles.readAloud}`} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
           <ActionIcon name="speaker" />
-          {reading ? "Stop reading" : "Read aloud"}
+          {reading ? s.stopReading : s.readAloud}
         </button>
         {helperCanEmail && (summaryEmailSent || emailLive) ? (
           // F5: one polite status region around the email area, so Sending, Emailed and the
@@ -522,7 +529,7 @@ export function CallScreen() {
           <span className={styles.emailArea} role="status" data-testid="email-helper-live">
         {helperCanEmail && summaryEmailSent ? (
           <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedInk}>
-            {summaryEmailedLine(helperName, summaryEmailedAt!)}
+            {summaryEmailedLine(helperName, summaryEmailedAt!, t)}
           </HelperEmailStatus>
         ) : null}
         {helperCanEmail && !summaryEmailSent && emailLive ? (
@@ -537,17 +544,17 @@ export function CallScreen() {
           >
             <ActionIcon name="envelope" />
             {emailSending
-              ? SUMMARY_SENDING
+              ? t.helperEmail.sending
               : showSummaryEmailRetry || emailError
-                ? SUMMARY_SEND_FAILED
-                : SUMMARY_SEND_LABEL(helperName)}
+                ? t.helperEmail.sendFailed
+                : t.helperEmail.sendLabel(helperName)}
           </button>
         ) : null}
           </span>
         ) : null}
       </div>
 
-      <div role="tablist" aria-label="What to show" className={styles.tabs}>
+      <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>
         <button
           type="button"
           role="tab"
@@ -555,7 +562,7 @@ export function CallScreen() {
           className={tab === "summary" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
           onClick={() => setTab("summary")}
         >
-          Summary
+          {s.tabSummary}
         </button>
         <button
           type="button"
@@ -565,7 +572,7 @@ export function CallScreen() {
           className={tab === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
           onClick={() => setTab("full")}
         >
-          {EVERYTHING_SAID_TAB}
+          {s.tabEverything}
         </button>
       </div>
 
@@ -592,7 +599,7 @@ export function CallScreen() {
           </section>
           {call.about.length ? (
             <section className={styles.section}>
-              <h2>What the call was about</h2>
+              <h2>{s.aboutTitle}</h2>
               <ul>
                 {call.about.map((item) => (
                   <li key={item}>{item}</li>
@@ -602,11 +609,12 @@ export function CallScreen() {
           ) : null}
           {showWarnings ? (
             <section className={styles.section}>
-              <h2>Warning signs I heard</h2>
+              <h2>{s.warningsTitle}</h2>
               <ul className={styles.warningsList}>
                 {call.reasons.map((r) => (
                   <li key={`${r.quote}-${r.why}`}>
-                    <span className={styles.reasonQuote}>&ldquo;{r.quote}&rdquo;</span>: {r.why}
+                    <span className={styles.reasonQuote}>{t.format.quote(r.quote)}</span>
+                    {t.format.colon} {r.why}
                   </li>
                 ))}
               </ul>
@@ -614,7 +622,7 @@ export function CallScreen() {
           ) : null}
           {todos.length ? (
             <section className={styles.section}>
-              <h2>What to do next</h2>
+              <h2>{s.todoTitle}</h2>
               <ul className={styles.todoList}>
                 {todos.map((item) => (
                   <li key={item}>
@@ -648,7 +656,7 @@ export function CallScreen() {
           onClick={() => setShowDeleteConfirm(true)}
         >
           <ActionIcon name="trash" />
-          Delete this call
+          {s.deleteCall}
         </button>
       </div>
 
@@ -670,7 +678,7 @@ export function CallScreen() {
             focusNext.current = deleteRef;
           }}
         >
-          <p id={deleteTextId}>Delete this call? You can&apos;t undo this.</p>
+          <p id={deleteTextId}>{s.deleteConfirmText}</p>
           {deleteError ? (
             <p className={styles.saveError} role="alert" data-testid="delete-error">
               {SAVE_FAILED}
@@ -685,7 +693,7 @@ export function CallScreen() {
               ref={keepRef}
               onClick={closeDeleteConfirm}
             >
-              Keep it
+              {s.deleteKeep}
             </button>
             <button
               type="button"
@@ -696,7 +704,7 @@ export function CallScreen() {
               aria-busy={deleting || undefined}
               onClick={() => void confirmDelete()}
             >
-              Delete
+              {s.deleteConfirm}
             </button>
           </div>
         </dialog>

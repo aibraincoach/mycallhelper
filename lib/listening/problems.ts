@@ -3,6 +3,8 @@
 // keep the notes made so far, and keep the timer running if the microphone is
 // still on"). f (issue 144, PM ruling 1): the phone cut the microphone off.
 
+// The words are in lib/i18n/en.ts (problems).
+import { en, type Messages } from "@/lib/i18n";
 import type { ProblemKind } from "./audio-source";
 
 export type ProblemCopy = { title: string; text: string; tryAgain: boolean };
@@ -10,38 +12,18 @@ export type ProblemCopy = { title: string; text: string; tryAgain: boolean };
 /** A problem shown on the listening screen itself (the card at calm, the pill otherwise). */
 export type ListeningProblemKind = "c" | "d" | "f";
 
-export const PROBLEMS: Record<ProblemKind | "f", ProblemCopy> = {
-  a: {
-    title: "I can't use the microphone",
-    text: "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again.",
-    tryAgain: true,
-  },
-  b: {
-    title: "I can't find a microphone",
-    text: "This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in.",
-    tryAgain: true,
-  },
-  c: {
-    title: "I've lost the internet connection",
-    text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
-    tryAgain: true,
-  },
-  d: {
-    title: "Something went wrong on our side",
-    text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
-    tryAgain: true,
-  },
-  e: {
-    title: "This browser can't listen",
-    text: "Please open this page in Chrome, Edge or Safari.",
-    tryAgain: false,
-  },
-  f: {
-    title: "The microphone stopped",
-    text: "It stopped when the screen locked or you switched to another app. Press Try again to keep listening.",
-    tryAgain: true,
-  },
-};
+const TRY_AGAIN: Record<ProblemKind | "f", boolean> = { a: true, b: true, c: true, d: true, e: false, f: true };
+
+export function problemsCopy(t: Messages = en): Record<ProblemKind | "f", ProblemCopy> {
+  const copy = (kind: ProblemKind | "f"): ProblemCopy => ({
+    title: t.problems[kind].title,
+    text: t.problems[kind].text,
+    tryAgain: TRY_AGAIN[kind],
+  });
+  return { a: copy("a"), b: copy("b"), c: copy("c"), d: copy("d"), e: copy("e"), f: copy("f") };
+}
+
+export const PROBLEMS: Record<ProblemKind | "f", ProblemCopy> = problemsCopy(en);
 
 export function isProblemKind(value: string | null): value is ProblemKind {
   return value === "a" || value === "b" || value === "c" || value === "d" || value === "e";
@@ -52,4 +34,4 @@ export function isProblemKind(value: string | null): value is ProblemKind {
  * only the second sentence of their text, verbatim. Not for f: it isn't true there, so f's
  * text has no short form (slice 48 plan) and that step is skipped for it.
  */
-export const PROBLEM_TEXT_SHORT = "If you're not sure about this call, hang up and call back on a number you trust.";
+export const PROBLEM_TEXT_SHORT = en.problems.textShort;

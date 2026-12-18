@@ -56,7 +56,7 @@ export type CheckClient = {
   resume(): void;
   stop(): void;
   /** "This is a false alarm" (packet §4.6; PM decision C). */
-  falseAlarm(): void;
+  falseAlarm(note?: string): void;
   readonly state: LevelState;
 };
 
@@ -309,9 +309,9 @@ export function createCheckClient(
       clearInterval(timer);
       for (const controller of controllers) controller.abort();
     },
-    falseAlarm() {
+    falseAlarm(note?: string) {
       // Back to calm; checking resumes (it stopped at STOP), judging only new words for a raise.
-      state = falseAlarm(state, text.length);
+      state = falseAlarm(state, text.length, note);
       callbacks.onLevel(state);
       attempt(false);
     },

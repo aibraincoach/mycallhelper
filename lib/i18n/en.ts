@@ -1,0 +1,397 @@
+// Slice 49 (issue 14), phase (a): every English word the app shows, in one place.
+// This file is the source of truth; later languages are typed `Messages` (see
+// index.ts), so a missing or extra key is a compile error.
+//
+// Rules for this file:
+// - Same words as before the move, character for character (curly quotes,
+//   apostrophes, the ellipsis "…" and the middle dot "·" included).
+// - Where a sentence has bold words inside it, it is split into before / bold /
+//   after, with the spaces kept in the parts, so the markup stays as it was.
+// - Long and short wordings (the fit steps and the 175%/200% short wording)
+//   are `long` / `short` pairs.
+// - Plurals and sentences with a value in them are small functions.
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export const en = {
+  meta: {
+    title: "My Call Helper",
+    description: "Notes and scam warnings while you are on a phone call.",
+  },
+
+  /** Phase (b): how this language writes dates, quotes and colons. */
+  format: {
+    /** The Intl locale for dates and times. Empty: the browser's own (English keeps its old look). */
+    locale: "",
+    /** A quoted phrase on screen. */
+    quote: (text: string) => `“${text}”`,
+    quoteOpen: "“",
+    quoteClose: "”",
+    /** A colon after a word or a name (French puts a no-break space before it). */
+    colon: ":",
+  },
+
+  /** Day words and lengths used on My calls, the summary and the listening pill. */
+  time: {
+    today: "Today",
+    yesterday: "Yesterday",
+    /** The summary facts line: "Today, 10:30 AM · 6 minutes". */
+    callFacts: (day: string, time: string, minutes: number) => `${day}, ${time} · ${plural(minutes, "minute", "minutes")}`,
+    /** A My calls row: "Today 10:30 AM · 6 min" (dayPrefix is "Today ", "Yesterday " or ""). */
+    rowMeta: (dayPrefix: string, time: string, minutes: number) => `${dayPrefix}${time} · ${minutes} min`,
+    /** The listening pill's accessible name: "Listening, 4 minutes 12 seconds". */
+    spokenElapsed: (prefix: string, minutes: number, seconds: number) =>
+      `${prefix}, ${minutes ? `${plural(minutes, "minute", "minutes")} ` : ""}${plural(seconds, "second", "seconds")}`,
+  },
+
+  topBar: {
+    appName: "My Call Helper",
+    site: "antiscamtools.tech",
+    myCalls: "My calls",
+    /** The pill words; the space after the dot is part of them. */
+    listeningWord: "Listening · ",
+    sampleLong: "Sample call · ",
+    sampleShort: "Sample · ",
+    spokenListening: "Listening",
+    spokenSample: "Sample call",
+    stopListening: "Stop listening",
+    saving: "Saving…",
+    /** Slice 47: the pill words while a problem is on; the space after the dot is part of them. */
+    problemWord: "Problem · ",
+    spokenProblem: "Problem",
+  },
+
+  textControls: {
+    triggerLabel: "Text size and contrast",
+    aa: "Aa",
+    textSize: "Text size",
+    smallest: "Smallest text",
+    smaller: "Smaller text",
+    biggest: "Biggest text",
+    bigger: "Bigger text",
+    highContrast: (on: boolean) => `High contrast: ${on ? "On" : "Off"}`,
+    /** Phase (b): the language row's label (each language's own name is in index.ts). */
+    language: "Language",
+  },
+
+  welcome: {
+    title: "Welcome to My Call Helper",
+    howTitle: "How it works",
+    steps: {
+      speaker: "When you're on a phone call, turn on the speaker on your phone.",
+      press: { before: "Put the phone next to this screen and press ", bold: "Start listening", after: "." },
+      notes: "I'll write notes as you talk and warn you if it sounds like a scam.",
+    },
+    goodToKnowTitle: "Good to know",
+    goodToKnow: {
+      sent: "What I hear is sent over the internet so I can write notes. I don't keep the recording.",
+      storageWide: "Your notes are saved on this computer or tablet only. If you clear your browser's history, they will be deleted.",
+      storagePhone: "Your notes are saved on this phone only. If you clear your browser's history, they will be deleted.",
+      mistakes:
+        "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
+    },
+    sayThisTitle: "Say this when you start listening",
+    sayThisNote: "Some places require it. A scammer may hang up when they hear it.",
+    helperTitleLive: "Someone I can warn for you",
+    helperIntroLive: "If a call sounds like a scam, I'll email this person so they can check on you.",
+    helperTitleOff: "Someone to call if you're worried",
+    helperIntroOff: "If a call sounds like a scam, I'll remind you to call this person. I can't email them for you yet.",
+    optional: "(optional)",
+    nameLabel: "Their name",
+    emailLabel: "Their email",
+    emailLabelOptional: "Their email (optional)",
+    phoneLabel: "Their phone number (optional)",
+    personFirstNameLabel: "Your first name (optional)",
+    hints: {
+      name: "For example, Sarah",
+      email: "For example, name@example.com",
+      phone: "So you can call them",
+      /** Slice 53 (issue 171): the designer's words for the first-name hint. */
+      personFirstName: "So they know the email is about you",
+    },
+    firstNameOnlyError: "Add their name and email first. Your first name goes only in the email to them.",
+    emailPlaceholder: "name@example.com",
+    nameError: "Please add their name.",
+    emailError: "Please check the email address.",
+    saveError: "Couldn't save. Try again",
+    actionsLabel: "Save or skip",
+    saveChanges: "Save changes",
+    saveAndContinue: "Save and continue",
+    skip: "Skip for now",
+  },
+
+  myCalls: {
+    startListening: "Start listening",
+    onCallTip: "On a call? Turn on your phone's speaker, put it next to this screen, then press Start listening.",
+    yourHelper: "Your helper:",
+    change: "Change",
+    noHelper: "No helper set up.",
+    addHelper: "Add a helper",
+    title: "My calls",
+    howToUse: "How to use this",
+    searchLabel: "Find a call",
+    searchHint: "For example, doctor",
+    searchClear: "Clear",
+    noMatch: (query: string) => `No calls match "${query}".`,
+    empty: "No calls yet. When you use Start listening, your calls will show up here.",
+    trySample: "Try a sample call",
+    /** The row title of a sample call, and the title a new sample record is saved with. */
+    sampleTitle: "Sample call",
+    /** The row and summary title of a call with no title yet. */
+    untitled: "Call",
+    verdict: {
+      ok: "No warning signs",
+      careful: "Be careful",
+      stop: "Scam warning",
+    },
+  },
+
+  allowMicrophone: {
+    title: "One more step",
+    lead: {
+      before: "When you press Continue, your browser will ask if this page can use the microphone. Press ",
+      bold: "Allow",
+      after: ".",
+    },
+    drawingSite: "antiscamtools.tech wants to",
+    drawingAsk: "Use your microphone",
+    drawingBlock: "Block",
+    drawingAllow: "Allow",
+    caption: "Drawing of a typical browser question. It looks a little different in each browser.",
+    continue: "Continue",
+  },
+
+  /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */
+  problems: {
+    pageTitle: "When something goes wrong",
+    tryAgain: "Try again",
+    tryingAgain: "Trying again…",
+    retryFailed: "It didn't start again. Press Try again.",
+    a: {
+      title: "I can't use the microphone",
+      text: "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again.",
+      /** The same text as shown, with "Allow" in bold. */
+      rich: {
+        before: "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose ",
+        bold: "Allow",
+        after: " for Microphone, then press Try again.",
+      },
+    },
+    b: {
+      title: "I can't find a microphone",
+      text: "This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in.",
+    },
+    c: {
+      title: "I've lost the internet connection",
+      text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
+    },
+    d: {
+      title: "Something went wrong on our side",
+      text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
+    },
+    e: {
+      title: "This browser can't listen",
+      text: "Please open this page in Chrome, Edge or Safari.",
+    },
+    f: {
+      title: "The microphone stopped",
+      text: "It stopped when the screen locked or you switched to another app. Press Try again to keep listening.",
+    },
+    /**
+     * Slice 31 (issue 91, boards *ProblemXL): the last fit step for c and d during listening
+     * keeps only the second sentence of their text, verbatim.
+     */
+    textShort: "If you're not sure about this call, hang up and call back on a number you trust.",
+  },
+
+  callNotFound: {
+    title: "I can't find this call",
+    text: "Calls are saved only on the device that heard them.",
+    goToMyCalls: "Go to My calls",
+  },
+
+  summary: {
+    writing: "Writing your summary…",
+    /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
+    failed: "I couldn't write a summary of this call. Everything that was said is saved.",
+    showEverythingSaid: "Show everything that was said",
+    /** Issue 77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
+    nothingHeard: "I didn't hear anything on this call.",
+    verdict: {
+      ok: { heading: "No warning signs.", body: "Nothing in this call looked like a scam." },
+      careful: { heading: "Be careful.", body: "Some things in this call were warning signs. See below." },
+      stop: { heading: "Scam warning.", body: "This call sounded like a scam.", hungUpExtra: "You hung up. Well done." },
+    },
+    /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, issue 85). */
+    falseAlarmHeading: "You said this warning was a false alarm.",
+    /** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
+    bankTodo: "If you gave out any information, call your bank using the number on your card.",
+    callNameLabel: "Call name",
+    changeName: "Change name",
+    readAloud: "Read aloud",
+    stopReading: "Stop reading",
+    tabsLabel: "What to show",
+    tabSummary: "Summary",
+    tabEverything: "Everything said",
+    aboutTitle: "What the call was about",
+    warningsTitle: "Warning signs I heard",
+    todoTitle: "What to do next",
+    deleteCall: "Delete this call",
+    deleteConfirmText: "Delete this call? You can't undo this.",
+    deleteConfirm: "Delete",
+    deleteKeep: "Keep it",
+    /** Slice 59 (issue 180): the name editor's buttons and error line. */
+    cancelRename: "Cancel",
+    renameFailed: "I couldn't save the new name. Try again.",
+    /** Stands in for the helper's name when they have none. */
+    yourHelper: "your helper",
+  },
+
+  helperEmail: {
+    /** While the email is off, STOP says this when the helper has no phone number. */
+    pleaseCall: (name: string) => `Please call ${name}.`,
+    summaryEmailed: (name: string, time: string) => `Emailed to ${name} at ${time}`,
+    /** Packet §4.6: "I emailed Sarah at 11:36." */
+    stopEmailed: (name: string, time: string) => `I emailed ${name} at ${time}.`,
+    emailing: (name: string) => `Emailing ${name}…`,
+    stopFailed: (name: string) => `I couldn't email ${name}. Please call them.`,
+    sendLabel: (name: string) => `Email to ${name}`,
+    sending: "Sending…",
+    sendFailed: "Couldn't send. Try again",
+  },
+
+  demo: {
+    title: "Sample call",
+    lede: "This plays a made-up scam call so you can see what I do. It doesn't use your microphone.",
+    start: "Start the sample call",
+  },
+
+  listening: {
+    heading: "Listening to your call",
+    /** Slice 57 (issue 178): calm while the app can't hear the call. */
+    quietCard: {
+      title: "I can't hear the call",
+      fix: "Turn up your phone's speaker or move the phone closer.",
+      why: "I can't check for warning signs until I can hear it.",
+    },
+    hearing: {
+      hearing: "I can hear the call.",
+      quiet: "I can't hear the call. Turn up your phone's speaker or move the phone closer.",
+    },
+    wakeTip: "Tip: keep this screen awake so I can keep listening.",
+    notesSaved: "Your notes are saved. Read them after the call.",
+    /** The note the app adds when the person presses "This is a false alarm". */
+    falseAlarmNote: "You said this warning was a false alarm.",
+    advice: {
+      label: "Advice",
+      /** Shared with Welcome's "Say this" card. */
+      recordingLine: "Just so you know, this call is being recorded.",
+      /**
+       * Phones at 175%+ in calm (PM decision, option 1): measured (wave C), the full
+       * sentence does not fit at 175% and 200%, so phones there use this shorter one.
+       */
+      recordingLineShort: "This call is being recorded.",
+      sayThis: "Say this: ",
+      saidIt: "I said it",
+      calm: {
+        title: { long: "No warning signs so far", short: "No warning signs" },
+        line: "I'm listening. Talk as you normally would.",
+      },
+      reference: {
+        label: "Hang up if anyone asks for:",
+        phone: { bold: "Hang up", after: " if they ask for a code, a password, a card number, gift cards, or to see your screen." },
+        title: "Hang up if anyone asks for:",
+        list: [
+          "A code sent to your phone",
+          "Your password, PIN or card number",
+          "Gift cards, crypto or a money transfer",
+          "To see or control your screen",
+        ],
+      },
+      careful: {
+        title: "Be careful",
+        line: "Something in this call is a warning sign.",
+        /** Before the quote, which is bold: They said: "…" */
+        theySaid: "They said: ",
+        todo: {
+          long: "Don't give out any information. Ask who they are and say you'll call back.",
+          short: "Don't give out any information.",
+        },
+      },
+      stop: {
+        word: "STOP",
+        hangUp: { long: "Hang up the phone now.", short: "Hang up now." },
+        codes: { long: "Don't share any codes. Don't install anything.", short: "Don't share any codes." },
+        hungUp: "I hung up",
+        saving: "Saving…",
+        /** Before the helper's name ("Then call Sarah:"); the name is shown between. */
+        call: { long: "Then call ", short: "Call " },
+        why: (why: string) => `Why: ${why}`,
+        falseAlarm: "This is a false alarm",
+        /** Slice 63 (issue 119): the short form on the smallest phones; the button name stays the long one. */
+        falseAlarmShort: "False alarm",
+      },
+    },
+    notes: {
+      label: "Notes",
+      title: "Notes",
+      tabNotes: "Notes",
+      tabEverything: "Everything said",
+      everythingLabel: "Everything that was said",
+      empty: "Notes will appear here as people talk.",
+      jumpToNewest: "Jump to newest",
+    },
+  },
+
+  /** The helper email (packet §6). Server side; the helper's own name never appears. */
+  email: {
+    named: {
+      subjectStop: "{personName} got a warning on a phone call",
+      subjectSummary: "A summary of {personName}'s phone call",
+      opening:
+        "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+      happenedStop: "During a phone call on {time} ({personName}'s time), My Call Helper told them to stop and hang up.",
+      happenedCareful: "During a phone call on {time} ({personName}'s time), My Call Helper told them to be careful.",
+      happenedOk:
+        "{personName} sent you a summary of a phone call on {time} ({personName}'s time). My Call Helper didn't find any warning signs.",
+      whatToDo:
+        "Call {personName} on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
+      toStop: "To stop these emails, ask {personName} to remove you as their helper in My Call Helper.",
+      /** The check's advice was written to the person, so it is quoted and attributed to them. */
+      reasonAdvice: 'My Call Helper told {personName}: "{reasonWhy}"',
+    },
+    noName: {
+      subjectStop: "A My Call Helper warning about a phone call",
+      subjectSummary: "A My Call Helper summary of a phone call",
+      opening:
+        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+      happenedStop: "During a phone call on {time} (their time), My Call Helper told the person who added you to stop and hang up.",
+      happenedCareful: "During a phone call on {time} (their time), My Call Helper told the person who added you to be careful.",
+      happenedOk:
+        "Someone who added you as their helper sent you a summary of a phone call on {time} (their time). My Call Helper didn't find any warning signs.",
+      whatToDo:
+        "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
+      toStop: "To stop these emails, ask the person who added you to remove you as their helper in My Call Helper.",
+      reasonAdvice: 'My Call Helper told them: "{reasonWhy}"',
+    },
+    /** The verdict line under "Why it warned them" (the app's verdict copy, without "See below."). */
+    verdictLine: {
+      stop: "Scam warning. This call sounded like a scam.",
+      careful: "Be careful. Some things in this call were warning signs.",
+    },
+    headingHappened: "What happened",
+    headingWhy: "Why it warned them",
+    headingWhatToDo: "What you can do",
+    headingReal: "How to know this email is real",
+    sentTheMoment: "My Call Helper sent this email as soon as the warning appeared.",
+    summaryAbout: "What the call was about: {summaryTitle}",
+    reasonQuote: 'The caller said: "{reasonQuote}"',
+    real: "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
+    /** The zone label when the person's zone is missing or unknown. */
+    utcZone: "UTC (world time)",
+    /** Put in place of a web address, email address or phone number inside quoted call text, so mail apps link nothing. */
+    removedWebAddress: "[web address removed]",
+    removedEmailAddress: "[email address removed]",
+    removedNumber: "[number removed]",
+  },
+} as const;

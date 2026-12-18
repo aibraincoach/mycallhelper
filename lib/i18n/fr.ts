@@ -1,0 +1,367 @@
+// Slice 49 (issue 14), phase (b): French (Canadian), DRAFTED BY THE BUILDER.
+// Not reviewed: every string's REVIEWED flag (fr.reviewed.ts) is false until the
+// reviewer seat passes it. Until the whole language is reviewed it is not offered;
+// it is reachable with ?lang=fr for review only.
+//
+// Rules (the reviewer's LANGUAGE-REVIEW.md, Part 0):
+// - No gendered address to the user ("Attention", "Si vous avez un doute").
+// - "courriel", "texto", "raccrocher"; "NIP" only where the English says PIN.
+// - A no-break space (\u00A0) before ":" and inside « ».
+// - Never certainty: "ressemblait à", "possible", "signe d'alerte".
+// - Typed `Messages`: a missing or extra key is a compile error.
+
+import type { Messages } from "./index";
+
+/** French counts 0 and 1 as singular. */
+const plural = (n: number, one: string, many: string) => `${n} ${n <= 1 ? one : many}`;
+
+const NB = "\u00A0";
+
+export const fr: Messages = {
+  meta: {
+    title: "My Call Helper",
+    description: "Des notes et des avertissements de fraude pendant vos appels.",
+  },
+
+  format: {
+    locale: "fr-CA",
+    quote: (text: string) => `«${NB}${text}${NB}»`,
+    quoteOpen: `«${NB}`,
+    quoteClose: `${NB}»`,
+    colon: `${NB}:`,
+  },
+
+  time: {
+    today: "Aujourd'hui",
+    yesterday: "Hier",
+    callFacts: (day: string, time: string, minutes: number) => `${day}, ${time} · ${plural(minutes, "minute", "minutes")}`,
+    rowMeta: (dayPrefix: string, time: string, minutes: number) => `${dayPrefix}${time} · ${minutes} min`,
+    spokenElapsed: (prefix: string, minutes: number, seconds: number) =>
+      `${prefix}, ${minutes ? `${plural(minutes, "minute", "minutes")} ` : ""}${plural(seconds, "seconde", "secondes")}`,
+  },
+
+  topBar: {
+    appName: "My Call Helper",
+    site: "antiscamtools.tech",
+    myCalls: "Mes appels",
+    listeningWord: "Écoute · ",
+    sampleLong: "Appel d'exemple · ",
+    sampleShort: "Exemple · ",
+    spokenListening: "Écoute en cours",
+    spokenSample: "Appel d'exemple",
+    stopListening: "Arrêter l'écoute",
+    saving: "Sauvegarde en cours…",
+    problemWord: "Problème · ",
+    spokenProblem: "Problème",
+  },
+
+  textControls: {
+    triggerLabel: "Taille du texte et contraste",
+    aa: "Aa",
+    textSize: "Taille du texte",
+    smallest: "Texte le plus petit",
+    smaller: "Texte plus petit",
+    biggest: "Texte le plus grand",
+    bigger: "Texte plus grand",
+    highContrast: (on: boolean) => `Contraste élevé${NB}: ${on ? "activé" : "désactivé"}`,
+    language: "Langue",
+  },
+
+  welcome: {
+    title: "Bienvenue dans My Call Helper",
+    howTitle: "Comment ça marche",
+    steps: {
+      speaker: "Pendant un appel, activez le haut-parleur de votre téléphone.",
+      press: { before: "Placez le téléphone près de cet écran et appuyez sur ", bold: "Écouter", after: "." },
+      notes: "J'écrirai des notes pendant que vous parlez et je vous avertirai si l'appel ressemble à une fraude.",
+    },
+    goodToKnowTitle: "Bon à savoir",
+    goodToKnow: {
+      sent: "Ce que j'entends est envoyé par Internet pour que je puisse écrire des notes. Je ne garde pas l'audio.",
+      storageWide:
+        "Vos notes sont enregistrées sur cet ordinateur ou cette tablette seulement. Si vous effacez l'historique de votre navigateur, elles seront supprimées.",
+      storagePhone:
+        "Vos notes sont enregistrées sur ce téléphone seulement. Si vous effacez l'historique de votre navigateur, elles seront supprimées.",
+      mistakes:
+        "Je peux me tromper. Si vous avez un doute sur un appel, raccrochez et rappelez à un numéro de confiance, comme celui de votre facture ou de votre carte bancaire.",
+    },
+    sayThisTitle: "Dites ceci quand vous commencez l'écoute",
+    sayThisNote: "Certains endroits l'exigent. Un fraudeur pourrait raccrocher en l'entendant.",
+    helperTitleLive: "Quelqu'un que je peux avertir pour vous",
+    helperIntroLive: "Si un appel ressemble à une fraude, j'enverrai un courriel à cette personne pour qu'elle prenne de vos nouvelles.",
+    helperTitleOff: "Quelqu'un à appeler en cas d'inquiétude",
+    helperIntroOff:
+      "Si un appel ressemble à une fraude, je vous rappellerai d'appeler cette personne. Je ne peux pas encore lui envoyer de courriel pour vous.",
+    optional: "(facultatif)",
+    nameLabel: "Son nom",
+    emailLabel: "Son courriel",
+    emailLabelOptional: "Son courriel (facultatif)",
+    phoneLabel: "Son numéro de téléphone (facultatif)",
+    personFirstNameLabel: "Votre prénom (facultatif)",
+    hints: {
+      name: "Par exemple, Sarah",
+      email: "Par exemple, nom@exemple.com",
+      phone: "Pour pouvoir l'appeler",
+      personFirstName: "Pour que cette personne sache que le courriel vous concerne",
+    },
+    firstNameOnlyError: "Ajoutez d'abord son nom et son courriel. Votre prénom figure seulement dans le courriel qui lui est envoyé.",
+    emailPlaceholder: "nom@exemple.com",
+    nameError: "Veuillez ajouter son nom.",
+    emailError: "Veuillez vérifier l'adresse courriel.",
+    saveError: "Impossible d'enregistrer. Réessayez",
+    actionsLabel: "Enregistrer ou passer",
+    saveChanges: "Enregistrer les changements",
+    saveAndContinue: "Enregistrer et continuer",
+    skip: "Passer pour l'instant",
+  },
+
+  myCalls: {
+    startListening: "Écouter",
+    onCallTip:
+      "Vous êtes en appel? Activez le haut-parleur de votre téléphone, placez-le près de cet écran, puis appuyez sur Écouter.",
+    yourHelper: `Votre personne-ressource${NB}:`,
+    change: "Modifier",
+    noHelper: "Aucune personne-ressource.",
+    addHelper: "Ajouter une personne-ressource",
+    title: "Mes appels",
+    howToUse: "Comment l'utiliser",
+    searchLabel: "Trouver un appel",
+    searchHint: "Par exemple, médecin",
+    searchClear: "Effacer",
+    noMatch: (query: string) => `Aucun appel ne correspond à «${NB}${query}${NB}».`,
+    empty: "Aucun appel pour l'instant. Quand vous utiliserez Écouter, vos appels s'afficheront ici.",
+    trySample: "Essayer un appel d'exemple",
+    sampleTitle: "Appel d'exemple",
+    untitled: "Appel",
+    verdict: {
+      ok: "Aucun signe d'alerte",
+      careful: "Attention",
+      stop: "Alerte à la fraude",
+    },
+  },
+
+  allowMicrophone: {
+    title: "Encore une étape",
+    lead: {
+      before:
+        "Quand vous appuierez sur Continuer, votre navigateur vous demandera si cette page peut utiliser le microphone. Appuyez sur ",
+      bold: "Autoriser",
+      after: ".",
+    },
+    drawingSite: "antiscamtools.tech veut",
+    drawingAsk: "Utiliser votre microphone",
+    drawingBlock: "Bloquer",
+    drawingAllow: "Autoriser",
+    caption: "Dessin d'une question typique du navigateur. Elle est un peu différente dans chaque navigateur.",
+    continue: "Continuer",
+  },
+
+  problems: {
+    pageTitle: "En cas de problème",
+    tryAgain: "Réessayer",
+    tryingAgain: "Nouvelle tentative…",
+    retryFailed: "Il n'a pas redémarré. Appuyez sur Réessayer.",
+    a: {
+      title: "Je ne peux pas utiliser le microphone",
+      text: "Votre navigateur bloque le microphone. Cliquez sur la petite icône à gauche de l'adresse Web, choisissez Autoriser pour le microphone, puis appuyez sur Réessayer.",
+      rich: {
+        before: "Votre navigateur bloque le microphone. Cliquez sur la petite icône à gauche de l'adresse Web, choisissez ",
+        bold: "Autoriser",
+        after: " pour le microphone, puis appuyez sur Réessayer.",
+      },
+    },
+    b: {
+      title: "Je ne trouve pas de microphone",
+      text: "Cet ordinateur ne semble pas avoir de microphone. Un ordinateur portable ou une tablette en a habituellement un intégré.",
+    },
+    c: {
+      title: "J'ai perdu la connexion Internet",
+      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, raccrochez et rappelez à un numéro de confiance.",
+    },
+    d: {
+      title: "Un problème est survenu de notre côté",
+      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, raccrochez et rappelez à un numéro de confiance.",
+    },
+    e: {
+      title: "Ce navigateur ne peut pas écouter",
+      text: "Veuillez ouvrir cette page dans Chrome, Edge ou Safari.",
+    },
+    f: {
+      title: "Le micro s'est arrêté",
+      text: "Il s'est arrêté quand l'écran s'est verrouillé ou quand vous avez changé d'application. Appuyez sur Réessayer pour continuer l'écoute.",
+    },
+    textShort: "Si vous avez un doute, raccrochez et rappelez à un numéro de confiance.",
+  },
+
+  callNotFound: {
+    title: "Je ne trouve pas cet appel",
+    text: "Les appels sont enregistrés seulement sur l'appareil qui les a entendus.",
+    goToMyCalls: "Aller à Mes appels",
+  },
+
+  summary: {
+    writing: "Rédaction de votre résumé…",
+    failed: "Je n'ai pas pu écrire le résumé de cet appel. Tout ce qui a été dit est enregistré.",
+    showEverythingSaid: "Afficher tout ce qui a été dit",
+    nothingHeard: "Je n'ai rien entendu pendant cet appel.",
+    verdict: {
+      ok: { heading: "Aucun signe d'alerte.", body: "Rien dans cet appel ne ressemblait à une fraude." },
+      careful: { heading: "Attention.", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
+      stop: { heading: "Alerte à la fraude.", body: "Cet appel ressemblait à une fraude.", hungUpExtra: "Vous avez raccroché. Bravo." },
+    },
+    falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte.",
+    bankTodo: "Si vous avez fourni des données, appelez votre banque au numéro inscrit sur votre carte.",
+    callNameLabel: "Nom de l'appel",
+    changeName: "Modifier le nom",
+    readAloud: "Lire à voix haute",
+    stopReading: "Arrêter la lecture",
+    tabsLabel: "Que voulez-vous afficher?",
+    tabSummary: "Résumé",
+    tabEverything: "Tout ce qui s'est dit",
+    aboutTitle: "De quoi parlait l'appel",
+    warningsTitle: "Signes d'alerte que j'ai entendus",
+    todoTitle: "Que faire maintenant",
+    deleteCall: "Supprimer cet appel",
+    deleteConfirmText: "Supprimer cet appel? Vous ne pourrez pas revenir en arrière.",
+    deleteConfirm: "Supprimer",
+    deleteKeep: "Le garder",
+    cancelRename: "Annuler",
+    renameFailed: "Impossible d'enregistrer le nouveau nom. Réessayez.",
+    yourHelper: "votre personne-ressource",
+  },
+
+  helperEmail: {
+    pleaseCall: (name: string) => `Veuillez appeler ${name}.`,
+    summaryEmailed: (name: string, time: string) => `Envoyé par courriel à ${name} à ${time}`,
+    stopEmailed: (name: string, time: string) => `J'ai envoyé un courriel à ${name} à ${time}.`,
+    emailing: (name: string) => `Envoi du courriel à ${name}…`,
+    stopFailed: (name: string) => `Je n'ai pas pu envoyer de courriel à ${name}. Veuillez l'appeler.`,
+    sendLabel: (name: string) => `Envoyer par courriel à ${name}`,
+    sending: "Envoi…",
+    sendFailed: "Échec de l'envoi. Réessayez",
+  },
+
+  demo: {
+    title: "Appel d'exemple",
+    lede: "Ceci fait jouer un faux appel frauduleux pour vous montrer ce que je fais. Le microphone n'est pas utilisé.",
+    start: "Lancer l'appel d'exemple",
+  },
+
+  listening: {
+    heading: "Écoute de votre appel",
+    quietCard: {
+      title: "Je n'entends pas l'appel",
+      fix: "Montez le volume du haut-parleur ou rapprochez le téléphone.",
+      why: "Je ne peux pas repérer de signes d'alerte tant que je ne l'entends pas.",
+    },
+    hearing: {
+      hearing: "J'entends l'appel.",
+      quiet: "Je n'entends pas l'appel. Montez le volume du haut-parleur ou rapprochez le téléphone.",
+    },
+    wakeTip: `Conseil${NB}: gardez cet écran allumé pour que je puisse continuer d'écouter.`,
+    notesSaved: "Vos notes sont enregistrées. Lisez-les après l'appel.",
+    falseAlarmNote: "Vous avez indiqué que cet avertissement était une fausse alerte.",
+    advice: {
+      label: "Conseils",
+      recordingLine: "Sachez que cet appel est enregistré.",
+      recordingLineShort: "Cet appel est enregistré.",
+      sayThis: `Dites ceci${NB}: `,
+      saidIt: "Je l'ai dit",
+      calm: {
+        title: { long: "Aucun signe d'alerte pour l'instant", short: "Aucun signe d'alerte" },
+        line: "J'écoute. Parlez comme d'habitude.",
+      },
+      reference: {
+        label: `Raccrochez si on vous demande${NB}:`,
+        phone: {
+          bold: "Raccrochez",
+          after: " si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou de voir votre écran.",
+        },
+        title: `Raccrochez si on vous demande${NB}:`,
+        list: [
+          "Un code envoyé par texto",
+          "Votre mot de passe, NIP ou numéro de carte",
+          "Des cartes-cadeaux, de la cryptomonnaie ou un virement",
+          "De voir ou de contrôler votre écran",
+        ],
+      },
+      careful: {
+        title: "Attention",
+        line: "Quelque chose dans cet appel est un signe d'alerte.",
+        theySaid: `On vous a dit${NB}: `,
+        todo: {
+          long: "Ne donnez aucune information. Demandez qui appelle et dites que vous rappellerez.",
+          short: "Ne donnez aucune information.",
+        },
+      },
+      stop: {
+        // PM ruling on LANGUAGE-REVIEW Part 3, Q1: "ARRÊT" (the Quebec stop-sign word).
+        word: "ARRÊT",
+        hangUp: { long: "Raccrochez maintenant.", short: "Raccrochez." },
+        codes: { long: "Ne donnez aucun code. N'installez rien.", short: "Ne donnez aucun code." },
+        hungUp: "J'ai raccroché",
+        saving: "Sauvegarde en cours…",
+        call: { long: "Puis appelez ", short: "Appelez " },
+        why: (why: string) => `Pourquoi${NB}: ${why}`,
+        falseAlarm: "C'est une fausse alerte",
+        falseAlarmShort: "Fausse alerte",
+      },
+    },
+    notes: {
+      label: "Notes",
+      title: "Notes",
+      tabNotes: "Notes",
+      tabEverything: "Tous les mots",
+      everythingLabel: "Tout ce qui a été dit",
+      empty: "Les notes apparaîtront ici pendant la conversation.",
+      jumpToNewest: "Aller à la plus récente",
+    },
+  },
+
+  email: {
+    named: {
+      subjectStop: "{personName} a reçu un avertissement lors d'un appel téléphonique",
+      subjectSummary: "Un résumé de l'appel téléphonique de {personName}",
+      opening:
+        "{personName} a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
+      happenedStop: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit d'arrêter et de raccrocher.",
+      happenedCareful: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit de faire attention.",
+      happenedOk:
+        "{personName} vous a envoyé un résumé d'un appel téléphonique du {time} (heure de {personName}). My Call Helper n'a trouvé aucun signe d'alerte.",
+      whatToDo:
+        "Appelez {personName} au numéro que vous avez déjà. Demandez-lui si tout va bien, et si un paiement a été fait ou si des codes ou des mots de passe ont été donnés. Si c'est le cas, aidez {personName} à appeler sa banque au numéro inscrit au dos de sa carte. My Call Helper ne fait que prendre des notes et avertir. Il ne peut pas savoir si un paiement a été fait ou si quelque chose a été donné.",
+      toStop: "Pour ne plus recevoir ces courriels, demandez à {personName} de vous retirer comme personne-ressource dans My Call Helper.",
+      reasonAdvice: `My Call Helper a dit à {personName}${NB}: «${NB}{reasonWhy}${NB}»`,
+    },
+    noName: {
+      subjectStop: "Un avertissement de My Call Helper au sujet d'un appel téléphonique",
+      subjectSummary: "Un résumé de My Call Helper au sujet d'un appel téléphonique",
+      opening:
+        "Une personne a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
+      happenedStop: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui a indiqué votre adresse d'arrêter et de raccrocher.",
+      happenedCareful: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui a indiqué votre adresse de faire attention.",
+      happenedOk:
+        "Une personne qui a indiqué votre adresse comme personne-ressource vous a envoyé un résumé d'un appel téléphonique du {time} (heure de cette personne). My Call Helper n'a trouvé aucun signe d'alerte.",
+      whatToDo:
+        "Appelez la personne qui a indiqué votre adresse, au numéro que vous avez déjà. Demandez-lui si tout va bien, et si un paiement a été fait ou si des codes ou des mots de passe ont été donnés. Si c'est le cas, aidez-la à appeler sa banque au numéro inscrit au dos de sa carte. My Call Helper ne fait que prendre des notes et avertir. Il ne peut pas savoir si un paiement a été fait ou si quelque chose a été donné.",
+      toStop: "Pour ne plus recevoir ces courriels, demandez à la personne qui a indiqué votre adresse de vous retirer comme personne-ressource dans My Call Helper.",
+      reasonAdvice: `My Call Helper lui a dit${NB}: «${NB}{reasonWhy}${NB}»`,
+    },
+    verdictLine: {
+      stop: "Alerte à la fraude. Cet appel ressemblait à une fraude.",
+      careful: "Attention. Certaines choses dans cet appel étaient des signes d'alerte.",
+    },
+    headingHappened: "Ce qui s'est passé",
+    headingWhy: "Pourquoi cet avertissement",
+    headingWhatToDo: "Ce que vous pouvez faire",
+    headingReal: "Comment savoir que ce courriel est authentique",
+    sentTheMoment: "My Call Helper a envoyé ce courriel dès que l'avertissement est apparu.",
+    summaryAbout: `De quoi parlait l'appel${NB}: {summaryTitle}`,
+    reasonQuote: `La personne qui appelait a dit${NB}: «${NB}{reasonQuote}${NB}»`,
+    real: "Ce courriel ne contient aucun lien ni aucune pièce jointe. My Call Helper ne vous demande jamais d'argent, de code ni de mot de passe. Si un courriel qui ressemble à celui-ci vous demande l'un de ces éléments, n'y répondez pas.",
+    utcZone: "UTC (heure universelle)",
+    removedWebAddress: "[adresse Web supprimée]",
+    removedEmailAddress: "[adresse courriel supprimée]",
+    removedNumber: "[numéro supprimé]",
+  },
+};

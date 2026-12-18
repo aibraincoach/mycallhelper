@@ -4,6 +4,7 @@ import type { CallReason, Verdict } from "@/lib/db";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { checkSlidingWindow, pruneWindows, type RateLimitWindow } from "@/lib/server/deploy-gate/rate-limit";
 import { composeHelperEmail, validTimeZone } from "./compose";
+import { emailLang, isLang, messages, type Lang } from "@/lib/i18n";
 import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
 import { sendViaResend } from "./send";
 
@@ -34,6 +35,11 @@ export type HelperEmailRequestBody = {
   person?: { firstName?: string };
   /** The person's IANA time zone; UTC when missing or unknown (#74). */
   timeZone: string;
+  /**
+   * Slice 49 (issue 14): the call's language. The email is written in it once its email.*
+   * strings are reviewed (emailLang); until then, and when missing or unknown, in English.
+   */
+  lang: Lang;
 };
 
 type CallSendCounts = { stop: number; summary: number };
@@ -108,6 +114,7 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
     },
     ...(firstName !== undefined ? { person: { firstName } } : {}),
     timeZone: validTimeZone(o.timeZone) ? o.timeZone : "UTC",
+    lang: isLang(o.lang) ? o.lang : "en",
   };
 }
 
@@ -224,7 +231,7 @@ export async function handleHelperEmailRequest(
     timeZone: body.timeZone,
     personFirstName: body.person?.firstName,
     summaryTitle: body.call.title,
-  });
+  }, messages(emailLang(body.lang)));
 
   const result = await sendViaResend(
     {
