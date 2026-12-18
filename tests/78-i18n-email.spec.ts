@@ -75,18 +75,39 @@ for (const lang of ["fr", "es"] as const) {
   });
 }
 
-test("no dictionary string contains a literal ${ (template bugs)", () => {
-  // Reviewer Round 5: four French email keys used single/double quotes, so ${NB} went out literally.
+test("no dictionary string contains a literal ${ or {NB}, and composed emails have no unresolved {token}", () => {
+  // Reviewer Round 5 / PR 183 block: template bugs (single quotes around ${NB}) and a missing $
+  // shipped literal text; also every placeholder in a composed email must be filled.
   for (const lang of ["en", "fr", "es"] as const) {
     const bad: string[] = [];
     const walk = (o: unknown, key: string) => {
       if (typeof o === "string") {
-        if (o.includes("${")) bad.push(`${key}: ${o.slice(0, 60)}`);
+        if (o.includes("${") || o.includes("{NB}")) bad.push(`${key}: ${o.slice(0, 60)}`);
       } else if (Array.isArray(o)) o.forEach((v, i) => walk(v, `${key}[${i}]`));
       else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) walk(v, key ? `${key}.${k}` : k);
     };
     walk(messages(lang), "");
     expect(bad, lang).toEqual([]);
+    const t = messages(lang);
+    for (const trigger of ["stop", "summary"] as const) {
+      for (const verdict of ["stop", "careful", "ok"] as const) {
+        const mail = composeHelperEmail(
+          {
+            ...INPUT,
+            trigger,
+            verdict,
+            reasons: verdict === "ok" ? [] : INPUT.reasons,
+            personFirstName: "Margaret",
+            summaryTitle: "Call from the bank",
+          },
+          t,
+        );
+        for (const text of [mail.subject, mail.text]) {
+          const left = text.match(/\{[A-Za-z][A-Za-z0-9]*\}/g);
+          expect(left, `${lang} ${trigger} ${verdict}: unresolved tokens in "${text.slice(0, 80)}"`).toBeNull();
+        }
+      }
+    }
   }
 });
 

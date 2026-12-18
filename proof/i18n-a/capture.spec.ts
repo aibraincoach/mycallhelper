@@ -262,7 +262,7 @@ const STATES: State[] = [
     run: async ({ page }) => {
       await seed(page, { helper: SARAH, calls: ["stop"] });
       await openCall(page, "stop");
-      await page.getByRole("tab", { name: "Everything that was said" }).click();
+      await page.getByRole("tab", { name: "Everything said" }).click();
       await page.getByTestId("saved-full-text").waitFor();
     },
   },

@@ -357,7 +357,7 @@ export const fr: Messages = {
     headingReal: "Comment savoir que ce courriel est authentique",
     sentTheMoment: "My Call Helper a envoyé ce courriel dès que l'avertissement est apparu.",
     summaryAbout: `De quoi parlait l'appel${NB}: {summaryTitle}`,
-    reasonQuote: `La personne qui appelait a dit${NB}: «${NB}{reasonQuote}{NB}»`,
+    reasonQuote: `La personne qui appelait a dit${NB}: «${NB}{reasonQuote}${NB}»`,
     real: "Ce courriel ne contient aucun lien ni aucune pièce jointe. My Call Helper ne vous demande jamais d'argent, de code ni de mot de passe. Si un courriel qui ressemble à celui-ci vous demande l'un de ces éléments, n'y répondez pas.",
     utcZone: "UTC (heure universelle)",
     removedWebAddress: "[adresse Web supprimée]",

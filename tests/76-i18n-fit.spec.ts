@@ -211,17 +211,20 @@ for (const { lang, size, step, contrast } of CELLS) {
             await page.goto(APP);
             await waitForHydration(page);
             await page.getByTestId("call-list").waitFor();
+            await expect(page.locator("html")).toHaveAttribute("lang", lang);
             failures.push(...(await pageFailures(page, "my-calls")));
             await page.screenshot({ path: proofPath(`49b-fit/my-calls-${cell}.png`), fullPage: true });
             // The STOP summary ("Alerte à la fraude." / "Alerta de estafa.", the emailed line).
             await page.goto(`${APP}call?id=${c.stop.id}`);
             await waitForHydration(page);
             await page.getByTestId("verdict-card").waitFor();
+            await expect(page.locator("html")).toHaveAttribute("lang", lang);
             failures.push(...(await pageFailures(page, "summary-stop")));
             await page.screenshot({ path: proofPath(`49b-fit/summary-stop-${cell}.png`), fullPage: true });
             // Welcome in edit mode (every field and the long notes).
             await page.goto(`${APP}welcome?mode=edit`);
             await waitForHydration(page);
+            await expect(page.locator("html")).toHaveAttribute("lang", lang);
             failures.push(...(await pageFailures(page, "welcome")));
             await page.screenshot({ path: proofPath(`49b-fit/welcome-${cell}.png`), fullPage: true });
             // My calls with no helper ("No ha agregado ninguna persona de confianza.").
@@ -231,6 +234,7 @@ for (const { lang, size, step, contrast } of CELLS) {
             });
             await page.goto(APP);
             await waitForHydration(page);
+            await expect(page.locator("html")).toHaveAttribute("lang", lang);
             failures.push(...(await pageFailures(page, "my-calls-no-helper")));
             record("pages", failures, "my-calls, summary-stop, welcome, my-calls-no-helper");
             expect(failures, id).toEqual([]);

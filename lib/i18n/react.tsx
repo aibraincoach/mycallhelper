@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_LANG, en, messages, offeredLangs, type Lang, type Messages } from "./index";
 import { resolveClientLang, writeSavedLang } from "./client";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
@@ -28,7 +28,7 @@ export function LangProvider({ lang: fixed, children }: { lang?: Lang; children:
   const [chosen, setChosen] = useState<Lang>(fixed ?? DEFAULT_LANG);
   const pending = useRef<Lang | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (fixed) return;
     setChosen(resolveClientLang());
     // A choice made during a call waits for the call to end.
@@ -45,7 +45,7 @@ export function LangProvider({ lang: fixed, children }: { lang?: Lang; children:
 
   const lang = fixed ?? chosen;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (fixed) return;
     document.documentElement.lang = lang;
   }, [fixed, lang]);
