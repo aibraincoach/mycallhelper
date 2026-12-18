@@ -248,6 +248,12 @@ export const es: Messages = {
       fix: "Suba el volumen del altavoz o acerque el teléfono.",
       why: "No puedo buscar señales de alerta hasta poder oírla.",
     },
+    sessionStopped: {
+      title: "Dejé de escuchar",
+      startAgain: "Empezar de nuevo",
+      max: "Escucho en tandas de 45 minutos. Presione Empezar de nuevo para seguir. Si no está seguro de esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
+      quiet: "No oí una llamada durante 10 minutos. Presione Empezar de nuevo cuando esté en una llamada.",
+    },
     hearing: {
       hearing: "Escucho la llamada.",
       quiet: "No escucho la llamada. Suba el volumen del altavoz o acerque el teléfono.",

@@ -254,6 +254,12 @@ export const fr: Messages = {
       fix: "Montez le volume du haut-parleur ou rapprochez le téléphone.",
       why: "Je ne peux pas repérer de signes d'alerte tant que je ne l'entends pas.",
     },
+    sessionStopped: {
+      title: "J'ai arrêté d'écouter",
+      startAgain: "Recommencer",
+      max: "J'écoute par tranches de 45 minutes. Appuyez sur Recommencer pour continuer. Si vous n'êtes pas sûr de cet appel, raccrochez et rappelez un numéro de confiance.",
+      quiet: `Je n'ai pas entendu d'appel pendant 10 minutes. Appuyez sur Recommencer quand vous êtes en ligne.`,
+    },
     hearing: {
       hearing: "J'entends l'appel.",
       quiet: "Je n'entends pas l'appel. Montez le volume du haut-parleur ou rapprochez le téléphone.",

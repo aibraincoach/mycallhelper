@@ -17,7 +17,6 @@ if (typeof window !== "undefined") {
 
 export const TRANSCRIPTION_MODEL = "gpt-live-transcribe";
 
-AD
 /** Languages sent as the transcription language hint (ISO-639-1). English sends none, as before. */
 export type TranscriptionLang = "en" | "fr" | "es";
 

@@ -19,6 +19,9 @@
 // sessions), so a leaked session shows as doubled text. window.__myCallHelperScriptOpen
 // counts the open sessions, and a test may set window.__myCallHelperScriptConnect: each
 // connect awaits it first, so a test can hold a connect or make it fail.
+//   closed()         — the session closed by itself (slice 37 Part B)
+// and, before a session opens, window.__myCallHelperScriptStart (optional): awaited before the
+// scripted session opens, so a test can hold the opening or make it fail (slice 37 "Start again").
 
 import type { Hearing } from "./hearing";
 import type { ListenCallbacks, Listening } from "./listen";
@@ -30,6 +33,7 @@ export type ScriptBridge = {
   problem(kind: "c" | "d"): void;
   recovered(): void;
   micStopped(): void;
+  closed(): void;
 };
 
 declare global {
@@ -38,6 +42,7 @@ declare global {
     __myCallHelperScriptOpen?: number;
     __myCallHelperScriptConnect?: () => Promise<void>;
     __myCallHelperScriptStale?: { recovered(): void };
+    __myCallHelperScriptStart?: () => Promise<void>;
   }
 }
 
@@ -53,6 +58,7 @@ export async function startScriptedListening(callbacks: ListenCallbacks): Promis
   if (process.env.NODE_ENV === "production") throw new Error("No scripted listening in production.");
   // Tests: hold this connect, or make it fail (it rejects).
   if (window.__myCallHelperScriptConnect) await window.__myCallHelperScriptConnect();
+  await window.__myCallHelperScriptStart?.();
   let n = 0;
   openSessions.add(callbacks);
   window.__myCallHelperScriptStale = { recovered: () => [...closedSessions].forEach((c) => c.onRecovered?.()) };
@@ -68,6 +74,7 @@ export async function startScriptedListening(callbacks: ListenCallbacks): Promis
     problem: (kind) => each((c) => c.onProblem(kind)),
     recovered: () => each((c) => c.onRecovered?.()),
     micStopped: () => each((c) => c.onMicStopped?.()),
+    closed: () => each((c) => c.onEnded?.()),
   };
   return {
     finish: async () => {},
