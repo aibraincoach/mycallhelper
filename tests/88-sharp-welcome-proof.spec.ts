@@ -50,7 +50,8 @@ async function measure(page: Page) {
       if (!el) return null;
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
-      return { w: Math.round(r.width), h: Math.round(r.height), lines: lines(el), padX: cs.paddingLeft, font: cs.fontSize };
+      // spill: how far the words and icon reach past the button's own box.
+      return { w: Math.round(r.width), h: Math.round(r.height), lines: lines(el), padX: cs.paddingLeft, font: cs.fontSize, spill: el.scrollWidth - el.clientWidth };
     };
     // Does the closing quote share a line with "recorded."?
     const quote = document.querySelector('[data-testid="say-this-quote"]');
@@ -125,7 +126,16 @@ for (const mode of MODES)
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           await page.waitForTimeout(200);
-          fits[id] = await measure(page);
+          const fit = (fits[id] = await measure(page));
+          if (LABEL === "after") {
+            expect.soft(fit.midWordBreaks, "no mid-word breaks").toEqual([]);
+            expect.soft(fit.overflowX, "no sideways scroll").toBeLessThanOrEqual(0);
+            expect.soft(fit.save?.spill, "Save's words stay in its box").toBeLessThanOrEqual(0);
+            if (fit.skip) expect.soft(fit.skip.spill, "Skip's words stay in its box").toBeLessThanOrEqual(0);
+            expect.soft(fit.quoteAlone, "the closing quote stays with recorded.").toBe(false);
+            expect.soft(Math.min(fit.smallestTarget.h, fit.smallestTarget.w), "targets 44px or more").toBeGreaterThanOrEqual(44);
+            if (size.width >= 1000 && step.pct === 100 && mode === "first") expect.soft(fit.saveSkipSameRow, "issue 185").toBe(true);
+          }
           await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
           // On a phone the Welcome column scrolls inside its own box; a second capture shows the
           // form's end (Save) and "Say this".
