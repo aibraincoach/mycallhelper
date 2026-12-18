@@ -62,6 +62,13 @@
   display: none;
 }
 
+/* Slice 48 part 2 (designer review of PR 216): while problem f (the microphone stopped) shows
+   — card at calm, pill during Be careful and STOP — "I can hear the call." would be false at
+   the moment it matters, so the top line steps aside as it does for the quiet card. */
+.listening[data-mic="stopped"] .hearing-line {
+  display: none;
+}
+
 .status-title-row {
   display: flex;
   align-items: center;
@@ -261,6 +268,52 @@
 
 .reminder-button {
   font-weight: 700;
+}
+
+/* Slice 65 (issue 164): the smallest phones (under 360px wide, up to 520px tall) at 175% and
+   200% while the "Say this" reminder is up. Spacing only, on these cells alone: one token
+   step tighter inside the reminder box and between its line and "I said it", "I said it"
+   with no block padding (its box stays over 44px), the shared calm gaps, and the margins
+   around the 3px rule between Advice and Notes. No text shrinks and nothing is dropped. */
+@media (max-width: 359px) and (max-height: 520px) {
+  [data-text-step="3"] .listening[data-reminder="on"] .reminder,
+  [data-text-step="4"] .listening[data-reminder="on"] .reminder {
+    padding: var(--space-1);
+    gap: var(--space-1);
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .reminder-button,
+  [data-text-step="4"] .listening[data-reminder="on"] .reminder-button {
+    padding-block: 0;
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .advice,
+  [data-text-step="4"] .listening[data-reminder="on"] .advice,
+  [data-text-step="3"] .listening[data-reminder="on"] .status-block,
+  [data-text-step="4"] .listening[data-reminder="on"] .status-block {
+    gap: var(--space-2);
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .advice,
+  [data-text-step="4"] .listening[data-reminder="on"] .advice {
+    padding-bottom: var(--space-2);
+  }
+  /* Designer ruling 15:46Z: under 520px tall at 175%+ while the reminder shows, the Notes
+     section shrinks to its tabs row and the advice panel takes the freed height. Notes keep
+     being written; they come back on "I said it". Same width guard as this block: never the
+     wide side-by-side landscape. */
+  [data-text-step="3"] .listening[data-reminder="on"] .notes,
+  [data-text-step="4"] .listening[data-reminder="on"] .notes {
+    flex: none;
+    min-height: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .notes .notes-head,
+  [data-text-step="4"] .listening[data-reminder="on"] .notes .notes-head {
+    padding: 0;
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .notes .note-scroll,
+  [data-text-step="4"] .listening[data-reminder="on"] .notes .note-scroll {
+    display: none;
+  }
 }
 
 /* Notes: older notes in --color-note-older at 400; the newest is ink 700 with a 6px ink bar on its left.

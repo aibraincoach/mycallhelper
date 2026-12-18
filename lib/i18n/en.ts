@@ -165,6 +165,8 @@ export const en = {
   problems: {
     pageTitle: "When something goes wrong",
     tryAgain: "Try again",
+    tryingAgain: "Trying again…",
+    retryFailed: "It didn't start again. Press Try again.",
     a: {
       title: "I can't use the microphone",
       text: "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again.",
@@ -190,6 +192,10 @@ export const en = {
     e: {
       title: "This browser can't listen",
       text: "Please open this page in Chrome, Edge or Safari.",
+    },
+    f: {
+      title: "The microphone stopped",
+      text: "It stopped when the screen locked or you switched to another app. Press Try again to keep listening.",
     },
     /**
      * Slice 31 (issue 91, boards *ProblemXL): the last fit step for c and d during listening

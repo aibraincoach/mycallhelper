@@ -24,10 +24,10 @@ export type ListeningBar = {
   /** Slice 11: sample-call demo pill copy instead of "Listening". */
   sampleDemo?: boolean;
   /**
-   * Slice 47 (issue 149): a listening problem (packet §4.8 c or d) is on, at any level. The
+   * Slice 47 (issue 149): a listening problem (packet §4.8 c, d or f) is on, at any level. The
    * pill shows it ("Problem · 04:12"); the card itself only shows when the screen is calm.
    */
-  problem?: "c" | "d" | null;
+  problem?: "c" | "d" | "f" | null;
   /**
    * Slice 47: the text of the bar's hidden status line. Set to the problem's title when a
    * problem starts during Be careful or STOP (the card is not drawn then), and again when a

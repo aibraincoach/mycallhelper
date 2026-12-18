@@ -5,7 +5,7 @@ import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import { splitFirstName } from "@/lib/listening/first-name";
 import type { Level, LevelState } from "@/lib/listening/level";
-import { problemsCopy } from "@/lib/listening/problems";
+import { problemsCopy, type ListeningProblemKind } from "@/lib/listening/problems";
 import { en } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 import { ActionIcon } from "@/components/ActionIcon";
@@ -35,7 +35,8 @@ export type StopEmailUi =
  * Slice 47: `busy` while a "Try again" runs. The button is disabled with aria-busy, keeps its
  * words and size, and the card stays until the retry really succeeds.
  */
-export type ListeningProblem = { kind: "c" | "d"; onTryAgain: () => void; busy?: boolean } | null;
+/** Slice 48 (issue 144): f, the phone cut the microphone off, follows the same rules as c and d. */
+export type ListeningProblem = { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean } | null;
 
 type Props = {
   state: LevelState;
@@ -119,8 +120,16 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         <span>{copy.title}</span>
       </h2>
       <p className="problem-text">
-        <span className="problem-text-long">{copy.text}</span>
-        <span className="problem-text-short">{t.problems.textShort}</span>
+        {problem.kind === "f" ? (
+          // Slice 48: the short form is not true for f, so f's text has none (lib/listening/fit.ts).
+          // Designer review of PR 216: after a failed Try again the card says so.
+          problem.failed ? t.problems.retryFailed : copy.text
+        ) : (
+          <>
+            <span className="problem-text-long">{copy.text}</span>
+            <span className="problem-text-short">{t.problems.textShort}</span>
+          </>
+        )}
       </p>
       <button
         ref={buttonRef}
@@ -131,7 +140,7 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         aria-busy={busy ? "true" : undefined}
         data-testid="listening-try-again"
       >
-        {t.problems.tryAgain}
+        {problem.kind === "f" && busy ? t.problems.tryingAgain : t.problems.tryAgain}
       </button>
     </div>
   );

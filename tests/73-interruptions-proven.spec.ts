@@ -22,8 +22,8 @@ import {
 // (tests/73-real-path.ts). No paid call: OpenAI and Fireworks are blocked, the
 // realtime calls URL and /api/check are answered locally.
 //
-// The problem display (problem f's card, the pill) comes after slice 47; until
-// then the mic-stopped state is read from the screen's data-mic attribute.
+// The mic-stopped state is read here from the screen's data-mic attribute; problem f's
+// card, its pill and its Try again are proven in tests/95-mic-stopped.spec.ts.
 //
 // Where a problem shows (slice 48 PLAN, PM ruling 3, following slice 47): "a card at
 // calm, the pill during Be careful and STOP". So at Be careful these tests read the

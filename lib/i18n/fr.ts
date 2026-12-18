@@ -159,6 +159,8 @@ export const fr: Messages = {
   problems: {
     pageTitle: "En cas de problème",
     tryAgain: "Réessayer",
+    tryingAgain: "Nouvelle tentative…",
+    retryFailed: "Il n'a pas redémarré. Appuyez sur Réessayer.",
     a: {
       title: "Je ne peux pas utiliser le microphone",
       text: "Votre navigateur bloque le microphone. Cliquez sur la petite icône à gauche de l'adresse Web, choisissez Autoriser pour le microphone, puis appuyez sur Réessayer.",
@@ -183,6 +185,10 @@ export const fr: Messages = {
     e: {
       title: "Ce navigateur ne peut pas écouter",
       text: "Veuillez ouvrir cette page dans Chrome, Edge ou Safari.",
+    },
+    f: {
+      title: "Le micro s'est arrêté",
+      text: "Il s'est arrêté quand l'écran s'est verrouillé ou que vous êtes passé à une autre application. Appuyez sur Réessayer pour continuer l'écoute.",
     },
     textShort: "Si vous avez un doute, raccrochez et rappelez à un numéro de confiance.",
   },

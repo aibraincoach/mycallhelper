@@ -47,8 +47,12 @@ export function overflows(root: HTMLElement, noteLines = 1): boolean {
     if (notes.scrollHeight > notes.clientHeight + 1) return true;
     const scroll = notes.querySelector<HTMLElement>("[data-testid=note-scroll]");
     const line = parseFloat(getComputedStyle(notes).lineHeight);
+    // Slice 65 (issue 164, designer ruling 15:46Z): on screens under 520px tall at 175%+ while
+    // the reminder shows, Notes shrink to their tabs row (the note area is hidden on purpose),
+    // so it does not count as overflow; the notes themselves keep being written.
+    const shrunkToTabs = scroll !== null && getComputedStyle(scroll).display === "none";
     // The list is anchored to the bottom: the newest lines plus the note's 8px bottom padding.
-    if (scroll && Number.isFinite(line)) {
+    if (scroll && !shrunkToTabs && Number.isFinite(line)) {
       const notes = scroll.querySelectorAll<HTMLElement>("[data-testid=note]");
       const newest = notes[notes.length - 1];
       const noteH = newest ? newest.getBoundingClientRect().height : Infinity;
@@ -74,7 +78,13 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       // Slice 26 review: on a phone in calm the advice comes before old notes, but the
       // newest note keeps two lines (or all of it if shorter); one last line is cut off.
       const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
-      const result = chooseDrops(stepsFor(level, surface, reminderShowing, problemShowing, quietShowing), (applied) => {
+      // Slice 48 (issue 144): f's text has no short form (PROBLEM_TEXT_SHORT isn't true for f),
+      // so its card skips that step and goes on to the next ones.
+      const problemF = !!root.querySelector('[data-testid="problem-f"]');
+      const steps = stepsFor(level, surface, reminderShowing, problemShowing, quietShowing).filter(
+        (s) => !(problemF && s.cls === "short-problem"),
+      );
+      const result = chooseDrops(steps, (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES);
         if (applied.length) root.classList.add(...applied);
         return !overflows(root, noteLines);

@@ -153,6 +153,8 @@ export const es: Messages = {
   problems: {
     pageTitle: "Cuando algo sale mal",
     tryAgain: "Intentar de nuevo",
+    tryingAgain: "Reintentando…",
+    retryFailed: "No se reinició. Presione Intentar de nuevo.",
     a: {
       title: "No puedo usar el micrófono",
       text: "Su navegador está bloqueando el micrófono. Haga clic en el pequeño ícono a la izquierda de la dirección web, elija Permitir para el micrófono y luego presione Intentar de nuevo.",
@@ -177,6 +179,10 @@ export const es: Messages = {
     e: {
       title: "Este navegador no puede escuchar",
       text: "Por favor, abra esta página en Chrome, Edge o Safari.",
+    },
+    f: {
+      title: "El micrófono se detuvo",
+      text: "Se detuvo cuando se bloqueó la pantalla o pasó a otra aplicación. Presione Intentar de nuevo para seguir escuchando.",
     },
     textShort: "Si tiene dudas, cuelgue y vuelva a llamar a un número de confianza.",
   },
