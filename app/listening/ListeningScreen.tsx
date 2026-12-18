@@ -230,15 +230,19 @@ export function ListeningScreen() {
           endRetry(true);
         },
         // Issue 144: the connection came back by itself; its c clears (issue 150's rule:
-        // only the session coming back clears a session problem).
-        // The session coming back is a real success, so a Try again running ends as one.
+        // only the session coming back clears a session problem). That is a real success only
+        // for a Try again on the session's own c; a d's retry runs on to its own answer.
         onRecovered: () => {
+          if (!current()) return;
+          const ownC = problemSourceRef.current === "listen" && problemRef.current === "c";
           sessionProblemRef.current = false;
           if (problemRef.current === "c") problemRef.current = null;
           setProblem((p) => (p === "c" ? null : p));
-          endRetry(false);
+          if (ownC) endRetry(false);
         },
-        onMicStopped: () => setMicStopped(true),
+        onMicStopped: () => {
+          if (current()) setMicStopped(true);
+        },
       };
       const listening = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)

@@ -9,6 +9,10 @@
 //   partial(text)    — the turn still being spoken
 //   hearing(state)   — "hearing" | "quiet"
 //   problem(kind)    — the session reports §4.8 c or d (issue 150: a dropped session)
+//   recovered()      — the connection came back by itself (issue 144)
+//   micStopped()     — the phone cut the microphone off (issue 144, state f)
+//   staleRecovered() — a late "recovered" from every session already closed (a superseded
+//                      session's event arriving after its close; the screen must ignore it)
 //
 // Issue 195: every open scripted session hears the bridge (like a microphone feeding two
 // sessions), so a leaked session shows as doubled text. window.__myCallHelperScriptOpen
@@ -23,6 +27,9 @@ export type ScriptBridge = {
   partial(text: string): void;
   hearing(state: Hearing): void;
   problem(kind: "c" | "d"): void;
+  recovered(): void;
+  micStopped(): void;
+  staleRecovered(): void;
 };
 
 declare global {
@@ -34,6 +41,7 @@ declare global {
 }
 
 const openSessions = new Set<ListenCallbacks>();
+const closedSessions = new Set<ListenCallbacks>();
 
 export function isScriptedSource(search: string): boolean {
   if (process.env.NODE_ENV === "production") return false;
@@ -56,12 +64,16 @@ export async function startScriptedListening(callbacks: ListenCallbacks): Promis
     partial: (text) => each((c) => c.onPartial(`script-${n + 1}`, text)),
     hearing: (state) => each((c) => c.onHearing(state)),
     problem: (kind) => each((c) => c.onProblem(kind)),
+    recovered: () => each((c) => c.onRecovered?.()),
+    micStopped: () => each((c) => c.onMicStopped?.()),
+    staleRecovered: () => [...closedSessions].forEach((c) => c.onRecovered?.()),
   };
   return {
     finish: async () => {},
     resume: () => {},
     close: () => {
       if (!openSessions.delete(callbacks)) return;
+      closedSessions.add(callbacks);
       window.__myCallHelperScriptOpen = openSessions.size;
       if (openSessions.size === 0) delete window.__myCallHelperScript;
     },
