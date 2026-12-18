@@ -12,6 +12,7 @@ import {
   listeningBarStore,
   spokenElapsed,
   spokenProblemElapsed,
+  spokenStoppedElapsed,
   spokenSampleElapsed,
 } from "@/lib/listening/top-bar-store";
 import {
@@ -63,6 +64,24 @@ function AlertMark() {
       <circle cx="12" cy="12" r="9.5" />
       <path d="M12 7v6" strokeLinecap="round" />
       <circle cx="12" cy="16.5" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Slice 37 Part B: the pill's still "pause" mark (two bars in ink) while listening has stopped. */
+function PauseMark() {
+  return (
+    <svg
+      className={`${styles.logo} ${styles.pauseMark}`}
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      aria-hidden="true"
+      focusable="false"
+      data-testid="pill-pause-mark"
+    >
+      <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+      <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
     </svg>
   );
 }
@@ -126,18 +145,24 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }, [listening]);
 
   if (listening) {
-    const elapsed = now - listening.startedAt;
+    // Slice 37 Part B: while stopped the time is frozen at the moment listening stopped.
+    const stopped = listening.stopped === true;
+    const elapsed = stopped ? (listening.stoppedElapsedMs ?? 0) : now - listening.startedAt;
     // Slice 47 (issue 149, designer ruling on 91): a problem wins over the sample look.
     const problem = listening.problem ?? null;
     const sample = listening.sampleDemo === true && !problem;
-    const pillLabel = problem
-      ? spokenProblemElapsed(elapsed, t)
-      : sample
-        ? spokenSampleElapsed(elapsed, t)
-        : spokenElapsed(elapsed, t);
-    const pillClass = problem
-      ? `${styles.pill} ${styles.pillProblem}`
-      : `${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`;
+    const pillLabel = stopped
+      ? spokenStoppedElapsed(elapsed, t)
+      : problem
+        ? spokenProblemElapsed(elapsed, t)
+        : sample
+          ? spokenSampleElapsed(elapsed, t)
+          : spokenElapsed(elapsed, t);
+    const pillClass = stopped
+      ? `${styles.pill} ${styles.pillProblem} ${styles.pillStopped}`
+      : problem
+        ? `${styles.pill} ${styles.pillProblem}`
+        : `${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`;
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar">
         <div className={styles.left}>
@@ -148,9 +173,14 @@ export function TopBar({ variant }: TopBarProps = {}) {
             data-testid="listening-pill"
             data-sample-demo={sample ? "true" : undefined}
             data-problem={problem ?? undefined}
+            data-stopped={stopped ? "true" : undefined}
           >
-            {problem ? <AlertMark /> : <SoundWaveMark animated />}
-            {problem ? (
+            {stopped ? <PauseMark /> : problem ? <AlertMark /> : <SoundWaveMark animated />}
+            {stopped ? (
+              <span className={styles.pillWord} aria-hidden="true">
+                {t.topBar.stoppedWord}
+              </span>
+            ) : problem ? (
               <span className={styles.pillWord} aria-hidden="true">
                 {t.topBar.problemWord}
               </span>

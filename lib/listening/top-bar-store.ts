@@ -34,6 +34,13 @@ export type ListeningBar = {
    * "Try again" fails; empty otherwise.
    */
   problemAnnouncement?: string;
+  /**
+   * Slice 37 Part B (issue 225): listening stopped itself (45 minutes, 10 quiet minutes, or the
+   * session closed). The pill is white with an ink edge, a still pause mark, "Stopped · 45:00",
+   * and the time is frozen at stoppedElapsedMs.
+   */
+  stopped?: boolean;
+  stoppedElapsedMs?: number;
 };
 
 let state: ListeningBar | null = null;
@@ -72,6 +79,11 @@ function spokenDuration(ms: number, prefix: string, t: Messages): string {
 /** "Listening, 4 minutes 12 seconds" — the phone pill's accessible name. */
 export function spokenElapsed(ms: number, t: Messages = en): string {
   return spokenDuration(ms, t.topBar.spokenListening, t);
+}
+
+/** Slice 37 Part B: "Stopped, 45 minutes 0 seconds" — the pill's name while stopped. */
+export function spokenStoppedElapsed(ms: number, t: Messages = en): string {
+  return spokenDuration(ms, t.topBar.spokenStopped, t);
 }
 
 /** Slice 47: "Problem, 4 minutes 12 seconds" — the pill's name while a problem is on. */

@@ -50,6 +50,8 @@ export const es: Messages = {
     saving: "Guardando…",
     problemWord: "Problema · ",
     spokenProblem: "Problema",
+    stoppedWord: "Detenido · ",
+    spokenStopped: "Detenido",
   },
 
   textControls: {
@@ -251,8 +253,8 @@ export const es: Messages = {
     sessionStopped: {
       title: "Dejé de escuchar",
       startAgain: "Empezar de nuevo",
-      max: "Escucho en tandas de 45 minutos. Presione Empezar de nuevo para seguir. Si no está seguro de esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
-      quiet: "No oí una llamada durante 10 minutos. Presione Empezar de nuevo cuando esté en una llamada.",
+      max: "Escucho durante 45 minutos seguidos. Presione Empezar de nuevo para seguir. Si tiene dudas sobre esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
+      quiet: "No escuché ninguna llamada durante 10 minutos. Presione Empezar de nuevo cuando esté en una llamada.",
     },
     hearing: {
       hearing: "Escucho la llamada.",

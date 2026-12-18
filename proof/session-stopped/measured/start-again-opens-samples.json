@@ -1,6 +1,6 @@
 {
   "before": {
-    "t": 3,
+    "t": 5,
     "card": true,
     "disabled": false,
     "busy": "false",
@@ -14,7 +14,7 @@
   },
   "samples": [
     {
-      "t": 3,
+      "t": 2,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -27,7 +27,7 @@
       "problemD": false
     },
     {
-      "t": 106,
+      "t": 105,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -53,7 +53,7 @@
       "problemD": false
     },
     {
-      "t": 311,
+      "t": 309,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -66,7 +66,7 @@
       "problemD": false
     },
     {
-      "t": 414,
+      "t": 412,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -79,7 +79,7 @@
       "problemD": false
     },
     {
-      "t": 517,
+      "t": 515,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -92,7 +92,7 @@
       "problemD": false
     },
     {
-      "t": 620,
+      "t": 617,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -105,7 +105,7 @@
       "problemD": false
     },
     {
-      "t": 723,
+      "t": 720,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -118,7 +118,7 @@
       "problemD": false
     },
     {
-      "t": 826,
+      "t": 823,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -131,7 +131,7 @@
       "problemD": false
     },
     {
-      "t": 929,
+      "t": 925,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -144,7 +144,7 @@
       "problemD": false
     },
     {
-      "t": 1031,
+      "t": 1027,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -157,7 +157,7 @@
       "problemD": false
     },
     {
-      "t": 1134,
+      "t": 1130,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -170,7 +170,7 @@
       "problemD": false
     },
     {
-      "t": 1236,
+      "t": 1233,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -183,7 +183,7 @@
       "problemD": false
     },
     {
-      "t": 1339,
+      "t": 1335,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -196,7 +196,7 @@
       "problemD": false
     },
     {
-      "t": 1441,
+      "t": 1438,
       "card": true,
       "disabled": true,
       "busy": "true",
@@ -209,7 +209,7 @@
       "problemD": false
     },
     {
-      "t": 1544,
+      "t": 1547,
       "card": false,
       "disabled": null,
       "busy": null,

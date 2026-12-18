@@ -59,6 +59,9 @@ export const en = {
     /** Slice 47: the pill words while a problem is on; the space after the dot is part of them. */
     problemWord: "Problem · ",
     spokenProblem: "Problem",
+    /** Slice 37 Part B: the pill while listening has stopped itself; the space after the dot is part of it. */
+    stoppedWord: "Stopped · ",
+    spokenStopped: "Stopped",
   },
 
   textControls: {

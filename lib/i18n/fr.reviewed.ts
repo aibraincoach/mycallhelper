@@ -32,6 +32,8 @@ export const frReviewed: ReviewedFlags = {
   "topBar.saving": true,
   "topBar.problemWord": true,
   "topBar.spokenProblem": true,
+  "topBar.stoppedWord": false,
+  "topBar.spokenStopped": false,
   "textControls.triggerLabel": true,
   "textControls.aa": true,
   "textControls.textSize": true,

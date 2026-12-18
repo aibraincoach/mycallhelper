@@ -34,12 +34,6 @@ export type ListenCallbacks = {
    * muted while the page was hidden and is still muted after the page came back.
    */
   onMicStopped?(): void;
-  /**
-   * Issue 144 (PM ruling 1, state f): the phone cut the microphone off, because
-   * the screen locked or the person switched apps. The track ended, or it was
-   * muted while the page was hidden and is still muted after the page came back.
-   */
-  onMicStopped?(): void;
   /** Slice 37 Part B: the session closed by itself (not a connection failure); shown as stopped. */
   onEnded?(): void;
 };

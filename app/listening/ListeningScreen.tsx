@@ -287,7 +287,11 @@ export function ListeningScreen() {
         onMicStopped: () => {
           if (current()) setMicStopped(true);
         },
-        onEnded: () => stopSessionRef.current("closed"),
+        onEnded: () => {
+          // Only the session this screen owns may stop it (never a stale or closing one, nor during saving).
+          if (!current() || savingRef.current) return;
+          stopSessionRef.current("closed");
+        },
       };
       const listening = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
@@ -309,8 +313,8 @@ export function ListeningScreen() {
       // is open (lib/transcription/session.ts), so the problem clears here and not on the press.
       sessionProblemRef.current = false;
       setProblem(null);
-      // A new session's hearing monitor starts at "hearing" and reports only changes.
-      setHearing("hearing");
+      // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
+      // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
       setSessionStart(Date.now());
       return true;
     } catch {
@@ -366,12 +370,21 @@ export function ListeningScreen() {
   // the microphone stops, so nothing more is sent or billed; the call, notes and timer are kept
   // and the person stays here (they may still be on the phone).
   const stopSessionRef = useRef<(why: SessionEnd) => void>(() => {});
+  const stoppedAtRef = useRef(0);
   stopSessionRef.current = (why: SessionEnd) => {
+    stoppedAtRef.current = Date.now();
     const listening = listeningRef.current;
     listeningRef.current = null;
+    // Close the session first: stopping the track fires track:ended while session.ts's
+    // listener is still attached, which would raise the microphone problem (f).
+    listening?.close();
     sourceRef.current?.stop();
     sourceRef.current = null;
-    listening?.close();
+    const bar = listeningBarStore.get();
+    if (bar) {
+      const at = stoppedAtRef.current;
+      listeningBarStore.set({ ...bar, stopped: true, stoppedElapsedMs: Math.max(0, at - bar.startedAt) });
+    }
     setSessionStart(null);
     setStopped(why);
   };
@@ -394,10 +407,20 @@ export function ListeningScreen() {
       router.replace(`/problem?kind=${kind}`);
       return;
     }
-    await connect();
+    // A fresh session's monitor starts from "hearing"; the person pressed to start again.
+    hearingRef.current = "hearing";
+    setHearing("hearing");
+    const ok = await connect();
     restartingRef.current = false;
     setRestarting(false);
+    // The stopped card gives way to the session: to listening when it opens, to the
+    // existing failure card (d, or c offline) when it fails.
     setStopped(null);
+    if (!ok || savingRef.current) return;
+    setMicStopped(false);
+    setRetryFailed(false);
+    const bar = listeningBarStore.get();
+    if (bar) listeningBarStore.set({ ...bar, stopped: false, stoppedElapsedMs: undefined });
   }, [connect, router]);
 
   const endListening = useCallback(

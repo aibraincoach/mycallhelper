@@ -53,6 +53,8 @@ export const fr: Messages = {
     saving: "Sauvegarde en cours…",
     problemWord: "Problème · ",
     spokenProblem: "Problème",
+    stoppedWord: "Arrêté · ",
+    spokenStopped: "Arrêté",
   },
 
   textControls: {
@@ -257,8 +259,8 @@ export const fr: Messages = {
     sessionStopped: {
       title: "J'ai arrêté d'écouter",
       startAgain: "Recommencer",
-      max: "J'écoute par tranches de 45 minutes. Appuyez sur Recommencer pour continuer. Si vous n'êtes pas sûr de cet appel, raccrochez et rappelez un numéro de confiance.",
-      quiet: `Je n'ai pas entendu d'appel pendant 10 minutes. Appuyez sur Recommencer quand vous êtes en ligne.`,
+      max: "J'écoute pendant 45 minutes à la fois. Appuyez sur Recommencer pour continuer. Si vous avez un doute sur cet appel, raccrochez et rappelez à un numéro de confiance.",
+      quiet: `Je n'ai pas entendu d'appel pendant 10 minutes. Appuyez sur Recommencer quand vous êtes en appel.`,
     },
     hearing: {
       hearing: "J'entends l'appel.",
