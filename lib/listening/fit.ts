@@ -126,6 +126,10 @@ export const PHONE_CALM_REMINDER_DROPS: readonly DropStep[] = [
 export const PHONE_CALM_DROPS: readonly DropStep[] = [
   { cls: "drop-calm-line", label: "“I'm listening. Talk as you normally would.”", phoneOnly: true },
   { cls: "drop-reference", label: "“Hang up if...” card", phoneOnly: true },
+  // Slice 44 (issue 160, S2; PM 22:50Z): last, the hearing line, under 360px at 175%+ only,
+  // never while a problem shows and never before the first note (scoped in CSS, so elsewhere
+  // this step changes nothing).
+  { cls: "drop-hearing-calm", label: "hearing line (calm, phones under 360px at 175%+)", phoneOnly: true },
 ];
 
 /**
@@ -169,7 +173,7 @@ function withStripSteps(steps: DropStep[]): DropStep[] {
 
 export const ALL_DROP_CLASSES: readonly string[] = [
   ...new Set(
-    [...STOP_STRIP_DROPS, ...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS, ...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS].map(
+    [...STOP_STRIP_DROPS, ...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS, ...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS].map(
       (s) => s.cls,
     ),
   ),

@@ -247,3 +247,35 @@
 .listening[data-reminder="on"] .status-card-ok {
   display: none;
 }
+
+/* Slice 44 (issue 160), S1: under 360px wide at 175% and 200%, the listening screen's
+   spacing tightens so the newest note keeps its lines (spacing only: no text, line height
+   or 44px target changes; STOP's own block is untouched). */
+@media (max-width: 359px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .advice:not(.advice-stop) {
+    padding-block: var(--space-2);
+    gap: var(--space-2);
+  }
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .status-card {
+    padding-block: var(--space-2);
+  }
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .notes {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-2);
+  }
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .notes-head {
+    row-gap: var(--space-1);
+  }
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .reason {
+    padding-block: var(--space-2);
+  }
+}
+
+/* Slice 44 (issue 160), S2 (PM 22:50Z): in calm, the hearing line goes last, only when the
+   newest note would otherwise be cut, under 360px at 175%+, never while a problem shows and
+   never before the first note (the newest note is what shows the app is hearing). */
+@media (max-width: 359px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening.drop-hearing-calm[data-problem="off"]:has([data-testid="note"]) .hearing-line {
+    display: none;
+  }
+}

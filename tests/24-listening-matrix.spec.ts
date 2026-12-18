@@ -35,15 +35,13 @@ const STEPS = [
  * failures (slice 24). Slice 26 fixed L1, L2 and P1. Key: cell id.
  */
 // Slice 39 (issue 119): the designer's one-line rule covers the two 360x640 calm cells.
-// The 320x568 phone (added by slice 39) gives the newest note less than it needs at 175-200%
-// in calm and after "I said it": issue 160 (PM 22:38Z). Measured on slice 39:
+// Slice 44 (issue 160): the spacing under 360px at 175%+ gives the 320x568 notes their lines.
+// Still short after S1 (spacing) and S2 (hearing line, which the reminder already drops):
+// high contrast only, where the tabs are 56px (not 52) and the reminder is taller. S3 (the
+// repeated "Notes" title) waits on the designer.
 const KNOWN_FAILURES: Record<string, string> = {
-  "phone-320-visible-calm-175-off": "Issue 160: newest note 85px of the 112px two lines need (320x568, 175%)",
-  "phone-320-visible-calm-175-on": "Issue 160: newest note 81px of the 112px two lines need (320x568, 175%)",
-  "phone-320-visible-calm-200-off": "Issue 160: advice needs 296px in 286px; newest note 61px of the 67px one line needs (320x568, 200%, reminder)",
-  "phone-320-visible-calm-200-on": "Issue 160: advice needs 300px in 280px (320x568, 200%, reminder)",
-  "phone-320-visible-said-200-off": "Issue 160: newest note 86px of the 127px two lines need (320x568, 200%, after I said it)",
-  "phone-320-visible-said-200-on": "Issue 160: newest note 86px of the 127px two lines need (320x568, 200%, after I said it)",
+  "phone-320-visible-calm-175-on": "Issue 160: newest note 109px of the 112px two lines need (320x568, 175%, high contrast, reminder)",
+  "phone-320-visible-calm-200-on": "Issue 160: advice needs 292px in 280px (320x568, 200%, high contrast, reminder)",
 };
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
