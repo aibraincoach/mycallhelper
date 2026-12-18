@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
-import { composeHelperEmail, formatEmailTime, HELPER_EMAIL_WORDS } from "../lib/server/helper-email/compose";
+import { composeHelperEmail, defang, formatEmailTime, HELPER_EMAIL_WORDS } from "../lib/server/helper-email/compose";
 import { DEFAULT_HELPER_EMAIL_FROM } from "../lib/server/helper-email/enabled";
 import { handleHelperEmailRequest, resetHelperEmailCapsForTests } from "../lib/server/helper-email/route-handler";
 import { resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
@@ -91,8 +91,10 @@ test.describe("compose: words", () => {
   });
 
   test("Be careful and summary subjects and lines", () => {
-    const careful = composeHelperEmail({ trigger: "stop", startTime: WINTER, verdict: "careful", reasons: [R_RUSH], timeZone: ZONE, personFirstName: NAME, now: NOW });
-    expect(careful.subject).toBe("Margaret had a phone call with warning signs");
+    // A Be careful call is emailed only as a summary (the STOP trigger is sent only at STOP).
+    const careful = composeHelperEmail({ trigger: "summary", startTime: WINTER, verdict: "careful", reasons: [R_RUSH], timeZone: ZONE, personFirstName: NAME, now: NOW });
+    expect(careful.subject).toBe("A summary of Margaret's phone call");
+    expect(careful.text).not.toContain(HELPER_EMAIL_WORDS.sentTheMoment);
     expect(careful.text).toContain("During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time), My Call Helper told them to be careful.");
     expect(careful.text).toContain("Be careful. Some things in this call were warning signs.");
 
@@ -113,7 +115,6 @@ test.describe("compose: words", () => {
 test.describe("compose: matrix", () => {
   const cells: Array<{ verdict: Verdict; trigger: "stop" | "summary" }> = [
     { verdict: "stop", trigger: "stop" },
-    { verdict: "careful", trigger: "stop" },
     { verdict: "stop", trigger: "summary" },
     { verdict: "careful", trigger: "summary" },
     { verdict: "ok", trigger: "summary" },
@@ -216,6 +217,27 @@ test.describe("compose: safety", () => {
     // A name that is markup never reaches the email.
     const markup = composeHelperEmail({ trigger: "stop", startTime: WINTER, verdict: "stop", reasons: [], timeZone: ZONE, personFirstName: "<b>", now: NOW });
     expect(markup.subject).toBe(HELPER_EMAIL_WORDS.noName.subjectStop);
+  });
+
+  test("a line break inside a quote is the same in text and HTML, escaped first", () => {
+    const e = composeHelperEmail({ trigger: "stop", startTime: WINTER, verdict: "stop", reasons: [{ quote: "a < b & c\nd", why: "w" }], timeZone: ZONE, now: NOW });
+    expect(e.text).toContain('The caller said: "a < b & c\nd"');
+    expect(e.html).toContain("The caller said: &quot;a &lt; b &amp; c<br>d&quot;<br>My Call Helper told them: &quot;w&quot;");
+  });
+
+  test("defang: real addresses go, ordinary words stay", () => {
+    const cases: Array<[string, string]> = [
+      ["This is Mr.Smith from the bank", "This is Mr.Smith from the bank"],
+      ["I said no.Then he hung up", "I said no.Then he hung up"],
+      ["Call me at 2:30.Okay?", "Call me at 2:30.Okay?"],
+      ["Send it to (bob@scam.com) now", "Send it to ([email address removed]) now"],
+      ['Write to "bob@scam.com"', 'Write to "[email address removed]"'],
+      ["Open http://secure-login.example/pay now", "Open [web address removed] now"],
+      ["Go to www.secure-pay.com.", "Go to [web address removed]."],
+      ["Visit paypal-help.com today", "Visit [web address removed] today"],
+      ["Pay $500 at 10:30", "Pay $500 at 10:30"],
+    ];
+    for (const [input, output] of cases) expect(defang(input), input).toBe(output);
   });
 
   test("web addresses, email addresses and phone numbers in quoted text are replaced with words", () => {
@@ -351,6 +373,27 @@ test.describe("Welcome: the person's first name", () => {
     expect(posted[0].call.title).toBeUndefined();
   });
 
+  test("a first name with no helper asks for their email, keeps the name and saves nothing", async ({ page }) => {
+    await page.goto(WELCOME);
+    await waitForHydration(page);
+    await page.getByLabel("Your first name (optional)").fill("Margaret");
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await expect(page.getByTestId("email-error")).toHaveText("Add their email address too.");
+    await expect(page.getByLabel("Their email")).toBeFocused();
+    await expect(page.getByLabel("Their email")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("Your first name (optional)")).toHaveValue("Margaret");
+    await expect(page).toHaveURL(/\/welcome$/);
+    const stored = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
+    expect(stored).toBeUndefined();
+    // Fixed by adding the helper: saves with the name.
+    await page.getByLabel("Their name").fill("Sarah");
+    await page.getByLabel("Their email").fill("sarah@example.com");
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.waitForURL(/\/mycallhelper\/?$/);
+    const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
+    expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
+  });
+
   test("with no first name nothing extra is stored or sent", async ({ page }) => {
     const posted: Array<Record<string, any>> = [];
     await routeChecks(page, sampleReply);
@@ -436,7 +479,7 @@ test.describe("Welcome: the person's first name", () => {
   }
 });
 
-// The designer's copies: STOP, Be careful and summary, each with and without the person's first
+// The designer's copies: STOP and summary, each with and without the person's first
 // name, as text and HTML, plus a 600px-wide PNG of each HTML. Written only when asked:
 //   HELPER_EMAIL_PROOF=1 npx playwright test tests/80-helper-email-trust.spec.ts -g proof
 test.describe("proof", () => {
@@ -444,7 +487,6 @@ test.describe("proof", () => {
   const DIR = path.join(__dirname, "..", "proof", "helper-email");
   const emails = [
     { tag: "stop", input: { trigger: "stop" as const, verdict: "stop" as const, reasons: [R_CODE, R_RUSH] } },
-    { tag: "careful", input: { trigger: "stop" as const, verdict: "careful" as const, reasons: [R_RUSH] } },
     { tag: "summary", input: { trigger: "summary" as const, verdict: "stop" as const, reasons: [R_CODE, R_RUSH], summaryTitle: TITLE } },
   ];
 

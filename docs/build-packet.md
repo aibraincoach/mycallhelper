@@ -207,7 +207,7 @@ The real-world sequence:
   - "Their name". Text, for example "Sarah".
   - "Their email". Email, and required if a name is given.
   - "Their phone number (optional)". Shown on the STOP screen so the person can call them.
-  - "Your first name (optional)". The person's own first name, so the helper email can say who it is about (§6). Shown only while the helper email is on. Draft words; the designer signs them.
+  - "Your first name (optional)". The person's own first name, so the helper email can say who it is about (§6). Shown only while the helper email is on. Saving with only this field filled shows "Add their email address too." on the email box and saves nothing. Draft words; the designer signs them.
 
 **Buttons:**
 - "Save and continue" checks the email format. On an error it shows: "Please check the email address." If valid, it saves and goes to My calls.
@@ -449,8 +449,7 @@ The **summary model** returns `title`, `about[]`, `verdict`, `reasons[]` and `to
   - From: always "My Call Helper <notify@updates.aibraintrust.io>". The person's name never goes in the From name. No reply-to and no List-Unsubscribe header.
   - Subject:
     - Scam warning: "{personName} got a warning on a phone call" (no name: "A My Call Helper warning about a phone call").
-    - Be careful: "{personName} had a phone call with warning signs" (no name: "A My Call Helper warning about a phone call").
-    - Summary ("Email to Sarah"): "A summary of {personName}'s phone call" (no name: "A My Call Helper summary of a phone call").
+    - Summary ("Email to Sarah", any verdict; a Be careful call is emailed only this way): "A summary of {personName}'s phone call" (no name: "A My Call Helper summary of a phone call").
   - Opening: "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email." (No name: "Someone added you...")
   - Body, in sections:
     - **What happened:** the time of the call in the person's own zone, named in full ("Thursday, December 17 at 3:42 PM Mountain Time ({personName}'s time)", or "(their time)" with no name; UTC as "UTC (world time)" when the zone is unknown), and what the app told them. The STOP email adds "My Call Helper sent this email as soon as the warning appeared." The summary email adds "What the call was about: {summary title}", when the summary didn't fail.

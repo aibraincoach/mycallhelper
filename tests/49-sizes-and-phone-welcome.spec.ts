@@ -160,7 +160,8 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
           });
           const cardRect = card.getBoundingClientRect();
           const saveRect = save.getBoundingClientRect();
-          const lastInput = card.querySelectorAll("input")[2].getBoundingClientRect();
+          const inputs = card.querySelectorAll("input");
+          const lastInput = inputs[inputs.length - 1].getBoundingClientRect();
           const skipRect = skip.getBoundingClientRect();
           return {
             order: [
@@ -187,12 +188,18 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
         expect(m.saveFixed, "Save and continue is not pinned").toBe(false);
         expect(m.skipFixed, "Skip for now is pinned").toBe(true);
         expect(m.skipBottomGap).toBeLessThan(40);
+        // Slice 53 (issue 171): the person's own first name has no example line (no words given;
+        // the designer confirms). It has its label, no placeholder and no hint.
         expect(m.fields.map((f) => f.hint)).toEqual([
           "For example, Sarah",
           "For example, name@example.com",
           "So you can call them",
+          null,
         ]);
-        for (const f of m.fields) {
+        const firstName = m.fields[3];
+        expect(firstName.label).toBe("Your first name (optional)");
+        expect(firstName.placeholder).toBeNull();
+        for (const f of m.fields.slice(0, 3)) {
           expect(f.placeholder, `${f.label}: no placeholder on phones`).toBeNull();
           expect(f.hintBetween, `${f.label}: hint between label and box`).toBe(true);
           expect(f.hintClipped, `${f.label}: hint not cut off`).toBe(false);

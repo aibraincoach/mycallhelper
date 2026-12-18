@@ -23,9 +23,9 @@ test.describe("helper email compose", () => {
     expect(text).toContain("What you can do");
   });
 
-  test("careful: subject and what happened", () => {
-    const { subject, text } = composeHelperEmail({ trigger: "stop", startTime: START, verdict: "careful", reasons: [REASON], timeZone: "Asia/Kuala_Lumpur", now: NOW });
-    expect(subject).toBe("A My Call Helper warning about a phone call");
+  test("careful (sent only as a summary): subject and what happened", () => {
+    const { subject, text } = composeHelperEmail({ trigger: "summary", startTime: START, verdict: "careful", reasons: [REASON], timeZone: "Asia/Kuala_Lumpur", now: NOW });
+    expect(subject).toBe("A My Call Helper summary of a phone call");
     expect(text).toContain("My Call Helper told them to be careful.");
     expect(text).toContain("Be careful. Some things in this call were warning signs.");
   });

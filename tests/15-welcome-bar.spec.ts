@@ -320,7 +320,7 @@ for (const contrast of ["normal", "high"] as const) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.getByRole("button", { name: "Skip for now" }).focus();
     const seen: string[] = [];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       await page.keyboard.press("Shift+Tab");
       const m = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
@@ -334,6 +334,13 @@ for (const contrast of ["normal", "high"] as const) {
         expect.soft(m.top, `${m.name}: top below the top bar`).toBeGreaterThanOrEqual(m.topBarBottom - 0.5);
       }
     }
-    expect(seen).toEqual(["Save and continue", "Their phone number (optional)", "Their email", "Their name"]);
+    // Slice 53 (issue 171): the person's own first name sits after the helper's fields.
+    expect(seen).toEqual([
+      "Save and continue",
+      "Your first name (optional)",
+      "Their phone number (optional)",
+      "Their email",
+      "Their name",
+    ]);
   });
 }

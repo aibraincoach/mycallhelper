@@ -24,6 +24,8 @@ const SAVE_ERROR = "Couldn't save. Try again";
  * this into the dictionary.
  */
 const PERSON_FIRST_NAME_LABEL = "Your first name (optional)";
+/** DRAFT FOR DESIGNER (slice 53, issue 171): Save with only the person's first name typed. */
+const FIRST_NAME_ONLY_ERROR = "Add their email address too.";
 
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
@@ -66,7 +68,7 @@ export function WelcomeScreen() {
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
   /** Which boxes the last save flagged; null when none. */
-  const [error, setError] = useState<{ name: boolean; email: boolean } | null>(null);
+  const [error, setError] = useState<{ name: boolean; email: boolean; firstNameOnly?: boolean } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -163,10 +165,10 @@ export function WelcomeScreen() {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const outcome = decideHelperSave(fields, { emailRequired: emailLive });
+    const outcome = decideHelperSave(fields, { emailRequired: emailLive, personFirstNameShown: emailLive });
     setSaveFailed(false);
     if (outcome.kind === "invalid") {
-      setError({ name: outcome.nameMissing, email: outcome.emailBad });
+      setError({ name: outcome.nameMissing, email: outcome.emailBad, firstNameOnly: outcome.firstNameOnly });
       return;
     }
     setBusy(true);
@@ -347,7 +349,7 @@ export function WelcomeScreen() {
               />
               {error?.email ? (
                 <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
-                  {EMAIL_ERROR}
+                  {error.firstNameOnly ? FIRST_NAME_ONLY_ERROR : EMAIL_ERROR}
                 </p>
               ) : null}
             </div>

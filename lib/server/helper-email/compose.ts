@@ -35,7 +35,6 @@ export type ComposedHelperEmail = { subject: string; text: string; html: string 
 export const HELPER_EMAIL_WORDS = {
   named: {
     subjectStop: "{personName} got a warning on a phone call",
-    subjectCareful: "{personName} had a phone call with warning signs",
     subjectSummary: "A summary of {personName}'s phone call",
     opening:
       "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
@@ -51,7 +50,6 @@ export const HELPER_EMAIL_WORDS = {
   },
   noName: {
     subjectStop: "A My Call Helper warning about a phone call",
-    subjectCareful: "A My Call Helper warning about a phone call",
     subjectSummary: "A My Call Helper summary of a phone call",
     opening:
       "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
@@ -134,9 +132,11 @@ export function formatEmailTime(startTime: string, timeZone?: string, now: Date 
   return utc ? `${text} ${W.utcZone}` : text;
 }
 
-const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'])?/gi;
-const DOMAINISH = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/gi;
-const EMAILISH = /[^\s@]*@(?:[^\s@]*[^\s@.,;:!?)"'])?/g;
+const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'>\]])?/gi;
+/** A bare domain counts only when it ends in a known top-level domain, so "Mr.Smith" or "no.Then" stay. */
+const TLDS = "com|net|org|io|co|info|biz|tech|app|dev|ca|us|uk|au|my|nz|in|xyz|online|site|shop|store|top|me|ly|link|cc|tv|gov|edu";
+const DOMAINISH = new RegExp(`\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:${TLDS})\\b`, "gi");
+const EMAILISH = /[^\s@"'(<\[]*@(?:[^\s@]*[^\s@.,;:!?)"'>\]])?/g;
 const PHONEISH = /\+?\d[\d\s().-]{5,}\d/g;
 
 /**
@@ -175,7 +175,8 @@ function toHtml(subject: string, sections: Section[]): string {
   const body = sections
     .map((s) => {
       const heading = s.heading ? `<p style="margin:28px 0 4px 0;font-weight:bold;">${escapeHtml(s.heading)}</p>` : "";
-      return heading + s.paragraphs.map((lines) => p(lines.map(escapeHtml).join("<br>"))).join("");
+      // Escape first, then turn every line break (including one inside a quote) into <br>.
+      return heading + s.paragraphs.map((lines) => p(escapeHtml(lines.join("\n")).replace(/\r?\n/g, "<br>"))).join("");
     })
     .join("\n");
   return [
@@ -211,7 +212,8 @@ export function composeHelperEmail(input: HelperEmailComposeInput): ComposedHelp
   const title = summary ? defang((input.summaryTitle ?? "").replace(/\s+/g, " ").trim()) : "";
   const verdict = input.verdict;
 
-  const subject = say(summary ? words.subjectSummary : verdict === "careful" ? words.subjectCareful : words.subjectStop);
+  // The STOP trigger is sent only at STOP; a Be careful call is emailed only as a summary.
+  const subject = say(summary ? words.subjectSummary : words.subjectStop);
 
   const happened: string[] = [
     say(verdict === "stop" ? words.happenedStop : verdict === "careful" ? words.happenedCareful : words.happenedOk),
