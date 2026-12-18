@@ -64,6 +64,17 @@ function Octagon() {
   );
 }
 
+/** Slice 36 (#86, design/fixes/careful.py): the warning triangle before "Be careful". */
+function CarefulIcon() {
+  return (
+    <svg className="careful-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2.5l10.5 18.5H1.5z" style={{ fill: "var(--color-careful-text)" }} />
+      <path d="M12 9.5v5" style={{ stroke: "var(--color-careful-bg)" }} strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-careful-bg)" }} />
+    </svg>
+  );
+}
+
 function AlertIcon() {
   return (
     <svg className="problem-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
@@ -149,20 +160,27 @@ function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSa
 function Careful({ state }: { state: LevelState }) {
   return (
     <div className="status-block" data-status-block>
+      {/* Slice 36 (#86, boards design/fixes/*Careful*): what they said sits in a white box
+          inside the card, after "Something in this call…". */}
       <div className="status-card status-card-careful" data-testid="status-careful">
-        <p className="status-title">Be careful</p>
+        <p className="status-title careful-title">
+          <CarefulIcon />
+          Be careful
+        </p>
         <p className="status-line careful-line">Something in this call is a warning sign.</p>
+        {state.reasons.length ? (
+          <div className="reason" data-testid="reason">
+            {state.reasons.map((r, i) => (
+              <div key={i} className="reason-item">
+                <p className="reason-quote">
+                  They said: <b>&ldquo;{r.quote}&rdquo;</b>
+                </p>
+                <p className="reason-why">{r.why}</p>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
-      {state.reasons.length ? (
-        <div className="reason" data-testid="reason">
-          {state.reasons.map((r, i) => (
-            <div key={i} className="reason-item">
-              <p className="reason-quote">&ldquo;{r.quote}&rdquo;</p>
-              <p className="reason-why">{r.why}</p>
-            </div>
-          ))}
-        </div>
-      ) : null}
       <p className="what-to-do">
         <span className="todo-long">Don&apos;t give out any information. Ask who they are and say you&apos;ll call back.</span>
         <span className="todo-short">Don&apos;t give out any information.</span>
