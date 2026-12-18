@@ -114,6 +114,15 @@
   resize: none;
   overflow: hidden;
   overflow-wrap: break-word;
+  hyphens: none;
+}
+
+/* Below 400px the box's words must fit its width at 200%: the same cap the large-print Summary
+   gives the title (PR 184). Words are never broken mid-word at these sizes. */
+@media (max-width: 399.98px) {
+  .titleEdit .titleTextarea {
+    font-size: min(var(--font-title-summary), 40px);
+  }
 }
 
 .titleActions {

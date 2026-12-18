@@ -215,6 +215,8 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
           w: r?.width,
           h: r?.height,
           input: input?.value,
+          readOnly: input?.readOnly,
+          cancelDisabled: document.querySelector<HTMLButtonElement>('[data-testid="call-title-cancel"]')?.disabled,
         };
       });
       expect(s.exists, `sample ${i}`).toBe(true);
@@ -224,6 +226,8 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
       expect(Math.abs(s.w! - before.width), `sample ${i}: same width`).toBeLessThanOrEqual(0.5);
       expect(Math.abs(s.h! - before.height), `sample ${i}: same height`).toBeLessThanOrEqual(0.5);
       expect(s.input, `sample ${i}: same box`).toBe("Held save");
+      expect(s.readOnly, `sample ${i}: the box is read-only`).toBe(true);
+      expect(s.cancelDisabled, `sample ${i}: Cancel is disabled`).toBe(true);
       await page.waitForTimeout(100);
     }
     await page.evaluate(() => (window as unknown as { __releaseSave: () => void }).__releaseSave());
@@ -312,7 +316,35 @@ const LONG_NAME = 'Call from "Northern Ontario Regional Utilities billing office
 const PHONE_CASES = [
   { width: 390, height: 844, step: 0, pct: 100 },
   { width: 360, height: 700, step: 4, pct: 200 },
+  { width: 320, height: 568, step: 4, pct: 200 },
 ];
+
+/**
+ * midWordBreaks can't see line breaks inside a textarea, so measure each word of the box's text
+ * in the box's own font: every word must fit the box's content width, so wrapping only ever
+ * happens between words.
+ */
+async function wordsTooWide(page: Page): Promise<string[]> {
+  return page.getByTestId("call-title-input").evaluate((el: HTMLTextAreaElement) => {
+    const cs = getComputedStyle(el);
+    const content = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const probe = document.createElement("span");
+    for (const prop of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "wordSpacing", "fontStretch", "textTransform"] as const)
+      (probe.style as unknown as Record<string, string>)[prop] = cs[prop];
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    probe.style.whiteSpace = "pre";
+    document.body.appendChild(probe);
+    const wide: string[] = [];
+    for (const word of el.value.split(/\s+/).filter(Boolean)) {
+      probe.textContent = word;
+      const w = probe.getBoundingClientRect().width;
+      if (w > content + 0.5) wide.push(`${word} (${Math.round(w)}px > ${Math.round(content)}px)`);
+    }
+    probe.remove();
+    return wide;
+  });
+}
 
 async function boxMetrics(page: Page) {
   return page.getByTestId("call-title-input").evaluate((el: HTMLTextAreaElement) => ({
@@ -347,12 +379,15 @@ for (const c of PHONE_CASES)
     // It grows to fit, with no vertical scroll bar.
     expect(long.height, "the box grows").toBeGreaterThan(short.height + 1);
     expect(long.scrollHeight, "no vertical scroll in the box").toBeLessThanOrEqual(long.clientHeight + 1);
-    // The title's own size.
+    // No word is wider than the box, so none breaks mid-word (the per-word check sees inside it).
+    expect(await wordsTooWide(page), "every word fits the box").toEqual([]);
+    // The title's own size; below 400px capped at 40px (as PR 184 caps the title).
     await page.getByTestId("call-title-cancel").click();
     const titleFont = await page
       .getByTestId("call-title")
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(Math.abs(long.font - titleFont)).toBeLessThanOrEqual(0.5);
+    if (c.width < 400) expect(long.font).toBeCloseTo(Math.min(titleFont, 40), 0);
+    else expect(Math.abs(long.font - titleFont)).toBeLessThanOrEqual(0.5);
     await page.getByTestId("change-name").click();
     await input.fill(LONG_NAME);
     fs.mkdirSync(RENAME_PROOF, { recursive: true });

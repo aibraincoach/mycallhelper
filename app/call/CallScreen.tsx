@@ -350,7 +350,9 @@ export function CallScreen() {
                   setTitleDraft(e.target.value.replace(/[\r\n]+/g, " "));
                   setTitleError(false);
                 },
-                onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+                onKeyDown: (e: { key: string; preventDefault: () => void; nativeEvent: { isComposing?: boolean } }) => {
+                  // An IME still composing owns Enter and Escape.
+                  if (e.nativeEvent.isComposing) return;
                   if (e.key === "Enter") {
                     // Enter saves; it never adds a line.
                     e.preventDefault();
@@ -365,6 +367,8 @@ export function CallScreen() {
                 "aria-invalid": titleError || undefined,
                 "aria-describedby": titleError ? titleErrorId : undefined,
                 autoFocus: true,
+                // While a save runs the typed name can't change (it is what is being saved).
+                readOnly: titleSaving,
               };
               return titleIsPhone ? (
                 <textarea {...boxProps} rows={1} className={`${styles.titleInput} ${styles.titleTextarea}`} />
@@ -387,6 +391,7 @@ export function CallScreen() {
                 type="button"
                 className={`button button-secondary ${styles.titleAction}`}
                 data-testid="call-title-cancel"
+                disabled={titleSaving}
                 onClick={cancelTitleEdit}
               >
                 {CANCEL_RENAME}
