@@ -106,6 +106,8 @@ export function ListeningScreen() {
   const [text, setText] = useState("");
   const [partial, setPartial] = useState("");
   const [hearing, setHearing] = useState<Hearing>("hearing");
+  // Issue 197: the hearing state on screen, so a reconnect's new monitor starts from it.
+  const hearingRef = useRef<Hearing>("hearing");
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
   // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
   const [retrying, setRetrying] = useState(false);
@@ -114,8 +116,9 @@ export function ListeningScreen() {
   const [wakeTip, setWakeTip] = useState(false);
   const [ready, setReady] = useState(false);
   // Issue 190: nothing of the listening screen shows until the start is allowed (a press,
-  // a reload of a live call, the sample or a fixture). A cold open goes to "One more step"
-  // without ever showing "I can hear the call".
+  // a reload of a live call, the sample or a fixture) and (issue 197) the audio source has
+  // opened. A cold open goes to "One more step", and a slow or failing microphone to its
+  // problem page, without ever showing "I can hear the call".
   const [cleared, setCleared] = useState(false);
   const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
   const [helper, setHelper] = useState<HelperLine>(null);
@@ -213,9 +216,9 @@ export function ListeningScreen() {
           // The in-progress turn is part of the running text the check sees.
           checkRef.current?.updateText(runningText(), false);
         },
-        onHearing: (state: Hearing) => {
-          if (current()) setHearing(state);
-        },
+        // Issue 199's stale-session guard first (a superseded session can't seed the next
+        // reconnect), then issue 197's seeding: the state on screen, for the next monitor.
+        onHearing: (s: Hearing) => { if (!current()) return; hearingRef.current = s; setHearing(s); },
         onProblem: (kind: "c" | "d") => {
           if (!current()) return;
           sessionProblemRef.current = true;
@@ -228,7 +231,12 @@ export function ListeningScreen() {
       };
       const listening = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
-        : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true });
+        : await startListening(source.stream, listenCallbacks, {
+            demoPlayback: call.demo === true,
+            // Issue 197: after Try again the new monitor starts from what the screen shows
+            // (never reset to "hearing": that would claim to hear a silent room).
+            initialHearing: hearingRef.current,
+          });
       if (!current()) {
         // Superseded while it connected: close it; the newer attempt owns the screen.
         listening.close();
@@ -333,7 +341,6 @@ export function ListeningScreen() {
           return;
         }
       }
-      setCleared(true);
       try {
         source = scriptedRef.current
           ? { stream: scriptedStream(), stop: () => {} }
@@ -353,6 +360,8 @@ export function ListeningScreen() {
         source.stop();
         return;
       }
+      // Issue 197: the source is open; only now does the listening screen show.
+      setCleared(true);
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
       sourceRef.current = source;

@@ -74,7 +74,7 @@ for (const textStep of [3, 4]) {
   });
 }
 
-test("phone 200% calm: the amber 'can't hear' sentence is never dropped for the reminder; the reminder steps aside until sound returns", async ({ page }) => {
+test("phone 200% calm: the 'can't hear' message is never dropped for the reminder; the reminder steps aside until sound returns", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await routeChecks(page, sampleReply);
@@ -90,8 +90,11 @@ test("phone 200% calm: the amber 'can't hear' sentence is never dropped for the 
   // Slice 57 (issue 178): in calm the quiet card shows, not "No warning signs"; the top line
   // steps aside so "I can't hear the call" isn't on screen twice.
   await expect(page.getByTestId("status-quiet")).toBeVisible();
-  await expect(page.getByTestId("status-quiet")).toContainText(QUIET_CARD.title);
-  await expect(page.getByTestId("status-quiet")).toContainText(QUIET_CARD.text);
+  // Visible, not only in the markup (issue 197): the heading and the action always show.
+  await expect(page.getByTestId("status-quiet").getByRole("heading")).toHaveText(QUIET_CARD.title);
+  await expect(page.getByTestId("status-quiet").getByRole("heading")).toBeVisible();
+  await expect(page.getByTestId("status-quiet").locator(".status-quiet-fix")).toHaveText(QUIET_CARD.fix);
+  await expect(page.getByTestId("status-quiet").locator(".status-quiet-fix")).toBeVisible();
   await expect(page.getByTestId("status-ok")).toHaveCount(0);
   await expect(hearingLine).toBeHidden();
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("hearing"));

@@ -77,6 +77,49 @@ function urlsSeen(page: Page): string[] {
   return seen;
 }
 
+/**
+ * Issue 197: records every appearance of the listening UI ("I can hear the call", the hearing
+ * line, the listening pill, the listening screen) from the start of each document, with a
+ * MutationObserver installed before navigation. Every added node is seen, even one removed
+ * before the next frame, so a sub-50 ms flash is caught. The record is kept in
+ * sessionStorage so it survives navigations; read it with listeningUiSeen().
+ */
+async function watchListeningUi(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const KEY = "listeningUiSeen";
+    const RUNS = "listeningUiBatches";
+    if (sessionStorage.getItem(KEY) === null) sessionStorage.setItem(KEY, "[]");
+    const SELECTORS = ['[data-testid="hearing-line"]', '[data-testid="listening-pill"]', '[data-testid="listening"]'];
+    const seen = (what: string) => {
+      const list = JSON.parse(sessionStorage.getItem(KEY) ?? "[]") as string[];
+      list.push(`${what} @ ${location.pathname}`);
+      sessionStorage.setItem(KEY, JSON.stringify(list));
+    };
+    const look = (node: Node) => {
+      // Text the page shows (a script's source, such as a framework payload, is not shown).
+      const host = node instanceof Element ? node : node.parentElement;
+      const shown = !host || !host.closest("script, style, noscript, template");
+      if (shown && (node.textContent ?? "").includes("I can hear the call")) seen("I can hear the call");
+      if (!(node instanceof Element)) return;
+      for (const sel of SELECTORS) if (node.matches(sel) || node.querySelector(sel)) seen(sel);
+    };
+    new MutationObserver((records) => {
+      sessionStorage.setItem(RUNS, String(Number(sessionStorage.getItem(RUNS) ?? "0") + 1));
+      for (const r of records) {
+        if (r.type === "characterData") look(r.target);
+        for (const n of r.addedNodes) look(n);
+      }
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+}
+
+/** What watchListeningUi recorded, and how many mutation batches it looked at. */
+const listeningUiSeen = (page: Page) =>
+  page.evaluate(() => ({
+    seen: JSON.parse(sessionStorage.getItem("listeningUiSeen") ?? "[]") as string[],
+    batches: Number(sessionStorage.getItem("listeningUiBatches") ?? "0"),
+  }));
+
 /** On /listening with the microphone opened (problem d follows, as no paid call is made). */
 async function expectListening(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/listening$/);
@@ -191,10 +234,9 @@ async function reloadListeningWithCall(page: Page, id: string, lastActiveMsAgo: 
     { id, ago: lastActiveMsAgo },
   );
   // A real reload whose URL is /listening (the navigation entry says "reload"), with no press.
-  await page.evaluate((url) => {
-    history.replaceState(null, "", url);
-    location.reload();
-  }, `${APP}listening`);
+  // Issue 197: Playwright's own reload, so the helper waits for the reload's navigation.
+  await page.evaluate((url) => history.replaceState(null, "", url), `${APP}listening`);
+  await page.reload();
 }
 
 /** The page's own navigation entry: a reload of /listening (so the gate read the call). */
@@ -373,34 +415,35 @@ test("a press, then leaving before the mic opens, then Forward within 60 s: One 
 
 test("issue 190: a cold /listening never shows the listening screen before One more step", async ({ page }) => {
   await setUp(page);
-  // Sampled every 50 ms from the start of the document until the gate shows.
-  await page.addInitScript(() => {
-    const w = window as unknown as { samples: number; sawListening: string[] };
-    w.samples = 0;
-    w.sawListening = [];
-    const look = () => {
-      w.samples += 1;
-      const text = document.body?.innerText ?? "";
-      if (text.includes("I can hear the call")) w.sawListening.push("hearing line text");
-      if (document.querySelector('[data-testid="hearing-line"]')) w.sawListening.push("hearing-line");
-      if (document.querySelector('[data-testid="listening-pill"]')) w.sawListening.push("listening-pill");
-      if (document.querySelector('[data-testid="listening"]')) w.sawListening.push("listening");
-    };
-    look();
-    setInterval(look, 50);
-  });
+  // Issue 197: a MutationObserver from the start of the document, not 50 ms sampling.
+  await watchListeningUi(page);
   const html = await (await page.request.get(`${APP}listening`)).text();
   expect(html, "the server HTML has no listening screen").not.toContain('data-testid="hearing-line"');
   expect(html).not.toContain("I can hear the call");
 
   await page.goto(`${APP}listening`);
   await expectGated(page);
-  const { samples, sawListening } = await page.evaluate(() => {
-    const w = window as unknown as { samples: number; sawListening: string[] };
-    return { samples: w.samples, sawListening: w.sawListening };
-  });
-  expect(samples, "the DOM was sampled").toBeGreaterThan(10);
-  expect(sawListening, "no listening UI at any sample").toEqual([]);
+  const { seen, batches } = await listeningUiSeen(page);
+  expect(batches, "the observer saw the documents being built").toBeGreaterThan(0);
+  expect(seen, "no listening UI was ever added").toEqual([]);
+});
+
+test("issue 197: a press, then the microphone fails slowly: straight to the problem, the listening screen never shows", async ({ page }) => {
+  await setUp(page);
+  await watchListeningUi(page);
+  const seenUrls = urlsSeen(page);
+  await page.goto(APP);
+  await waitForHydration(page);
+  // The microphone answers "blocked" after 1 s, once the press has reached /listening.
+  await page.evaluate(() => sessionStorage.setItem("gumDeny", "1"));
+  await page.getByRole("button", { name: "Start listening" }).click();
+  await expect(page).toHaveURL(/\/problem\?kind=a$/, { timeout: 15_000 });
+  await expect(page.getByTestId("problem-a")).toBeVisible();
+  expect(seenUrls.some((u) => /\/listening$/.test(u)), "the press did reach /listening").toBe(true);
+  expect(await gum(page), "the listening screen asked for the microphone").toBeGreaterThanOrEqual(1);
+  const { seen, batches } = await listeningUiSeen(page);
+  expect(batches).toBeGreaterThan(0);
+  expect(seen, 'no "I can hear the call", hearing line or listening pill at any moment').toEqual([]);
 });
 
 test("issue 190: Try again failing with a different problem: focus on the new title, announced once", async ({ page }) => {
