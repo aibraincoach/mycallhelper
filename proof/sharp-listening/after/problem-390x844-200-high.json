@@ -16,10 +16,10 @@
  "olderNote": null,
  "okCard": null,
  "pill": {
-  "bg": "rgb(0, 0, 0)",
-  "color": "rgb(255, 255, 255)",
-  "border": "0px rgb(255, 255, 255)",
-  "problem": ""
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(0, 0, 0)",
+  "border": "3px rgb(0, 0, 0)",
+  "problem": "d"
  },
  "tabActive": null,
  "tabOther": null,
