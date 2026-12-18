@@ -14,7 +14,8 @@ const atkinson = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "My Call Helper",
+  // Slice 25 (issue 104): each screen's title names it ("My calls · My Call Helper").
+  title: { default: "My Call Helper", template: "%s · My Call Helper" },
   description: "Notes and scam warnings while you are on a phone call.",
 };
 

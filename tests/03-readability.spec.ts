@@ -45,11 +45,15 @@ for (const viewport of VIEWPORTS) {
 
         const expectedSmall = step.step === 0 ? "Smallest text" : "Smaller text";
         const expectedBig = step.step === 4 ? "Biggest text" : "Bigger text";
+        // The control's visible words still say which state it is in.
         const expectedContrast = `High contrast: ${contrast === "high" ? "On" : "Off"}`;
-
-        for (const name of [expectedSmall, expectedBig, expectedContrast]) {
+        for (const name of [expectedSmall, expectedBig]) {
           await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
         }
+        // Slice 25 (issue 104): High contrast is a switch; its state is aria-checked.
+        const contrastSwitch = page.getByRole("switch", { name: "High contrast", exact: true });
+        await expect(contrastSwitch).toBeVisible();
+        await expect(contrastSwitch).toHaveAttribute("aria-checked", contrast === "high" ? "true" : "false");
 
         const metrics = await readBarMetrics(page);
 

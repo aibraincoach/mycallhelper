@@ -1,0 +1,45 @@
+{
+ "screen": "listening-stop",
+ "contrast": "high",
+ "title": "Listening to your call · My Call Helper",
+ "lang": "en",
+ "headings": [
+  "h1 Listening to your call",
+  "h2 STOP",
+  "h2 Notes"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 7,
+   "left": 330,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "I hung up",
+   "tag": "button",
+   "testid": "i-hung-up",
+   "top": 272,
+   "left": 12,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "button",
+   "name": "This is a false alarm",
+   "tag": "button",
+   "testid": "false-alarm",
+   "top": 425,
+   "left": 12,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": []
+}

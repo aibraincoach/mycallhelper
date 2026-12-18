@@ -40,10 +40,14 @@ test("every rendered control does what its label says", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Smallest text", exact: true })).toBeDisabled();
 
   // High contrast really switches the look, and says which state it is in.
-  await page.getByRole("button", { name: "High contrast: Off", exact: true }).click();
+  // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
+  const highContrast = page.getByRole("switch", { name: "High contrast", exact: true });
+  await expect(highContrast).toHaveAttribute("aria-checked", "false");
+  await expect(highContrast).toHaveText("High contrast: Off");
+  await highContrast.click();
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
-  const highContrast = page.getByRole("button", { name: "High contrast: On", exact: true });
-  await expect(highContrast).toHaveAttribute("aria-pressed", "true");
+  await expect(highContrast).toHaveAttribute("aria-checked", "true");
+  await expect(highContrast).toHaveText("High contrast: On");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 
   // Drive to the top end: the top label changes and disables.
@@ -72,9 +76,9 @@ test("every rendered control does what its label says", async ({ page }) => {
   await page.getByRole("button", { name: "Smaller text", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "3");
 
-  await page.getByRole("button", { name: "High contrast: On", exact: true }).click();
+  await page.getByRole("switch", { name: "High contrast", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "normal");
-  await expect(page.getByRole("button", { name: "High contrast: Off", exact: true })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "High contrast", exact: true })).toHaveAttribute("aria-checked", "false");
 
   await page.screenshot({ path: proofPath("06-controls-folded-open.png"), fullPage: true });
 
@@ -110,7 +114,7 @@ for (const contrast of ["normal", "high"] as const) {
     await page.goto(APP);
     if (contrast === "high") {
       await page.getByRole("button", { name: "Text size and contrast" }).click();
-      await page.getByRole("button", { name: "High contrast: Off", exact: true }).click();
+      await page.getByRole("switch", { name: "High contrast", exact: true }).click();
       await page.keyboard.press("Escape");
     }
     await page.getByRole("button", { name: "Text size and contrast" }).click();

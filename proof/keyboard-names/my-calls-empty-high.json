@@ -1,0 +1,73 @@
+{
+ "screen": "my-calls-empty",
+ "contrast": "high",
+ "title": "My calls · My Call Helper",
+ "lang": "en",
+ "headings": [
+  "h1 My calls"
+ ],
+ "stops": [
+  {
+   "i": 0,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 7,
+   "left": 330,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 1,
+   "role": "button",
+   "name": "Start listening",
+   "tag": "button",
+   "testid": "1",
+   "top": 76,
+   "left": 32,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 2,
+   "role": "link",
+   "name": "Change",
+   "tag": "a",
+   "testid": "helper-change",
+   "top": 277,
+   "left": 223,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "searchbox",
+   "name": "Find a call",
+   "tag": "input",
+   "testid": "call-search-input",
+   "top": 408,
+   "left": 32,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "link",
+   "name": "Try a sample call",
+   "tag": "a",
+   "testid": "try-sample-call",
+   "top": 656,
+   "left": 32,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 5,
+   "role": "link",
+   "name": "How to use this",
+   "tag": "a",
+   "testid": "how-to-use",
+   "top": 771,
+   "left": 32,
+   "ring": "outline 3px solid"
+  }
+ ],
+ "unreached": [],
+ "findings": []
+}

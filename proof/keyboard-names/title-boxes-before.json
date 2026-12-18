@@ -1,0 +1,110 @@
+{
+ "careful-360x780-100": {
+  "x": 26,
+  "y": 120.59375,
+  "w": 308,
+  "h": 30.34375,
+  "font": "800 25.3px/30.36px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ },
+ "stop-360x780-100": {
+  "x": 12,
+  "y": 106.59375,
+  "w": 336,
+  "h": 40,
+  "font": "400 22px/29.7px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "div"
+ },
+ "calm-360x780-100": {
+  "x": 36,
+  "y": 121.59375,
+  "w": 297,
+  "h": 58.0625,
+  "font": "800 24.2px/29.04px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ },
+ "careful-360x780-200": {
+  "x": 26,
+  "y": 120.59375,
+  "w": 308,
+  "h": 60.703125,
+  "font": "800 50.6px/60.72px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ },
+ "stop-360x780-200": {
+  "x": 12,
+  "y": 106.59375,
+  "w": 336,
+  "h": 70.40625,
+  "font": "400 44px/59.4px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "div"
+ },
+ "calm-360x780-200": {
+  "x": 36,
+  "y": 121.59375,
+  "w": 297,
+  "h": 116.15625,
+  "font": "800 48.4px/58.08px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ },
+ "careful-1180x820-100": {
+  "x": 42,
+  "y": 136.59375,
+  "w": 385,
+  "h": 30.34375,
+  "font": "800 25.3px/30.36px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ },
+ "stop-1180x820-100": {
+  "x": 24,
+  "y": 118.59375,
+  "w": 421,
+  "h": 40,
+  "font": "400 22px/29.7px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "div"
+ },
+ "calm-1180x820-100": {
+  "x": 48,
+  "y": 133.59375,
+  "w": 382,
+  "h": 29.03125,
+  "font": "800 24.2px/29.04px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ },
+ "careful-1180x820-200": {
+  "x": 42,
+  "y": 136.59375,
+  "w": 621,
+  "h": 60.703125,
+  "font": "800 50.6px/60.72px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ },
+ "stop-1180x820-200": {
+  "x": 12,
+  "y": 106.59375,
+  "w": 681,
+  "h": 70.40625,
+  "font": "400 44px/59.4px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "div"
+ },
+ "calm-1180x820-200": {
+  "x": 48,
+  "y": 133.59375,
+  "w": 618,
+  "h": 58.078125,
+  "font": "800 48.4px/58.08px atkinson, \"atkinson Fallback\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif, \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
+  "margin": "0px",
+  "tag": "p"
+ }
+}
