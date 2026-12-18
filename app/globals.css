@@ -663,10 +663,15 @@ main.page:has(.listening) {
   align-items: center;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-3);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
-  border-radius: 14px;
+  /* Slice 41 step 2d: the same white card and hairline as the calm card. */
+  border: 1px solid var(--color-panel-border);
+  border-radius: 16px;
   background: var(--color-surface);
   color: var(--color-text);
+}
+
+[data-contrast="high"] .reminder {
+  border-width: var(--color-border-width);
 }
 
 .reminder-line {
@@ -724,8 +729,13 @@ main.page:has(.listening) {
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4);
-  border-width: 2px;
-  border-radius: 14px;
+  /* Slice 41 step 2d: 1px amber edge (was 2px); the fill stays, so Be careful keeps attention. */
+  border: 1px solid var(--color-careful-border);
+  border-radius: 16px;
+}
+
+[data-contrast="high"] .status-card-careful {
+  border-width: var(--color-border-width);
 }
 
 .status-card-careful .status-line {
@@ -759,7 +769,7 @@ main.page:has(.listening) {
   flex-direction: column;
   gap: var(--space-3);
   padding: 10px var(--space-3);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text);
   line-height: 1.35;

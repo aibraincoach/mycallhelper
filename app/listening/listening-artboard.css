@@ -31,11 +31,25 @@
   }
 }
 
+/* Slice 41 step 2d: the calm card is white with a hairline edge; the green is only on the
+   check and the title (--color-ok-strong, 8.88:1 on white); the line under it is ink. */
 .status-card-ok {
-  background: var(--color-ok-tint);
-  border: 2px solid var(--color-ok-strong);
-  color: var(--color-ok-strong-text);
-  border-radius: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-panel-border);
+  color: var(--color-text);
+  border-radius: 16px;
+}
+
+.status-card-ok .status-title {
+  color: var(--color-ok-strong);
+}
+
+.status-card-ok .status-line {
+  font-weight: 400;
+}
+
+[data-contrast="high"] .status-card-ok {
+  border-width: var(--color-border-width);
 }
 
 .status-title-row {
@@ -89,7 +103,8 @@
   row-gap: var(--space-2);
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) 0 var(--space-2);
+  /* Step 2d: 8/4 instead of 12/8, so the segmented track (8px taller) leaves the head as tall as before. */
+  padding: var(--space-2) 0 var(--space-1);
 }
 
 .notes-title {
@@ -98,10 +113,16 @@
   font-weight: 700;
 }
 
+/* Slice 41 step 2d (S4): the same segmented control as the summary tabs. */
 .notes-switch {
   margin-left: auto;
   display: flex;
-  gap: var(--space-2);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  /* The tint alone is 1.07:1 on the Notes paper: the control-border edge shows the control. */
+  border: 1px solid var(--color-control-border);
+  background: var(--color-tint);
 }
 
 .tab-pill {
@@ -112,17 +133,23 @@
   font-size: 18px;
   white-space: nowrap;
   font-weight: 600;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1.5px solid var(--color-control-border);
-  border-radius: 999px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
   cursor: pointer;
 }
 
+/* Selected: ink 700 on white with the control-border edge (3:1 or more for state). */
 .tab-pill-active {
   font-weight: 700;
-  outline: 2px solid var(--color-text);
-  outline-offset: 1px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-color: var(--color-control-border);
+}
+
+[data-contrast="high"] .notes-switch {
+  border: var(--color-border-width) solid var(--color-border);
 }
 
 /* Issue 118 (designer): the app's own focus ring (.button:focus-visible), on both pills. */
