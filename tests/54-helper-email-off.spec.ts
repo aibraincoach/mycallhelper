@@ -73,7 +73,11 @@ test.describe("helper email off", () => {
     await expect(name).toHaveAttribute("aria-invalid", "true");
     const describedBy = await name.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
-    await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("Please add their name.");
+    // Large-print look (issue 94): the box is described by its hint line first, then the error.
+    expect(describedBy!.split(/\s+/)).toHaveLength(2);
+    const [hintId, errorId] = describedBy!.split(/\s+/);
+    await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint", "");
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Please add their name.");
     await expect(name).toBeFocused();
     await expect(page.getByTestId("email-error")).toHaveCount(0);
     await expect(email).toHaveAttribute("aria-invalid", "false");

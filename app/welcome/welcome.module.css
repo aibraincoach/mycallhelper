@@ -569,4 +569,20 @@
     gap: var(--space-2);
     padding-top: 0;
   }
+
+  /* Large-print look (designer on PR 193): the four hint lines now sit above their boxes at
+     every width, which pushed Save and Skip 46px below the fold at 1180x820. Spacing only, no
+     text size change: the title-to-columns gap 28 to 16px, the boxes 56 to 48px tall (targets
+     stay over 44px), and the one-line hints' line height 1.35 to 1.25. */
+  .welcomeScroll {
+    gap: var(--space-4);
+  }
+
+  .helperCard .field input {
+    min-height: 48px;
+  }
+
+  .helperCard .hint {
+    line-height: 1.25;
+  }
 }
