@@ -40,7 +40,10 @@
 }
 
 .primaryColumn {
-  flex: 1 1 440px;
+  /* Issue 185: Atkinson is wider than Inter, so at 1180 "Save and continue" and "Skip for now"
+     no longer fit one row in a 380px-based card. The helper card takes 60px more of the row
+     (left 440 to 400, card 380 to 440 basis); text sizes and the 28px sides are unchanged. */
+  flex: 1 1 400px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -86,7 +89,8 @@
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  font-weight: 700;
+  /* Large-print look (design/sharp/SPEC.md, Welcome): an 800 ink numeral in a 40px square. */
+  font-weight: 800;
 }
 
 .stepBadge::before {
@@ -103,9 +107,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 20px;
+  /* Large-print look: white with a 1px rule above, no tint box. */
+  padding: 20px 0 0;
   border-radius: var(--radius);
-  background: var(--color-tint);
+  background: var(--color-surface);
+  border-top: var(--rule-row) solid var(--color-rule);
 }
 
 .notes {
@@ -129,7 +135,8 @@
   padding: 20px;
   border-radius: var(--radius);
   background: var(--color-surface);
-  border: 1.5px solid var(--color-text);
+  /* Large-print look: the "Say this" reminder is white with a 2px ink edge (3px high contrast). */
+  border: var(--rule-control) solid var(--color-control-border);
 }
 
 .sayThisBadge {
@@ -162,15 +169,22 @@
   line-height: 1.25;
 }
 
-/* Slice 41 step 1 (T3): the recorded-call line is Inter 600 in quotes, no serif. */
+/* Slice 41 step 1 (T3): the recorded-call line in quotes. Large-print look: bold body is 700
+   (the face ships 400, 700 and 800 only). */
 .sayThisQuote {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
   font-size: max(
     calc(var(--font-body) * var(--text-scale) * 1.05),
     min(24px, calc(var(--font-body) * var(--text-scale) * 1.2))
   );
   line-height: 1.35;
+}
+
+/* Designer follow-up (PM 04:42Z): the closing quote never sits alone on a line; it stays with
+   "recorded." (the words are unchanged). */
+.keepTogether {
+  white-space: nowrap;
 }
 
 .sayThisNote {
@@ -181,7 +195,7 @@
 }
 
 .helperCard {
-  flex: 1 1 380px;
+  flex: 1 1 440px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -204,7 +218,7 @@
 }
 
 .helperTitleOptional {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--color-text-muted);
 }
 
@@ -224,7 +238,7 @@
 
 .field label {
   font-size: calc(var(--font-body) * var(--text-scale));
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .field input {
@@ -293,7 +307,8 @@
   display: contents;
 }
 
-/* Slice 32 (#89, design/fixes/welcome.py): the example line between label and box, phones only. */
+/* Slice 32 (issue 89, design/fixes/welcome.py): the example line between label and box. Large-print
+   look (SPEC item 6, issue 94): at every width, never a placeholder. */
 .hint {
   margin: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 20 / 22);
@@ -302,7 +317,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Slice 41 step 1: "Skip for now" is a plain text button (globals .text-button). */
+/* "Skip for now" is a .text-button: in the large-print look a white box with an ink edge. */
 .welcomeActions .secondaryBtn {
   justify-content: center;
   min-height: 52px;
@@ -334,6 +349,59 @@
   cursor: not-allowed;
 }
 
+/* Design review F9 (slice 52, H2): a saving Save is busy, not dead. It keeps full strength,
+   its words and its box, and a short bar slides along its foot (still under reduced motion).
+   The bar waits 200ms, so an instant save never flashes it. */
+.primaryBtn[aria-busy="true"] {
+  position: relative;
+  overflow: hidden;
+  opacity: 1;
+  /* Busy is not the disabled look: Save stays ink with white words (F9). */
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  outline: none;
+  cursor: progress;
+}
+
+.primaryBtn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40%;
+  height: 4px;
+  background: var(--color-on-brand);
+  opacity: 0;
+  pointer-events: none;
+  animation:
+    busyShow 0s linear 200ms forwards,
+    busySlide 1.2s ease-in-out 200ms infinite;
+}
+
+@keyframes busyShow {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes busySlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryBtn[aria-busy="true"]::after {
+    left: 30%;
+    width: 40%;
+    opacity: 1;
+    animation: none;
+  }
+}
+
 @media (max-width: 499.98px) {
   .welcomeRoot {
     gap: 0;
@@ -350,7 +418,7 @@
   }
 
   .title {
-    letter-spacing: -0.3px;
+    letter-spacing: var(--heading-tracking);
     font-size: max(
       calc(var(--font-body) * var(--text-scale) * 1.2),
       min(32px, calc(var(--font-body) * var(--text-scale) * 1.45))
@@ -434,7 +502,11 @@
     max-width: none;
     flex: none;
     justify-content: center;
-    /* design/fixes/welcome.py: the phone buttons' side padding is 16px. */
+  }
+
+  /* Large-print look (SPEC item 4): Save keeps the primary's 28px sides on phones; under 360px
+     at 150-200% slice 45's rule below wins (F8). Skip keeps design/fixes/welcome.py's 16px. */
+  .welcomeActions .secondaryBtn {
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -460,6 +532,18 @@
     word-break: normal;
     hyphens: none;
   }
+  /* Large-print look: Skip is a box (no arrow, SPEC item 4). At 320px 200% its words came within
+     a few px of the 288px dock button's edges, so under 360px at 150-200% its sides go to 8px and,
+     if they ever must, the words wrap between words and the button grows instead of spilling. */
+  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    text-align: center;
+  }
   :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard {
     flex-direction: column;
     gap: var(--space-2);
@@ -484,5 +568,21 @@
   .helperCard .welcomeActions {
     gap: var(--space-2);
     padding-top: 0;
+  }
+
+  /* Large-print look (designer on PR 193): the four hint lines now sit above their boxes at
+     every width, which pushed Save and Skip 46px below the fold at 1180x820. Spacing only, no
+     text size change: the title-to-columns gap 28 to 16px, the boxes 56 to 48px tall (targets
+     stay over 44px), and the one-line hints' line height 1.35 to 1.25. */
+  .welcomeScroll {
+    gap: var(--space-4);
+  }
+
+  .helperCard .field input {
+    min-height: 48px;
+  }
+
+  .helperCard .hint {
+    line-height: 1.25;
   }
 }
