@@ -8,10 +8,10 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SAR
 // Issue 164 (slices 46 and 65): on phones 320px wide at 175% and 200%, the listening screen fits
 // while a problem (c or d) shows in calm, and in calm with the "Say this" reminder at 320x500.
 // The problem cells fit on the large-print look (PR 176) with no extra code. The reminder cells
-// use slice 65's spacing (app/listening/listening-artboard.css, under 360x520 at text steps 3-4
-// with the reminder up): no smaller text, no new words, "I said it" at least 44px tall. After
-// step 4 all four reminder cells are still short (the advice overflows by 6-50px), so each is
-// marked test.fail with its measured shortfall for issue 164.
+// use slice 65's spacing (under 360x520 at text steps 3-4 with the reminder up) and the
+// designer's 15:46Z ruling: under 520px tall at 175%+, while the reminder shows, Notes shrink to
+// their tabs row and the advice takes the freed height; the reminder text and "I said it" stay
+// whole. All four reminder cells fit.
 
 type State = "c" | "d" | "reminder";
 type Contrast = "normal" | "high";
@@ -45,20 +45,11 @@ for (const [w, h] of [
   for (const step of [3, 4]) for (const state of ["c", "d"] as const) CELLS.push({ w, h, step, state });
 for (const step of [3, 4]) CELLS.push({ w: 320, h: 500, step, state: "reminder" });
 
-// Slice 65 step 4 (issue 164): the reminder cells still short after every spacing step, with the
-// advice's measured overflow in px (tests 71m, 2026-12-18). The next option is the designer's.
-const KNOWN_FAILURES: Record<string, string> = {
-  "320x500-s3-normal-reminder": "issue 164: 320x500 175% normal, reminder 6px short after step 4",
-  "320x500-s3-high-reminder": "issue 164: 320x500 175% high, reminder 16px short after step 4",
-  "320x500-s4-normal-reminder": "issue 164: 320x500 200% normal, reminder 40px short after step 4",
-  "320x500-s4-high-reminder": "issue 164: 320x500 200% high, reminder 50px short after step 4",
-};
 
 for (const cell of CELLS)
   for (const contrast of ["normal", "high"] as const) {
     const id = `${cell.w}x${cell.h}-s${cell.step}-${contrast}-${cell.state}`;
     test(`fits: ${id}`, async ({ page }) => {
-      if (KNOWN_FAILURES[id]) test.fail(true, KNOWN_FAILURES[id]);
       await open(page, cell.w, cell.h, cell.step, contrast, cell.state);
       const root = page.getByTestId("listening");
       const m = await page.evaluate(() => {
