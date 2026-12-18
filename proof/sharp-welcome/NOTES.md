@@ -1,6 +1,6 @@
 # Large-print look: Welcome
 
-Before = origin/main (9adc341). After = feat/sharp-welcome (the base, PR 174 at 308c3f0, plus L5 and this slice).
+Before = main before the large-print look (9adc341). After = feat/sharp-welcome (main 7581e89 with PR 174, plus L5 and this slice).
 Captures: `before/` and `after/`, named `<first|edit>-<size>-<100|200>-<normal|high>.png`. Phone sizes also
 have a `-lower.png` scrolled to the form's end and "Say this". `fit.json` in each folder holds the
 measurements for every cell (mid-word breaks, page overflow, Save and Skip size, lines and side padding, the
