@@ -161,7 +161,10 @@ test.describe("issue 195: Try again past a hung check", () => {
 
 // Slice 48 (issue 144, review on PR 206): the session's "connection is back" (onRecovered) is
 // a real success only for a Try again on the session's own c, and only from the current session.
-type Bridge = { __myCallHelperScript: { problem(k: "c" | "d"): void; recovered(): void; staleRecovered(): void } };
+type Bridge = {
+  __myCallHelperScript: { problem(k: "c" | "d"): void; recovered(): void };
+  __myCallHelperScriptStale: { recovered(): void };
+};
 
 test.describe("issue 144: a recovery ends only the current session's own c retry", () => {
   test("5. a superseded session's late recovery clears nothing: c stays up and its Try again stays busy", async ({ page }) => {
@@ -177,7 +180,7 @@ test.describe("issue 144: a recovery ends only the current session's own c retry
     await expect.poll(() => connects(page)).toBe(1);
     await expect(tryAgain).toBeDisabled();
     // The old session (closed by the reconnect) reports the connection back, late.
-    await page.evaluate(() => (window as unknown as Bridge).__myCallHelperScript.staleRecovered());
+    await page.evaluate(() => (window as unknown as Bridge).__myCallHelperScriptStale.recovered());
     await page.waitForTimeout(500);
     await expect(page.getByTestId("problem-c")).toBeVisible();
     await expect(tryAgain).toBeDisabled();
