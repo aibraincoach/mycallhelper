@@ -380,11 +380,6 @@ export function ListeningScreen() {
     listening?.close();
     sourceRef.current?.stop();
     sourceRef.current = null;
-    const bar = listeningBarStore.get();
-    if (bar) {
-      const at = stoppedAtRef.current;
-      listeningBarStore.set({ ...bar, stopped: true, stoppedElapsedMs: Math.max(0, at - bar.startedAt) });
-    }
     setSessionStart(null);
     setStopped(why);
   };
@@ -396,12 +391,24 @@ export function ListeningScreen() {
     if (restartingRef.current || savingRef.current) return;
     restartingRef.current = true;
     setRestarting(true);
+    // Hanging up or leaving the screen while the microphone opens supersedes this attempt.
+    const before = connectRunRef.current;
     try {
       if (!sourceRef.current) {
         const demo = callRef.current?.demo === true;
-        sourceRef.current = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+        const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+        if (before !== connectRunRef.current || savingRef.current) {
+          source.stop();
+          restartingRef.current = false;
+          setRestarting(false);
+          return;
+        }
+        sourceRef.current = source;
       }
     } catch (error) {
+      restartingRef.current = false;
+      setRestarting(false);
+      if (before !== connectRunRef.current || savingRef.current) return;
       // The microphone can't be opened again: the same problem page as at the start.
       const kind = error instanceof AudioSourceError ? error.kind : "b";
       router.replace(`/problem?kind=${kind}`);
@@ -419,8 +426,6 @@ export function ListeningScreen() {
     if (!ok || savingRef.current) return;
     setMicStopped(false);
     setRetryFailed(false);
-    const bar = listeningBarStore.get();
-    if (bar) listeningBarStore.set({ ...bar, stopped: false, stoppedElapsedMs: undefined });
   }, [connect, router]);
 
   const endListening = useCallback(
@@ -704,13 +709,21 @@ export function ListeningScreen() {
   useEffect(() => {
     const bar = listeningBarStore.get();
     const stopShowing = levelState.level === "stop";
+    // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
+    // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
+    const stoppedOn = !!stopped;
+    const stoppedElapsedMs = stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
     if (
       bar &&
-      (!!bar.stopShowing !== stopShowing || (bar.problem ?? null) !== shownProblem || (bar.problemAnnouncement ?? "") !== announcement)
+      (!!bar.stopShowing !== stopShowing ||
+        (bar.problem ?? null) !== shownProblem ||
+        (bar.problemAnnouncement ?? "") !== announcement ||
+        !!bar.stopped !== stoppedOn ||
+        bar.stoppedElapsedMs !== stoppedElapsedMs)
     ) {
-      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement });
+      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs });
     }
-  }, [levelState.level, ready, shownProblem, announcement]);
+  }, [levelState.level, ready, shownProblem, announcement, stopped]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;

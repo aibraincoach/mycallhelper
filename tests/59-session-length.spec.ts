@@ -414,6 +414,38 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
       }
     });
   }
+
+  // Review of PR 226 (critical): the bar's stopped flag must follow the screen's state.
+  test("the pill follows the session: Stopped -> Start again -> Listening; a failed Start again -> Problem -> Try again -> Listening", async ({ page }) => {
+    await page.setViewportSize({ width: 1180, height: 740 });
+    const pill = page.getByTestId("listening-pill");
+    await openCall(page);
+    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await page.clock.fastForward(45 * MIN);
+    await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
+    await expect(pill).toHaveAttribute("data-stopped", "true");
+    await expect(pill).toContainText("Stopped");
+    // Start again opens: the black Listening pill is back, no stopped mark.
+    await page.getByTestId("start-again").click();
+    await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
+    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await expect(pill).toContainText("Listening");
+    // 45 more minutes: stopped again; this time Start again fails.
+    await page.clock.fastForward(45 * MIN);
+    await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
+    await expect(pill).toHaveAttribute("data-stopped", "true");
+    await holdNextOpen(page, 300, true);
+    await page.getByTestId("start-again").click();
+    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
+    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await expect(pill).toContainText("Problem");
+    // Try again succeeds: back to Listening, never stuck on Problem or Stopped.
+    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 5_000 });
+    await expect(pill).not.toHaveAttribute("data-stopped", "true");
+    await expect(pill).not.toHaveAttribute("data-problem");
+    await expect(pill).toContainText("Listening");
+  });
 });
 
 // ---------------------------------------------------------------------------------------------
