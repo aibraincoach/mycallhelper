@@ -355,7 +355,11 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
 
 **Header area**
 - Title (generated), for example "Call from "Public Mobile support"".
-- "Change name" makes the title editable inline. Pressing Enter saves it.
+- "Change name" makes the title editable inline, with two buttons under the box: "Save changes" and "Cancel" (issue 180).
+  - "Save changes" (or Enter) saves the new name. While it saves, the button is busy with the same words. Then the box closes, the new title is read out once and focus goes back to "Change name".
+  - "Cancel" (or Escape) keeps the old name, closes the box and puts focus on "Change name". Tapping elsewhere does nothing; the box stays open.
+  - An empty box can't be saved ("Save changes" is disabled; Enter keeps the old name).
+  - If the save fails, the box stays open with the typed name and shows: "I couldn't save the new name. Try again."
 - Facts: "Today, 11:30 · 6 minutes".
 - Tab switch, right under the facts: "Summary" / "Everything that was said". Summary is the default.
 
