@@ -506,15 +506,12 @@
   margin-top: var(--space-3);
 }
 
-/* "Keep it": the large-print secondary (globals .text-button: white, --rule-control ink edge,
-   square, ink 700 text), the same height as "Delete" beside it. */
+/* "Keep it" (first, PR 181): the large-print secondary (globals .text-button: white,
+   --rule-control ink edge, square, ink 700 text), the same 52px height as "Delete". */
 .deleteKeep {
   min-height: 52px;
 }
 
-.deleteKeep {
-  min-height: 44px;
-}
 /* Issue 93: "I can't find this call" (board: design/fixes/critique-90-92-93/missing-*). */
 .notFound {
   display: flex;
