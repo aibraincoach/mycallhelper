@@ -38,3 +38,25 @@ export function clearStartIntent(): void {
     // Nothing to spend.
   }
 }
+
+// A reload of /listening during a live call may resume it without a press (N8), but
+// only once per page load: Back then Forward later in the same page is not a reload,
+// whatever the page's navigation entry still says.
+let reloadSpent = false;
+
+/** True if this page was loaded by reloading /listening, and that reload is not yet spent. */
+export function isReloadOfListening(): boolean {
+  if (reloadSpent) return false;
+  try {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return nav?.type === "reload" && new URL(nav.name).pathname.endsWith("/listening");
+  } catch {
+    return false;
+  }
+}
+
+/** Spends both the press and the reload: the next start needs a new press. */
+export function spendStart(): void {
+  reloadSpent = true;
+  clearStartIntent();
+}

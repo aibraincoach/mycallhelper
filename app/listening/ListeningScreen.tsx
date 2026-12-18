@@ -15,7 +15,7 @@ import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } f
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
-import { clearStartIntent, hasStartIntent } from "@/lib/listening/start-intent";
+import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
@@ -223,11 +223,16 @@ export function ListeningScreen() {
   );
 
   const stopListeningRef = useRef<() => void>(() => {});
+  const startRunRef = useRef(0);
   stopListeningRef.current = () => void endListening(false);
 
   // Open the audio source and the call, then connect.
   useEffect(() => {
     let cancelled = false;
+    // Issue 166: the run that owns the start spends the press, whether it opens, fails
+    // or is unmounted first. In development React mounts twice; the discarded first run
+    // is followed at once by a new run, so it leaves the press to that run.
+    const run = ++startRunRef.current;
     (async () => {
       let source: AudioSource;
       const demoSample = isDemoSampleEntry();
@@ -244,10 +249,11 @@ export function ListeningScreen() {
       // still live. A bookmark, a restored tab or Back goes to "One more step" instead.
       const realMicrophone = !scriptedRef.current && !demoSample && !fixture;
       if (realMicrophone && !hasStartIntent()) {
-        const live = await hasResumableCall();
+        // Without a press, only a real reload of a call still live resumes it.
+        const live = isReloadOfListening() && (await hasResumableCall());
         if (cancelled) return;
         if (!live) {
-          clearStartIntent();
+          spendStart();
           router.replace("/allow-microphone");
           return;
         }
@@ -262,7 +268,7 @@ export function ListeningScreen() {
               : await openMicrophone();
       } catch (error) {
         if (cancelled) return;
-        if (realMicrophone) clearStartIntent();
+        if (realMicrophone) spendStart();
         const kind = error instanceof AudioSourceError ? error.kind : "b";
         router.replace(`/problem?kind=${kind}`);
         return;
@@ -272,7 +278,7 @@ export function ListeningScreen() {
         return;
       }
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
-      if (realMicrophone) clearStartIntent();
+      if (realMicrophone) spendStart();
       sourceRef.current = source;
       const call = await openCall(demoSample);
       callRef.current = call;
@@ -319,6 +325,9 @@ export function ListeningScreen() {
     })();
     return () => {
       cancelled = true;
+      setTimeout(() => {
+        if (startRunRef.current === run) spendStart();
+      }, 0);
       listeningRef.current?.close();
       listeningRef.current = null;
       sourceRef.current?.stop();

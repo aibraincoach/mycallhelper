@@ -38,7 +38,15 @@ async function setUp(page: Page): Promise<void> {
       if (sessionStorage.getItem("gumDeny") === "1") {
         return new Promise((_, reject) => setTimeout(() => reject(new DOMException("blocked", "NotAllowedError")), 1_000));
       }
-      return orig(c);
+      // "gumSlow": the mic takes 2 s to open, so the test can leave before it does.
+      const wait = sessionStorage.getItem("gumSlow") === "1" ? 2_000 : 0;
+      return new Promise<void>((r) => setTimeout(r, wait))
+        .then(() => orig(c))
+        .then((stream) => {
+          const w = window as unknown as { streams?: MediaStream[] };
+          (w.streams ??= []).push(stream);
+          return stream;
+        });
     };
   });
 }
@@ -48,6 +56,13 @@ const gum = async (page: Page) => {
   console.log(`[gum] ${test.info().title.slice(0, 40)} @ ${new URL(page.url()).pathname}: ${n}`);
   return n;
 };
+/** Microphone tracks this page opened that are still live. */
+const liveTracks = (page: Page) =>
+  page.evaluate(() =>
+    ((window as unknown as { streams?: MediaStream[] }).streams ?? [])
+      .flatMap((st) => st.getTracks())
+      .filter((t) => t.readyState === "live").length,
+  );
 const activeId = (page: Page) => page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
 const token = (page: Page) => page.evaluate(() => sessionStorage.getItem("mch.startIntent"));
 
@@ -260,4 +275,49 @@ test("F3: Try again on the problem screen, still blocked: busy, then the same pr
   await page.evaluate(() => sessionStorage.removeItem("gumDeny"));
   await button.click();
   await expectListening(page);
+});
+
+test("Back then Forward during a live call: One more step, mic closed, 0 new getUserMedia; Continue resumes the same call", async ({ page }) => {
+  await setUp(page);
+  await startFromMyCalls(page);
+  const id = await activeId(page);
+  expect(id).toBeTruthy();
+  await page.evaluate(async (callId) => {
+    const db = (window as unknown as { __myCallHelperDb: { appendNote(id: string, n: string): Promise<void> } }).__myCallHelperDb;
+    await db.appendNote(callId!, "Says he is from the bank.");
+  }, id);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/listening$/);
+  const before = await gum(page);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/allow-microphone$/, { timeout: 30_000 });
+  await expect(page.getByTestId("allow-microphone-screen")).toBeVisible();
+  await page.waitForTimeout(2_000);
+  expect(await gum(page), "no getUserMedia after Back then Forward").toBe(before);
+  expect(await liveTracks(page), "no microphone track left live").toBe(0);
+
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expectListening(page);
+  expect(await activeId(page), "the same call resumes").toBe(id);
+  await expect(page.getByTestId("note")).toHaveCount(1);
+});
+
+test("a press, then leaving before the mic opens, then Forward within 60 s: One more step, 0 new getUserMedia", async ({ page }) => {
+  await setUp(page);
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(() => sessionStorage.setItem("gumSlow", "1"));
+  await page.getByRole("button", { name: "Start listening" }).click();
+  await expect(page).toHaveURL(/\/listening$/);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/listening$/);
+  await page.waitForTimeout(3_000); // the slow open lands after the screen has gone
+  expect(await token(page), "leaving spends the press").toBeNull();
+  expect(await liveTracks(page), "the late microphone is closed").toBe(0);
+  await page.evaluate(() => sessionStorage.removeItem("gumSlow"));
+  const before = await gum(page);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/allow-microphone$/, { timeout: 30_000 });
+  await page.waitForTimeout(2_000);
+  expect(await gum(page), "no getUserMedia after Forward").toBe(before);
 });
