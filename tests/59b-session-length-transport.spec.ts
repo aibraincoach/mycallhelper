@@ -98,6 +98,9 @@ test.describe("B1 transport (stubbed WebRTC, fake microphone)", () => {
     });
     await stubWebRtc(page);
     await page.clock.install();
+    // Slice 51 (issue 166): the microphone opens only after a press; leave the same one-shot intent.
+    await page.goto(APP);
+    await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     await waitForHydration(page);
     const pcs = () => page.evaluate(() => (window as unknown as RtcWindow).__rtc.pcs.map((p) => ({ closed: p.closed, track: p.tracks[0]?.readyState ?? "none", dc: p.dc.readyState, sent: p.dc.sent.length })));
