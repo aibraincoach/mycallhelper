@@ -77,6 +77,16 @@
   overflow-wrap: break-word;
 }
 
+/* Designer on PR 184: below 400px the title is at most 40px, so "company" no longer breaks
+   mid-word at 320px and 200%. Words that fit are never broken or hyphenated; break-word stays
+   only as the last resort for one word wider than the screen (slice 34, issue 125). */
+@media (max-width: 399.98px) {
+  .title {
+    font-size: min(var(--font-title), 40px);
+    hyphens: none;
+  }
+}
+
 .titleInput {
   font: inherit;
   font-family: var(--font-display);

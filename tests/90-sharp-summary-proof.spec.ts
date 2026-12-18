@@ -93,3 +93,47 @@ for (const size of SIZES)
         await page.screenshot({ path: path.join(OUT, `writing-${tag}.png`) });
       });
     }
+
+// Designer on PR 184: at 320x568 and 200% the title broke "compan / y". Below 400px it is at
+// most 40px; every word of these titles stays on one line (both contrasts).
+const TITLE_OUT = path.join(__dirname, "..", "proof", "sharp-summary", "title-320");
+for (const contrast of ["normal", "high"] as const)
+  test(`summary title 320x568 200% ${contrast}: no word breaks mid-word`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast });
+    await page.clock.install({ time: NOW });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(async (calls) => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+      for (const c of calls) await db.putCall(c);
+    }, CALLS);
+    for (const id of ["careful", "stop"]) {
+      await page.goto(`${APP}call?id=${id}`);
+      await waitForHydration(page);
+      const title = page.getByTestId("call-title");
+      await expect(title).toBeVisible();
+      await settle(page);
+      const m = await title.evaluate((el) => {
+        const node = el.firstChild as Text;
+        const text = node.textContent ?? "";
+        const split: string[] = [];
+        const range = document.createRange();
+        for (const match of text.matchAll(/\S+/g)) {
+          const tops = new Set<number>();
+          for (let i = match.index!; i < match.index! + match[0].length; i += 1) {
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const r = range.getBoundingClientRect();
+            if (r.width > 0) tops.add(Math.round(r.top));
+          }
+          if (tops.size > 1) split.push(match[0]);
+        }
+        return { split, fontSize: getComputedStyle(el).fontSize, overflow: el.scrollWidth - el.clientWidth };
+      });
+      expect(m.split, `${id}: words split across lines`).toEqual([]);
+      expect(parseFloat(m.fontSize), `${id}: title at most 40px below 400px`).toBeLessThanOrEqual(40);
+      expect(m.overflow, `${id}: title inside its box`).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: path.join(TITLE_OUT, `title-${id}-320x568-200${contrast === "high" ? "-hc" : ""}.png`) });
+    }
+  });
