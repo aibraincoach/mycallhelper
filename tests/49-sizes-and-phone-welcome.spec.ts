@@ -230,9 +230,9 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
   test("wide screens keep their layout: placeholders, no hint lines, helper card beside How it works", async ({
     page,
   }) => {
-    // Large-print look (issue 185): with Atkinson, Skip and Save no longer share a row at 1180.
-    // The large-print Welcome lane fixes it by layout (never smaller text) and removes this mark.
-    test.fail(true, "issue 185: Skip and Save no longer share a row at 1180 in the large-print look");
+    // Large-print look (issue 185): with Atkinson, Skip and Save stopped sharing a row at 1180.
+    // At 1180x820 slice 53's short-wide block (actions gap 8px, welcome.module.css) puts them back
+    // on one row, so the expected-failure mark is gone; screens taller than 860px are still open in issue 185.
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(WELCOME);
     await waitForHydration(page);
