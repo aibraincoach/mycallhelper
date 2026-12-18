@@ -27,7 +27,18 @@ import {
   type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
-import { NOTHING_HEARD, SHOW_EVERYTHING_SAID, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+import {
+  CANCEL_RENAME,
+  NOTHING_HEARD,
+  RENAME_FAILED,
+  SAVE_CHANGES,
+  SHOW_EVERYTHING_SAID,
+  SUMMARY_FAILED,
+  WRITING_SUMMARY,
+  shownVerdict,
+  todoItems,
+  verdictCopy,
+} from "@/lib/summary/display";
 import styles from "./call-summary.module.css";
 import { ActionIcon } from "@/components/ActionIcon";
 
@@ -68,6 +79,14 @@ export function CallScreen() {
   const summaryStarted = useRef(false);
   const stopReadingRef = useRef<(() => void) | null>(null);
   const fullTabRef = useRef<HTMLButtonElement>(null);
+  // Slice 59 (issue 180, review F4): the name editor's save, its failure and the announcement.
+  const [titleSaving, setTitleSaving] = useState(false);
+  const [titleError, setTitleError] = useState(false);
+  // The new title, read once by a polite live region after a save (no new words).
+  const [titleAnnounce, setTitleAnnounce] = useState("");
+  const titleErrorId = useId();
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const changeNameRef = useRef<HTMLButtonElement>(null);
   // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done).
   const [deleting, setDeleting] = useState(false);
   const deleteTextId = useId();
@@ -156,14 +175,42 @@ export function CallScreen() {
     })();
   }, [call, id, refresh, router, writingParam]);
 
+  // Issue 180: leave the name editor; focus goes back to "Change name".
+  const endTitleEdit = () => {
+    setEditingTitle(false);
+    setTitleError(false);
+    focusNext.current = changeNameRef;
+  };
+
+  // Cancel or Escape: the old name stays. Ignored while a save is running.
+  const cancelTitleEdit = () => {
+    if (titleSaving) return;
+    endTitleEdit();
+  };
+
   const saveTitle = async () => {
+    if (titleSaving) return;
+    // An empty name keeps the old one (Save is disabled; Enter with an empty box lands here).
     if (!id || !titleDraft.trim()) {
-      setEditingTitle(false);
+      endTitleEdit();
       return;
     }
-    await setCallTitle(id, titleDraft);
-    setCall((c) => (c ? { ...c, title: titleDraft.trim() } : c));
-    setEditingTitle(false);
+    const newTitle = titleDraft.trim();
+    setTitleSaving(true);
+    setTitleError(false);
+    try {
+      await setCallTitle(id, titleDraft);
+    } catch {
+      // The box stays open with the typed name, and the error line says so.
+      setTitleSaving(false);
+      setTitleError(true);
+      focusNext.current = titleInputRef;
+      return;
+    }
+    setTitleSaving(false);
+    setCall((c) => (c ? { ...c, title: newTitle } : c));
+    setTitleAnnounce(newTitle);
+    endTitleEdit();
   };
 
   const toggleReadAloud = () => {
@@ -265,17 +312,59 @@ export function CallScreen() {
 
       <div className={styles.titleRow}>
         {editingTitle ? (
-          <input
-            className={styles.titleInput}
-            data-testid="call-title-input"
-            value={titleDraft}
-            onChange={(e) => setTitleDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void saveTitle();
-            }}
-            aria-label="Call name"
-            autoFocus
-          />
+          // Issue 180: Save changes and Cancel under the box. Tapping away does nothing; the
+          // box stays open until one of them (or Enter / Escape) is used.
+          <div className={styles.titleEdit} data-testid="call-title-edit">
+            <input
+              ref={titleInputRef}
+              className={styles.titleInput}
+              data-testid="call-title-input"
+              value={titleDraft}
+              onChange={(e) => {
+                setTitleDraft(e.target.value);
+                setTitleError(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void saveTitle();
+                }
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  cancelTitleEdit();
+                }
+              }}
+              aria-label="Call name"
+              aria-invalid={titleError || undefined}
+              aria-describedby={titleError ? titleErrorId : undefined}
+              autoFocus
+            />
+            <div className={styles.titleActions}>
+              <button
+                type="button"
+                className={`button button-primary ${styles.titleAction}`}
+                data-testid="call-title-save"
+                disabled={titleSaving || !titleDraft.trim()}
+                aria-busy={titleSaving || undefined}
+                onClick={() => void saveTitle()}
+              >
+                {SAVE_CHANGES}
+              </button>
+              <button
+                type="button"
+                className={`button button-secondary ${styles.titleAction}`}
+                data-testid="call-title-cancel"
+                onClick={cancelTitleEdit}
+              >
+                {CANCEL_RENAME}
+              </button>
+            </div>
+            {titleError ? (
+              <p id={titleErrorId} className={styles.titleError} role="alert" data-testid="call-title-error">
+                {RENAME_FAILED}
+              </p>
+            ) : null}
+          </div>
         ) : (
           <h1 className={styles.title} data-testid="call-title">
             {call.title || "Call"}
@@ -284,10 +373,13 @@ export function CallScreen() {
         {!editingTitle ? (
           <button
             type="button"
+            ref={changeNameRef}
             className={`text-button ${styles.changeName}`}
             data-testid="change-name"
             onClick={() => {
               setTitleDraft(call.title || "Call");
+              setTitleError(false);
+              setTitleAnnounce("");
               setEditingTitle(true);
             }}
           >
@@ -295,6 +387,10 @@ export function CallScreen() {
             Change name
           </button>
         ) : null}
+        {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
+        <span className="visually-hidden" role="status" data-testid="call-title-announce">
+          {titleAnnounce}
+        </span>
       </div>
 
       <p className={styles.facts} data-testid="call-facts">

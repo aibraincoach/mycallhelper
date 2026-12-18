@@ -87,6 +87,55 @@
   background: var(--color-surface);
 }
 
+/* Slice 59 (issue 180): the name editor takes the whole row: the box, then Save changes and
+   Cancel, then the error line. At a narrow screen and big text the buttons wrap to two rows;
+   the words never shrink or break mid-word. */
+.titleEdit {
+  flex-basis: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.titleEdit .titleInput {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.titleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+.titleAction {
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.titleAction[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* An empty name: Save changes can't be used (not the busy state, which keeps its look). */
+.titleAction:disabled:not([aria-busy="true"]) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* A failed save, in the same form as Welcome's save error. */
+.titleError {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-text);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
 .changeName {
   flex-shrink: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);

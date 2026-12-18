@@ -4,6 +4,14 @@ export const WRITING_SUMMARY = "Writing your summary…";
 /** #77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
 export const SUMMARY_FAILED = "I couldn't write a summary of this call. Everything that was said is saved.";
 export const SHOW_EVERYTHING_SAID = "Show everything that was said";
+/**
+ * Slice 59 (issue 180): the Summary's name editor. These move into slice 49a's dictionary
+ * (lib/i18n/en.ts) when it lands. "Save changes" is Welcome's existing wording; "Cancel" and the
+ * error line are PM rulings (Q1, Q2), and the designer may change the words at merge.
+ */
+export const SAVE_CHANGES = "Save changes";
+export const CANCEL_RENAME = "Cancel";
+export const RENAME_FAILED = "I couldn't save the new name. Try again.";
 /** #77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
 export const NOTHING_HEARD = "I didn't hear anything on this call.";
 
