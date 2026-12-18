@@ -280,7 +280,7 @@ export function WelcomeScreen() {
                   Say this when you start listening
                 </h2>
                 <p className={styles.sayThisQuote} data-testid="say-this-quote">
-                  &ldquo;Just so you know, this call is being recorded.&rdquo;
+                  &ldquo;Just so you know, this call is being <span className={styles.keepTogether}>recorded.&rdquo;</span>
                 </p>
                 <p className={styles.sayThisNote}>
                   Some places require it. A scammer may hang up when they hear it.
