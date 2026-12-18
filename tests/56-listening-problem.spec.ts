@@ -78,9 +78,7 @@ test("a problem during STOP is not drawn: STOP keeps its place", async ({ page }
   await expect(page.getByTestId("false-alarm")).toBeVisible();
 });
 
-// Slice 41 step 2d (issue 149): the problem card is still not drawn during Be careful; the
-// problem shows as the strip under the top bar instead, and the warning keeps its place.
-test("a problem during Be careful: no problem card, the strip instead; the warning keeps its place", async ({ page }) => {
+test("a problem during Be careful is not drawn: the warning keeps its place", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 740 });
   const carefulReply: ReplyFor = (t) =>
     /cut off/i.test(t)
@@ -94,8 +92,7 @@ test("a problem during Be careful: no problem card, the strip instead; the warni
   await page.route("**/api/check", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }));
   await say(page, SAMPLE_LINES[2]);
   await page.waitForTimeout(1500);
-  await expect(page.locator('.problem-card[data-testid^="problem-"]')).toHaveCount(0);
-  await expect(page.locator('[data-variant="strip"][data-testid="problem-d"]')).toBeVisible();
+  await expect(page.locator('[data-testid^="problem-"]')).toHaveCount(0);
   await expect(page.getByTestId("status-careful")).toBeVisible();
 });
 
