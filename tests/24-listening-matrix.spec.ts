@@ -36,13 +36,9 @@ const STEPS = [
  */
 // Slice 39 (issue 119): the designer's one-line rule covers the two 360x640 calm cells.
 // Slice 44 (issue 160): the spacing under 360px at 175%+ gives the 320x568 notes their lines.
-// Still short after S1 (spacing) and S2 (hearing line, which the reminder already drops):
-// high contrast only, where the tabs are 56px (not 52) and the reminder is taller. S3 (the
-// repeated "Notes" title) waits on the designer.
-const KNOWN_FAILURES: Record<string, string> = {
-  "phone-320-visible-calm-175-on": "Issue 160: newest note 109px of the 112px two lines need (320x568, 175%, high contrast, reminder)",
-  "phone-320-visible-calm-200-on": "Issue 160: advice needs 292px in 280px (320x568, 200%, high contrast, reminder)",
-};
+// S1 (spacing), S2 (hearing line) and S3 (the repeated Notes title, hidden on screen; PM 02:15Z)
+// leave no 320x568 cell short.
+const KNOWN_FAILURES: Record<string, string> = {};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
   // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).

@@ -8,8 +8,10 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 
 const hearing = (page: import("@playwright/test").Page) => page.locator(".hearing-line");
 
-test("S2: after I said it at 320x568 200%, the hearing line goes so the note keeps two lines", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
+// With S3 (the repeated Notes title hidden), 320x568 keeps the hearing line; S2 acts on
+// shorter screens, from about 500px tall.
+test("S2: after I said it at 320x500 200%, the hearing line goes so the note keeps two lines", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
@@ -64,3 +66,25 @@ test("S2 is scoped: at 360x640 200% the hearing line is not dropped in calm", as
   await page.waitForTimeout(400);
   await expect(hearing(page)).toBeVisible();
 });
+
+// S3 (PM 02:15Z): under 360px at 175%+ the visible "Notes" title is hidden on screen only; it
+// stays the h2 in the accessibility tree. At 360px and below 175% it shows as before.
+for (const cell of [
+  { id: "320x568-175", w: 320, h: 568, textStep: 3, shown: false },
+  { id: "320x568-200", w: 320, h: 568, textStep: 4, shown: false },
+  { id: "320x568-150", w: 320, h: 568, textStep: 2, shown: true },
+  { id: "360x640-200", w: 360, h: 640, textStep: 4, shown: true },
+] as const)
+  test(`S3: the Notes title is ${cell.shown ? "shown" : "hidden on screen, still the h2"} (${cell.id})`, async ({ page }) => {
+    await page.setViewportSize({ width: cell.w, height: cell.h });
+    await seedSettings(page, { textStep: cell.textStep, contrast: "high" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    const heading = page.getByRole("heading", { name: "Notes", level: 2 });
+    await expect(heading).toHaveCount(1);
+    const box = (await heading.boundingBox())!;
+    if (cell.shown) expect(box.height).toBeGreaterThan(20);
+    else expect(box.height).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("tab", { name: "Notes" })).toBeVisible();
+  });

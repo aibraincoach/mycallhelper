@@ -279,3 +279,36 @@
     display: none;
   }
 }
+
+/* Slice 44 (issue 160), S3 (PM 02:15Z; the designer signs at merge): under 360px at 175%+
+   the "Notes / Everything said" tabs sit under the title and already say "Notes", so the
+   visible title is hidden on screen. It stays the h2 for screen readers (the visually-hidden
+   pattern, not display:none), so heading order and the tablist's name are kept. */
+@media (max-width: 359px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .notes-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* S3 continued: the Notes floor (globals.css, "Stacked layouts") counts two rows of 44px
+   targets (the title row and the tabs) and the full padding. Here the head is the tabs alone
+   (the 44px track with its 3px padding and edges, plus the head's 8/4px padding) and S1's
+   padding (4/8px) and 4px gap, so the floor counts those instead. Calm in calm or after "I
+   said it" only; Be careful and STOP keep their own rules. */
+@media (max-width: 359px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="careful"]) .notes {
+    min-height: calc(
+      var(--control-min-size) + 6px + var(--color-border-width) * 2 + var(--space-2) + var(--space-1) + var(--space-1) +
+        var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-1) + var(--space-2) +
+        var(--color-border-width) * 2
+    );
+  }
+}
