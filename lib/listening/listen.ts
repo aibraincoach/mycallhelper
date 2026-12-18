@@ -66,11 +66,18 @@ export async function fetchClientSecret(): Promise<string> {
 export async function startListening(
   stream: MediaStream,
   callbacks: ListenCallbacks,
-  options: { maxSpeechMs?: number; demoPlayback?: boolean } = {},
+  options: {
+    maxSpeechMs?: number;
+    demoPlayback?: boolean;
+    /** Issue 197: what the screen shows now (a reconnect after Try again starts from it). */
+    initialHearing?: Hearing;
+  } = {},
 ): Promise<Listening> {
   const secret = await fetchClientSecret();
-  const hearing = createHearingMonitor(performance.now(), { pinHearing: options.demoPlayback === true });
-  let lastHearing: Hearing = "hearing";
+  const hearing = createHearingMonitor(performance.now(), {
+    pinHearing: options.demoPlayback === true,
+    initial: options.initialHearing,
+  });
   const partial: Record<string, string> = {};
   const committed = new Set<string>();
   const completed = new Set<string>();
@@ -147,11 +154,8 @@ export async function startListening(
       stream,
       policy: options.maxSpeechMs ? { maxSpeechMs: options.maxSpeechMs } : undefined,
       onLevel: (rms, now) => {
-        const state = hearing.step(rms, now);
-        if (state !== lastHearing) {
-          lastHearing = state;
-          callbacks.onHearing(state);
-        }
+        const changed = hearing.change(rms, now);
+        if (changed) callbacks.onHearing(changed);
       },
       onEvent: (event) => {
         const data = event.data as { type?: string; item_id?: string; delta?: string; transcript?: string } | undefined;

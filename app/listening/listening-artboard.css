@@ -43,12 +43,13 @@
 }
 
 /* Slice 57 (issue 178): calm while the app can't hear the call. The card is the problem
-   card's neutral look (globals.css .problem-card); its text never goes. */
+   card's neutral look (globals.css .problem-card); its heading never goes. */
 .status-quiet-text {
   margin: 0;
 }
 
-/* Fit steps on phones at large text (PM ruling 05:55Z, as the large-print lane): the second
+/* Fit steps when the card doesn't fit (phones at large text; tablets and laptops use them too,
+   lib/listening/fit.ts WIDE_QUIET_DROPS), PM ruling 05:55Z, as the large-print lane: the second
    sentence goes and the action ("Turn up...") stays; as a last resort the text goes whole.
    The heading never goes. */
 .listening.short-quiet .status-quiet-why,
