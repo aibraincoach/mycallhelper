@@ -25,7 +25,8 @@ export function ProblemPanel({
   busy?: boolean;
   onTryAgain?: () => void;
   /**
-   * Review finding F3: raised each time Try again fails with the same problem. The
+   * Review finding F3: raised each time Try again fails (issue 190: with this problem
+   * or, once its page shows, a different one). The
    * problem's own title is announced again (an alert, no new words) and focus moves
    * to the title, so the press is never met with silence. 0: never announced.
    */

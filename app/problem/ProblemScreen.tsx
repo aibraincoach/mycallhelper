@@ -18,8 +18,10 @@ export function ProblemScreen() {
   const raw = params.get("kind");
   const kind = isProblemKind(raw) ? raw : "d";
   const [busy, setBusy] = useState(false);
-  // Review finding F3: a press that fails with the same problem is announced again.
-  const [announce, setAnnounce] = useState(0);
+  // Review finding F3: a press that fails is announced: the same problem again, or
+  // (issue 190) the new problem once its page shows. Held with the kind it is for, so
+  // the old title is never announced on the way to the new one.
+  const [announce, setAnnounce] = useState<{ kind: string; n: number }>({ kind, n: 0 });
 
   const tryAgain = async () => {
     if (busy) return;
@@ -32,15 +34,15 @@ export function ProblemScreen() {
     } catch (error) {
       setBusy(false);
       const next = error instanceof AudioSourceError ? error.kind : "b";
+      setAnnounce((a) => ({ kind: next, n: a.n + 1 }));
       if (next !== kind) router.replace(`/problem?kind=${next}`);
-      else setAnnounce((n) => n + 1);
     }
   };
 
   return (
     <div className={styles.page} data-testid="problem-page">
       <h1 className={styles.pageTitle}>When something goes wrong</h1>
-      <ProblemPanel kind={kind} busy={busy} announce={announce} onTryAgain={() => void tryAgain()} />
+      <ProblemPanel kind={kind} busy={busy} announce={announce.kind === kind ? announce.n : 0} onTryAgain={() => void tryAgain()} />
     </div>
   );
 }
