@@ -180,3 +180,23 @@ for (const g of GUARDS)
       expect(off).toEqual([]);
     });
   }
+
+// Slice 65 (issue 164, designer ruling 15:46Z; review of PR 213): the Notes-to-tabs shrink is
+// scoped to the smallest phones (under 360px wide AND under 520px tall). On the wide
+// side-by-side landscape it never applies, and on the small phone the Notes come back on
+// "I said it".
+test("320x500 at 200%: I said it brings the Notes back with both notes", async ({ page }) => {
+  await open(page, 320, 500, 4, "normal", "reminder");
+  await expect(page.getByTestId("note-scroll")).toBeHidden();
+  await page.getByRole("button", { name: "I said it" }).click();
+  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  await expect(page.getByTestId("note-scroll")).toBeVisible();
+  await expect(page.getByTestId("note")).toHaveCount(2);
+});
+
+test("1366x480 at 200% with the reminder up: the Notes column stays visible", async ({ page }) => {
+  await open(page, 1366, 480, 4, "normal", "reminder");
+  await expect(page.getByTestId("recording-reminder")).toBeVisible();
+  await expect(page.getByTestId("note-scroll")).toBeVisible();
+  await expect(page.getByTestId("note")).toHaveCount(2);
+});

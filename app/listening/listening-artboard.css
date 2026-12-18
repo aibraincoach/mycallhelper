@@ -287,9 +287,24 @@
   [data-text-step="4"] .listening[data-reminder="on"] .advice {
     padding-bottom: var(--space-2);
   }
+  /* Designer ruling 15:46Z: under 520px tall at 175%+ while the reminder shows, the Notes
+     section shrinks to its tabs row and the advice panel takes the freed height. Notes keep
+     being written; they come back on "I said it". Same width guard as this block: never the
+     wide side-by-side landscape. */
   [data-text-step="3"] .listening[data-reminder="on"] .notes,
   [data-text-step="4"] .listening[data-reminder="on"] .notes {
-    padding-top: var(--space-2);
+    flex: none;
+    min-height: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .notes .notes-head,
+  [data-text-step="4"] .listening[data-reminder="on"] .notes .notes-head {
+    padding: 0;
+  }
+  [data-text-step="3"] .listening[data-reminder="on"] .notes .note-scroll,
+  [data-text-step="4"] .listening[data-reminder="on"] .notes .note-scroll {
+    display: none;
   }
 }
 
@@ -322,24 +337,3 @@
   outline-color: var(--color-on-brand);
 }
 
-/* Slice 65 (issue 164, designer ruling 15:46Z): on screens under 520px tall at 175%+ while
-   the "Say this" reminder is showing, the Notes section shrinks to its tabs row and the
-   advice panel takes the freed height. Notes keep being written; they come back on
-   "I said it". The reminder text and "I said it" stay whole; the page does not scroll. */
-@media (max-height: 520px) {
-  [data-text-step="3"] .listening[data-reminder="on"] .notes,
-  [data-text-step="4"] .listening[data-reminder="on"] .notes {
-    flex: none;
-    min-height: 0;
-    padding-top: var(--space-1);
-    padding-bottom: var(--space-1);
-  }
-  [data-text-step="3"] .listening[data-reminder="on"] .notes .notes-head,
-  [data-text-step="4"] .listening[data-reminder="on"] .notes .notes-head {
-    padding: 0;
-  }
-  [data-text-step="3"] .listening[data-reminder="on"] .notes .note-scroll,
-  [data-text-step="4"] .listening[data-reminder="on"] .notes .note-scroll {
-    display: none;
-  }
-}
