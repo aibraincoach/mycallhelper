@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, proofPath, waitForHydration } from "./helpers";
+import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 test("My calls list: groups, search, clear, empty search message", async ({ page }) => {
   await page.goto(APP);
@@ -66,3 +66,48 @@ test("empty state when no calls stored", async ({ page }) => {
   await expect(page.getByTestId("call-list-empty")).toContainText("No calls yet");
   await expect(page.getByTestId("start-card")).toBeVisible();
 });
+// Large-print look (SPEC item 6; planner, PR 192): the search hint is a line above the box,
+// not a placeholder, and at 200% on small phones the whole of it shows: it wraps, nothing
+// is cut off or hidden behind an ellipsis.
+for (const vp of [
+  { width: 320, height: 568 },
+  { width: 360, height: 700 },
+])
+  for (const contrast of ["normal", "high"] as const)
+    test(`search hint shows whole at ${vp.width}x${vp.height} 200% ${contrast}`, async ({ page }) => {
+      await seedSettings(page, { textStep: 4, contrast });
+      await page.setViewportSize(vp);
+      await page.goto(APP);
+      await waitForHydration(page);
+      const input = page.getByTestId("call-search-input");
+      await expect(input).not.toHaveAttribute("placeholder");
+      await expect(input).toHaveAttribute("aria-describedby", "call-search-hint");
+      const hint = page.getByTestId("call-search-hint");
+      await expect(hint).toHaveText("For example, doctor");
+      await expect(hint).toBeVisible();
+      const box = await hint.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return {
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          textOverflow: cs.textOverflow,
+          whiteSpace: cs.whiteSpace,
+          left: r.left,
+          right: r.right,
+          viewport: document.documentElement.clientWidth,
+          fontSize: parseFloat(cs.fontSize),
+          bodySize: parseFloat(getComputedStyle(document.body).fontSize),
+        };
+      });
+      expect(box.scrollWidth, "hint wider than its box").toBeLessThanOrEqual(box.clientWidth);
+      expect(box.scrollHeight, "hint taller than its box").toBeLessThanOrEqual(box.clientHeight);
+      expect(box.textOverflow).not.toBe("ellipsis");
+      expect(box.whiteSpace).not.toBe("nowrap");
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(box.viewport);
+      // Never shrunk: the hint is body size at 200%.
+      expect(box.fontSize).toBeGreaterThanOrEqual(box.bodySize);
+    });
