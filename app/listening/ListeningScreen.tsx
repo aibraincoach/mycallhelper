@@ -217,7 +217,8 @@ export function ListeningScreen() {
           if (current()) setHearing(state);
         },
         onProblem: (kind: "c" | "d") => {
-          if (!current()) return;
+          // Issue 205: a hang-up is saving; no problem card or pill while it saves.
+          if (!current() || savingRef.current) return;
           sessionProblemRef.current = true;
           problemSourceRef.current = "listen";
           problemRef.current = kind;
@@ -241,7 +242,7 @@ export function ListeningScreen() {
       setProblem(null);
       return true;
     } catch {
-      if (!current()) return false;
+      if (!current() || savingRef.current) return false;
       sessionProblemRef.current = true;
       problemSourceRef.current = "listen";
       const kind = navigator.onLine ? "d" : "c";

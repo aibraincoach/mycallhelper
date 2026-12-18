@@ -289,7 +289,9 @@ export function createCheckClient(
       failing = false;
       retrying = true;
       unansweredSince = sentAt.size ? now() : null;
-      lastSentAt = null;
+      // Issue 205: with a check still in flight, lastSentAt stays so the 4 s supersede
+      // for new lines keeps running from that send.
+      if (inFlight === 0) lastSentAt = null;
       lastSentText = null;
       // Issue 195: a check still in flight (hung) must not hold the retry back. With
       // MAX_IN_FLIGHT already out, the retry waits for an answer or the limit, as before.
