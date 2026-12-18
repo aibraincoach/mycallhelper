@@ -222,7 +222,7 @@
 }
 
 .field label {
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.9);
+  font-size: calc(var(--font-body) * var(--text-scale));
   font-weight: 600;
 }
 
@@ -276,13 +276,29 @@
   justify-content: center;
   gap: 8px;
   min-height: 52px;
-  padding: 0 22px;
+  max-width: 100%;
+  padding: 4px 22px;
   border-radius: 999px;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-size: calc(var(--font-body) * var(--text-scale));
   font-weight: 600;
   font-family: inherit;
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
+}
+
+/* Slice 32 (#88): the Skip dock is only a box on a phone; elsewhere Skip sits beside Save. */
+.skipDock {
+  display: contents;
+}
+
+/* Slice 32 (#89, design/fixes/welcome.py): the example line between label and box, phones only. */
+.hint {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 20 / 22);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .primaryBtn {
@@ -355,14 +371,49 @@
     height: 18px;
   }
 
+  /* Slice 32 (#88, board WelcomePhoneFixPage): heading, How it works, the helper form,
+     "Say this", "Good to know". The left column's sections join the form's flow and take
+     their places; the DOM order (and so the focus order) does not change. */
+  .columns {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .primaryColumn {
+    display: contents;
+  }
+
+  .howSection {
+    order: 1;
+  }
+
+  .helperCard {
+    order: 2;
+  }
+
+  .sayThisCard {
+    order: 3;
+  }
+
+  .goodToKnow {
+    order: 4;
+  }
+
+  /* "Save and continue" ends the helper form; only "Skip for now" is pinned. */
   .welcomeActions {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .skipDock {
+    display: block;
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 10;
-    flex-direction: column;
-    gap: 10px;
     padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
     background: var(--color-surface);
     border-top: 1px solid var(--color-panel-border);
@@ -374,5 +425,8 @@
     max-width: none;
     flex: none;
     justify-content: center;
+    /* design/fixes/welcome.py: the phone buttons' side padding is 16px. */
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }

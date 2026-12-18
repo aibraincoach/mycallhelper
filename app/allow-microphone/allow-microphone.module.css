@@ -89,7 +89,7 @@
   border: none;
   background: var(--color-brand);
   color: var(--color-on-brand);
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  font-size: calc(var(--font-body) * var(--text-scale));
   font-weight: 600;
   cursor: pointer;
 }
