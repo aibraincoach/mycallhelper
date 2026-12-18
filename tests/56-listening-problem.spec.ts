@@ -35,8 +35,8 @@ test.describe("fit steps", () => {
     expect(stepsFor("ok", "wide", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem", "drop-problem-text"]);
     // Never a step for the title or "Try again".
     for (const s of [...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS]) expect(s.label).not.toMatch(/title|Try again/i);
-    // Without a problem, calm is unchanged.
-    expect(stepsFor("ok", "phone", false, false).map((s) => s.cls)).toEqual(["drop-calm-line", "drop-reference"]);
+    // Without a problem, calm is unchanged (slice 62, issue 160: the hearing line goes last).
+    expect(stepsFor("ok", "phone", false, false).map((s) => s.cls)).toEqual(["drop-calm-line", "drop-reference", "drop-hearing-calm"]);
   });
 });
 
