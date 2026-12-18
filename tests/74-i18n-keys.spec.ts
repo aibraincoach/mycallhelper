@@ -105,12 +105,14 @@ test("gate: every on-screen key counts; flipping only the STOP word to false hid
   }
 });
 
-test("the selector is off for now (PM 05:28Z): only English is offered, whatever the flags", () => {
-  expect(LANGUAGE_SELECTOR_ON).toBe(false);
-  expect(offeredLangs()).toEqual(["en"]);
-  // A French browser stays in English; ?lang=fr still reaches French for review.
-  expect(pickLang(["fr-CA"], null, null)).toBe("en");
-  expect(pickLang(["en-US"], "fr", null)).toBe("en");
+test("the selector is on: English plus every reviewed language is offered", () => {
+  expect(LANGUAGE_SELECTOR_ON).toBe(true);
+  expect(offeredLangs()).toEqual(["en", "fr", "es"]);
+  // A French or Spanish browser gets its language; a saved choice is honoured.
+  expect(pickLang(["fr-CA"], null, null)).toBe("fr");
+  expect(pickLang(["es-MX", "en-US"], null, null)).toBe("es");
+  expect(pickLang(["en-US"], "fr", null)).toBe("fr");
+  // ?lang= still previews any language, reviewed or not.
   expect(pickLang(["en-US"], null, "fr")).toBe("fr");
 });
 

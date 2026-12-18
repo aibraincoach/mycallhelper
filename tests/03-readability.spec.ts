@@ -3,14 +3,14 @@ import { APP, overlaps, proofPath, readBarMetrics, seedSettings } from "./helper
 
 // Slice 41 step 1 (S3): one "Aa" button at every width opens the three controls.
 const VIEWPORTS = [
-  { name: "1180x820", width: 1180, height: 820, folded: true, triggerName: "Text size and contrast" },
-  { name: "820x1180", width: 820, height: 1180, folded: true, triggerName: "Text size and contrast" },
+  { name: "1180x820", width: 1180, height: 820, folded: true, triggerName: "Text size, contrast, and language" },
+  { name: "820x1180", width: 820, height: 1180, folded: true, triggerName: "Text size, contrast, and language" },
   {
     name: "360x780",
     width: 360,
     height: 780,
     folded: true,
-    triggerName: "Text size and contrast",
+    triggerName: "Text size, contrast, and language",
   },
 ];
 

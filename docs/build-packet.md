@@ -82,7 +82,7 @@ The call is always on the phone in Grandma's hand, on speaker. My Call Helper ru
 **Readability controls by width:**
 - **1000px wide or more:** three buttons, "Smaller text", "Bigger text" and "High contrast: Off/On".
 - **Under 1000px** (iPad portrait): one button, "Text size", which opens a small panel with the same three controls.
-- **Under 500px** (phones): the same single button as an icon "Aa", with the accessible label "Text size and contrast".
+- **Under 500px** (phones): the same single button as an icon "Aa", with the accessible label "Text size, contrast, and language".
 
 There is still only one place for readability.
 

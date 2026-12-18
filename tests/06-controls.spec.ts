@@ -14,11 +14,11 @@ test("every rendered control does what its label says", async ({ page }) => {
 
   // Slice 41 step 1 (S3): the bar has one "Aa" button at every width, then (from
   // slice 07 wave A) the start card's "Start listening". Nothing else. (Visible text;
-  // the button's accessible name is "Text size and contrast".)
+  // the button's accessible name is "Text size, contrast, and language".)
   expect(await visibleButtonNames(page)).toEqual(["Aa", "Start listening"]);
 
   // "Aa" opens the three readability controls, in order.
-  const wideTrigger = page.getByRole("button", { name: "Text size and contrast" });
+  const wideTrigger = page.getByRole("button", { name: "Text size, contrast, and language" });
   await wideTrigger.click();
   await expect(wideTrigger).toHaveAttribute("aria-expanded", "true");
   expect(await visibleButtonNames(page)).toEqual([
@@ -65,7 +65,7 @@ test("every rendered control does what its label says", async ({ page }) => {
 
   // Phone: the same button opens the same three controls, and they work.
   await page.setViewportSize({ width: 360, height: 780 });
-  const trigger = page.getByRole("button", { name: "Text size and contrast" });
+  const trigger = page.getByRole("button", { name: "Text size, contrast, and language" });
   await expect(trigger).toBeVisible();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
 
@@ -95,7 +95,7 @@ for (const size of [
   test(`Escape inside the Aa sheet returns focus to Aa (${size.id})`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(APP);
-    const trigger = page.getByRole("button", { name: "Text size and contrast" });
+    const trigger = page.getByRole("button", { name: "Text size, contrast, and language" });
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     // Tab into the sheet: the first control that can take focus.
@@ -113,11 +113,11 @@ for (const contrast of ["normal", "high"] as const) {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(APP);
     if (contrast === "high") {
-      await page.getByRole("button", { name: "Text size and contrast" }).click();
+      await page.getByRole("button", { name: "Text size, contrast, and language" }).click();
       await page.getByRole("switch", { name: "High contrast", exact: true }).click();
       await page.keyboard.press("Escape");
     }
-    await page.getByRole("button", { name: "Text size and contrast" }).click();
+    await page.getByRole("button", { name: "Text size, contrast, and language" }).click();
     const smallest = page.getByRole("button", { name: "Smallest text", exact: true });
     await expect(smallest).toBeDisabled();
     const ratio = await smallest.evaluate((el) => {

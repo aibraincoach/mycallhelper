@@ -53,7 +53,7 @@ export const es: Messages = {
   },
 
   textControls: {
-    triggerLabel: "Tamaño del texto y contraste",
+    triggerLabel: "Tamaño del texto, contraste e idioma",
     aa: "Aa",
     textSize: "Tamaño del texto",
     smallest: "Texto mínimo",
