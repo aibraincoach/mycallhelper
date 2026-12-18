@@ -307,7 +307,8 @@
   display: contents;
 }
 
-/* Slice 32 (#89, design/fixes/welcome.py): the example line between label and box, phones only. */
+/* Slice 32 (issue 89, design/fixes/welcome.py): the example line between label and box. Large-print
+   look (SPEC item 6, issue 94): at every width, never a placeholder. */
 .hint {
   margin: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 20 / 22);
@@ -316,7 +317,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Slice 41 step 1: "Skip for now" is a plain text button (globals .text-button). */
+/* "Skip for now" is a .text-button: in the large-print look a white box with an ink edge. */
 .welcomeActions .secondaryBtn {
   justify-content: center;
   min-height: 52px;
@@ -531,10 +532,9 @@
     word-break: normal;
     hyphens: none;
   }
-  /* Large-print look: Skip is a box now, and "Skip for now" with its arrow is wider than the
-     288px dock button at 320px 200% (it spilled 14px past both edges in high contrast). Under
-     360px at 150-200% its sides go to 8px and the label may wrap, only between words, so the
-     button grows taller instead of spilling. */
+  /* Large-print look: Skip is a box (no arrow, SPEC item 4). At 320px 200% its words came within
+     a few px of the 288px dock button's edges, so under 360px at 150-200% its sides go to 8px and,
+     if they ever must, the words wrap between words and the button grows instead of spilling. */
   :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
     padding-left: var(--space-2);
     padding-right: var(--space-2);

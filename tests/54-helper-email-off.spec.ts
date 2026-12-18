@@ -41,7 +41,9 @@ test.describe("helper email off", () => {
     await expect(page.getByText(/I'll email this person/)).toHaveCount(0);
     await expect(page.getByLabel("Their email (optional)")).toBeVisible();
     // The rest of the form is as before.
-    await expect(page.getByLabel("Their name")).toHaveAttribute("placeholder", "For example, Sarah");
+    // Large-print look (issue 94): the example is a hint line above the box, not a placeholder.
+    await expect(page.getByLabel("Their name")).not.toHaveAttribute("placeholder", /.*/);
+    await expect(page.getByLabel("Their name")).toHaveAccessibleDescription("For example, Sarah");
     await expect(page.getByLabel("Their phone number (optional)")).toBeVisible();
     // A name with no email saves.
     await page.getByLabel("Their name").fill("Sarah");

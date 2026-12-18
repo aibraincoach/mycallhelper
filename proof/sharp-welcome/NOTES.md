@@ -1,6 +1,6 @@
 # Large-print look: Welcome
 
-Before = main before the large-print look (9adc341). After = feat/sharp-welcome (main 7581e89 with PR 174, plus L5 and this slice).
+Before = main before the large-print look (9adc341). After = feat/sharp-welcome (main 005c510 with PR 174, plus L5 and this slice).
 Captures: `before/` and `after/`, named `<first|edit>-<size>-<100|200>-<normal|high>.png`. Phone sizes also
 have a `-lower.png` scrolled to the form's end and "Say this". `fit.json` in each folder holds the
 measurements for every cell (mid-word breaks, page overflow, Save and Skip size, lines and side padding, the
@@ -17,9 +17,9 @@ on main).
 | 3 Radius 0 | base (`--radius`, `--radius-control`) | matched |
 | 4 Primary: ink, white 700, 56px, 16px 28px, no arrow | `.welcomeActions .primaryBtn` (base); the phone rule no longer forces Save's sides to 16px, so phones get 28px | matched |
 | 4 (F8) narrow phones: slice 45 wins | `@media (max-width:359px)` at text steps 2-4: helper card sides 12px, Save sides 8px, Say this badge stacked; unchanged | matched |
-| 5 Secondary: white box, `--rule-control` ink edge | Skip is `.text-button` (base, PR 151 markup: skipDock + ActionIcon), 16px phone sides | matched |
+| 5 Secondary: white box, `--rule-control` ink edge | Skip is `.text-button` (base, PR 151 skipDock), 16px phone sides; its arrow is dropped (SPEC item 4, designer on PR 193) | matched |
 | 6 Inputs: white, 2px/3px ink, square | `.field input` (base) | matched |
-| 6 Hints above the box, not placeholders | phones: hint lines above each box (slice 32) | **partly**: wide screens (500px and up) keep placeholders; tests/13, 49 and 54 require them. Ruling defaulted: keep. |
+| 6 Hints above the box, not placeholders | every width: a hint line between label and box, described by it; no placeholders (designer on PR 193). tests/13, 49, 54 now check the hint line | matched |
 | 9 Focus ring 3px ink, 3px offset | `.primaryBtn:focus-visible`, `.text-button:focus-visible`, `.field input:focus-visible` | matched |
 | 10 Pressable edges ink | inputs, Skip box; the helper card edge and the phone dock rule stay 1px ink | matched |
 | Welcome: numeral in 40px #F2F2F2 square, 800 ink | `.stepBadge` font-weight 800 (`--color-brand-tint`) | matched; in high contrast the square is white (`--color-brand-tint` is #fff there, "as today") so only the numeral shows |
@@ -36,11 +36,12 @@ on main).
   basis goes 380 to 440px and the left column's 440 to 400px. tests/49:223's test.fail mark is removed.
   Side effect: the two columns now stack below a container of 868px (was 848px); 768/820 tablet
   portrait already stacked.
-- Skip fix (found in the captures, also on the base): at 320x568 200% "Skip for now" plus its arrow was
-  wider than the boxed Skip (288px) and spilled 14px past both edges in high contrast. Under 360px at text
-  steps 2-4 (slice 45's cell) Skip's sides go 16 to 8px and its label may wrap, only between words, so the
-  button grows taller. tests/84 asserts the label and arrow sit inside Skip's edges at 320x568 200%, both
-  contrasts. 360px and wider are unchanged (360x640 200% fits on one line).
+- Skip fix: at 320x568 200% "Skip for now" plus its arrow spilled 14px past both edges of the 288px boxed
+  Skip (high contrast). The arrow is now dropped (designer). Under 360px at text steps 2-4 Skip's sides go
+  16 to 8px and its label may wrap between words, so it grows instead of spilling. tests/84 asserts the
+  label sits inside Skip's edges at 320x568 200%, both contrasts. Measured fit is in `after/fit.json`.
+- PR 175 (first-name field, short-wide rule) is not on main yet: whichever of 175 and 193 lands second
+  keeps both, including the first-name hint above its box at every width.
 - Designer follow-up 04:42Z: `recorded.”` is wrapped in a `white-space: nowrap` span (`.keepTogether`),
   so the closing quote never sits alone. The visible text is identical.
 - No word changes. Colour literals only in token files.

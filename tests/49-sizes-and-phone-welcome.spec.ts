@@ -124,8 +124,8 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
         await waitForHydration(page);
         // Slice 35's switch applies one render after hydration (the fixture turns it on).
         await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
-        // Issue 168: the hint lines replace the placeholders only once the phone media query has
-        // been checked after hydration, so wait for all three before measuring the form.
+        // Issue 168: wait for all three hint lines before measuring the form (since the large-print
+        // look they render at every width, with no media query).
         await expect(page.locator("[data-hint]")).toHaveCount(3);
 
         const m = await page.evaluate(() => {
@@ -193,7 +193,7 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
           "So you can call them",
         ]);
         for (const f of m.fields) {
-          expect(f.placeholder, `${f.label}: no placeholder on phones`).toBeNull();
+          expect(f.placeholder, `${f.label}: no placeholder`).toBeNull();
           expect(f.hintBetween, `${f.label}: hint between label and box`).toBe(true);
           expect(f.hintClipped, `${f.label}: hint not cut off`).toBe(false);
         }
@@ -223,15 +223,28 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
     await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   });
 
-  test("wide screens keep their layout: placeholders, no hint lines, helper card beside How it works", async ({
+  test("wide screens keep their layout: hint lines above the boxes, no placeholders, helper card beside How it works", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(WELCOME);
     await waitForHydration(page);
-    await expect(page.getByLabel("Their name")).toHaveAttribute("placeholder", "For example, Sarah");
-    await expect(page.getByLabel("Their email")).toHaveAttribute("placeholder", "name@example.com");
-    await expect(page.locator("[data-hint]")).toHaveCount(0);
+    // Large-print look (SPEC item 6, issue 94; designer on PR 193): hint lines at every width.
+    await expect(page.locator("[data-hint]")).toHaveText([
+      "For example, Sarah",
+      "For example, name@example.com",
+      "So you can call them",
+    ]);
+    await expect(page.locator("form input[placeholder]")).toHaveCount(0);
+    const between = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLInputElement>("form input")).map((input) => {
+        const label = document.querySelector(`label[for="${input.id}"]`)!.getBoundingClientRect();
+        const hint = document.getElementById((input.getAttribute("aria-describedby") ?? "").split(/\s+/)[0]);
+        const hr = hint?.getBoundingClientRect();
+        return !!hr && hint!.hasAttribute("data-hint") && label.bottom <= hr.top + 0.5 && hr.bottom <= input.getBoundingClientRect().top + 0.5;
+      }),
+    );
+    expect(between, "each hint sits between its label and its box").toEqual([true, true, true]);
     const m = await page.evaluate(() => {
       const how = document.querySelector('[data-testid="how-it-works"]')!.getBoundingClientRect();
       const good = document.querySelector('[data-testid="good-to-know"]')!.getBoundingClientRect();

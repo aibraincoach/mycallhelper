@@ -7,7 +7,6 @@ import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import styles from "./welcome.module.css";
-import { ActionIcon } from "@/components/ActionIcon";
 
 const EMAIL_ERROR = "Please check the email address.";
 /** Slice 35 (review of PR 133): a save with no name says so on the name box. Proposed; the designer approves. */
@@ -45,16 +44,8 @@ export function WelcomeScreen() {
   const params = useSearchParams();
   const editMode = params.get("mode") === "edit";
   const emailLive = useHelperEmailLive();
-  // Slice 32 (#89, boards WelcomePhoneFix*): on a phone each example is a line between the
-  // label and its box, not a placeholder. Wider screens keep their placeholders.
-  const [isPhone, setIsPhone] = useState(false);
-  useEffect(() => {
-    const narrow = window.matchMedia(PHONE_QUERY);
-    const sync = () => setIsPhone(narrow.matches);
-    sync();
-    narrow.addEventListener("change", sync);
-    return () => narrow.removeEventListener("change", sync);
-  }, []);
+  // Slice 32 (issue 89) and the large-print look (SPEC item 6, issue 94; designer on PR 193):
+  // at every width each example is a line between the label and its box, never a placeholder.
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
@@ -215,7 +206,6 @@ export function WelcomeScreen() {
       <span ref={actionsRef} className={styles.skipDock}>
         <button type="button" className={`text-button ${styles.secondaryBtn}`} onClick={onSkip}>
           Skip for now
-          <ActionIcon name="arrow" />
         </button>
       </span>
     </>
@@ -312,22 +302,19 @@ export function WelcomeScreen() {
 
             <div className={styles.field} ref={nameFieldRef}>
               <label htmlFor={nameId}>Their name</label>
-              {isPhone ? (
-                <p id={nameHintId} className={styles.hint} data-hint>
-                  {HINTS.name}
-                </p>
-              ) : null}
+              <p id={nameHintId} className={styles.hint} data-hint>
+                {HINTS.name}
+              </p>
               <input
                 id={nameId}
                 ref={nameRef}
                 name="name"
                 type="text"
                 autoComplete="off"
-                placeholder={isPhone ? undefined : HINTS.name}
                 value={fields.name}
                 disabled={!loaded}
                 aria-invalid={error?.name ? "true" : "false"}
-                aria-describedby={describedBy(isPhone && nameHintId, error?.name && nameErrorId)}
+                aria-describedby={describedBy(nameHintId, error?.name && nameErrorId)}
                 onChange={(event) => update("name")(event.target.value)}
               />
               {error?.name ? (
@@ -339,11 +326,9 @@ export function WelcomeScreen() {
 
             <div className={styles.field} ref={emailFieldRef}>
               <label htmlFor={emailId}>{emailLive ? "Their email" : "Their email (optional)"}</label>
-              {isPhone ? (
-                <p id={emailHintId} className={styles.hint} data-hint>
-                  {HINTS.email}
-                </p>
-              ) : null}
+              <p id={emailHintId} className={styles.hint} data-hint>
+                {HINTS.email}
+              </p>
               <input
                 id={emailId}
                 ref={emailRef}
@@ -351,11 +336,10 @@ export function WelcomeScreen() {
                 type="email"
                 autoComplete="off"
                 inputMode="email"
-                placeholder={isPhone ? undefined : "name@example.com"}
                 value={fields.email}
                 disabled={!loaded}
                 aria-invalid={error?.email ? "true" : "false"}
-                aria-describedby={describedBy(isPhone && emailHintId, error?.email && errorId)}
+                aria-describedby={describedBy(emailHintId, error?.email && errorId)}
                 onChange={(event) => update("email")(event.target.value)}
               />
               {error?.email ? (
@@ -367,19 +351,16 @@ export function WelcomeScreen() {
 
             <div className={styles.field}>
               <label htmlFor={phoneId}>Their phone number (optional)</label>
-              {isPhone ? (
-                <p id={phoneHintId} className={styles.hint} data-hint>
-                  {HINTS.phone}
-                </p>
-              ) : null}
+              <p id={phoneHintId} className={styles.hint} data-hint>
+                {HINTS.phone}
+              </p>
               <input
                 id={phoneId}
                 name="phone"
                 type="tel"
                 autoComplete="off"
                 inputMode="tel"
-                placeholder={isPhone ? undefined : HINTS.phone}
-                aria-describedby={describedBy(isPhone && phoneHintId)}
+                aria-describedby={describedBy(phoneHintId)}
                 value={fields.phone}
                 disabled={!loaded}
                 onChange={(event) => update("phone")(event.target.value)}

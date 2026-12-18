@@ -93,14 +93,25 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
     page.getByText("If a call sounds like a scam, I'll email this person so they can check on you."),
   ).toBeVisible();
   await expect(page.getByLabel("Their name")).toHaveAttribute("type", "text");
-  await expect(page.getByLabel("Their name")).toHaveAttribute("placeholder", "For example, Sarah");
   await expect(page.getByLabel("Their email")).toHaveAttribute("type", "email");
-  await expect(page.getByLabel("Their email")).toHaveAttribute("placeholder", "name@example.com");
   await expect(page.getByLabel("Their phone number (optional)")).toHaveAttribute("type", "tel");
-  await expect(page.getByLabel("Their phone number (optional)")).toHaveAttribute(
-    "placeholder",
-    "So you can call them",
-  );
+  // Large-print look (SPEC item 6, issue 94; designer on PR 193): at every width each example is
+  // a hint line above its box that the box is described by, never a placeholder.
+  for (const [label, hint] of [
+    ["Their name", "For example, Sarah"],
+    ["Their email", "For example, name@example.com"],
+    ["Their phone number (optional)", "So you can call them"],
+  ] as const) {
+    const box = page.getByLabel(label);
+    await expect(box).not.toHaveAttribute("placeholder", /.*/);
+    await expect(box).toHaveAccessibleDescription(hint);
+    const above = await box.evaluate((el) => {
+      const id = (el.getAttribute("aria-describedby") ?? "").split(/\s+/)[0];
+      const h = document.getElementById(id);
+      return !!h && h.hasAttribute("data-hint") && h.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + 0.5;
+    });
+    expect(above, `${label}: hint line sits above the box`).toBe(true);
+  }
   await expect(formButtons(page)).toHaveText(["Save and continue", "Skip for now"]);
 
   // Plain words only (packet §1 rule 5).

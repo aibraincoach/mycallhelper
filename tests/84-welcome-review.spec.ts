@@ -258,8 +258,8 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
 });
 
 // Large-print look: Skip is a box, so its label must fit inside it. At 320x568 and 200% "Skip for
-// now" with its arrow was wider than the 288px dock button (spilling 14px past both edges in high
-// contrast); under 360px at 150-200% the label wraps between words and the button grows instead.
+// now" with its old arrow spilled 14px past both edges of the 288px dock button (high contrast).
+// The arrow is gone (SPEC item 4); under 360px at 150-200% the label may still wrap between words.
 for (const contrast of ["normal", "high"] as const) {
   test(`Skip's label stays inside its box at 320x568, 200%, ${contrast} contrast`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
