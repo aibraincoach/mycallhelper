@@ -1,11 +1,17 @@
 // Slice 49 (issue 14): the language mechanism. A plain typed dictionary, no library.
-// Phase (a): English only. `lang` is always "en" and nothing offers a choice yet;
-// French and Spanish (phase b) add fr.ts and es.ts typed `Messages`.
+// Phase (a): English extracted. Phase (b): French (fr.ts) and Spanish (es.ts),
+// typed `Messages`, each with a per-string REVIEWED flag (fr.reviewed.ts,
+// es.reviewed.ts). A language is offered only when every one of its strings is
+// reviewed; until then it is reachable with ?lang=fr / ?lang=es for review.
 //
 // This module is plain TypeScript, safe on the server (the helper email, page
 // metadata). The React side (LangProvider, useT) is in ./react.tsx.
 
 import { en } from "./en";
+import { fr } from "./fr";
+import { es } from "./es";
+import { frReviewed } from "./fr.reviewed";
+import { esReviewed } from "./es.reviewed";
 
 export { en };
 
@@ -20,32 +26,74 @@ type Widen<T> = T extends string
 
 export type Messages = Widen<typeof en>;
 
+/** Every string's dotted key ("listening.advice.stop.word"); lists and functions are one key each. */
+type Paths<T, P extends string = ""> = T extends string | readonly unknown[] | ((...args: never[]) => unknown)
+  ? P
+  : { [K in keyof T & string]: Paths<T[K], P extends "" ? K : `${P}.${K}`> }[keyof T & string];
+
+export type MessageKey = Paths<typeof en>;
+
+/** One REVIEWED flag per key. Only the reviewer seat sets one to true. */
+export type ReviewedFlags = Record<MessageKey, boolean>;
+
 export type Lang = "en" | "fr" | "es";
 
-export const LANGS: readonly Lang[] = ["en"];
+/** Every language the app has words for. */
+export const LANGS: readonly Lang[] = ["en", "fr", "es"];
 
 export const DEFAULT_LANG: Lang = "en";
 
-const DICTIONARIES: Record<Lang, Messages | undefined> = { en, fr: undefined, es: undefined };
+/** Each language in its own name, for the language row. */
+export const LANG_NAMES: Record<Lang, string> = { en: "English", fr: "Français", es: "Español" };
 
-/** The words for a language; English for any language not written yet. */
+const DICTIONARIES: Record<Lang, Messages> = { en, fr, es };
+
+/** The per-string REVIEWED flags. English is the source, so it has none. */
+export const REVIEWED: Record<Exclude<Lang, "en">, ReviewedFlags> = { fr: frReviewed, es: esReviewed };
+
+/** True when the reviewer has passed every string of the language. English always. */
+export function isReviewed(lang: Lang): boolean {
+  if (lang === "en") return true;
+  return Object.values(REVIEWED[lang]).every((flag) => flag === true);
+}
+
+/** The languages the selector offers: English, plus each fully reviewed language. */
+export function offeredLangs(): Lang[] {
+  return LANGS.filter(isReviewed);
+}
+
+/** The words for a language. */
 export function messages(lang: Lang): Messages {
   return DICTIONARIES[lang] ?? en;
 }
 
-function isLang(value: unknown): value is Lang {
+/** The Intl locale for dates and times; undefined is the browser's own (English, unchanged). */
+export function localeOf(t: Messages): string | undefined {
+  return t.format.locale || undefined;
+}
+
+export function isLang(value: unknown): value is Lang {
   return typeof value === "string" && (LANGS as readonly string[]).includes(value);
 }
 
 /**
- * The language to show: the saved choice if there is one, otherwise the first
- * browser language we have ("fr-CA" counts as "fr"), otherwise English.
+ * The language to show.
+ * 1. `preview` (?lang=fr / ?lang=es, for review): any language, reviewed or not.
+ * 2. The saved choice, if that language is offered.
+ * 3. The first browser language that is offered ("fr-CA" counts as "fr").
+ * 4. English.
  */
-export function pickLang(navigatorLanguages: readonly string[] | undefined, saved?: string | null): Lang {
-  if (isLang(saved)) return saved;
+export function pickLang(
+  navigatorLanguages: readonly string[] | undefined,
+  saved?: string | null,
+  preview?: string | null,
+  offered: readonly Lang[] = offeredLangs(),
+): Lang {
+  if (isLang(preview)) return preview;
+  if (isLang(saved) && offered.includes(saved)) return saved;
   for (const tag of navigatorLanguages ?? []) {
     const base = tag.toLowerCase().split("-")[0];
-    if (isLang(base)) return base;
+    if (isLang(base) && offered.includes(base)) return base;
   }
   return DEFAULT_LANG;
 }

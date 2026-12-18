@@ -19,6 +19,16 @@ export const en = {
     description: "Notes and scam warnings while you are on a phone call.",
   },
 
+  /** Phase (b): how this language writes dates, quotes and colons. */
+  format: {
+    /** The Intl locale for dates and times. Empty: the browser's own (English keeps its old look). */
+    locale: "",
+    /** A quoted phrase on screen. */
+    quote: (text: string) => `“${text}”`,
+    /** A colon after a word or a name (French puts a no-break space before it). */
+    colon: ":",
+  },
+
   /** Day words and lengths used on My calls, the summary and the listening pill. */
   time: {
     today: "Today",
@@ -55,6 +65,8 @@ export const en = {
     biggest: "Biggest text",
     bigger: "Bigger text",
     highContrast: (on: boolean) => `High contrast: ${on ? "On" : "Off"}`,
+    /** Phase (b): the language row's label (each language's own name is in index.ts). */
+    language: "Language",
   },
 
   welcome: {
@@ -314,6 +326,8 @@ export const en = {
       ok: "The person who added you as their helper on My Call Helper shared a call summary.",
     },
     callTime: (time: string) => `Call time: ${time}`,
+    /** A reason's quote in the plain-text email. */
+    quote: (text: string) => `"${text}"`,
     mayWantToCall: "You may want to call them.",
   },
 } as const;
