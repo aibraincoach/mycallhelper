@@ -349,11 +349,43 @@
   background: var(--color-surface);
 }
 
+/* Slice 58 (issue 179, slice 52 F6): opened with showModal(), the dialog sits centred over the page
+   at any text size. It grows to fit both buttons and scrolls inside itself only if it is truly
+   taller than the screen (designer ruling, PR 181). */
+.deleteDialog:modal {
+  margin: auto;
+  max-width: min(22rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-2));
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* The sentence: no browser margin inside the card, and the app's ink (a top-layer dialog would
+   otherwise take the browser's default text colour). */
+.deleteDialog p {
+  margin: 0;
+  color: var(--color-text);
+}
+
+/* The page behind is dimmed with an ink tint (a token, no new colour). */
+.deleteDialog::backdrop {
+  background: color-mix(in srgb, var(--color-text) 50%, transparent);
+}
+
+/* Deleting: the same words and size; the button just can't be pressed twice. */
+.deleteCall:disabled {
+  cursor: progress;
+}
+
 .deleteDialogActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+.deleteKeep {
+  min-height: 44px;
 }
 
 .deleteKeep {
