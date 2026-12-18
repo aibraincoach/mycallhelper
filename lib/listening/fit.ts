@@ -33,14 +33,13 @@ const CALL_LINE_DROPS: readonly DropStep[] = [
 ];
 
 /**
- * Slice 39 (issue 119; PM ruling 22:38Z, provisional for the designer): on phones 360px wide
- * or less at 150-200%, first STOP's spacing tightens, then the designer's short wordings start
- * at 150% (not 175%). Both are scoped in CSS to those sizes, so elsewhere they change nothing.
+ * Slice 39 (issue 119; PM rulings 22:38Z and 23:44Z, provisional for the designer): on phones
+ * 360px wide or less at 150-200%, STOP's spacing tightens before any STOP line goes, and the
+ * designer's short wordings start at 150% (not 175%) after the call-line steps. Both are scoped
+ * in CSS to those sizes, so elsewhere they change nothing.
  */
-const SMALL_PHONE_STOP_DROPS: readonly DropStep[] = [
-  { cls: "tight-stop", label: "STOP spacing tightened (phones 360px or less, 150-200%)", phoneOnly: true },
-  { cls: "short-stop-wording", label: "STOP short wording from 150% (phones 360px or less)", phoneOnly: true },
-];
+const TIGHT_STOP: DropStep = { cls: "tight-stop", label: "STOP spacing tightened (phones 360px or less, 150-200%)", phoneOnly: true };
+const SHORT_STOP_WORDING: DropStep = { cls: "short-stop-wording", label: "STOP short wording from 150% (phones 360px or less)", phoneOnly: true };
 
 /** Slice 39 (issue 119, designer ruling): last, the short form "False alarm" (may wrap). */
 const FALSE_ALARM_SHORT: DropStep = { cls: "short-false-alarm", label: "“False alarm” (short form)" };
@@ -53,11 +52,12 @@ const FALSE_ALARM_SHORT: DropStep = { cls: "short-false-alarm", label: "“False
 export const STOP_DROPS: readonly DropStep[] = [
   { cls: "drop-notes-saved", label: "“Your notes are saved.”", phoneOnly: true },
   { cls: "drop-hearing", label: "hearing line", phoneOnly: true },
+  TIGHT_STOP,
   { cls: "drop-email", label: "email status" },
   { cls: "drop-codes", label: "“Don't share any codes.”", phoneOnly: true },
   { cls: "cap-stop-word", label: "STOP word capped at 150%", phoneOnly: true },
   ...CALL_LINE_DROPS,
-  ...SMALL_PHONE_STOP_DROPS,
+  SHORT_STOP_WORDING,
   FALSE_ALARM_SHORT,
 ];
 

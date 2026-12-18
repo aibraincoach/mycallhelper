@@ -45,12 +45,12 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
   expect(stepsFor("stop", "phone").map((s) => s.cls)).toEqual([
     "drop-notes-saved",
     "drop-hearing",
+    "tight-stop",
     "drop-email",
     "drop-codes",
     "cap-stop-word",
     "small-call",
     "call-first-name",
-    "tight-stop",
     "short-stop-wording",
     "short-false-alarm",
   ]);
@@ -70,19 +70,21 @@ test("steps apply in order, only until the block fits", () => {
     fits: true,
   });
   // 370 box: notes-saved + hearing + email + codes (142 freed; the first three free only 92 of the 102 needed).
+  // Slice 39 (PM 23:44Z): the tighter spacing is tried before any STOP line; it frees nothing in this model.
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 370 }))).toEqual({
-    applied: ["drop-notes-saved", "drop-hearing", "drop-email", "drop-codes"],
+    applied: ["drop-notes-saved", "drop-hearing", "tight-stop", "drop-email", "drop-codes"],
     fits: true,
   });
   // 400 box: notes-saved + hearing + email (92 freed) is enough; the codes line stays.
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 400 }))).toEqual({
-    applied: ["drop-notes-saved", "drop-hearing", "drop-email"],
+    applied: ["drop-notes-saved", "drop-hearing", "tight-stop", "drop-email"],
     fits: true,
   });
-  // 300 box: all five phone STOP steps.
+  // 300 box: all five phone STOP steps (and the tighter spacing before the STOP lines).
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 300 })).applied).toEqual([
     "drop-notes-saved",
     "drop-hearing",
+    "tight-stop",
     "drop-email",
     "drop-codes",
     "cap-stop-word",

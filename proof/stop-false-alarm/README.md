@@ -1,10 +1,11 @@
 # Slice 39 (issue 119): "False alarm" on the smallest phone
 
-PM ruling 22:38Z (provisional; the designer may change it on the PR). On phones 360px wide or
-less at 150-200%, STOP fits by, in order, after the existing steps:
-1. `tight-stop`: STOP's gaps and padding 12px to 8px (spacing only; fonts and 44px targets unchanged);
-2. `short-stop-wording`: the designer's short wordings ("Hang up now.", "Call X:") from 150%, not 175%;
-3. `short-false-alarm`: "False alarm" (accessible name stays "This is a false alarm").
+PM rulings 22:38Z and 23:44Z (provisional; the designer may change them on the PR). On phones
+360px wide or less at 150-200%, the STOP order is: the notes hint, the hearing line (and the
+problem strip), then `tight-stop` (STOP's gaps and padding 12px to 8px; spacing only, before any
+STOP line goes), then the email line, the codes line, the smaller STOP word, the smaller call
+line, the first word of the name, then `short-stop-wording` (the designer's short wordings from
+150%), then `short-false-alarm` ("False alarm"; the name stays "This is a false alarm").
 Where STOP still cannot fit, it scrolls; "This is a false alarm" is reachable by keyboard
 (test at 320x380, 200%). No tested size needs that.
 
@@ -15,7 +16,7 @@ contrasts. `before/` = 74f152a, `after/` = this PR, with `measure.txt` in each.
 |---|---|---|---|---|
 | 150% | Grandma / Christopher / Dr. Anne-Marie | 508.3 (8.3 over) | 488.3, fits | tight-stop |
 | 150% | Maximiliana-Bartholomea | 552.9 (52.9 over) | 443.8, fits | + short wording |
-| 175% | Grandma / Christopher | n/a | 478.7, fits | none new |
+| 175% | Grandma / Christopher | n/a | 458.7, fits | tight-stop |
 | 175% | Dr. Anne-Marie / Maximiliana-Bartholomea | n/a | 459.1, fits ("False alarm") | all three |
 | 200% | Grandma | 506.6 (6.6 over) | 486.6, fits | tight-stop |
 | 200% | Christopher | n/a | 486.6, fits | tight-stop |

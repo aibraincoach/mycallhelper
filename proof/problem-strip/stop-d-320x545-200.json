@@ -1,12 +1,12 @@
 {
  "cell": "320x545-200",
  "strip": "hidden",
- "drops": "drop-notes-saved drop-hearing strip-compact strip-hidden drop-email drop-codes cap-stop-word small-call",
+ "drops": "drop-notes-saved drop-hearing strip-compact strip-hidden tight-stop drop-email drop-codes cap-stop-word small-call",
  "lines": {
-  "STOP": "72.0-124.8",
-  "Hang up": "136.8-196.2",
-  "I hung up": "208.2-292.5",
-  "helper's number": "351.1-391.1",
-  "False alarm": "405.6-506.6"
+  "STOP": "68.0-120.8",
+  "Hang up": "128.8-188.2",
+  "I hung up": "196.2-280.5",
+  "helper's number": "335.1-375.1",
+  "False alarm": "385.6-486.6"
  }
 }

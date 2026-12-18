@@ -138,8 +138,10 @@ test("Notes pills show the app's focus ring from the keyboard", async ({ page })
 
 // The last step (designer 00:39Z), on a screen small enough to need it: the call
 // line keeps the first word of the name; the five still all show.
+// Slice 39 (PM 23:44Z): with the tighter spacing first, 320x545 now keeps the full name, so
+// this is proven at 320x530, the first height that still needs the first-word step.
 test("last step: the call line keeps the first word of a long name", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 545 });
+  await page.setViewportSize({ width: 320, height: 530 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: { name: "Christopher Johnson", email: "helper@example.com", phone: PHONE } });
@@ -151,8 +153,8 @@ test("last step: the call line keeps the first word of a long name", async ({ pa
   const root = page.getByTestId("listening");
   await expect(root).toHaveAttribute("data-drops", /call-first-name/);
   expect((await page.getByTestId("stop-call").innerText()).replace(/\s+/g, " ").trim()).toBe("Call Christopher: 416-555-0123");
-  await page.screenshot({ path: proofPath("07c-matrix/long/stop-christopher-320x545-200-off.png") });
-  const vh = 545;
+  await page.screenshot({ path: proofPath("07c-matrix/long/stop-christopher-320x530-200-off.png") });
+  const vh = 530;
   for (const loc of [page.locator(".stop-word"), page.locator(".stop-line").first(), page.getByTestId("i-hung-up"), page.getByText(PHONE), page.getByTestId("false-alarm")]) {
     const box = (await loc.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(vh + 0.5);
@@ -186,3 +188,31 @@ test("STOP that cannot fit scrolls: This is a false alarm is reachable by keyboa
   expect(box.y + box.height, "bottom on screen").toBeLessThanOrEqual(380.5);
   expect(await page.locator(".advice-stop").evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
 });
+
+// PR 159 review (PM 23:44Z): on phones 360px or less at 150-200%, the tighter spacing comes
+// before any STOP line goes. Cells where b748cec dropped the line and it is kept now.
+for (const cell of [
+  { id: "360x600-150", w: 360, h: 600, textStep: 2, kept: "codes" },
+  { id: "320x610-175", w: 320, h: 610, textStep: 3, kept: "codes" },
+  { id: "360x680-200", w: 360, h: 680, textStep: 4, kept: "codes" },
+  { id: "360x700-200", w: 360, h: 700, textStep: 4, kept: "email" },
+] as const)
+  test(`spacing before STOP lines: the ${cell.kept} line is kept (${cell.id})`, async ({ page }) => {
+    await page.setViewportSize({ width: cell.w, height: cell.h });
+    await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: { name: "Sarah", email: "helper@example.com", phone: PHONE } });
+    for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-email-status")).toHaveCount(1, { timeout: 10_000 });
+    await page.waitForTimeout(300);
+    const root = page.getByTestId("listening");
+    await expect(root).toHaveAttribute("data-fits", "true");
+    const drops = ((await root.getAttribute("data-drops")) ?? "").split(" ");
+    expect(drops).toContain("tight-stop");
+    expect(drops).not.toContain(cell.kept === "codes" ? "drop-codes" : "drop-email");
+    const line = cell.kept === "codes" ? page.locator(".stop-codes") : page.getByTestId("stop-email-status");
+    await expect(line).toBeVisible();
+    const box = (await line.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(cell.h + 0.5);
+  });
