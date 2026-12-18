@@ -82,7 +82,7 @@
    only as the last resort for one word wider than the screen (slice 34, issue 125). */
 @media (max-width: 399.98px) {
   .title {
-    font-size: min(var(--font-title), 40px);
+    font-size: min(var(--font-title-summary), 40px);
     hyphens: none;
   }
 }
@@ -188,6 +188,9 @@
 
 .changeName {
   flex-shrink: 0;
+  /* The large-print box with its 3px high-contrast edge was 2px wider than a 320px screen at
+     200% (tests/58); the label wraps inside the box instead, as Read aloud and Email do. */
+  max-width: 100%;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
 }
 
