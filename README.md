@@ -85,8 +85,6 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 1. **In the product.** Every in-call scam check calls Fireworks Nexus `auto` first and falls back to gpt-6.3-astra on any Nexus failure (`lib/server/scam-check/check-with-fallback.ts`). On the frozen check prompt Nexus met the p90 under 3 s target (2.37 s; see [What we measured](#in-call-scam-check-and-summary-prompts-slice-05-issues-45)).
 2. **To build it.** The coding agents that built this repo ran Claude Code through Fireworks Nexus.
 
-Nexus screenshots (Analytics → Usage, then Savings, redacted): `docs/submission/nexus-usage.png` and `docs/submission/nexus-savings.png`.
-
 ## What we measured
 
 The numbers in this section are copied verbatim from committed result files in this repo (paths in parentheses).
