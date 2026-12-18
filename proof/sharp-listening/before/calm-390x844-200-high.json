@@ -1,0 +1,48 @@
+{
+ "drops": "drop-calm-line drop-reference",
+ "fits": "true",
+ "scroll": {
+  "sh": 784,
+  "ch": 784,
+  "sw": 390,
+  "cw": 390
+ },
+ "ink": "rgb(0, 0, 0)",
+ "surface": "rgb(255, 255, 255)",
+ "onBrand": "rgb(255, 255, 255)",
+ "older": "rgb(0, 0, 0)",
+ "okStrong": "rgb(47, 83, 16)",
+ "newest": {
+  "color": "rgb(0, 0, 0)",
+  "weight": "400",
+  "bar": "0px rgb(0, 0, 0)",
+  "pad": "8px"
+ },
+ "olderNote": {
+  "color": "rgb(0, 0, 0)",
+  "weight": "400",
+  "pad": "8px",
+  "barW": "0px"
+ },
+ "okCard": {
+  "bg": "rgb(255, 255, 255)",
+  "top": "2px rgb(47, 83, 16)",
+  "left": "2px"
+ },
+ "pill": {
+  "bg": "rgb(0, 0, 0)",
+  "color": "rgb(255, 255, 255)",
+  "border": "0px rgb(255, 255, 255)",
+  "problem": ""
+ },
+ "tabActive": {
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(0, 0, 0)"
+ },
+ "tabOther": {
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(0, 0, 0)",
+  "border": "1px rgb(0, 0, 0)"
+ },
+ "reminder": null
+}

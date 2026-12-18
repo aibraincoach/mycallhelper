@@ -62,7 +62,9 @@ for (const b of BOARDS) {
       };
     });
     fs.writeFileSync(path.join(OUT, `${b.name}.json`), JSON.stringify(m));
-    const level = LEVELS[b.name.replace("Careful", "Listen")];
+    // Large-print look (PR 176): the designer accepted one step fewer than the board on
+    // PhoneCarefulXL (it fits without the short what-to-do).
+    const level = b.name === "PhoneCarefulXL" ? 2 : LEVELS[b.name.replace("Careful", "Listen")];
     expect(m.drops, `${b.name} uses the board's drop level ${level}`).toEqual(ORDER.slice(0, level));
     // The white box, the icon and the highlighted note, as drawn.
     if (level < 1) await expect(page.getByTestId("reason")).toContainText("They said: “It'll be cut off today.”");
