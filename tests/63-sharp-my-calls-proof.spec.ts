@@ -25,9 +25,12 @@ const STEPS = [
   { pct: 200, textStep: 4 },
 ] as const;
 const CONTRASTS = ["normal", "high"] as const;
+// A fixed clock, so the day headings (Today / Yesterday) and the times in the captures stay
+// the same run to run.
+const NOW = new Date("2026-12-17T11:32:00-05:00");
 
 async function seedCalls(page: Page, withCalls: boolean) {
-  const now = Date.now();
+  const now = NOW.getTime();
   await page.evaluate(
     async ({ todayIso, yesterdayIso, withCalls }) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -40,6 +43,47 @@ async function seedCalls(page: Page, withCalls: boolean) {
     },
     { todayIso: new Date(now).toISOString(), yesterdayIso: new Date(now - 86_400_000).toISOString(), withCalls },
   );
+}
+
+/**
+ * The issue 142 rule: a word may break mid-word only when it is wider than its whole line.
+ * Takes midWordBreaks' "befo|re" words and returns those that would fit their line (each
+ * with its width and the line's), so they should not have broken.
+ */
+async function breaksThatFit(page: Page, words: string[]): Promise<string[]> {
+  if (!words.length) return [];
+  return page.evaluate((words) => {
+    const bad: string[] = [];
+    for (const broken of words) {
+      const word = broken.replace("|", "");
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      let widest = 0;
+      let line = 0;
+      while ((node = walker.nextNode())) {
+        const el = node.parentElement;
+        if (!el || !el.getClientRects().length || !(node.textContent ?? "").includes(word)) continue;
+        let block: HTMLElement = el;
+        while (block.parentElement && getComputedStyle(block).display.startsWith("inline")) block = block.parentElement;
+        const bs = getComputedStyle(block);
+        line = block.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+        const cs = getComputedStyle(el);
+        const probe = document.createElement("span");
+        for (const prop of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "wordSpacing", "fontStretch", "textTransform"] as const)
+          (probe.style as unknown as Record<string, string>)[prop] = cs[prop];
+        probe.style.position = "absolute";
+        probe.style.visibility = "hidden";
+        probe.style.whiteSpace = "pre";
+        probe.textContent = word;
+        document.body.appendChild(probe);
+        widest = probe.getBoundingClientRect().width;
+        probe.remove();
+        break;
+      }
+      if (!(widest > line + 0.5)) bad.push(`${broken} (${Math.round(widest)}px, line ${Math.round(line)}px)`);
+    }
+    return bad;
+  }, words);
 }
 
 /** Layout facts for the notes: overflow, mid-word breaks, small targets, the list's rules. */
@@ -60,7 +104,8 @@ async function measure(page: Page) {
     const cs = (el: HTMLElement | null) => (el ? getComputedStyle(el) : null);
     return {
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      smallTargets: targets.filter((t) => t.h < 44 && t.name !== "How to use this" && t.name !== "Change" && t.name !== "Add a helper" && t.name !== "Try a sample call"),
+      // Every target, the inline links included, is at least 44 by 44.
+      smallTargets: targets.filter((t) => t.w < 44 || t.h < 44),
       inlineLinks: targets.filter((t) => ["How to use this", "Change", "Add a helper", "Try a sample call"].includes(t.name)),
       dayHeading: heading ? { rule: cs(heading)!.borderBottomWidth + " " + cs(heading)!.borderBottomColor, weight: cs(heading)!.fontWeight, size: px(cs(heading)!.fontSize) } : null,
       rowRule: rowLi ? cs(rowLi)!.borderTopWidth + " " + cs(rowLi)!.borderTopColor : null,
@@ -69,7 +114,8 @@ async function measure(page: Page) {
       start: start ? { h: Math.round(start.getBoundingClientRect().height), weight: cs(start)!.fontWeight, size: px(cs(start)!.fontSize), padding: cs(start)!.padding } : null,
     };
   });
-  return { ...facts, midWordBreaks: await midWordBreaks(page) };
+  const breaks = await midWordBreaks(page);
+  return { ...facts, midWordBreaks: breaks, breaksThatFit: await breaksThatFit(page, breaks) };
 }
 
 for (const vp of VIEWPORTS)
@@ -79,13 +125,20 @@ for (const vp of VIEWPORTS)
       test(`${PHASE}: My calls ${tag}`, async ({ page }) => {
         fs.mkdirSync(OUT, { recursive: true });
         await seedSettings(page, { textStep: step.textStep, contrast });
+        await page.clock.install({ time: NOW });
         await page.setViewportSize(vp);
         await page.goto(APP);
         await waitForHydration(page);
         const metrics: Record<string, unknown> = {};
         const shot = async (state: string) => {
           await page.evaluate(() => document.fonts.ready);
-          metrics[state] = await measure(page);
+          const m = await measure(page);
+          metrics[state] = m;
+          expect.soft(m.overflowX, `${state}: sideways overflow`).toBe(0);
+          expect.soft(m.smallTargets, `${state}: targets under 44x44`).toEqual([]);
+          expect.soft(m.breaksThatFit, `${state}: mid-word breaks in a word that fits its line (issue 142)`).toEqual([]);
+          // From the top, so the sticky bar is drawn at the top and not mid-page.
+          await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ path: path.join(OUT, `${state}-${tag}.png`), fullPage: true });
         };
 
