@@ -32,7 +32,26 @@ function browserTimeZone(): string | undefined {
   }
 }
 
-export async function sendHelperEmailForCall(
+/**
+ * Issue 204: one send per call at a time on this page. A second press (or a second trigger)
+ * while a send is running gets that same send's result and never posts a second email.
+ */
+const inFlight = new Map<string, Promise<HelperEmailSendResult>>();
+
+export function sendHelperEmailForCall(
+  call: CallRecord,
+  helper: HelperRecord,
+  trigger: "stop" | "summary",
+  outcome?: HelperEmailOutcome,
+): Promise<HelperEmailSendResult> {
+  const running = inFlight.get(call.id);
+  if (running) return running;
+  const send = sendOnce(call, helper, trigger, outcome).finally(() => inFlight.delete(call.id));
+  inFlight.set(call.id, send);
+  return send;
+}
+
+async function sendOnce(
   call: CallRecord,
   helper: HelperRecord,
   trigger: "stop" | "summary",
@@ -41,10 +60,12 @@ export async function sendHelperEmailForCall(
   if (!helperEmailLive()) return "skipped";
   if (!canEmail(helper)) return "skipped";
   if (call.demo) return "skipped";
-  if (trigger === "stop" && call.helperEmailedAt) return "skipped";
+  // Issue 204: an email already sent for this call is never sent again, from either trigger
+  // (the stored helperEmailedAt is read fresh, so a stale screen can't send a second one).
+  if (call.helperEmailedAt) return "skipped";
 
   const fresh = (await getCall(call.id)) ?? call;
-  if (trigger === "stop" && fresh.helperEmailedAt) return "skipped";
+  if (fresh.helperEmailedAt) return "skipped";
 
   // Slice 53 (issue 171): the summary title says what the call was about (summary email only,
   // and never the fallback when the summary failed); the person's first name says who.

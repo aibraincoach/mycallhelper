@@ -76,6 +76,34 @@ test("per-call cap: second stop alert is 429", async () => {
   expect(second.status).toBe(429);
 });
 
+test("issue 204: two summary requests at once reach the provider once; a failed send can be retried", async () => {
+  const summaryBody = { ...validBody, callId: `call-${Date.now()}-sum204`, trigger: "summary" as const };
+  let providerCalls = 0;
+  let fail = true;
+  const fetchImpl = (() => {
+    providerCalls += 1;
+    if (fail) return Promise.resolve(new Response(JSON.stringify({ message: "down" }), { status: 500 }));
+    return new Promise<Response>((resolve) => setTimeout(() => resolve(new Response(JSON.stringify({ id: "x" }), { status: 200 })), 50));
+  }) as unknown as typeof fetch;
+  const gate = guardPaidRoute(authedRequest(summaryBody), "helper_email");
+  if (!gate.ok) throw new Error("gate");
+  // A failed send gives its slot back, so "Try again" can still send.
+  const failed = await handleHelperEmailRequest(authedRequest(summaryBody), gate.clientKey, { fetchImpl, log: () => {} });
+  expect(failed.status).toBe(503);
+  fail = false;
+  providerCalls = 0;
+  const [a, b] = await Promise.all([
+    handleHelperEmailRequest(authedRequest(summaryBody), gate.clientKey, { fetchImpl, log: () => {} }),
+    handleHelperEmailRequest(authedRequest(summaryBody), gate.clientKey, { fetchImpl, log: () => {} }),
+  ]);
+  expect([a.status, b.status].sort()).toEqual([200, 429]);
+  expect(providerCalls).toBe(1);
+  // And once sent, a later summary request for the same call is refused without a send.
+  const again = await handleHelperEmailRequest(authedRequest(summaryBody), gate.clientKey, { fetchImpl, log: () => {} });
+  expect(again.status).toBe(429);
+  expect(providerCalls).toBe(1);
+});
+
 test("disabled flag returns 503 without Resend", async () => {
   process.env.HELPER_EMAIL_ENABLED = "off";
   const fetchImpl = () => {

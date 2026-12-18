@@ -111,13 +111,15 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
 
 /**
  * Take a per-call send slot BEFORE sending (#82), so parallel requests cannot
- * both pass. Returns false when the call's cap is used up.
+ * both pass. Returns false when the call's cap is used up. Issue 204: one summary
+ * email per call, like the stop alert, so a double press can't send it twice (a
+ * failed send gives its slot back, so "Try again" still works).
  */
 function takeCallSlot(callId: string, trigger: "stop" | "summary", now: number): boolean {
   for (const [id, c] of perCallCounts) if (now - c.at > HELPER_EMAIL_LIMITS.callSlotEvictMs) perCallCounts.delete(id);
   const counts = perCallCounts.get(callId) ?? { stop: 0, summary: 0, at: now };
   if (trigger === "stop" && counts.stop >= 1) return false;
-  if (trigger === "summary" && counts.summary >= 2) return false;
+  if (trigger === "summary" && counts.summary >= 1) return false;
   if (counts.stop + counts.summary >= 3) return false;
   if (trigger === "stop") counts.stop += 1;
   else counts.summary += 1;
