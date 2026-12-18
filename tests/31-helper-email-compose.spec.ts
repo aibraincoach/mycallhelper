@@ -13,7 +13,7 @@ test.describe("helper email compose", () => {
     expect(subject).toBe("Someone who added you as their helper got a warning on a phone call");
     expect(text).toContain("During a phone call on Thursday, December 17 at 12:30 AM Malaysia Time, where they are, My Call Helper told them to stop and hang up.");
     expect(text).toContain("Scam warning. This call sounded like a scam.");
-    expect(text).toContain('Codes are often scams.\nThey heard: "read me the code"');
+    expect(text).toContain('The caller said: "read me the code"\nMy Call Helper told them: "Codes are often scams."');
   });
 
   test("stop with no reasons yet still says scam warning", () => {

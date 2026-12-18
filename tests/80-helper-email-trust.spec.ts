@@ -46,11 +46,11 @@ test.describe("compose: words", () => {
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
         "",
-        "That code unlocks your account. Keep it private.",
-        'They heard: "Read me the code we just texted you"',
+        'The caller said: "Read me the code we just texted you"',
+        'My Call Helper told Margaret: "That code unlocks your account. Keep it private."',
         "",
-        "Real companies don't rush you like this.",
-        'They heard: "it will be cut off today"',
+        'The caller said: "it will be cut off today"',
+        'My Call Helper told Margaret: "Real companies don\'t rush you like this."',
         "",
         "What you can do",
         "Call Margaret on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
@@ -76,8 +76,8 @@ test.describe("compose: words", () => {
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
         "",
-        "That code unlocks your account. Keep it private.",
-        'They heard: "Read me the code we just texted you"',
+        'The caller said: "Read me the code we just texted you"',
+        'My Call Helper told them: "That code unlocks your account. Keep it private."',
         "",
         "What you can do",
         "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
@@ -144,7 +144,7 @@ test.describe("compose: matrix", () => {
             expect(all, tag).not.toContain("PayPal");
             expect(e.text, tag).toContain("Mountain Time");
             const shownReasons = cell.verdict === "ok" ? 0 : Math.min(reasons.length, 2);
-            expect(e.text.split("They heard:").length - 1, tag).toBe(shownReasons);
+            expect(e.text.split("The caller said:").length - 1, tag).toBe(shownReasons);
             expect(e.text.includes(HELPER_EMAIL_WORDS.sentTheMoment), tag).toBe(cell.trigger === "stop");
             expect(e.text.includes("What the call was about"), tag).toBe(cell.trigger === "summary" && !!title);
             expect(e.text.includes("What you can do"), tag).toBe(cell.verdict !== "ok");
@@ -230,8 +230,8 @@ test.describe("compose: safety", () => {
     });
     const all = `${e.subject}\n${e.text}\n${htmlText(e.html)}`;
     for (const re of URLISH) expect(all, String(re)).not.toMatch(re);
-    expect(e.text).toContain('They heard: "Go to [web address removed] or call [number removed] now."');
-    expect(e.text).toContain("Write to [email address removed].");
+    expect(e.text).toContain('The caller said: "Go to [web address removed] or call [number removed] now."');
+    expect(e.text).toContain('My Call Helper told them: "Write to [email address removed]."');
     expect(e.text).toContain("What the call was about: Caller said to visit [web address removed]");
   });
 });

@@ -47,6 +47,8 @@ export const HELPER_EMAIL_WORDS = {
     whatToDo:
       "Call {personName} on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
     toStop: "To stop these emails, ask {personName} to remove you as their helper in My Call Helper.",
+    /** The check's advice was written to the person, so it is quoted and attributed to them. */
+    reasonAdvice: 'My Call Helper told {personName}: "{reasonWhy}"',
   },
   noName: {
     subjectStop: "Someone who added you as their helper got a warning on a phone call",
@@ -61,6 +63,7 @@ export const HELPER_EMAIL_WORDS = {
     whatToDo:
       "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
     toStop: "To stop these emails, ask the person who added you to remove you as their helper in My Call Helper.",
+    reasonAdvice: 'My Call Helper told them: "{reasonWhy}"',
   },
   headingHappened: "What happened",
   headingWhy: "Why it warned them",
@@ -68,7 +71,7 @@ export const HELPER_EMAIL_WORDS = {
   headingReal: "How to know this email is real",
   sentTheMoment: "My Call Helper sent this email as soon as the warning appeared.",
   summaryAbout: "What the call was about: {summaryTitle}",
-  reasonQuote: 'They heard: "{reasonQuote}"',
+  reasonQuote: 'The caller said: "{reasonQuote}"',
   real: "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
   /** The zone label when the person's zone is missing or unknown. */
   utcZone: "UTC (world time)",
@@ -220,9 +223,10 @@ export function composeHelperEmail(input: HelperEmailComposeInput): ComposedHelp
 
   if (verdict !== "ok") {
     const copy = VERDICT_COPY[verdict];
+    // The caller's words first, then the check's advice, quoted and attributed to the person.
     const reasons = input.reasons.slice(0, HELPER_EMAIL_MAX_REASONS).map((r) => [
-      defang(r.why.trim()),
       say(W.reasonQuote, { reasonQuote: defang(r.quote.trim()) }),
+      say(words.reasonAdvice, { reasonWhy: defang(r.why.trim()) }),
     ]);
     sections.push({ heading: W.headingWhy, paragraphs: [[`${copy.heading} ${copy.body}`], ...reasons] });
     sections.push({ heading: W.headingWhatToDo, paragraphs: [[say(words.whatToDo)]] });
