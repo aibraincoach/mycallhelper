@@ -326,10 +326,9 @@ test.describe("issue 144 case 6: a listening tab reopened days later", () => {
     await expect(page.getByTestId("problem-d")).toHaveCount(0);
   });
 
-  // Issue 166 (filed by slice 48): /listening opened cold (a bookmark, history, a new
-  // tab) starts the microphone at once, without the person pressing Start listening
-  // and Continue. A flow question for the PM, not fixed here; the mark is the record.
-  test.fail("6b /listening opened cold with no active call does not start the microphone by itself (issue 166)", async ({ page }) => {
+  // Issue 166 (filed by slice 48, fixed by slice 51): /listening opened cold (a bookmark,
+  // history, a new tab) must not start the microphone without the person's press.
+  test("6b /listening opened cold with no active call does not start the microphone by itself (issue 166)", async ({ page }) => {
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
     await page.goto(APP);
