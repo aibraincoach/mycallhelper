@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { EMAILING_HELPER, STOP_CALL_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
 import type { Level, LevelState } from "@/lib/listening/level";
@@ -33,7 +34,11 @@ export type StopEmailUi =
   | { phase: "call"; helperName: string };
 
 /** Slice 31 (#91): a problem while listening (packet §4.8 c or d), shown in the status slot. */
-export type ListeningProblem = { kind: "c" | "d"; onTryAgain: () => void } | null;
+/**
+ * Slice 47: `busy` while a "Try again" runs. The button is disabled with aria-busy, keeps its
+ * words and size, and the card stays until the retry really succeeds.
+ */
+export type ListeningProblem = { kind: "c" | "d"; onTryAgain: () => void; busy?: boolean } | null;
 
 type Props = {
   state: LevelState;
@@ -92,6 +97,18 @@ function AlertIcon() {
  */
 function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
   const copy = PROBLEMS[problem.kind];
+  const busy = problem.busy === true;
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    // Slice 47 (review 52 F1): a retry that failed gives focus back to Try again (a disabled
+    // button loses it), unless the person has moved on to something else.
+    if (wasBusy.current && !busy) {
+      const active = document.activeElement;
+      if (!active || active === document.body || active === buttonRef.current) buttonRef.current?.focus();
+    }
+    wasBusy.current = busy;
+  }, [busy]);
   return (
     <div className="problem-card" data-testid={`problem-${problem.kind}`}>
       <h2 className="problem-title">
@@ -102,7 +119,15 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         <span className="problem-text-long">{copy.text}</span>
         <span className="problem-text-short">{PROBLEM_TEXT_SHORT}</span>
       </p>
-      <button type="button" className="button button-primary problem-try-again" onClick={problem.onTryAgain}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="button button-primary problem-try-again"
+        onClick={busy ? undefined : problem.onTryAgain}
+        disabled={busy}
+        aria-busy={busy ? "true" : undefined}
+        data-testid="listening-try-again"
+      >
         Try again
       </button>
     </div>

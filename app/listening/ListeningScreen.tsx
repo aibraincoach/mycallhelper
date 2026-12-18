@@ -8,7 +8,8 @@ import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
 import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
-import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
+import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
+import { PROBLEMS } from "@/lib/listening/problems";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } from "@/lib/listening/level";
@@ -34,6 +35,13 @@ const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a relo
 const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
 const WAKE_TIP = "Tip: keep this screen awake so I can keep listening.";
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
+/**
+ * Slice 47: a "Try again" that has heard nothing back by now has failed. Just past the check's
+ * own abort (CHECK_TIMEOUT_MS), and past the session's 15 s data-channel limit plus its two
+ * requests, so neither path can leave the button busy for ever.
+ */
+const CHECK_RETRY_LIMIT_MS = CHECK_TIMEOUT_MS + 2_000;
+const CONNECT_RETRY_LIMIT_MS = 25_000;
 
 function newCallRecord(): CallRecord {
   return {
@@ -99,6 +107,10 @@ export function ListeningScreen() {
   const [partial, setPartial] = useState("");
   const [hearing, setHearing] = useState<Hearing>("hearing");
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
+  // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
+  const [retrying, setRetrying] = useState(false);
+  // Slice 47: the bar's hidden status line (a problem during Be careful or STOP; a failed retry).
+  const [announcement, setAnnouncement] = useState("");
   const [wakeTip, setWakeTip] = useState(false);
   const [ready, setReady] = useState(false);
   const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
@@ -131,13 +143,42 @@ export function ListeningScreen() {
   // Issue 150: the transcription session itself is down (it raised c or d, or could not
   // start). Only a reconnect clears this; a check that recovers never does.
   const sessionProblemRef = useRef(false);
+  const problemRef = useRef<"c" | "d" | null>(null);
+  problemRef.current = problem;
+  const retryingRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Slice 47: say the problem's title (again) through the bar's status line. Emptied first, so
+  // the same words are announced again; nothing is said if the problem has cleared meanwhile.
+  const reannounce = useCallback(() => {
+    if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+    setAnnouncement("");
+    announceTimerRef.current = setTimeout(() => {
+      announceTimerRef.current = null;
+      const kind = problemRef.current;
+      if (kind) setAnnouncement(PROBLEMS[kind].title);
+    }, 150);
+  }, []);
+  // Slice 47 (review 52 F1/F2): the retry has an answer. Success has already cleared the
+  // problem; a failure leaves it up, re-enables the button and says the title again.
+  const endRetry = useCallback(
+    (failed: boolean) => {
+      if (!retryingRef.current) return;
+      retryingRef.current = false;
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+      setRetrying(false);
+      if (failed) reannounce();
+    },
+    [reannounce],
+  );
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
 
   // Start (or restart after c/d) the transcription session on the open source.
-  const connect = useCallback(async () => {
+  const connect = useCallback(async (): Promise<boolean> => {
     const source = sourceRef.current;
     const call = callRef.current;
-    if (!source || !call) return;
+    if (!source || !call) return false;
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
@@ -164,20 +205,29 @@ export function ListeningScreen() {
         onProblem: (kind: "c" | "d") => {
           sessionProblemRef.current = true;
           problemSourceRef.current = "listen";
+          problemRef.current = kind;
           setProblem(kind);
+          // A retry in progress has failed; the new kind shows.
+          endRetry(true);
         },
       };
       listeningRef.current = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
         : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true });
+      // Slice 47: real success. startListening resolves only once the session's data channel
+      // is open (lib/transcription/session.ts), so the problem clears here and not on the press.
       sessionProblemRef.current = false;
       setProblem(null);
+      return true;
     } catch {
       sessionProblemRef.current = true;
       problemSourceRef.current = "listen";
-      setProblem(navigator.onLine ? "d" : "c");
+      const kind = navigator.onLine ? "d" : "c";
+      problemRef.current = kind;
+      setProblem(kind);
+      return false;
     }
-  }, []);
+  }, [endRetry]);
 
   const endListening = useCallback(
     async (hungUp: boolean) => {
@@ -369,11 +419,16 @@ export function ListeningScreen() {
         // Issue 150: a session problem already on screen keeps its source, so "Try
         // again" still reconnects and a later good check can't clear it.
         if (!sessionProblemRef.current) problemSourceRef.current = "check";
+        problemRef.current = problemRef.current ?? "d";
         setProblem((p) => p ?? "d");
+        // Slice 47: a check-source "Try again" failed (or timed out): d stays, the button is back.
+        if (!sessionProblemRef.current) endRetry(true);
       },
       onRecovered: () => {
         if (sessionProblemRef.current) return;
         if (problemSourceRef.current === "check") setProblem((p) => (p === "d" ? null : p));
+        // Slice 47: the retry worked; d has gone.
+        endRetry(false);
       },
       },
       // Issue 103: after a reload into a long call, the saved notes stay on screen past the first cut.
@@ -385,7 +440,16 @@ export function ListeningScreen() {
       client.stop();
       checkRef.current = null;
     };
-  }, [ready]);
+  }, [ready, endRetry]);
+
+  // Slice 47: timers end with the screen.
+  useEffect(
+    () => () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+    },
+    [],
+  );
 
   // Screen Wake Lock while listening (packet §4.4), re-acquired when the page
   // becomes visible again. Unsupported: show the tip once.
@@ -414,13 +478,31 @@ export function ListeningScreen() {
     };
   }, [ready]);
 
+  // Slice 47 (issue 149): the bar's status line says a problem that starts during Be careful or
+  // STOP once (the card waits for calm then). At calm the card shows the title itself. Clearing
+  // says nothing.
+  useEffect(() => {
+    if (!problem) {
+      if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+      announceTimerRef.current = null;
+      setAnnouncement("");
+      return;
+    }
+    if (levelRef.current.level !== "ok") setAnnouncement(PROBLEMS[problem].title);
+  }, [problem]);
+
   // STOP: "I hung up" in the panel is the one way out (packet §4.6).
+  // Slice 47: the pill shows a problem at every level, and the bar's status line its words.
   useEffect(() => {
     const bar = listeningBarStore.get();
-    if (bar && !!bar.stopShowing !== (levelState.level === "stop")) {
-      listeningBarStore.set({ ...bar, stopShowing: levelState.level === "stop" });
+    const stopShowing = levelState.level === "stop";
+    if (
+      bar &&
+      (!!bar.stopShowing !== stopShowing || (bar.problem ?? null) !== problem || (bar.problemAnnouncement ?? "") !== announcement)
+    ) {
+      listeningBarStore.set({ ...bar, stopShowing, problem, problemAnnouncement: announcement });
     }
-  }, [levelState.level, ready]);
+  }, [levelState.level, ready, problem, announcement]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -464,15 +546,23 @@ export function ListeningScreen() {
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   const problemShowing = !!problem && levelState.level === "ok";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
+  // Slice 47 (review 52 F1/F2): Try again goes busy at once and the problem stays on screen
+  // until the retry really succeeds: a good check, or the session open again. A failure or the
+  // time limit re-enables it with the problem still up. A second press while busy does nothing.
   const listeningProblem: ListeningProblem = problemShowing
     ? {
         kind: problem!,
+        busy: retrying,
         onTryAgain: () => {
-          if (problemSourceRef.current === "check") {
-            setProblem(null);
+          if (retryingRef.current) return;
+          retryingRef.current = true;
+          setRetrying(true);
+          const fromCheck = problemSourceRef.current === "check";
+          retryTimerRef.current = setTimeout(() => endRetry(true), fromCheck ? CHECK_RETRY_LIMIT_MS : CONNECT_RETRY_LIMIT_MS);
+          if (fromCheck) {
             checkRef.current?.resume();
           } else {
-            void connect();
+            void connect().then((ok) => endRetry(!ok));
           }
         },
       }
