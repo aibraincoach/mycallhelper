@@ -448,14 +448,14 @@ The **summary model** returns `title`, `about[]`, `verdict`, `reasons[]` and `to
   - The only name in the email is the **person's own first name** from Welcome, "{personName}". The server keeps it only when it is a plain name (1 to 30 characters; letters, spaces, hyphens and apostrophes). Otherwise, or when none was given, the email uses its no-name words.
   - From: always "My Call Helper <notify@updates.aibraintrust.io>". The person's name never goes in the From name. No reply-to and no List-Unsubscribe header.
   - Subject:
-    - Scam warning: "{personName} got a warning on a phone call" (no name: "Someone who added you as their helper got a warning on a phone call").
-    - Be careful: "{personName} had a phone call with warning signs" (no name: "Someone who added you as their helper had a phone call with warning signs").
-    - Summary ("Email to Sarah"): "A summary of {personName}'s phone call" (no name: "A summary of a phone call from someone who added you as their helper").
-  - Opening: "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email." (No name: "Someone added you...")
+    - Scam warning: "{personName} got a warning on a phone call" (no name: "A My Call Helper warning about a phone call").
+    - Be careful: "{personName} had a phone call with warning signs" (no name: "A My Call Helper warning about a phone call").
+    - Summary ("Email to Sarah"): "A summary of {personName}'s phone call" (no name: "A My Call Helper summary of a phone call").
+  - Opening: "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email." (No name: "Someone added you...")
   - Body, in sections:
-    - **What happened:** the time of the call in the person's own zone, named in full ("Thursday, December 17 at 3:42 PM Mountain Time, where {personName} is"; UTC as "UTC (world time)" when the zone is unknown), and what the app told them. The STOP email adds "My Call Helper sent this email as soon as the warning appeared." The summary email adds "What the call was about: {summary title}", when the summary didn't fail.
-    - **Why it warned them** (Be careful and Scam warning): the verdict line, then at most 2 warning signs, each as 'The caller said: "{quote}"' then 'My Call Helper told {personName}: "{advice}"' (no name: "told them"), so the advice reads as written to the person, not the helper.
-    - **What you can do** (Be careful and Scam warning): call them on the number you already have for them.
+    - **What happened:** the time of the call in the person's own zone, named in full ("Thursday, December 17 at 3:42 PM Mountain Time ({personName}'s time)", or "(their time)" with no name; UTC as "UTC (world time)" when the zone is unknown), and what the app told them. The STOP email adds "My Call Helper sent this email as soon as the warning appeared." The summary email adds "What the call was about: {summary title}", when the summary didn't fail.
+    - **Why it warned them** (Be careful and Scam warning): the verdict line (Be careful without "See below."), then at most 2 warning signs, each as 'The caller said: "{quote}"' then 'My Call Helper told {personName}: "{advice}"' (no name: "told them"), so the advice reads as written to the person, not the helper.
+    - **What you can do** (Be careful and Scam warning): call them on the number you already have for them, ask if they're OK and whether they paid or shared anything, and if they did, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns.
     - **How to know this email is real:** no links and no attachments; My Call Helper never asks for money, codes, or passwords.
     - "To stop these emails, ask {personName} to remove you as their helper in My Call Helper."
   - Sent as plain text and as a matching single-column HTML body: system font, 18px, ink on white; no links, images, buttons or tracking.
