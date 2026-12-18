@@ -10,8 +10,8 @@ const REASON = { quote: "read me the code", why: "Codes are often scams." };
 test.describe("helper email compose", () => {
   test("stop: subject, the person's zone by name, the verdict line and the reason", () => {
     const { subject, text } = composeHelperEmail({ trigger: "stop", startTime: START, verdict: "stop", reasons: [REASON], timeZone: "Asia/Kuala_Lumpur", now: NOW });
-    expect(subject).toBe("Someone who added you as their helper got a warning on a phone call");
-    expect(text).toContain("During a phone call on Thursday, December 17 at 12:30 AM Malaysia Time, where they are, My Call Helper told them to stop and hang up.");
+    expect(subject).toBe("A My Call Helper warning about a phone call");
+    expect(text).toContain("During a phone call on Thursday, December 17 at 12:30 AM Malaysia Time (their time), My Call Helper told them to stop and hang up.");
     expect(text).toContain("Scam warning. This call sounded like a scam.");
     expect(text).toContain('The caller said: "read me the code"\nMy Call Helper told them: "Codes are often scams."');
   });
@@ -25,14 +25,14 @@ test.describe("helper email compose", () => {
 
   test("careful: subject and what happened", () => {
     const { subject, text } = composeHelperEmail({ trigger: "stop", startTime: START, verdict: "careful", reasons: [REASON], timeZone: "Asia/Kuala_Lumpur", now: NOW });
-    expect(subject).toBe("Someone who added you as their helper had a phone call with warning signs");
+    expect(subject).toBe("A My Call Helper warning about a phone call");
     expect(text).toContain("My Call Helper told them to be careful.");
-    expect(text).toContain("Be careful. Some things in this call were warning signs. See below.");
+    expect(text).toContain("Be careful. Some things in this call were warning signs.");
   });
 
   test("ok summary: never the scam wording", () => {
     const { subject, text } = composeHelperEmail({ trigger: "summary", startTime: START, verdict: "ok", reasons: [], timeZone: "Asia/Kuala_Lumpur", now: NOW });
-    expect(subject).toBe("A summary of a phone call from someone who added you as their helper");
+    expect(subject).toBe("A My Call Helper summary of a phone call");
     expect(text).toContain("My Call Helper didn't find any warning signs.");
     expect(`${subject}\n${text}`).not.toMatch(/sounded like a scam|Scam warning|What you can do|stop and hang up/);
   });

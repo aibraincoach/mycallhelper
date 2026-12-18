@@ -1,6 +1,5 @@
 import type { CallReason, Verdict } from "@/lib/db";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
-import { VERDICT_COPY } from "@/lib/summary/display";
 
 // Slice 53 (issue 171): the helper email reads as real, not as a scam.
 // Who (the person's own first name, when they gave one), who sent it (in words,
@@ -39,31 +38,36 @@ export const HELPER_EMAIL_WORDS = {
     subjectCareful: "{personName} had a phone call with warning signs",
     subjectSummary: "A summary of {personName}'s phone call",
     opening:
-      "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
-    happenedStop: "During a phone call on {time}, where {personName} is, My Call Helper told them to stop and hang up.",
-    happenedCareful: "During a phone call on {time}, where {personName} is, My Call Helper told them to be careful.",
+      "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+    happenedStop: "During a phone call on {time} ({personName}'s time), My Call Helper told them to stop and hang up.",
+    happenedCareful: "During a phone call on {time} ({personName}'s time), My Call Helper told them to be careful.",
     happenedOk:
-      "{personName} sent you a summary of a phone call on {time}, where {personName} is. My Call Helper didn't find any warning signs.",
+      "{personName} sent you a summary of a phone call on {time} ({personName}'s time). My Call Helper didn't find any warning signs.",
     whatToDo:
-      "Call {personName} on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+      "Call {personName} on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
     toStop: "To stop these emails, ask {personName} to remove you as their helper in My Call Helper.",
     /** The check's advice was written to the person, so it is quoted and attributed to them. */
     reasonAdvice: 'My Call Helper told {personName}: "{reasonWhy}"',
   },
   noName: {
-    subjectStop: "Someone who added you as their helper got a warning on a phone call",
-    subjectCareful: "Someone who added you as their helper had a phone call with warning signs",
-    subjectSummary: "A summary of a phone call from someone who added you as their helper",
+    subjectStop: "A My Call Helper warning about a phone call",
+    subjectCareful: "A My Call Helper warning about a phone call",
+    subjectSummary: "A My Call Helper summary of a phone call",
     opening:
-      "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
-    happenedStop: "During a phone call on {time}, where they are, My Call Helper told them to stop and hang up.",
-    happenedCareful: "During a phone call on {time}, where they are, My Call Helper told them to be careful.",
+      "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+    happenedStop: "During a phone call on {time} (their time), My Call Helper told them to stop and hang up.",
+    happenedCareful: "During a phone call on {time} (their time), My Call Helper told them to be careful.",
     happenedOk:
-      "Someone who added you as their helper sent you a summary of a phone call on {time}, where they are. My Call Helper didn't find any warning signs.",
+      "Someone who added you as their helper sent you a summary of a phone call on {time} (their time). My Call Helper didn't find any warning signs.",
     whatToDo:
-      "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+      "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
     toStop: "To stop these emails, ask the person who added you to remove you as their helper in My Call Helper.",
     reasonAdvice: 'My Call Helper told them: "{reasonWhy}"',
+  },
+  /** The verdict line under "Why it warned them" (the app's verdict copy, without "See below."). */
+  verdictLine: {
+    stop: "Scam warning. This call sounded like a scam.",
+    careful: "Be careful. Some things in this call were warning signs.",
   },
   headingHappened: "What happened",
   headingWhy: "Why it warned them",
@@ -222,13 +226,12 @@ export function composeHelperEmail(input: HelperEmailComposeInput): ComposedHelp
   ];
 
   if (verdict !== "ok") {
-    const copy = VERDICT_COPY[verdict];
     // The caller's words first, then the check's advice, quoted and attributed to the person.
     const reasons = input.reasons.slice(0, HELPER_EMAIL_MAX_REASONS).map((r) => [
       say(W.reasonQuote, { reasonQuote: defang(r.quote.trim()) }),
       say(words.reasonAdvice, { reasonWhy: defang(r.why.trim()) }),
     ]);
-    sections.push({ heading: W.headingWhy, paragraphs: [[`${copy.heading} ${copy.body}`], ...reasons] });
+    sections.push({ heading: W.headingWhy, paragraphs: [[W.verdictLine[verdict]], ...reasons] });
     sections.push({ heading: W.headingWhatToDo, paragraphs: [[say(words.whatToDo)]] });
   }
 

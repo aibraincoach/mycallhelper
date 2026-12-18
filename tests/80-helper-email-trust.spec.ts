@@ -38,10 +38,10 @@ test.describe("compose: words", () => {
     expect(e.subject).toBe("Margaret got a warning on a phone call");
     expect(e.text).toBe(
       [
-        "Margaret added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
+        "Margaret added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
         "",
         "What happened",
-        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where Margaret is, My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
+        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time), My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
         "",
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
@@ -53,7 +53,7 @@ test.describe("compose: words", () => {
         'My Call Helper told Margaret: "Real companies don\'t rush you like this."',
         "",
         "What you can do",
-        "Call Margaret on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+        "Call Margaret on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
         "",
         "How to know this email is real",
         "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
@@ -65,13 +65,13 @@ test.describe("compose: words", () => {
 
   test("STOP, with no name, written out in full", () => {
     const e = composeHelperEmail({ trigger: "stop", startTime: WINTER, verdict: "stop", reasons: [R_CODE], timeZone: ZONE, now: NOW });
-    expect(e.subject).toBe("Someone who added you as their helper got a warning on a phone call");
+    expect(e.subject).toBe("A My Call Helper warning about a phone call");
     expect(e.text).toBe(
       [
-        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
+        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
         "",
         "What happened",
-        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where they are, My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
+        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (their time), My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
         "",
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
@@ -80,7 +80,7 @@ test.describe("compose: words", () => {
         'My Call Helper told them: "That code unlocks your account. Keep it private."',
         "",
         "What you can do",
-        "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+        "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. If they paid or shared anything, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns. It can't tell whether anything was paid or shared.",
         "",
         "How to know this email is real",
         "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
@@ -93,16 +93,16 @@ test.describe("compose: words", () => {
   test("Be careful and summary subjects and lines", () => {
     const careful = composeHelperEmail({ trigger: "stop", startTime: WINTER, verdict: "careful", reasons: [R_RUSH], timeZone: ZONE, personFirstName: NAME, now: NOW });
     expect(careful.subject).toBe("Margaret had a phone call with warning signs");
-    expect(careful.text).toContain("During a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where Margaret is, My Call Helper told them to be careful.");
-    expect(careful.text).toContain("Be careful. Some things in this call were warning signs. See below.");
+    expect(careful.text).toContain("During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time), My Call Helper told them to be careful.");
+    expect(careful.text).toContain("Be careful. Some things in this call were warning signs.");
 
     const summary = composeHelperEmail({ trigger: "summary", startTime: WINTER, verdict: "stop", reasons: [R_CODE], timeZone: ZONE, personFirstName: NAME, summaryTitle: TITLE, now: NOW });
     expect(summary.subject).toBe("A summary of Margaret's phone call");
-    expect(summary.text).toContain("where Margaret is, My Call Helper told them to stop and hang up.\n\nWhat the call was about: Call from \"the phone company\"");
+    expect(summary.text).toContain("(Margaret's time), My Call Helper told them to stop and hang up.\n\nWhat the call was about: Call from \"the phone company\"");
 
     const ok = composeHelperEmail({ trigger: "summary", startTime: WINTER, verdict: "ok", reasons: [], timeZone: ZONE, personFirstName: NAME, summaryTitle: TITLE, now: NOW });
     expect(ok.subject).toBe("A summary of Margaret's phone call");
-    expect(ok.text).toContain("Margaret sent you a summary of a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where Margaret is. My Call Helper didn't find any warning signs.");
+    expect(ok.text).toContain("Margaret sent you a summary of a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time). My Call Helper didn't find any warning signs.");
     expect(ok.text).not.toContain("What you can do");
     expect(ok.text).not.toContain("Why it warned them");
     expect(ok.text).toContain("How to know this email is real");
