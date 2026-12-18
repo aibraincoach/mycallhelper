@@ -365,9 +365,9 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
 - Tab switch, right under the facts: "Summary" / "Everything that was said". Summary is the default.
 
 **Verdict card** (one of three):
-- "No warning signs." with the line "Nothing in this call looked like a scam."
-- "Be careful." with "Some things in this call were warning signs. See below."
-- "Scam warning." with "This call sounded like a scam." If the person pressed "I hung up", add: "You hung up. Well done."
+- "No warning signs" with the line "Nothing in this call looked like a scam."
+- "Be careful" with "Some things in this call were warning signs. See below."
+- "Scam warning" with "This call sounded like a scam." If the person pressed "I hung up", add: "You hung up. Well done."
 
 **Sections:**
 - "What the call was about": three to five bullets (generated).
@@ -388,7 +388,7 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
 
 | State | Title | Text | Button(s) |
 |---|---|---|---|
-| a. Microphone blocked | "I can't use the microphone" | "Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again." | "Try again" |
+| a. Microphone blocked | "I can't use the microphone" | "Your browser is blocking the microphone. Press the small icon to the left of the web address, choose Allow for Microphone, then press Try again." | "Try again" |
 | b. No microphone found | "I can't find a microphone" | "This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in." | "Try again" |
 | c. Lost internet while listening | "I've lost the internet connection" | "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust." | "Try again" (resumes listening) |
 | d. Service not working | "Something went wrong on our side" | Same text as c. | "Try again" |

@@ -101,9 +101,9 @@ export const es: Messages = {
     },
     firstNameOnlyError: "Agregue primero el nombre y el correo de esa persona. Su nombre solo aparece en el correo que se le envía.",
     emailPlaceholder: "nombre@ejemplo.com",
-    nameError: "Por favor, escriba el nombre.",
-    emailError: "Por favor, revise el correo electrónico.",
-    saveError: "No se pudo guardar. Inténtelo de nuevo",
+    nameError: "Escriba el nombre.",
+    emailError: "Revise el correo electrónico.",
+    saveError: "No se pudo guardar. Inténtelo de nuevo.",
     actionsLabel: "Guardar u omitir",
     saveChanges: "Guardar los cambios",
     saveAndContinue: "Guardar y continuar",
@@ -124,7 +124,7 @@ export const es: Messages = {
     searchHint: "Por ejemplo, médico",
     searchClear: "Borrar",
     noMatch: (query: string) => `Ninguna llamada coincide con “${query}”.`,
-    empty: "Todavía no hay llamadas. Cuando use Empezar a escuchar, sus llamadas aparecerán aquí.",
+    empty: "Todavía no hay llamadas. Cuando presione Empezar a escuchar, sus llamadas aparecerán aquí.",
     trySample: "Probar una llamada de ejemplo",
     sampleTitle: "Llamada de ejemplo",
     untitled: "Llamada",
@@ -157,9 +157,9 @@ export const es: Messages = {
     retryFailed: "No volvió a funcionar. Presione Intentar de nuevo.",
     a: {
       title: "No puedo usar el micrófono",
-      text: "Su navegador está bloqueando el micrófono. Haga clic en el pequeño ícono a la izquierda de la dirección web, elija Permitir para el micrófono y luego presione Intentar de nuevo.",
+      text: "Su navegador está bloqueando el micrófono. Presione el pequeño ícono a la izquierda de la dirección web, elija Permitir para el micrófono y luego presione Intentar de nuevo.",
       rich: {
-        before: "Su navegador está bloqueando el micrófono. Haga clic en el pequeño ícono a la izquierda de la dirección web, elija ",
+        before: "Su navegador está bloqueando el micrófono. Presione el pequeño ícono a la izquierda de la dirección web, elija ",
         bold: "Permitir",
         after: " para el micrófono y luego presione Intentar de nuevo.",
       },
@@ -178,7 +178,7 @@ export const es: Messages = {
     },
     e: {
       title: "Este navegador no puede escuchar",
-      text: "Por favor, abra esta página en Chrome, Edge o Safari.",
+      text: "Abra esta página en Chrome, Edge o Safari.",
     },
     f: {
       title: "El micrófono se detuvo",
@@ -199,9 +199,9 @@ export const es: Messages = {
     showEverythingSaid: "Mostrar todo lo que se dijo",
     nothingHeard: "No escuché nada en esta llamada.",
     verdict: {
-      ok: { heading: "Sin señales de alerta.", body: "Nada en esta llamada parecía una estafa." },
-      careful: { heading: "Tenga cuidado.", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
-      stop: { heading: "Alerta de estafa.", body: "Esta llamada parecía una estafa.", hungUpExtra: "Colgó. ¡Bien hecho!" },
+      ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
+      careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
+      stop: { heading: "Alerta de estafa", body: "Esta llamada parecía una estafa.", hungUpExtra: "Colgó. ¡Bien hecho!" },
     },
     falseAlarmHeading: "Usted indicó que esta advertencia era una falsa alarma.",
     bankTodo: "Si dio algún dato, llame a su banco al número que aparece en su tarjeta.",
@@ -225,14 +225,14 @@ export const es: Messages = {
   },
 
   helperEmail: {
-    pleaseCall: (name: string) => `Por favor, llame a ${name}.`,
+    pleaseCall: (name: string) => `Llame a ${name}.`,
     summaryEmailed: (name: string, time: string) => `Enviado por correo a ${name} (${time})`,
     stopEmailed: (name: string, time: string) => `Le envié un correo a ${name} (${time}).`,
     emailing: (name: string) => `Enviando correo a ${name}…`,
-    stopFailed: (name: string) => `No pude enviarle un correo a ${name}. Por favor, llame a ${name}.`,
+    stopFailed: (name: string) => `No pude enviarle un correo a ${name}. Llame a ${name}.`,
     sendLabel: (name: string) => `Enviar por correo a ${name}`,
     sending: "Enviando…",
-    sendFailed: "No se pudo enviar. Inténtelo de nuevo",
+    sendFailed: "No se pudo enviar. Inténtelo de nuevo.",
   },
 
   demo: {
