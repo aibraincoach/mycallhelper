@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
+import { useT } from "@/lib/i18n/react";
 import styles from "./allow-microphone.module.css";
 
 function MicIcon() {
@@ -15,22 +16,24 @@ function MicIcon() {
 }
 
 function BrowserPromptDrawing() {
+  const a = useT().allowMicrophone;
   return (
     <div className={styles.browserCard} aria-hidden data-testid="allow-browser-drawing">
-      <p className={styles.browserCardSite}>antiscamtools.tech wants to</p>
+      <p className={styles.browserCardSite}>{a.drawingSite}</p>
       <div className={styles.browserCardRow}>
         <MicIcon />
-        Use your microphone
+        {a.drawingAsk}
       </div>
       <div className={styles.browserCardActions}>
-        <span className={styles.browserBlock}>Block</span>
-        <span className={styles.browserAllow}>Allow</span>
+        <span className={styles.browserBlock}>{a.drawingBlock}</span>
+        <span className={styles.browserAllow}>{a.drawingAllow}</span>
       </div>
     </div>
   );
 }
 
 export function AllowMicrophoneScreen() {
+  const a = useT().allowMicrophone;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -48,14 +51,16 @@ export function AllowMicrophoneScreen() {
 
   return (
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      <h1>One more step</h1>
+      <h1>{a.title}</h1>
       <p className={styles.lead}>
-        When you press Continue, your browser will ask if this page can use the microphone. Press <b>Allow</b>.
+        {a.lead.before}
+        <b>{a.lead.bold}</b>
+        {a.lead.after}
       </p>
       <BrowserPromptDrawing />
-      <p className={styles.caption}>Drawing of a typical browser question. It looks a little different in each browser.</p>
+      <p className={styles.caption}>{a.caption}</p>
       <button type="button" className={styles.continue} onClick={() => void onContinue()} disabled={busy} data-testid="allow-continue">
-        Continue
+        {a.continue}
       </button>
     </div>
   );

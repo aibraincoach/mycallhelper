@@ -3,6 +3,8 @@ import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
 import { TopBar } from "@/components/TopBar";
+import { en } from "@/lib/i18n";
+import { LangProvider } from "@/lib/i18n/react";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -18,8 +20,8 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "My Call Helper",
-  description: "Notes and scam warnings while you are on a phone call.",
+  title: en.meta.title,
+  description: en.meta.description,
 };
 
 // Runs before first paint so the stored text size and contrast are in effect
@@ -40,11 +42,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body>
-        <SessionBootstrap />
-        <TopBar />
-        <main className="page">
-          <div className="page-content">{children}</div>
-        </main>
+        {/* Slice 49 (issue 14): English only for now; the provider renders no markup. */}
+        <LangProvider lang="en">
+          <SessionBootstrap />
+          <TopBar />
+          <main className="page">
+            <div className="page-content">{children}</div>
+          </main>
+        </LangProvider>
       </body>
     </html>
   );

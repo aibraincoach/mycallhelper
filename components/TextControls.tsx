@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import styles from "./TextControls.module.css";
 import { LAST_TEXT_STEP, type Settings } from "@/lib/settings";
+import { useT } from "@/lib/i18n/react";
 
 type TextControlsProps = {
   settings: Settings;
@@ -12,6 +13,7 @@ type TextControlsProps = {
 const PANEL_ID = "readability-controls";
 
 export function TextControls({ settings, onChange }: TextControlsProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [narrow, setNarrow] = useState(false);
 
@@ -54,14 +56,14 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         className={styles.trigger}
         aria-expanded={open}
         aria-controls={PANEL_ID}
-        aria-label={narrow ? "Text size and contrast" : undefined}
+        aria-label={narrow ? t.textControls.triggerLabel : undefined}
         data-testid="text-size-trigger"
         onClick={() => setOpen((value) => !value)}
       >
         <span className={styles.triggerAa} aria-hidden="true">
-          Aa
+          {t.textControls.aa}
         </span>
-        <span className={styles.triggerLabel}>Text size</span>
+        <span className={styles.triggerLabel}>{t.textControls.textSize}</span>
       </button>
 
       <div
@@ -76,7 +78,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
           disabled={atSmallest}
           onClick={() => onChange({ ...settings, textStep: Math.max(0, settings.textStep - 1) })}
         >
-          {atSmallest ? "Smallest text" : "Smaller text"}
+          {atSmallest ? t.textControls.smallest : t.textControls.smaller}
         </button>
         <button
           type="button"
@@ -86,7 +88,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
             onChange({ ...settings, textStep: Math.min(LAST_TEXT_STEP, settings.textStep + 1) })
           }
         >
-          {atLargest ? "Biggest text" : "Bigger text"}
+          {atLargest ? t.textControls.biggest : t.textControls.bigger}
         </button>
         <button
           type="button"
@@ -99,7 +101,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
             })
           }
         >
-          High contrast: {settings.contrast === "high" ? "On" : "Off"}
+          {t.textControls.highContrast(settings.contrast === "high")}
         </button>
       </div>
     </div>

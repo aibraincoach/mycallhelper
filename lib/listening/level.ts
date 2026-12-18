@@ -19,11 +19,12 @@
 
 import type { Reason } from "@/lib/server/scam-check/contracts";
 import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
+import { en } from "@/lib/i18n";
 
 export type Level = "ok" | "careful" | "stop";
 
-/** Packet §4.6: the note a false alarm adds. */
-export const FALSE_ALARM_NOTE = "You said this warning was a false alarm.";
+/** Packet §4.6: the note a false alarm adds (lib/i18n/en.ts, listening.falseAlarmNote). It is saved with the call. */
+export const FALSE_ALARM_NOTE = en.listening.falseAlarmNote;
 
 const RANK: Record<Level, number> = { ok: 0, careful: 1, stop: 2 };
 

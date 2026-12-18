@@ -6,7 +6,7 @@ import { appendFullText, appendNote, deleteCall, deleteUnfinishedSamples, getCal
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
 import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
-import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
+import type { Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
@@ -21,6 +21,8 @@ import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display"
 import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
+import { en, type Messages } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/react";
 import "./listening-artboard.css";
 
 // The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
@@ -31,7 +33,6 @@ import "./listening-artboard.css";
 
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
 const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
-const WAKE_TIP = "Tip: keep this screen awake so I can keep listening.";
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
 
 function newCallRecord(): CallRecord {
@@ -58,7 +59,7 @@ function newCallRecord(): CallRecord {
  * into a real call. A sample always starts a new sample record, and a sample
  * left unfinished is deleted when the next call starts (it is a made-up call).
  */
-async function openCall(demo: boolean): Promise<CallRecord> {
+async function openCall(demo: boolean, t: Messages = en): Promise<CallRecord> {
   const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
   if (activeId) {
     const existing = await getCall(activeId);
@@ -68,7 +69,7 @@ async function openCall(demo: boolean): Promise<CallRecord> {
     if (existing?.demo) await deleteCall(existing.id).catch(() => {});
   }
   const call = demo
-    ? { ...newCallRecord(), demo: true, title: "Sample call" }
+    ? { ...newCallRecord(), demo: true, title: t.myCalls.sampleTitle }
     : newCallRecord();
   await putCall(call);
   sessionStorage.setItem(ACTIVE_CALL_KEY, call.id);
@@ -80,6 +81,10 @@ async function openCall(demo: boolean): Promise<CallRecord> {
 type WakeLockSentinelLike = { release(): Promise<void> };
 
 export function ListeningScreen() {
+  const t = useT();
+  const words = t.listening;
+  // Issue 14 (PLAN decision 2): the language is fixed for the call once listening starts.
+  const tRef = useRef(t);
   const router = useRouter();
   const [text, setText] = useState("");
   const [partial, setPartial] = useState("");
@@ -243,7 +248,7 @@ export function ListeningScreen() {
         return;
       }
       sourceRef.current = source;
-      const call = await openCall(demoSample);
+      const call = await openCall(demoSample, tRef.current);
       callRef.current = call;
       textRef.current = call.fullText;
       partialRef.current = "";
@@ -270,7 +275,7 @@ export function ListeningScreen() {
       void getHelper()
         .then((h) => {
           helperRecordRef.current = h ?? null;
-          setHelper(h && h.phone ? { name: h.name || "your helper", phone: h.phone } : null);
+          setHelper(h && h.phone ? { name: h.name || tRef.current.summary.yourHelper, phone: h.phone } : null);
         })
         .catch(() => {});
       setEmailFields({
@@ -437,7 +442,7 @@ export function ListeningScreen() {
         },
       }
     : null;
-  const helperName = helperRecordRef.current?.name?.trim() || helper?.name || "your helper";
+  const helperName = helperRecordRef.current?.name?.trim() || helper?.name || t.summary.yourHelper;
   const helperCanEmail =
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
   let stopEmail: StopEmailUi = { phase: "hidden" };
@@ -481,16 +486,16 @@ export function ListeningScreen() {
       data-problem={problemShowing ? "on" : "off"}
       data-testid="listening"
     >
-      <h1 className="visually-hidden">Listening to your call</h1>
+      <h1 className="visually-hidden">{words.heading}</h1>
       <p className="hearing-line" data-state={hearing} data-testid="hearing-line">
         <svg className="hearing-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
           <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
         </svg>
-        {HEARING_COPY[hearing]}
+        {words.hearing[hearing]}
       </p>
       {wakeTip ? (
         <p className="wake-tip" data-testid="wake-tip">
-          {WAKE_TIP}
+          {words.wakeTip}
         </p>
       ) : null}
       <div className="listening-body" data-listening-body>
@@ -506,7 +511,7 @@ export function ListeningScreen() {
           saving={saving}
         />
         <div className="notes-placeholder" data-testid="notes-saved-hint">
-          Your notes are saved. Read them after the call.
+          {words.notesSaved}
         </div>
         <NotesPanel state={levelState} fullText={shown} />
       </div>

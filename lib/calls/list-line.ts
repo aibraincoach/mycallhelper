@@ -1,4 +1,5 @@
 import type { CallRecord } from "@/lib/db";
+import { en, type Messages } from "@/lib/i18n";
 
 const LEGACY_SNIPPET = 80;
 
@@ -13,7 +14,7 @@ export function listLine(call: CallRecord & { about?: string[] }): string {
 }
 
 /** Row title; legacy placeholder-only calls use "Call" (slice 09 PLAN). */
-export function listTitle(call: CallRecord): string {
-  if (call.demo) return "Sample call";
-  return call.title.trim() || "Call";
+export function listTitle(call: CallRecord, t: Messages = en): string {
+  if (call.demo) return t.myCalls.sampleTitle;
+  return call.title.trim() || t.myCalls.untitled;
 }

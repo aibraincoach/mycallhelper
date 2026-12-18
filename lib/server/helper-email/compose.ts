@@ -1,5 +1,5 @@
 import type { CallReason, Verdict } from "@/lib/db";
-import { VERDICT_COPY } from "@/lib/summary/display";
+import { en, type Messages } from "@/lib/i18n";
 
 export type HelperEmailComposeInput = {
   startTime: string;
@@ -9,17 +9,8 @@ export type HelperEmailComposeInput = {
   timeZone?: string;
 };
 
-const OPENING: Record<Verdict, string> = {
-  stop: "The person who added you as their helper on My Call Helper had a phone call that sounded like a scam.",
-  careful: "The person who added you as their helper on My Call Helper had a phone call with some warning signs.",
-  ok: "The person who added you as their helper on My Call Helper shared a call summary.",
-};
-
-const SUBJECT: Record<Verdict, string> = {
-  stop: "A possible scam call. Please check in.",
-  careful: "A possible scam call. Please check in.",
-  ok: "A call summary from My Call Helper",
-};
+// The subject, opening and closing line are in lib/i18n/en.ts (email); the verdict
+// sentence is the summary screen's (summary.verdict).
 
 /** True when the runtime knows this IANA zone. */
 export function validTimeZone(zone: unknown): zone is string {
@@ -53,12 +44,12 @@ export function formatCallTime(startTime: string, timeZone?: string): string {
  * Packet §6 (subject and opening per the PM's decision on #74): plain language
  * only; no transcript or notes; the helper's own name never appears.
  */
-export function composeHelperEmail(input: HelperEmailComposeInput): { subject: string; text: string } {
-  const verdict = VERDICT_COPY[input.verdict];
+export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages = en): { subject: string; text: string } {
+  const verdict = t.summary.verdict[input.verdict];
   const lines = [
-    OPENING[input.verdict],
+    t.email.opening[input.verdict],
     "",
-    `Call time: ${formatCallTime(input.startTime, input.timeZone)}`,
+    t.email.callTime(formatCallTime(input.startTime, input.timeZone)),
     "",
     `${verdict.heading} ${verdict.body}`,
     "",
@@ -69,7 +60,7 @@ export function composeHelperEmail(input: HelperEmailComposeInput): { subject: s
       lines.push(reason.why);
       lines.push("");
     }
-    lines.push("You may want to call them.");
+    lines.push(t.email.mayWantToCall);
   }
-  return { subject: SUBJECT[input.verdict], text: lines.join("\n").trim() };
+  return { subject: t.email.subject[input.verdict], text: lines.join("\n").trim() };
 }

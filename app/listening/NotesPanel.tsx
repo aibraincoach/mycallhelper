@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
 import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
+import { useT } from "@/lib/i18n/react";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
 // if the person scrolls up, the panel stops following and "Jump to newest"
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function NotesPanel({ state, fullText }: Props) {
+  const words = useT().listening.notes;
   const [tab, setTab] = useState<"notes" | "all">("notes");
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
@@ -84,9 +86,9 @@ export function NotesPanel({ state, fullText }: Props) {
   };
 
   return (
-    <section className="notes" data-notes aria-label="Notes" data-testid="notes">
+    <section className="notes" data-notes aria-label={words.label} data-testid="notes">
       <div className="notes-head" role="tablist" data-testid="notes-tabs" hidden={tabsHidden}>
-        <h2 className="notes-title">Notes</h2>
+        <h2 className="notes-title">{words.title}</h2>
         <div className="notes-switch">
           <button
             type="button"
@@ -95,7 +97,7 @@ export function NotesPanel({ state, fullText }: Props) {
             className={view === "notes" ? "tab-pill tab-pill-active" : "tab-pill"}
             onClick={() => setTab("notes")}
           >
-            Notes
+            {words.tabNotes}
           </button>
           <button
             type="button"
@@ -104,7 +106,7 @@ export function NotesPanel({ state, fullText }: Props) {
             className={view === "all" ? "tab-pill tab-pill-active" : "tab-pill"}
             onClick={() => setTab("all")}
           >
-            Everything said
+            {words.tabEverything}
           </button>
         </div>
       </div>
@@ -118,7 +120,7 @@ export function NotesPanel({ state, fullText }: Props) {
         onPointerDown={markUser}
         onKeyDown={markUser}
         tabIndex={0}
-        aria-label={view === "notes" ? "Notes" : "Everything that was said"}
+        aria-label={view === "notes" ? words.label : words.everythingLabel}
         data-testid="note-scroll"
       >
         {view === "notes" ? (
@@ -137,7 +139,7 @@ export function NotesPanel({ state, fullText }: Props) {
               ))}
             </ul>
           ) : (
-            <p className="notes-empty">Notes will appear here as people talk.</p>
+            <p className="notes-empty">{words.empty}</p>
           )
         ) : null}
         {/* Always in the page (hidden on the Notes tab) so the word-for-word text keeps one home. */}
@@ -147,7 +149,7 @@ export function NotesPanel({ state, fullText }: Props) {
       </div>
       {!following ? (
         <button type="button" className="button jump-newest" onClick={jump} data-testid="jump-newest">
-          Jump to newest
+          {words.jumpToNewest}
         </button>
       ) : null}
     </section>

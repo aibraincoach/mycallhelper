@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { en, type Messages } from "@/lib/i18n";
 
 /**
  * Issue 6: is the helper email live? Slice 35 added this switch (off) while production could
@@ -29,29 +30,31 @@ export function useHelperEmailLive(): boolean {
   return live;
 }
 
+// The words are in lib/i18n/en.ts (helperEmail); these names stay for the code that uses them.
+
 /** While the email is off, STOP says this when the helper has no phone number. */
-export const STOP_CALL_HELPER = (name: string) => `Please call ${name}.`;
+export const STOP_CALL_HELPER = en.helperEmail.pleaseCall;
 
 /** Local time as on the designer artboards (e.g. 11:36). */
 export function formatHelperEmailTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
-export function summaryEmailedLine(helperName: string, emailedAt: string): string {
-  return `Emailed to ${helperName} at ${formatHelperEmailTime(emailedAt)}`;
+export function summaryEmailedLine(helperName: string, emailedAt: string, t: Messages = en): string {
+  return t.helperEmail.summaryEmailed(helperName, formatHelperEmailTime(emailedAt));
 }
 
 /** Packet §4.6: "I emailed Sarah at 11:36." */
-export function stopEmailedLine(helperName: string, emailedAt: string): string {
-  return `I emailed ${helperName} at ${formatHelperEmailTime(emailedAt)}.`;
+export function stopEmailedLine(helperName: string, emailedAt: string, t: Messages = en): string {
+  return t.helperEmail.stopEmailed(helperName, formatHelperEmailTime(emailedAt));
 }
 
-export const EMAILING_HELPER = (name: string) => `Emailing ${name}…`;
+export const EMAILING_HELPER = en.helperEmail.emailing;
 
-export const STOP_EMAIL_FAILED = (name: string) => `I couldn't email ${name}. Please call them.`;
+export const STOP_EMAIL_FAILED = en.helperEmail.stopFailed;
 
-export const SUMMARY_SEND_LABEL = (name: string) => `Email to ${name}`;
+export const SUMMARY_SEND_LABEL = en.helperEmail.sendLabel;
 
-export const SUMMARY_SENDING = "Sending…";
+export const SUMMARY_SENDING = en.helperEmail.sending;
 
-export const SUMMARY_SEND_FAILED = "Couldn't send. Try again";
+export const SUMMARY_SEND_FAILED = en.helperEmail.sendFailed;

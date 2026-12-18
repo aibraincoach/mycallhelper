@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { isProblemKind } from "@/lib/listening/problems";
 import { ProblemPanel } from "./ProblemPanel";
+import { useT } from "@/lib/i18n/react";
 import styles from "./problem.module.css";
 
 // Packet §4.8 a, b and e: the problems that stop listening from starting.
@@ -12,6 +13,7 @@ import styles from "./problem.module.css";
 // which keeps the text and the timer.) The way back is the "My calls" button
 // in the top bar; there is no second back button.
 export function ProblemScreen() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const raw = params.get("kind");
@@ -33,7 +35,7 @@ export function ProblemScreen() {
 
   return (
     <div className={styles.page} data-testid="problem-page">
-      <h1 className={styles.pageTitle}>When something goes wrong</h1>
+      <h1 className={styles.pageTitle}>{t.problems.pageTitle}</h1>
       <ProblemPanel kind={kind} busy={busy} onTryAgain={() => void tryAgain()} />
     </div>
   );

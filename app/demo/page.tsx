@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { useT } from "@/lib/i18n/react";
 import styles from "./demo.module.css";
 
 /** How long /demo waits for the browser to start audio by itself before asking for a press. */
@@ -15,6 +16,7 @@ const SELF_START_WAIT_MS = 400;
  * go straight to the sample and never see it.
  */
 export default function DemoEntryPage() {
+  const d = useT().demo;
   const router = useRouter();
   const [needsPress, setNeedsPress] = useState(false);
 
@@ -48,10 +50,8 @@ export default function DemoEntryPage() {
 
   return (
     <div className={styles.screen} data-testid="demo-start-screen">
-      <h1 className={styles.title}>Sample call</h1>
-      <p className={styles.lede}>
-        This plays a made-up scam call so you can see what I do. It doesn&apos;t use your microphone.
-      </p>
+      <h1 className={styles.title}>{d.title}</h1>
+      <p className={styles.lede}>{d.lede}</p>
       <div className={styles.pin}>
         <button
           type="button"
@@ -65,7 +65,7 @@ export default function DemoEntryPage() {
           <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.play}>
             <path d="M7 4.5v15l12.5-7.5z" />
           </svg>
-          <span>Start the sample call</span>
+          <span>{d.start}</span>
         </button>
       </div>
     </div>

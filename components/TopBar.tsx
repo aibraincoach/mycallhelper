@@ -15,6 +15,7 @@ import {
   writeSettings,
   type Settings,
 } from "@/lib/settings";
+import { useT } from "@/lib/i18n/react";
 
 function SoundWaveMark({ animated = false }: { animated?: boolean }) {
   return (
@@ -67,6 +68,7 @@ type TopBarProps = {
 };
 
 export function TopBar({ variant }: TopBarProps = {}) {
+  const t = useT();
   const pathname = usePathname();
   // Before the first visit is done, "My calls" would only bounce back to
   // Welcome through the first-visit gate — a dead control. So the button shows
@@ -114,7 +116,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
   if (listening) {
     const elapsed = now - listening.startedAt;
     const sample = listening.sampleDemo === true;
-    const pillLabel = sample ? spokenSampleElapsed(elapsed) : spokenElapsed(elapsed);
+    const pillLabel = sample ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t);
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar">
         <div className={styles.left}>
@@ -129,15 +131,15 @@ export function TopBar({ variant }: TopBarProps = {}) {
             {sample ? (
               <>
                 <span className={styles.pillSampleLong} aria-hidden="true">
-                  Sample call ·{" "}
+                  {t.topBar.sampleLong}
                 </span>
                 <span className={styles.pillSampleShort} aria-hidden="true">
-                  Sample ·{" "}
+                  {t.topBar.sampleShort}
                 </span>
               </>
             ) : (
               <span className={styles.pillWord} aria-hidden="true">
-                Listening ·{" "}
+                {t.topBar.listeningWord}
               </span>
             )}
             <span aria-hidden="true">{formatElapsed(elapsed)}</span>
@@ -152,7 +154,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
               disabled={listening.saving}
               data-testid="stop-listening"
             >
-              {listening.saving ? "Saving…" : "Stop listening"}
+              {listening.saving ? t.topBar.saving : t.topBar.stopListening}
             </button>
           )}
           <TextControls settings={settings} onChange={update} />
@@ -177,15 +179,15 @@ export function TopBar({ variant }: TopBarProps = {}) {
                 className={onWelcome ? styles.titleWelcome : styles.title}
                 data-testid="top-bar-title"
               >
-                My Call Helper
+                {t.topBar.appName}
               </span>
-              {onWelcome ? <span className={styles.subtitleWelcome}>antiscamtools.tech</span> : null}
+              {onWelcome ? <span className={styles.subtitleWelcome}>{t.topBar.site}</span> : null}
             </div>
           </div>
         ) : (
           // Next applies basePath to "/" itself.
           <Link href="/" className={styles.back} data-testid="top-bar-my-calls">
-            My calls
+            {t.topBar.myCalls}
           </Link>
         )}
       </div>

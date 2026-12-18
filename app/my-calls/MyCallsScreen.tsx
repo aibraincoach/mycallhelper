@@ -10,9 +10,12 @@ import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { GreenWaveIcon } from "./icons";
+import { useT } from "@/lib/i18n/react";
 import styles from "./my-calls.module.css";
 
 export function MyCallsScreen() {
+  const t = useT();
+  const m = t.myCalls;
   const router = useRouter();
   const [gate, setGate] = useState<"checking" | "welcome" | "home">("checking");
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
@@ -78,11 +81,9 @@ export function MyCallsScreen() {
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />
-          Start listening
+          {m.startListening}
         </button>
-        <p className={styles.onCallTip}>
-          On a call? Turn on your phone&apos;s speaker, put it next to this screen, then press Start listening.
-        </p>
+        <p className={styles.onCallTip}>{m.onCallTip}</p>
       </section>
       <p
         className={styles.helperLine}
@@ -92,26 +93,26 @@ export function MyCallsScreen() {
       >
         {loading ? null : helper ? (
           <>
-            Your helper: <strong>{helper.name}</strong>{" "}
+            {m.yourHelper} <strong>{helper.name}</strong>{" "}
             <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-change">
-              Change
+              {m.change}
             </Link>
           </>
         ) : (
           <>
-            No helper set up.{" "}
+            {m.noHelper}{" "}
             <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-add">
-              Add a helper
+              {m.addHelper}
             </Link>
           </>
         )}
       </p>
       <CallSearch value={search} onChange={setSearch} />
-      <h1 className={styles.sectionTitle}>My calls</h1>
+      <h1 className={styles.sectionTitle}>{m.title}</h1>
       {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
       <footer className={styles.footer}>
         <Link href="/welcome?mode=edit" className="text-link" data-testid="how-to-use">
-          How to use this
+          {m.howToUse}
         </Link>
       </footer>
     </div>

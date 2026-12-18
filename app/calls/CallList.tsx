@@ -6,6 +6,7 @@ import { groupCallsByDay } from "@/lib/calls/group-by-day";
 import { CallRow } from "./CallRow";
 import styles from "@/app/my-calls/my-calls.module.css";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { useT } from "@/lib/i18n/react";
 
 type Props = {
   calls: CallRecord[];
@@ -14,31 +15,32 @@ type Props = {
 };
 
 export function CallList({ calls, searchQuery, now }: Props) {
+  const t = useT();
   if (!calls.length) {
     if (searchQuery.trim()) {
       return (
         <p className={styles.callListEmpty} data-testid="call-search-no-results">
-          {`No calls match "${searchQuery.trim()}".`}
+          {t.myCalls.noMatch(searchQuery.trim())}
         </p>
       );
     }
     return (
       <hgroup className={styles.callListEmpty} data-testid="call-list-empty">
-        <p>No calls yet. When you use Start listening, your calls will show up here.</p>
+        <p>{t.myCalls.empty}</p>
         <p>
           {/* #80: create the sample's audio inside the press (needed on Safari). */}
           <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => primeDemoAudio()}>
-            Try a sample call
+            {t.myCalls.trySample}
           </Link>
         </p>
       </hgroup>
     );
   }
 
-  const groups = groupCallsByDay(calls, now);
+  const groups = groupCallsByDay(calls, now, t);
   // #84: hide the day heading only when every call is from Today or from Yesterday
   // (the rows already say so); otherwise nothing on screen would say which day.
-  const showDayHeadings = groups.length > 1 || !["Today", "Yesterday"].includes(groups[0]?.heading ?? "");
+  const showDayHeadings = groups.length > 1 || ![t.time.today, t.time.yesterday].includes(groups[0]?.heading ?? "");
   return (
     <div className={styles.callList} data-testid="call-list">
       {groups.map((group) => (
