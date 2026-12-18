@@ -113,6 +113,10 @@ export function ListeningScreen() {
   const [announcement, setAnnouncement] = useState("");
   const [wakeTip, setWakeTip] = useState(false);
   const [ready, setReady] = useState(false);
+  // Issue 190: nothing of the listening screen shows until the start is allowed (a press,
+  // a reload of a live call, the sample or a fixture). A cold open goes to "One more step"
+  // without ever showing "I can hear the call".
+  const [cleared, setCleared] = useState(false);
   const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
   const [helper, setHelper] = useState<HelperLine>(null);
   const [stopEmailSending, setStopEmailSending] = useState(false);
@@ -308,6 +312,7 @@ export function ListeningScreen() {
           return;
         }
       }
+      setCleared(true);
       try {
         source = scriptedRef.current
           ? { stream: scriptedStream(), stop: () => {} }
@@ -599,8 +604,11 @@ export function ListeningScreen() {
     emailFields.helperEmailedAt ?? "",
     emailFields.helperEmailFailed ?? "",
     helperCanEmail,
+    cleared,
   ].join("|");
   useLiveFit(rootRef, levelState.level, fitKey);
+
+  if (!cleared) return null;
 
   return (
     <div
