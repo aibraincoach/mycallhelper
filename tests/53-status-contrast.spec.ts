@@ -1,0 +1,142 @@
+import { expect, test } from "./fixtures";
+import { APP, seedSettings, waitForHydration } from "./helpers";
+import { SARAH } from "./listening-script";
+
+// Slice 29 (#79, #92). C4: every status word on the summary and the calls list is 7:1 or
+// better, measured from the rendered colours, normal and high contrast. C3: high-contrast
+// inputs have the 3 px black edge. C7: every control on the summary and My calls shows the
+// app's 3 px focus ring.
+test.use({ allowedConsoleErrors: [/503|Service Unavailable/] });
+
+const base = { notes: ["Says he is Kevin."], fullText: "Hi, this is Kevin.", todoStates: {}, falseAlarm: false, startTime: "2026-12-17T16:00:00.000Z", length: 120 };
+const CALLS = [
+  { ...base, id: "c-stop", title: "Billing call", about: ["Said my account would be cut off."], verdict: "stop", reasons: [{ quote: "read me the code", why: "That code unlocks your account." }], hungUp: true },
+  { ...base, id: "c-careful", title: "Bank card call", about: ["Said my card was blocked."], verdict: "careful", reasons: [{ quote: "your card is blocked", why: "Banks don't call to say this." }], hungUp: false },
+  { ...base, id: "c-ok", title: "Dr. Patel's office", about: ["Appointment moved."], verdict: "ok", reasons: [], hungUp: false },
+];
+
+async function seed(page: import("@playwright/test").Page, contrast: "normal" | "high") {
+  await page.route("**/mycallhelper/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
+  await page.addInitScript(() => localStorage.setItem("mch.firstVisitDone", "1"));
+  await seedSettings(page, { textStep: 0, contrast });
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(async ({ calls, helper }) => {
+    const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void>; putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.setHelper(helper);
+    for (const c of calls) await db.putCall(c);
+  }, { calls: CALLS, helper: SARAH });
+}
+
+/** Contrast of each matched element's text against the first opaque background behind it. */
+async function ratios(page: import("@playwright/test").Page, selector: string) {
+  return page.evaluate((sel) => {
+    const rgb = (c: string) => c.match(/[\d.]+/g)!.map(Number);
+    const lum = ([r, g, b]: number[]) => {
+      const f = (v: number) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const bgOf = (el: Element | null): string => {
+      for (let e = el; e; e = e.parentElement) {
+        const c = getComputedStyle(e).backgroundColor;
+        const v = rgb(c);
+        if (v.length < 4 || v[3] > 0) return c;
+      }
+      return "rgb(255, 255, 255)";
+    };
+    return [...document.querySelectorAll(sel)].map((el) => {
+      const a = lum(rgb(getComputedStyle(el).color));
+      const b = lum(rgb(bgOf(el)));
+      return { text: (el.textContent ?? "").trim().slice(0, 40), ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
+    });
+  }, selector);
+}
+
+for (const contrast of ["normal", "high"] as const) {
+  test(`status words are 7:1 or better on the summary and My calls (${contrast})`, async ({ page }) => {
+    await seed(page, contrast);
+    const rows: { where: string; text: string; ratio: number }[] = [];
+    for (const c of CALLS) {
+      await page.goto(`${APP}call?id=${c.id}`);
+      await page.getByTestId("verdict-card").waitFor();
+      for (const r of await ratios(page, '[data-testid="verdict-card"] :is(h2, h3, p)')) rows.push({ where: `summary ${c.verdict}`, ...r });
+    }
+    await page.goto(APP);
+    await page.getByTestId("my-calls-screen").waitFor();
+    await expect(page.locator('[data-testid="my-calls-screen"] a[href*="call?id="]')).toHaveCount(3);
+    for (const r of await ratios(page, '[data-testid="my-calls-screen"] a[href*="call?id="] span')) rows.push({ where: "My calls row", ...r });
+    console.log(rows.map((r) => `${contrast} | ${r.where} | ${r.text} | ${r.ratio}:1`).join("\n"));
+    expect(rows.length).toBeGreaterThan(8);
+    expect(rows.filter((r) => r.ratio < 7)).toEqual([]);
+  });
+}
+
+test("high contrast: the search box and the three Welcome boxes have a 3 px black edge", async ({ page }) => {
+  await seed(page, "high");
+  const edge = (sel: string) =>
+    page.locator(sel).evaluateAll((els) => els.map((e) => `${getComputedStyle(e).borderTopWidth} ${getComputedStyle(e).borderTopColor}`));
+  await page.goto(APP);
+  await page.getByTestId("my-calls-screen").waitFor();
+  expect(await edge('[data-testid="my-calls-screen"] input')).toEqual(["3px rgb(0, 0, 0)"]);
+  await page.goto(`${APP}welcome`);
+  await expect(page.locator("main input")).toHaveCount(3);
+  expect(await edge("main input")).toEqual(Array(3).fill("3px rgb(0, 0, 0)"));
+});
+
+for (const contrast of ["normal", "high"] as const) {
+  test(`every control on the summary and My calls shows the app's focus ring (${contrast})`, async ({ page }) => {
+    await seed(page, contrast);
+    const bad: string[] = [];
+    const seen: string[] = [];
+    const tabThrough = async (where: string) => {
+      await page.locator("body").focus();
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press("Tab");
+        const f = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el === document.body) return null;
+          const cs = getComputedStyle(el);
+          const probe = document.createElement("span");
+          probe.style.color = "var(--color-focus)";
+          document.body.append(probe);
+          const focus = getComputedStyle(probe).color;
+          probe.remove();
+          return {
+            name: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("placeholder") || el.tagName).trim().slice(0, 30),
+            id: el.outerHTML.slice(0, 80),
+            ok: cs.outlineStyle === "solid" && cs.outlineWidth === "3px" && cs.outlineColor === focus,
+            ring: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`,
+            inTop: !!el.closest("header"),
+          };
+        });
+        if (!f) break;
+        if (seen.includes(where + f.id)) break;
+        seen.push(where + f.id);
+        if (!f.ok) bad.push(`${where}: "${f.name}" ring ${f.ring}`);
+      }
+    };
+    await page.goto(APP);
+    await page.getByTestId("my-calls-screen").waitFor();
+    await tabThrough("My calls");
+    for (const c of CALLS) {
+      await page.goto(`${APP}call?id=${c.id}`);
+      await page.getByTestId("verdict-card").waitFor();
+      await tabThrough(`summary ${c.verdict}`);
+    }
+    // The delete dialog's two buttons.
+    await page.getByTestId("delete-call").click();
+    await page.getByTestId("delete-dialog").waitFor();
+    for (const b of await page.getByTestId("delete-dialog").getByRole("button").all()) {
+      await b.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+    }
+    await tabThrough("delete dialog");
+    console.log(`${contrast}: ${seen.length} focus stops checked`);
+    expect(seen.length).toBeGreaterThan(15);
+    expect(bad).toEqual([]);
+  });
+}

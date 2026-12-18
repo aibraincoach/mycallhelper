@@ -178,7 +178,7 @@
   gap: 18px;
   padding: 20px 22px;
   border-radius: 16px;
-  border: 2px solid var(--color-panel-border);
+  border: max(2px, var(--color-border-width)) solid var(--color-panel-border);
   background: var(--color-surface);
 }
 
@@ -215,12 +215,28 @@
   line-height: 1.2;
 }
 
-.verdictCard[data-verdict="ok"] .verdictHeading {
-  color: var(--color-ok);
+/* Issue 79: the brand sheet keeps calm green and careful amber out of text. The colour is in
+   the card's edge and the icon; the heading is ink. */
+.verdictCard[data-verdict="ok"] .verdictHeading,
+.verdictCard[data-verdict="careful"] .verdictHeading {
+  color: var(--color-text);
 }
 
-.verdictCard[data-verdict="careful"] .verdictHeading {
-  color: var(--color-careful-text);
+/* High contrast (#92, packet section 3): white cards with the thick black edge. */
+:global([data-contrast="high"]) .verdictCard {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+:global([data-contrast="high"]) .tabs {
+  border: var(--color-border-width) solid var(--color-border);
+}
+
+/* Slice 29 (C6): every control on the summary, and in its delete dialog, has the app's ring. */
+.summary :is(a, button, input, textarea, select, [tabindex]):focus-visible,
+.deleteDialog :is(a, button):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .verdictCard[data-verdict="stop"] .verdictHeading,

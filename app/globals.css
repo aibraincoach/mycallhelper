@@ -106,6 +106,13 @@
   --color-brand-strong: #0f2e57;
   --color-brand-tint: #ffffff;
   --color-brand-accent: #ffffff;
+  /* Slice 28/29 (#92, #79): controls and the summary's status cards are white with black edges. */
+  --color-control-border: #000000;
+  --color-ok-surface: #ffffff;
+  --color-ok-tint: #ffffff;
+  --color-careful-border: #000000;
+  --color-stop-tint: #ffffff;
+  --color-stop-deep: #000000;
 }
 
 *,
