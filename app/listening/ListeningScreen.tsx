@@ -177,17 +177,24 @@ export function ListeningScreen() {
     [reannounce],
   );
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
+  // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
+  // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
+  const connectRunRef = useRef(0);
 
   // Start (or restart after c/d) the transcription session on the open source.
   const connect = useCallback(async (): Promise<boolean> => {
+    const run = ++connectRunRef.current;
+    const current = () => run === connectRunRef.current;
     const source = sourceRef.current;
     const call = callRef.current;
     if (!source || !call) return false;
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
+      // These belong to this attempt: a session closed late can't write notes or set a problem.
       const listenCallbacks = {
         onCompleted: (_id: string, piece: string) => {
+          if (!current()) return;
           const clean = piece.trim();
           if (!clean) return;
           textRef.current = textRef.current ? `${textRef.current} ${clean}` : clean;
@@ -200,13 +207,17 @@ export function ListeningScreen() {
           checkRef.current?.updateText(runningText(), true);
         },
         onPartial: (_id: string, live: string) => {
+          if (!current()) return;
           partialRef.current = live.trim();
           setPartial(partialRef.current);
           // The in-progress turn is part of the running text the check sees.
           checkRef.current?.updateText(runningText(), false);
         },
-        onHearing: setHearing,
+        onHearing: (state: Hearing) => {
+          if (current()) setHearing(state);
+        },
         onProblem: (kind: "c" | "d") => {
+          if (!current()) return;
           sessionProblemRef.current = true;
           problemSourceRef.current = "listen";
           problemRef.current = kind;
@@ -215,15 +226,22 @@ export function ListeningScreen() {
           endRetry(true);
         },
       };
-      listeningRef.current = scriptedRef.current
+      const listening = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
         : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true });
+      if (!current()) {
+        // Superseded while it connected: close it; the newer attempt owns the screen.
+        listening.close();
+        return false;
+      }
+      listeningRef.current = listening;
       // Slice 47: real success. startListening resolves only once the session's data channel
       // is open (lib/transcription/session.ts), so the problem clears here and not on the press.
       sessionProblemRef.current = false;
       setProblem(null);
       return true;
     } catch {
+      if (!current()) return false;
       sessionProblemRef.current = true;
       problemSourceRef.current = "listen";
       const kind = navigator.onLine ? "d" : "c";
@@ -261,6 +279,9 @@ export function ListeningScreen() {
             await listeningRef.current?.finish();
           },
           close: () => {
+            // Issue 195: a connect still pending closes its own session when it lands. Not
+            // before finish: the live session's last words arrive through its callbacks.
+            connectRunRef.current += 1;
             listeningRef.current?.close();
             listeningRef.current = null;
           },
@@ -383,6 +404,7 @@ export function ListeningScreen() {
       setTimeout(() => {
         if (startRunRef.current === run) spendStart();
       }, 0);
+      connectRunRef.current += 1; // issue 195: a pending connect closes itself
       listeningRef.current?.close();
       listeningRef.current = null;
       sourceRef.current?.stop();
@@ -570,7 +592,12 @@ export function ListeningScreen() {
           if (fromCheck) {
             checkRef.current?.resume();
           } else {
-            void connect().then((ok) => endRetry(!ok));
+            const attempt = connect();
+            const run = connectRunRef.current;
+            // Issue 195: only the current attempt answers this press; a superseded one never fails it.
+            void attempt.then((ok) => {
+              if (run === connectRunRef.current) endRetry(!ok);
+            });
           }
         },
       }
