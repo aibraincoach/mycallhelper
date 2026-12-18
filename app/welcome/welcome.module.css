@@ -328,6 +328,55 @@
   cursor: not-allowed;
 }
 
+/* Design review F9 (slice 52, H2): a saving Save is busy, not dead. It keeps full strength,
+   its words and its box, and a short bar slides along its foot (still under reduced motion).
+   The bar waits 200ms, so an instant save never flashes it. */
+.primaryBtn[aria-busy="true"] {
+  position: relative;
+  overflow: hidden;
+  opacity: 1;
+  cursor: progress;
+}
+
+.primaryBtn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40%;
+  height: 4px;
+  background: var(--color-on-brand);
+  opacity: 0;
+  pointer-events: none;
+  animation:
+    busyShow 0s linear 200ms forwards,
+    busySlide 1.2s ease-in-out 200ms infinite;
+}
+
+@keyframes busyShow {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes busySlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryBtn[aria-busy="true"]::after {
+    left: 30%;
+    width: 40%;
+    opacity: 1;
+    animation: none;
+  }
+}
+
 @media (max-width: 499.98px) {
   .welcomeRoot {
     gap: 0;

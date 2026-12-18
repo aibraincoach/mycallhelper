@@ -79,6 +79,7 @@ export function WelcomeScreen() {
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLSpanElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const dock = actionsRef.current;
@@ -115,7 +116,12 @@ export function WelcomeScreen() {
   }, [error]);
 
   useEffect(() => {
-    if (saveFailed) saveErrorRef.current?.scrollIntoView({ block: "nearest" });
+    if (!saveFailed) return;
+    saveErrorRef.current?.scrollIntoView({ block: "nearest" });
+    // Design review F9: Save was disabled while it worked, which can drop focus to the page.
+    // Give it back to Save (enabled again) so a keyboard user can retry from where they were.
+    const active = document.activeElement;
+    if (!active || active === document.body) saveRef.current?.focus({ preventScroll: true });
   }, [saveFailed]);
 
   useEffect(() => {
@@ -171,22 +177,43 @@ export function WelcomeScreen() {
   };
 
   const onSkip = () => {
+    // Design review F14 (A-O2): during a save Skip stays enabled, so the person never sees two
+    // dead buttons, but it does nothing: the save is already on its way to the same place (My
+    // calls), and a failed save must still show its error here. No new words are needed.
+    if (busy) return;
     finish();
   };
 
+  // Design review F9 (H2, A-O2): while saving, Save is disabled and aria-busy, keeps its words
+  // and its box, and shows a busy bar (welcome.module.css). Success opens My calls; a failure
+  // re-enables it with SAVE_ERROR in its alert.
   const actionButtons = editMode ? (
-    <button type="submit" className={styles.primaryBtn} disabled={!loaded || busy}>
+    <button
+      ref={saveRef}
+      type="submit"
+      className={styles.primaryBtn}
+      disabled={!loaded || busy}
+      aria-busy={busy}
+      data-testid="welcome-save"
+    >
       Save changes
     </button>
   ) : (
     <>
-      <button type="submit" className={styles.primaryBtn} disabled={busy}>
+      <button
+        ref={saveRef}
+        type="submit"
+        className={styles.primaryBtn}
+        disabled={busy}
+        aria-busy={busy}
+        data-testid="welcome-save"
+      >
         Save and continue
       </button>
       {/* Slice 32 (#88): on a phone only "Skip for now" is pinned; on wider screens the dock
           takes no box of its own and Skip sits beside Save as before. */}
       <span ref={actionsRef} className={styles.skipDock}>
-        <button type="button" className={`text-button ${styles.secondaryBtn}`} disabled={busy} onClick={onSkip}>
+        <button type="button" className={`text-button ${styles.secondaryBtn}`} onClick={onSkip}>
           Skip for now
           <ActionIcon name="arrow" />
         </button>
@@ -199,7 +226,7 @@ export function WelcomeScreen() {
       <div className={styles.welcomeScroll}>
         <h1 className={styles.title}>Welcome to My Call Helper</h1>
 
-        <form onSubmit={onSubmit} noValidate aria-busy={!loaded} data-testid="helper-form" className={styles.columns}>
+        <form onSubmit={onSubmit} noValidate aria-busy={!loaded || busy} data-testid="helper-form" className={styles.columns}>
           <div className={styles.primaryColumn}>
             <section className={styles.howSection}>
               <h2 className={styles.sectionTitle}>How it works</h2>
