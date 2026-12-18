@@ -1,0 +1,103 @@
+== calm-175 normal
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+advice	y 60.0	h 258.3	pad 8px/8px	gap 8px
+  div.status-block	y 68.0	h 242.3	pad 0px/0px
+  div.reminder	y 68.0	h 242.3	pad 8px/8px
+notes	y 318.3	h 249.7	pad 4px/8px	gap 4px
+  notes head	y 322.3	h 114.8	pad 8px/4px	gap 4px
+    notes title	y 330.3	h 46.8	pad 0px/0px	gap normal
+    notes tabs	y 381.1	h 52.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 441.1	h 118.9	pad 0px/0px	gap normal
+  newest note	h 223.9	line 51.975px
+drops: drop-hearing drop-calm-line drop-reference fits=true
+== calm-200 normal
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+advice	y 60.0	h 285.6	pad 8px/8px	gap 8px
+  div.status-block	y 68.0	h 270.4	pad 0px/0px
+  div.reminder	y 68.0	h 270.4	pad 8px/8px
+notes	y 345.6	h 222.4	pad 4px/8px	gap 4px
+  notes head	y 349.6	h 121.4	pad 8px/4px	gap 4px
+    notes title	y 357.6	h 53.4	pad 0px/0px	gap normal
+    notes tabs	y 415.0	h 52.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 475.0	h 85.0	pad 0px/0px	gap normal
+  newest note	h 253.6	line 59.4px
+drops: drop-hearing drop-calm-line drop-reference fits=true
+== said-175 normal
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+hearing line	y 60.0	h 34.6	pad 6px/6px	gap 8px
+advice	y 94.6	h 135.6	pad 8px/8px	gap 8px
+  div.status-block	y 102.6	h 119.6	pad 0px/0px
+  div.status-card	y 102.6	h 119.6	pad 8px/8px
+  p.status-title	y 111.6	h 101.6	pad 0px/0px
+notes	y 230.2	h 337.8	pad 4px/8px	gap 4px
+  notes head	y 234.2	h 114.8	pad 8px/4px	gap 4px
+    notes title	y 242.2	h 46.8	pad 0px/0px	gap normal
+    notes tabs	y 293.0	h 52.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 353.0	h 207.0	pad 0px/0px	gap normal
+  newest note	h 223.9	line 51.975px
+drops: drop-calm-line drop-reference fits=true
+== said-200 normal
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+hearing line	y 60.0	h 34.6	pad 6px/6px	gap 8px
+advice	y 94.6	h 208.2	pad 8px/8px	gap 8px
+  div.status-block	y 102.6	h 192.2	pad 0px/0px
+  div.status-card	y 102.6	h 192.2	pad 8px/8px
+  p.status-title	y 111.6	h 174.2	pad 0px/0px
+notes	y 302.8	h 265.2	pad 4px/8px	gap 4px
+  notes head	y 306.8	h 121.4	pad 8px/4px	gap 4px
+    notes title	y 314.8	h 53.4	pad 0px/0px	gap normal
+    notes tabs	y 372.3	h 52.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 432.3	h 127.7	pad 0px/0px	gap normal
+  newest note	h 253.6	line 59.4px
+drops: drop-calm-line drop-reference fits=true
+== calm-175 high
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+advice	y 60.0	h 264.3	pad 8px/8px	gap 8px
+  div.status-block	y 68.0	h 248.3	pad 0px/0px
+  div.reminder	y 68.0	h 248.3	pad 8px/8px
+notes	y 324.3	h 243.7	pad 4px/8px	gap 4px
+  notes head	y 328.3	h 118.8	pad 8px/4px	gap 4px
+    notes title	y 336.3	h 46.8	pad 0px/0px	gap normal
+    notes tabs	y 387.1	h 56.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 451.1	h 108.9	pad 0px/0px	gap normal
+  newest note	h 223.9	line 51.975px
+drops: drop-hearing drop-calm-line drop-reference short-reminder fits=false
+== calm-200 high
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+advice	y 60.0	h 279.6	pad 8px/8px	gap 8px
+  div.status-block	y 68.0	h 276.4	pad 0px/0px
+  div.reminder	y 68.0	h 276.4	pad 8px/8px
+notes	y 339.6	h 228.4	pad 4px/8px	gap 4px
+  notes head	y 343.6	h 125.4	pad 8px/4px	gap 4px
+    notes title	y 351.6	h 53.4	pad 0px/0px	gap normal
+    notes tabs	y 409.0	h 56.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 473.0	h 87.0	pad 0px/0px	gap normal
+  newest note	h 253.6	line 59.4px
+drops: drop-hearing drop-calm-line drop-reference short-reminder fits=false
+== said-175 high
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+hearing line	y 60.0	h 34.6	pad 6px/6px	gap 8px
+advice	y 94.6	h 139.6	pad 8px/8px	gap 8px
+  div.status-block	y 102.6	h 123.6	pad 0px/0px
+  div.status-card	y 102.6	h 123.6	pad 8px/8px
+  p.status-title	y 113.6	h 101.6	pad 0px/0px
+notes	y 234.2	h 333.8	pad 4px/8px	gap 4px
+  notes head	y 238.2	h 118.8	pad 8px/4px	gap 4px
+    notes title	y 246.2	h 46.8	pad 0px/0px	gap normal
+    notes tabs	y 297.0	h 56.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 361.0	h 199.0	pad 0px/0px	gap normal
+  newest note	h 223.9	line 51.975px
+drops: drop-calm-line drop-reference fits=true
+== said-200 high
+top bar	y 0.0	h 60.0	pad 0px/0px	gap 12px
+advice	y 60.0	h 212.2	pad 8px/8px	gap 8px
+  div.status-block	y 68.0	h 196.2	pad 0px/0px
+  div.status-card	y 68.0	h 196.2	pad 8px/8px
+  p.status-title	y 79.0	h 174.2	pad 0px/0px
+notes	y 272.2	h 295.8	pad 4px/8px	gap 4px
+  notes head	y 276.2	h 125.4	pad 8px/4px	gap 4px
+    notes title	y 284.2	h 53.4	pad 0px/0px	gap normal
+    notes tabs	y 341.7	h 56.0	pad 3px/3px	gap 4px
+  note scroll (visible note area)	y 405.7	h 154.3	pad 0px/0px	gap normal
+  newest note	h 253.6	line 59.4px
+drops: drop-calm-line drop-reference drop-hearing-calm fits=true

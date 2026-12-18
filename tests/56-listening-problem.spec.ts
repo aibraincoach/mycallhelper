@@ -35,8 +35,9 @@ test.describe("fit steps", () => {
     expect(stepsFor("ok", "wide", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem", "drop-problem-text"]);
     // Never a step for the title or "Try again".
     for (const s of [...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS]) expect(s.label).not.toMatch(/title|Try again/i);
-    // Without a problem, calm is unchanged.
-    expect(stepsFor("ok", "phone", false, false).map((s) => s.cls)).toEqual(["drop-calm-line", "drop-reference"]);
+    // Without a problem, calm is unchanged, apart from slice 44's last step (issue 160: the hearing
+    // line, scoped in CSS to under 360px at 175%+ and never while a problem shows).
+    expect(stepsFor("ok", "phone", false, false).map((s) => s.cls)).toEqual(["drop-calm-line", "drop-reference", "drop-hearing-calm"]);
   });
 });
 
