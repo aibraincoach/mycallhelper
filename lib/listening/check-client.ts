@@ -94,6 +94,8 @@ export function createCheckClient(
   // Slice 47: "Try again" was pressed; the next decided check reports either way.
   let retrying = false;
   let stopped = false;
+  // Issue 195: "Try again" sends now, even past a check still in flight (one send only).
+  let forceNext = false;
   // PR 152 review: when the oldest text still without a good reply was sent (null: none waiting).
   let unansweredSince: number | null = null;
   const sentAt = new Map<number, number>();
@@ -117,11 +119,11 @@ export function createCheckClient(
     if (stopped) return;
     if (inFlight > 0) {
       // Issue 147: a new completed line does not wait behind a slow check.
-      const slow = lastSentAt !== null && now() - lastSentAt >= SUPERSEDE_AFTER_MS;
+      const slow = forceNext || (lastSentAt !== null && now() - lastSentAt >= SUPERSEDE_AFTER_MS);
       if (
         inFlight < MAX_IN_FLIGHT &&
         slow &&
-        (completedLine || completedPending) &&
+        (completedLine || completedPending || forceNext) &&
         state.level !== "stop" &&
         text.trim() &&
         text !== lastSentText
@@ -144,6 +146,7 @@ export function createCheckClient(
 
   const send = async () => {
     inFlight += 1;
+    forceNext = false;
     completedPending = false;
     lastSentText = text;
     lastSentAt = now();
@@ -288,7 +291,11 @@ export function createCheckClient(
       unansweredSince = sentAt.size ? now() : null;
       lastSentAt = null;
       lastSentText = null;
+      // Issue 195: a check still in flight (hung) must not hold the retry back. With
+      // MAX_IN_FLIGHT already out, the retry waits for an answer or the limit, as before.
+      forceNext = true;
       attempt(completedPending);
+      forceNext = false;
       if (inFlight === 0) {
         // Nothing could be sent: the retry has failed.
         retrying = false;
