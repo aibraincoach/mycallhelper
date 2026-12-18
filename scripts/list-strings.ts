@@ -80,6 +80,7 @@ export function looksLikeProse(text: string): boolean {
   if (/[{};=<>]|=>|\(\)|\.module\.css$|^\w+\.\w+$/.test(bare)) return false;
   if (/^[a-z0-9_.:\-\[\]()% ]+$/.test(bare) && !/ [a-z]+ [a-z]+/.test(bare)) return false; // ids, class lists, units
   if (/^\(?(max|min)-(width|height)/.test(t)) return false; // media queries
+  if (/\b(sans-serif|serif|monospace|system-ui)\b|BlinkMacSystemFont/.test(bare)) return false; // font stacks
   if (/^[A-Z0-9_]+$/.test(t)) return false; // constants
   return /\s/.test(t) || /^[A-Z][a-z]/.test(t) || /[.…?]$/.test(t);
 }
@@ -103,6 +104,8 @@ function codeContext(node: ts.Node, sf: ts.SourceFile): string | null {
   if ((ts.isPropertyAssignment(p) || ts.isPropertyDeclaration(p) || ts.isPropertySignature(p)) && p.name === node) return "key";
   if (ts.isElementAccessExpression(p) && p.argumentExpression === node) return "key";
   if (ts.isCaseClause(p)) return "case";
+  // Font fallbacks such as fallback: ["Segoe UI", "Arial"] are font names, not copy.
+  if (ts.isArrayLiteralExpression(p) && ts.isPropertyAssignment(p.parent) && /^(fallback|fontFamily)$/.test(p.parent.name.getText(sf))) return "font";
   if (ts.isBinaryExpression(p) && /^(===|!==|==|!=|in|instanceof)$/.test(p.operatorToken.getText(sf))) return "compare";
   for (let a: ts.Node | undefined = p; a; a = a.parent) {
     if (ts.isJsxAttribute(a)) return VISIBLE_ATTRS.has(a.name.getText(sf)) ? null : "attr";

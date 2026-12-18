@@ -25,8 +25,6 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/helper-email/display:please-call-x", note: "STOP ask, designer" },
   { rule: "no-please", id: "lib/helper-email/display:i-couldn-t-email-x-please", note: "STOP ask, designer" },
   { rule: "no-please", id: "lib/listening/problems:please-open-this-page-in-chrome", note: "problem e, fix in 54b" },
-  { rule: "no-please", id: "lib/server/helper-email/compose:a-possible-scam-call-please-check", note: "email subject, slice 53" },
-  { rule: "no-please", id: "lib/server/helper-email/compose:a-possible-scam-call-please-check-2", note: "email subject, slice 53" },
   // Word list: "just". The words a person says out loud; designer.
   { rule: "no-filler-words", id: "app/listening/AdvicePanel:just-so-you-know-this-call", note: "Say this line, designer" },
   { rule: "no-filler-words", id: "app/welcome/WelcomeScreen:just-so-you-know-this-call", note: "Say this line, designer" },

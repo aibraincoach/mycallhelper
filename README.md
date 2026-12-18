@@ -10,11 +10,11 @@ Put a phone call on speakerphone and My Call Helper:
 
 Part of [Anti-Scam Tools](https://antiscamtools.tech).
 
-The product spec (screens, copy, behaviour, data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
+The product spec (screens, copy, behavior, and data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
 
 ---
 
-Built during the **Fireworks Ultra-Fast Buildathon** (started Dec 14, 2026); all code written during the event.
+Built during the **Fireworks Ultra-Fast Buildathon** (started December 14, 2026). All code was written during the event.
 
 AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
@@ -68,9 +68,7 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 1. Open the [sample call](https://www.antiscamtools.tech/mycallhelper/demo) (press **Start the sample call** if asked). Watch the notes, then **Be careful**, then **STOP**. Press **I hung up** to see the call summary.
 2. Open the [live app](https://www.antiscamtools.tech/mycallhelper). On first visit, choose **Skip for now** on Welcome (or add a helper's name and email to be warned on STOP).
-3. On **My calls**, tap **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
-
-**Video:** link to follow.
+3. On **My calls**, press **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
 
 ## Built in the buildathon
 
@@ -80,18 +78,18 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 - Call summary: [#41](https://github.com/aibraincoach/mycallhelper/pull/41), [#96](https://github.com/aibraincoach/mycallhelper/pull/96), [#109](https://github.com/aibraincoach/mycallhelper/pull/109).
 - Sample call: [#64](https://github.com/aibraincoach/mycallhelper/pull/64), [#100](https://github.com/aibraincoach/mycallhelper/pull/100), [#101](https://github.com/aibraincoach/mycallhelper/pull/101).
 - Deploy gate and spend ceilings on the paid routes: [#45](https://github.com/aibraincoach/mycallhelper/pull/45), [#99](https://github.com/aibraincoach/mycallhelper/pull/99), [#134](https://github.com/aibraincoach/mycallhelper/pull/134).
-- Interruption handling (network, microphone, check and session problems): [#145](https://github.com/aibraincoach/mycallhelper/pull/145), [#152](https://github.com/aibraincoach/mycallhelper/pull/152), [#153](https://github.com/aibraincoach/mycallhelper/pull/153).
+- Interruption handling (network, microphone, check, and session problems): [#145](https://github.com/aibraincoach/mycallhelper/pull/145), [#152](https://github.com/aibraincoach/mycallhelper/pull/152), [#153](https://github.com/aibraincoach/mycallhelper/pull/153).
 
 ## How Fireworks Nexus is used
 
 1. **In the product.** Every in-call scam check calls Fireworks Nexus `auto` first and falls back to gpt-6.3-astra on any Nexus failure (`lib/server/scam-check/check-with-fallback.ts`). On the frozen check prompt Nexus met the p90 under 3 s target (2.37 s; see [What we measured](#in-call-scam-check-and-summary-prompts-slice-05-issues-45)).
 2. **To build it.** The coding agents that built this repo ran Claude Code through Fireworks Nexus.
 
-Nexus screenshots (Analytics → Usage, then Savings, redacted): `docs/submission/nexus-usage.png` and `docs/submission/nexus-savings.png`, to follow.
+Nexus screenshots (Analytics → Usage, then Savings, redacted): `docs/submission/nexus-usage.png` and `docs/submission/nexus-savings.png`.
 
 ## What we measured
 
-Numbers below are copied verbatim from committed result files in this repo (paths in parentheses).
+The numbers in this section are copied verbatim from committed result files in this repo (paths in parentheses).
 
 ### Live transcription delay (slice 04, issue #3)
 

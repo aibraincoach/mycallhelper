@@ -74,7 +74,8 @@ export const STYLE_CHECKS: StyleCheck[] = [
   {
     rule: "banned-words",
     section: "House rule 3",
-    hit: (r) => /\bAI\b/.test(r.text) || /\b(transcripts?|sessions?|analysis|sync)\b/i.test(r.text),
+    // "AI Braintrust" is the maker's name (helper email), not the banned word.
+    hit: (r) => /\bAI\b/.test(r.text.split("AI Braintrust").join("x")) || /\b(transcripts?|sessions?|analysis|sync)\b/i.test(r.text),
   },
   { rule: "never-certain", section: "House rule 2", hit: (r) => /\bthis is a scam\b/i.test(r.text) },
 ];
