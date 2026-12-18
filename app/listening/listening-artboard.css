@@ -38,6 +38,17 @@
   border-radius: var(--radius);
 }
 
+/* Slice 57 (issue 178): calm while the app can't hear the call. The card is the problem
+   card's neutral look (globals.css .problem-card); its text never goes. */
+.status-quiet-text {
+  margin: 0;
+}
+
+/* The card says it, so the top line steps aside in calm. */
+.listening[data-quiet-card="on"] .hearing-line {
+  display: none;
+}
+
 .status-title-row {
   display: flex;
   align-items: center;

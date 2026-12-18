@@ -16,6 +16,15 @@ export const HEARING_COPY = {
   quiet: "I can't hear the call. Turn up your phone's speaker or move the phone closer.",
 } as const;
 
+/**
+ * Slice 57 (issue 178), the designer's words: in calm, while quiet, the status card says this
+ * instead of "No warning signs". Phones use the same short heading.
+ */
+export const QUIET_CARD = {
+  title: "I can't hear the call",
+  text: "Turn up your phone's speaker or move the phone closer. I can't check for warning signs until I can hear it.",
+} as const;
+
 export type Hearing = "hearing" | "quiet";
 
 export function createHearingMonitor(

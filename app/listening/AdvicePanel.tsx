@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { EMAILING_HELPER, STOP_CALL_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
+import { QUIET_CARD } from "@/lib/listening/hearing";
 import type { Level, LevelState } from "@/lib/listening/level";
 import { PROBLEMS, PROBLEM_TEXT_SHORT } from "@/lib/listening/problems";
 import { ActionIcon } from "@/components/ActionIcon";
@@ -47,6 +48,11 @@ type Props = {
   helper: HelperLine;
   stopEmail: StopEmailUi;
   showReminder: boolean;
+  /**
+   * Slice 57 (issue 178): calm, no problem, and no sound for 10 s. The card must not say
+   * "No warning signs" while the app can't hear the call; it shows the designer's quiet card.
+   */
+  quiet: boolean;
   onSaidIt: () => void;
   onHungUp: () => void;
   onFalseAlarm: () => void;
@@ -134,7 +140,17 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
   );
 }
 
-function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSaidIt: () => void; problem: ListeningProblem }) {
+function Calm({
+  showReminder,
+  onSaidIt,
+  problem,
+  quiet,
+}: {
+  showReminder: boolean;
+  onSaidIt: () => void;
+  problem: ListeningProblem;
+  quiet: boolean;
+}) {
   return (
     <>
       <div className="status-block" data-status-block>
@@ -153,7 +169,15 @@ function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSa
             </button>
           </div>
         ) : null}
-        {problem ? null : (
+        {!problem && quiet ? (
+          // Slice 57 (issue 178, designer ruling): the problem card's neutral look; no green,
+          // no amber, no tick while the app can't hear the call.
+          <div className="problem-card status-quiet" data-testid="status-quiet">
+            <h2 className="problem-title">{QUIET_CARD.title}</h2>
+            <p className="status-quiet-text">{QUIET_CARD.text}</p>
+          </div>
+        ) : null}
+        {problem || quiet ? null : (
         <div className="status-card status-card-ok" data-testid="status-ok">
           <p className="status-title status-title-row">
             <CheckMark />
@@ -231,7 +255,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem">) {
+function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet">) {
   return (
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
       <div className="stop-head">
@@ -292,7 +316,7 @@ export function AdvicePanel(props: Props) {
   const level: Level = props.state.level;
   return (
     <section className={`advice advice-${level}`} data-advice aria-label="Advice" aria-live="polite" data-testid="advice">
-      {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} /> : null}
+      {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} /> : null}
       {level === "careful" ? <Careful state={props.state} /> : null}
       {level === "stop" ? <Stop {...props} /> : null}
     </section>

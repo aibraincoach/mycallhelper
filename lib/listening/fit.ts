@@ -131,9 +131,23 @@ export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
   ...PROBLEM_DROPS.filter((s) => !s.phoneOnly),
 ];
 
+/**
+ * Slice 57 (issue 178): calm while the app can't hear the call. The quiet card takes the
+ * status card's place and never goes; it fits as the problem card does: the "Hang up if..."
+ * card first (one sentence first on a tablet or laptop), then on a phone the Notes.
+ */
+export const QUIET_DROPS: readonly DropStep[] = [
+  { cls: "drop-reference", label: "“Hang up if...” card" },
+  { cls: "drop-notes", label: "Notes", phoneOnly: true },
+];
+export const WIDE_QUIET_DROPS: readonly DropStep[] = [
+  { cls: "short-reference", label: "“Hang up if...” card as one sentence" },
+  { cls: "drop-reference", label: "“Hang up if...” card" },
+];
+
 export const ALL_DROP_CLASSES: readonly string[] = [
   ...new Set(
-    [...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS, ...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS].map(
+    [...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS, ...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS, ...QUIET_DROPS, ...WIDE_QUIET_DROPS].map(
       (s) => s.cls,
     ),
   ),
@@ -142,9 +156,10 @@ export const ALL_DROP_CLASSES: readonly string[] = [
 export type Level = "ok" | "careful" | "stop";
 
 /** The steps that apply for this state and surface. */
-export function stepsFor(level: Level, surface: Surface, reminderShowing = false, problemShowing = false): DropStep[] {
+export function stepsFor(level: Level, surface: Surface, reminderShowing = false, problemShowing = false, quietShowing = false): DropStep[] {
   const isPhone = surface === "phone";
   if (level === "ok" && problemShowing) return isPhone ? [...PROBLEM_DROPS] : [...WIDE_PROBLEM_DROPS];
+  if (level === "ok" && quietShowing) return isPhone ? [...QUIET_DROPS] : [...WIDE_QUIET_DROPS];
   if (level === "careful") return CAREFUL_DROPS.filter((s) => isPhone || !s.phoneOnly);
   if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => isPhone || !s.phoneOnly);
   if (level === "ok" && isPhone) return [...(reminderShowing ? PHONE_CALM_REMINDER_DROPS : PHONE_CALM_DROPS)];
