@@ -1,7 +1,7 @@
 {
  "screen": "my-calls-empty",
  "contrast": "high",
- "title": "My calls",
+ "title": "My calls · My Call Helper",
  "lang": "en",
  "headings": [
   "h1 My calls"
@@ -22,7 +22,7 @@
    "role": "button",
    "name": "Start listening",
    "tag": "button",
-   "testid": null,
+   "testid": "1",
    "top": 76,
    "left": 32,
    "ring": "outline 3px solid"

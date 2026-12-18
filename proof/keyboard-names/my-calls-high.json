@@ -1,7 +1,7 @@
 {
  "screen": "my-calls",
  "contrast": "high",
- "title": "My calls",
+ "title": "My calls · My Call Helper",
  "lang": "en",
  "headings": [
   "h1 My calls"
@@ -50,7 +50,7 @@
   {
    "i": 4,
    "role": "link",
-   "name": "Call from the bank Account check Be careful Today 3:33 PM · 5 min",
+   "name": "Call from the bank Account check Be careful Today 5:26 PM · 5 min",
    "tag": "a",
    "testid": "call-row",
    "top": 513,

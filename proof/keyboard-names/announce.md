@@ -20,11 +20,11 @@ The Advice panel is `aria-live=polite` with no `aria-atomic`: a screen reader re
 
 ## Be careful to STOP
 
-> STOP / Hang up the phone now. / Don't share any codes. Don't install anything. / I hung up / Then call Sarah: 416-555-0123 / I emailed Sarah at 4:35 PM. / This is a false alarm
+> STOP / Hang up the phone now. / Don't share any codes. Don't install anything. / I hung up / Then call Sarah: 416-555-0123 / I emailed Sarah at 6:27 PM. / This is a false alarm
 
 ## Calm straight to STOP
 
-> STOP / Hang up the phone now. / Don't share any codes. Don't install anything. / I hung up / Then call Sarah: 416-555-0123 / I emailed Sarah at 4:35 PM. / This is a false alarm
+> STOP / Hang up the phone now. / Don't share any codes. Don't install anything. / I hung up / Then call Sarah: 416-555-0123 / I emailed Sarah at 6:27 PM. / This is a false alarm
 
 ## A session problem during STOP (the strip, its own role=status)
 

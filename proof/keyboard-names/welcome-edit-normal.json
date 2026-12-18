@@ -36,7 +36,7 @@
    "role": "textbox",
    "name": "Their name",
    "tag": "input",
-   "testid": null,
+   "testid": "2",
    "top": 1717,
    "left": 57,
    "ring": "outline 3px solid"
@@ -46,7 +46,7 @@
    "role": "textbox",
    "name": "Their email",
    "tag": "input",
-   "testid": null,
+   "testid": "3",
    "top": 1822,
    "left": 57,
    "ring": "outline 3px solid"
@@ -56,7 +56,7 @@
    "role": "textbox",
    "name": "Their phone number (optional)",
    "tag": "input",
-   "testid": null,
+   "testid": "4",
    "top": 1953,
    "left": 57,
    "ring": "outline 3px solid"
@@ -66,7 +66,7 @@
    "role": "button",
    "name": "Save changes",
    "tag": "button",
-   "testid": null,
+   "testid": "5",
    "top": 2095,
    "left": 16,
    "ring": "outline 3px solid"
