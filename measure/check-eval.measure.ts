@@ -17,6 +17,9 @@
 //                    summarised on Astra)                          (default set)
 //   EVAL_SUMMARY_RUNS  summaries per call                          (default 1)
 //   EVAL_CHECKS      0 to skip in-call checks (summary-only runs)  (default 1)
+//   EVAL_LANG        en | fr | es: fr/es read fixtures/test-calls-<lang> and
+//                    append that language's check line (slice 49 phase c;
+//                    checks only, no summary)                      (default en)
 //   EVAL_SPEND_CAP_USD  stop if Astra spend passes this            (default 8);
 //                    0 refuses to start if any Astra call is configured
 //
@@ -30,7 +33,15 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { runCheck, runSummary, astraCheckEffort, type Provider, type Usage } from "@/lib/server/scam-check/service";
+import {
+  runCheck,
+  runSummary,
+  astraCheckEffort,
+  CHECK_LANGUAGE_LINES,
+  type CheckLang,
+  type Provider,
+  type Usage,
+} from "@/lib/server/scam-check/service";
 import {
   effectiveLevel,
   isVerbatimQuote,
@@ -43,7 +54,8 @@ type Line = { speaker: string; text: string; expected: Level };
 type Call = { id: string; kind: "scam" | "normal"; title: string; holdout?: boolean; stopLine?: number; lines: Line[] };
 
 const ROOT = process.cwd();
-const CALL_DIR = path.join(ROOT, "fixtures", "test-calls");
+const EVAL_LANG = (process.env.EVAL_LANG ?? "en").trim() as CheckLang;
+const CALL_DIR = path.join(ROOT, "fixtures", EVAL_LANG === "en" ? "test-calls" : `test-calls-${EVAL_LANG}`);
 const OUT_DIR = path.join(ROOT, "measure", "results");
 
 // gpt-6.3-astra Standard short-context pricing (OpenAI model page, 2026-12-15).
@@ -93,6 +105,10 @@ function guardConfig(): void {
   if (!["set", "slice05"].includes(env.summarySet)) throw new Error(`EVAL_SUMMARY_SET must be set or slice05.`);
   if (!Number.isInteger(env.summaryRuns) || env.summaryRuns < 1) throw new Error("EVAL_SUMMARY_RUNS must be a whole number, 1 or more.");
   if (!(env.spendCap >= 0)) throw new Error("EVAL_SPEND_CAP_USD must be a number, 0 or more.");
+  if (!["en", "fr", "es"].includes(EVAL_LANG)) throw new Error(`EVAL_LANG must be en, fr or es.`);
+  if (EVAL_LANG !== "en" && env.summary) {
+    throw new Error("EVAL_LANG=fr/es runs checks only (slice 49 phase c): set EVAL_SUMMARY=0.");
+  }
   if (env.spendCap === 0) {
     if (env.checks && env.providers.includes("astra")) {
       throw new Error("EVAL_SPEND_CAP_USD=0 but the checks include astra. Stopped before any call.");
@@ -219,7 +235,7 @@ test("05 check evaluator", async () => {
         const lines: LineResult[] = [];
         for (let i = 0; i < call.lines.length; i += 1) {
           const text = call.lines.slice(0, i + 1).map((l) => l.text).join(" ");
-          const outcome = await runCheck({ provider, text, lastLevel: last });
+          const outcome = await runCheck({ provider, text, lastLevel: last, lang: EVAL_LANG });
           if (provider === "astra") spend += costOf(outcome.usage);
           if (/HTTP 429/.test(outcome.error ?? "")) {
             capHit[provider] = { afterCalls: callsOk[provider], message: (outcome.error ?? "").slice(0, 400) };
@@ -324,6 +340,9 @@ test("05 check evaluator", async () => {
   report.push(`Slice 05 check evaluator — ${env.label}`);
   report.push(`When: ${stamp}`);
   report.push(`Prompt commit: ${promptCommit}${promptDirty ? " + UNCOMMITTED CHANGES" : ""}`);
+  if (EVAL_LANG !== "en") {
+    report.push(`Language: ${EVAL_LANG} (fixtures/test-calls-${EVAL_LANG}); appended check line, verbatim: ${CHECK_LANGUAGE_LINES[EVAL_LANG]}`);
+  }
   if (env.summary) {
     report.push(`Summary prompt: last changed ${summaryPromptCommit}, sha256 ${summaryPromptSha256}`);
     report.push(

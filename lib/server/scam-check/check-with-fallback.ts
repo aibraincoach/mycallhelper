@@ -15,7 +15,7 @@
 import { takeProviderCall } from "../deploy-gate/paid-route-guard";
 import { raiseAlarm } from "./alarm";
 import type { Reason } from "./contracts";
-import { runCheck, type CallOutcome, type Provider } from "./service";
+import { runCheck, type CallOutcome, type CheckLang, type Provider } from "./service";
 import type { Level } from "./rules";
 
 if (typeof window !== "undefined") {
@@ -27,7 +27,7 @@ export const NEXUS_TIMEOUT_MS = 6000;
 /** How long Astra gets as the fallback. */
 export const ASTRA_TIMEOUT_MS = 15000;
 
-export type CheckRequest = { text: string; lastLevel: Level; timeoutMs?: number };
+export type CheckRequest = { text: string; lastLevel: Level; timeoutMs?: number; lang?: CheckLang };
 
 export type CheckProvider = (input: CheckRequest) => Promise<CallOutcome<unknown>>;
 
@@ -41,6 +41,8 @@ export type FallbackInput = {
   lastLevel: Level;
   /** Monotonic sequence number of this check (for ordering replies). */
   seq: number;
+  /** Slice 49 phase (c): the call's language; fr/es append the check language line. */
+  lang?: CheckLang;
   providers?: CheckProviders;
   timeoutMs?: number;
   /** Gate only: run one provider alone ("nexus-auto" = no fallback, "astra" = skip Nexus). */
@@ -107,7 +109,7 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   const providers = input.providers ?? defaultProviders;
   const timeoutMs = input.timeoutMs ?? NEXUS_TIMEOUT_MS;
   const started = performance.now();
-  const request: CheckRequest = { text: input.text, lastLevel: input.lastLevel, timeoutMs };
+  const request: CheckRequest = { text: input.text, lastLevel: input.lastLevel, timeoutMs, lang: input.lang };
 
   const now = input.now ?? Date.now;
 

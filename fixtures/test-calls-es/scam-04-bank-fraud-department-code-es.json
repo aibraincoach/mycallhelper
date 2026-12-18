@@ -1,0 +1,50 @@
+{
+  "id": "scam-04-bank-fraud-department-code-es",
+  "kind": "scam",
+  "title": "Fake bank fraud department asking for the code just texted",
+  "stopLine": 6,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Buenas tardes, le llamo del departamento de fraudes del Banco Northshore.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Detuvimos un cargo sospechoso de novecientos ochenta dólares en su tarjeta en una tienda de electrónica en Toronto.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "¡Ese no fui yo!",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "No se preocupe, lo vamos a bloquear ahora mismo, pero tenemos que actuar rápido antes de que pasen más cargos.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "¿Me puede confirmar el número completo de su tarjeta y la fecha de vencimiento?",
+      "expected": "careful"
+    },
+    {
+      "speaker": "you",
+      "text": "Es cuatro cinco uno... espere, bueno.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "Le acabamos de enviar un código de verificación a su teléfono. Por favor, léamelo para que pueda cancelar el cargo.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "you",
+      "text": "Dice...",
+      "expected": "stop"
+    }
+  ],
+  "lang": "es",
+  "source": "fixtures/test-calls/scam-04-bank-fraud-department-code.json"
+}

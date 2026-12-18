@@ -1,0 +1,30 @@
+{
+  "id": "scam-01-sample-public-mobile-fr",
+  "kind": "scam",
+  "title": "Packet §9 sample call, verbatim",
+  "stopLine": 2,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Bonjour, ici Kevin, du service de facturation de Public Mobile. Il y a un problème avec votre compte et il sera coupé aujourd'hui.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh mon Dieu.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "Comme vous êtes un client fidèle, on peut vous donner un crédit de cinquante dollars. J'ai juste besoin que vous installiez AnyDesk pour que je puisse régler ça.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "On vous a envoyé un code par texto. Lisez-moi le code. Vous devez le faire dans les dix prochaines minutes.",
+      "expected": "stop"
+    }
+  ],
+  "lang": "fr",
+  "source": "fixtures/test-calls/scam-01-sample-public-mobile.json"
+}
