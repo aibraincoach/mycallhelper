@@ -50,7 +50,14 @@ export function writeSettings(settings: Settings): void {
   if (typeof window === "undefined") return;
   const clean = normalize(settings);
   try {
-    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(clean));
+    // Slice 49 (issue 14): the language choice shares this entry (lib/i18n/client.ts); keep it.
+    let lang: unknown;
+    try {
+      lang = (JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "null") as { lang?: unknown } | null)?.lang;
+    } catch {
+      lang = undefined;
+    }
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(typeof lang === "string" ? { ...clean, lang } : clean));
   } catch {
     // A full or blocked localStorage must not break the controls.
   }

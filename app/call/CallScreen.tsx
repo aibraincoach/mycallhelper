@@ -347,7 +347,8 @@ export function CallScreen() {
               <ul className={styles.warningsList}>
                 {call.reasons.map((r) => (
                   <li key={`${r.quote}-${r.why}`}>
-                    <span className={styles.reasonQuote}>&ldquo;{r.quote}&rdquo;</span>: {r.why}
+                    <span className={styles.reasonQuote}>{t.format.quote(r.quote)}</span>
+                    {t.format.colon} {r.why}
                   </li>
                 ))}
               </ul>

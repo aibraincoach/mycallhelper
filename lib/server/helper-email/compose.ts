@@ -1,5 +1,5 @@
 import type { CallReason, Verdict } from "@/lib/db";
-import { en, type Messages } from "@/lib/i18n";
+import { en, localeOf, type Messages } from "@/lib/i18n";
 
 export type HelperEmailComposeInput = {
   startTime: string;
@@ -23,9 +23,24 @@ export function validTimeZone(zone: unknown): zone is string {
   }
 }
 
-/** "Dec 16, 2026, 8:32 PM GMT+8" in the person's zone (fixed locale), or in UTC labelled "UTC". */
-export function formatCallTime(startTime: string, timeZone?: string): string {
+/**
+ * "Dec 16, 2026, 8:32 PM GMT+8" in the person's zone (fixed locale), or in UTC labelled "UTC".
+ * Slice 49 (issue 14): French and Spanish use their own locale's date (`locale`, from the
+ * dictionary); English keeps this exact format.
+ */
+export function formatCallTime(startTime: string, timeZone?: string, locale?: string): string {
   const zone = validTimeZone(timeZone) ? timeZone : "UTC";
+  if (locale) {
+    return new Intl.DateTimeFormat(locale, {
+      timeZone: zone,
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(new Date(startTime));
+  }
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: zone,
     month: "short",
@@ -49,14 +64,14 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
   const lines = [
     t.email.opening[input.verdict],
     "",
-    t.email.callTime(formatCallTime(input.startTime, input.timeZone)),
+    t.email.callTime(formatCallTime(input.startTime, input.timeZone, localeOf(t))),
     "",
     `${verdict.heading} ${verdict.body}`,
     "",
   ];
   if (input.verdict !== "ok") {
     for (const reason of input.reasons) {
-      lines.push(`"${reason.quote}"`);
+      lines.push(t.email.quote(reason.quote));
       lines.push(reason.why);
       lines.push("");
     }

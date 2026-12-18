@@ -1,5 +1,5 @@
 import type { CallRecord } from "@/lib/db";
-import { en, type Messages } from "@/lib/i18n";
+import { en, localeOf, type Messages } from "@/lib/i18n";
 import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 
 /**
@@ -39,6 +39,9 @@ export function readSummaryAloud(
 ): () => void {
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(summarySpeechText(call, t));
+  // Slice 49 (issue 14): a French or Spanish voice for French or Spanish words; English unchanged.
+  const locale = localeOf(t);
+  if (locale) utterance.lang = locale;
   let done = false;
   const finish = () => {
     if (done) return;

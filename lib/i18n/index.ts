@@ -51,15 +51,36 @@ const DICTIONARIES: Record<Lang, Messages> = { en, fr, es };
 /** The per-string REVIEWED flags. English is the source, so it has none. */
 export const REVIEWED: Record<Exclude<Lang, "en">, ReviewedFlags> = { fr: frReviewed, es: esReviewed };
 
-/** True when the reviewer has passed every string of the language. English always. */
-export function isReviewed(lang: Lang): boolean {
-  if (lang === "en") return true;
-  return Object.values(REVIEWED[lang]).every((flag) => flag === true);
+/** The helper email's keys: reviewed separately, because the email has its own fallback. */
+function isEmailKey(key: string): boolean {
+  return key.startsWith("email.");
 }
 
-/** The languages the selector offers: English, plus each fully reviewed language. */
-export function offeredLangs(): Lang[] {
-  return LANGS.filter(isReviewed);
+/**
+ * True when the reviewer has passed every on-screen string of the language. English always.
+ * The email.* keys don't count (PM default, 2026-12-18): an unreviewed email falls back to
+ * English as a whole (see emailLang), so it never holds back the screens.
+ */
+export function isReviewed(lang: Lang, flags?: ReviewedFlags): boolean {
+  if (lang === "en") return true;
+  return Object.entries(flags ?? REVIEWED[lang]).every(([key, flag]) => isEmailKey(key) || flag === true);
+}
+
+/**
+ * The language the helper email is written in: the call's language when every one of its
+ * email.* strings is reviewed, otherwise English for the whole email (never a mix).
+ * The email also uses the verdict lines (summary.verdict); they are on-screen strings.
+ */
+export function emailLang(lang: Lang, flags?: ReviewedFlags): Lang {
+  if (lang === "en") return "en";
+  const all = flags ?? REVIEWED[lang];
+  const emailReviewed = Object.entries(all).every(([key, flag]) => !isEmailKey(key) || flag === true);
+  return emailReviewed && isReviewed(lang, all) ? lang : "en";
+}
+
+/** The languages the selector offers: English, plus each language whose on-screen strings are all reviewed. */
+export function offeredLangs(reviewed: Record<Exclude<Lang, "en">, ReviewedFlags> = REVIEWED): Lang[] {
+  return LANGS.filter((lang) => lang === "en" || isReviewed(lang, reviewed[lang]));
 }
 
 /** The words for a language. */

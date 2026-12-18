@@ -60,6 +60,8 @@ export async function sendHelperEmailForCall(
         .map((r) => ({ quote: r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars), why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars) })),
     },
     timeZone: browserTimeZone(),
+    // Slice 49 (issue 14): the email is in the call's language (stored with the call).
+    ...(fresh.lang && fresh.lang !== "en" ? { lang: fresh.lang } : {}),
   });
 
   if (result.ok) {

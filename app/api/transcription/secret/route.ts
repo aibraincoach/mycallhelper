@@ -1,5 +1,17 @@
 import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
-import { mintTranscriptionSecret } from "@/lib/server/realtime-secret";
+import { mintTranscriptionSecret, type TranscriptionLang } from "@/lib/server/realtime-secret";
+
+/** Slice 49 (issue 14): the call's language from the optional JSON body ({"lang":"fr"}); English otherwise. */
+async function requestedLang(request: Request): Promise<TranscriptionLang> {
+  try {
+    const text = await request.text();
+    if (!text) return "en";
+    const lang = (JSON.parse(text) as { lang?: unknown } | null)?.lang;
+    return lang === "fr" || lang === "es" ? lang : "en";
+  } catch {
+    return "en";
+  }
+}
 
 // POST /mycallhelper/api/transcription/secret
 // Mints a short-lived client secret for one live transcription session (#20),
@@ -13,9 +25,10 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request): Promise<Response> {
   const gate = guardPaidRoute(request, "transcription_secret", { maxBodyBytes: 1024 });
   if (!gate.ok) return gate.response;
+  const lang = await requestedLang(request);
   if (!takeProviderCall("transcription_secret")) return breakerResponse();
   try {
-    const secret = await mintTranscriptionSecret();
+    const secret = await mintTranscriptionSecret(lang);
     return Response.json({ value: secret.value }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     // Log the reason on the server only; never send it (or anything about the

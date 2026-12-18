@@ -11,7 +11,7 @@ import { startListening, type Listening } from "@/lib/listening/listen";
 import { createCheckClient, type CheckClient } from "@/lib/listening/check-client";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
-import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } from "@/lib/listening/level";
+import { INITIAL_LEVEL_STATE, callOutcome, type LevelState } from "@/lib/listening/level";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
@@ -21,7 +21,8 @@ import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display"
 import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
-import { en, type Messages } from "@/lib/i18n";
+import { messages, type Lang } from "@/lib/i18n";
+import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
 import "./listening-artboard.css";
 
@@ -35,8 +36,10 @@ const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a relo
 const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
 
-function newCallRecord(): CallRecord {
+function newCallRecord(lang: Lang = "en"): CallRecord {
   return {
+    // Slice 49 (issue 14): the call's language, fixed when listening starts (the email uses it).
+    lang,
     id: `call-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     startTime: new Date().toISOString(),
     lastActiveAt: new Date().toISOString(),
@@ -59,7 +62,7 @@ function newCallRecord(): CallRecord {
  * into a real call. A sample always starts a new sample record, and a sample
  * left unfinished is deleted when the next call starts (it is a made-up call).
  */
-async function openCall(demo: boolean, t: Messages = en): Promise<CallRecord> {
+async function openCall(demo: boolean): Promise<CallRecord> {
   const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
   if (activeId) {
     const existing = await getCall(activeId);
@@ -68,9 +71,10 @@ async function openCall(demo: boolean, t: Messages = en): Promise<CallRecord> {
     sessionStorage.removeItem(ACTIVE_CALL_KEY);
     if (existing?.demo) await deleteCall(existing.id).catch(() => {});
   }
+  const lang = resolveClientLang();
   const call = demo
-    ? { ...newCallRecord(), demo: true, title: t.myCalls.sampleTitle }
-    : newCallRecord();
+    ? { ...newCallRecord(lang), demo: true, title: messages(lang).myCalls.sampleTitle }
+    : newCallRecord(lang);
   await putCall(call);
   sessionStorage.setItem(ACTIVE_CALL_KEY, call.id);
   // #80: one unfinished sample at a time; earlier leftovers go, whatever their age.
@@ -160,7 +164,7 @@ export function ListeningScreen() {
       };
       listeningRef.current = scriptedRef.current
         ? await startScriptedListening(listenCallbacks)
-        : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true });
+        : await startListening(source.stream, listenCallbacks, { demoPlayback: call.demo === true, lang: call.lang ?? "en" });
       sessionProblemRef.current = false;
       setProblem(null);
     } catch {
@@ -248,8 +252,9 @@ export function ListeningScreen() {
         return;
       }
       sourceRef.current = source;
-      const call = await openCall(demoSample, tRef.current);
+      const call = await openCall(demoSample);
       callRef.current = call;
+      tRef.current = messages(call.lang ?? "en");
       textRef.current = call.fullText;
       partialRef.current = "";
       setText(call.fullText);
@@ -411,9 +416,9 @@ export function ListeningScreen() {
   }, [levelState.level, ready]);
 
   const onFalseAlarm = useCallback(() => {
-    checkRef.current?.falseAlarm();
+    checkRef.current?.falseAlarm(tRef.current.listening.falseAlarmNote);
     const call = callRef.current;
-    if (call) void writesRef.current.track(appendNote(call.id, FALSE_ALARM_NOTE));
+    if (call) void writesRef.current.track(appendNote(call.id, tRef.current.listening.falseAlarmNote));
   }, []);
 
   const onSaidIt = useCallback(() => {

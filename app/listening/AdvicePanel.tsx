@@ -114,6 +114,7 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
 
 function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSaidIt: () => void; problem: ListeningProblem }) {
   const a = useT().listening.advice;
+  const f = useT().format;
   return (
     <>
       <div className="status-block" data-status-block>
@@ -124,9 +125,10 @@ function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSa
           <div className="reminder" data-testid="recording-reminder">
             <p className="reminder-line">
               <span className="reminder-long">
-                {a.sayThis}&ldquo;{a.recordingLine}&rdquo;
+                {a.sayThis}
+                {f.quote(a.recordingLine)}
               </span>
-              <span className="reminder-short">&ldquo;{a.recordingLineShort}&rdquo;</span>
+              <span className="reminder-short">{f.quote(a.recordingLineShort)}</span>
             </p>
             <button type="button" className="button reminder-button" onClick={onSaidIt}>
               {a.saidIt}
@@ -166,6 +168,7 @@ function Calm({ showReminder, onSaidIt, problem }: { showReminder: boolean; onSa
 
 function Careful({ state }: { state: LevelState }) {
   const c = useT().listening.advice.careful;
+  const f = useT().format;
   return (
     <div className="status-block" data-status-block>
       {/* Slice 36 (#86, boards design/fixes/*Careful*): what they said sits in a white box
@@ -182,7 +185,7 @@ function Careful({ state }: { state: LevelState }) {
               <div key={i} className="reason-item">
                 <p className="reason-quote">
                   {c.theySaid}
-                  <b>&ldquo;{r.quote}&rdquo;</b>
+                  <b>{f.quote(r.quote)}</b>
                 </p>
                 <p className="reason-why">{r.why}</p>
               </div>
@@ -238,11 +241,13 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
         <p className="stop-call" data-testid="stop-call">
           <span className="wording-long">
             {s.call.long}
-            <HelperName name={helper.name} />:
+            <HelperName name={helper.name} />
+            {t.format.colon}
           </span>
           <span className="wording-short">
             {s.call.short}
-            <HelperName name={helper.name} />:
+            <HelperName name={helper.name} />
+            {t.format.colon}
           </span>{" "}
           <span className="nowrap">{helper.phone}</span>
         </p>

@@ -3,7 +3,41 @@
 import { useEffect, useState } from "react";
 import styles from "./TextControls.module.css";
 import { LAST_TEXT_STEP, type Settings } from "@/lib/settings";
-import { useT } from "@/lib/i18n/react";
+import { useLangChoice, useT } from "@/lib/i18n/react";
+import { isLang, LANG_NAMES, type Lang } from "@/lib/i18n";
+
+const LANG_SELECT_ID = "language-select";
+
+/**
+ * Slice 49 (issue 14): the Language row. It lists only the offered languages
+ * (English plus each fully reviewed one), each in its own name, plus the one
+ * showing now (a ?lang= review preview). With one language it is not shown.
+ */
+function LanguageRow() {
+  const t = useT();
+  const { lang, offered, setLang } = useLangChoice();
+  const choices: Lang[] = offered.includes(lang) ? [...offered] : [...offered, lang];
+  if (choices.length < 2) return null;
+  return (
+    <label className={styles.languageRow} htmlFor={LANG_SELECT_ID} data-testid="language-row">
+      <span className={styles.languageLabel}>{t.textControls.language}</span>
+      <select
+        id={LANG_SELECT_ID}
+        className={styles.languageSelect}
+        value={lang}
+        onChange={(event) => {
+          if (isLang(event.target.value)) setLang(event.target.value);
+        }}
+      >
+        {choices.map((code) => (
+          <option key={code} value={code} lang={code}>
+            {LANG_NAMES[code]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 type TextControlsProps = {
   settings: Settings;
@@ -103,6 +137,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         >
           {t.textControls.highContrast(settings.contrast === "high")}
         </button>
+        <LanguageRow />
       </div>
     </div>
   );

@@ -8,6 +8,7 @@
 // audio: the stream goes only to the WebRTC connection.
 
 import { sessionFetch } from "@/lib/session/client";
+import type { Lang } from "@/lib/i18n";
 import { startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
 import { createHearingMonitor, type Hearing } from "./hearing";
 import type { ProblemKind } from "./audio-source";
@@ -33,9 +34,18 @@ export type Listening = {
   close(): void;
 };
 
-/** Mint a client secret through our own route. Throws on any failure (§4.8 d). */
-export async function fetchClientSecret(): Promise<string> {
-  const response = await sessionFetch(SECRET_ROUTE, { method: "POST" });
+/**
+ * Mint a client secret through our own route. Throws on any failure (§4.8 d).
+ * Slice 49 (issue 14): the call's language goes in the body; the server passes it
+ * to the transcription session as the language hint (French and Spanish only).
+ */
+export async function fetchClientSecret(lang: Lang = "en"): Promise<string> {
+  const response = await sessionFetch(
+    SECRET_ROUTE,
+    lang === "en"
+      ? { method: "POST" }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }) },
+  );
   if (!response.ok) throw new Error(`secret route: HTTP ${response.status}`);
   const data = (await response.json()) as { value?: unknown };
   if (typeof data.value !== "string" || !data.value) throw new Error("secret route: no secret");
@@ -45,9 +55,9 @@ export async function fetchClientSecret(): Promise<string> {
 export async function startListening(
   stream: MediaStream,
   callbacks: ListenCallbacks,
-  options: { maxSpeechMs?: number; demoPlayback?: boolean } = {},
+  options: { maxSpeechMs?: number; demoPlayback?: boolean; lang?: Lang } = {},
 ): Promise<Listening> {
-  const secret = await fetchClientSecret();
+  const secret = await fetchClientSecret(options.lang);
   const hearing = createHearingMonitor(performance.now(), { pinHearing: options.demoPlayback === true });
   let lastHearing: Hearing = "hearing";
   const partial: Record<string, string> = {};

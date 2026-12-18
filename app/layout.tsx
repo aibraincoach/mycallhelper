@@ -42,8 +42,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body>
-        {/* Slice 49 (issue 14): English only for now; the provider renders no markup. */}
-        <LangProvider lang="en">
+        {/* Slice 49 (issue 14): the provider picks the language in the browser (English on the
+            server, corrected on hydration, with <html lang>); it renders no markup. */}
+        <LangProvider>
           <SessionBootstrap />
           <TopBar />
           <main className="page">

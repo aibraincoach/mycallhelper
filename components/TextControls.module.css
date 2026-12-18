@@ -127,3 +127,45 @@
     display: none;
   }
 }
+
+/* Slice 49 (issue 14): the Language row (shown only when there is a choice). */
+.languageRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  font-family: var(--font-family);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.languageSelect {
+  min-height: 48px;
+  min-width: var(--control-min-size);
+  padding: 0 12px;
+  font-family: var(--font-family);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--space-2);
+  cursor: pointer;
+}
+
+.languageSelect:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 999.98px) {
+  .group[data-open="true"] .languageRow {
+    justify-content: space-between;
+    padding: 0 var(--space-2);
+  }
+}
+
+.languageLabel {
+  white-space: nowrap;
+}

@@ -241,7 +241,7 @@ export function WelcomeScreen() {
                   {w.sayThisTitle}
                 </h2>
                 <p className={styles.sayThisQuote} data-testid="say-this-quote">
-                  &ldquo;{t.listening.advice.recordingLine}&rdquo;
+                  {t.format.quote(t.listening.advice.recordingLine)}
                 </p>
                 <p className={styles.sayThisNote}>{w.sayThisNote}</p>
               </div>

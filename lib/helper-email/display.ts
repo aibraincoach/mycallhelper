@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { en, type Messages } from "@/lib/i18n";
+import { en, localeOf, type Messages } from "@/lib/i18n";
 
 /**
  * Issue 6: is the helper email live? Slice 35 added this switch (off) while production could
@@ -36,17 +36,17 @@ export function useHelperEmailLive(): boolean {
 export const STOP_CALL_HELPER = en.helperEmail.pleaseCall;
 
 /** Local time as on the designer artboards (e.g. 11:36). */
-export function formatHelperEmailTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+export function formatHelperEmailTime(iso: string, locale?: string): string {
+  return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 }
 
 export function summaryEmailedLine(helperName: string, emailedAt: string, t: Messages = en): string {
-  return t.helperEmail.summaryEmailed(helperName, formatHelperEmailTime(emailedAt));
+  return t.helperEmail.summaryEmailed(helperName, formatHelperEmailTime(emailedAt, localeOf(t)));
 }
 
 /** Packet §4.6: "I emailed Sarah at 11:36." */
 export function stopEmailedLine(helperName: string, emailedAt: string, t: Messages = en): string {
-  return t.helperEmail.stopEmailed(helperName, formatHelperEmailTime(emailedAt));
+  return t.helperEmail.stopEmailed(helperName, formatHelperEmailTime(emailedAt, localeOf(t)));
 }
 
 export const EMAILING_HELPER = en.helperEmail.emailing;
