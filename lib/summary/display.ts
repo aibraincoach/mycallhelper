@@ -12,6 +12,14 @@ export const SHOW_EVERYTHING_SAID = "Show everything that was said";
 export const SAVE_CHANGES = "Save changes";
 export const CANCEL_RENAME = "Cancel";
 export const RENAME_FAILED = "I couldn't save the new name. Try again.";
+/**
+ * Slice 52 F11: the Summary tab that shows the whole transcript. PM ruling: one name on Listening
+ * and Summary, "Everything said" (large-print SPEC, Summary). Slice 49a's dictionary (lib/i18n/en.ts)
+ * takes this string over at merge; the designer may change the wording then.
+ */
+export const EVERYTHING_SAID_TAB = "Everything said";
+/** Slice 52 F12: a failed to-do tick or delete on the Summary (the same words as Welcome's SAVE_ERROR). */
+export const SAVE_FAILED = "Couldn't save. Try again";
 /** #77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
 export const NOTHING_HEARD = "I didn't hear anything on this call.";
 

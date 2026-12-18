@@ -151,7 +151,7 @@ test.describe("R4 failed summary card", () => {
       await page.screenshot({ path: `proof/failed-summary/after-${name}.png`, fullPage: true });
 
       await show.click();
-      await expect(page.getByRole("tab", { name: "Everything that was said" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("tab", { name: "Everything said" })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByTestId("saved-full-text")).toContainText(DESIGNER_CALL.slice(0, 40));
       await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED);
       await expect(show).toHaveCount(0);
@@ -200,7 +200,7 @@ test.describe("PR #115 review: keyboard", () => {
     expect(ring.offset).toBe(ring.wantOffset);
     expect(ring.color).toBe(ring.wantColor);
     await page.keyboard.press("Enter");
-    const tab = page.getByRole("tab", { name: "Everything that was said" });
+    const tab = page.getByRole("tab", { name: "Everything said" });
     await expect(tab).toHaveAttribute("aria-selected", "true");
     await expect(tab).toBeFocused();
   });
