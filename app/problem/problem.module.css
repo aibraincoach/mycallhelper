@@ -12,7 +12,7 @@
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
   margin: 0;
-  font-size: max(calc(var(--font-body) * var(--text-scale)), min(var(--font-title), 13vw));
+  font-size: var(--font-title-problem);
   line-height: 1.1;
 }
 

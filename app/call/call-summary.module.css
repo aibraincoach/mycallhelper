@@ -67,7 +67,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   margin: 0;
-  font-size: var(--font-title);
+  font-size: var(--font-title-summary);
   line-height: 1.1;
   min-width: 0;
   /* Slice 34 (issue 125): a word wider than the screen wraps instead of

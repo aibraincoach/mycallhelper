@@ -28,7 +28,7 @@
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
   margin: 0;
-  font-size: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(34px, var(--font-title)));
+  font-size: var(--font-title-welcome);
   line-height: 1.15;
 }
 

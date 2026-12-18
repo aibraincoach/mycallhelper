@@ -20,7 +20,11 @@
      unchanged; only the face changes. Headings, titles and the wordmark are 800. */
   --font-family: var(--font-atkinson, "Atkinson Hyperlegible Next"), "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-family);
-  --font-title: calc(var(--font-body) * var(--text-scale) * 34 / 22);
+  /* Screen titles keep main's sizes (SPEC: "same sizes as today", PR 174 review S1). */
+  --font-title-welcome: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(46px, calc(var(--font-body) * var(--text-scale) * 2.1)));
+  --font-title-mic: calc(var(--font-body) * var(--text-scale) * 2.09);
+  --font-title-summary: calc(var(--font-body) * var(--text-scale) * 1.91);
+  --font-title-problem: max(calc(var(--font-body) * var(--text-scale)), min(calc(var(--font-body) * var(--text-scale) * 1.82), 13vw));
   --heading-weight: 800;
   --heading-tracking: -0.01em;
 

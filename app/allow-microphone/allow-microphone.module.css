@@ -15,7 +15,7 @@
   font-family: var(--font-display);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
-  font-size: var(--font-title);
+  font-size: var(--font-title-mic);
   line-height: 1.1;
 }
 
