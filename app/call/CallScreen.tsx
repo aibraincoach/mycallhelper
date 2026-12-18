@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
@@ -27,7 +27,18 @@ import {
   type HelperRecord,
 } from "@/lib/db";
 import { requestSummary } from "@/lib/summary/client";
-import { NOTHING_HEARD, SHOW_EVERYTHING_SAID, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+import {
+  EVERYTHING_SAID_TAB,
+  NOTHING_HEARD,
+  SAVE_CHANGES,
+  SAVE_FAILED,
+  SHOW_EVERYTHING_SAID,
+  SUMMARY_FAILED,
+  WRITING_SUMMARY,
+  shownVerdict,
+  todoItems,
+  verdictCopy,
+} from "@/lib/summary/display";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
@@ -67,6 +78,51 @@ export function CallScreen() {
   const summaryStarted = useRef(false);
   const stopReadingRef = useRef<(() => void) | null>(null);
   const fullTabRef = useRef<HTMLButtonElement>(null);
+  // Slice 52 F4: saving a new name, and a failed save (the input stays, the error under it).
+  const [titleSaving, setTitleSaving] = useState(false);
+  const [titleError, setTitleError] = useState(false);
+  const titleErrorId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const changeNameRef = useRef<HTMLButtonElement>(null);
+  const saveTitleRef = useRef<HTMLButtonElement>(null);
+  // Slice 52 F5: focus goes to the sent line, or back to the Email button after a failure.
+  const emailButtonRef = useRef<HTMLButtonElement>(null);
+  const emailSentRef = useRef<HTMLSpanElement>(null);
+  // Slice 52 F12: a to-do tick that could not be saved (it is reverted and this says so).
+  const [todoError, setTodoError] = useState(false);
+  // Slice 52 F6 and F12: deleting, and a delete that failed (the dialog stays open).
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const deleteTextId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  // Slice 25 (issue 104) and slice 52 F6: the delete confirm takes focus on "Keep it"; Escape or
+  // "Keep it" closes it and focus goes back to "Delete this call". Same refs as slice 25.
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  // Slice 52: an element that should take focus once it is on screen (after the render that mounts it).
+  const focusNext = useRef<RefObject<HTMLElement | null> | null>(null);
+  useEffect(() => {
+    const target = focusNext.current?.current;
+    if (!target) return;
+    focusNext.current = null;
+    target.focus();
+  });
+  useEffect(() => {
+    if (!showDeleteConfirm) return;
+    const dialog = dialogRef.current;
+    // F6: a real modal (focus trapped, the page behind inert, centred on screen at any text size).
+    if (dialog && !dialog.open) dialog.showModal();
+    keepRef.current?.focus();
+  }, [showDeleteConfirm]);
+  const closeDeleteConfirm = () => {
+    if (deleting) return;
+    dialogRef.current?.close();
+    setShowDeleteConfirm(false);
+    setDeleteError(false);
+    focusNext.current = deleteRef;
+  };
+  // F13: when the summary replaces "Writing your summary…", focus goes to its title.
+  const shownWritingRef = useRef(false);
 
   const refresh = useCallback(async (callId: string) => {
     const record = await getCall(callId);
@@ -125,14 +181,32 @@ export function CallScreen() {
     })();
   }, [call, id, refresh, router, writingParam]);
 
+  // F4: leave the name editor; focus goes back to "Change name" unless the person moved it elsewhere.
+  const endTitleEdit = (refocus: boolean) => {
+    setEditingTitle(false);
+    setTitleError(false);
+    if (refocus) focusNext.current = changeNameRef;
+  };
+
   const saveTitle = async () => {
+    if (titleSaving) return;
+    // An empty name keeps the old one (as before slice 52).
     if (!id || !titleDraft.trim()) {
-      setEditingTitle(false);
+      endTitleEdit(true);
       return;
     }
-    await setCallTitle(id, titleDraft);
+    setTitleSaving(true);
+    setTitleError(false);
+    try {
+      await setCallTitle(id, titleDraft);
+    } catch {
+      setTitleSaving(false);
+      setTitleError(true);
+      return;
+    }
+    setTitleSaving(false);
     setCall((c) => (c ? { ...c, title: titleDraft.trim() } : c));
-    setEditingTitle(false);
+    endTitleEdit(true);
   };
 
   const toggleReadAloud = () => {
@@ -155,26 +229,64 @@ export function CallScreen() {
   };
 
   const confirmDelete = async () => {
-    if (!id) return;
-    await deleteCall(id);
-    router.push("/");
+    if (!id || deleting) return;
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      await deleteCall(id);
+    } catch {
+      // F12: the call is still there; the dialog stays open and says so.
+      setDeleting(false);
+      setDeleteError(true);
+      return;
+    }
+    // F6: replace, so Back never lands on the deleted call.
+    router.replace("/");
+  };
+
+  const toggleTodo = async (callId: string, item: string, checked: boolean) => {
+    setTodoError(false);
+    setCall((c) => (c ? { ...c, todoStates: { ...c.todoStates, [item]: checked } } : c));
+    try {
+      await setTodoChecked(callId, item, checked);
+    } catch {
+      // F12: the tick wasn't saved, so the box goes back and the error says so.
+      setCall((c) => (c ? { ...c, todoStates: { ...c.todoStates, [item]: !checked } } : c));
+      setTodoError(true);
+    }
   };
 
   const sendSummaryEmail = async () => {
     if (!call || !helper || emailSending || call.helperEmailedAt) return;
     if (!helper.email?.trim() || !EMAIL_PATTERN.test(helper.email.trim())) return;
     setEmailSending(true);
-    await sendHelperEmailForCall(call, helper, "summary");
+    const result = await sendHelperEmailForCall(call, helper, "summary");
     setEmailSending(false);
+    // F5: the button that had focus goes away when sent; focus the sent line, or the button again.
+    focusNext.current = result === "sent" ? emailSentRef : emailButtonRef;
   };
+
+  const showWriting =
+    !!call && helper !== undefined && (writing || (writingParam && !call.title && !call.summaryFailed));
+  useEffect(() => {
+    if (showWriting) {
+      shownWritingRef.current = true;
+      return;
+    }
+    if (shownWritingRef.current && call) {
+      shownWritingRef.current = false;
+      titleRef.current?.focus();
+    }
+  }, [showWriting, call]);
 
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
   if (!id || call === null) return <CallNotFound />;
   if (call === undefined || helper === undefined) return null;
 
-  if (writing || (writingParam && !call.title && !call.summaryFailed)) {
+  if (showWriting) {
     return (
-      <div className={styles.writing} data-testid="call-writing">
+      // F13: a status region, so "Writing your summary…" is announced when it appears.
+      <div className={styles.writing} data-testid="call-writing" role="status">
         <p>{WRITING_SUMMARY}</p>
         <p className="spinner" aria-hidden data-testid="summary-spinner">
           …
@@ -223,29 +335,64 @@ export function CallScreen() {
 
       <div className={styles.titleRow}>
         {editingTitle ? (
-          <input
-            className={styles.titleInput}
-            data-testid="call-title-input"
-            value={titleDraft}
-            onChange={(e) => setTitleDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void saveTitle();
-            }}
-            aria-label="Call name"
-            autoFocus
-          />
+          <>
+            <input
+              className={styles.titleInput}
+              data-testid="call-title-input"
+              value={titleDraft}
+              onChange={(e) => {
+                setTitleDraft(e.target.value);
+                setTitleError(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void saveTitle();
+                if (e.key === "Escape") {
+                  // F4: Escape cancels and the old name stays.
+                  e.preventDefault();
+                  endTitleEdit(true);
+                }
+              }}
+              onBlur={(e) => {
+                // F4: tapping away with the name unchanged cancels; a changed name waits for Save.
+                if (e.relatedTarget && e.relatedTarget === saveTitleRef.current) return;
+                if (titleDraft.trim() === (call.title || "Call") && !titleSaving) endTitleEdit(false);
+              }}
+              aria-label="Call name"
+              aria-invalid={titleError || undefined}
+              aria-describedby={titleError ? titleErrorId : undefined}
+              autoFocus
+            />
+            <button
+              type="button"
+              ref={saveTitleRef}
+              className={`button button-primary ${styles.saveTitle}`}
+              data-testid="call-title-save"
+              disabled={!titleDraft.trim()}
+              aria-busy={titleSaving || undefined}
+              onClick={() => void saveTitle()}
+            >
+              {SAVE_CHANGES}
+            </button>
+            {titleError ? (
+              <p id={titleErrorId} className={styles.saveError} role="alert" data-testid="call-title-error">
+                {SAVE_FAILED}
+              </p>
+            ) : null}
+          </>
         ) : (
-          <h1 className={styles.title} data-testid="call-title">
+          <h1 className={styles.title} data-testid="call-title" ref={titleRef} tabIndex={-1}>
             {call.title || "Call"}
           </h1>
         )}
         {!editingTitle ? (
           <button
             type="button"
+            ref={changeNameRef}
             className={styles.changeName}
             data-testid="change-name"
             onClick={() => {
               setTitleDraft(call.title || "Call");
+              setTitleError(false);
               setEditingTitle(true);
             }}
           >
@@ -262,14 +409,19 @@ export function CallScreen() {
         <button type="button" className={styles.readAloud} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
           {reading ? "Stop reading" : "Read aloud"}
         </button>
+        {helperCanEmail && (summaryEmailSent || emailLive) ? (
+          // F5: one polite status region around the email area, so Sending, Emailed and the
+          // failure are each announced (with today's words; nothing new is said).
+          <span className={styles.emailArea} role="status" data-testid="email-helper-live">
         {helperCanEmail && summaryEmailSent ? (
-          <HelperEmailStatus testId="email-helper-status">
+          <HelperEmailStatus testId="email-helper-status" ref={emailSentRef}>
             {summaryEmailedLine(helperName, call.helperEmailedAt!)}
           </HelperEmailStatus>
         ) : null}
         {helperCanEmail && !summaryEmailSent && emailLive ? (
           <button
             type="button"
+            ref={emailButtonRef}
             className={styles.emailHelper}
             data-testid="email-helper"
             disabled={emailSending}
@@ -282,6 +434,8 @@ export function CallScreen() {
           >
             {emailSending ? SUMMARY_SENDING : showSummaryEmailRetry ? SUMMARY_SEND_FAILED : SUMMARY_SEND_LABEL(helperName)}
           </button>
+        ) : null}
+          </span>
         ) : null}
       </div>
 
@@ -303,7 +457,7 @@ export function CallScreen() {
           className={tab === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
           onClick={() => setTab("full")}
         >
-          Everything that was said
+          {EVERYTHING_SAID_TAB}
         </button>
       </div>
 
@@ -357,19 +511,18 @@ export function CallScreen() {
                       <input
                         type="checkbox"
                         checked={call.todoStates[item] ?? false}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setCall((c) =>
-                            c ? { ...c, todoStates: { ...c.todoStates, [item]: checked } } : c,
-                          );
-                          void setTodoChecked(call.id, item, checked);
-                        }}
+                        onChange={(e) => void toggleTodo(call.id, item, e.target.checked)}
                       />
                       <span className={styles.todoText}>{item}</span>
                     </label>
                   </li>
                 ))}
               </ul>
+              {todoError ? (
+                <p className={styles.saveError} role="alert" data-testid="todo-error">
+                  {SAVE_FAILED}
+                </p>
+              ) : null}
             </section>
           ) : null}
         </>
@@ -380,6 +533,7 @@ export function CallScreen() {
           type="button"
           className={styles.deleteCall}
           data-testid="delete-call"
+          ref={deleteRef}
           onClick={() => setShowDeleteConfirm(true)}
         >
           Delete this call
@@ -387,13 +541,29 @@ export function CallScreen() {
       </div>
 
       {showDeleteConfirm ? (
-        <dialog className={styles.deleteDialog} open data-testid="delete-dialog">
-          <p>Delete this call? You can&apos;t undo this.</p>
+        <dialog
+          ref={dialogRef}
+          className={styles.deleteDialog}
+          data-testid="delete-dialog"
+          aria-labelledby={deleteTextId}
+          onCancel={(e) => {
+            // F6: Escape is "Keep it" (and focus goes back to "Delete this call").
+            e.preventDefault();
+            closeDeleteConfirm();
+          }}
+        >
+          <p id={deleteTextId}>Delete this call? You can&apos;t undo this.</p>
+          {deleteError ? (
+            <p className={styles.saveError} role="alert" data-testid="delete-error">
+              {SAVE_FAILED}
+            </p>
+          ) : null}
           <div className={styles.deleteDialogActions}>
             <button
               type="button"
               className={styles.deleteCall}
               data-testid="delete-confirm"
+              aria-busy={deleting || undefined}
               onClick={() => void confirmDelete()}
             >
               Delete
@@ -402,7 +572,8 @@ export function CallScreen() {
               type="button"
               className={styles.deleteKeep}
               data-testid="delete-keep"
-              onClick={() => setShowDeleteConfirm(false)}
+              ref={keepRef}
+              onClick={closeDeleteConfirm}
             >
               Keep it
             </button>

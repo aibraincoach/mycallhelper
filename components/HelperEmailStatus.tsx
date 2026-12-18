@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import styles from "./helper-email-status.module.css";
 
 function SentCheck() {
@@ -8,9 +9,21 @@ function SentCheck() {
   );
 }
 
-export function HelperEmailStatus({ children, testId }: { children: string; testId?: string }) {
+/**
+ * Slice 52 F5: a caller that replaces the focused Email button with this line passes `ref`,
+ * and the line takes programmatic focus (tabIndex -1), so focus never drops to the page.
+ */
+export function HelperEmailStatus({
+  children,
+  testId,
+  ref,
+}: {
+  children: string;
+  testId?: string;
+  ref?: Ref<HTMLSpanElement>;
+}) {
   return (
-    <span className={styles.sent} data-testid={testId}>
+    <span className={styles.sent} data-testid={testId} ref={ref} tabIndex={ref ? -1 : undefined}>
       <SentCheck />
       {children}
     </span>

@@ -88,6 +88,22 @@
   background: var(--color-surface);
 }
 
+/* Slice 52 F4: the visible save beside the name editor (the app's primary button, 44px+). */
+.saveTitle {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* Slice 52 F4 and F12: a failed write, in the same form as Welcome's save error. */
+.saveError {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-text);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
 .changeName {
   flex-shrink: 0;
   height: 44px;
@@ -134,6 +150,13 @@
   color: var(--color-text);
   border: 1.5px solid var(--color-control-border);
   cursor: pointer;
+}
+
+/* Slice 52 F5: the status region around the email button or its sent line; it lays out as before. */
+.emailArea {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .emailHelper:disabled {
@@ -372,6 +395,13 @@
   border-radius: 12px;
   max-width: 22rem;
   background: var(--color-surface);
+}
+
+/* Slice 52 F6: opened with showModal(), the dialog sits centred over the page at any text size. */
+.deleteDialog:modal {
+  margin: auto;
+  max-width: min(22rem, calc(100% - 2 * var(--space-4)));
+  box-sizing: border-box;
 }
 
 .deleteDialogActions {

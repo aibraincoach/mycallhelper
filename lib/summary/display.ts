@@ -4,6 +4,16 @@ export const WRITING_SUMMARY = "Writing your summary…";
 /** #77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
 export const SUMMARY_FAILED = "I couldn't write a summary of this call. Everything that was said is saved.";
 export const SHOW_EVERYTHING_SAID = "Show everything that was said";
+/**
+ * Slice 52 F11: the Summary tab that shows the whole transcript. PM ruling: one name on Listening
+ * and Summary, "Everything said". The words wait for slice 49a's dictionary (lib/i18n/en.ts), so
+ * this keeps today's wording until then; the rename is this one string.
+ */
+export const EVERYTHING_SAID_TAB = "Everything that was said";
+/** Slice 52 F4: the Summary's visible save for a new call name (the same words as Welcome's save). */
+export const SAVE_CHANGES = "Save changes";
+/** Slice 52 F4 and F12: a failed write on the Summary (the same words as Welcome's SAVE_ERROR). */
+export const SAVE_FAILED = "Couldn't save. Try again";
 /** #77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
 export const NOTHING_HEARD = "I didn't hear anything on this call.";
 
