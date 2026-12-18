@@ -7,6 +7,12 @@ export const START_INTENT_KEY = "mch.startIntent";
 /** A press counts only if /listening opens this soon after it. */
 export const START_INTENT_MAX_AGE_MS = 60 * 1000;
 
+// A press is for the navigation it starts, never for a history entry: any Back or
+// Forward in this tab spends it, even if the listening screen never mounted.
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => clearStartIntent());
+}
+
 /** Called just before each press navigates to /listening (Start listening, Continue, Try again). */
 export function markStartIntent(): void {
   try {
