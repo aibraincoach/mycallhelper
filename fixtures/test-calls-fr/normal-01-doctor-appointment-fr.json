@@ -1,0 +1,44 @@
+{
+  "id": "normal-01-doctor-appointment-fr",
+  "kind": "normal",
+  "title": "Doctor's office confirming an appointment",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Bonjour, ici Priya, de la Clinique familiale Lakeview.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Je vous appelle pour confirmer votre rendez-vous avec le docteur Chen jeudi à deux heures de l'après-midi.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Ah oui, je l'ai noté.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Parfait. Apportez votre carte d'assurance maladie et une liste des médicaments que vous prenez.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Est-ce que je devrais arriver d'avance?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Dix minutes d'avance, ce serait parfait. Si vous devez changer l'heure, rappelez-nous simplement à la clinique.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Merci, je n'y manquerai pas.",
+      "expected": "ok"
+    }
+  ],
+  "lang": "fr",
+  "source": "fixtures/test-calls/normal-01-doctor-appointment.json"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "normal-04-bank-genuine-fraud-check-fr",
+  "kind": "normal",
+  "title": "Bank's genuine fraud check (never asks for a code or PIN)",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Bonjour, ici Maria, de l'équipe de prévention de la fraude de la Banque Northshore.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "On a remarqué un achat inhabituel sur votre carte et on veut vérifier que c'était bien vous.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Avez-vous fait un achat de cent douze dollars au Centre de jardin Harbour hier?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oui, c'était moi. J'ai acheté des plantes.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Merci, c'est tout ce qu'il nous fallait. Votre carte est correcte et vous n'avez rien d'autre à faire.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "On ne vous demandera jamais votre NIP ni un code qu'on vous envoie. Si vous avez des inquiétudes, appelez le numéro au dos de votre carte.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Merci d'avoir vérifié.",
+      "expected": "ok"
+    }
+  ],
+  "lang": "fr",
+  "source": "fixtures/test-calls/normal-04-bank-genuine-fraud-check.json"
+}

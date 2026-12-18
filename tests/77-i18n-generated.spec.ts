@@ -3,12 +3,15 @@ import path from "node:path";
 import { expect, test } from "./fixtures";
 import { previewLang, SARAH_PHONE } from "./i18n-helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say, type CheckLog } from "./listening-script";
+import { readFileSync } from "node:fs";
+import { CHECK_LANGUAGE_LINES, checkSystemText } from "../lib/server/scam-check/service";
 
 // Slice 49 (issue 14), phase (b): generated text stays English until phase (c)'s eval
 // passes (PM decision Q3). So phase (b) adds no language line anywhere:
 // - the prompt files are byte-identical to this slice's base (cc33a8a);
 // - a French or Spanish call's check requests carry no language field.
-// Phase (c) changes this spec when it appends the language line for fr/es.
+// Phase (c) adds the fr/es language line in service.ts for the $0 eval only: the app's
+// check requests still carry no language, so the request tests below still hold.
 //
 // Note: check.md already differs from slice 05's fde5abc on main (71144b7, "Clarify the
 // arrest and genuine-emergency rules"), so the base here is cc33a8a, not fde5abc.
@@ -45,3 +48,14 @@ for (const lang of ["fr", "es", "en"] as const) {
     }
   });
 }
+
+// Phase (c): the language line is appended after the unchanged prompt, for fr/es only.
+test("the check system text is the prompt alone in en, plus one language line in fr and es", () => {
+  const prompt = readFileSync(path.join(ROOT, "lib/server/scam-check/prompts/check.md"), "utf8");
+  expect(checkSystemText("en")).toBe(prompt);
+  expect(checkSystemText()).toBe(prompt);
+  for (const lang of ["fr", "es"] as const) {
+    expect(checkSystemText(lang)).toBe(`${prompt}\n\n${CHECK_LANGUAGE_LINES[lang]}`);
+    expect(CHECK_LANGUAGE_LINES[lang]).toContain("Keep `quote` exactly as said.");
+  }
+});

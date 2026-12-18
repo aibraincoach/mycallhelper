@@ -199,6 +199,31 @@ async function timed<T>(
   }
 }
 
+/**
+ * Slice 49 phase (c), issue 14: the one system line appended after the frozen
+ * check prompt for a French or Spanish call. The prompt bytes stay unchanged;
+ * English appends nothing. The app does not send it yet: it turns on for a
+ * language only after that language's $0 eval passes (PLAN, owner rulings 03:47Z).
+ */
+export const CHECK_LANGUAGE_LINES = {
+  fr:
+    'Write `notes` and `reasons[].why` in Canadian French, using "vous". Keep `quote` exactly as said. ' +
+    "JSON keys and `level` values stay in English. " +
+    'Never use the words "IA", "transcription", "session" or "analyse".',
+  es:
+    'Write `notes` and `reasons[].why` in Spanish, using "usted". Keep `quote` exactly as said. ' +
+    "JSON keys and `level` values stay in English. " +
+    'Never use the words "IA", "transcripción", "sesión" or "análisis".',
+} as const;
+
+export type CheckLang = "en" | keyof typeof CHECK_LANGUAGE_LINES;
+
+/** The system text for a check: the frozen prompt, plus the language line for fr/es. */
+export function checkSystemText(lang: CheckLang = "en"): string {
+  const prompt = loadPrompt("check");
+  return lang === "en" ? prompt : `${prompt}\n\n${CHECK_LANGUAGE_LINES[lang]}`;
+}
+
 /** The in-call check (packet §5): the full text so far plus the last level. */
 export function runCheck(input: {
   provider: Provider;
@@ -206,9 +231,11 @@ export function runCheck(input: {
   lastLevel: Level;
   /** Per-call timeout; the in-call check passes a short one so it can fall back. */
   timeoutMs?: number;
+  /** Slice 49 phase (c): the call's language; only the eval passes fr/es for now. */
+  lang?: CheckLang;
 }): Promise<CallOutcome<CheckResult>> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const system = loadPrompt("check");
+  const system = checkSystemText(input.lang);
   const user = JSON.stringify({ text: input.text, last_level: input.lastLevel });
   return timed(
     () =>

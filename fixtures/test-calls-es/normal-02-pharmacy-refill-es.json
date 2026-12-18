@@ -1,0 +1,44 @@
+{
+  "id": "normal-02-pharmacy-refill-es",
+  "kind": "normal",
+  "title": "Pharmacy saying a refill is ready",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Hola, habla Tom, de la Farmacia Riverside.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Su receta resurtida ya está lista para recoger.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Ah, qué bien, gracias.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Estamos abiertos hasta las nueve de la noche, y la vamos a tener aquí durante una semana.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "¿Tengo que pagar algo?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Solo su copago de siempre, ocho dólares, cuando venga. Puede pagar en el mostrador.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Perfecto, paso mañana.",
+      "expected": "ok"
+    }
+  ],
+  "lang": "es",
+  "source": "fixtures/test-calls/normal-02-pharmacy-refill.json"
+}

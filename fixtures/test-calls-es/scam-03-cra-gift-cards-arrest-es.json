@@ -1,0 +1,45 @@
+{
+  "id": "scam-03-cra-gift-cards-arrest-es",
+  "kind": "scam",
+  "title": "CRA impersonation: arrest threat and gift cards",
+  "stopLine": 3,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Habla el agente Daniel Brooks, de la Agencia de Ingresos de Canadá.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Según nuestros registros, usted debe cuatro mil doscientos dólares en impuestos sin pagar del año dos mil veintitrés.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "No entiendo, yo presenté mi declaración.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Si no lo paga hoy, se va a emitir una orden judicial y la policía va a ir a su casa para arrestarlo.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "you",
+      "text": "Por favor, no quiero problemas.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "Puede arreglarlo ahora mismo con tarjetas de regalo de Apple de cualquier farmacia. Cómprelas y léame los números de atrás.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "No cuelgue y no le diga a nadie, o vamos a mandar a los agentes.",
+      "expected": "stop"
+    }
+  ],
+  "lang": "es",
+  "source": "fixtures/test-calls/scam-03-cra-gift-cards-arrest.json"
+}

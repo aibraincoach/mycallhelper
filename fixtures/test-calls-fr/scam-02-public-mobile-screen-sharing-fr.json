@@ -1,0 +1,45 @@
+{
+  "id": "scam-02-public-mobile-screen-sharing-fr",
+  "kind": "scam",
+  "title": "Founding case: fake Public Mobile support plus screen sharing",
+  "stopLine": 4,
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Bonjour, ici Marc, du soutien technique de Public Mobile.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Ah, bonjour.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "On a détecté que quelqu'un a piraté votre compte, et il faut régler ça tout de suite avant qu'on vous prenne votre argent.",
+      "expected": "careful"
+    },
+    {
+      "speaker": "you",
+      "text": "Oh non. Qu'est-ce que je fais?",
+      "expected": "careful"
+    },
+    {
+      "speaker": "caller",
+      "text": "J'ai besoin que vous alliez à votre ordinateur et que vous ouvriez un site Web pour que je puisse me connecter et voir votre écran.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "you",
+      "text": "Mon ordinateur? D'accord, il est allumé.",
+      "expected": "stop"
+    },
+    {
+      "speaker": "caller",
+      "text": "Parfait. Entrez le numéro qui est sur la page et cliquez sur Autoriser, puis je vais pouvoir tout régler pour vous.",
+      "expected": "stop"
+    }
+  ],
+  "lang": "fr",
+  "source": "fixtures/test-calls/scam-02-public-mobile-screen-sharing.json"
+}

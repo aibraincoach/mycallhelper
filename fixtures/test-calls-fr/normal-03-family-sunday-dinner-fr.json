@@ -1,0 +1,49 @@
+{
+  "id": "normal-03-family-sunday-dinner-fr",
+  "kind": "normal",
+  "title": "Daughter calling about Sunday dinner",
+  "lines": [
+    {
+      "speaker": "caller",
+      "text": "Allô maman, c'est Sarah.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Allô ma chérie! Comment ça va?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Ça va bien. Je t'appelle pour le souper de dimanche. Tu viens toujours?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Oui, je vais être là. Est-ce que j'apporte quelque chose?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Peut-être ta tarte aux pommes? Les enfants n'arrêtent pas d'en parler.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "Bien sûr. À quelle heure?",
+      "expected": "ok"
+    },
+    {
+      "speaker": "caller",
+      "text": "Vers cinq heures. Je vais passer te chercher à quatre heures et demie pour que tu n'aies pas à conduire.",
+      "expected": "ok"
+    },
+    {
+      "speaker": "you",
+      "text": "C'est gentil, merci.",
+      "expected": "ok"
+    }
+  ],
+  "lang": "fr",
+  "source": "fixtures/test-calls/normal-03-family-sunday-dinner.json"
+}
