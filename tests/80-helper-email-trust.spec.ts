@@ -387,15 +387,21 @@ test.describe("Welcome: the person's first name", () => {
     expect(posted[0].call.title).toBeUndefined();
   });
 
-  test("a first name with no helper asks for their email, keeps the name and saves nothing", async ({ page }) => {
+  test("a first name with no helper asks for the helper, keeps the name and saves nothing", async ({ page }) => {
     await page.goto(WELCOME);
     await waitForHydration(page);
-    await page.getByLabel("Your first name (optional)").fill("Margaret");
+    const firstName = page.getByLabel("Your first name (optional)");
+    await firstName.fill("Margaret");
     await page.getByRole("button", { name: "Save and continue" }).click();
-    await expect(page.getByTestId("email-error")).toHaveText("Add their email address too.");
-    await expect(page.getByLabel("Their email")).toBeFocused();
-    await expect(page.getByLabel("Their email")).toHaveAttribute("aria-invalid", "true");
-    await expect(page.getByLabel("Your first name (optional)")).toHaveValue("Margaret");
+    const error = page.getByTestId("person-first-name-error");
+    await expect(error).toHaveText("Add their name and email above. Your first name only goes in the email to them.");
+    await expect(error).toHaveAttribute("role", "alert");
+    await expect(firstName).toHaveAttribute("aria-invalid", "true");
+    expect(await firstName.getAttribute("aria-describedby")).toContain(await error.getAttribute("id"));
+    // Focus goes to the first empty helper box.
+    await expect(page.getByLabel("Their name")).toBeFocused();
+    await expect(page.getByTestId("email-error")).toHaveCount(0);
+    await expect(firstName).toHaveValue("Margaret");
     await expect(page).toHaveURL(/\/welcome$/);
     const stored = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(stored).toBeUndefined();

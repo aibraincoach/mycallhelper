@@ -188,18 +188,15 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
         expect(m.saveFixed, "Save and continue is not pinned").toBe(false);
         expect(m.skipFixed, "Skip for now is pinned").toBe(true);
         expect(m.skipBottomGap).toBeLessThan(40);
-        // Slice 53 (issue 171): the person's own first name has no example line (no words given;
-        // the designer confirms). It has its label, no placeholder and no hint.
+        // Slice 53 (issue 171): the person's own first name has its hint line like the others.
         expect(m.fields.map((f) => f.hint)).toEqual([
           "For example, Sarah",
           "For example, name@example.com",
           "So you can call them",
-          null,
+          "So they know the email is about you",
         ]);
-        const firstName = m.fields[3];
-        expect(firstName.label).toBe("Your first name (optional)");
-        expect(firstName.placeholder).toBeNull();
-        for (const f of m.fields.slice(0, 3)) {
+        expect(m.fields[3].label).toBe("Your first name (optional)");
+        for (const f of m.fields) {
           expect(f.placeholder, `${f.label}: no placeholder on phones`).toBeNull();
           expect(f.hintBetween, `${f.label}: hint between label and box`).toBe(true);
           expect(f.hintClipped, `${f.label}: hint not cut off`).toBe(false);

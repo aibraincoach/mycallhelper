@@ -207,7 +207,7 @@ The real-world sequence:
   - "Their name". Text, for example "Sarah".
   - "Their email". Email, and required if a name is given.
   - "Their phone number (optional)". Shown on the STOP screen so the person can call them.
-  - "Your first name (optional)". The person's own first name, so the helper email can say who it is about (§6). Shown only while the helper email is on. Saving with only this field filled shows "Add their email address too." on the email box and saves nothing. Draft words; the designer signs them.
+  - "Your first name (optional)". The person's own first name, so the helper email can say who it is about (§6). Shown only while the helper email is on. For example line: "So they know the email is about you". Saving with only this field filled shows "Add their name and email above. Your first name only goes in the email to them." under it, moves focus to "Their name" and saves nothing. Draft words; the designer signs them.
 
 **Buttons:**
 - "Save and continue" checks the email format. On an error it shows: "Please check the email address." If valid, it saves and goes to My calls.

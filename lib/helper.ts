@@ -27,7 +27,7 @@ export type HelperSaveDecision =
       kind: "invalid";
       nameMissing: boolean;
       emailBad: boolean;
-      /** Slice 53 (issue 171): only the person's own first name was typed; the email box asks for the email. */
+      /** Slice 53 (issue 171): only the person's own first name was typed; the first-name box says to add the helper. */
       firstNameOnly?: boolean;
     };
 
@@ -42,7 +42,7 @@ export function decideHelperSave(
   if (!name && !email && !phone) {
     // Slice 53: a first name with no helper has no use, so say so instead of dropping it.
     if (options.personFirstNameShown && raw.personFirstName?.trim())
-      return { kind: "invalid", nameMissing: false, emailBad: true, firstNameOnly: true };
+      return { kind: "invalid", nameMissing: false, emailBad: false, firstNameOnly: true };
     return { kind: "none" };
   }
   // Slice 35: while the helper email is off, the email is optional; one that is typed must still look right.
