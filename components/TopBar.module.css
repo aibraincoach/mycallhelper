@@ -132,6 +132,26 @@
   color: var(--color-brand-accent);
 }
 
+/* Slice 47 (issue 149, designer ruling on 91): a listening problem is on. White, an ink edge
+   (2px; 3px in high contrast), square, a black "!" in place of the wave. No red, amber or
+   green. The edge comes out of the side padding, so the pill keeps its size. */
+.pillProblem {
+  --pill-edge: max(var(--rule-control, 2px), var(--color-border-width));
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--pill-edge) solid var(--color-text);
+  border-radius: 0;
+  padding: 0 calc(14px - var(--pill-edge));
+}
+
+.pill.pillProblem .logo {
+  color: var(--color-text);
+}
+
+.alertMark {
+  animation: none;
+}
+
 .right {
   display: flex;
   align-items: center;
@@ -204,4 +224,11 @@
     height: 20px;
   }
   .stop { padding-left: var(--space-2); padding-right: var(--space-2); }
+}
+
+/* Slice 47: the problem pill keeps the phone pill's size (the edge comes out of the padding). */
+@media (max-width: 499.98px) {
+  .pillProblem {
+    padding: 0 calc(10px - var(--pill-edge));
+  }
 }

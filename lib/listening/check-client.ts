@@ -91,6 +91,8 @@ export function createCheckClient(
   let lastSentAt: number | null = null;
   let seq = 0;
   let failing = false;
+  // Slice 47: "Try again" was pressed; the next decided check reports either way.
+  let retrying = false;
   let stopped = false;
   // PR 152 review: when the oldest text still without a good reply was sent (null: none waiting).
   let unansweredSince: number | null = null;
@@ -250,11 +252,13 @@ export function createCheckClient(
       // scam checking for the call. Forget what was sent so the same text is
       // retried on the next tick, which still respects the 2.5 s interval.
       lastSentText = null;
+      retrying = false;
       showUnavailable();
       return;
     }
-    if (failing) {
+    if (failing || retrying) {
       failing = false;
+      retrying = false;
       callbacks.onRecovered?.();
     }
     // A completed line that arrived during the request goes now; otherwise the
@@ -276,13 +280,20 @@ export function createCheckClient(
     },
     resume() {
       if (stopped) return;
-      // "Try again" on §4.8 d: send the current text again at once. The screen has
-      // cleared d, so a fresh wait starts and a new failure shows d again.
+      // "Try again" on §4.8 d: send the current text again at once. Slice 47: the screen
+      // keeps d up until this answers. A good reply calls onRecovered; a failure (or the
+      // timeout) calls onUnavailable again, so the screen always hears back.
       failing = false;
+      retrying = true;
       unansweredSince = sentAt.size ? now() : null;
       lastSentAt = null;
       lastSentText = null;
       attempt(completedPending);
+      if (inFlight === 0) {
+        // Nothing could be sent: the retry has failed.
+        retrying = false;
+        showUnavailable();
+      }
     },
     stop() {
       stopped = true;

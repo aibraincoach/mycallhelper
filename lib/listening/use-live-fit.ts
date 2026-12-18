@@ -98,12 +98,19 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
     resize.observe(root);
     const attrs = new MutationObserver(schedule);
     attrs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast"] });
+    // Slice 47: parts of the screen show or hide in their own React render after a text step
+    // (the Notes tabs hide on a phone at 175%+ during a warning). A refit that ran before that
+    // render measured the old layout and was never redone; re-fit when one shows or hides.
+    // Drop steps use classes, not `hidden`, so a refit never triggers itself.
+    const shown = new MutationObserver(schedule);
+    shown.observe(root, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
     const queries = [window.matchMedia(PHONE_QUERY), window.matchMedia(WIDE_QUERY)];
     for (const q of queries) q.addEventListener("change", schedule);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       resize.disconnect();
       attrs.disconnect();
+      shown.disconnect();
       for (const q of queries) q.removeEventListener("change", schedule);
     };
   }, [rootRef, level, contentKey]);
