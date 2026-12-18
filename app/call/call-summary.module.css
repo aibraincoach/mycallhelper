@@ -360,6 +360,13 @@
   box-sizing: border-box;
 }
 
+/* The sentence: no browser margin inside the card, and the app's ink (a top-layer dialog would
+   otherwise take the browser's default text colour). */
+.deleteDialog p {
+  margin: 0;
+  color: var(--color-text);
+}
+
 /* The page behind is dimmed with an ink tint (a token, no new colour). */
 .deleteDialog::backdrop {
   background: color-mix(in srgb, var(--color-text) 50%, transparent);

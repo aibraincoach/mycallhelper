@@ -76,6 +76,7 @@ export function CallScreen() {
   // "Keep it" closes it and focus goes back to "Delete this call". Same refs as slice 25.
   const deleteRef = useRef<HTMLButtonElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
+  const deleteConfirmRef = useRef<HTMLButtonElement>(null);
   // Slice 52: an element that should take focus once it is on screen (after the render that mounts it).
   const focusNext = useRef<RefObject<HTMLElement | null> | null>(null);
   useEffect(() => {
@@ -191,8 +192,10 @@ export function CallScreen() {
       await deleteCall(id);
     } catch {
       // The call is still there, so the dialog stays open and Delete can be pressed again.
-      // (Words for the failure come with slice 52 F12.)
+      // (Words for the failure come with slice 52 F12.) Focus goes back to Delete, which was
+      // disabled while busy, or to "Delete this call" if the dialog has closed meanwhile.
       setDeleting(false);
+      focusNext.current = dialogRef.current?.open ? deleteConfirmRef : deleteRef;
       return;
     }
     // F6: replace, so Back never lands on the deleted call.
@@ -442,8 +445,8 @@ export function CallScreen() {
             closeDeleteConfirm();
           }}
           onClose={() => {
-            // If the browser closes it anyway (a repeated Escape can't be held), keep the page in step.
-            if (deleting) return;
+            // If the browser closes it anyway (a repeated Escape can't be held), keep the page in
+            // step, even mid-delete (the delete still finishes and goes to My calls).
             setShowDeleteConfirm(false);
             focusNext.current = deleteRef;
           }}
@@ -464,6 +467,7 @@ export function CallScreen() {
               type="button"
               className={`text-button text-button-danger ${styles.deleteCall}`}
               data-testid="delete-confirm"
+              ref={deleteConfirmRef}
               disabled={deleting}
               aria-busy={deleting || undefined}
               onClick={() => void confirmDelete()}

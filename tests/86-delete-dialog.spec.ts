@@ -47,6 +47,34 @@ async function openDialog(page: Page) {
   return dialog;
 }
 
+/** Hold the calls store: a read-write transaction kept alive, so the app's delete waits behind it
+ *  until `window.__releaseHold()`. */
+async function holdCallsStore(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((started) => {
+        const w = window as unknown as { __releaseHold?: () => void };
+        let held = true;
+        w.__releaseHold = () => {
+          held = false;
+        };
+        const open = indexedDB.open("mycallhelper");
+        open.onsuccess = () => {
+          const tx = open.result.transaction("calls", "readwrite");
+          const store = tx.objectStore("calls");
+          const spin = () => {
+            const req = store.count();
+            req.onsuccess = () => {
+              if (held) spin();
+            };
+          };
+          spin();
+          started();
+        };
+      }),
+  );
+}
+
 const focusedTestId = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? null);
 
 const OUT = path.join(__dirname, "..", "proof", "delete-dialog");
@@ -210,30 +238,7 @@ test("Delete is busy (disabled, aria-busy, same box) while the delete is held", 
   const button = page.getByTestId("delete-confirm");
   const before = await button.boundingBox();
   const words = await button.innerText();
-  // Hold the calls store: a read-write transaction kept alive, so the app's delete waits behind it.
-  await page.evaluate(
-    () =>
-      new Promise<void>((started) => {
-        const w = window as unknown as { __releaseHold?: () => void };
-        let held = true;
-        w.__releaseHold = () => {
-          held = false;
-        };
-        const open = indexedDB.open("mycallhelper");
-        open.onsuccess = () => {
-          const tx = open.result.transaction("calls", "readwrite");
-          const store = tx.objectStore("calls");
-          const spin = () => {
-            const req = store.count();
-            req.onsuccess = () => {
-              if (held) spin();
-            };
-          };
-          spin();
-          started();
-        };
-      }),
-  );
+  await holdCallsStore(page);
   await button.click();
   const samples: { disabled: boolean; busy: string | null; w: number; h: number; text: string }[] = [];
   for (let i = 0; i < 8; i++) {
@@ -255,4 +260,40 @@ test("Delete is busy (disabled, aria-busy, same box) while the delete is held", 
   await expect(page).toHaveURL(new RegExp(CALL.id));
   await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+});
+
+test("the browser closing the dialog mid-delete keeps the page in step, and the delete still finishes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSummary(page, { textStep: 0, contrast: "normal" });
+  await openDialog(page);
+  await holdCallsStore(page);
+  await page.getByTestId("delete-confirm").click();
+  await expect(page.getByTestId("delete-confirm")).toHaveAttribute("aria-busy", "true");
+  // A close the page can't stop (as a repeated Escape is in Chromium).
+  await page.getByTestId("delete-dialog").evaluate((el: HTMLDialogElement) => el.close());
+  await expect(page.getByTestId("delete-dialog")).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
+  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+});
+
+test("a failed delete keeps the dialog open with focus back on Delete", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSummary(page, { textStep: 0, contrast: "normal" });
+  await openDialog(page);
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.delete = () => {
+      throw new Error("delete refused (test)");
+    };
+  });
+  await page.getByTestId("delete-confirm").click();
+  await expect(page.getByTestId("delete-confirm")).toBeEnabled();
+  await expect(page.getByTestId("delete-confirm")).not.toHaveAttribute("aria-busy", "true");
+  expect(await page.getByTestId("delete-dialog").evaluate((el) => el.matches(":modal"))).toBe(true);
+  await expect.poll(() => focusedTestId(page)).toBe("delete-confirm");
+  expect(page.url()).toContain(CALL.id);
+  const kept = await page.evaluate(async (id) => {
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    return !!(await db.getCall(id));
+  }, CALL.id);
+  expect(kept, "the call is still saved").toBe(true);
 });
