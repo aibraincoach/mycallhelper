@@ -41,6 +41,8 @@ type ListeningMeasure = {
   docOverflowX: number;
   pills: Array<{ text: string; h: number; lineH: number; out: number }>;
   stopWord: { sw: number; cw: number; right: number; adviceRight: number; font: string } | null;
+  /** The top bar: the pill and "Stop listening" must not overlap, and the pill must not be cut. */
+  bar: { overlap: number; pillCut: number };
 };
 
 async function measureListening(page: Page): Promise<ListeningMeasure> {
@@ -63,6 +65,15 @@ async function measureListening(page: Page): Promise<ListeningMeasure> {
           const r = el.getBoundingClientRect();
           return { text: el.innerText, h: r.height, lineH: parseFloat(getComputedStyle(el).fontSize) * 1.6, out: Math.max(0, r.right - notes.right, notes.left - r.left) };
         }),
+      bar: (() => {
+        const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]');
+        const stop = document.querySelector<HTMLElement>('[data-testid="stop-listening"]');
+        if (!pill) return { overlap: 0, pillCut: 0 };
+        const p = pill.getBoundingClientRect();
+        const s = stop?.getBoundingClientRect();
+        const overlap = s && s.width > 0 && s.top < p.bottom && s.bottom > p.top ? Math.max(0, p.right - s.left) : 0;
+        return { overlap, pillCut: Math.max(0, pill.scrollWidth - pill.clientWidth) };
+      })(),
       stopWord:
         word && word.getBoundingClientRect().height > 0
           ? { sw: word.scrollWidth, cw: word.clientWidth, right: word.getBoundingClientRect().right, adviceRight: a.right, font: getComputedStyle(word).fontSize }
@@ -83,6 +94,8 @@ function listeningFailures(state: string, m: ListeningMeasure, breaks: string[])
   }
   if (m.stopWord && (m.stopWord.sw > m.stopWord.cw + 1 || m.stopWord.right > m.stopWord.adviceRight + 0.5))
     f.push(`${state}: the STOP word overflows (${m.stopWord.sw}px in ${m.stopWord.cw}px, right ${Math.round(m.stopWord.right)} vs panel ${Math.round(m.stopWord.adviceRight)})`);
+  if (m.bar.overlap > 0.5) f.push(`${state}: "Stop listening" overlaps the listening pill by ${Math.round(m.bar.overlap)}px`);
+  if (m.bar.pillCut > 1) f.push(`${state}: the listening pill is cut by ${m.bar.pillCut}px`);
   if (breaks.length) f.push(`${state}: mid-word breaks ${breaks.join(", ")}`);
   return f;
 }
@@ -112,10 +125,15 @@ async function pageFailures(page: Page, name: string): Promise<string[]> {
   return f;
 }
 
-for (const lang of ["fr", "es"] as const)
-  for (const size of SIZES)
-    for (const step of STEPS)
-      for (const contrast of CONTRASTS) {
+// The English control: the same checks on the phones in normal contrast, so a cell that
+// also fails in English is told apart from one French or Spanish makes fail.
+const CELLS = [
+  ...(["fr", "es"] as const).flatMap((lang) => SIZES.flatMap((size) => STEPS.flatMap((step) => CONTRASTS.map((contrast) => ({ lang, size, step, contrast }))))),
+  ...SIZES.filter((s) => s.name.startsWith("phone")).flatMap((size) => STEPS.map((step) => ({ lang: "en" as const, size, step, contrast: "normal" as const }))),
+];
+
+for (const { lang, size, step, contrast } of CELLS) {
+  {
         const cell = `${lang}-${size.name}-${step.pct}-${contrast === "high" ? "on" : "off"}`;
         const record = (kind: string, failures: string[], notes: string) =>
           writeProofText(`49b-fit/${kind}-${cell}.txt`, `${kind} ${cell}: ${failures.length ? "FAIL" : "ok"}; ${notes}${failures.length ? `\n  ${failures.join("\n  ")}` : ""}`);
@@ -215,3 +233,4 @@ for (const lang of ["fr", "es"] as const)
           });
         });
       }
+}

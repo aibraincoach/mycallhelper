@@ -26,7 +26,7 @@ function localAt(daysAgo: number, hour: number, minute: number): string {
 }
 
 /** Saved calls in the call's language (the model-written parts stay English until phase c, Q3). */
-export function seededCalls(lang: "fr" | "es") {
+export function seededCalls(lang: "en" | "fr" | "es") {
   return {
     stop: {
       ...base,
@@ -135,7 +135,7 @@ export async function midWordBreaksIntl(page: Page): Promise<string[]> {
       }
       if (hidden) continue;
       const text = node.textContent ?? "";
-      const emailHint = !!el.closest("[data-hint]") && /@ej?xe?mpl/.test(text);
+      const emailHint = !!el.closest("[data-hint]") && /@(example|exemple|ejemplo)\./.test(text);
       let prevTop: number | null = null;
       for (let i = 0; i < text.length; i += 1) {
         const range = document.createRange();

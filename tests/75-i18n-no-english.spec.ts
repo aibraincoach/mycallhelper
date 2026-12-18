@@ -236,9 +236,12 @@ for (const lang of ["fr", "es"] as const) {
         c.font = `32px ${font}`;
         return c.measureText(chars).width;
       };
-      return { family, check: document.fonts.check(`16px ${family}`, chars), own: probe(family), fallback: probe("monospace") };
+      // Load the faces that cover these letters, then ask whether they are all available.
+      const faces = await document.fonts.load(`16px ${family}`, chars);
+      return { family, faces: faces.length, check: document.fonts.check(`16px ${family}`, chars), own: probe(family), fallback: probe("monospace") };
     });
-    expect(result.check, result.family).toBe(true);
+    expect(result.faces, JSON.stringify(result)).toBeGreaterThan(0);
+    expect(result.check, JSON.stringify(result)).toBe(true);
     // Drawn in the app's font, not the monospace fallback.
     expect(Math.abs(result.own - result.fallback), JSON.stringify(result)).toBeGreaterThan(1);
   });
