@@ -40,6 +40,9 @@ const CALL_LINE_DROPS: readonly DropStep[] = [
  */
 const TIGHT_STOP: DropStep = { cls: "tight-stop", label: "STOP spacing tightened (phones 360px or less, 150-200%)", phoneOnly: true };
 const SHORT_STOP_WORDING: DropStep = { cls: "short-stop-wording", label: "STOP short wording from 150% (phones 360px or less)", phoneOnly: true };
+/** These two only act on phones 360px wide or less; above that they are left out of the order. */
+const SMALL_PHONE_ONLY = new Set([TIGHT_STOP.cls, SHORT_STOP_WORDING.cls]);
+const smallPhone = () => typeof window === "undefined" || window.matchMedia("(max-width: 360px)").matches;
 
 /** Slice 39 (issue 119, designer ruling): last, the short form "False alarm" (may wrap). */
 const FALSE_ALARM_SHORT: DropStep = { cls: "short-false-alarm", label: "“False alarm” (short form)" };
@@ -163,7 +166,9 @@ export const STOP_STRIP_DROPS: readonly DropStep[] = [
   { cls: "strip-hidden", label: "problem strip hidden (STOP always wins)" },
 ];
 /** The STOP steps that drop no STOP line; the strip steps go right after them. */
-const BEFORE_STRIP_STEPS = new Set(["drop-notes-saved", "drop-hearing"]);
+// PR 159 sign-off (planner, PM 00:33Z): the tighter spacing too, so the strip (the person's
+// only problem cue) stays whenever spacing alone is enough.
+const BEFORE_STRIP_STEPS = new Set(["drop-notes-saved", "drop-hearing", "tight-stop"]);
 
 function withStripSteps(steps: DropStep[]): DropStep[] {
   let i = 0;
@@ -187,7 +192,7 @@ export function stepsFor(level: Level, surface: Surface, reminderShowing = false
   if (level === "stop" && stripShowing) return withStripSteps(stepsFor(level, surface, reminderShowing, problemShowing, false));
   if (level === "ok" && problemShowing) return isPhone ? [...PROBLEM_DROPS] : [...WIDE_PROBLEM_DROPS];
   if (level === "careful") return CAREFUL_DROPS.filter((s) => isPhone || !s.phoneOnly);
-  if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => isPhone || !s.phoneOnly);
+  if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => (isPhone || !s.phoneOnly) && (!SMALL_PHONE_ONLY.has(s.cls) || smallPhone()));
   if (level === "ok" && isPhone) return [...(reminderShowing ? PHONE_CALM_REMINDER_DROPS : PHONE_CALM_DROPS)];
   if (level === "ok" && surface === "wide") return [...(reminderShowing ? WIDE_CALM_REMINDER_DROPS : WIDE_CALM_DROPS)];
   return [];
