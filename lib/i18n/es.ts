@@ -56,7 +56,7 @@ export const es: Messages = {
     smaller: "Texto más pequeño",
     biggest: "Texto máximo",
     bigger: "Texto más grande",
-    highContrast: (on: boolean) => `Alto contraste: ${on ? "Activado" : "Desactivado"}`,
+    highContrast: (on: boolean) => `Alto contraste: ${on ? "activado" : "desactivado"}`,
     language: "Idioma",
   },
 
@@ -66,7 +66,7 @@ export const es: Messages = {
     steps: {
       speaker: "Cuando esté en una llamada, active el altavoz de su teléfono.",
       press: { before: "Ponga el teléfono junto a esta pantalla y presione ", bold: "Empezar a escuchar", after: "." },
-      notes: "Tomaré notas mientras habla y le avisaré si parece una estafa.",
+      notes: "Tomaré notas mientras habla y le avisaré si la llamada parece una estafa.",
     },
     goodToKnowTitle: "Para tener en cuenta",
     goodToKnow: {

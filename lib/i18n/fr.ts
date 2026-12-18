@@ -48,7 +48,7 @@ export const fr: Messages = {
     spokenListening: "Écoute en cours",
     spokenSample: "Appel d'exemple",
     stopListening: "Arrêter l'écoute",
-    saving: "Enregistrement…",
+    saving: "Sauvegarde en cours…",
   },
 
   textControls: {
@@ -198,12 +198,12 @@ export const fr: Messages = {
     changeName: "Modifier le nom",
     readAloud: "Lire à voix haute",
     stopReading: "Arrêter la lecture",
-    tabsLabel: "Quoi afficher",
+    tabsLabel: "Que voulez-vous afficher?",
     tabSummary: "Résumé",
     tabEverything: "Tout ce qui a été dit",
     aboutTitle: "De quoi parlait l'appel",
     warningsTitle: "Signes d'alerte que j'ai entendus",
-    todoTitle: "Quoi faire maintenant",
+    todoTitle: "Que faire maintenant",
     deleteCall: "Supprimer cet appel",
     deleteConfirmText: "Supprimer cet appel? Vous ne pourrez pas revenir en arrière.",
     deleteConfirm: "Supprimer",
@@ -251,7 +251,7 @@ export const fr: Messages = {
         label: `Raccrochez si on vous demande${NB}:`,
         phone: {
           bold: "Raccrochez",
-          after: " si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux, ou de voir votre écran.",
+          after: " si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou de voir votre écran.",
         },
         title: `Raccrochez si on vous demande${NB}:`,
         list: [
@@ -276,7 +276,7 @@ export const fr: Messages = {
         hangUp: { long: "Raccrochez maintenant.", short: "Raccrochez." },
         codes: { long: "Ne donnez aucun code. N'installez rien.", short: "Ne donnez aucun code." },
         hungUp: "J'ai raccroché",
-        saving: "Enregistrement…",
+        saving: "Sauvegarde en cours…",
         call: { long: "Puis appelez ", short: "Appelez " },
         why: (why: string) => `Pourquoi${NB}: ${why}`,
         falseAlarm: "C'est une fausse alerte",
