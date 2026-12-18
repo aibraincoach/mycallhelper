@@ -132,22 +132,20 @@ export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
 ];
 
 /**
- * Slice 41 step 2d (issue 149, PM rulings 19:15Z and 21:28Z): STOP always wins. Every STOP
- * line (the codes line and the email status too) outranks the problem strip. At STOP the
- * strip takes the hearing line's place: after the notes-saved hint and the hearing line
- * go, the strip gives way, first to one row (icon and Try again; the title stays its
- * accessible name), then hidden, before any STOP line is dropped or changed.
+ * Slice 41 step 2d (issue 149, PM ruling 19:15Z): STOP always wins. With the problem strip
+ * up at STOP, the strip gives way before anything that changes STOP's own lines: first to
+ * one row (icon and Try again; the title stays as its accessible name), then hidden.
  */
 export const STOP_STRIP_DROPS: readonly DropStep[] = [
   { cls: "strip-compact", label: "problem strip: one row, icon and Try again" },
   { cls: "strip-hidden", label: "problem strip hidden (STOP always wins)" },
 ];
-/** The STOP steps that drop no STOP line; the strip steps go right after them. */
-const BEFORE_STRIP_STEPS = new Set(["drop-notes-saved", "drop-hearing"]);
+/** The STOP steps that change STOP's own lines; the strip steps go before them. */
+const STOP_LINE_STEPS = new Set(["cap-stop-word", "small-call", "call-first-name"]);
 
 function withStripSteps(steps: DropStep[]): DropStep[] {
-  let i = 0;
-  while (i < steps.length && BEFORE_STRIP_STEPS.has(steps[i].cls)) i += 1;
+  const at = steps.findIndex((s) => STOP_LINE_STEPS.has(s.cls));
+  const i = at === -1 ? steps.length : at;
   return [...steps.slice(0, i), ...STOP_STRIP_DROPS, ...steps.slice(i)];
 }
 

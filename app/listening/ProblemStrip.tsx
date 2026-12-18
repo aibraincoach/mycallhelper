@@ -12,14 +12,14 @@ export function ProblemStrip({ kind, onTryAgain }: { kind: "c" | "d" | null; onT
     <div className="problem-strip-region" role="status">
       {kind ? (
         <div className="problem-strip" role="group" aria-label={PROBLEMS[kind].title} data-testid={`problem-${kind}`} data-variant="strip">
-          <h2 className="problem-strip-title">
+          <p className="problem-strip-title">
             <svg className="problem-strip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5" />
               <path d="M12 7v6" strokeLinecap="round" />
               <circle cx="12" cy="16.5" r="0.6" fill="currentColor" />
             </svg>
             <span className="problem-strip-words">{PROBLEMS[kind].title}</span>
-          </h2>
+          </p>
           <button type="button" className="problem-strip-try-again" onClick={onTryAgain}>
             Try again
           </button>

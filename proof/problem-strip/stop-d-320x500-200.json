@@ -1,7 +1,7 @@
 {
  "cell": "320x500-200",
  "strip": "hidden",
- "drops": "drop-notes-saved drop-hearing strip-compact strip-hidden drop-email drop-codes cap-stop-word small-call call-first-name",
+ "drops": "drop-notes-saved drop-hearing drop-email drop-codes strip-compact strip-hidden cap-stop-word small-call call-first-name",
  "falseAlarm": "405.6-506.6",
  "withoutProblem": "405.6-506.6"
 }
