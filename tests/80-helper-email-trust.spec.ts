@@ -236,6 +236,14 @@ test.describe("compose: safety", () => {
       ["Go to www.secure-pay.com.", "Go to [web address removed]."],
       ["Visit paypal-help.com today", "Visit [web address removed] today"],
       ["Pay $500 at 10:30", "Pay $500 at 10:30"],
+      ["Refunds at amazon-refund.support now", "Refunds at [web address removed] now"],
+      ["Pay at irs-payment.help today", "Pay at [web address removed] today"],
+      ["Log in at paypal-secure.click", "Log in at [web address removed]"],
+      ["Verify at bank-verify.ru.", "Verify at [web address removed]."],
+      ["Claim it at cra-refund.live", "Claim it at [web address removed]"],
+      ["Go to PayPal.com now", "Go to [web address removed] now"],
+      ["Call Amazon-Refund.COM back", "Call [web address removed] back"],
+      ["Version 2.5 of the app", "Version 2.5 of the app"],
     ];
     for (const [input, output] of cases) expect(defang(input), input).toBe(output);
   });
