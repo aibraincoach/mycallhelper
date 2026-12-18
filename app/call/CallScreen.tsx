@@ -29,9 +29,11 @@ import {
 import { requestSummary } from "@/lib/summary/client";
 import {
   CANCEL_RENAME,
+  EVERYTHING_SAID_TAB,
   NOTHING_HEARD,
   RENAME_FAILED,
   SAVE_CHANGES,
+  SAVE_FAILED,
   SHOW_EVERYTHING_SAID,
   SUMMARY_FAILED,
   WRITING_SUMMARY,
@@ -112,8 +114,17 @@ export function CallScreen() {
     return () => window.removeEventListener("resize", fit);
   }, [editingTitle, titleIsPhone, titleDraft]);
   const changeNameRef = useRef<HTMLButtonElement>(null);
-  // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done).
+  // Slice 52 F13: the title takes focus when the summary replaces "Writing your summary…".
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Slice 52 F5: focus goes to the sent line, or back to the Email button after a failure.
+  const emailButtonRef = useRef<HTMLButtonElement>(null);
+  const emailSentRef = useRef<HTMLSpanElement>(null);
+  // Slice 52 F12: a to-do tick that could not be saved (it is reverted and this says so).
+  const [todoError, setTodoError] = useState(false);
+  // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done),
+  // and slice 52 F12: a delete that failed (the dialog stays open and says so).
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
   const deleteTextId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Slice 25 (issue 104) and slice 52 F6: the delete confirm takes focus on "Keep it"; Escape or
@@ -140,8 +151,11 @@ export function CallScreen() {
     if (deleting) return;
     dialogRef.current?.close();
     setShowDeleteConfirm(false);
+    setDeleteError(false);
     focusNext.current = deleteRef;
   };
+  // F13: when the summary replaces "Writing your summary…", focus goes to its title.
+  const shownWritingRef = useRef(false);
 
   const refresh = useCallback(async (callId: string) => {
     const record = await getCall(callId);
@@ -260,13 +274,15 @@ export function CallScreen() {
   const confirmDelete = async () => {
     if (!id || deleting) return;
     setDeleting(true);
+    setDeleteError(false);
     try {
       await deleteCall(id);
     } catch {
-      // The call is still there, so the dialog stays open and Delete can be pressed again.
-      // (Words for the failure come with slice 52 F12.) Focus goes back to Delete, which was
-      // disabled while busy, or to "Delete this call" if the dialog has closed meanwhile.
+      // The call is still there, so the dialog stays open and Delete can be pressed again; F12
+      // says so. Focus goes back to Delete, which was disabled while busy, or to "Delete this
+      // call" if the dialog has closed meanwhile (PR 181).
       setDeleting(false);
+      setDeleteError(true);
       focusNext.current = dialogRef.current?.open ? deleteConfirmRef : deleteRef;
       return;
     }
@@ -274,21 +290,49 @@ export function CallScreen() {
     router.replace("/");
   };
 
+  const toggleTodo = async (callId: string, item: string, checked: boolean) => {
+    setTodoError(false);
+    setCall((c) => (c ? { ...c, todoStates: { ...c.todoStates, [item]: checked } } : c));
+    try {
+      await setTodoChecked(callId, item, checked);
+    } catch {
+      // F12: the tick wasn't saved, so the box goes back and the error says so.
+      setCall((c) => (c ? { ...c, todoStates: { ...c.todoStates, [item]: !checked } } : c));
+      setTodoError(true);
+    }
+  };
+
   const sendSummaryEmail = async () => {
     if (!call || !helper || emailSending || call.helperEmailedAt) return;
     if (!helper.email?.trim() || !EMAIL_PATTERN.test(helper.email.trim())) return;
     setEmailSending(true);
-    await sendHelperEmailForCall(call, helper, "summary");
+    const result = await sendHelperEmailForCall(call, helper, "summary");
     setEmailSending(false);
+    // F5: the button that had focus goes away when sent; focus the sent line, or the button again.
+    focusNext.current = result === "sent" ? emailSentRef : emailButtonRef;
   };
+
+  const showWriting =
+    !!call && helper !== undefined && (writing || (writingParam && !call.title && !call.summaryFailed));
+  useEffect(() => {
+    if (showWriting) {
+      shownWritingRef.current = true;
+      return;
+    }
+    if (shownWritingRef.current && call) {
+      shownWritingRef.current = false;
+      titleRef.current?.focus();
+    }
+  }, [showWriting, call]);
 
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
   if (!id || call === null) return <CallNotFound />;
   if (call === undefined || helper === undefined) return null;
 
-  if (writing || (writingParam && !call.title && !call.summaryFailed)) {
+  if (showWriting) {
     return (
-      <div className={styles.writing} data-testid="call-writing">
+      // F13: a status region, so "Writing your summary…" is announced when it appears.
+      <div className={styles.writing} data-testid="call-writing" role="status">
         <p>{WRITING_SUMMARY}</p>
         <p className="spinner" aria-hidden data-testid="summary-spinner">
           …
@@ -404,7 +448,7 @@ export function CallScreen() {
             ) : null}
           </div>
         ) : (
-          <h1 className={styles.title} data-testid="call-title">
+          <h1 className={styles.title} data-testid="call-title" ref={titleRef} tabIndex={-1}>
             {call.title || "Call"}
           </h1>
         )}
@@ -440,14 +484,19 @@ export function CallScreen() {
           <ActionIcon name="speaker" />
           {reading ? "Stop reading" : "Read aloud"}
         </button>
+        {helperCanEmail && (summaryEmailSent || emailLive) ? (
+          // F5: one polite status region around the email area, so Sending, Emailed and the
+          // failure are each announced (with today's words; nothing new is said).
+          <span className={styles.emailArea} role="status" data-testid="email-helper-live">
         {helperCanEmail && summaryEmailSent ? (
-          <HelperEmailStatus testId="email-helper-status">
+          <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedInk}>
             {summaryEmailedLine(helperName, call.helperEmailedAt!)}
           </HelperEmailStatus>
         ) : null}
         {helperCanEmail && !summaryEmailSent && emailLive ? (
           <button
             type="button"
+            ref={emailButtonRef}
             className={`text-button ${styles.emailHelper}`}
             data-testid="email-helper"
             disabled={emailSending}
@@ -461,6 +510,8 @@ export function CallScreen() {
             <ActionIcon name="envelope" />
             {emailSending ? SUMMARY_SENDING : showSummaryEmailRetry ? SUMMARY_SEND_FAILED : SUMMARY_SEND_LABEL(helperName)}
           </button>
+        ) : null}
+          </span>
         ) : null}
       </div>
 
@@ -482,7 +533,7 @@ export function CallScreen() {
           className={tab === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
           onClick={() => setTab("full")}
         >
-          Everything that was said
+          {EVERYTHING_SAID_TAB}
         </button>
       </div>
 
@@ -493,9 +544,12 @@ export function CallScreen() {
       ) : (
         <>
           <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-            {shown === "stop" ? <StopVerdictIcon /> : null}
             <div className={styles.verdictText}>
-              <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
+              {/* Planner polish (PR 184): the STOP icon sits inline before the first word. */}
+              <h2 className={styles.verdictHeading}>
+                {shown === "stop" ? <StopVerdictIcon /> : null}
+                {verdict.heading}
+              </h2>
               <p className={styles.verdictBody}>{verdict.body}</p>
               {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
                 <p className={styles.hungUp} data-testid="hung-up-well-done">
@@ -536,19 +590,18 @@ export function CallScreen() {
                       <input
                         type="checkbox"
                         checked={call.todoStates[item] ?? false}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setCall((c) =>
-                            c ? { ...c, todoStates: { ...c.todoStates, [item]: checked } } : c,
-                          );
-                          void setTodoChecked(call.id, item, checked);
-                        }}
+                        onChange={(e) => void toggleTodo(call.id, item, e.target.checked)}
                       />
                       <span className={styles.todoText}>{item}</span>
                     </label>
                   </li>
                 ))}
               </ul>
+              {todoError ? (
+                <p className={styles.saveError} role="alert" data-testid="todo-error">
+                  {SAVE_FAILED}
+                </p>
+              ) : null}
             </section>
           ) : null}
         </>
@@ -586,6 +639,11 @@ export function CallScreen() {
           }}
         >
           <p id={deleteTextId}>Delete this call? You can&apos;t undo this.</p>
+          {deleteError ? (
+            <p className={styles.saveError} role="alert" data-testid="delete-error">
+              {SAVE_FAILED}
+            </p>
+          ) : null}
           {/* Designer ruling (PR 181): "Keep it", the safe choice, comes first (on top when stacked). */}
           <div className={styles.deleteDialogActions}>
             <button

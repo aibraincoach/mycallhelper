@@ -9,6 +9,11 @@
 //   partial(text)    — the turn still being spoken
 //   hearing(state)   — "hearing" | "quiet"
 //   problem(kind)    — the session reports §4.8 c or d (issue 150: a dropped session)
+//
+// Issue 195: every open scripted session hears the bridge (like a microphone feeding two
+// sessions), so a leaked session shows as doubled text. window.__myCallHelperScriptOpen
+// counts the open sessions, and a test may set window.__myCallHelperScriptConnect: each
+// connect awaits it first, so a test can hold a connect or make it fail.
 
 import type { Hearing } from "./hearing";
 import type { ListenCallbacks, Listening } from "./listen";
@@ -23,27 +28,41 @@ export type ScriptBridge = {
 declare global {
   interface Window {
     __myCallHelperScript?: ScriptBridge;
+    __myCallHelperScriptOpen?: number;
+    __myCallHelperScriptConnect?: () => Promise<void>;
   }
 }
+
+const openSessions = new Set<ListenCallbacks>();
 
 export function isScriptedSource(search: string): boolean {
   if (process.env.NODE_ENV === "production") return false;
   return new URLSearchParams(search).get("audioSource") === "script";
 }
 
-export function startScriptedListening(callbacks: ListenCallbacks): Listening {
+export async function startScriptedListening(callbacks: ListenCallbacks): Promise<Listening> {
   if (process.env.NODE_ENV === "production") throw new Error("No scripted listening in production.");
+  // Tests: hold this connect, or make it fail (it rejects).
+  if (window.__myCallHelperScriptConnect) await window.__myCallHelperScriptConnect();
   let n = 0;
+  openSessions.add(callbacks);
+  window.__myCallHelperScriptOpen = openSessions.size;
+  const each = (fn: (c: ListenCallbacks) => void) => [...openSessions].forEach(fn);
   window.__myCallHelperScript = {
-    completed: (text) => callbacks.onCompleted(`script-${(n += 1)}`, text),
-    partial: (text) => callbacks.onPartial(`script-${n + 1}`, text),
-    hearing: (state) => callbacks.onHearing(state),
-    problem: (kind) => callbacks.onProblem(kind),
+    completed: (text) => {
+      n += 1;
+      each((c) => c.onCompleted(`script-${n}`, text));
+    },
+    partial: (text) => each((c) => c.onPartial(`script-${n + 1}`, text)),
+    hearing: (state) => each((c) => c.onHearing(state)),
+    problem: (kind) => each((c) => c.onProblem(kind)),
   };
   return {
     finish: async () => {},
     close: () => {
-      delete window.__myCallHelperScript;
+      if (!openSessions.delete(callbacks)) return;
+      window.__myCallHelperScriptOpen = openSessions.size;
+      if (openSessions.size === 0) delete window.__myCallHelperScript;
     },
   };
 }

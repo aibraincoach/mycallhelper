@@ -1,0 +1,147 @@
+{
+  "empty": {
+    "overflowX": 0,
+    "smallTargets": [],
+    "inlineLinks": [
+      {
+        "name": "Add a helper",
+        "w": 132,
+        "h": 44
+      },
+      {
+        "name": "Try a sample call",
+        "w": 175,
+        "h": 44
+      },
+      {
+        "name": "How to use this",
+        "w": 160,
+        "h": 44
+      }
+    ],
+    "dayHeading": null,
+    "rowRule": null,
+    "chip": null,
+    "input": {
+      "edge": "2px",
+      "radius": "0px",
+      "h": 52
+    },
+    "start": {
+      "h": 80,
+      "weight": "700",
+      "size": 27,
+      "padding": "16px 28px"
+    },
+    "midWordBreaks": [],
+    "breaksThatFit": []
+  },
+  "list": {
+    "overflowX": 0,
+    "smallTargets": [],
+    "inlineLinks": [
+      {
+        "name": "Add a helper",
+        "w": 132,
+        "h": 44
+      },
+      {
+        "name": "How to use this",
+        "w": 160,
+        "h": 44
+      }
+    ],
+    "dayHeading": {
+      "rule": "3px rgb(17, 17, 17)",
+      "weight": "800",
+      "size": 18.92
+    },
+    "rowRule": "1px rgb(207, 207, 207)",
+    "chip": {
+      "edge": "2px",
+      "radius": "0px",
+      "size": 20.02
+    },
+    "input": {
+      "edge": "2px",
+      "radius": "0px",
+      "h": 52
+    },
+    "start": {
+      "h": 80,
+      "weight": "700",
+      "size": 27,
+      "padding": "16px 28px"
+    },
+    "midWordBreaks": [],
+    "breaksThatFit": []
+  },
+  "search-hit": {
+    "overflowX": 0,
+    "smallTargets": [],
+    "inlineLinks": [
+      {
+        "name": "Add a helper",
+        "w": 132,
+        "h": 44
+      },
+      {
+        "name": "How to use this",
+        "w": 160,
+        "h": 44
+      }
+    ],
+    "dayHeading": null,
+    "rowRule": null,
+    "chip": {
+      "edge": "2px",
+      "radius": "0px",
+      "size": 20.02
+    },
+    "input": {
+      "edge": "2px",
+      "radius": "0px",
+      "h": 52
+    },
+    "start": {
+      "h": 80,
+      "weight": "700",
+      "size": 27,
+      "padding": "16px 28px"
+    },
+    "midWordBreaks": [],
+    "breaksThatFit": []
+  },
+  "search-miss": {
+    "overflowX": 0,
+    "smallTargets": [],
+    "inlineLinks": [
+      {
+        "name": "Add a helper",
+        "w": 132,
+        "h": 44
+      },
+      {
+        "name": "How to use this",
+        "w": 160,
+        "h": 44
+      }
+    ],
+    "dayHeading": null,
+    "rowRule": null,
+    "chip": null,
+    "input": {
+      "edge": "2px",
+      "radius": "0px",
+      "h": 52
+    },
+    "start": {
+      "h": 80,
+      "weight": "700",
+      "size": 27,
+      "padding": "16px 28px"
+    },
+    "midWordBreaks": [],
+    "breaksThatFit": []
+  }
+}
