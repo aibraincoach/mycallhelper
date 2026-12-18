@@ -7,6 +7,10 @@
 
 import { SETTINGS_STORAGE_KEY } from "@/lib/settings";
 import { DEFAULT_LANG, isLang, pickLang, type Lang } from "./index";
+import { previewLangFrom } from "./preview";
+
+/** Set at build time by next.config.ts: "off" in production, where ?lang= is ignored. */
+const PREVIEW_ALLOWED = process.env.MCH_LANG_PREVIEW !== "off";
 
 export const LANG_PREVIEW_KEY = "mch.langPreview";
 
@@ -38,13 +42,16 @@ export function writeSavedLang(lang: Lang): void {
 
 function readPreview(): string | null {
   try {
+    if (!PREVIEW_ALLOWED) {
+      window.sessionStorage.removeItem(LANG_PREVIEW_KEY);
+      return null;
+    }
     const fromUrl = new URLSearchParams(window.location.search).get("lang");
     if (isLang(fromUrl)) {
       if (fromUrl === DEFAULT_LANG) window.sessionStorage.removeItem(LANG_PREVIEW_KEY);
       else window.sessionStorage.setItem(LANG_PREVIEW_KEY, fromUrl);
-      return fromUrl;
     }
-    return window.sessionStorage.getItem(LANG_PREVIEW_KEY);
+    return previewLangFrom(PREVIEW_ALLOWED, isLang(fromUrl) ? fromUrl : null, window.sessionStorage.getItem(LANG_PREVIEW_KEY));
   } catch {
     return null;
   }
