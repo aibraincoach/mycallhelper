@@ -38,10 +38,10 @@ test.describe("compose: words", () => {
     expect(e.subject).toBe("Margaret got a warning on a phone call");
     expect(e.text).toBe(
       [
-        "Margaret added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That is why you are getting this email.",
+        "Margaret added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
         "",
         "What happened",
-        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where Margaret is, My Call Helper told them to stop and hang up. This email was sent the moment the warning appeared.",
+        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where Margaret is, My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
         "",
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
@@ -53,10 +53,10 @@ test.describe("compose: words", () => {
         'They heard: "it will be cut off today"',
         "",
         "What you can do",
-        "Call Margaret on the number you already have for them. Ask if they are OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+        "Call Margaret on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
         "",
         "How to know this email is real",
-        "This email has no links and no attachments. My Call Helper never asks you for money, codes or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
+        "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
         "",
         "To stop these emails, ask Margaret to remove you as their helper in My Call Helper.",
       ].join("\n"),
@@ -68,10 +68,10 @@ test.describe("compose: words", () => {
     expect(e.subject).toBe("Someone who added you as their helper got a warning on a phone call");
     expect(e.text).toBe(
       [
-        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That is why you are getting this email.",
+        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
         "",
         "What happened",
-        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where they are, My Call Helper told them to stop and hang up. This email was sent the moment the warning appeared.",
+        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time, where they are, My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
         "",
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
@@ -80,10 +80,10 @@ test.describe("compose: words", () => {
         'They heard: "Read me the code we just texted you"',
         "",
         "What you can do",
-        "Call the person who added you on the number you already have for them. Ask if they are OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+        "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
         "",
         "How to know this email is real",
-        "This email has no links and no attachments. My Call Helper never asks you for money, codes or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
+        "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
         "",
         "To stop these emails, ask the person who added you to remove you as their helper in My Call Helper.",
       ].join("\n"),

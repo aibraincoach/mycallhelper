@@ -451,12 +451,12 @@ The **summary model** returns `title`, `about[]`, `verdict`, `reasons[]` and `to
     - Scam warning: "{personName} got a warning on a phone call" (no name: "Someone who added you as their helper got a warning on a phone call").
     - Be careful: "{personName} had a phone call with warning signs" (no name: "Someone who added you as their helper had a phone call with warning signs").
     - Summary ("Email to Sarah"): "A summary of {personName}'s phone call" (no name: "A summary of a phone call from someone who added you as their helper").
-  - Opening: "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That is why you are getting this email." (No name: "Someone added you...")
+  - Opening: "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email." (No name: "Someone added you...")
   - Body, in sections:
-    - **What happened:** the time of the call in the person's own zone, named in full ("Thursday, December 17 at 3:42 PM Mountain Time, where {personName} is"; UTC as "UTC (world time)" when the zone is unknown), and what the app told them. The STOP email adds "This email was sent the moment the warning appeared." The summary email adds "What the call was about: {summary title}", when the summary didn't fail.
+    - **What happened:** the time of the call in the person's own zone, named in full ("Thursday, December 17 at 3:42 PM Mountain Time, where {personName} is"; UTC as "UTC (world time)" when the zone is unknown), and what the app told them. The STOP email adds "My Call Helper sent this email as soon as the warning appeared." The summary email adds "What the call was about: {summary title}", when the summary didn't fail.
     - **Why it warned them** (Be careful and Scam warning): the verdict line, then at most 2 warning signs, each with its quote.
     - **What you can do** (Be careful and Scam warning): call them on the number you already have for them.
-    - **How to know this email is real:** no links and no attachments; My Call Helper never asks for money, codes or passwords.
+    - **How to know this email is real:** no links and no attachments; My Call Helper never asks for money, codes, or passwords.
     - "To stop these emails, ask {personName} to remove you as their helper in My Call Helper."
   - Sent as plain text and as a matching single-column HTML body: system font, 18px, ink on white; no links, images, buttons or tracking.
   - No domain names, email addresses or phone numbers in the body. A web address, email address or phone number inside a quote, reason or title is replaced with words ("[web address removed]", "[email address removed]", "[number removed]").

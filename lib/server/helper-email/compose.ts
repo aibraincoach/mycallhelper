@@ -39,13 +39,13 @@ export const HELPER_EMAIL_WORDS = {
     subjectCareful: "{personName} had a phone call with warning signs",
     subjectSummary: "A summary of {personName}'s phone call",
     opening:
-      "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That is why you are getting this email.",
+      "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
     happenedStop: "During a phone call on {time}, where {personName} is, My Call Helper told them to stop and hang up.",
     happenedCareful: "During a phone call on {time}, where {personName} is, My Call Helper told them to be careful.",
     happenedOk:
       "{personName} sent you a summary of a phone call on {time}, where {personName} is. My Call Helper didn't find any warning signs.",
     whatToDo:
-      "Call {personName} on the number you already have for them. Ask if they are OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+      "Call {personName} on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
     toStop: "To stop these emails, ask {personName} to remove you as their helper in My Call Helper.",
   },
   noName: {
@@ -53,23 +53,23 @@ export const HELPER_EMAIL_WORDS = {
     subjectCareful: "Someone who added you as their helper had a phone call with warning signs",
     subjectSummary: "A summary of a phone call from someone who added you as their helper",
     opening:
-      "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That is why you are getting this email.",
+      "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that listens to phone calls on their device and warns them about scams. That's why you're getting this email.",
     happenedStop: "During a phone call on {time}, where they are, My Call Helper told them to stop and hang up.",
     happenedCareful: "During a phone call on {time}, where they are, My Call Helper told them to be careful.",
     happenedOk:
       "Someone who added you as their helper sent you a summary of a phone call on {time}, where they are. My Call Helper didn't find any warning signs.",
     whatToDo:
-      "Call the person who added you on the number you already have for them. Ask if they are OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
+      "Call the person who added you on the number you already have for them. Ask if they're OK, and whether they paid anything or shared any codes or passwords. My Call Helper only listens and warns. It can't tell whether anything was paid or shared.",
     toStop: "To stop these emails, ask the person who added you to remove you as their helper in My Call Helper.",
   },
   headingHappened: "What happened",
   headingWhy: "Why it warned them",
   headingWhatToDo: "What you can do",
   headingReal: "How to know this email is real",
-  sentTheMoment: "This email was sent the moment the warning appeared.",
+  sentTheMoment: "My Call Helper sent this email as soon as the warning appeared.",
   summaryAbout: "What the call was about: {summaryTitle}",
   reasonQuote: 'They heard: "{reasonQuote}"',
-  real: "This email has no links and no attachments. My Call Helper never asks you for money, codes or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
+  real: "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
   /** The zone label when the person's zone is missing or unknown. */
   utcZone: "UTC (world time)",
   /** Put in place of a web address, email address or phone number inside quoted call text, so mail apps link nothing. */
