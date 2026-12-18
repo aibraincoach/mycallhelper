@@ -36,10 +36,11 @@ on main).
   basis goes 380 to 440px and the left column's 440 to 400px. tests/49:223's test.fail mark is removed.
   Side effect: the two columns now stack below a container of 868px (was 848px); 768/820 tablet
   portrait already stacked.
-- Found in the captures (also on the base): at 320x568 200% "Skip for now" plus its arrow is wider than
-  the boxed Skip (288px), so the words spilled past both edges of the box. Ruling defaulted: under 360px at
-  text steps 2-4 (slice 45's cell) the decorative arrow is hidden and Skip's sides go 16 to 8px; the words
-  stay on one line inside the box. 360px and wider keep the arrow (360x640 200% fits).
+- Skip fix (found in the captures, also on the base): at 320x568 200% "Skip for now" plus its arrow was
+  wider than the boxed Skip (288px) and spilled 14px past both edges in high contrast. Under 360px at text
+  steps 2-4 (slice 45's cell) Skip's sides go 16 to 8px and its label may wrap, only between words, so the
+  button grows taller. tests/84 asserts the label and arrow sit inside Skip's edges at 320x568 200%, both
+  contrasts. 360px and wider are unchanged (360x640 200% fits on one line).
 - Designer follow-up 04:42Z: `recorded.”` is wrapped in a `white-space: nowrap` span (`.keepTogether`),
   so the closing quote never sits alone. The visible text is identical.
 - No word changes. Colour literals only in token files.

@@ -531,15 +531,18 @@
     word-break: normal;
     hyphens: none;
   }
-  /* Large-print look: Skip is a box now, and "Skip for now" plus its arrow is wider than the
-     320px dock at 200% (the words spilled past both edges). Under 360px at 150-200% the
-     decorative arrow steps out and the sides go to 8px, so the words stay inside on one line. */
+  /* Large-print look: Skip is a box now, and "Skip for now" with its arrow is wider than the
+     288px dock button at 320px 200% (it spilled 14px past both edges in high contrast). Under
+     360px at 150-200% its sides go to 8px and the label may wrap, only between words, so the
+     button grows taller instead of spilling. */
   :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
     padding-left: var(--space-2);
     padding-right: var(--space-2);
-  }
-  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn :global(.text-button-icon) {
-    display: none;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    text-align: center;
   }
   :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard {
     flex-direction: column;

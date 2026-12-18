@@ -256,3 +256,37 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
   await releaseGate(page);
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
 });
+
+// Large-print look: Skip is a box, so its label must fit inside it. At 320x568 and 200% "Skip for
+// now" with its arrow was wider than the 288px dock button (spilling 14px past both edges in high
+// contrast); under 360px at 150-200% the label wraps between words and the button grows instead.
+for (const contrast of ["normal", "high"] as const) {
+  test(`Skip's label stays inside its box at 320x568, 200%, ${contrast} contrast`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast });
+    await page.goto(WELCOME);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    const skip = page.getByRole("button", { name: "Skip for now" });
+    await expect(skip).toBeVisible();
+    const m = await skip.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const left = box.left + parseFloat(cs.borderLeftWidth);
+      const right = box.right - parseFloat(cs.borderRightWidth);
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const parts = [...Array.from(range.getClientRects()), ...Array.from(el.querySelectorAll("svg")).map((s) => s.getBoundingClientRect())];
+      return {
+        spill: el.scrollWidth - el.clientWidth,
+        outside: parts.filter((r) => r.width > 0 && (r.left < left - 0.5 || r.right > right + 0.5)).length,
+        height: Math.round(box.height),
+        inViewport: box.left >= 0 && box.right <= window.innerWidth,
+      };
+    });
+    expect(m.spill, "no overflow inside Skip").toBeLessThanOrEqual(0);
+    expect(m.outside, "every piece of the label and arrow is inside Skip's edges").toBe(0);
+    expect(m.inViewport).toBe(true);
+    expect(m.height).toBeGreaterThanOrEqual(44);
+  });
+}
