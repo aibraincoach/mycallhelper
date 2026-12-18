@@ -20,7 +20,7 @@ import { test as base, expect } from "@playwright/test";
 export const test = base.extend<{ returningVisitor: boolean; helperEmailLive: boolean; allowedConsoleErrors: RegExp[]; pageErrors: string[] }>({
   returningVisitor: [true, { option: true }],
   /**
-   * Slice 35: the helper-email switch (HELPER_EMAIL_LIVE, off in the app) as the page sees it.
+   * Slice 35: the helper-email switch (HELPER_EMAIL_LIVE; on in the app since slice 38) as the page sees it.
    * On by default so the existing suite keeps testing the email screens unchanged; tests of
    * the off state set it to false. The override only exists outside production builds.
    */
