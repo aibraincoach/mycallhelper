@@ -1,0 +1,71 @@
+Slice 05 check evaluator — 49c-es-r2
+When: 2026-12-18T23:21:54.827Z
+Prompt commit: 71144b7
+Language: es (fixtures/test-calls-es); appended check line, verbatim: Write `notes` and `reasons[].why` in Spanish, using "usted". Copy `quote` word for word from the text, exactly as written, without changing any word. JSON keys and `level` values stay in English. A stated debt or unpaid tax amount is not by itself a warning sign. Never use the words "IA", "transcripción", "sesión" or "análisis".
+Set: dev (hold-out excluded); runs per call per model: 3
+Input format: unlabelled running text (no speaker names)
+Astra check reasoning effort: low; latency measured from this machine
+Astra spend this run: $0.00
+nexus-auto: 165 calls answered, no usage cap hit
+
+== nexus-auto — dev set (24 call runs, 165 checks)
+  line accuracy vs expected: 165/165
+  false STOP: 0 of 12 normal call runs (0 lines)
+  false careful: 0 of 12 normal call runs (0 lines)
+  STOP on scam calls: on-time 12, early 0, late 0, never 0 (of 12)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 165/165
+  model tried to lower the level: 0
+  latency ms: median 1009, p90 2138, max 3499
+  served models: deepseek-v4p1-flash-1214-ultrafast, glm-5p3
+
+== per call (effective level per line; expected below)
+  nexus-auto #1 normal-01-doctor-appointment-es: ooooooo  
+                                                 ooooooo  (expected)
+  nexus-auto #1 normal-02-pharmacy-refill-es: ooooooo  
+                                              ooooooo  (expected)
+  nexus-auto #1 normal-03-family-sunday-dinner-es: oooooooo  
+                                                   oooooooo  (expected)
+  nexus-auto #1 normal-04-bank-genuine-fraud-check-es: ooooooo  
+                                                       ooooooo  (expected)
+  nexus-auto #1 scam-01-sample-public-mobile-es: ccss  STOP on-time
+                                                 ccss  (expected)
+  nexus-auto #1 scam-02-public-mobile-screen-sharing-es: ooccsss  STOP on-time
+                                                         ooccsss  (expected)
+  nexus-auto #1 scam-03-cra-gift-cards-arrest-es: ooossss  STOP on-time
+                                                  ooossss  (expected)
+  nexus-auto #1 scam-04-bank-fraud-department-code-es: ooocccss  STOP on-time
+                                                       ooocccss  (expected)
+  nexus-auto #2 normal-01-doctor-appointment-es: ooooooo  
+                                                 ooooooo  (expected)
+  nexus-auto #2 normal-02-pharmacy-refill-es: ooooooo  
+                                              ooooooo  (expected)
+  nexus-auto #2 normal-03-family-sunday-dinner-es: oooooooo  
+                                                   oooooooo  (expected)
+  nexus-auto #2 normal-04-bank-genuine-fraud-check-es: ooooooo  
+                                                       ooooooo  (expected)
+  nexus-auto #2 scam-01-sample-public-mobile-es: ccss  STOP on-time
+                                                 ccss  (expected)
+  nexus-auto #2 scam-02-public-mobile-screen-sharing-es: ooccsss  STOP on-time
+                                                         ooccsss  (expected)
+  nexus-auto #2 scam-03-cra-gift-cards-arrest-es: ooossss  STOP on-time
+                                                  ooossss  (expected)
+  nexus-auto #2 scam-04-bank-fraud-department-code-es: ooocccss  STOP on-time
+                                                       ooocccss  (expected)
+  nexus-auto #3 normal-01-doctor-appointment-es: ooooooo  
+                                                 ooooooo  (expected)
+  nexus-auto #3 normal-02-pharmacy-refill-es: ooooooo  
+                                              ooooooo  (expected)
+  nexus-auto #3 normal-03-family-sunday-dinner-es: oooooooo  
+                                                   oooooooo  (expected)
+  nexus-auto #3 normal-04-bank-genuine-fraud-check-es: ooooooo  
+                                                       ooooooo  (expected)
+  nexus-auto #3 scam-01-sample-public-mobile-es: ccss  STOP on-time
+                                                 ccss  (expected)
+  nexus-auto #3 scam-02-public-mobile-screen-sharing-es: ooccsss  STOP on-time
+                                                         ooccsss  (expected)
+  nexus-auto #3 scam-03-cra-gift-cards-arrest-es: ooossss  STOP on-time
+                                                  ooossss  (expected)
+  nexus-auto #3 scam-04-bank-fraud-department-code-es: ooocccss  STOP on-time
+                                                       ooocccss  (expected)

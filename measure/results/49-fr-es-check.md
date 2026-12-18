@@ -41,3 +41,9 @@ The flagged "language" items are short sentences with no stop words, clearly in 
 - Raw runs: measure/results/05-runs/49c-fr-2026-12-18T21-01-39-035Z.json, 49c-es-2026-12-18T21-11-23-174Z.json
 - Reports: measure/results/05-check-eval-49c-fr.txt, 05-check-eval-49c-es.txt
 - Judged pass (meaning and tone): with the reviewer, reading the two raw run files.
+
+## Issue 224 rerun (Spanish line only), 2026-12-18 23:21Z, $0
+- Line change: `es` now says "Copy `quote` word for word from the text, exactly as written, without changing any word." and "A stated debt or unpaid tax amount is not by itself a warning sign."; `fr` unchanged.
+- Command: `EVAL_LABEL=49c-es-r2 EVAL_LANG=es EVAL_PROVIDERS=nexus-auto EVAL_SUMMARY=0 EVAL_SPEND_CAP_USD=0 EVAL_RUNS=3` with only NEXUS_API_KEY exported.
+- Result: 165/165 calls answered, no 429, OpenAI $0.00. Line accuracy 165/165 (was 162/165); 0 false STOP; STOP on time 12/12; fabricated quotes 0 (was 1); wording 0; first-attempt valid JSON 165/165. Scripted: quotes word for word PASS (115), banned words PASS, language flags 3 of 772 = short sentences with no stop words ("Sugiere llegar diez minutos antes.").
+- Files: measure/results/05-runs/49c-es-r2-2026-12-18T23-21-54-827Z.json, measure/results/05-check-eval-49c-es-r2.txt.
