@@ -433,3 +433,30 @@
     padding-right: 16px;
   }
 }
+
+/* Slice 45 (issue 140; PM rulings 01:03Z and 03:21Z, the designer signs at merge): on phones
+   under 360px at 150-200%, no Welcome word breaks mid-word. Text size, wording and the 52px
+   button height are unchanged; 360px and wider, and below 150%, are as before.
+   W1: the helper card's side padding 24px to 12px, so Save gets the width back.
+   W2: Save's side padding 16px to 8px; the label may wrap, but only between words.
+   W3: "recorded." is wider than the column beside the badge, so the badge sits above the
+   text and the quote gets the card's full inner width (badge size unchanged). */
+@media (max-width: 359px) {
+  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .helperCard {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard {
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+}
