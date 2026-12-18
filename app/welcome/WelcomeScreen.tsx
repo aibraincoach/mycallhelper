@@ -29,8 +29,8 @@ const SAVE_ERROR = "Couldn't save. Try again";
  * this into the dictionary.
  */
 const PERSON_FIRST_NAME_LABEL = "Your first name (optional)";
-/** DRAFT FOR DESIGNER (slice 53, issue 171): Save with only the person's first name typed (designer's words). */
-const FIRST_NAME_ONLY_ERROR = "Add their name and email above. Your first name only goes in the email to them.";
+/** Designer's words (PR 193, 10:47Z comment): Save with only the person's first name typed. */
+const FIRST_NAME_ONLY_ERROR = "Add their name and email first. Your first name goes only in the email to them.";
 
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };

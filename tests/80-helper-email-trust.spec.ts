@@ -394,7 +394,7 @@ test.describe("Welcome: the person's first name", () => {
     await firstName.fill("Margaret");
     await page.getByRole("button", { name: "Save and continue" }).click();
     const error = page.getByTestId("person-first-name-error");
-    await expect(error).toHaveText("Add their name and email above. Your first name only goes in the email to them.");
+    await expect(error).toHaveText("Add their name and email first. Your first name goes only in the email to them.");
     await expect(error).toHaveAttribute("role", "alert");
     await expect(firstName).toHaveAttribute("aria-invalid", "true");
     expect(await firstName.getAttribute("aria-describedby")).toContain(await error.getAttribute("id"));
