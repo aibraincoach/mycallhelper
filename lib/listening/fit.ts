@@ -139,10 +139,13 @@ export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
 export const QUIET_DROPS: readonly DropStep[] = [
   { cls: "drop-reference", label: "“Hang up if...” card" },
   { cls: "drop-notes", label: "Notes", phoneOnly: true },
+  // As the problem card (PR 138): the first sentence, then the text whole; never the heading.
+  { cls: "short-quiet", label: "quiet text: second sentence only" },
+  { cls: "drop-quiet-text", label: "quiet text, whole (last resort)" },
 ];
 export const WIDE_QUIET_DROPS: readonly DropStep[] = [
   { cls: "short-reference", label: "“Hang up if...” card as one sentence" },
-  { cls: "drop-reference", label: "“Hang up if...” card" },
+  ...QUIET_DROPS.filter((s) => !s.phoneOnly),
 ];
 
 export const ALL_DROP_CLASSES: readonly string[] = [

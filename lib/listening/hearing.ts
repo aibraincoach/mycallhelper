@@ -20,9 +20,14 @@ export const HEARING_COPY = {
  * Slice 57 (issue 178), the designer's words: in calm, while quiet, the status card says this
  * instead of "No warning signs". Phones use the same short heading.
  */
+const QUIET_FIX = "Turn up your phone's speaker or move the phone closer.";
+const QUIET_WHY = "I can't check for warning signs until I can hear it.";
 export const QUIET_CARD = {
   title: "I can't hear the call",
-  text: "Turn up your phone's speaker or move the phone closer. I can't check for warning signs until I can hear it.",
+  /** The two sentences, so the fit can let the first go before the second (lib/listening/fit.ts). */
+  fix: QUIET_FIX,
+  why: QUIET_WHY,
+  text: `${QUIET_FIX} ${QUIET_WHY}`,
 } as const;
 
 export type Hearing = "hearing" | "quiet";

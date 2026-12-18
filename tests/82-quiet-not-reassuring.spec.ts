@@ -133,10 +133,11 @@ const VIEWPORTS = [
   { width: 360, height: 700 },
 ];
 
-test("fit steps while quiet: the 'Hang up if...' card, then (phone) Notes; never the quiet card", () => {
-  expect(stepsFor("ok", "phone", false, false, true).map((s) => s.cls)).toEqual(["drop-reference", "drop-notes"]);
-  expect(stepsFor("ok", "stacked", false, false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference"]);
-  expect(stepsFor("ok", "wide", false, false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference"]);
+test("fit steps while quiet: the 'Hang up if...' card, then (phone) Notes, then the text; never the heading", () => {
+  expect(stepsFor("ok", "phone", false, false, true).map((s) => s.cls)).toEqual(["drop-reference", "drop-notes", "short-quiet", "drop-quiet-text"]);
+  const wide = ["short-reference", "drop-reference", "short-quiet", "drop-quiet-text"];
+  expect(stepsFor("ok", "stacked", false, false, true).map((s) => s.cls)).toEqual(wide);
+  expect(stepsFor("ok", "wide", false, false, true).map((s) => s.cls)).toEqual(wide);
   // A problem still wins over quiet.
   expect(stepsFor("ok", "phone", false, true, true)).toEqual(stepsFor("ok", "phone", false, true));
 });
@@ -156,7 +157,7 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
           await expect(card).toBeVisible();
           await expect(card.getByRole("heading")).toHaveText(QUIET_CARD.title);
           await expect(card.locator(".status-quiet-text")).toHaveText(QUIET_CARD.text);
-          await expect(card.locator(".status-quiet-text")).toBeVisible();
+          await expect(card.getByRole("heading")).toBeVisible();
           await expect(page.getByTestId("status-ok")).toHaveCount(0);
           await expect(page.getByTestId("hearing-line")).toBeHidden();
           await expect(page.getByText(/No warning signs/)).toHaveCount(0);
@@ -168,6 +169,10 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
           });
           console.log(`82 ${id} | drops: ${m.drops || "none"} | fits ${m.fits} | text ${m.textRatio.toFixed(2)} | edge ${m.edgeRatio.toFixed(2)} | font ${m.lineFont}/${m.adviceFont}`);
 
+          const quietDrops = m.drops.split(" ").filter((d) => d === "short-quiet" || d === "drop-quiet-text");
+          // At 100% the whole text shows; at 200% on the smallest phones the text's steps may apply.
+          if (textStep === 0) expect(quietDrops, "the whole text shows at 100%").toEqual([]);
+          if (vp.width === 390) expect(quietDrops, "the whole text shows on a 390 phone").toEqual([]);
           expect(m.noWarning, '"No warning signs" is nowhere in the visible text').toBe(false);
           expect(m.sentenceCount, '"I can\'t hear the call" shows once').toBe(1);
           expect(m.greenUsed, "no green or amber in the card").toEqual([]);

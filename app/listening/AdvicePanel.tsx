@@ -174,7 +174,9 @@ function Calm({
           // no amber, no tick while the app can't hear the call.
           <div className="problem-card status-quiet" data-testid="status-quiet">
             <h2 className="problem-title">{QUIET_CARD.title}</h2>
-            <p className="status-quiet-text">{QUIET_CARD.text}</p>
+            <p className="status-quiet-text">
+              <span className="status-quiet-fix">{QUIET_CARD.fix}</span> <span className="status-quiet-why">{QUIET_CARD.why}</span>
+            </p>
           </div>
         ) : null}
         {problem || quiet ? null : (
