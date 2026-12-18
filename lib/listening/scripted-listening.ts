@@ -59,6 +59,7 @@ export async function startScriptedListening(callbacks: ListenCallbacks): Promis
   };
   return {
     finish: async () => {},
+    resume: () => {},
     close: () => {
       if (!openSessions.delete(callbacks)) return;
       window.__myCallHelperScriptOpen = openSessions.size;

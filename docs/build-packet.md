@@ -393,10 +393,13 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
 | c. Lost internet while listening | "I've lost the internet connection" | "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust." | "Try again" (resumes listening) |
 | d. Service not working | "Something went wrong on our side" | Same text as c. | "Try again" |
 | e. Unsupported browser | "This browser can't listen" | "Please open this page in Chrome, Edge or Safari." | none |
+| f. Microphone stopped by the phone | "The microphone stopped" | "It stopped when the screen locked or you switched to another app. Press Try again to keep listening." | "Try again" (resumes the same call) |
 
 The way back is the "My calls" button in the top bar. There is no second back button.
 
-In state c or d, keep the notes made so far, and keep the timer running if the microphone is still on.
+In state c, d or f, keep the notes made so far, and keep the timer running if the microphone is still on.
+
+A connection drop shows c only if it lasts more than 3 seconds; c clears by itself when the connection is back.
 
 ---
 
