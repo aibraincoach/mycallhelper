@@ -115,13 +115,15 @@ for (const cell of [
     // What STOP shows with no problem (at the smallest sizes STOP itself drops the codes line).
     const shownBefore: string[] = [];
     for (const [what, loc] of lines) if (await loc.isVisible()) shownBefore.push(what);
-    const stopDrops = (d: string) => d.split(" ").filter((c) => c && !/^(strip-|drop-hearing$|drop-notes-saved$)/.test(c)).join(" ");
+    // The steps tried before the strip gives way (the notes hint, the hearing line and, PR 159
+    // sign-off, the tighter spacing) are not STOP lines.
+    const stopDrops = (d: string) => d.split(" ").filter((c) => c && !/^(strip-|drop-hearing$|drop-notes-saved$|tight-stop$)/.test(c)).join(" ");
     const dropsBefore = stopDrops((await root.getAttribute("data-drops")) ?? "");
     await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
     await expect(root).toHaveAttribute("data-strip", "on");
     await page.waitForTimeout(150);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    // No STOP line goes for the strip: only the hearing line and the notes hint may go first.
+    // No STOP line goes for the strip: only the notes hint, the hearing line and the spacing may go first.
     expect(stopDrops((await root.getAttribute("data-drops")) ?? "")).toBe(dropsBefore);
     for (const [what, loc] of lines) {
       if (!shownBefore.includes(what)) continue;
@@ -167,7 +169,7 @@ test("STOP at 320x500 200%: STOP fits fully; the strip gives way and STOP is lai
 
 test("the strip steps go right after the hearing line, before any STOP line (codes and email too)", () => {
   expect(stepsFor("stop", "phone", false, false, true).map((s) => s.cls)).toEqual([
-    "drop-notes-saved", "drop-hearing", "strip-compact", "strip-hidden", "tight-stop", "drop-email", "drop-codes", "cap-stop-word", "small-call", "call-first-name", "short-stop-wording", "short-false-alarm",
+    "drop-notes-saved", "drop-hearing", "tight-stop", "strip-compact", "strip-hidden", "drop-email", "drop-codes", "cap-stop-word", "small-call", "call-first-name", "short-stop-wording", "short-false-alarm",
   ]);
   expect(stepsFor("stop", "wide", false, false, true).map((s) => s.cls).slice(0, 4)).toEqual(["drop-hearing", "strip-compact", "strip-hidden", "drop-email"]);
   expect(stepsFor("stop", "phone").map((s) => s.cls)).not.toContain("strip-compact");
@@ -210,3 +212,31 @@ test("calm + a failing check: the calm problem card, not the strip", async ({ pa
   await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('[data-variant="strip"]')).toHaveCount(0);
 });
+
+// PR 159 sign-off (planner; PM 00:33Z): on phones 360px or less, the tighter spacing is tried
+// before the strip gives way, so the strip (the only problem cue) stays fuller where spacing
+// alone is enough. a6c9f4e: one row at 360x844@150, hidden at 360x700@150.
+for (const cell of [
+  { id: "360x844-150", w: 360, h: 844, textStep: 2, strip: "full" },
+  { id: "360x700-150", w: 360, h: 700, textStep: 2, strip: "one row" },
+] as const)
+  test(`STOP + d, spacing before the strip: the strip stays ${cell.strip} (${cell.id})`, async ({ page }) => {
+    await page.setViewportSize({ width: cell.w, height: cell.h });
+    await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-email-status")).toBeAttached({ timeout: 10_000 });
+    await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
+    const root = page.getByTestId("listening");
+    await expect(root).toHaveAttribute("data-strip", "on");
+    await page.waitForTimeout(400);
+    await expect(root).toHaveAttribute("data-fits", "true");
+    const drops = ((await root.getAttribute("data-drops")) ?? "").split(" ");
+    expect(drops).toContain("tight-stop");
+    expect(drops).not.toContain("strip-hidden");
+    if (cell.strip === "full") expect(drops).not.toContain("strip-compact");
+    else expect(drops).toContain("strip-compact");
+    await expect(page.locator('[data-variant="strip"]')).toBeVisible();
+  });
