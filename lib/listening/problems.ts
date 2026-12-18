@@ -38,3 +38,9 @@ export const PROBLEMS: Record<ProblemKind, ProblemCopy> = {
 export function isProblemKind(value: string | null): value is ProblemKind {
   return value === "a" || value === "b" || value === "c" || value === "d" || value === "e";
 }
+
+/**
+ * Slice 31 (#91, boards *ProblemXL): the last fit step for c and d during listening keeps
+ * only the second sentence of their text, verbatim.
+ */
+export const PROBLEM_TEXT_SHORT = "If you're not sure about this call, hang up and call back on a number you trust.";

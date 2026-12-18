@@ -112,9 +112,28 @@ export const PHONE_CALM_DROPS: readonly DropStep[] = [
   { cls: "drop-reference", label: "“Hang up if...” card", phoneOnly: true },
 ];
 
+/**
+ * Slice 31 (#91, boards design/fixes/*Problem*): a problem in the status slot during calm.
+ * First the "Hang up if..." list goes (on a tablet or laptop it is one sentence first, board
+ * PadPProblemXL), then the problem text keeps only its second sentence, and on a phone the Notes give
+ * way so the card has the screen, as STOP does (board PhoneProblemXL). The title and
+ * "Try again" never go. Review of PR 138 (PM decision): if the card still doesn't fit after
+ * all that (phone 360x700 at 200%), its text goes whole, never the button.
+ */
+export const PROBLEM_DROPS: readonly DropStep[] = [
+  { cls: "drop-reference", label: "“Hang up if...” card" },
+  { cls: "short-problem", label: "problem text: second sentence only" },
+  { cls: "drop-notes", label: "Notes", phoneOnly: true },
+  { cls: "drop-problem-text", label: "problem text, whole (last resort)" },
+];
+export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
+  { cls: "short-reference", label: "“Hang up if...” card as one sentence" },
+  ...PROBLEM_DROPS.filter((s) => !s.phoneOnly),
+];
+
 export const ALL_DROP_CLASSES: readonly string[] = [
   ...new Set(
-    [...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS].map(
+    [...STOP_DROPS, ...WIDE_STOP_DROPS, ...CAREFUL_DROPS, ...WIDE_CALM_REMINDER_DROPS, ...WIDE_CALM_DROPS, ...PHONE_CALM_REMINDER_DROPS, ...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS].map(
       (s) => s.cls,
     ),
   ),
@@ -123,8 +142,9 @@ export const ALL_DROP_CLASSES: readonly string[] = [
 export type Level = "ok" | "careful" | "stop";
 
 /** The steps that apply for this state and surface. */
-export function stepsFor(level: Level, surface: Surface, reminderShowing = false): DropStep[] {
+export function stepsFor(level: Level, surface: Surface, reminderShowing = false, problemShowing = false): DropStep[] {
   const isPhone = surface === "phone";
+  if (level === "ok" && problemShowing) return isPhone ? [...PROBLEM_DROPS] : [...WIDE_PROBLEM_DROPS];
   if (level === "careful") return CAREFUL_DROPS.filter((s) => isPhone || !s.phoneOnly);
   if (level === "stop") return surface === "wide" ? [...WIDE_STOP_DROPS] : STOP_DROPS.filter((s) => isPhone || !s.phoneOnly);
   if (level === "ok" && isPhone) return [...(reminderShowing ? PHONE_CALM_REMINDER_DROPS : PHONE_CALM_DROPS)];
