@@ -1,0 +1,620 @@
+id	file:line	surface	text
+app/allow-microphone/AllowMicrophoneScreen:antiscamtools-tech-wants-to	app/allow-microphone/AllowMicrophoneScreen.tsx:20	app	antiscamtools.tech wants to
+app/allow-microphone/AllowMicrophoneScreen:use-your-microphone	app/allow-microphone/AllowMicrophoneScreen.tsx:23	app	Use your microphone
+app/allow-microphone/AllowMicrophoneScreen:block	app/allow-microphone/AllowMicrophoneScreen.tsx:26	app	Block
+app/allow-microphone/AllowMicrophoneScreen:allow	app/allow-microphone/AllowMicrophoneScreen.tsx:27	app	Allow
+app/allow-microphone/AllowMicrophoneScreen:one-more-step	app/allow-microphone/AllowMicrophoneScreen.tsx:51	app	One more step
+app/allow-microphone/AllowMicrophoneScreen:when-you-press-continue-your-browser	app/allow-microphone/AllowMicrophoneScreen.tsx:53	app	When you press Continue, your browser will ask if this page can use the microphone. Press
+app/allow-microphone/AllowMicrophoneScreen:allow-2	app/allow-microphone/AllowMicrophoneScreen.tsx:53	app	Allow
+app/allow-microphone/AllowMicrophoneScreen:drawing-of-a-typical-browser-question	app/allow-microphone/AllowMicrophoneScreen.tsx:56	app	Drawing of a typical browser question. It looks a little different in each browser.
+app/allow-microphone/AllowMicrophoneScreen:continue	app/allow-microphone/AllowMicrophoneScreen.tsx:58	app	Continue
+app/call/CallNotFound:i-can-t-find-this-call	app/call/CallNotFound.tsx:9	app	I can't find this call
+app/call/CallNotFound:calls-are-saved-only-on-the	app/call/CallNotFound.tsx:10	app	Calls are saved only on the device that heard them.
+app/call/CallNotFound:go-to-my-calls	app/call/CallNotFound.tsx:12	app	Go to My calls
+app/call/CallScreen:call-name	app/call/CallScreen.tsx:234	app	Call name
+app/call/CallScreen:call	app/call/CallScreen.tsx:239	app	Call
+app/call/CallScreen:call-2	app/call/CallScreen.tsx:248	app	Call
+app/call/CallScreen:change-name	app/call/CallScreen.tsx:252	app	Change name
+app/call/CallScreen:stop-reading	app/call/CallScreen.tsx:263	app	Stop reading
+app/call/CallScreen:read-aloud	app/call/CallScreen.tsx:263	app	Read aloud
+app/call/CallScreen:what-to-show	app/call/CallScreen.tsx:288	app	What to show
+app/call/CallScreen:summary	app/call/CallScreen.tsx:296	app	Summary
+app/call/CallScreen:everything-that-was-said	app/call/CallScreen.tsx:306	app	Everything that was said
+app/call/CallScreen:what-the-call-was-about	app/call/CallScreen.tsx:330	app	What the call was about
+app/call/CallScreen:warning-signs-i-heard	app/call/CallScreen.tsx:340	app	Warning signs I heard
+app/call/CallScreen:what-to-do-next	app/call/CallScreen.tsx:352	app	What to do next
+app/call/CallScreen:delete-this-call	app/call/CallScreen.tsx:385	app	Delete this call
+app/call/CallScreen:delete-this-call-you-can-t	app/call/CallScreen.tsx:391	app	Delete this call? You can't undo this.
+app/call/CallScreen:delete	app/call/CallScreen.tsx:399	app	Delete
+app/call/CallScreen:keep-it	app/call/CallScreen.tsx:407	app	Keep it
+app/calls/CallList:no-calls-match-x	app/calls/CallList.tsx:21	app	No calls match "{searchQuery.trim()}".
+app/calls/CallList:no-calls-yet-when-you-use	app/calls/CallList.tsx:27	app	No calls yet. When you use Start listening, your calls will show up here.
+app/calls/CallList:try-a-sample-call	app/calls/CallList.tsx:31	app	Try a sample call
+app/calls/CallSearch:find-a-call	app/calls/CallSearch.tsx:13	app	Find a call
+app/calls/CallSearch:type-a-word-like-doctor	app/calls/CallSearch.tsx:19	app	Type a word, like doctor
+app/calls/CallSearch:clear	app/calls/CallSearch.tsx:25	app	Clear
+app/demo/page:sample-call	app/demo/page.tsx:51	app	Sample call
+app/demo/page:this-plays-a-made-up-scam	app/demo/page.tsx:53	app	This plays a made-up scam call so you can see what I do. It doesn't use your microphone.
+app/demo/page:start-the-sample-call	app/demo/page.tsx:68	app	Start the sample call
+app/layout:my-call-helper	app/layout.tsx:21	app	My Call Helper
+app/layout:notes-and-scam-warnings-while-you	app/layout.tsx:22	app	Notes and scam warnings while you are on a phone call.
+app/listening/AdvicePanel:just-so-you-know-this-call	app/listening/AdvicePanel.tsx:14	app	Just so you know, this call is being recorded.
+app/listening/AdvicePanel:this-call-is-being-recorded	app/listening/AdvicePanel.tsx:22	app	This call is being recorded.
+app/listening/AdvicePanel:try-again	app/listening/AdvicePanel.tsx:105	app	Try again
+app/listening/AdvicePanel:say-this	app/listening/AdvicePanel.tsx:121	app	Say this: “
+app/listening/AdvicePanel:i-said-it	app/listening/AdvicePanel.tsx:125	app	I said it
+app/listening/AdvicePanel:no-warning-signs-so-far	app/listening/AdvicePanel.tsx:134	app	No warning signs so far
+app/listening/AdvicePanel:no-warning-signs	app/listening/AdvicePanel.tsx:135	app	No warning signs
+app/listening/AdvicePanel:i-m-listening-talk-as-you	app/listening/AdvicePanel.tsx:138	app	I'm listening. Talk as you normally would.
+app/listening/AdvicePanel:hang-up-if-anyone-asks-for	app/listening/AdvicePanel.tsx:142	app	Hang up if anyone asks for:
+app/listening/AdvicePanel:hang-up	app/listening/AdvicePanel.tsx:144	app	Hang up
+app/listening/AdvicePanel:if-they-ask-for-a-code	app/listening/AdvicePanel.tsx:144	app	if they ask for a code, a password, a card number, gift cards, or to see your screen.
+app/listening/AdvicePanel:hang-up-if-anyone-asks-for-2	app/listening/AdvicePanel.tsx:147	app	Hang up if anyone asks for:
+app/listening/AdvicePanel:a-code-sent-to-your-phone	app/listening/AdvicePanel.tsx:149	app	A code sent to your phone
+app/listening/AdvicePanel:your-password-pin-or-card-number	app/listening/AdvicePanel.tsx:150	app	Your password, PIN or card number
+app/listening/AdvicePanel:gift-cards-crypto-or-a-money	app/listening/AdvicePanel.tsx:151	app	Gift cards, crypto or a money transfer
+app/listening/AdvicePanel:to-see-or-control-your-screen	app/listening/AdvicePanel.tsx:152	app	To see or control your screen
+app/listening/AdvicePanel:be-careful	app/listening/AdvicePanel.tsx:168	app	Be careful
+app/listening/AdvicePanel:something-in-this-call-is-a	app/listening/AdvicePanel.tsx:170	app	Something in this call is a warning sign.
+app/listening/AdvicePanel:they-said	app/listening/AdvicePanel.tsx:176	app	They said:
+app/listening/AdvicePanel:don-t-give-out-any-information	app/listening/AdvicePanel.tsx:185	app	Don't give out any information. Ask who they are and say you'll call back.
+app/listening/AdvicePanel:don-t-give-out-any-information-2	app/listening/AdvicePanel.tsx:186	app	Don't give out any information.
+app/listening/AdvicePanel:stop	app/listening/AdvicePanel.tsx:212	app	STOP
+app/listening/AdvicePanel:hang-up-the-phone-now	app/listening/AdvicePanel.tsx:215	app	Hang up the phone now.
+app/listening/AdvicePanel:hang-up-now	app/listening/AdvicePanel.tsx:216	app	Hang up now.
+app/listening/AdvicePanel:don-t-share-any-codes-don	app/listening/AdvicePanel.tsx:219	app	Don't share any codes. Don't install anything.
+app/listening/AdvicePanel:don-t-share-any-codes	app/listening/AdvicePanel.tsx:220	app	Don't share any codes.
+app/listening/AdvicePanel:saving	app/listening/AdvicePanel.tsx:223	app	Saving…
+app/listening/AdvicePanel:i-hung-up	app/listening/AdvicePanel.tsx:223	app	I hung up
+app/listening/AdvicePanel:then-call	app/listening/AdvicePanel.tsx:228	app	Then call
+app/listening/AdvicePanel:call	app/listening/AdvicePanel.tsx:231	app	Call
+app/listening/AdvicePanel:why	app/listening/AdvicePanel.tsx:256	app	Why:
+app/listening/AdvicePanel:this-is-a-false-alarm	app/listening/AdvicePanel.tsx:258	app	This is a false alarm
+app/listening/AdvicePanel:advice	app/listening/AdvicePanel.tsx:267	app	Advice
+app/listening/ListeningScreen:tip-keep-this-screen-awake-so	app/listening/ListeningScreen.tsx:34	app	Tip: keep this screen awake so I can keep listening.
+app/listening/ListeningScreen:sample-call	app/listening/ListeningScreen.tsx:71	app	Sample call
+app/listening/ListeningScreen:listening-to-your-call	app/listening/ListeningScreen.tsx:484	app	Listening to your call
+app/listening/ListeningScreen:your-notes-are-saved-read-them	app/listening/ListeningScreen.tsx:509	app	Your notes are saved. Read them after the call.
+app/listening/NotesPanel:notes	app/listening/NotesPanel.tsx:87	app	Notes
+app/listening/NotesPanel:notes-2	app/listening/NotesPanel.tsx:89	app	Notes
+app/listening/NotesPanel:notes-3	app/listening/NotesPanel.tsx:98	app	Notes
+app/listening/NotesPanel:everything-said	app/listening/NotesPanel.tsx:107	app	Everything said
+app/listening/NotesPanel:notes-4	app/listening/NotesPanel.tsx:121	app	Notes
+app/listening/NotesPanel:everything-that-was-said	app/listening/NotesPanel.tsx:121	app	Everything that was said
+app/listening/NotesPanel:notes-will-appear-here-as-people	app/listening/NotesPanel.tsx:140	app	Notes will appear here as people talk.
+app/listening/NotesPanel:jump-to-newest	app/listening/NotesPanel.tsx:150	app	Jump to newest
+app/my-calls/MyCallsScreen:start-listening	app/my-calls/MyCallsScreen.tsx:81	app	Start listening
+app/my-calls/MyCallsScreen:on-a-call-turn-on-your	app/my-calls/MyCallsScreen.tsx:84	app	On a call? Turn on your phone's speaker, put it next to this screen, then press Start listening.
+app/my-calls/MyCallsScreen:your-helper	app/my-calls/MyCallsScreen.tsx:95	app	Your helper:
+app/my-calls/MyCallsScreen:change	app/my-calls/MyCallsScreen.tsx:97	app	Change
+app/my-calls/MyCallsScreen:no-helper-set-up	app/my-calls/MyCallsScreen.tsx:102	app	No helper set up.
+app/my-calls/MyCallsScreen:add-a-helper	app/my-calls/MyCallsScreen.tsx:104	app	Add a helper
+app/my-calls/MyCallsScreen:my-calls	app/my-calls/MyCallsScreen.tsx:110	app	My calls
+app/my-calls/MyCallsScreen:how-to-use-this	app/my-calls/MyCallsScreen.tsx:114	app	How to use this
+app/problem/ProblemPanel:your-browser-is-blocking-the-microphone	app/problem/ProblemPanel.tsx:9	app	Your browser is blocking the microphone. Click the small icon to the left of the web address, choose
+app/problem/ProblemPanel:allow	app/problem/ProblemPanel.tsx:10	app	Allow
+app/problem/ProblemPanel:for-microphone-then-press-try-again	app/problem/ProblemPanel.tsx:10	app	for Microphone, then press Try again.
+app/problem/ProblemPanel:try-again	app/problem/ProblemPanel.tsx:37	app	Try again
+app/problem/ProblemScreen:when-something-goes-wrong	app/problem/ProblemScreen.tsx:36	app	When something goes wrong
+app/welcome/WelcomeScreen:please-check-the-email-address	app/welcome/WelcomeScreen.tsx:11	app	Please check the email address.
+app/welcome/WelcomeScreen:please-add-their-name	app/welcome/WelcomeScreen.tsx:13	app	Please add their name.
+app/welcome/WelcomeScreen:for-example-sarah	app/welcome/WelcomeScreen.tsx:15	app	For example, Sarah
+app/welcome/WelcomeScreen:for-example-name-example-com	app/welcome/WelcomeScreen.tsx:15	app	For example, name@example.com
+app/welcome/WelcomeScreen:so-you-can-call-them	app/welcome/WelcomeScreen.tsx:15	app	So you can call them
+app/welcome/WelcomeScreen:couldn-t-save-try-again	app/welcome/WelcomeScreen.tsx:18	app	Couldn't save. Try again
+app/welcome/WelcomeScreen:save-changes	app/welcome/WelcomeScreen.tsx:178	app	Save changes
+app/welcome/WelcomeScreen:save-and-continue	app/welcome/WelcomeScreen.tsx:183	app	Save and continue
+app/welcome/WelcomeScreen:skip-for-now	app/welcome/WelcomeScreen.tsx:189	app	Skip for now
+app/welcome/WelcomeScreen:welcome-to-my-call-helper	app/welcome/WelcomeScreen.tsx:198	app	Welcome to My Call Helper
+app/welcome/WelcomeScreen:how-it-works	app/welcome/WelcomeScreen.tsx:203	app	How it works
+app/welcome/WelcomeScreen:when-you-re-on-a-phone	app/welcome/WelcomeScreen.tsx:208	app	When you're on a phone call, turn on the speaker on your phone.
+app/welcome/WelcomeScreen:put-the-phone-next-to-this	app/welcome/WelcomeScreen.tsx:214	app	Put the phone next to this screen and press
+app/welcome/WelcomeScreen:start-listening	app/welcome/WelcomeScreen.tsx:214	app	Start listening
+app/welcome/WelcomeScreen:i-ll-write-notes-as-you	app/welcome/WelcomeScreen.tsx:220	app	I'll write notes as you talk and warn you if it sounds like a scam.
+app/welcome/WelcomeScreen:good-to-know	app/welcome/WelcomeScreen.tsx:227	app	Good to know
+app/welcome/WelcomeScreen:what-i-hear-is-sent-over	app/welcome/WelcomeScreen.tsx:229	app	What I hear is sent over the internet so I can write notes. I don't keep the recording.
+app/welcome/WelcomeScreen:your-notes-are-saved-on-this	app/welcome/WelcomeScreen.tsx:231	app	Your notes are saved on this computer or tablet only. If you clear your browser's history, they will be deleted.
+app/welcome/WelcomeScreen:your-notes-are-saved-on-this-2	app/welcome/WelcomeScreen.tsx:235	app	Your notes are saved on this phone only. If you clear your browser's history, they will be deleted.
+app/welcome/WelcomeScreen:i-can-make-mistakes-if-you	app/welcome/WelcomeScreen.tsx:239	app	I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.
+app/welcome/WelcomeScreen:say-this-when-you-start-listening	app/welcome/WelcomeScreen.tsx:251	app	Say this when you start listening
+app/welcome/WelcomeScreen:just-so-you-know-this-call	app/welcome/WelcomeScreen.tsx:254	app	“Just so you know, this call is being recorded.”
+app/welcome/WelcomeScreen:some-places-require-it-a-scammer	app/welcome/WelcomeScreen.tsx:257	app	Some places require it. A scammer may hang up when they hear it.
+app/welcome/WelcomeScreen:someone-i-can-warn-for-you	app/welcome/WelcomeScreen.tsx:267	app	Someone I can warn for you
+app/welcome/WelcomeScreen:optional	app/welcome/WelcomeScreen.tsx:267	app	(optional)
+app/welcome/WelcomeScreen:if-a-call-sounds-like-a	app/welcome/WelcomeScreen.tsx:270	app	If a call sounds like a scam, I'll email this person so they can check on you.
+app/welcome/WelcomeScreen:someone-to-call-if-you-re	app/welcome/WelcomeScreen.tsx:276	app	Someone to call if you're worried
+app/welcome/WelcomeScreen:optional-2	app/welcome/WelcomeScreen.tsx:276	app	(optional)
+app/welcome/WelcomeScreen:if-a-call-sounds-like-a-2	app/welcome/WelcomeScreen.tsx:279	app	If a call sounds like a scam, I'll remind you to call this person. I can't email them for you yet.
+app/welcome/WelcomeScreen:their-name	app/welcome/WelcomeScreen.tsx:285	app	Their name
+app/welcome/WelcomeScreen:their-email	app/welcome/WelcomeScreen.tsx:312	app	Their email
+app/welcome/WelcomeScreen:their-email-optional	app/welcome/WelcomeScreen.tsx:312	app	Their email (optional)
+app/welcome/WelcomeScreen:their-phone-number-optional	app/welcome/WelcomeScreen.tsx:340	app	Their phone number (optional)
+app/welcome/WelcomeScreen:save-or-skip	app/welcome/WelcomeScreen.tsx:369	app	Save or skip
+components/TextControls:text-size-and-contrast	components/TextControls.tsx:57	app	Text size and contrast
+components/TextControls:aa	components/TextControls.tsx:62	app	Aa
+components/TextControls:text-size	components/TextControls.tsx:64	app	Text size
+components/TextControls:smallest-text	components/TextControls.tsx:79	app	Smallest text
+components/TextControls:smaller-text	components/TextControls.tsx:79	app	Smaller text
+components/TextControls:biggest-text	components/TextControls.tsx:89	app	Biggest text
+components/TextControls:bigger-text	components/TextControls.tsx:89	app	Bigger text
+components/TextControls:high-contrast	components/TextControls.tsx:102	app	High contrast:
+components/TextControls:on	components/TextControls.tsx:102	app	On
+components/TextControls:off	components/TextControls.tsx:102	app	Off
+components/TopBar:sample-call	components/TopBar.tsx:132	app	Sample call ·
+components/TopBar:sample	components/TopBar.tsx:135	app	Sample ·
+components/TopBar:listening	components/TopBar.tsx:140	app	Listening ·
+components/TopBar:saving	components/TopBar.tsx:155	app	Saving…
+components/TopBar:stop-listening	components/TopBar.tsx:155	app	Stop listening
+components/TopBar:my-call-helper	components/TopBar.tsx:180	app	My Call Helper
+components/TopBar:antiscamtools-tech	components/TopBar.tsx:182	app	antiscamtools.tech
+components/TopBar:my-calls	components/TopBar.tsx:188	app	My calls
+lib/calls/format-row:x-x-x-min	lib/calls/format-row.ts:10	app	{dayPrefix}{time} · {minutes} min
+lib/calls/group-by-day:today	lib/calls/group-by-day.ts:16	app	Today
+lib/calls/group-by-day:yesterday	lib/calls/group-by-day.ts:17	app	Yesterday
+lib/calls/group-by-day:today-2	lib/calls/group-by-day.ts:37	app	Today
+lib/calls/label:no-warning-signs	lib/calls/label.ts:11	app	No warning signs
+lib/calls/label:be-careful	lib/calls/label.ts:12	app	Be careful
+lib/calls/label:scam-warning	lib/calls/label.ts:13	app	Scam warning
+lib/calls/list-line:sample-call	lib/calls/list-line.ts:17	app	Sample call
+lib/calls/list-line:call	lib/calls/list-line.ts:18	app	Call
+lib/helper-email/display:please-call-x	lib/helper-email/display.ts:33	app	Please call {name}.
+lib/helper-email/display:emailed-to-x-at-x	lib/helper-email/display.ts:41	app	Emailed to {helperName} at {formatHelperEmailTime(emailedAt)}
+lib/helper-email/display:i-emailed-x-at-x	lib/helper-email/display.ts:46	app	I emailed {helperName} at {formatHelperEmailTime(emailedAt)}.
+lib/helper-email/display:emailing-x	lib/helper-email/display.ts:49	app	Emailing {name}…
+lib/helper-email/display:i-couldn-t-email-x-please	lib/helper-email/display.ts:51	app	I couldn't email {name}. Please call them.
+lib/helper-email/display:email-to-x	lib/helper-email/display.ts:53	app	Email to {name}
+lib/helper-email/display:sending	lib/helper-email/display.ts:55	app	Sending…
+lib/helper-email/display:couldn-t-send-try-again	lib/helper-email/display.ts:57	app	Couldn't send. Try again
+lib/listening/level:you-said-this-warning-was-a	lib/listening/level.ts:26	app	You said this warning was a false alarm.
+lib/listening/problems:i-can-t-use-the-microphone	lib/listening/problems.ts:12	app	I can't use the microphone
+lib/listening/problems:your-browser-is-blocking-the-microphone	lib/listening/problems.ts:13	app	Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again.
+lib/listening/problems:i-can-t-find-a-microphone	lib/listening/problems.ts:17	app	I can't find a microphone
+lib/listening/problems:this-computer-doesn-t-seem-to	lib/listening/problems.ts:18	app	This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in.
+lib/listening/problems:i-ve-lost-the-internet-connection	lib/listening/problems.ts:22	app	I've lost the internet connection
+lib/listening/problems:i-can-t-give-advice-right	lib/listening/problems.ts:23	app	I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.
+lib/listening/problems:something-went-wrong-on-our-side	lib/listening/problems.ts:27	app	Something went wrong on our side
+lib/listening/problems:i-can-t-give-advice-right-2	lib/listening/problems.ts:28	app	I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.
+lib/listening/problems:this-browser-can-t-listen	lib/listening/problems.ts:32	app	This browser can't listen
+lib/listening/problems:please-open-this-page-in-chrome	lib/listening/problems.ts:33	app	Please open this page in Chrome, Edge or Safari.
+lib/listening/problems:if-you-re-not-sure-about	lib/listening/problems.ts:46	app	If you're not sure about this call, hang up and call back on a number you trust.
+lib/server/helper-email/compose:the-person-who-added-you-as	lib/server/helper-email/compose.ts:13	app	The person who added you as their helper on My Call Helper had a phone call that sounded like a scam.
+lib/server/helper-email/compose:the-person-who-added-you-as-2	lib/server/helper-email/compose.ts:14	app	The person who added you as their helper on My Call Helper had a phone call with some warning signs.
+lib/server/helper-email/compose:the-person-who-added-you-as-3	lib/server/helper-email/compose.ts:15	app	The person who added you as their helper on My Call Helper shared a call summary.
+lib/server/helper-email/compose:a-possible-scam-call-please-check	lib/server/helper-email/compose.ts:19	app	A possible scam call. Please check in.
+lib/server/helper-email/compose:a-possible-scam-call-please-check-2	lib/server/helper-email/compose.ts:20	app	A possible scam call. Please check in.
+lib/server/helper-email/compose:a-call-summary-from-my-call	lib/server/helper-email/compose.ts:21	app	A call summary from My Call Helper
+lib/server/helper-email/compose:call-time-x	lib/server/helper-email/compose.ts:61	app	Call time: {formatCallTime(input.startTime, input.timeZone)}
+lib/server/helper-email/compose:you-may-want-to-call-them	lib/server/helper-email/compose.ts:72	app	You may want to call them.
+lib/summary/display:writing-your-summary	lib/summary/display.ts:3	app	Writing your summary…
+lib/summary/display:i-couldn-t-write-a-summary	lib/summary/display.ts:5	app	I couldn't write a summary of this call. Everything that was said is saved.
+lib/summary/display:show-everything-that-was-said	lib/summary/display.ts:6	app	Show everything that was said
+lib/summary/display:i-didn-t-hear-anything-on	lib/summary/display.ts:8	app	I didn't hear anything on this call.
+lib/summary/display:no-warning-signs	lib/summary/display.ts:14	app	No warning signs.
+lib/summary/display:nothing-in-this-call-looked-like	lib/summary/display.ts:14	app	Nothing in this call looked like a scam.
+lib/summary/display:be-careful	lib/summary/display.ts:16	app	Be careful.
+lib/summary/display:some-things-in-this-call-were	lib/summary/display.ts:17	app	Some things in this call were warning signs. See below.
+lib/summary/display:scam-warning	lib/summary/display.ts:20	app	Scam warning.
+lib/summary/display:this-call-sounded-like-a-scam	lib/summary/display.ts:21	app	This call sounded like a scam.
+lib/summary/display:you-hung-up-well-done	lib/summary/display.ts:22	app	You hung up. Well done.
+lib/summary/display:today	lib/summary/display.ts:31	app	Today
+lib/summary/display:x-x-x-minute-x	lib/summary/display.ts:34	app	{day}, {time} · {minutes} minute{minutes === 1 ? "" : "s"}
+lib/summary/display:if-you-gave-out-any-information	lib/summary/display.ts:37	app	If you gave out any information, call your bank using the number on your card.
+lib/summary/display:you-said-this-warning-was-a	lib/summary/display.ts:40	app	You said this warning was a false alarm.
+lib/summary/summary-text:part-of-the-call-is-not	lib/summary/summary-text.ts:11	app	[Part of the call is not shown here.]
+docs/build-packet:quotes	docs/build-packet.md:5	packet	quotes
+docs/build-packet:visible	docs/build-packet.md:20	packet	visible
+docs/build-packet:say-this	docs/build-packet.md:30	packet	Say this
+docs/build-packet:hang-up-if-anyone-asks-for	docs/build-packet.md:31	packet	Hang up if anyone asks for:
+docs/build-packet:no-warning-signs	docs/build-packet.md:31	packet	No warning signs
+docs/build-packet:be-careful	docs/build-packet.md:31	packet	Be careful
+docs/build-packet:i-hung-up	docs/build-packet.md:36	packet	I hung up
+docs/build-packet:jump-to-newest	docs/build-packet.md:38	packet	Jump to newest
+docs/build-packet:i-can-hear-the-call	docs/build-packet.md:41	packet	I can hear the call.
+docs/build-packet:why	docs/build-packet.md:43	packet	Why
+docs/build-packet:don-t-share-any-codes	docs/build-packet.md:44	packet	Don't share any codes.
+docs/build-packet:stop	docs/build-packet.md:45	packet	STOP
+docs/build-packet:your-notes-are-saved-read-them	docs/build-packet.md:46	packet	Your notes are saved. Read them after the call.
+docs/build-packet:your-notes-are-saved	docs/build-packet.md:48	packet	Your notes are saved.
+docs/build-packet:don-t-share-any-codes-2	docs/build-packet.md:51	packet	Don't share any codes.
+docs/build-packet:stop-2	docs/build-packet.md:52	packet	STOP
+docs/build-packet:call-grandma-416-555-0123	docs/build-packet.md:54	packet	Call Grandma: 416-555-0123
+docs/build-packet:stop-3	docs/build-packet.md:58	packet	STOP
+docs/build-packet:hang-up-now	docs/build-packet.md:58	packet	Hang up now.
+docs/build-packet:i-hung-up-2	docs/build-packet.md:58	packet	I hung up
+docs/build-packet:this-is-a-false-alarm	docs/build-packet.md:58	packet	This is a false alarm
+docs/build-packet:be-careful-2	docs/build-packet.md:60	packet	Be careful
+docs/build-packet:be-careful-3	docs/build-packet.md:62	packet	Be careful
+docs/build-packet:hang-up-the-phone-now	docs/build-packet.md:67	packet	Hang up the phone now.
+docs/build-packet:hang-up-now-2	docs/build-packet.md:67	packet	Hang up now.
+docs/build-packet:don-t-share-any-codes-don	docs/build-packet.md:68	packet	Don't share any codes. Don't install anything.
+docs/build-packet:don-t-share-any-codes-3	docs/build-packet.md:68	packet	Don't share any codes.
+docs/build-packet:then-call-sarah-416-555-0123	docs/build-packet.md:69	packet	Then call Sarah: 416-555-0123
+docs/build-packet:call-sarah-416-555-0123	docs/build-packet.md:69	packet	Call Sarah: 416-555-0123
+docs/build-packet:no-warning-signs-so-far	docs/build-packet.md:70	packet	No warning signs so far
+docs/build-packet:no-warning-signs-2	docs/build-packet.md:70	packet	No warning signs
+docs/build-packet:don-t-give-out-any-information	docs/build-packet.md:71	packet	Don't give out any information. Ask who they are and say you'll call back.
+docs/build-packet:don-t-give-out-any-information-2	docs/build-packet.md:71	packet	Don't give out any information.
+docs/build-packet:be-careful-4	docs/build-packet.md:73	packet	Be careful
+docs/build-packet:be-careful-5	docs/build-packet.md:73	packet	Be careful
+docs/build-packet:say-this-2	docs/build-packet.md:77	packet	Say this
+docs/build-packet:hang-up-if-they-ask-for	docs/build-packet.md:77	packet	**Hang up** if they ask for a code, a password, a card number, gift cards, or to see your screen.
+docs/build-packet:i-said-it	docs/build-packet.md:78	packet	I said it
+docs/build-packet:i-m-listening	docs/build-packet.md:78	packet	I'm listening…
+docs/build-packet:i-m-listening-2	docs/build-packet.md:79	packet	I'm listening…
+docs/build-packet:i-m-listening-3	docs/build-packet.md:79	packet	I'm listening…
+docs/build-packet:smaller-text	docs/build-packet.md:83	packet	Smaller text
+docs/build-packet:bigger-text	docs/build-packet.md:83	packet	Bigger text
+docs/build-packet:high-contrast-off-on	docs/build-packet.md:83	packet	High contrast: Off/On
+docs/build-packet:text-size	docs/build-packet.md:84	packet	Text size
+docs/build-packet:aa	docs/build-packet.md:85	packet	Aa
+docs/build-packet:text-size-and-contrast	docs/build-packet.md:85	packet	Text size and contrast
+docs/build-packet:start-listening	docs/build-packet.md:93	packet	Start listening
+docs/build-packet:starting	docs/build-packet.md:93	packet	Starting…
+docs/build-packet:listening-04-12	docs/build-packet.md:94	packet	Listening · 04:12
+docs/build-packet:stop-listening	docs/build-packet.md:95	packet	Stop listening
+docs/build-packet:i-hung-up-3	docs/build-packet.md:95	packet	I hung up
+docs/build-packet:saving	docs/build-packet.md:95	packet	Saving…
+docs/build-packet:couldn-t-save-try-again	docs/build-packet.md:95	packet	Couldn't save. Try again
+docs/build-packet:email-to-sarah	docs/build-packet.md:96	packet	Email to Sarah
+docs/build-packet:sending	docs/build-packet.md:96	packet	Sending…
+docs/build-packet:emailed-to-sarah-at-11-36	docs/build-packet.md:96	packet	Emailed to Sarah at 11:36
+docs/build-packet:couldn-t-send-try-again	docs/build-packet.md:96	packet	Couldn't send. Try again
+docs/build-packet:bigger-text-2	docs/build-packet.md:97	packet	Bigger text
+docs/build-packet:biggest-text	docs/build-packet.md:97	packet	Biggest text
+docs/build-packet:smaller-text-2	docs/build-packet.md:97	packet	Smaller text
+docs/build-packet:smallest-text	docs/build-packet.md:97	packet	Smallest text
+docs/build-packet:read-aloud	docs/build-packet.md:98	packet	Read aloud
+docs/build-packet:read-aloud-2	docs/build-packet.md:98	packet	Read aloud
+docs/build-packet:stop-reading	docs/build-packet.md:98	packet	Stop reading
+docs/build-packet:smaller-text-3	docs/build-packet.md:125	packet	Smaller text
+docs/build-packet:bigger-text-3	docs/build-packet.md:125	packet	Bigger text
+docs/build-packet:high-contrast	docs/build-packet.md:125	packet	High contrast
+docs/build-packet:read-aloud-3	docs/build-packet.md:126	packet	Read aloud
+docs/build-packet:this-sounds-like-a-scam	docs/build-packet.md:127	packet	This sounds like a scam
+docs/build-packet:this-is-a-scam	docs/build-packet.md:127	packet	This is a scam
+docs/build-packet:ai	docs/build-packet.md:128	packet	AI
+docs/build-packet:transcript	docs/build-packet.md:128	packet	transcript
+docs/build-packet:session	docs/build-packet.md:128	packet	session
+docs/build-packet:analysis	docs/build-packet.md:128	packet	analysis
+docs/build-packet:sync	docs/build-packet.md:128	packet	sync
+docs/build-packet:start-listening-2	docs/build-packet.md:147	packet	Start listening
+docs/build-packet:i-hung-up-4	docs/build-packet.md:149	packet	I hung up
+docs/build-packet:my-calls	docs/build-packet.md:151	packet	My calls
+docs/build-packet:my-call-helper	docs/build-packet.md:158	packet	My Call Helper
+docs/build-packet:my-calls-2	docs/build-packet.md:159	packet	My calls
+docs/build-packet:stop-listening-2	docs/build-packet.md:160	packet	Stop listening
+docs/build-packet:text-size-2	docs/build-packet.md:162	packet	Text size
+docs/build-packet:smaller-text-4	docs/build-packet.md:166	packet	Smaller text
+docs/build-packet:smallest-text-2	docs/build-packet.md:166	packet	Smallest text
+docs/build-packet:bigger-text-4	docs/build-packet.md:167	packet	Bigger text
+docs/build-packet:biggest-text-2	docs/build-packet.md:167	packet	Biggest text
+docs/build-packet:high-contrast-2	docs/build-packet.md:168	packet	High contrast
+docs/build-packet:on	docs/build-packet.md:168	packet	On
+docs/build-packet:off	docs/build-packet.md:168	packet	Off
+docs/build-packet:no-warning-signs-3	docs/build-packet.md:175	packet	no warning signs
+docs/build-packet:done	docs/build-packet.md:175	packet	done
+docs/build-packet:be-careful-6	docs/build-packet.md:175	packet	Be careful
+docs/build-packet:be-careful-7	docs/build-packet.md:178	packet	Be careful
+docs/build-packet:be-careful-8	docs/build-packet.md:180	packet	Be careful
+docs/build-packet:be-careful-9	docs/build-packet.md:181	packet	Be careful
+docs/build-packet:how-to-use-this	docs/build-packet.md:190	packet	How to use this
+docs/build-packet:welcome-to-my-call-helper	docs/build-packet.md:192	packet	Welcome to My Call Helper
+docs/build-packet:how-it-works	docs/build-packet.md:194	packet	How it works
+docs/build-packet:when-you-re-on-a-phone	docs/build-packet.md:195	packet	When you're on a phone call, turn on the speaker on your phone.
+docs/build-packet:put-the-phone-next-to-this	docs/build-packet.md:196	packet	Put the phone next to this screen and press Start listening.
+docs/build-packet:i-ll-write-notes-as-you	docs/build-packet.md:197	packet	I'll write notes as you talk and warn you if it sounds like a scam.
+docs/build-packet:good-to-know	docs/build-packet.md:199	packet	Good to know
+docs/build-packet:what-i-hear-is-sent-over	docs/build-packet.md:200	packet	What I hear is sent over the internet so I can write notes. I don't keep the recording.
+docs/build-packet:your-notes-are-saved-on-this	docs/build-packet.md:201	packet	Your notes are saved on this computer or tablet only.
+docs/build-packet:i-can-make-mistakes-if-you	docs/build-packet.md:202	packet	I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.
+docs/build-packet:someone-i-can-warn-for-you	docs/build-packet.md:204	packet	Someone I can warn for you (optional)
+docs/build-packet:if-a-call-sounds-like-a	docs/build-packet.md:205	packet	If a call sounds like a scam, I'll email this person so they can check on you.
+docs/build-packet:their-name	docs/build-packet.md:207	packet	Their name
+docs/build-packet:sarah	docs/build-packet.md:207	packet	Sarah
+docs/build-packet:their-email	docs/build-packet.md:208	packet	Their email
+docs/build-packet:their-phone-number-optional	docs/build-packet.md:209	packet	Their phone number (optional)
+docs/build-packet:save-and-continue	docs/build-packet.md:212	packet	Save and continue
+docs/build-packet:please-check-the-email-address	docs/build-packet.md:212	packet	Please check the email address.
+docs/build-packet:skip-for-now	docs/build-packet.md:213	packet	Skip for now
+docs/build-packet:how-to-use-this-2	docs/build-packet.md:216	packet	How to use this
+docs/build-packet:my-calls-3	docs/build-packet.md:216	packet	My calls
+docs/build-packet:save-changes	docs/build-packet.md:216	packet	Save changes
+docs/build-packet:my-calls-4	docs/build-packet.md:220	packet	My calls
+docs/build-packet:on-a-phone-call	docs/build-packet.md:223	packet	On a phone call?
+docs/build-packet:turn-on-your-phone-s-speaker	docs/build-packet.md:224	packet	Turn on your phone's speaker, put it next to this screen, then press Start listening.
+docs/build-packet:start-listening-3	docs/build-packet.md:225	packet	Start listening
+docs/build-packet:your-helper-sarah-sarah-example-com	docs/build-packet.md:228	packet	Your helper: Sarah (sarah@example.com)
+docs/build-packet:change	docs/build-packet.md:228	packet	Change
+docs/build-packet:no-helper-set-up	docs/build-packet.md:229	packet	No helper set up.
+docs/build-packet:add-a-helper	docs/build-packet.md:229	packet	Add a helper
+docs/build-packet:find-a-call	docs/build-packet.md:233	packet	Find a call
+docs/build-packet:type-a-word-like-doctor-or	docs/build-packet.md:234	packet	Type a word, like doctor or bank
+docs/build-packet:clear	docs/build-packet.md:236	packet	Clear
+docs/build-packet:no-calls-match	docs/build-packet.md:237	packet	No calls match
+docs/build-packet:today	docs/build-packet.md:240	packet	Today
+docs/build-packet:yesterday	docs/build-packet.md:240	packet	Yesterday
+docs/build-packet:saturday-12-december	docs/build-packet.md:240	packet	Saturday 12 December
+docs/build-packet:11-30-6-min	docs/build-packet.md:245	packet	11:30 · 6 min
+docs/build-packet:no-warning-signs-4	docs/build-packet.md:248	packet	No warning signs
+docs/build-packet:be-careful-10	docs/build-packet.md:249	packet	Be careful
+docs/build-packet:scam-warning	docs/build-packet.md:250	packet	Scam warning
+docs/build-packet:no-calls-yet-when-you-use	docs/build-packet.md:252	packet	No calls yet. When you use Start listening, your calls will show up here.
+docs/build-packet:try-a-sample-call	docs/build-packet.md:252	packet	Try a sample call
+docs/build-packet:how-to-use-this-3	docs/build-packet.md:254	packet	How to use this
+docs/build-packet:one-more-step	docs/build-packet.md:258	packet	One more step
+docs/build-packet:when-you-press-continue-your-browser	docs/build-packet.md:259	packet	When you press Continue, your browser will ask if this page can use the microphone. Press Allow.
+docs/build-packet:continue	docs/build-packet.md:261	packet	Continue
+docs/build-packet:no-warning-signs-so-far-2	docs/build-packet.md:267	packet	No warning signs so far
+docs/build-packet:listening	docs/build-packet.md:269	packet	Listening
+docs/build-packet:listening-04-12-2	docs/build-packet.md:269	packet	Listening · 04:12
+docs/build-packet:stop-listening-3	docs/build-packet.md:269	packet	Stop listening
+docs/build-packet:listening-4-minutes-12-seconds	docs/build-packet.md:270	packet	Listening, 4 minutes 12 seconds
+docs/build-packet:stop-listening-4	docs/build-packet.md:270	packet	Stop listening
+docs/build-packet:listening-04-12-3	docs/build-packet.md:270	packet	Listening · 04:12
+docs/build-packet:sample-call-mm-ss	docs/build-packet.md:271	packet	Sample call · mm:ss
+docs/build-packet:sample-mm-ss	docs/build-packet.md:271	packet	Sample · mm:ss
+docs/build-packet:sample-call	docs/build-packet.md:271	packet	Sample call, …
+docs/build-packet:sample-call-2	docs/build-packet.md:271	packet	Sample call
+docs/build-packet:i-can-hear-the-call-2	docs/build-packet.md:274	packet	I can hear the call.
+docs/build-packet:i-can-t-hear-the-call	docs/build-packet.md:276	packet	I can't hear the call. Turn up your phone's speaker or move the phone closer.
+docs/build-packet:advice	docs/build-packet.md:278	packet	Advice
+docs/build-packet:say-this-3	docs/build-packet.md:280	packet	Say this
+docs/build-packet:say-this-4	docs/build-packet.md:280	packet	Say this:
+docs/build-packet:with-an	docs/build-packet.md:280	packet	with an
+docs/build-packet:button-white-box-dark-border-dark	docs/build-packet.md:280	packet	button. White box, dark border, dark button. It takes the status card's place on every screen until
+docs/build-packet:is-pressed-then-the-status-card	docs/build-packet.md:280	packet	is pressed; then the status card shows. Its short form is
+docs/build-packet:this-call-is-being-recorded	docs/build-packet.md:280	packet	This call is being recorded.
+docs/build-packet:section-0-rule-8	docs/build-packet.md:280	packet	(section 0, rule 8).
+docs/build-packet:no-warning-signs-so-far-3	docs/build-packet.md:281	packet	No warning signs so far
+docs/build-packet:i-m-listening-talk-as-you	docs/build-packet.md:281	packet	I'm listening. Talk as you normally would.
+docs/build-packet:hang-up-if-anyone-asks-for-2	docs/build-packet.md:283	packet	Hang up if anyone asks for:
+docs/build-packet:a-code-sent-to-your-phone	docs/build-packet.md:284	packet	A code sent to your phone
+docs/build-packet:your-password-pin-or-card-number	docs/build-packet.md:285	packet	Your password, PIN or card number
+docs/build-packet:gift-cards-crypto-or-a-money	docs/build-packet.md:286	packet	Gift cards, crypto or a money transfer
+docs/build-packet:to-see-or-control-your-screen	docs/build-packet.md:287	packet	To see or control your screen
+docs/build-packet:i-ll-call-you-back	docs/build-packet.md:288	packet	I'll call you back
+docs/build-packet:good-to-know-2	docs/build-packet.md:288	packet	Good to know
+docs/build-packet:be-careful-11	docs/build-packet.md:288	packet	Be careful
+docs/build-packet:notes	docs/build-packet.md:290	packet	Notes
+docs/build-packet:notes-will-appear-here-as-people	docs/build-packet.md:291	packet	Notes will appear here as people talk.
+docs/build-packet:says-he-is-kevin-from-public	docs/build-packet.md:292	packet	Says he is Kevin from Public Mobile billing.
+docs/build-packet:notes-2	docs/build-packet.md:294	packet	Notes
+docs/build-packet:everything-that-was-said	docs/build-packet.md:294	packet	Everything that was said
+docs/build-packet:caller	docs/build-packet.md:294	packet	Caller
+docs/build-packet:you	docs/build-packet.md:294	packet	You
+docs/build-packet:notes-3	docs/build-packet.md:294	packet	Notes
+docs/build-packet:your-notes-are-saved-read-them-2	docs/build-packet.md:295	packet	Your notes are saved. Read them after the call.
+docs/build-packet:be-careful-12	docs/build-packet.md:296	packet	Be careful
+docs/build-packet:stop-listening-5	docs/build-packet.md:298	packet	Stop listening
+docs/build-packet:writing-your-summary	docs/build-packet.md:298	packet	Writing your summary…
+docs/build-packet:tip-keep-this-screen-awake-so	docs/build-packet.md:300	packet	Tip: keep this screen awake so I can keep listening.
+docs/build-packet:be-careful-13	docs/build-packet.md:302	packet	Be careful
+docs/build-packet:be-careful-14	docs/build-packet.md:306	packet	Be careful
+docs/build-packet:something-in-this-call-is-a	docs/build-packet.md:306	packet	Something in this call is a warning sign.
+docs/build-packet:real-companies-don-t-rush-you	docs/build-packet.md:309	packet	Real companies don't rush you like this.
+docs/build-packet:don-t-give-out-any-information-3	docs/build-packet.md:310	packet	Don't give out any information. Ask who they are and say you'll call back.
+docs/build-packet:stop-listening-6	docs/build-packet.md:313	packet	Stop listening
+docs/build-packet:something-in-this-call-is-a-2	docs/build-packet.md:317	packet	Something in this call is a warning sign.
+docs/build-packet:don-t-give-out-any-information-4	docs/build-packet.md:318	packet	Don't give out any information.
+docs/build-packet:i-can-hear-the-call-3	docs/build-packet.md:319	packet	I can hear the call.
+docs/build-packet:be-careful-15	docs/build-packet.md:321	packet	Be careful
+docs/build-packet:stop-4	docs/build-packet.md:328	packet	STOP
+docs/build-packet:hang-up-the-phone-now-2	docs/build-packet.md:329	packet	Hang up the phone now.
+docs/build-packet:don-t-share-any-codes-don-2	docs/build-packet.md:330	packet	Don't share any codes. Don't install anything.
+docs/build-packet:i-hung-up-5	docs/build-packet.md:331	packet	I hung up
+docs/build-packet:then-call-sarah-416-555-0123-2	docs/build-packet.md:332	packet	Then call Sarah: 416-555-0123
+docs/build-packet:this-is-a-false-alarm-2	docs/build-packet.md:333	packet	This is a false alarm
+docs/build-packet:i-hung-up-6	docs/build-packet.md:335	packet	I hung up
+docs/build-packet:stop-listening-7	docs/build-packet.md:335	packet	Stop listening
+docs/build-packet:why-2	docs/build-packet.md:338	packet	Why
+docs/build-packet:why-they-asked-for-the-code	docs/build-packet.md:338	packet	Why: they asked for the code sent to your phone, and to control your screen.
+docs/build-packet:call-sarah-416-555-0123-2	docs/build-packet.md:341	packet	Call Sarah: 416-555-0123
+docs/build-packet:emailing-sarah	docs/build-packet.md:343	packet	Emailing Sarah…
+docs/build-packet:i-emailed-sarah-at-11-36	docs/build-packet.md:344	packet	I emailed Sarah at 11:36.
+docs/build-packet:i-couldn-t-email-sarah-please	docs/build-packet.md:345	packet	I couldn't email Sarah. Please call them.
+docs/build-packet:this-is-a-false-alarm-3	docs/build-packet.md:346	packet	This is a false alarm
+docs/build-packet:no-warning-signs-so-far-4	docs/build-packet.md:347	packet	No warning signs so far
+docs/build-packet:you-said-this-warning-was-a	docs/build-packet.md:348	packet	You said this warning was a false alarm.
+docs/build-packet:writing-your-summary-2	docs/build-packet.md:354	packet	Writing your summary…
+docs/build-packet:i-couldn-t-write-a-summary	docs/build-packet.md:354	packet	I couldn't write a summary of this call. Everything that was said is saved.
+docs/build-packet:show-everything-that-was-said	docs/build-packet.md:354	packet	Show everything that was said
+docs/build-packet:everything-that-was-said-2	docs/build-packet.md:354	packet	Everything that was said
+docs/build-packet:i-didn-t-hear-anything-on	docs/build-packet.md:354	packet	I didn't hear anything on this call.
+docs/build-packet:call-from	docs/build-packet.md:357	packet	Call from
+docs/build-packet:change-name	docs/build-packet.md:358	packet	Change name
+docs/build-packet:today-11-30-6-minutes	docs/build-packet.md:359	packet	Today, 11:30 · 6 minutes
+docs/build-packet:summary	docs/build-packet.md:360	packet	Summary
+docs/build-packet:everything-that-was-said-3	docs/build-packet.md:360	packet	Everything that was said
+docs/build-packet:no-warning-signs-5	docs/build-packet.md:363	packet	No warning signs.
+docs/build-packet:nothing-in-this-call-looked-like	docs/build-packet.md:363	packet	Nothing in this call looked like a scam.
+docs/build-packet:be-careful-16	docs/build-packet.md:364	packet	Be careful.
+docs/build-packet:some-things-in-this-call-were	docs/build-packet.md:364	packet	Some things in this call were warning signs. See below.
+docs/build-packet:scam-warning-2	docs/build-packet.md:365	packet	Scam warning.
+docs/build-packet:this-call-sounded-like-a-scam	docs/build-packet.md:365	packet	This call sounded like a scam.
+docs/build-packet:i-hung-up-7	docs/build-packet.md:365	packet	I hung up
+docs/build-packet:you-hung-up-well-done	docs/build-packet.md:365	packet	You hung up. Well done.
+docs/build-packet:what-the-call-was-about	docs/build-packet.md:368	packet	What the call was about
+docs/build-packet:warning-signs-i-heard	docs/build-packet.md:369	packet	Warning signs I heard
+docs/build-packet:what-to-do-next	docs/build-packet.md:370	packet	What to do next
+docs/build-packet:if-you-gave-out-any-information	docs/build-packet.md:371	packet	If you gave out any information, call your bank using the number on your card.
+docs/build-packet:doctor-s-appointment-thursday-2-pm	docs/build-packet.md:372	packet	Doctor's appointment: Thursday 2 pm.
+docs/build-packet:my-calls-5	docs/build-packet.md:374	packet	My calls
+docs/build-packet:read-aloud-4	docs/build-packet.md:378	packet	Read aloud
+docs/build-packet:stop-reading-2	docs/build-packet.md:378	packet	Stop reading
+docs/build-packet:email-to-sarah-2	docs/build-packet.md:379	packet	Email to Sarah
+docs/build-packet:emailed-to-sarah-at-11-36-2	docs/build-packet.md:379	packet	Emailed to Sarah at 11:36
+docs/build-packet:delete-this-call	docs/build-packet.md:380	packet	Delete this call
+docs/build-packet:delete-this-call-you-can-t	docs/build-packet.md:380	packet	Delete this call? You can't undo this.
+docs/build-packet:delete	docs/build-packet.md:380	packet	Delete
+docs/build-packet:keep-it	docs/build-packet.md:380	packet	Keep it
+docs/build-packet:i-can-t-use-the-microphone	docs/build-packet.md:386	packet	I can't use the microphone
+docs/build-packet:your-browser-is-blocking-the-microphone	docs/build-packet.md:386	packet	Your browser is blocking the microphone. Click the small icon to the left of the web address, choose Allow for Microphone, then press Try again.
+docs/build-packet:try-again	docs/build-packet.md:386	packet	Try again
+docs/build-packet:i-can-t-find-a-microphone	docs/build-packet.md:387	packet	I can't find a microphone
+docs/build-packet:this-computer-doesn-t-seem-to	docs/build-packet.md:387	packet	This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in.
+docs/build-packet:try-again-2	docs/build-packet.md:387	packet	Try again
+docs/build-packet:i-ve-lost-the-internet-connection	docs/build-packet.md:388	packet	I've lost the internet connection
+docs/build-packet:i-can-t-give-advice-right	docs/build-packet.md:388	packet	I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.
+docs/build-packet:try-again-3	docs/build-packet.md:388	packet	Try again
+docs/build-packet:something-went-wrong-on-our-side	docs/build-packet.md:389	packet	Something went wrong on our side
+docs/build-packet:try-again-4	docs/build-packet.md:389	packet	Try again
+docs/build-packet:this-browser-can-t-listen	docs/build-packet.md:390	packet	This browser can't listen
+docs/build-packet:please-open-this-page-in-chrome	docs/build-packet.md:390	packet	Please open this page in Chrome, Edge or Safari.
+docs/build-packet:my-calls-6	docs/build-packet.md:392	packet	My calls
+docs/build-packet:this-is-a-false-alarm-4	docs/build-packet.md:427	packet	This is a false alarm
+docs/build-packet:good-to-know-3	docs/build-packet.md:441	packet	Good to know
+docs/build-packet:if-you-clear-your-browser-s	docs/build-packet.md:441	packet	If you clear your browser's history, your notes will be deleted.
+docs/build-packet:a-possible-scam-call-please-check	docs/build-packet.md:447	packet	A possible scam call. Please check in.
+docs/build-packet:a-call-summary-from-my-call	docs/build-packet.md:447	packet	A call summary from My Call Helper
+docs/build-packet:the-person-who-added-you-as	docs/build-packet.md:448	packet	The person who added you as their helper on My Call Helper had a phone call that sounded like a scam.
+docs/build-packet:had-a-phone-call-with-some	docs/build-packet.md:448	packet	...had a phone call with some warning signs.
+docs/build-packet:shared-a-call-summary	docs/build-packet.md:448	packet	...shared a call summary.
+docs/build-packet:you-may-want-to-call-them	docs/build-packet.md:449	packet	You may want to call them.
+docs/build-packet:skip-for-now-2	docs/build-packet.md:457	packet	Skip for now
+docs/build-packet:start-listening-4	docs/build-packet.md:457	packet	Start listening
+docs/build-packet:continue-2	docs/build-packet.md:457	packet	Continue
+docs/build-packet:allow	docs/build-packet.md:457	packet	Allow
+docs/build-packet:my-call-helper-backlog	docs/build-packet.md:469	packet	My Call Helper backlog
+docs/build-packet:cut-off-today	docs/build-packet.md:491	packet	cut off today
+docs/build-packet:install-anydesk	docs/build-packet.md:492	packet	install AnyDesk
+docs/build-packet:read-me-the-code	docs/build-packet.md:492	packet	Read me the code
+README:my-call-helper	README.md:1	readme	My Call Helper
+README:a-call-helper-for-older-adults	README.md:3	readme	A call helper for older adults in the **US and Canada**.
+README:put-a-phone-call-on-speakerphone	README.md:5	readme	Put a phone call on speakerphone and My Call Helper:
+README:listens-along-and-writes-live-notes	README.md:7	readme	**Listens along** and writes **live notes in large type**, so nothing said on the call gets lost.
+README:warns-about-scams-as-they-happen	README.md:8	readme	**Warns about scams** as they happen — a pinned **STOP** when the conversation hits a known scam pattern, plus **what to do now**.
+README:keeps-call-history-so-past-calls	README.md:9	readme	**Keeps call history**, so past calls and their notes can be reviewed later.
+README:part-of-anti-scam-tools	README.md:11	readme	Part of Anti-Scam Tools.
+README:the-product-spec-screens-copy-behaviour	README.md:13	readme	The product spec (screens, copy, behaviour, data) is in docs/build-packet.md. Work is tracked as GitHub issues.
+README:built-during-the-fireworks-ultra-fast	README.md:17	readme	Built during the **Fireworks Ultra-Fast Buildathon** (started Dec 14, 2026); all code written during the event.
+README:ai-disclosure-built-with-ai-coding	README.md:19	readme	AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
+README:setup	README.md:21	readme	Setup
+README:clone-the-repo-and-install-dependencies	README.md:23	readme	Clone the repo and install dependencies:
+README:set-these-environment-variables-names-only	README.md:31	readme	Set these environment variables (names only; use your own values, never commit them):
+README:openai-api-key-gpt-6-3	README.md:33	readme	`OPENAI_API_KEY` — gpt-6.3-astra (call summary) and gpt-live-transcribe (realtime transcription)
+README:nexus-api-key-fireworks-nexus-auto	README.md:34	readme	`NEXUS_API_KEY` — Fireworks Nexus `auto` (in-call scam check)
+README:resend-api-key-the-helper-email	README.md:35	readme	`RESEND_API_KEY` — the helper email on STOP and from the summary, and the production alarm email when Nexus rate-limits
+README:session-secret-signs-browser-session-tokens	README.md:36	readme	`SESSION_SECRET` — signs browser session tokens for paid API routes (transcription secret, in-call check, summary)
+README:optional-helper-email-enabled-turns-the	README.md:38	readme	Optional: `HELPER_EMAIL_ENABLED` (turns the helper email off without a deploy), `HELPER_EMAIL_FROM` (sender address), `TRUSTED_ORIGINS` (extra origins the deploy gate accepts), `ASTRA_CHECK_EFFORT` (reasoning effort for the Astra fallback check).
+README:run-the-dev-server-port-3100	README.md:40	readme	Run the dev server (port **3100**; the app is served under `/mycallhelper`):
+README:open-http-127-0-0-1	README.md:46	readme	Open http://127.0.0.1:3100/mycallhelper.
+README:run-tests	README.md:48	readme	Run tests:
+README:playwright-starts-its-own-dev-server	README.md:54	readme	Playwright starts its own dev server with a test `SESSION_SECRET` when one is not set.
+README:demo	README.md:56	readme	Demo
+README:live-app	README.md:58	readme	**Live app**
+README:https-www-antiscamtools-tech-mycallhelper-hub	README.md:60	readme	https://www.antiscamtools.tech/mycallhelper (hub)
+README:https-mycallhelper-vercel-app-mycallhelper-vercel	README.md:61	readme	https://mycallhelper.vercel.app/mycallhelper (Vercel)
+README:sample-call-no-microphone-needed	README.md:63	readme	**Sample call (no microphone needed)**
+README:https-www-antiscamtools-tech-mycallhelper-demo	README.md:65	readme	https://www.antiscamtools.tech/mycallhelper/demo: the packet §9 sample call (a fictional phone-company scam) through the real listening, check and summary path.
+README:how-to-try-it	README.md:67	readme	**How to try it**
+README:open-the-sample-call-press-start	README.md:69	readme	Open the sample call (press **Start the sample call** if asked). Watch the notes, then **Be careful**, then **STOP**. Press **I hung up** to see the call summary.
+README:open-the-live-app-on-first	README.md:70	readme	Open the live app. On first visit, choose **Skip for now** on Welcome (or add a helper's name and email to be warned on STOP).
+README:on-my-calls-tap-start-listening	README.md:71	readme	On **My calls**, tap **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
+README:video-link-to-follow	README.md:73	readme	**Video:** link to follow.
+README:built-in-the-buildathon	README.md:75	readme	Built in the buildathon
+README:live-listening-and-large-type-notes	README.md:77	readme	Live listening and large-type notes: #39, #59, #117.
+README:in-call-scam-check-fireworks-nexus	README.md:78	readme	In-call scam check, Fireworks Nexus `auto` first with gpt-6.3-astra fallback: #35, #40, #108.
+README:stop-with-what-to-do-now	README.md:79	readme	STOP with what to do now, and the helper email: #51, #61, #102, #135.
+README:call-summary-41-96-109	README.md:80	readme	Call summary: #41, #96, #109.
+README:sample-call-64-100-101	README.md:81	readme	Sample call: #64, #100, #101.
+README:deploy-gate-and-spend-ceilings-on	README.md:82	readme	Deploy gate and spend ceilings on the paid routes: #45, #99, #134.
+README:interruption-handling-network-microphone-check-and	README.md:83	readme	Interruption handling (network, microphone, check and session problems): #145, #152, #153.
+README:how-fireworks-nexus-is-used	README.md:85	readme	How Fireworks Nexus is used
+README:in-the-product-every-in-call	README.md:87	readme	**In the product.** Every in-call scam check calls Fireworks Nexus `auto` first and falls back to gpt-6.3-astra on any Nexus failure (`lib/server/scam-check/check-with-fallback.ts`). On the frozen check prompt Nexus met the p90 under 3 s target (2.37 s; see What we measured).
+README:to-build-it-the-coding-agents	README.md:88	readme	**To build it.** The coding agents that built this repo ran Claude Code through Fireworks Nexus.
+README:nexus-screenshots-analytics-usage-then-savings	README.md:90	readme	Nexus screenshots (Analytics → Usage, then Savings, redacted): `docs/submission/nexus-usage.png` and `docs/submission/nexus-savings.png`, to follow.
+README:what-we-measured	README.md:92	readme	What we measured
+README:numbers-below-are-copied-verbatim-from	README.md:94	readme	Numbers below are copied verbatim from committed result files in this repo (paths in parentheses).
+README:live-transcription-delay-slice-04-issue	README.md:96	readme	Live transcription delay (slice 04, issue #3)
+README:on-the-packet-9-sample-fixtures	README.md:98	readme	On the packet §9 sample (`fixtures/sample-call`), streamed in real time with a 600 ms commit policy: **completed-text delay p90 1.30 s** (2.0 s target). See `measure/results/04-transcription-delay.md` and `measure/results/04-transcription-runs-policy-600.txt`.
+README:in-call-scam-check-and-summary	README.md:100	readme	In-call scam check and summary prompts (slice 05, issues #4–#5)
+README:frozen-prompt-10-fictional-calls-3	README.md:102	readme	Frozen prompt, 10 fictional calls, 3 runs per model (210 checks each). Nexus `auto` meets the **p90 under 3 s** check target (**2.37 s** median **1.50 s**); gpt-6.3-astra does not as primary (**4.29 s** p90, median **2.50 s**) but passes accuracy and runs every after-call summary. Production uses **Nexus first**; on **any** Nexus failure (429, timeout, 5xx, network error, invalid JSON, contract failure) the in-call check **falls back to Astra** (`lib/server/scam-check/check-with-fallback.ts`). See `measure/results/05-check-prompts.md`.
+README:9-sample-end-to-end-ui	README.md:104	readme	§9 sample end-to-end UI timing (slice 14 listening proof)
+README:three-playwright-runs-of-the-9	README.md:106	readme	Three Playwright runs of the §9 script through the real listening UI (`measure/listening-07c-check.measure.ts`):
+README:scenario-be-careful-ui-median-from	README.md:108	readme	| Scenario | Be careful UI (median, from listen start) | STOP UI (median, from listen start) | Source |
+README:stubbed-nexus-answers-in-2-s	README.md:110	readme	| Stubbed: Nexus answers in 2 s | 11.4 s (11 442 ms) | 18.3 s (18 325 ms) | `proof/readme-11/measure-nexus-2s-summary.json` |
+README:live-nexus-429-astra-fallback-11	README.md:111	readme	| Live: Nexus 429, Astra fallback | 11.5 s (11 472 ms) | 21.9 s (21 891 ms) | `proof/readme-11/measure-07c-summary.txt` |
+README:stubbed-nexus-429-astra-answers-in	README.md:112	readme	| Stubbed: Nexus 429, Astra answers in 3 s | 12.0 s (11 962 ms) | 20.8 s (20 848 ms) | `proof/readme-11/slice-14-e2e-nexus429-summary.txt` |
+README:aggregated-json-for-the-stub-429	README.md:114	readme	Aggregated JSON for the stub-429 mode: `proof/readme-11/measure-nexus429-astra3s-summary.json`. Citation index: `proof/readme-11/README.md`.
+README:tech-stack	README.md:116	readme	Tech stack
+README:next-js-15-app-router-react	README.md:118	readme	**Next.js 15** (App Router), React 19, TypeScript — hosted on **Vercel** under `/mycallhelper`.
+README:indexeddb-for-calls-helper-and-settings	README.md:119	readme	**IndexedDB** for calls, helper, and settings (no account login).
+README:gpt-live-transcribe-over-webrtc-for	README.md:120	readme	**gpt-live-transcribe** over **WebRTC** for live transcription (`lib/transcription/session.ts`).
+README:fireworks-nexus-auto-for-the-in	README.md:121	readme	**Fireworks Nexus `auto`** for the in-call scam check, with **gpt-6.3-astra** fallback when Nexus fails for any reason (`lib/server/scam-check/check-with-fallback.ts`).
+README:gpt-6-3-astra-openai-responses	README.md:122	readme	**gpt-6.3-astra** (OpenAI Responses API) for the after-call summary (`lib/server/scam-check/service.ts`).
+README:deploy-gate-on-paid-routes-same	README.md:123	readme	**Deploy gate** on paid routes: same-origin check, sliding-window rate limits, HMAC session tokens (`lib/server/deploy-gate/`).
+README:license	README.md:125	readme	License
+README:mit	README.md:127	readme	MIT
+hub/index:anti-scam-tools	hub/index.html:6	hub	Anti-Scam Tools
+hub/index:free-tools-that-help-older-people	hub/index.html:7	hub	Free tools that help older people in the US and Canada spot scams.
+hub/index:skip-to-main-content	hub/index.html:17	hub	Skip to main content
+hub/index:anti-scam-tools-home	hub/index.html:20	hub	Anti-Scam Tools, home
+hub/index:anti-scam-tools-2	hub/index.html:22	hub	Anti-Scam Tools
+hub/index:a	hub/index.html:25	hub	A
+hub/index:a-2	hub/index.html:25	hub	a
+hub/index:text-size-and-contrast	hub/index.html:25	hub	Text size and contrast
+hub/index:smaller-text	hub/index.html:27	hub	Smaller text
+hub/index:bigger-text	hub/index.html:28	hub	Bigger text
+hub/index:high-contrast-off	hub/index.html:29	hub	High contrast: Off
+hub/index:free-tools-that-help-older-people-2	hub/index.html:37	hub	Free tools that help older people spot scams
+hub/index:for-older-adults-in-canada-and	hub/index.html:38	hub	For older adults in Canada and the US, and the family and friends who look out for them. Made by a nonprofit.
+hub/index:our-tools	hub/index.html:42	hub	Our tools
+hub/index:my-call-helper	hub/index.html:47	hub	My Call Helper
+hub/index:help-on-the-phone-in-big	hub/index.html:49	hub	Help on the phone, in big type.
+hub/index:put-your-call-on-speaker-next	hub/index.html:49	hub	Put your call on speaker next to an iPad or laptop and press Start listening. Notes appear in plain words as you talk. If the caller asks for a code, gift cards or control of your screen, a red STOP tells you to hang up.
+hub/index:free-no-account-and-no-login	hub/index.html:51	hub	Free. No account and no login.
+hub/index:what-you-hear-is-sent-to	hub/index.html:52	hub	What you hear is sent to write the notes. The notes stay on your device, and no recording is kept.
+hub/index:text-up-to-twice-as-big	hub/index.html:53	hub	Text up to twice as big, and a high-contrast mode.
+hub/index:open-my-call-helper	hub/index.html:56	hub	Open My Call Helper
+hub/index:try-a-sample-call-first	hub/index.html:57	hub	Try a sample call first
+hub/index:listening-to-your-call	hub/index.html:66	hub	Listening to your call
+hub/index:stop-listening	hub/index.html:67	hub	Stop listening
+hub/index:no-warning-signs-so-far	hub/index.html:70	hub	No warning signs so far
+hub/index:notes	hub/index.html:72	hub	NOTES
+hub/index:dr-patel-s-office-called	hub/index.html:73	hub	Dr. Patel's office called.
+hub/index:the-appointment-moved-to-thursday-at	hub/index.html:74	hub	The appointment moved to Thursday at 2 pm.
+hub/index:bring-your-health-card	hub/index.html:75	hub	Bring your health card.
+hub/index:what-you-see-during-a-call	hub/index.html:79	hub	What you see during a call
+hub/index:if-you-ve-lost-money	hub/index.html:88	hub	If you've lost money
+hub/index:we-give-general-information-not-legal	hub/index.html:89	hub	We give general information, not legal or financial advice. If you've lost money, contact your bank, then report it:
+hub/index:us	hub/index.html:91	hub	US:
+hub/index:report-at	hub/index.html:91	hub	report at
+hub/index:reportfraud	hub/index.html:91	hub	ReportFraud
+hub/index:ftc-gov	hub/index.html:91	hub	.ftc.gov
+hub/index:or-call-the-aarp-fraud-watch	hub/index.html:91	hub	or call the AARP Fraud Watch helpline at
+hub/index:canada	hub/index.html:92	hub	Canada:
+hub/index:canadian-anti-fraud-centre-at	hub/index.html:92	hub	Canadian Anti-Fraud Centre at
+hub/controls:smallest-text	hub/controls.js:24	hub	Smallest text
+hub/controls:smaller-text	hub/controls.js:24	hub	Smaller text
+hub/controls:biggest-text	hub/controls.js:26	hub	Biggest text
+hub/controls:bigger-text	hub/controls.js:26	hub	Bigger text
+hub/controls:high-contrast	hub/controls.js:28	hub	High contrast:
+hub/controls:on	hub/controls.js:28	hub	On
+hub/controls:off	hub/controls.js:28	hub	Off
+hub/README:anti-scam-tools-name-tbd	hub/README.md:1	hub	Anti-Scam Tools (name TBD)
+hub/README:a-nonprofit-granola-for-scam-calls	hub/README.md:3	hub	A nonprofit **"Granola for scam calls"** for older adults.
+hub/README:the-app-listens-to-a-phone	hub/README.md:5	hub	The app listens to a phone call placed on speakerphone, and:
+hub/README:live-notes-large-type-writes-what	hub/README.md:7	hub	**Live notes, large type** — writes what's being said in real time, in text big enough to read comfortably.
+hub/README:advice-pane-a-separate-panel-alongside	hub/README.md:8	hub	**Advice pane** — a separate panel alongside the notes that watches the conversation and warns about known scam patterns (gift cards, wire transfers, "your account is compromised", urgent secrecy, and so on), with a clear red **Stop** alert.
+hub/README:call-history-keeps-a-record-of	hub/README.md:9	hub	**Call history** — keeps a record of past calls and their notes so nothing is lost.
+hub/README:eyesight-settings-front-and-centre-text	hub/README.md:10	hub	**Eyesight settings front and centre** — text size and high-contrast controls are first-class, not buried in a menu, because the audience is older adults with varying vision.
+hub/README:product-name-is-still-tbd-site	hub/README.md:12	hub	Product name is still TBD. Site: antiscamtools.tech.
+hub/README:built-during-the-fireworks-ultra-fast	hub/README.md:16	hub	Built during the **Fireworks Ultra-Fast Buildathon** (started Dec 14, 2026). All code in this repo was written during the event.
+hub/README:ai-disclosure-built-with-ai-coding	hub/README.md:18	hub	AI disclosure: built with AI coding agents (Claude Code routed through Fireworks Nexus).
+hub/README:setup	hub/README.md:20	hub	Setup
+hub/README:todo	hub/README.md:22	hub	TODO
+hub/README:deploy	hub/README.md:24	hub	Deploy
+hub/README:the-site-is-plain-static-html	hub/README.md:26	hub	The site is plain static HTML/CSS, deployed to Vercel at
+hub/README:www-antiscamtools-tech-the-project-is	hub/README.md:27	hub	www.antiscamtools.tech. The project is Git-connected, so
+hub/README:every-push-to-main-redeploys	hub/README.md:28	hub	every push to `main` redeploys.
+hub/README:todo-when-my-call-helper-has	hub/README.md:30	hub	TODO: when My Call Helper has its own Vercel deployment, add rewrites to `vercel.json` so
+hub/README:mycallhelper-and-mycallhelper-path-proxy-to	hub/README.md:31	hub	`/mycallhelper` and `/mycallhelper/:path*` proxy to it, and restore the card's link.
+hub/README:note-vercel-rewrites-cannot-read-environment	hub/README.md:33	hub	Note: Vercel rewrites cannot read environment variables, so `MYCALLHELPER_URL` cannot be
+hub/README:interpolated-there-the-destination-has-to	hub/README.md:34	hub	interpolated there. The destination has to be a literal URL in `vercel.json` (or generated
+hub/README:by-a-build-step	hub/README.md:35	hub	by a build step).
+hub/README:demo	hub/README.md:37	hub	Demo
+hub/README:todo-2	hub/README.md:39	hub	TODO
+hub/README:tech-stack	hub/README.md:41	hub	Tech stack
+hub/README:todo-3	hub/README.md:43	hub	TODO
+hub/README:license	hub/README.md:45	hub	License
+hub/README:mit	hub/README.md:47	hub	MIT
