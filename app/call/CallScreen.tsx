@@ -365,7 +365,7 @@ export function CallScreen() {
                           void setTodoChecked(call.id, item, checked);
                         }}
                       />
-                      {item}
+                      <span className={styles.todoText}>{item}</span>
                     </label>
                   </li>
                 ))}

@@ -49,7 +49,13 @@ export function resetLayoutMatrix(): void {
  * KNOWN (with its finding) so the suite stays green; a KNOWN cell that starts to
  * pass is recorded as FAIL ("now passes"), so this list cannot go stale. Key: cell tag.
  */
-export const KNOWN_LAYOUT_FAILURES: Record<string, string> = {};
+export const KNOWN_LAYOUT_FAILURES: Record<string, string> = {
+  // Slice 34 (issue 128, issue 125): before, these words ran off the screen instead.
+  "summary-360x780-200-normal": "issue 128 / issue 125: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
+  "summary-360x780-200-high": "issue 128 / issue 125: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
+  "summary-careful-360x780-200-normal": "issue 125: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
+  "summary-failed-360x780-200-normal": "issue 128: PM ruling (a), designer to confirm: a word wider than its line breaks mid-word on phones at 175-200%; nothing runs past the edge, nothing shrinks",
+};
 
 export function recordLayoutResult(cell: LayoutCell, ok: boolean, detail?: string): void {
   const tag = layoutCellTag(cell);
