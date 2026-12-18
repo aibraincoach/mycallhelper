@@ -51,11 +51,7 @@ async function setUp(page: Page): Promise<void> {
   });
 }
 
-const gum = async (page: Page) => {
-  const n = await page.evaluate(() => Number(sessionStorage.getItem("gum") ?? "0"));
-  console.log(`[gum] ${test.info().title.slice(0, 40)} @ ${new URL(page.url()).pathname}: ${n}`);
-  return n;
-};
+const gum = (page: Page) => page.evaluate(() => Number(sessionStorage.getItem("gum") ?? "0"));
 /** Microphone tracks this page opened that are still live. */
 const liveTracks = (page: Page) =>
   page.evaluate(() =>
@@ -167,28 +163,63 @@ test("stale press (2 minutes old, an idle tab): gated, 0 getUserMedia", async ({
   expect(await token(page), "the stale token is cleared").toBeNull();
 });
 
-test("idle call (issue 148: active 3 days ago, tab left open): gated, 0 getUserMedia, record kept", async ({ page }) => {
-  await setUp(page);
+/**
+ * Issue 190: stores a call the way the listening screen does (startTime and lastActiveAt,
+ * the active-call key in sessionStorage), then truly reloads /listening, so the gate
+ * takes its "reload of a live call?" branch and reads the record (hasResumableCall).
+ */
+async function reloadListeningWithCall(page: Page, id: string, lastActiveMsAgo: number): Promise<void> {
   await page.goto(APP);
   await waitForHydration(page);
+  await page.evaluate(
+    async ({ id, ago }) => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+      const at = new Date(Date.now() - ago).toISOString();
+      await db.putCall({
+        id, startTime: at, lastActiveAt: at, length: 0, title: "", about: [], notes: ["Says he is Kevin from the phone company."],
+        fullText: "Hi, this is Kevin from the phone company.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false,
+      });
+      sessionStorage.setItem("mch.activeCall", id);
+    },
+    { id, ago: lastActiveMsAgo },
+  );
+  // A real reload whose URL is /listening (the navigation entry says "reload"), with no press.
+  await page.evaluate((url) => {
+    history.replaceState(null, "", url);
+    location.reload();
+  }, `${APP}listening`);
+}
+
+/** The page's own navigation entry: a reload of /listening (so the gate read the call). */
+const loadedByReloadOfListening = (page: Page) =>
+  page.evaluate(() => {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return nav?.type === "reload" && new URL(nav.name).pathname.endsWith("/listening");
+  });
+
+test("idle call (issue 148: active 3 days ago, tab left open), reloaded: gated, 0 getUserMedia, record kept", async ({ page }) => {
+  await setUp(page);
   const oldId = "call-3-days-old";
-  await page.evaluate(async (id) => {
-    const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
-    const start = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
-    await db.putCall({
-      id, startTime: start, length: 0, title: "", about: [], notes: ["Says he is Kevin from the phone company."],
-      fullText: "Hi, this is Kevin from the phone company.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false,
-    });
-    sessionStorage.setItem("mch.activeCall", id);
-  }, oldId);
-  await page.reload();
-  await page.goto(`${APP}listening`);
+  await reloadListeningWithCall(page, oldId, 3 * 24 * 60 * 60 * 1000);
   await expectGated(page);
+  expect(await loadedByReloadOfListening(page), "the gate saw a reload, so it read the call").toBe(true);
   const kept = await page.evaluate(async (id) => {
     const db = (window as unknown as { __myCallHelperDb: { getCall(id: string): Promise<unknown> } }).__myCallHelperDb;
     return !!(await db.getCall(id));
   }, oldId);
   expect(kept, "the gate creates and deletes nothing").toBe(true);
+  expect(await activeId(page), "the active call is left as it was").toBe(oldId);
+});
+
+test("issue 190 control: the same reload with a call active a minute ago resumes it, no One more step", async ({ page }) => {
+  await setUp(page);
+  const id = "call-a-minute-old";
+  const seen = urlsSeen(page);
+  await reloadListeningWithCall(page, id, 60 * 1000);
+  await expectListening(page);
+  expect(await activeId(page), "the same call").toBe(id);
+  expect(await gum(page)).toBeGreaterThanOrEqual(1);
+  expect(seen.some((u) => u.includes("/allow-microphone"))).toBe(false);
 });
 
 test("another tab: a live call in one tab does not let a cold /listening in a new tab open the mic", async ({ page, context }) => {
@@ -320,4 +351,82 @@ test("a press, then leaving before the mic opens, then Forward within 60 s: One 
   await expect(page).toHaveURL(/\/allow-microphone$/, { timeout: 30_000 });
   await page.waitForTimeout(2_000);
   expect(await gum(page), "no getUserMedia after Forward").toBe(before);
+});
+
+test("issue 190: a cold /listening never shows the listening screen before One more step", async ({ page }) => {
+  await setUp(page);
+  // Sampled every 50 ms from the start of the document until the gate shows.
+  await page.addInitScript(() => {
+    const w = window as unknown as { samples: number; sawListening: string[] };
+    w.samples = 0;
+    w.sawListening = [];
+    const look = () => {
+      w.samples += 1;
+      const text = document.body?.innerText ?? "";
+      if (text.includes("I can hear the call")) w.sawListening.push("hearing line text");
+      if (document.querySelector('[data-testid="hearing-line"]')) w.sawListening.push("hearing-line");
+      if (document.querySelector('[data-testid="listening-pill"]')) w.sawListening.push("listening-pill");
+      if (document.querySelector('[data-testid="listening"]')) w.sawListening.push("listening");
+    };
+    look();
+    setInterval(look, 50);
+  });
+  const html = await (await page.request.get(`${APP}listening`)).text();
+  expect(html, "the server HTML has no listening screen").not.toContain('data-testid="hearing-line"');
+  expect(html).not.toContain("I can hear the call");
+
+  await page.goto(`${APP}listening`);
+  await expectGated(page);
+  const { samples, sawListening } = await page.evaluate(() => {
+    const w = window as unknown as { samples: number; sawListening: string[] };
+    return { samples: w.samples, sawListening: w.sawListening };
+  });
+  expect(samples, "the DOM was sampled").toBeGreaterThan(10);
+  expect(sawListening, "no listening UI at any sample").toEqual([]);
+});
+
+test("issue 190: Try again failing with a different problem: focus on the new title, announced once", async ({ page }) => {
+  await setUp(page);
+  await page.goto(`${APP}problem?kind=b`);
+  await expect(page.getByTestId("problem-b")).toBeVisible();
+  await page.evaluate(() => {
+    sessionStorage.setItem("gumDeny", "1"); // the microphone is now blocked: problem a
+    (window as unknown as { alerts: string[] }).alerts = [];
+    new MutationObserver((records) => {
+      for (const r of records) {
+        for (const n of r.addedNodes) {
+          if (n instanceof HTMLElement && n.matches('[role="alert"]')) {
+            (window as unknown as { alerts: string[] }).alerts.push(n.textContent ?? "");
+          }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL(/\/problem\?kind=a$/);
+  await expect(page.getByTestId("problem-a")).toBeVisible();
+  await expect(page.getByTestId("problem-title")).toBeFocused();
+  await expect(page.getByTestId("problem-title")).toHaveText("I can't use the microphone");
+  await expect(page.getByTestId("problem-alert")).toHaveText("I can't use the microphone");
+  await page.waitForTimeout(500);
+  expect(
+    await page.evaluate(() => (window as unknown as { alerts: string[] }).alerts),
+    "only the new problem is announced, once",
+  ).toEqual(["I can't use the microphone"]);
+});
+
+test("issue 190: after a reload resumes a live call, the call ends, then Back (same page): gated, 0 new getUserMedia", async ({ page }) => {
+  await setUp(page);
+  await startFromMyCalls(page);
+  await page.reload();
+  await expectListening(page);
+  await page.getByTestId("stop-listening").click();
+  await expect(page).toHaveURL(/\/call\?id=call-/);
+  await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
+  const before = await gum(page);
+  await page.goBack(); // same document: popstate spends the press and the reload
+  await expect(page).toHaveURL(/\/allow-microphone$/, { timeout: 30_000 });
+  await page.waitForTimeout(2_000);
+  expect(await gum(page), "no getUserMedia after Back").toBe(before);
+  expect(await liveTracks(page)).toBe(0);
 });
