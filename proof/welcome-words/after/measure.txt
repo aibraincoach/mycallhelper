@@ -1,0 +1,4 @@
+320x568-200	breaks []	save 230.0x113.6	say-this card 256.0x988.5	quote 230.0x374.2
+320x568-200-hc	breaks []	save 230.0x113.6	say-this card 256.0x988.5	quote 230.0x374.2
+360x640-200	breaks []	save 246.0x113.6	say-this card 296.0x1093.2	quote 216.0x436.5
+360x640-200-hc	breaks []	save 246.0x113.6	say-this card 296.0x1093.2	quote 216.0x436.5

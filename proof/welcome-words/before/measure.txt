@@ -1,0 +1,4 @@
+320x568-200	breaks ["recorde|d.”"]	save 206.0x94.6	say-this card 256.0x1231.8	quote 176.0x436.5
+320x568-200-hc	breaks ["recorde|d.”"]	save 206.0x94.6	say-this card 256.0x1231.8	quote 176.0x436.5
+360x640-200	breaks []	save 246.0x94.6	say-this card 296.0x1093.2	quote 216.0x436.5
+360x640-200-hc	breaks []	save 246.0x94.6	say-this card 296.0x1093.2	quote 216.0x436.5
