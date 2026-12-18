@@ -1,0 +1,27 @@
+{
+ "drops": "drop-notes-saved drop-hearing",
+ "fits": "true",
+ "scroll": {
+  "sh": 640,
+  "ch": 640,
+  "sw": 360,
+  "cw": 360
+ },
+ "ink": "rgb(0, 0, 0)",
+ "surface": "rgb(255, 255, 255)",
+ "onBrand": "rgb(255, 255, 255)",
+ "older": "rgb(0, 0, 0)",
+ "okStrong": "rgb(47, 83, 16)",
+ "newest": null,
+ "olderNote": null,
+ "okCard": null,
+ "pill": {
+  "bg": "rgb(0, 0, 0)",
+  "color": "rgb(255, 255, 255)",
+  "border": "0px rgb(255, 255, 255)",
+  "problem": ""
+ },
+ "tabActive": null,
+ "tabOther": null,
+ "reminder": null
+}
