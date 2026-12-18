@@ -23,6 +23,7 @@ export const test = base.extend<{
   allowedConsoleErrors: RegExp[];
   pageErrors: string[];
   fakeTranscription: boolean;
+  fakeSummary: boolean;
 }>({
   returningVisitor: [true, { option: true }],
   /**
@@ -39,6 +40,13 @@ export const test = base.extend<{
    * false; a test's own page.route for either URL also wins over these.
    */
   fakeTranscription: [true, { option: true }],
+  /**
+   * Issue 173: with no keys the real /api/summary answers 503 (a console error). By default
+   * the browser gets a canned success in the real route's shape instead. A spec's own
+   * page.route for the summary wins over this; a test of the real route's failure sets it
+   * to false. (API tests that use `request`, like tests/28, never pass through it.)
+   */
+  fakeSummary: [true, { option: true }],
   /** Console errors a test causes on purpose (for example a 404 it asserts). Name them; nothing else is allowed. */
   allowedConsoleErrors: [[], { option: true }],
   pageErrors: [
@@ -47,7 +55,26 @@ export const test = base.extend<{
     },
     { scope: "test" },
   ],
-  context: async ({ context, returningVisitor, helperEmailLive, allowedConsoleErrors, pageErrors, fakeTranscription }, use) => {
+  context: async ({ context, returningVisitor, helperEmailLive, allowedConsoleErrors, pageErrors, fakeTranscription, fakeSummary }, use) => {
+    if (fakeSummary) {
+      await context.route("**/mycallhelper/api/summary", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Cache-Control": "no-store" },
+          body: JSON.stringify({
+            ok: true,
+            title: "Test summary",
+            about: ["A test call."],
+            verdict: "ok",
+            reasons: [],
+            todo: [],
+            servedModel: "test-stub",
+            latencyMs: 1,
+          }),
+        }),
+      );
+    }
     if (fakeTranscription) {
       await context.route("**/mycallhelper/api/transcription/secret", (route) =>
         route.fulfill({
