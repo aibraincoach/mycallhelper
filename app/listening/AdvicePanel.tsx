@@ -41,7 +41,7 @@ export type StopEmailUi =
  * words and size, and the card stays until the retry really succeeds.
  */
 /** Slice 48 (issue 144): f, the phone cut the microphone off, follows the same rules as c and d. */
-export type ListeningProblem = { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean } | null;
+export type ListeningProblem = { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean; failed?: boolean } | null;
 
 type Props = {
   state: LevelState;
@@ -126,7 +126,8 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
       <p className="problem-text">
         {problem.kind === "f" ? (
           // Slice 48: the short form is not true for f, so f's text has none (lib/listening/fit.ts).
-          copy.text
+          // Designer review of PR 216: after a failed Try again the card says so.
+          problem.failed ? "It didn't start again. Press Try again." : copy.text
         ) : (
           <>
             <span className="problem-text-long">{copy.text}</span>
@@ -143,7 +144,7 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         aria-busy={busy ? "true" : undefined}
         data-testid="listening-try-again"
       >
-        Try again
+        {problem.kind === "f" && busy ? "Trying again…" : "Try again"}
       </button>
     </div>
   );

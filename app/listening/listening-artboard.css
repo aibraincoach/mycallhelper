@@ -62,6 +62,13 @@
   display: none;
 }
 
+/* Slice 48 part 2 (designer review of PR 216): while problem f (the microphone stopped) shows
+   — card at calm, pill during Be careful and STOP — "I can hear the call." would be false at
+   the moment it matters, so the top line steps aside as it does for the quiet card. */
+.listening[data-mic="stopped"] .hearing-line {
+  display: none;
+}
+
 .status-title-row {
   display: flex;
   align-items: center;

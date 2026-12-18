@@ -111,6 +111,8 @@ export function ListeningScreen() {
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
   // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
   const [retrying, setRetrying] = useState(false);
+  // Slice 48 part 2 (designer review of PR 216): f's Try again failed; the card says so until the next press.
+  const [retryFailed, setRetryFailed] = useState(false);
   // Slice 47: the bar's hidden status line (a problem during Be careful or STOP; a failed retry).
   const [announcement, setAnnouncement] = useState("");
   const [wakeTip, setWakeTip] = useState(false);
@@ -185,7 +187,12 @@ export function ListeningScreen() {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       retryTimerRef.current = null;
       setRetrying(false);
-      if (failed) reannounce();
+      if (failed) {
+        if (retryKindRef.current === "mic") setRetryFailed(true);
+        reannounce();
+      } else if (retryKindRef.current === "mic") {
+        setRetryFailed(false);
+      }
     },
     [reannounce],
   );
@@ -319,6 +326,7 @@ export function ListeningScreen() {
     if (!ok) return "failed";
     if (source.stream.getAudioTracks()[0]?.readyState !== "live") return "failed";
     setMicStopped(false);
+    setRetryFailed(false);
     return "ok";
   }, [connect, router]);
   restartMicrophoneRef.current = restartMicrophone;
@@ -669,9 +677,11 @@ export function ListeningScreen() {
     ? {
         kind: shownProblem!,
         busy: retrying,
+        failed: shownProblem === "f" && retryFailed,
         onTryAgain: () => {
           if (retryingRef.current) return;
           retryingRef.current = true;
+          setRetryFailed(false);
           setRetrying(true);
           const fromMic = shownProblem === "f";
           const fromCheck = !fromMic && problemSourceRef.current === "check";

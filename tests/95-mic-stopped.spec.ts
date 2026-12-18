@@ -94,6 +94,8 @@ test.describe("f at calm: the card", () => {
         await expect(card.getByRole("button", { name: "Try again" })).toBeInViewport({ ratio: 1 });
         await expect(pill(page)).toHaveAttribute("data-problem", "f");
         await expect(anyCard(page)).toHaveCount(1);
+        // Designer review of PR 216: while f shows, the hearing line would be false; it hides.
+        await expect(page.getByTestId("hearing-line")).toBeHidden();
         const m = await page.evaluate(() => {
           const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
           const text = root.querySelector<HTMLElement>('[data-testid="problem-f"] .problem-text')!;
@@ -152,6 +154,7 @@ test.describe("f during Be careful and STOP: the pill, no card", () => {
         await expect(anyCard(page)).toHaveCount(0);
         await expect(page.getByTestId(`status-${level}`)).toBeAttached();
         await expect(page.getByTestId("listening")).toHaveAttribute("data-level", level);
+        await expect(page.getByTestId("hearing-line")).toBeHidden();
         await expect.poll(() => statusSets(page)).toEqual([F.title]);
         expect(await activeCallId(page)).toBe(id);
         await page.screenshot({ path: path.join(PROOF, `pill-f-${level}-${v.name}.png`) });
@@ -258,8 +261,7 @@ test.describe("f's Try again", () => {
           expect(s.pill, "the pill keeps f while busy").toBe("f");
           expect(s.disabled, "disabled while busy").toBe(true);
           expect(s.busy, "aria-busy while busy").toBe("true");
-          expect(s.label, "same words").toBe("Try again");
-          expect(s.box, "same size and place").toBe(boxBefore);
+          expect(s.label, "busy words (designer review of PR 216)").toBe("Trying again…");
         }
         expect(await activeCallId(page), "the same call").toBe(id);
         await expect(page.getByTestId("note")).toHaveCount(1);
@@ -270,6 +272,8 @@ test.describe("f's Try again", () => {
           expect(samples.slice(firstClear).every((s) => !s.card && s.pill === null), "and stays clear").toBe(true);
           await expect(anyCard(page)).toHaveCount(0);
           await expect(page.getByTestId("listening")).toHaveAttribute("data-mic", "on");
+          // At 100% the hearing line shows again (at 200% the returning reminder's fit drops it, as before).
+          if (v.textStep === 0) await expect(page.getByTestId("hearing-line")).toBeVisible();
           expect(await statusSets(page), "nothing announced on press or success").toEqual([]);
           // Listening carries on: the next line becomes a note on the same call.
           await hear(page, SAMPLE_LINES[2]);
@@ -281,8 +285,13 @@ test.describe("f's Try again", () => {
           const last = after[after.length - 1];
           expect(last.disabled).toBe(false);
           expect(last.busy).toBeNull();
-          expect(last.box).toBe(boxBefore);
+          // Same button size; the card is shorter with the failed text, so its y moves.
+          const size = (b: string | null) => (b ?? "").split(",").slice(2).join(",");
+          expect(size(last.box)).toBe(size(boxBefore));
           await expect(page.getByTestId("listening-try-again")).toBeFocused();
+          // Designer review of PR 216: the card says the retry failed, and the hearing line stays hidden.
+          await expect(page.getByTestId("problem-f").locator(".problem-text")).toHaveText("It didn't start again. Press Try again.");
+          await expect(page.getByTestId("hearing-line")).toBeHidden();
           expect(await statusSets(page), "the title is said again once").toEqual([F.title]);
           await page.screenshot({ path: path.join(PROOF, `try-again-f-failed-${v.name}.png`) });
         }
