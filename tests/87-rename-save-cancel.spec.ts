@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
@@ -8,6 +10,8 @@ import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
  * focus returns to "Change name" and the new title is announced; a failed save keeps the box open
  * with the typed name and the error line. Built from slice 52 L3's F4 (88866a7) with the PM rulings.
  */
+
+const RENAME_PROOF = path.join(__dirname, "..", "proof", "rename");
 
 const CALL = {
   id: "rename-save-cancel",
@@ -301,3 +305,81 @@ for (const size of SIZES)
         }
       });
     }
+
+// Designer on PR 187: on a phone the name box is a textarea that grows to show the whole name
+// (the start is never hidden); Enter saves and line breaks are never kept. iPad and wider: one line.
+const LONG_NAME = 'Call from "Northern Ontario Regional Utilities billing office" about my account';
+const PHONE_CASES = [
+  { width: 390, height: 844, step: 0, pct: 100 },
+  { width: 360, height: 700, step: 4, pct: 200 },
+];
+
+async function boxMetrics(page: Page) {
+  return page.getByTestId("call-title-input").evaluate((el: HTMLTextAreaElement) => ({
+    tag: el.tagName,
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    height: el.getBoundingClientRect().height,
+    scrollLeft: el.scrollLeft,
+    font: parseFloat(getComputedStyle(el).fontSize),
+  }));
+}
+
+for (const c of PHONE_CASES)
+  test(`phone ${c.width}x${c.height} ${c.pct}%: the name box grows, shows the start, Enter saves, no line breaks`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: c.width, height: c.height });
+    await seedSettings(page, { textStep: c.step, contrast: "normal" });
+    await startRename(page);
+    const input = page.getByTestId("call-title-input");
+    await input.fill("Bank");
+    const short = await boxMetrics(page);
+    expect(short.tag).toBe("TEXTAREA");
+    await input.fill(LONG_NAME);
+    await page.evaluate(() => document.fonts.ready);
+    const long = await boxMetrics(page);
+    // The start of the name shows: nothing scrolls sideways inside the box.
+    expect(long.scrollWidth, "no horizontal scroll in the box").toBeLessThanOrEqual(long.clientWidth);
+    expect(long.scrollLeft).toBe(0);
+    // It grows to fit, with no vertical scroll bar.
+    expect(long.height, "the box grows").toBeGreaterThan(short.height + 1);
+    expect(long.scrollHeight, "no vertical scroll in the box").toBeLessThanOrEqual(long.clientHeight + 1);
+    // The title's own size.
+    await page.getByTestId("call-title-cancel").click();
+    const titleFont = await page
+      .getByTestId("call-title")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(Math.abs(long.font - titleFont)).toBeLessThanOrEqual(0.5);
+    await page.getByTestId("change-name").click();
+    await input.fill(LONG_NAME);
+    fs.mkdirSync(RENAME_PROOF, { recursive: true });
+    await page.getByTestId("call-title-edit").screenshot({ path: path.join(RENAME_PROOF, `edit-${c.width}x${c.height}-${c.pct}.png`) });
+    // A pasted line break is removed.
+    await input.fill("");
+    await input.focus();
+    await page.evaluate(() => {
+      const el = document.querySelector<HTMLTextAreaElement>('[data-testid="call-title-input"]')!;
+      const data = new DataTransfer();
+      data.setData("text/plain", "Pharmacy\r\nrefill");
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+      // The browser's default paste isn't run for a synthetic event; insert as paste does.
+      document.execCommand("insertText", false, "Pharmacy\r\nrefill");
+    });
+    await expect(input).toHaveValue("Pharmacy refill");
+    await page.keyboard.insertText("\nnotes");
+    await expect(input).not.toHaveValue(/[\r\n]/);
+    // Enter saves, and adds no line.
+    await input.fill("Pharmacy refill");
+    await input.press("Enter");
+    await expect(page.getByTestId("call-title")).toHaveText("Pharmacy refill");
+    expect(await storedTitle(page)).toBe("Pharmacy refill");
+  });
+
+test("1180x820: the name box is still a one-line input", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await startRename(page);
+  expect((await boxMetrics(page)).tag).toBe("INPUT");
+});

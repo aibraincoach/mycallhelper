@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
@@ -44,6 +44,9 @@ import { ActionIcon } from "@/components/ActionIcon";
 
 type Tab = "summary" | "full";
 
+/** Main's phone width (globals.css and Welcome use the same query). */
+const PHONE_QUERY = "(max-width: 499.98px)";
+
 function StopVerdictIcon() {
   return (
     <svg
@@ -85,7 +88,29 @@ export function CallScreen() {
   // The new title, read once by a polite live region after a save (no new words).
   const [titleAnnounce, setTitleAnnounce] = useState("");
   const titleErrorId = useId();
-  const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  // Issue 180 (designer, PR 187): on a phone the name box is a textarea that grows to fit the
+  // whole name, so its start is never hidden. iPad and wider keep the one-line input.
+  const [titleIsPhone, setTitleIsPhone] = useState(false);
+  useEffect(() => {
+    const narrow = window.matchMedia(PHONE_QUERY);
+    const sync = () => setTitleIsPhone(narrow.matches);
+    sync();
+    narrow.addEventListener("change", sync);
+    return () => narrow.removeEventListener("change", sync);
+  }, []);
+  // The phone box's height follows its text: no scroll bar inside it.
+  useLayoutEffect(() => {
+    const box = titleInputRef.current;
+    if (!editingTitle || !titleIsPhone || !box || box.tagName !== "TEXTAREA") return;
+    const fit = () => {
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [editingTitle, titleIsPhone, titleDraft]);
   const changeNameRef = useRef<HTMLButtonElement>(null);
   // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done).
   const [deleting, setDeleting] = useState(false);
@@ -315,30 +340,38 @@ export function CallScreen() {
           // Issue 180: Save changes and Cancel under the box. Tapping away does nothing; the
           // box stays open until one of them (or Enter / Escape) is used.
           <div className={styles.titleEdit} data-testid="call-title-edit">
-            <input
-              ref={titleInputRef}
-              className={styles.titleInput}
-              data-testid="call-title-input"
-              value={titleDraft}
-              onChange={(e) => {
-                setTitleDraft(e.target.value);
-                setTitleError(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void saveTitle();
-                }
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  cancelTitleEdit();
-                }
-              }}
-              aria-label="Call name"
-              aria-invalid={titleError || undefined}
-              aria-describedby={titleError ? titleErrorId : undefined}
-              autoFocus
-            />
+            {(() => {
+              const boxProps = {
+                ref: titleInputRef,
+                "data-testid": "call-title-input",
+                value: titleDraft,
+                onChange: (e: { target: { value: string } }) => {
+                  // A name is one line: a typed or pasted line break becomes a space.
+                  setTitleDraft(e.target.value.replace(/[\r\n]+/g, " "));
+                  setTitleError(false);
+                },
+                onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+                  if (e.key === "Enter") {
+                    // Enter saves; it never adds a line.
+                    e.preventDefault();
+                    void saveTitle();
+                  }
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    cancelTitleEdit();
+                  }
+                },
+                "aria-label": "Call name",
+                "aria-invalid": titleError || undefined,
+                "aria-describedby": titleError ? titleErrorId : undefined,
+                autoFocus: true,
+              };
+              return titleIsPhone ? (
+                <textarea {...boxProps} rows={1} className={`${styles.titleInput} ${styles.titleTextarea}`} />
+              ) : (
+                <input {...boxProps} className={styles.titleInput} />
+              );
+            })()}
             <div className={styles.titleActions}>
               <button
                 type="button"

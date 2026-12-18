@@ -104,6 +104,18 @@
   box-sizing: border-box;
 }
 
+/* Issue 180 (designer, PR 187): on a phone the box wraps and grows to show the whole name, in
+   the title's own size. Its height is set from its text, so it never scrolls. */
+.titleEdit .titleTextarea {
+  display: block;
+  width: 100%;
+  font-size: var(--font-title-summary);
+  line-height: 1.2;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
 .titleActions {
   display: flex;
   flex-wrap: wrap;
