@@ -20,7 +20,11 @@
      unchanged; only the face changes. Headings, titles and the wordmark are 800. */
   --font-family: var(--font-atkinson, "Atkinson Hyperlegible Next"), "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-family);
-  --font-title: calc(var(--font-body) * var(--text-scale) * 34 / 22);
+  /* Screen titles keep main's sizes (SPEC: "same sizes as today", PR 174 review S1). */
+  --font-title-welcome: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(46px, calc(var(--font-body) * var(--text-scale) * 2.1)));
+  --font-title-mic: calc(var(--font-body) * var(--text-scale) * 2.09);
+  --font-title-summary: calc(var(--font-body) * var(--text-scale) * 1.91);
+  --font-title-problem: max(calc(var(--font-body) * var(--text-scale)), min(calc(var(--font-body) * var(--text-scale) * 1.82), 13vw));
   --heading-weight: 800;
   --heading-tracking: -0.01em;
 
@@ -544,95 +548,6 @@ main.page:has(.listening) {
   overflow-wrap: normal;
   word-break: normal;
   hyphens: none;
-}
-
-/* Slice 41 step 2d (issue 149): the problem strip during Be careful or STOP. A fixed
-   block at the top of the screen; the fit's drop steps run after it. Today's problem-title
-   size and weight; it wraps at big text and the strip grows (never truncated). */
-.problem-strip-region {
-  flex: none;
-}
-
-.problem-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-control-border);
-  color: var(--color-text);
-}
-
-[data-contrast="high"] .problem-strip {
-  border-bottom-width: var(--color-border-width);
-}
-
-.problem-strip-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale));
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  line-height: 1.25;
-}
-
-.problem-strip-icon {
-  flex: none;
-  width: 0.95em;
-  height: 0.95em;
-}
-
-/* The step 1 plain text button, in brand blue (8.31:1 on white). */
-.problem-strip-try-again {
-  margin-left: auto;
-  min-height: 44px;
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--color-brand);
-  font: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale));
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.problem-strip-try-again:hover {
-  text-decoration: underline;
-}
-
-.problem-strip-try-again:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-
-/* STOP always wins (PM ruling): one row, the icon and Try again; the title stays in the
-   page for screen readers (and is the group's name). Then, if even that doesn't fit, hidden. */
-.listening.strip-compact .problem-strip {
-  flex-wrap: nowrap;
-  padding-block: 0;
-}
-
-.listening.strip-compact .problem-strip-words {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.listening.strip-hidden .problem-strip-region {
-  display: none;
-}
-
-[data-contrast="high"] .problem-strip-try-again {
-  text-decoration: underline;
 }
 
 .listening-body {

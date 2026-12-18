@@ -28,7 +28,7 @@
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
   margin: 0;
-  font-size: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(34px, var(--font-title)));
+  font-size: var(--font-title-welcome);
   line-height: 1.15;
 }
 
@@ -40,7 +40,10 @@
 }
 
 .primaryColumn {
-  flex: 1 1 440px;
+  /* Issue 185: Atkinson is wider than Inter, so at 1180 "Save and continue" and "Skip for now"
+     no longer fit one row in a 380px-based card. The helper card takes 60px more of the row
+     (left 440 to 400, card 380 to 440 basis); text sizes and the 28px sides are unchanged. */
+  flex: 1 1 400px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -192,7 +195,7 @@
 }
 
 .helperCard {
-  flex: 1 1 380px;
+  flex: 1 1 440px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -333,10 +336,15 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Large-print look: a disabled Save keeps 7:1 text (white on slate, 11.4:1), never opacity.
-   Skip is a .text-button, whose disabled look is in globals. */
+/* Skip is a .text-button: its globals :disabled (muted ink, dashed edge) applies. */
 .primaryBtn:disabled {
-  background: var(--color-muted);
+  /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
+     treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
+     dashed ink edge, drawn inside so the button keeps its size. */
+  background: var(--color-surface);
+  color: var(--color-muted);
+  outline: var(--rule-control) dashed var(--color-control-border);
+  outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }
 
@@ -347,7 +355,10 @@
   position: relative;
   overflow: hidden;
   opacity: 1;
+  /* Busy is not the disabled look: Save stays ink with white words (F9). */
   background: var(--color-brand);
+  color: var(--color-on-brand);
+  outline: none;
   cursor: progress;
 }
 

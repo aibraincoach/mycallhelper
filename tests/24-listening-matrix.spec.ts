@@ -60,7 +60,7 @@ type Measure = {
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
   /** Slice 26 (R5): the reminder's colours against the surface and text tokens. */
-  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonText: string; surface: string; ink: string; buttonContrast: number; buttonHeight: number; buttonRing: string } | null;
+  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonBorder: string; buttonText: string; surface: string; ink: string; buttonContrast: number; buttonHeight: number; buttonRing: string } | null;
 };
 
 for (const surface of SURFACES)
@@ -194,6 +194,7 @@ for (const surface of SURFACES)
                   border: rs.borderTopColor,
                   text: rs.color,
                   buttonBg,
+                  buttonBorder: `${bs.borderTopStyle} ${bs.borderTopWidth} ${bs.borderTopColor}`,
                   buttonText,
                   surface: probe("--color-surface"),
                   ink: probe("--color-text"),
@@ -238,19 +239,21 @@ for (const surface of SURFACES)
             if (await card.isVisible()) failures.push("status card still shown beside the reminder");
             const r = m.reminder;
             if (!r) failures.push("reminder not measured");
-            // Slice 41 step 1 (S2): "I said it" is a plain text button: no fill, ink text at
-            // 7:1 or more, at least 44px tall, with the app's focus ring.
+            // Large-print look (design/sharp/SPEC.md): "I said it" is a secondary button: a white
+            // box with a solid ink edge of 2px or more, ink text at 7:1 or more, at least 44px
+            // tall, with the app's focus ring.
             else if (
               r.bg !== r.surface ||
               r.border !== r.ink ||
               r.text !== r.ink ||
-              !/rgba\(0, 0, 0, 0\)|transparent/.test(r.buttonBg) ||
+              r.buttonBg !== r.surface ||
+              !new RegExp(`^solid [2-9](\\.\\d+)?px ${r.ink.replace(/[()]/g, "\\$&")}$`).test(r.buttonBorder) ||
               r.buttonText !== r.ink ||
               r.buttonContrast < 7 ||
               r.buttonHeight < 44 ||
               !/^(solid|auto) [1-9]/.test(r.buttonRing)
             )
-              failures.push(`reminder: the card is not surface and ink, or "I said it" is not a plain ink text button (7:1, 44px, focus ring): ${JSON.stringify(r)}`);
+              failures.push(`reminder: the card is not surface and ink, or "I said it" is not a secondary button (white box, ink edge, 7:1, 44px, focus ring): ${JSON.stringify(r)}`);
           }
           if (state.name === "said" && !(await page.getByTestId("status-ok").isVisible())) failures.push("status card did not come back after I said it");
           // Slice 26 (designer 01:24Z): on a phone in calm the "Hang up if..." card shows, taking the room

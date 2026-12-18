@@ -69,12 +69,11 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       frame = 0;
       const reminderShowing = root.dataset.reminder === "on";
       const problemShowing = root.dataset.problem === "on";
-      const stripShowing = root.dataset.strip === "on";
       const surface = surfaceNow();
       // Slice 26 review: on a phone in calm the advice comes before old notes, but the
       // newest note keeps two lines (or all of it if shorter); one last line is cut off.
       const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
-      const result = chooseDrops(stepsFor(level, surface, reminderShowing, problemShowing, stripShowing), (applied) => {
+      const result = chooseDrops(stepsFor(level, surface, reminderShowing, problemShowing), (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES);
         if (applied.length) root.classList.add(...applied);
         return !overflows(root, noteLines);

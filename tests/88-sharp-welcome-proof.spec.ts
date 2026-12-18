@@ -80,7 +80,11 @@ async function measure(page: Page) {
         return { name: (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.tagName).trim().slice(0, 24), h: Math.round(r.height), w: Math.round(r.width) };
       });
     const smallest = targets.reduce((a, b) => (Math.min(b.h, b.w) < Math.min(a.h, a.w) ? b : a), targets[0]);
+    const card = document.querySelector("form section:has(input)");
+    const cs = card ? getComputedStyle(card) : null;
     return {
+      cardInner: card && cs ? Math.round(card.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * parseFloat(cs.borderLeftWidth)) : null,
+      saveSkipSameRow: save && skip ? Math.abs(save.getBoundingClientRect().top - skip.getBoundingClientRect().top) < 1 : null,
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       save: box(save),
       skip: box(skip),
