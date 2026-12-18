@@ -78,9 +78,22 @@ export function emailLang(lang: Lang, flags?: ReviewedFlags): Lang {
   return emailReviewed && isReviewed(lang, all) ? lang : "en";
 }
 
-/** The languages the selector offers: English, plus each language whose on-screen strings are all reviewed. */
-export function offeredLangs(reviewed: Record<Exclude<Lang, "en">, ReviewedFlags> = REVIEWED): Lang[] {
+/**
+ * PM 2026-12-18 05:28Z: the language selector is OFF until French and Spanish pass the fit
+ * matrix on the large-print look. Off: only English is offered (no Language row, no
+ * switch from the browser's language); ?lang=fr / ?lang=es still reach them for review.
+ * Turning it on offers every language that passes the REVIEWED gate (reviewedLangs).
+ */
+export const LANGUAGE_SELECTOR_ON = false;
+
+/** The gate: English, plus each language whose on-screen strings are all reviewed. */
+export function reviewedLangs(reviewed: Record<Exclude<Lang, "en">, ReviewedFlags> = REVIEWED): Lang[] {
   return LANGS.filter((lang) => lang === "en" || isReviewed(lang, reviewed[lang]));
+}
+
+/** The languages the selector offers: the gate's, while the selector is on; English only while it is off. */
+export function offeredLangs(on: boolean = LANGUAGE_SELECTOR_ON): Lang[] {
+  return on ? reviewedLangs() : [DEFAULT_LANG];
 }
 
 /** The words for a language. */

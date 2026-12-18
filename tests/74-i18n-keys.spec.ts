@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { en, emailLang, isReviewed, LANGS, messages, offeredLangs, pickLang, REVIEWED, type Lang, type ReviewedFlags } from "../lib/i18n";
+import { en, emailLang, isReviewed, LANGS, LANGUAGE_SELECTOR_ON, messages, offeredLangs, pickLang, REVIEWED, reviewedLangs, type Lang, type ReviewedFlags } from "../lib/i18n";
 
 // Slice 49 (issue 14), phase (b): the French and Spanish dictionaries against English,
 // the per-string REVIEWED flags, and the gate that decides what the selector offers.
@@ -94,19 +94,28 @@ test("gate: every on-screen key counts; flipping only the STOP word to false hid
     for (const key of ["listening.advice.stop.word", "listening.advice.stop.hangUp", "listening.advice.careful.title", "meta.title"] as const) {
       const one = { ...all, [key]: false };
       expect(isReviewed(lang, one), `${lang} ${key}`).toBe(false);
-      expect(offeredLangs({ fr: lang === "fr" ? one : all, es: lang === "es" ? one : all }), `${lang} ${key}`).not.toContain(lang);
+      expect(reviewedLangs({ fr: lang === "fr" ? one : all, es: lang === "es" ? one : all }), `${lang} ${key}`).not.toContain(lang);
     }
     // Any single on-screen key, not just the safety lines.
     for (const l of EN.filter((x) => !x.key.startsWith("email."))) expect(isReviewed(lang, { ...all, [l.key]: false }), l.key).toBe(false);
     // The email.* keys don't count toward the screens.
     const noEmail = { ...all, ...Object.fromEntries(EN.filter((x) => x.key.startsWith("email.")).map((x) => [x.key, false])) } as ReviewedFlags;
     expect(isReviewed(lang, noEmail)).toBe(true);
-    expect(offeredLangs({ fr: noEmail, es: noEmail })).toEqual(["en", "fr", "es"]);
+    expect(reviewedLangs({ fr: noEmail, es: noEmail })).toEqual(["en", "fr", "es"]);
   }
 });
 
-test("gate: the selector offers what the live flags allow (fr/es with email.* unreviewed)", () => {
-  const offered = offeredLangs();
+test("the selector is off for now (PM 05:28Z): only English is offered, whatever the flags", () => {
+  expect(LANGUAGE_SELECTOR_ON).toBe(false);
+  expect(offeredLangs()).toEqual(["en"]);
+  // A French browser stays in English; ?lang=fr still reaches French for review.
+  expect(pickLang(["fr-CA"], null, null)).toBe("en");
+  expect(pickLang(["en-US"], "fr", null)).toBe("en");
+  expect(pickLang(["en-US"], null, "fr")).toBe("fr");
+});
+
+test("gate: once the selector is on, it offers what the live flags allow (fr/es with email.* unreviewed)", () => {
+  const offered = offeredLangs(true);
   expect(offered[0]).toBe("en");
   for (const lang of OTHER) expect(offered.includes(lang)).toBe(isReviewed(lang));
   // The live flags today: every on-screen key reviewed, the 9 email.* keys not.
