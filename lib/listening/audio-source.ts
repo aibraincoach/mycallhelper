@@ -23,6 +23,8 @@ export type AudioSource = {
   stream: MediaStream;
   /** Stop the microphone (or the fixture). Nothing is recorded or stored. */
   stop(): void;
+  /** Issue 144: resume the source's own audio (a fixture's or the sample's AudioContext) after the background. */
+  resume?(): void;
   /** Fixture only: performance.now() at the audio clock's start, for timed proofs. */
   anchor?: number;
 };
@@ -102,6 +104,9 @@ export async function openFixture(name: string): Promise<AudioSource> {
   return {
     stream: dest.stream,
     anchor,
+    resume: () => {
+      if (ctx.state !== "closed") void ctx.resume().catch(() => {});
+    },
     stop: () => {
       try {
         source.stop();
