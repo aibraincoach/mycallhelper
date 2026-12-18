@@ -91,6 +91,9 @@
   cursor: not-allowed;
 }
 
+/* Pressed: main's double 3px edge (PR 174 review B3). The grey fill alone was 1.12:1 against
+   white, too faint to show the state; the double edge is ink at 3:1 or more. */
 .control[aria-pressed="true"] {
-  background: var(--color-text-button-hover);
+  border-style: double;
+  border-width: max(3px, var(--color-border-width));
 }
