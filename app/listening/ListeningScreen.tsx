@@ -15,6 +15,7 @@ import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } f
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
+import { clearStartIntent, hasStartIntent } from "@/lib/listening/start-intent";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
@@ -52,6 +53,20 @@ function newCallRecord(): CallRecord {
   };
 }
 
+/** This tab's active call, if a reload may resume it. Reads only; creates and deletes nothing. */
+async function activeCall(): Promise<{ existing: CallRecord | undefined; resumable: boolean } | null> {
+  const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
+  if (!activeId) return null;
+  const existing = (await getCall(activeId)) ?? undefined;
+  // Issue 148: a call idle for a while is over; start a new one (the old one stays on My calls).
+  return { existing, resumable: !!existing && !existing.demo && canResumeCall(existing, Date.now()) };
+}
+
+/** Issue 166: a reload during a live call may reopen the microphone without a new press. */
+async function hasResumableCall(): Promise<boolean> {
+  return (await activeCall())?.resumable === true;
+}
+
 /**
  * The call to append to: the active one after a reload, or a new one.
  * #81: a sample and a real call never mix. Only a real call resumes, and only
@@ -59,11 +74,10 @@ function newCallRecord(): CallRecord {
  * left unfinished is deleted when the next call starts (it is a made-up call).
  */
 async function openCall(demo: boolean): Promise<CallRecord> {
-  const activeId = sessionStorage.getItem(ACTIVE_CALL_KEY);
-  if (activeId) {
-    const existing = await getCall(activeId);
-    // Issue 148: a call idle for a while is over; start a new one (the old one stays on My calls).
-    if (existing && !demo && !existing.demo && canResumeCall(existing, Date.now())) return existing;
+  const active = await activeCall();
+  if (active) {
+    const { existing, resumable } = active;
+    if (existing && !demo && resumable) return existing;
     sessionStorage.removeItem(ACTIVE_CALL_KEY);
     if (existing?.demo) await deleteCall(existing.id).catch(() => {});
   }
@@ -225,6 +239,19 @@ export function ListeningScreen() {
         router.replace("/demo");
         return;
       }
+      // Issue 166: the real microphone opens only after a press (a fresh one-shot token
+      // from Start listening, Continue or Try again) or for a reload of a call that is
+      // still live. A bookmark, a restored tab or Back goes to "One more step" instead.
+      const realMicrophone = !scriptedRef.current && !demoSample && !fixture;
+      if (realMicrophone && !hasStartIntent()) {
+        const live = await hasResumableCall();
+        if (cancelled) return;
+        if (!live) {
+          clearStartIntent();
+          router.replace("/allow-microphone");
+          return;
+        }
+      }
       try {
         source = scriptedRef.current
           ? { stream: scriptedStream(), stop: () => {} }
@@ -234,6 +261,8 @@ export function ListeningScreen() {
               ? await openFixture(fixture)
               : await openMicrophone();
       } catch (error) {
+        if (cancelled) return;
+        if (realMicrophone) clearStartIntent();
         const kind = error instanceof AudioSourceError ? error.kind : "b";
         router.replace(`/problem?kind=${kind}`);
         return;
@@ -242,6 +271,8 @@ export function ListeningScreen() {
         source.stop();
         return;
       }
+      // The press is spent: Back, Forward or a later visit to /listening needs a new one.
+      if (realMicrophone) clearStartIntent();
       sourceRef.current = source;
       const call = await openCall(demoSample);
       callRef.current = call;

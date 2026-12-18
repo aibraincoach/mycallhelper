@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
+import { markStartIntent } from "@/lib/listening/start-intent";
 import styles from "./allow-microphone.module.css";
 
 function MicIcon() {
@@ -39,6 +40,7 @@ export function AllowMicrophoneScreen() {
     try {
       const source = await openMicrophone();
       source.stop();
+      markStartIntent(); // issue 166: this press is the consent
       router.push("/listening");
     } catch (error) {
       const kind = error instanceof AudioSourceError ? error.kind : "b";

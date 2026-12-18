@@ -9,6 +9,7 @@ import { searchCalls } from "@/lib/calls/search";
 import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
+import { markStartIntent } from "@/lib/listening/start-intent";
 import { GreenWaveIcon } from "./icons";
 import styles from "./my-calls.module.css";
 
@@ -65,7 +66,12 @@ export function MyCallsScreen() {
       return;
     }
     const permission = await microphonePermission();
-    router.push(permission === "granted" ? "/listening" : "/allow-microphone");
+    if (permission === "granted") {
+      markStartIntent(); // issue 166: this press is the consent
+      router.push("/listening");
+      return;
+    }
+    router.push("/allow-microphone");
   };
 
   if (gate !== "home") return null;

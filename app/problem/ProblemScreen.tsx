@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { isProblemKind } from "@/lib/listening/problems";
+import { markStartIntent } from "@/lib/listening/start-intent";
 import { ProblemPanel } from "./ProblemPanel";
 import styles from "./problem.module.css";
 
@@ -17,24 +18,29 @@ export function ProblemScreen() {
   const raw = params.get("kind");
   const kind = isProblemKind(raw) ? raw : "d";
   const [busy, setBusy] = useState(false);
+  // Review finding F3: a press that fails with the same problem is announced again.
+  const [announce, setAnnounce] = useState(0);
 
   const tryAgain = async () => {
+    if (busy) return;
     setBusy(true);
     try {
       const source = await openMicrophone();
       source.stop();
+      markStartIntent(); // issue 166: this press is the consent
       router.push("/listening");
     } catch (error) {
       setBusy(false);
       const next = error instanceof AudioSourceError ? error.kind : "b";
       if (next !== kind) router.replace(`/problem?kind=${next}`);
+      else setAnnounce((n) => n + 1);
     }
   };
 
   return (
     <div className={styles.page} data-testid="problem-page">
       <h1 className={styles.pageTitle}>When something goes wrong</h1>
-      <ProblemPanel kind={kind} busy={busy} onTryAgain={() => void tryAgain()} />
+      <ProblemPanel kind={kind} busy={busy} announce={announce} onTryAgain={() => void tryAgain()} />
     </div>
   );
 }
