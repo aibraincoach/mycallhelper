@@ -1,0 +1,28 @@
+# Large-print Summary: SPEC items mapped to code
+
+Spec of record: `design/sharp/SPEC.md` ("Everywhere" and "Per screen: Summary"), `design/sharp/tokens.css`.
+Branch `feat/sharp-summary`, on the large-print base (PR 174, `origin/feat/sharp-base`) plus `feat/52-l3-summary` (design-review L3).
+
+Captures: `before/` is origin/main (9adc341), `after/` is this branch. Each is 390x844, 320x568 and 1180x820, at 100% and 200%, normal and high contrast (`-hc`): `summary-calm-*`, `summary-careful-*`, `summary-stop-*` (full page), `delete-dialog-*` and `writing-*` (viewport). Made by `tests/90-sharp-summary-proof.spec.ts` (tests/58's calls, a fixed clock, the summary route held open, no paid calls).
+
+| SPEC item | Where | What |
+|---|---|---|
+| Summary: verdict card white, 3px status-colour edge, 12px left edge, radius 0 | `app/call/call-summary.module.css` `.verdictCard` and its `[data-verdict]` rules | `border: var(--rule-bar)` + `border-left-width: 12px`; edge `--color-ok-strong` (calm, as Listening's calm card), `--color-careful-border`, `--color-stop-mark`. The tinted fills are gone. High contrast keeps the black edge (tokens: "as today"), same 3px/12px shape. |
+| Summary: verdict title 800 in ink; only the icon is coloured | `.verdictHeading, .verdictBody, .hungUp` | All ink (`--color-text`). The STOP card's dark-red words (`--color-stop-deep`) are removed; the STOP icon keeps its red. |
+| Summary: tabs as in Notes | `.tabs`, `.tab`, `.tabActive` | No grey tray. Selected: `--color-brand` fill, `--color-on-brand` text. Other: white with `--rule-control` ink edge (2px, 3px high contrast). Square, 700, at least 44px. |
+| Summary: the tab reads "Everything said" (PM ruling F11) | `lib/summary/display.ts` `EVERYTHING_SAID_TAB` | Value changed; tests 46 (two), 23-summary-proof, 60-interruptions updated. Listening's NotesPanel label is another lane's. |
+| Summary: actions are secondary buttons | globals `.text-button` (from the base) on Change name, Read aloud, Email, Delete, Keep it | Unchanged here. The module's `.emailHelper:disabled { opacity: 0.7 }` (from before the base) is removed: opacity took the "Sending…" text under 7:1, and globals' disabled style (muted ink, dashed edge) now applies. |
+| Summary: the emailed line is ink, tick included | `components/HelperEmailStatus.tsx` (new optional `className`), `.toolbar .emailedInk`, `CallScreen.tsx` | Summary passes the ink class (700). Listening's STOP email line is unchanged (another lane). |
+| Everywhere 1: headings and titles 800, -0.01em | `.title`, `.section h2` | `var(--heading-weight)`, `var(--heading-tracking)`. Sizes unchanged. |
+| Everywhere 6: inputs white, 2px ink, 3px high contrast, radius 0 | `.titleInput` (Change name editor) | `var(--rule-control) solid var(--color-control-border)` (was 1px). |
+| Everywhere 3: radius 0; dialogs | `.deleteDialog` | Edge `--rule-control` (2px, 3px high contrast), radius 0 (token). |
+| L3 hand-off: "Keep it" the sharp secondary | `CallScreen.tsx` `text-button ${styles.deleteKeep}`, `.deleteKeep` | Already `.text-button` (white, `--rule-control` ink edge, square, ink 700). Min-height raised 44 to 52px to match "Delete" beside it. Text size untouched. |
+| Everywhere 9 and F7: focus ring | `.summary ... :focus-visible`, globals | 3px ink, offset 3px. Nothing on the Summary is red-filled any more (STOP card is white), so no white-ring exception is needed here; Listening's STOP panel keeps its white ring (not touched). |
+| Everywhere 10: decorative dividers 1px #CFCFCF | `.footer` border-top | `var(--rule-row) solid var(--color-rule)` (black in high contrast). |
+| L3 hand-off: busy mark for "Writing your summary…" | none | SPEC has no busy mark, so none is added (ruling defaulted). The existing static "…" stays; it does not move, so reduced motion is already met. |
+
+Merge resolution (`app/call/CallScreen.tsx`): kept the base's `text-button` classes and icons (PR 151 markup) and L3's refs (`changeNameRef`, `emailButtonRef`) on Change name and Email.
+
+Scope (PM 05:08Z): the delete dialog's behaviour (review F6: showModal, focus to Keep it, Escape and focus return, router.replace, busy Delete) is its own safety lane, slice 58, off main, reusing L3's 88866a7 code and names. This branch keeps L3's F6 code as merged, unchanged, and only styles the dialog (edge, Keep it secondary, heights). When slice 58 merges, this branch rebases onto it and the F6 hunks collapse to 58's version.
+
+Scope (PM 05:09Z): the rename behaviour (review F4: editing, Save changes, Escape, errors, focus return) is its own lane, slice 59, off main, with new rulings (a Cancel button, blur does nothing, a new error line, busy Save, the new title announced). This branch keeps L3's F4 code as merged, unchanged, and only styles the edit row: the name input gets the large-print edge (`--rule-control` ink), Save stays the primary button. The row (`.titleRow`) is `flex-wrap: wrap` with a 14px gap, so 59's Cancel (a `.text-button` secondary) sits beside Save, or wraps under it on a narrow phone or at 200%, with no CSS change; the error line keeps `flex-basis: 100%` and goes under both. When slice 59 merges, this branch rebases onto it and takes 59's behaviour.

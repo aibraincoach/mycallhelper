@@ -489,7 +489,7 @@ export function CallScreen() {
           // failure are each announced (with today's words; nothing new is said).
           <span className={styles.emailArea} role="status" data-testid="email-helper-live">
         {helperCanEmail && summaryEmailSent ? (
-          <HelperEmailStatus testId="email-helper-status" ref={emailSentRef}>
+          <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedInk}>
             {summaryEmailedLine(helperName, call.helperEmailedAt!)}
           </HelperEmailStatus>
         ) : null}

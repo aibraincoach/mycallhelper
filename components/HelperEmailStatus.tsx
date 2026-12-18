@@ -17,13 +17,16 @@ export function HelperEmailStatus({
   children,
   testId,
   ref,
+  className,
 }: {
   children: string;
   testId?: string;
   ref?: Ref<HTMLSpanElement>;
+  /** Large-print look: the Summary passes its own colour (the emailed line is ink there). */
+  className?: string;
 }) {
   return (
-    <span className={styles.sent} data-testid={testId} ref={ref} tabIndex={ref ? -1 : undefined}>
+    <span className={className ? `${styles.sent} ${className}` : styles.sent} data-testid={testId} ref={ref} tabIndex={ref ? -1 : undefined}>
       <SentCheck />
       {children}
     </span>

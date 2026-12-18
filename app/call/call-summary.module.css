@@ -65,7 +65,9 @@
 
 .title {
   font-family: var(--font-display);
-  font-weight: 700;
+  /* Large-print SPEC, Everywhere item 1: titles are 800 with -0.01em tracking. */
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   margin: 0;
   font-size: var(--font-title-summary);
   line-height: 1.1;
@@ -82,9 +84,11 @@
   font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
   width: min(100%, 28rem);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  /* Large-print SPEC item 6: inputs are white with a 2px ink edge (3px in high contrast). */
+  border: var(--rule-control) solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* Slice 59 (issue 180): the name editor takes the whole row: the box, then Save changes and
@@ -211,17 +215,23 @@
   max-width: 100%;
 }
 
-.emailHelper:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
+/* While sending, the button is disabled: globals .text-button:disabled gives muted ink (7:1 or
+   more) and a dashed edge. No opacity here, which took the text under 7:1 (PR 151 review). */
+
+/* Large-print SPEC, Summary: the emailed line is ink, tick included. */
+.toolbar .emailedInk {
+  color: var(--color-text);
+  font-weight: 700;
 }
 
+/* Large-print SPEC, Summary "Tabs as in Notes": the selected tab is an ink fill with white
+   text, the other is white with a 2px ink edge (3px in high contrast). Square, no tray. */
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--space-2);
+  padding: 0;
   border-radius: var(--radius);
-  background: var(--color-tint);
+  background: none;
   align-self: stretch;
   width: 100%;
   max-width: 100%;
@@ -236,11 +246,12 @@
   max-width: 100%;
   padding: 8px 18px;
   border-radius: var(--radius);
-  border: none;
-  background: transparent;
+  border: var(--rule-control) solid var(--color-control-border);
+  background: var(--color-surface);
   font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
-  color: var(--color-muted);
+  font-weight: 700;
+  color: var(--color-text);
   cursor: pointer;
   white-space: normal;
   text-align: center;
@@ -249,34 +260,35 @@
 }
 
 .tabActive {
-  background: var(--color-surface);
-  font-weight: 600;
-  color: var(--color-text);
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-on-brand);
 }
 
+/* Large-print SPEC, Summary: the verdict card is white with a 3px edge in the status colour
+   and a 12px left edge (as Listening's calm card), square. The title and words are ink; only
+   the icon is coloured. */
 .verdictCard {
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 20px 22px;
   border-radius: var(--radius);
-  border: max(2px, var(--color-border-width)) solid var(--color-panel-border);
+  border: var(--rule-bar) solid var(--color-panel-border);
+  border-left-width: 12px;
   background: var(--color-surface);
 }
 
 .verdictCard[data-verdict="ok"] {
-  border-color: var(--color-ok);
-  background: var(--color-ok-surface);
+  border-color: var(--color-ok-strong);
 }
 
 .verdictCard[data-verdict="careful"] {
   border-color: var(--color-careful-border);
-  background: var(--color-careful-bg);
 }
 
 .verdictCard[data-verdict="stop"] {
   border-color: var(--color-stop-mark);
-  background: var(--color-stop-tint);
 }
 
 .verdictIcon {
@@ -301,19 +313,17 @@
 
 /* Issue 79: the brand sheet keeps calm green and careful amber out of text. The colour is in
    the card's edge and the icon; the heading is ink. */
-.verdictCard[data-verdict="ok"] .verdictHeading,
-.verdictCard[data-verdict="careful"] .verdictHeading {
+.verdictHeading,
+.verdictBody,
+.hungUp {
   color: var(--color-text);
 }
 
-/* High contrast (#92, packet section 3): white cards with the thick black edge. */
+/* High contrast (#92, packet section 3): white cards with the black edge (tokens: "as today").
+   The 3px edge and the 12px left edge stay, so the card keeps its large-print shape. */
 :global([data-contrast="high"]) .verdictCard {
   border-color: var(--color-border);
   background: var(--color-surface);
-}
-
-:global([data-contrast="high"]) .tabs {
-  border: var(--color-border-width) solid var(--color-border);
 }
 
 /* Slice 29 (C6): every control on the summary, and in its delete dialog, has the app's ring. */
@@ -321,12 +331,6 @@
 .deleteDialog :is(a, button):focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
-}
-
-.verdictCard[data-verdict="stop"] .verdictHeading,
-.verdictCard[data-verdict="stop"] .verdictBody,
-.verdictCard[data-verdict="stop"] .hungUp {
-  color: var(--color-stop-deep);
 }
 
 .verdictBody,
@@ -345,7 +349,8 @@
 .section h2 {
   margin: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.25;
 }
 
@@ -424,7 +429,8 @@
   flex-wrap: wrap;
   gap: 12px;
   padding-top: var(--space-4);
-  border-top: 1px solid var(--color-panel-border);
+  /* Large-print SPEC item 10: a decorative divider is 1px --color-rule (black in high contrast). */
+  border-top: var(--rule-row) solid var(--color-rule);
 }
 
 .deleteCall {
@@ -435,7 +441,9 @@
 .deleteDialog {
   margin: var(--space-4) 0;
   padding: var(--space-4);
-  border: 2px solid var(--color-panel-border);
+  /* Large-print SPEC item 3: square dialog with an ink edge (2px, 3px in high contrast). */
+  border: var(--rule-control) solid var(--color-panel-border);
+  color: var(--color-text);
   border-radius: var(--radius);
   max-width: 22rem;
   background: var(--color-surface);
@@ -476,8 +484,10 @@
   margin-top: var(--space-3);
 }
 
+/* "Keep it": the large-print secondary (globals .text-button: white, --rule-control ink edge,
+   square, ink 700 text), the same height as "Delete" beside it. */
 .deleteKeep {
-  min-height: 44px;
+  min-height: 52px;
 }
 
 .deleteKeep {
