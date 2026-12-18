@@ -349,6 +349,26 @@
   background: var(--color-surface);
 }
 
+/* Slice 58 (issue 179, slice 52 F6): opened with showModal(), the dialog sits centred over the page
+   at any text size, and scrolls inside itself only if it is taller than the screen. */
+.deleteDialog:modal {
+  margin: auto;
+  max-width: min(22rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* The page behind is dimmed with an ink tint (a token, no new colour). */
+.deleteDialog::backdrop {
+  background: color-mix(in srgb, var(--color-text) 50%, transparent);
+}
+
+/* Deleting: the same words and size; the button just can't be pressed twice. */
+.deleteCall:disabled {
+  cursor: progress;
+}
+
 .deleteDialogActions {
   display: flex;
   flex-wrap: wrap;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
@@ -68,6 +68,35 @@ export function CallScreen() {
   const summaryStarted = useRef(false);
   const stopReadingRef = useRef<(() => void) | null>(null);
   const fullTabRef = useRef<HTMLButtonElement>(null);
+  // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done).
+  const [deleting, setDeleting] = useState(false);
+  const deleteTextId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  // Slice 25 (issue 104) and slice 52 F6: the delete confirm takes focus on "Keep it"; Escape or
+  // "Keep it" closes it and focus goes back to "Delete this call". Same refs as slice 25.
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  // Slice 52: an element that should take focus once it is on screen (after the render that mounts it).
+  const focusNext = useRef<RefObject<HTMLElement | null> | null>(null);
+  useEffect(() => {
+    const target = focusNext.current?.current;
+    if (!target) return;
+    focusNext.current = null;
+    target.focus();
+  });
+  useEffect(() => {
+    if (!showDeleteConfirm) return;
+    const dialog = dialogRef.current;
+    // F6: a real modal (focus trapped, the page behind inert, centred on screen at any text size).
+    if (dialog && !dialog.open) dialog.showModal();
+    keepRef.current?.focus();
+  }, [showDeleteConfirm]);
+  const closeDeleteConfirm = () => {
+    if (deleting) return;
+    dialogRef.current?.close();
+    setShowDeleteConfirm(false);
+    focusNext.current = deleteRef;
+  };
 
   const refresh = useCallback(async (callId: string) => {
     const record = await getCall(callId);
@@ -156,9 +185,18 @@ export function CallScreen() {
   };
 
   const confirmDelete = async () => {
-    if (!id) return;
-    await deleteCall(id);
-    router.push("/");
+    if (!id || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteCall(id);
+    } catch {
+      // The call is still there, so the dialog stays open and Delete can be pressed again.
+      // (Words for the failure come with slice 52 F12.)
+      setDeleting(false);
+      return;
+    }
+    // F6: replace, so Back never lands on the deleted call.
+    router.replace("/");
   };
 
   const sendSummaryEmail = async () => {
@@ -384,6 +422,7 @@ export function CallScreen() {
           type="button"
           className={`text-button text-button-danger ${styles.deleteCall}`}
           data-testid="delete-call"
+          ref={deleteRef}
           onClick={() => setShowDeleteConfirm(true)}
         >
           <ActionIcon name="trash" />
@@ -392,13 +431,31 @@ export function CallScreen() {
       </div>
 
       {showDeleteConfirm ? (
-        <dialog className={styles.deleteDialog} open data-testid="delete-dialog">
-          <p>Delete this call? You can&apos;t undo this.</p>
+        <dialog
+          ref={dialogRef}
+          className={styles.deleteDialog}
+          data-testid="delete-dialog"
+          aria-labelledby={deleteTextId}
+          onCancel={(e) => {
+            // F6: Escape is "Keep it" (and focus goes back to "Delete this call").
+            e.preventDefault();
+            closeDeleteConfirm();
+          }}
+          onClose={() => {
+            // If the browser closes it anyway (a repeated Escape can't be held), keep the page in step.
+            if (deleting) return;
+            setShowDeleteConfirm(false);
+            focusNext.current = deleteRef;
+          }}
+        >
+          <p id={deleteTextId}>Delete this call? You can&apos;t undo this.</p>
           <div className={styles.deleteDialogActions}>
             <button
               type="button"
               className={`text-button text-button-danger ${styles.deleteCall}`}
               data-testid="delete-confirm"
+              disabled={deleting}
+              aria-busy={deleting || undefined}
               onClick={() => void confirmDelete()}
             >
               Delete
@@ -407,7 +464,8 @@ export function CallScreen() {
               type="button"
               className={`text-button ${styles.deleteKeep}`}
               data-testid="delete-keep"
-              onClick={() => setShowDeleteConfirm(false)}
+              ref={keepRef}
+              onClick={closeDeleteConfirm}
             >
               Keep it
             </button>
