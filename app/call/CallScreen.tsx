@@ -449,7 +449,17 @@ export function CallScreen() {
           }}
         >
           <p id={deleteTextId}>Delete this call? You can&apos;t undo this.</p>
+          {/* Designer ruling (PR 181): "Keep it", the safe choice, comes first (on top when stacked). */}
           <div className={styles.deleteDialogActions}>
+            <button
+              type="button"
+              className={`text-button ${styles.deleteKeep}`}
+              data-testid="delete-keep"
+              ref={keepRef}
+              onClick={closeDeleteConfirm}
+            >
+              Keep it
+            </button>
             <button
               type="button"
               className={`text-button text-button-danger ${styles.deleteCall}`}
@@ -459,15 +469,6 @@ export function CallScreen() {
               onClick={() => void confirmDelete()}
             >
               Delete
-            </button>
-            <button
-              type="button"
-              className={`text-button ${styles.deleteKeep}`}
-              data-testid="delete-keep"
-              ref={keepRef}
-              onClick={closeDeleteConfirm}
-            >
-              Keep it
             </button>
           </div>
         </dialog>

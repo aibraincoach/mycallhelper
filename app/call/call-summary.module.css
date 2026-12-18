@@ -350,11 +350,12 @@
 }
 
 /* Slice 58 (issue 179, slice 52 F6): opened with showModal(), the dialog sits centred over the page
-   at any text size, and scrolls inside itself only if it is taller than the screen. */
+   at any text size. It grows to fit both buttons and scrolls inside itself only if it is truly
+   taller than the screen (designer ruling, PR 181). */
 .deleteDialog:modal {
   margin: auto;
   max-width: min(22rem, calc(100% - 2 * var(--space-4)));
-  max-height: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-2));
   overflow-y: auto;
   box-sizing: border-box;
 }
@@ -374,6 +375,10 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+.deleteKeep {
+  min-height: 44px;
 }
 
 .deleteKeep {

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
@@ -47,9 +49,16 @@ async function openDialog(page: Page) {
 
 const focusedTestId = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? null);
 
+const OUT = path.join(__dirname, "..", "proof", "delete-dialog");
+// Designer ruling (PR 181): at these sizes, both buttons show in full without scrolling the dialog.
+const NO_SCROLL = ["360x700", "320x568"];
+// Designer ruling (PR 181): the captures.
+const CAPTURES = ["390x844-100", "360x700-200", "320x568-200"];
+
 const SIZES = [
   { width: 390, height: 844 },
   { width: 360, height: 640 },
+  { width: 360, height: 700 },
   { width: 320, height: 568 },
   { width: 1180, height: 820 },
 ];
@@ -93,10 +102,49 @@ for (const size of SIZES)
         expect(m.backdrop).not.toBe("rgba(0, 0, 0, 0)");
         expect(m.backdrop).not.toBe("transparent");
         expect(await focusedTestId(page), "focus on Keep it").toBe("delete-keep");
-        // Both buttons are 44px or more.
+        // Both buttons are 44px or more, and their words aren't clipped.
         for (const id of ["delete-confirm", "delete-keep"]) {
-          const box = await page.getByTestId(id).boundingBox();
-          expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(44);
+          const b = await page.getByTestId(id).evaluate((el) => ({
+            h: el.getBoundingClientRect().height,
+            clipped: el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
+          }));
+          expect(b.h, `${id} height`).toBeGreaterThanOrEqual(44);
+          expect(b.clipped, `${id} words not clipped`).toBe(false);
+        }
+        // Designer ruling (PR 181): "Keep it" comes first, on top when the buttons stack.
+        const order = await dialog.evaluate((el) => {
+          const keep = el.querySelector('[data-testid="delete-keep"]')!;
+          const del = el.querySelector('[data-testid="delete-confirm"]')!;
+          const k = keep.getBoundingClientRect();
+          const d = del.getBoundingClientRect();
+          return {
+            domFirst: !!(keep.compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING),
+            visuallyFirst: k.bottom <= d.top + 0.5 || (Math.abs(k.top - d.top) < 1 && k.right <= d.left + 0.5),
+          };
+        });
+        expect(order.domFirst, "Keep it before Delete").toBe(true);
+        expect(order.visuallyFirst, "Keep it left of, or above, Delete").toBe(true);
+        const key = `${size.width}x${size.height}`;
+        if (step === 4 && NO_SCROLL.includes(key)) {
+          const fit = await dialog.evaluate((el) => {
+            const d = el.getBoundingClientRect();
+            const inside = (id: string) => {
+              const r = el.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+              return r.top >= d.top && r.bottom <= d.bottom && r.left >= d.left && r.right <= d.right;
+            };
+            return {
+              scrolls: el.scrollHeight > el.clientHeight + 1,
+              keepInside: inside("delete-keep"),
+              deleteInside: inside("delete-confirm"),
+            };
+          });
+          expect(fit.scrolls, "the dialog doesn't need to scroll").toBe(false);
+          expect(fit.keepInside, "Keep it fully visible").toBe(true);
+          expect(fit.deleteInside, "Delete fully visible").toBe(true);
+        }
+        if (contrast === "normal" && CAPTURES.includes(`${key}-${pct}`)) {
+          fs.mkdirSync(OUT, { recursive: true });
+          await page.screenshot({ path: path.join(OUT, `${key}-${pct}.png`) });
         }
       });
     }
