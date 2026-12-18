@@ -136,13 +136,13 @@ const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'>\]])?/gi;
 /*
  * Bare domains. Rule: when unsure, remove it. Over-removal is safe; a live scam domain in
  * the helper email is not.
- * - DOMAINISH: dotted parts ending in ANY lowercase top-level domain of 2-24 letters
- *   ("amazon-refund.support", "bank-verify.ru"). Case-sensitive on purpose, so a capitalised
- *   next word ("Mr.Smith", "no.Then", "2:30.Okay") is ordinary speech and stays.
+ * - DOMAINISH: dotted parts in any case ending in ANY lowercase top-level domain of 2-24
+ *   letters ("amazon-refund.support", "PayPal-Secure.click"). The top-level domain is
+ *   case-sensitive on purpose, so a capitalised next word ("Mr.Smith", "no.Then", "2:30.Okay") is ordinary speech and stays.
  * - DOMAINISH_KNOWN: a second pass for well-known top-level domains in any case
  *   ("Amazon-Refund.COM", "PayPal.com").
  */
-const DOMAINISH = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\b/g;
+const DOMAINISH = /\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[a-z]{2,24}\b/g;
 const TLDS = "com|net|org|io|co|info|biz|tech|app|dev|ca|us|uk|au|my|nz|in|xyz|online|site|shop|store|top|me|ly|link|cc|tv|gov|edu";
 const DOMAINISH_KNOWN = new RegExp(`\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:${TLDS})\\b`, "gi");
 const EMAILISH = /[^\s@"'(<\[]*@(?:[^\s@]*[^\s@.,;:!?)"'>\]])?/g;

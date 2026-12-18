@@ -244,6 +244,12 @@ test.describe("compose: safety", () => {
       ["Go to PayPal.com now", "Go to [web address removed] now"],
       ["Call Amazon-Refund.COM back", "Call [web address removed] back"],
       ["Version 2.5 of the app", "Version 2.5 of the app"],
+      ["Log in at PayPal-Secure.click", "Log in at [web address removed]"],
+      ["Go to Amazon-Refund.support", "Go to [web address removed]"],
+      ["Pay at IRS-Payment.help now", "Pay at [web address removed] now"],
+      ["Verify at Bank.Verify.ru today", "Verify at [web address removed] today"],
+      ["Ask for St.John at the desk", "Ask for St.John at the desk"],
+      ["It was Dr.Who on the line", "It was Dr.Who on the line"],
     ];
     for (const [input, output] of cases) expect(defang(input), input).toBe(output);
   });
