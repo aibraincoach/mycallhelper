@@ -1,6 +1,6 @@
 # Large-print look: Welcome
 
-Before = main before the large-print look (9adc341). After = feat/sharp-welcome (main 5c762f7 with PRs 174 and 175, plus L5 and this slice).
+Before = main before the large-print look (9adc341). After = feat/sharp-welcome (main 5c762f7 with PRs 174 and 175, plus L5 and this slice; head d2d2954).
 Captures: `before/` and `after/`, named `<first|edit>-<size>-<100|200>-<normal|high>.png`. Phone sizes also
 have a `-lower.png` scrolled to the form's end and "Say this". `fit.json` in each folder holds the
 measurements for every cell (mid-word breaks, page overflow, Save and Skip size, lines and side padding, the
@@ -44,6 +44,9 @@ on main).
   its box at every width too, no placeholder), and its short-wide block at the end of welcome.module.css
   (min-width 500px and max-height 860px) together with this lane's flex-basis fix, which covers wide
   screens taller than 860px (tests/49 checks the row at 1180x820 and 1180x1000).
+- Fold at 1180x820: with four hint lines above their boxes, Save and Skip sat 46px below the fold (top 808,
+  bottom 866 of 820). In 175's short-wide block only: title-to-columns gap 28 to 16px, boxes 56 to 48px
+  tall, one-line hints' line height 1.35 to 1.25. No text size change; targets stay over 44px.
 - Designer follow-up 04:42Z: `recorded.”` is wrapped in a `white-space: nowrap` span (`.keepTogether`),
   so the closing quote never sits alone. The visible text is identical.
 - No word changes. Colour literals only in token files.

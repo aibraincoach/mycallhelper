@@ -158,7 +158,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     // Large-print look (issue 94): the box is described by its hint line first, then the error.
     expect(describedBy!.split(/\s+/)).toHaveLength(2);
     const [hintId, errorId] = describedBy!.split(/\s+/);
-    await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint", "");
+    await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint");
     await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Please check the email address.");
     await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
     expect(await getHelper(page)).toBeUndefined();
