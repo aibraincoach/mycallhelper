@@ -85,6 +85,9 @@ test("the check system text is the prompt alone in en, plus one language line in
   expect(checkSystemText()).toBe(prompt);
   for (const lang of ["fr", "es"] as const) {
     expect(checkSystemText(lang)).toBe(`${prompt}\n\n${CHECK_LANGUAGE_LINES[lang]}`);
-    expect(CHECK_LANGUAGE_LINES[lang]).toContain("Keep `quote` exactly as said.");
+    // Issue 224: Spanish spells out the verbatim quote rule; French keeps the original wording.
+    expect(CHECK_LANGUAGE_LINES[lang]).toContain(
+      lang === "es" ? "Copy `quote` word for word from the text" : "Keep `quote` exactly as said.",
+    );
   }
 });

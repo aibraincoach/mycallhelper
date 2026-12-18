@@ -211,8 +211,10 @@ export const CHECK_LANGUAGE_LINES = {
     "JSON keys and `level` values stay in English. " +
     'Never use the words "IA", "transcription", "session" or "analyse".',
   es:
-    'Write `notes` and `reasons[].why` in Spanish, using "usted". Keep `quote` exactly as said. ' +
+    'Write `notes` and `reasons[].why` in Spanish, using "usted". ' +
+    "Copy `quote` word for word from the text, exactly as written, without changing any word. " +
     "JSON keys and `level` values stay in English. " +
+    "A stated debt or unpaid tax amount is not by itself a warning sign. " +
     'Never use the words "IA", "transcripción", "sesión" or "análisis".',
 } as const;
 
