@@ -64,16 +64,30 @@ test("compose route: demo returns 403 without Resend fetch", async () => {
   expect(resendCalls).toBe(0);
 });
 
-test("per-call cap: second stop alert is 429", async () => {
+test("per-call cap: a same-helper stop retry is already sent; another helper is 429", async () => {
+  // PM ruling on issue 204: a same-recipient retry of the same trigger on the same call
+  // returns 200 alreadySent (nothing sent), for both summary and stop; a different
+  // recipient on the same call is still refused. Mirrors the summary test below.
+  const body = { ...validBody, callId: `call-${Date.now()}-stop204` };
   const fetchImpl = () =>
     Promise.resolve(new Response(JSON.stringify({ id: "x" }), { status: 200 }));
-  const gate = guardPaidRoute(authedRequest(validBody), "helper_email");
+  const gate = guardPaidRoute(authedRequest(body), "helper_email");
   expect(gate.ok).toBe(true);
   if (!gate.ok) return;
-  const first = await handleHelperEmailRequest(authedRequest(validBody), gate.clientKey, { fetchImpl });
+  const first = await handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl });
   expect(first.status).toBe(200);
-  const second = await handleHelperEmailRequest(authedRequest(validBody), gate.clientKey, { fetchImpl });
-  expect(second.status).toBe(429);
+  const second = await handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl });
+  expect(second.status).toBe(200);
+  const answer = (await second.json()) as { ok: boolean; alreadySent?: boolean; sentAt?: string };
+  expect(answer.ok).toBe(true);
+  expect(answer.alreadySent).toBe(true);
+  expect(Number.isFinite(Date.parse(answer.sentAt ?? ""))).toBe(true);
+  const other = await handleHelperEmailRequest(
+    authedRequest({ ...body, helper: { name: "Sarah", email: "someone-else@resend.dev" } }),
+    gate.clientKey,
+    { fetchImpl },
+  );
+  expect(other.status).toBe(429);
 });
 
 test("issue 204: two summary requests at once reach the provider once; a failed send can be retried", async () => {
