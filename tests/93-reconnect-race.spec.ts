@@ -302,7 +302,7 @@ test.describe("issue 144: a recovery ends only the current session's own c retry
     await scriptProblem(page, "c");
     const tryAgain = page.getByTestId("problem-c").getByRole("button", { name: "Try again" });
     await expect(tryAgain).toBeEnabled();
-    await holdFirstConnect(page);
+    await holdConnects(page);
 
     await tryAgain.click();
     await expect.poll(() => connects(page)).toBe(1);
