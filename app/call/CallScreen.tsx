@@ -29,6 +29,7 @@ import {
 import { requestSummary } from "@/lib/summary/client";
 import { NOTHING_HEARD, SHOW_EVERYTHING_SAID, SUMMARY_FAILED, WRITING_SUMMARY, shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 import styles from "./call-summary.module.css";
+import { ActionIcon } from "@/components/ActionIcon";
 
 type Tab = "summary" | "full";
 
@@ -242,13 +243,14 @@ export function CallScreen() {
         {!editingTitle ? (
           <button
             type="button"
-            className={styles.changeName}
+            className={`text-button ${styles.changeName}`}
             data-testid="change-name"
             onClick={() => {
               setTitleDraft(call.title || "Call");
               setEditingTitle(true);
             }}
           >
+            <ActionIcon name="pencil" />
             Change name
           </button>
         ) : null}
@@ -259,7 +261,8 @@ export function CallScreen() {
       </p>
 
       <div className={styles.toolbar}>
-        <button type="button" className={styles.readAloud} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
+        <button type="button" className={`text-button ${styles.readAloud}`} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
+          <ActionIcon name="speaker" />
           {reading ? "Stop reading" : "Read aloud"}
         </button>
         {helperCanEmail && summaryEmailSent ? (
@@ -270,7 +273,7 @@ export function CallScreen() {
         {helperCanEmail && !summaryEmailSent && emailLive ? (
           <button
             type="button"
-            className={styles.emailHelper}
+            className={`text-button ${styles.emailHelper}`}
             data-testid="email-helper"
             disabled={emailSending}
             onClick={() => {
@@ -280,6 +283,7 @@ export function CallScreen() {
               })();
             }}
           >
+            <ActionIcon name="envelope" />
             {emailSending ? SUMMARY_SENDING : showSummaryEmailRetry ? SUMMARY_SEND_FAILED : SUMMARY_SEND_LABEL(helperName)}
           </button>
         ) : null}
@@ -378,10 +382,11 @@ export function CallScreen() {
       <div className={styles.footer} data-testid="call-actions">
         <button
           type="button"
-          className={styles.deleteCall}
+          className={`text-button text-button-danger ${styles.deleteCall}`}
           data-testid="delete-call"
           onClick={() => setShowDeleteConfirm(true)}
         >
+          <ActionIcon name="trash" />
           Delete this call
         </button>
       </div>
@@ -392,7 +397,7 @@ export function CallScreen() {
           <div className={styles.deleteDialogActions}>
             <button
               type="button"
-              className={styles.deleteCall}
+              className={`text-button text-button-danger ${styles.deleteCall}`}
               data-testid="delete-confirm"
               onClick={() => void confirmDelete()}
             >
@@ -400,7 +405,7 @@ export function CallScreen() {
             </button>
             <button
               type="button"
-              className={styles.deleteKeep}
+              className={`text-button ${styles.deleteKeep}`}
               data-testid="delete-keep"
               onClick={() => setShowDeleteConfirm(false)}
             >

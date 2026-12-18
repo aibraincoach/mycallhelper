@@ -19,7 +19,8 @@
 
 .title {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.15;
 }
 
@@ -39,7 +40,7 @@
   width: 100%;
   box-sizing: border-box;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   background: var(--color-brand);
   color: var(--color-on-brand);
   font: inherit;

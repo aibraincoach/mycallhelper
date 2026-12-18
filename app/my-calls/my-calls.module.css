@@ -28,7 +28,7 @@
   max-width: 100%;
   box-sizing: border-box;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   background: var(--color-brand);
   color: var(--color-on-brand);
   /* Canvas PadLHome/PadPHome/LapHome 29 px, their XL boards 59 px (Issue 87). */
@@ -47,7 +47,13 @@
 }
 
 .startButton:disabled {
-  opacity: 0.7;
+  /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
+     treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
+     dashed ink edge, drawn inside so the button keeps its size. */
+  background: var(--color-surface);
+  color: var(--color-muted);
+  outline: var(--rule-control) dashed var(--color-control-border);
+  outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }
 
@@ -80,7 +86,8 @@
 .sectionTitle {
   margin: var(--space-1) 0 0;
   font-size: calc(var(--font-body) * var(--text-scale));
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   color: var(--color-muted);
 }
 
@@ -111,22 +118,15 @@
   max-width: 100%;
   min-height: 52px;
   padding: 0 14px;
-  border-radius: 12px;
-  border: max(1.5px, var(--color-border-width)) solid var(--color-control-border);
+  border-radius: var(--radius);
+  border: var(--rule-control) solid var(--color-control-border);
   background: var(--color-surface);
   font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale));
 }
 
 .callSearchClear {
-  min-height: var(--control-min-size);
-  padding: 0 var(--space-3);
-  border-radius: 999px;
-  border: 1.5px solid var(--color-control-border);
-  background: var(--color-surface);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  flex: none;
 }
 
 .callListEmpty {
@@ -167,7 +167,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--color-surface);
   border: 1px solid var(--color-panel-border);
   color: var(--color-text);
@@ -204,7 +204,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: calc(var(--font-body) * var(--text-scale) * 0.91);
   font-weight: 700;
 }

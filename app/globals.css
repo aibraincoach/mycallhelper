@@ -15,11 +15,40 @@
   --text-scale: 1;
   --font-body: 22px;
   --line-height-body: 1.35;
-  --font-family: var(--font-inter, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: var(--font-newsreader, "Newsreader"), Georgia, "Times New Roman", serif;
-  /* Slate secondary text (brand #60, design/brand/tokens.css). */
-  --color-muted: #3e4654;
-  --color-text-muted: #3e4654;
+  /* Large-print look (design/sharp/tokens.css): one typeface, Atkinson Hyperlegible Next,
+     self-hosted through next/font/local (app/layout.tsx sets --font-atkinson). Sizes are
+     unchanged; only the face changes. Headings, titles and the wordmark are 800. */
+  --font-family: var(--font-atkinson, "Atkinson Hyperlegible Next"), "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-family);
+  /* Screen titles keep main's sizes (SPEC: "same sizes as today", PR 174 review S1). */
+  --font-title-welcome: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(46px, calc(var(--font-body) * var(--text-scale) * 2.1)));
+  --font-title-mic: calc(var(--font-body) * var(--text-scale) * 2.09);
+  --font-title-summary: calc(var(--font-body) * var(--text-scale) * 1.91);
+  --font-title-problem: max(calc(var(--font-body) * var(--text-scale)), min(calc(var(--font-body) * var(--text-scale) * 1.82), 13vw));
+  --heading-weight: 800;
+  --heading-tracking: -0.01em;
+
+  /* Shape: square everywhere (buttons, inputs, cards, chips, tabs, pills, dialogs).
+     Circles drawn inside icons stay round. */
+  --radius: 0;
+  --radius-control: var(--radius);
+
+  /* Rules */
+  --rule-bar: 3px; /* under the top bar; between Advice and Notes */
+  --rule-control: 2px; /* edge of every secondary button, input, chip and tab */
+  --rule-row: 1px; /* between list rows (decorative, --color-rule) */
+  --rule-section: 8px; /* hub only: above each section and the footer */
+  --rule-newest: 6px; /* left bar on the newest note */
+
+  /* Primary button: ink fill, white 700 text, no arrow. */
+  --button-primary-min-height: 56px;
+  --button-primary-padding: 16px 28px;
+
+  --color-text-button-hover: rgb(17 17 17 / 6%);
+  --color-muted: #3a3a3a; /* slate secondary text, 11.37:1 on white */
+  --color-text-muted: #3a3a3a;
+  --color-note-older: #4a4a4a; /* older notes, 8.86:1 on white */
+  --color-rule: #cfcfcf; /* decorative dividers between list rows */
 
   /* Top bar — fixed 60px tall, fixed 18px bold text at every step */
   --bar-height: 60px;
@@ -29,17 +58,18 @@
 
   /* Focus ring and raised-panel shadow (moved out of TextControls.module.css) */
   --focus-ring-width: 3px;
-  --focus-ring-offset: 2px;
+  --focus-ring-offset: 3px; /* on the ink primary button the ring sits on white */
   --shadow-popover: 0 4px 16px rgb(0 0 0 / 18%);
 
-  /* Normal palette: the signed brand (#60, design/brand/tokens.css and app-tokens.css). */
-  --color-bg: #faf7f2; /* warm paper */
-  --color-text: #1a1f2b; /* ink */
+  /* Normal palette: ink on white (large-print look, design/brand/tokens.css). Green, amber
+     and red appear only for the three statuses; there is no blue. */
+  --color-bg: #ffffff;
+  --color-text: #111111; /* ink, 18.88:1 on white */
   --color-surface: #ffffff;
-  --color-border: #8a8275; /* control outlines, 3.6:1 */
-  --color-border-soft: #e3ddd2; /* hairline dividers */
-  --color-panel-border: #e3ddd2;
-  --color-tint: #f2ede4; /* linen */
+  --color-border: #111111; /* every edge you can press is ink */
+  --color-border-soft: #cfcfcf; /* decorative dividers */
+  --color-panel-border: #111111;
+  --color-tint: #f2f2f2; /* quiet fills, ink on it 16.87:1 */
   --color-border-width: 1px;
   --color-ok: #1e6b33;
   --color-careful-text: #7a4b00;
@@ -48,15 +78,15 @@
   --color-stop: #9e1b14;
   --color-stop-text: #ffffff;
 
-  /* Brand (#60): Harbour blue means "this is us" and "press here". */
-  --color-brand: #1f4e8c; /* logo tile, the main button, links, focus ring */
-  --color-brand-strong: #173b6b; /* pressed and hover */
+  /* Brand: ink. The Listening pill, the primary button, links and the focus ring. */
+  --color-brand: #111111;
+  --color-brand-strong: #000000; /* pressed and hover */
   --color-on-brand: #ffffff; /* text and marks on brand and stop red */
-  --color-brand-tint: #e8eff7; /* numbered steps, selected rows */
-  --color-link: var(--color-brand);
-  --color-focus: var(--color-brand);
-  --color-brand-accent: #ffffff; /* the mark on the logo tile (green is not for marks) */
-  --color-control-border: #8a8275; /* outline of secondary buttons and chips */
+  --color-brand-tint: #f2f2f2; /* numbered steps, selected rows */
+  --color-link: #111111;
+  --color-focus: #111111;
+  --color-brand-accent: #ffffff; /* the wave on the Listening pill */
+  --color-control-border: #111111; /* edge of secondary buttons, inputs, chips and tabs */
 
   /* Component colours (#71) the brand sheet leaves as they were. */
   --color-ok-strong: #2f5310; /* green text and borders ("I can hear", sent) */
@@ -103,11 +133,16 @@
   --color-stop: #a00000;
   --color-careful-text: #7a4b00;
   --color-careful-bg: #fff3c4;
-  --color-brand: #0f2e57;
-  --color-brand-strong: #0f2e57;
+  /* Large-print look: as before (black on white); only these change. */
+  --color-brand: #000000;
+  --color-brand-strong: #000000;
+  --color-note-older: #000000;
+  --color-rule: #000000;
+  --rule-control: 3px;
+  --rule-bar: 3px;
   --color-brand-tint: #ffffff;
   --color-brand-accent: #ffffff;
-  /* Slice 28/29 (#92, #79): controls and the summary's status cards are white with black edges. */
+  /* Slice 28/29 (issues 92 and 79): controls and the summary's status cards are white with black edges. */
   --color-control-border: #000000;
   --color-ok-surface: #ffffff;
   --color-ok-tint: #ffffff;
@@ -145,6 +180,15 @@ body {
 /* Headings are 1.5x (h1) and 1.2x (h2) body text, but on narrow screens they
    ease back toward body size so a word like "Welcome" never splits mid-word
    at 200%. They never go below the body text size. */
+/* Large-print look: headings and titles are 800 with -0.01em tracking, at today's sizes. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+}
+
 h1 {
   font-size: max(
     calc(var(--font-body) * var(--text-scale)),
@@ -181,6 +225,13 @@ h1 {
   color: var(--color-text);
 }
 
+/* Links are ink with a 2px underline, 3px below the text. */
+:where(a) {
+  color: var(--color-link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 /* Inline text links ("Change", "Add a helper", "How to use this"): underlined,
    and padded out to a 44px target without changing the line's look. */
 .text-link {
@@ -191,7 +242,8 @@ h1 {
   color: var(--color-link);
   font-weight: 700;
   text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .text-link:focus-visible {
@@ -254,8 +306,9 @@ h1 {
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
-  border-radius: var(--space-2);
+  /* Inputs: white, 2px ink edge (3px in high contrast), square. */
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius);
 }
 
 .field input:focus-visible {
@@ -336,25 +389,77 @@ html.welcome-dock-active {
   padding: var(--space-3) var(--space-5);
   font: inherit;
   font-weight: 700;
-  border-radius: var(--space-2);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
+/* Primary: ink fill, white 700 text, square, at least 56px tall, 16px 28px padding. */
 .button-primary {
-  color: var(--color-surface);
-  background: var(--color-text);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  min-height: var(--button-primary-min-height);
+  padding: var(--button-primary-padding);
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+  border: var(--rule-control) solid var(--color-brand);
 }
 
+/* Secondary: white box with an ink edge (2px, 3px in high contrast), ink 700 text. */
 .button-secondary {
   color: var(--color-text);
   background: var(--color-surface);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
+  border: var(--rule-control) solid var(--color-control-border);
 }
 
 .button:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
+}
+
+/* Three kinds of button. Primary is the ink fill (each screen's own class or
+   .button-primary). Secondary is this box: white, an ink --rule-control edge (2px, 3px
+   in high contrast), square, ink 700 text, with its line icon inside. Large-print look:
+   the box replaces the borderless text buttons of issue 151, so older users can see it
+   is a button. Destructive is the same box with STOP-red text. At least 44px tall. */
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-min-size);
+  padding: var(--space-2) var(--space-3);
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.text-button:hover:not(:disabled) {
+  background: var(--color-text-button-hover);
+}
+
+.text-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Disabled: muted ink (7:1 or more) and a dashed edge, never opacity (PR 151 review). */
+.text-button:disabled {
+  color: var(--color-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.text-button-danger {
+  color: var(--color-stop-mark);
+}
+
+.text-button-icon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
 }
 
 /* ---- My calls start card (packet §4.2) ---------------------------------- */
@@ -364,7 +469,7 @@ html.welcome-dock-active {
   padding: var(--space-5);
   background: var(--color-surface);
   border: max(2px, var(--color-border-width)) solid var(--color-text);
-  border-radius: var(--space-2);
+  border-radius: var(--radius);
 }
 
 .start-card h2 {
@@ -470,7 +575,7 @@ main.page:has(.listening) {
   padding: var(--space-4);
   background: var(--color-surface);
   border: var(--color-border-width) solid var(--color-panel-border);
-  border-radius: var(--space-2);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -516,7 +621,7 @@ main.page:has(.listening) {
 .status-card {
   padding: var(--space-3);
   border: 3px solid var(--color-ok);
-  border-radius: var(--space-2);
+  border-radius: var(--radius);
 }
 
 /* §3 contrast rule: the amber is an outline and fill only; text stays the text colour. */
@@ -529,7 +634,8 @@ main.page:has(.listening) {
 .status-title {
   margin: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 1.1);
-  font-weight: 700;
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.2;
 }
 
@@ -582,8 +688,9 @@ main.page:has(.listening) {
   align-items: center;
   gap: var(--space-2) var(--space-4);
   padding: var(--space-3);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
-  border-radius: 14px;
+  /* Slice 41 step 2d: the same white card and hairline as the calm card. */
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
 }
@@ -629,11 +736,8 @@ main.page:has(.listening) {
   }
 }
 
+/* Slice 41 step 1: "I said it" is a plain text button (S2), bold. */
 .reminder-button {
-  color: var(--color-surface);
-  background: var(--color-text);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
-  padding: var(--space-2) var(--space-4);
   font-weight: 800;
 }
 
@@ -644,7 +748,7 @@ main.page:has(.listening) {
   gap: var(--space-2);
   padding: var(--space-4);
   border-width: 2px;
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 
 .status-card-careful .status-line {
@@ -678,7 +782,7 @@ main.page:has(.listening) {
   flex-direction: column;
   gap: var(--space-3);
   padding: 10px var(--space-3);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
   line-height: 1.35;
@@ -748,7 +852,7 @@ main.page:has(.listening) {
   color: var(--color-stop);
   background: #ffffff;
   border: 3px solid #ffffff;
-  border-radius: var(--space-2);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -833,7 +937,7 @@ main.page:has(.listening) {
   padding: var(--space-4);
   background: var(--color-surface);
   border: var(--color-border-width) solid var(--color-panel-border);
-  border-radius: var(--space-2);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -932,7 +1036,7 @@ main.page:has(.listening) {
 .note {
   flex: none;
   padding: var(--space-2);
-  border-radius: var(--space-1);
+  border-radius: var(--radius);
 }
 
 /* Slice 36 (#86): the note that set off Be careful is bold on a yellow highlight. */
@@ -940,7 +1044,7 @@ main.page:has(.listening) {
   background: var(--color-careful-note);
   color: var(--color-text);
   font-weight: 700;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 /* High contrast keeps an outline as well: the yellow alone is faint against white. */
@@ -1044,7 +1148,7 @@ main.page:has(.listening) {
   background: var(--color-surface);
   color: var(--color-text);
   border: max(2px, var(--color-border-width)) solid var(--color-text);
-  border-radius: var(--space-2);
+  border-radius: var(--radius);
 }
 
 .problem-title {

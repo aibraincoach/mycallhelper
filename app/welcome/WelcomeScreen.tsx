@@ -7,6 +7,7 @@ import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import styles from "./welcome.module.css";
+import { ActionIcon } from "@/components/ActionIcon";
 
 const EMAIL_ERROR = "Please check the email address.";
 /** Slice 35 (review of PR 133): a save with no name says so on the name box. Proposed; the designer approves. */
@@ -185,8 +186,9 @@ export function WelcomeScreen() {
       {/* Slice 32 (#88): on a phone only "Skip for now" is pinned; on wider screens the dock
           takes no box of its own and Skip sits beside Save as before. */}
       <span ref={actionsRef} className={styles.skipDock}>
-        <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={onSkip}>
+        <button type="button" className={`text-button ${styles.secondaryBtn}`} disabled={busy} onClick={onSkip}>
           Skip for now
+          <ActionIcon name="arrow" />
         </button>
       </span>
     </>
