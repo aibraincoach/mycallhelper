@@ -16,6 +16,8 @@ export type AlarmKind =
   | "breaker_check_astra"
   | "breaker_transcription_secret"
   | "breaker_summary"
+  // Slice 50: the summary's Astra calls reached their hourly ceiling.
+  | "breaker_summary_astra"
   | "breaker_helper_email";
 
 const fired = new Set<AlarmKind>();

@@ -14,9 +14,10 @@ export type PaidRouteKind = "transcription_secret" | "check" | "summary" | "help
  * What the hourly breakers count: each paid route, plus `check_astra` (slice
  * 37), the Astra fallback inside a check. Nexus answers most checks at no
  * OpenAI cost; only the Astra fallback spends the OpenAI credit, so it has its
- * own ceiling below the route's.
+ * own ceiling below the route's. Slice 50: `summary_astra` is the same for the
+ * summary, which now runs on Nexus with Astra as the fallback.
  */
-export type BreakerKind = PaidRouteKind | "check_astra";
+export type BreakerKind = PaidRouteKind | "check_astra" | "summary_astra";
 
 const ROUTE_LIMITS: Record<PaidRouteKind, RateLimitConfig> = {
   transcription_secret: { limit: 6, windowMs: 10 * 60 * 1000 },
@@ -41,6 +42,8 @@ const MAX_WINDOW_MS = 10 * 60 * 1000;
  * warm instances. That is why they are low.
  * - check_astra: the Astra fallback, the one priced call (about $0.006 each).
  * - check: all checks; bounds load, no longer the money limit.
+ * - summary_astra: the summary's Astra calls (fallback, or primary when
+ *   SUMMARY_PROVIDER=astra); the same as the summary route's ceiling.
  * - summary, transcription_secret: placeholders until their prices are read
  *   off the usage page; one a minute each.
  * - helper_email: not OpenAI; unchanged.
@@ -48,6 +51,7 @@ const MAX_WINDOW_MS = 10 * 60 * 1000;
 export const PAID_ROUTE_HOURLY_CEILING: Record<BreakerKind, number> = {
   check_astra: 400,
   check: 1200,
+  summary_astra: 60,
   transcription_secret: 60,
   summary: 60,
   helper_email: 60,

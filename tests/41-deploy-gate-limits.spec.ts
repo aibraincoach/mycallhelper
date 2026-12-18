@@ -332,7 +332,7 @@ test.describe("breaker and eviction", () => {
     } finally {
       console.error = origError;
     }
-    expect(PAID_ROUTE_HOURLY_CEILING).toEqual({ check_astra: 400, check: 1200, transcription_secret: 60, summary: 60, helper_email: 60 });
+    expect(PAID_ROUTE_HOURLY_CEILING).toEqual({ check_astra: 400, check: 1200, summary_astra: 60, transcription_secret: 60, summary: 60, helper_email: 60 });
   });
 
   test("empty rate-limit windows are dropped", async () => {

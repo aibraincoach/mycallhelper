@@ -2,7 +2,8 @@
 
 import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sameOrigin } from "../deploy-gate/origin";
-import { runSummary, type CallOutcome } from "./service";
+import type { CallOutcome } from "./service";
+import { summaryWithFallback, type SummaryFallbackResult, type SummaryProviders } from "./summary-with-fallback";
 import type { SummaryResult } from "./contracts";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 
@@ -16,16 +17,23 @@ export const MAX_SUMMARY_TEXT_CHARS = 60_000;
 /** #103 R6: 4 bytes per character covers any language, so the character cap is the one that binds. */
 export const SUMMARY_MAX_BODY_BYTES = 4 * MAX_SUMMARY_TEXT_CHARS + 4096;
 
+/** One line per summary, like the check's. Never the call text (§6). */
 export type SummaryLogEntry = {
   t: string;
-  provider: string;
+  provider: string | null;
   servedModel: string | null;
   latencyMs: number;
   status: string;
+  fellBack: boolean;
+  /** What Nexus did on this summary, so every 429 is visible after the one-time alarm. */
+  nexusStatus: string | null;
 };
 
 export type SummaryRouteDeps = {
-  summarize?: (input: { text: string }) => Promise<CallOutcome<SummaryResult>>;
+  /** Stub the providers inside the fallback (Nexus, then Astra). */
+  providers?: SummaryProviders;
+  /** Replace the whole summary (tests of the route alone). */
+  summarize?: (input: { text: string }) => Promise<CallOutcome<SummaryResult> & Partial<Omit<SummaryFallbackResult, keyof CallOutcome<SummaryResult>>>>;
   log?: (entry: SummaryLogEntry) => void;
   now?: () => number;
 };
@@ -44,6 +52,7 @@ function json(body: unknown, status = 200): Response {
 function statusOf(outcome: CallOutcome<SummaryResult>): string {
   if (outcome.ok) return "ok";
   if (/HTTP 429\b/.test(outcome.error ?? "")) return "rate_limited";
+  if (/^timeout\b/.test(outcome.error ?? "")) return "timeout";
   return "error";
 }
 
@@ -62,16 +71,18 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
 
   const log = deps.log ?? defaultLog;
   const now = deps.now ?? Date.now;
-  const summarize = deps.summarize ?? ((input) => runSummary(input));
+  const summarize = deps.summarize ?? ((input) => summaryWithFallback({ ...input, providers: deps.providers, now }));
 
   if (!takeProviderCall("summary", now())) return breakerResponse();
   const outcome = await summarize({ text });
   log({
     t: new Date(now()).toISOString(),
-    provider: "astra",
+    provider: outcome.provider ?? null,
     servedModel: outcome.servedModel ?? null,
     latencyMs: outcome.latencyMs,
     status: statusOf(outcome),
+    fellBack: outcome.fellBack ?? false,
+    nexusStatus: outcome.nexusStatus ?? null,
   });
 
   if (!outcome.ok || !outcome.result) return json({ ok: false, error: "service_unavailable" }, 503);
