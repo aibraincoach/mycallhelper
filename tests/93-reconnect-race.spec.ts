@@ -8,39 +8,71 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 // releases it; window.__myCallHelperScriptOpen counts the scripted sessions still open.
 // No paid calls: the scripted source, a routed /api/check and the fixtures' fake summary.
 
-type Held = { __connects: number; __release?: (ok: boolean) => void; __myCallHelperScriptOpen?: number };
+type Held = { __connects: number; __release?: Array<(ok: boolean) => void>; __myCallHelperScriptOpen?: number };
 
-/** From now on, the first connect waits for __release(ok); later connects go through at once. */
-async function holdFirstConnect(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as Held & { __myCallHelperScriptConnect?: () => Promise<void> };
-    w.__connects = 0;
-    w.__myCallHelperScriptConnect = () => {
-      w.__connects += 1;
-      if (w.__connects > 1) return Promise.resolve();
-      return new Promise<void>((resolve, reject) => {
-        w.__release = (ok) => (ok ? resolve() : reject(new Error("held connect failed")));
-      });
-    };
-  });
+/** Every connect waits for its own __release[i](ok) (i counts from 0). Runs in the page. */
+function holdEveryConnect() {
+  const w = window as unknown as Held & { __myCallHelperScriptConnect?: () => Promise<void> };
+  w.__connects = 0;
+  w.__release = [];
+  w.__myCallHelperScriptConnect = () => {
+    w.__connects += 1;
+    return new Promise<void>((resolve, reject) => {
+      w.__release!.push((ok) => (ok ? resolve() : reject(new Error("held connect failed"))));
+    });
+  };
 }
+const holdConnects = (page: Page) => page.evaluate(holdEveryConnect);
 
 const connects = (page: Page) => page.evaluate(() => (window as unknown as Held).__connects);
 const openSessions = (page: Page) => page.evaluate(() => (window as unknown as Held).__myCallHelperScriptOpen ?? -1);
-const release = (page: Page, ok: boolean) => page.evaluate((v) => (window as unknown as Held).__release!(v), ok);
+const release = (page: Page, ok: boolean, i = 0) =>
+  page.evaluate(([v, n]) => (window as unknown as Held).__release![n](v), [ok, i] as const);
+
+/** Issue 205: readwrite saves commit, but their "complete" waits for __releaseSave() (as in tests/87). */
+async function holdSaves(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __releaseSave?: () => void };
+    let open!: () => void;
+    const gate = new Promise<void>((r) => (open = r));
+    w.__releaseSave = open;
+    const desc = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
+      configurable: true,
+      get() {
+        return desc.get!.call(this);
+      },
+      set(fn: ((this: IDBTransaction, ev: Event) => unknown) | null) {
+        if (fn && (this as IDBTransaction).mode === "readwrite") {
+          desc.set!.call(this, function (this: IDBTransaction, ev: Event) {
+            void gate.then(() => fn.call(this, ev));
+          });
+        } else desc.set!.call(this, fn);
+      },
+    });
+  });
+}
+const releaseSaves = (page: Page) => page.evaluate(() => (window as unknown as { __releaseSave: () => void }).__releaseSave());
+
+/** Issue 205: nothing on the screen says there is a problem (no card, the pill has no data-problem). */
+async function expectNoProblemShown(page: Page) {
+  await expect(page.getByTestId("problem-d")).toHaveCount(0);
+  await expect(page.getByTestId("problem-c")).toHaveCount(0);
+  await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem");
+}
 
 async function scriptProblem(page: Page, kind: "c" | "d") {
   await page.evaluate((k) => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem(k), kind);
 }
 
-/** d from the session, Try again hangs past the 25 s limit, then a second Try again connects. */
+/** d from the session, Try again hangs past the 25 s limit, then a second Try again; both connects stay held. */
 async function hungThenSecondTryAgain(page: Page) {
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await scriptProblem(page, "d");
   const tryAgain = page.getByTestId("problem-d").getByRole("button", { name: "Try again" });
   await expect(tryAgain).toBeEnabled();
-  await holdFirstConnect(page);
+  await holdConnects(page);
 
   await tryAgain.click();
   await expect.poll(() => connects(page)).toBe(1);
@@ -51,9 +83,30 @@ async function hungThenSecondTryAgain(page: Page) {
 
   await tryAgain.click();
   await expect.poll(() => connects(page)).toBe(2);
-  await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem");
-  expect(await openSessions(page)).toBe(1);
+  await expect(tryAgain).toBeDisabled();
+  return tryAgain;
+}
+
+/** Issue 205: connect 1 has landed while connect 2 is still pending: 1 closed itself, 2's Try again goes on. */
+async function expectFirstClosedSecondPending(page: Page, tryAgain: ReturnType<Page["getByRole"]>) {
+  await page.waitForTimeout(1_000);
+  expect(await openSessions(page), "the late first session closed itself").toBe(0);
+  // A superseded attempt doesn't end the current Try again: the button stays busy, d stays up.
+  await expect(tryAgain).toBeDisabled();
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
+}
+
+/** The call reaches STOP, then a reload resumes it with its connect held (STOP comes back from the saved text). */
+async function stopThenReloadWithHeldConnect(page: Page) {
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  for (const line of SAMPLE_LINES) await say(page, line);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await page.addInitScript(holdEveryConnect);
+  await page.reload();
+  await expect.poll(() => connects(page), { timeout: 15_000 }).toBe(1);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
 }
 
 async function expectWorkingSession(page: Page) {
@@ -72,41 +125,29 @@ async function expectWorkingSession(page: Page) {
 }
 
 test.describe("issue 195: a superseded reconnect", () => {
-  test("1. a hung first connect succeeds late: it closes itself; one session, no problem, notes once", async ({ page }) => {
+  test("1. a hung first connect succeeds late while the second is held: it closes itself; then one session, no problem, notes once", async ({ page }) => {
     test.setTimeout(90_000);
-    await hungThenSecondTryAgain(page);
-    await release(page, true);
+    const tryAgain = await hungThenSecondTryAgain(page);
+    await release(page, true, 0);
+    await expectFirstClosedSecondPending(page, tryAgain);
+    await release(page, true, 1);
+    await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
     await expectWorkingSession(page);
   });
 
-  test("2. a hung first connect fails late: no problem on screen, the pill has no data-problem", async ({ page }) => {
+  test("2. a hung first connect fails late while the second is held: the second Try again goes on; then no problem", async ({ page }) => {
     test.setTimeout(90_000);
-    await hungThenSecondTryAgain(page);
-    await release(page, false);
+    const tryAgain = await hungThenSecondTryAgain(page);
+    await release(page, false, 0);
+    await expectFirstClosedSecondPending(page, tryAgain);
+    await release(page, true, 1);
+    await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
     await expectWorkingSession(page);
   });
 
   test("3. I hung up during a pending connect: the summary runs and the late session is closed", async ({ page }) => {
     test.setTimeout(90_000);
-    await routeChecks(page, sampleReply);
-    await openScripted(page, { helper: SARAH });
-    for (const line of SAMPLE_LINES) await say(page, line);
-    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-
-    // A reload resumes the call; its connect is held, and STOP comes back from the saved text.
-    await page.addInitScript(() => {
-      const w = window as unknown as Held & { __myCallHelperScriptConnect?: () => Promise<void> };
-      w.__connects = 0;
-      w.__myCallHelperScriptConnect = () => {
-        w.__connects += 1;
-        return new Promise<void>((resolve, reject) => {
-          w.__release = (ok) => (ok ? resolve() : reject(new Error("held connect failed")));
-        });
-      };
-    });
-    await page.reload();
-    await expect.poll(() => connects(page), { timeout: 15_000 }).toBe(1);
-    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    await stopThenReloadWithHeldConnect(page);
 
     await page.getByTestId("i-hung-up").click();
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
@@ -156,5 +197,92 @@ test.describe("issue 195: Try again past a hung check", () => {
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
 
     await (held as Route | null)?.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }).catch(() => {});
+  });
+
+  test("5. Try again with two checks out keeps the 4 s supersede: a new line sends once one answers", async ({ page }) => {
+    // Issue 205: resume() kept lastSentAt while checks were in flight, so new lines still supersede.
+    test.setTimeout(60_000);
+    await routeChecks(page, sampleReply);
+    const sent: number[] = [];
+    const held: Route[] = [];
+    await page.route("**/api/check", async (route) => {
+      sent.push(Date.now());
+      if (sent.length === 1 || sent.length === 3) {
+        held.push(route); // check 1 hangs to the end; check 3 answers when the test says
+        return;
+      }
+      if (sent.length === 2) {
+        await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+        return;
+      }
+      await route.fallback();
+    });
+    await openScripted(page, { helper: SARAH });
+
+    await say(page, SAMPLE_LINES[0]);
+    await expect.poll(() => sent.length).toBe(1);
+    await page.waitForTimeout(4_300);
+    await say(page, "Can you hear me all right?");
+    await expect.poll(() => sent.length).toBe(2);
+    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
+    // Past the supersede time again, a completed line sends check 3: two checks out.
+    await page.waitForTimeout(4_300);
+    await say(page, "Are you still there?");
+    await expect.poll(() => sent.length).toBe(3);
+
+    // Try again with two checks already out: nothing more can go; the retry waits for an answer.
+    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.waitForTimeout(500);
+    expect(sent.length).toBe(3);
+    // Check 3 answers: d clears, one check (the hung one) still out.
+    await held[1].fallback();
+    await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
+
+    // A completed line more than 4 s after check 3 supersedes the hung check at once.
+    const wait = sent[2] + 4_300 - Date.now();
+    if (wait > 0) await page.waitForTimeout(wait);
+    const saidAt = Date.now();
+    await say(page, SAMPLE_LINES[1]);
+    await expect.poll(() => sent.length, { timeout: 1_500 }).toBe(4);
+    expect(sent[3] - saidAt, "the new line's check went at once").toBeLessThan(1_500);
+
+    await held[0].fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }).catch(() => {});
+  });
+});
+
+test.describe("issue 205: no problem shows while a hang-up saves", () => {
+  test("6. the session drops (d) while the hang-up saves: no card, no problem on the pill; the summary opens", async ({ page }) => {
+    test.setTimeout(60_000);
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+
+    await holdSaves(page);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("i-hung-up")).toBeDisabled();
+    await scriptProblem(page, "d");
+    await page.waitForTimeout(1_000);
+    await expectNoProblemShown(page);
+
+    await releaseSaves(page);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
+    await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("7. a pending connect fails while the hang-up saves: no card, no problem on the pill; the summary opens", async ({ page }) => {
+    test.setTimeout(90_000);
+    await stopThenReloadWithHeldConnect(page);
+
+    await holdSaves(page);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("i-hung-up")).toBeDisabled();
+    await release(page, false);
+    await page.waitForTimeout(1_000);
+    await expectNoProblemShown(page);
+
+    await releaseSaves(page);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
+    await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
   });
 });
