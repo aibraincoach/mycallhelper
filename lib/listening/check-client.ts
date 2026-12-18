@@ -72,6 +72,8 @@ export function createCheckClient(
     initialState?: LevelState;
     /** Tests: the abort timeout (default CHECK_TIMEOUT_MS). */
     timeoutMs?: number;
+    /** Slice 49 phase (c): the call's language. fr/es send it; en sends nothing (unchanged request). */
+    lang?: "en" | "fr" | "es";
   } = {},
 ): CheckClient {
   const fetchImpl =
@@ -173,7 +175,11 @@ export function createCheckClient(
       const response = await fetchImpl(route, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: sentText.slice(start), lastLevel, seq: sentSeq }),
+        body: JSON.stringify(
+          options.lang && options.lang !== "en"
+            ? { text: sentText.slice(start), lastLevel, seq: sentSeq, lang: options.lang }
+            : { text: sentText.slice(start), lastLevel, seq: sentSeq },
+        ),
         signal: controller.signal,
       });
       if (response.ok) {

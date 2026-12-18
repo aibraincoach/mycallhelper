@@ -29,7 +29,7 @@ for (const file of ["check.md", "summary.md"]) {
 }
 
 for (const lang of ["fr", "es", "en"] as const) {
-  test(`a ${lang} call's check requests carry no language line`, async ({ page }) => {
+  test(`a ${lang} call's check requests carry ${lang === "en" ? "no language (unchanged)" : `lang ${lang} and no line text`}`, async ({ page }) => {
     await previewLang(page, lang);
     const bodies: string[] = [];
     page.on("request", (request) => {
@@ -42,12 +42,41 @@ for (const lang of ["fr", "es", "en"] as const) {
     await expect.poll(() => bodies.length).toBeGreaterThan(0);
     for (const body of bodies) {
       const parsed = JSON.parse(body) as Record<string, unknown>;
-      expect(Object.keys(parsed)).not.toContain("lang");
-      expect(Object.keys(parsed)).not.toContain("language");
+      // The line is appended on the server; the request only names the language.
       expect(body).not.toMatch(/French|Spanish|français|español/i);
+      expect(Object.keys(parsed)).not.toContain("language");
+      if (lang === "en") expect(Object.keys(parsed)).not.toContain("lang");
+      else expect(parsed.lang).toBe(lang);
     }
   });
 }
+
+// Phase (c) turn-on (PM 21:13Z): the route takes lang (en by default), passes it to the
+// check, and rejects anything else. Injected check: no API call.
+test("the check route passes lang through (en when absent) and rejects an unknown language", async () => {
+  const { handleCheckRequest } = await import("../lib/server/scam-check/check-route");
+  const seen: Array<string | undefined> = [];
+  const req = (body: unknown) =>
+    new Request("http://localhost:3100/mycallhelper/api/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", host: "localhost:3100", origin: "http://localhost:3100" },
+      body: JSON.stringify(body),
+    });
+  const deps = {
+    check: async (input: { lang?: string }) => {
+      seen.push(input.lang);
+      return { ok: true, level: "ok" as const, notes: [], reasons: [], highlight: null, provider: "nexus-auto" as const, latencyMs: 1, fellBack: false, seq: 1 };
+    },
+    log: () => {},
+  };
+  for (const lang of [undefined, "en", "fr", "es"]) {
+    const res = await handleCheckRequest(req({ text: "Bonjour.", lastLevel: "ok", seq: 1, ...(lang ? { lang } : {}) }), deps);
+    expect(res.status).toBe(200);
+  }
+  expect(seen).toEqual(["en", "en", "fr", "es"]);
+  const bad = await handleCheckRequest(req({ text: "Bonjour.", lastLevel: "ok", seq: 1, lang: "de" }), deps);
+  expect(bad.status).toBe(400);
+});
 
 // Phase (c): the language line is appended after the unchanged prompt, for fr/es only.
 test("the check system text is the prompt alone in en, plus one language line in fr and es", () => {

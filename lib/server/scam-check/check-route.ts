@@ -14,6 +14,7 @@
 import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sameOrigin } from "../deploy-gate/origin";
 import { checkWithFallback, type CheckProviders, type FallbackResult } from "./check-with-fallback";
+import type { CheckLang } from "./service";
 import { isLevel, type Level } from "./rules";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 
@@ -41,7 +42,7 @@ export type CheckLogEntry = {
 export type CheckRouteDeps = {
   providers?: CheckProviders;
   /** Replace the whole check (tests of the route alone). */
-  check?: (input: { text: string; lastLevel: Level; seq: number }) => Promise<FallbackResult>;
+  check?: (input: { text: string; lastLevel: Level; seq: number; lang?: CheckLang }) => Promise<FallbackResult>;
   log?: (entry: CheckLogEntry) => void;
   now?: () => number;
 };
@@ -73,18 +74,20 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
   if (!read.ok) return read.status === 413 ? json({ ok: false, error: "too_long" }, 413) : json({ ok: false, error: "bad_request" }, 400);
   const body: unknown = read.value;
   if (typeof body !== "object" || body === null) return json({ ok: false, error: "bad_request" }, 400);
-  const { text, lastLevel, seq } = body as Record<string, unknown>;
+  const { text, lastLevel, seq, lang } = body as Record<string, unknown>;
   if (typeof text !== "string" || !text.trim()) return json({ ok: false, error: "bad_request" }, 400);
   if (text.length > MAX_TEXT_CHARS) return json({ ok: false, error: "too_long" }, 413);
   if (!isLevel(lastLevel)) return json({ ok: false, error: "bad_request" }, 400);
   if (typeof seq !== "number" || !Number.isInteger(seq) || seq < 0) return json({ ok: false, error: "bad_request" }, 400);
+  // Slice 49 phase (c): the call's language; absent means en (the English request is unchanged).
+  if (lang !== undefined && lang !== "en" && lang !== "fr" && lang !== "es") return json({ ok: false, error: "bad_request" }, 400);
 
   const log = deps.log ?? defaultLog;
   const now = deps.now ?? Date.now;
   const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers, now }));
 
   if (!takeProviderCall("check", now())) return breakerResponse();
-  const result = await check({ text, lastLevel, seq });
+  const result = await check({ text, lastLevel, seq, lang: (lang as CheckLang | undefined) ?? "en" });
   log({
     t: new Date(now()).toISOString(),
     seq,
