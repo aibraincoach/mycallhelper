@@ -24,7 +24,8 @@ const phoneStop: Model = {
 test("drop orders per state and surface (slice 26: wide STOP and calm; phone STOP drops the notes-saved line first)", () => {
   // Slice 26 review: on a phone the one-sentence card goes rather than scroll inside itself.
   // Designer 01:55Z: the calm second line goes before the card on phones too.
-  expect(stepsFor("ok", "phone").map((s) => s.cls)).toEqual(["drop-calm-line", "drop-reference"]);
+  // Slice 62 (issue 160, S2): the hearing line goes last in calm (CSS scopes it to under 360px at 175%+).
+  expect(stepsFor("ok", "phone").map((s) => s.cls)).toEqual(["drop-calm-line", "drop-reference", "drop-hearing-calm"]);
   expect(stepsFor("ok", "phone", true).map((s) => s.cls)).toEqual(["drop-hearing", "drop-calm-line", "drop-reference", "short-reminder"]);
   expect(stepsFor("ok", "stacked", true)).toEqual([]);
   expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder", "short-reference"]);

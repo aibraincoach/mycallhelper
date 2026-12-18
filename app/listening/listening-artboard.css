@@ -290,3 +290,12 @@
 .advice-stop :focus-visible {
   outline-color: var(--color-on-brand);
 }
+
+/* Slice 62 (issue 160, S2): in calm, the hearing line goes last, only when the newest note
+   would otherwise be cut, under 360px at 175%+, never while a problem or the quiet card
+   shows and never before the first note (the newest note is what shows the app is hearing). */
+@media (max-width: 359px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening.drop-hearing-calm:not([data-problem="on"]):not([data-quiet-card="on"]):has([data-testid="note"]) .hearing-line {
+    display: none;
+  }
+}
