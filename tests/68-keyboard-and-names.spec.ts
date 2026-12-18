@@ -54,6 +54,14 @@ async function focusedStop(page: Page, i: number): Promise<Stop | null> {
 
 /** Tab from the top of the page until focus comes back round (or leaves the page). */
 async function audit(page: Page, screen: string, contrast: string): Promise<Audit> {
+  // PR 162 review: data-audit is an attribute the server never rendered, so marking a control
+  // React has not hydrated yet logs a hydration mismatch. The top bar can hydrate before the
+  // rest of the page (my-calls in high contrast was flaky), so wait until React owns every
+  // control we are about to mark. (Not waitForHydration: the Listening screen has no top bar.)
+  await page.waitForFunction(() => {
+    const sel = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"]), [role="button"], [role="switch"], [role="tab"], summary';
+    return Array.from(document.querySelectorAll(sel)).every((el) => Object.keys(el).some((k) => k.startsWith("__reactFiber$")));
+  });
   const total = await markControls(page);
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -116,7 +124,7 @@ async function audit(page: Page, screen: string, contrast: string): Promise<Audi
   for (let k = 1; k < levels.length; k += 1) if (levels[k] > levels[k - 1] + 1) findings.push(`L2 heading skips a level: ${doc.headings[k - 1]} -> ${doc.headings[k]}`);
   if (!doc.lang) findings.push("L2 no lang");
   // The title names the screen: more than the app's name alone.
-  if (!doc.title.trim() || doc.title.trim() === "My Call Helper") findings.push(`L2 page title does not name the screen: "${doc.title}"`);
+  if (!/^\S.* · My Call Helper$/.test(doc.title.trim())) findings.push(`L2 page title does not name the screen as "<screen> · My Call Helper": "${doc.title}"`);
   // A call row's name carries its day and time ("Today 8:05 AM"), which depend on the clock.
   for (let k = 0; k < findings.length; k += 1) findings[k] = findings[k].replace(/ (Today|Yesterday|[A-Z][a-z]+,? [A-Z]?[a-z]* ?\d+) \d{1,2}:\d{2}\s?[AP]M/, " <when>");
   const result: Audit = { screen, contrast, title: doc.title, lang: doc.lang, headings: doc.headings, stops, unreached, findings };
