@@ -179,7 +179,7 @@ async function gateNextSecret(page: Page) {
   return { release: () => open(), gated };
 }
 
-type Sample = { t: number; card: boolean; pill: string | null; disabled: boolean | null; busy: string | null; label: string | null; box: string | null };
+type Sample = { t: number; card: boolean; pill: string | null; disabled: boolean | null; busy: string | null; label: string | null; box: string | null; bg: string | null; border: string | null; surface: string | null };
 
 /** Sample the DOM every 100 ms in the page, from just before the press until `stopSampling` (as tests/72). */
 async function sampleAndPress(page: Page) {
@@ -191,6 +191,12 @@ async function sampleAndPress(page: Page) {
       const button = document.querySelector<HTMLButtonElement>('[data-testid="listening-try-again"]');
       const p = document.querySelector('[data-testid="listening-pill"]');
       const r = button?.getBoundingClientRect();
+      const cs = button ? getComputedStyle(button) : null;
+      const probe = document.createElement("span");
+      probe.style.background = "var(--color-surface)";
+      document.body.appendChild(probe);
+      const surface = getComputedStyle(probe).backgroundColor;
+      probe.remove();
       w.__samples.push({
         t: performance.now(),
         card: !!card && card.getBoundingClientRect().height > 0,
@@ -199,6 +205,9 @@ async function sampleAndPress(page: Page) {
         busy: button?.getAttribute("aria-busy") ?? null,
         label: button?.textContent ?? null,
         box: r ? [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10).join(",") : null,
+        bg: cs?.backgroundColor ?? null,
+        border: cs?.borderTopStyle ?? null,
+        surface,
       });
     };
     take();
@@ -262,6 +271,9 @@ test.describe("f's Try again", () => {
           expect(s.disabled, "disabled while busy").toBe(true);
           expect(s.busy, "aria-busy while busy").toBe("true");
           expect(s.label, "busy words (designer review of PR 216)").toBe("Trying again…");
+          // Reviewer block: the busy button uses the base's disabled treatment (white box, dashed edge).
+          expect(s.bg, "busy button is the white surface, not the ink fill").toBe(s.surface);
+          expect(s.border, "busy button has the dashed disabled edge").toBe("dashed");
         }
         expect(await activeCallId(page), "the same call").toBe(id);
         await expect(page.getByTestId("note")).toHaveCount(1);
@@ -291,6 +303,13 @@ test.describe("f's Try again", () => {
           await expect(page.getByTestId("listening-try-again")).toBeFocused();
           // Designer review of PR 216: the card says the retry failed, and the hearing line stays hidden.
           await expect(page.getByTestId("problem-f").locator(".problem-text")).toHaveText("It didn't start again. Press Try again.");
+          // Reviewer block: the shorter failed text re-fits and shows where there is room (not display:none).
+          const failedTextVisible = await page
+            .getByTestId("problem-f")
+            .locator(".problem-text")
+            .evaluate((el) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0);
+          console.log(`failed text visible ${v.name}: ${failedTextVisible}`);
+          expect(failedTextVisible, "the failed text shows where it fits").toBe(true);
           await expect(page.getByTestId("hearing-line")).toBeHidden();
           expect(await statusSets(page), "the title is said again once").toEqual([F.title]);
           await page.screenshot({ path: path.join(PROOF, `try-again-f-failed-${v.name}.png`) });

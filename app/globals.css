@@ -1250,6 +1250,17 @@ main.page:has(.listening) {
   cursor: progress;
 }
 
+/* Slice 48 part 2 (designer review of PR 216, reviewer block): f's busy "Trying again…" uses
+   the PR 174 S2 disabled treatment (white box, muted ink, dashed edge), scoped to f so slice
+   47's c/d busy look is untouched. */
+[data-testid="problem-f"] .problem-try-again:disabled {
+  background: var(--color-surface);
+  color: var(--color-muted);
+  border-style: dashed;
+  border-color: var(--color-control-border);
+  cursor: progress;
+}
+
 .problem-text-short {
   display: none;
 }

@@ -731,6 +731,9 @@ export function ListeningScreen() {
     showReminder,
     shownProblem ?? "",
     problemShowing,
+    // Slice 48 part 2 (review of PR 216): the card's busy/failed copy changes the fit, so re-fit.
+    retrying,
+    retryFailed,
     wakeTip,
     hearing,
     stopEmail.phase,
