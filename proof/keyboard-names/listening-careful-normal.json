@@ -15,8 +15,8 @@
    "name": "Stop listening",
    "tag": "button",
    "testid": "stop-listening",
-   "top": 8,
-   "left": 183,
+   "top": 7,
+   "left": 184,
    "ring": "outline 3px solid"
   },
   {
@@ -25,7 +25,7 @@
    "name": "Text size and contrast",
    "tag": "button",
    "testid": "text-size-trigger",
-   "top": 8,
+   "top": 7,
    "left": 330,
    "ring": "outline 3px solid"
   },
@@ -35,8 +35,8 @@
    "name": "Notes",
    "tag": "button",
    "testid": "2",
-   "top": 520,
-   "left": 109,
+   "top": 523,
+   "left": 16,
    "ring": "outline 3px solid"
   },
   {
@@ -45,8 +45,8 @@
    "name": "Everything said",
    "tag": "button",
    "testid": "3",
-   "top": 520,
-   "left": 204,
+   "top": 523,
+   "left": 109,
    "ring": "outline 3px solid"
   },
   {
@@ -55,7 +55,7 @@
    "name": "Notes",
    "tag": "div",
    "testid": "note-scroll",
-   "top": 580,
+   "top": 583,
    "left": 16,
    "ring": "outline 3px solid"
   }

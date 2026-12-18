@@ -5,7 +5,8 @@
  "lang": "en",
  "headings": [
   "h1 Listening to your call",
-  "h2 STOP"
+  "h2 STOP",
+  "h2 Notes"
  ],
  "stops": [
   {
@@ -14,7 +15,7 @@
    "name": "Text size and contrast",
    "tag": "button",
    "testid": "text-size-trigger",
-   "top": 8,
+   "top": 7,
    "left": 330,
    "ring": "outline 3px solid"
   },

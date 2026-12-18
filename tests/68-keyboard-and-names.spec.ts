@@ -218,20 +218,10 @@ const SCREENS: Screen[] = [
 
 /**
  * LISTED: findings that need a visible change (the designer's call), each with its issue.
- * Key: screen; value: the exact finding text. Filled from the first run (step 2 of the plan).
+ * Key: screen; value: the exact finding text. Empty on the large-print look (PR 176): slice 29
+ * (PR 136) gave My calls and the summary the app's focus ring, so nothing is listed now.
  */
-const PR136 = "fixed by slice 29, PR 136 (not in this stack): ";
-const LISTED: Record<string, string[]> = {
-  // Slice 29 (PR 136) gives every My calls and summary control the app ring; it is not in
-  // the slice 41 stack this branch is built on, so the browser's default ring shows here.
-  "my-calls-empty": [`K2 browser default ring (outline 1px auto): searchbox "Find a call"`],
-  "my-calls": [
-    `K2 browser default ring (outline 1px auto): searchbox "Find a call"`,
-    `K2 browser default ring (outline 1px auto): link "Call from the bank Account check Be careful <when> · 5 min"`,
-  ],
-  summary: [`K2 browser default ring (outline 1px auto): tab "Summary"`, `K2 browser default ring (outline 1px auto): tab "Everything that was said"`],
-};
-void PR136;
+const LISTED: Record<string, string[]> = {};
 
 for (const contrast of ["normal", "high"] as const)
   for (const screen of SCREENS)
@@ -310,9 +300,10 @@ test("K1 STOP: I hung up comes before This is a false alarm", async ({ page }) =
   expect(fa, names.join(" | ")).toBeGreaterThan(hung);
 });
 
-// Heading order on Listening (issue 104 comment, PR 158 review): h1, then the problem strip's
-// h2 when it shows, then the warning's h2, then "Notes".
-test("L2 Listening headings: h1, the strip, the warning, Notes", async ({ page }) => {
+// Heading order on Listening (issue 104 comment, PR 158 review), on the large-print look
+// (PR 176): h1, the warning's h2, then "Notes" (an h2 that is visually hidden). The problem
+// strip is gone (PR 177's pill replaced it), so a session problem adds no heading.
+test("L2 Listening headings: h1, the warning, Notes", async ({ page }) => {
   await page.setViewportSize({ width: W, height: H });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
@@ -321,29 +312,8 @@ test("L2 Listening headings: h1, the strip, the warning, Notes", async ({ page }
   const headings = () => page.evaluate(() => Array.from(document.querySelectorAll("h1, h2, h3")).filter((h) => (h as HTMLElement).offsetParent !== null || h.classList.contains("visually-hidden")).map((h) => `${h.tagName.toLowerCase()} ${(h.textContent ?? "").replace(/\s+/g, " ").trim()}`));
   expect(await headings()).toEqual(["h1 Listening to your call", "h2 Be careful", "h2 Notes"]);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
-  await expect(page.locator('[data-variant="strip"]')).toBeVisible();
-  const withStrip = await headings();
-  expect(withStrip[0]).toBe("h1 Listening to your call");
-  expect(withStrip[1]).toMatch(/^h2 /);
-  expect(withStrip.slice(2)).toEqual(["h2 Be careful", "h2 Notes"]);
-});
-
-// The strip in one-row mode keeps its full title as its name (the words are visually hidden).
-test("the problem strip at one row keeps its full name", async ({ page }) => {
-  // STOP + d at 390x844, 100%: the strip shows in full (tests/66). Apply its one-row step and
-  // check the name: the words are visually hidden there but stay the group's name.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  for (const line of SAMPLE_LINES) await say(page, line);
-  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-  await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
-  const strip = page.locator('[data-variant="strip"]');
-  await expect(strip).toBeVisible();
-  const title = (await strip.locator(".problem-strip-title").textContent())!.replace(/\s+/g, " ").trim();
-  await page.getByTestId("listening").evaluate((root) => root.classList.add("strip-compact"));
-  await expect(strip).toHaveAccessibleName(title);
-  expect(title.length).toBeGreaterThan(10);
+  await expect(page.getByTestId("listening-problem-status")).not.toBeEmpty();
+  expect(await headings()).toEqual(["h1 Listening to your call", "h2 Be careful", "h2 Notes"]);
 });
 
 // No visible change from the warning titles becoming h2: the same box and font as before,
@@ -431,8 +401,8 @@ test("record: what the live regions say on Listening", async ({ browser }) => {
     lines.push("## Calm straight to STOP", "", `> ${await advice(page)}`, "");
     await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
     await page.waitForTimeout(400);
-    const strip = await page.locator('[data-variant="strip"]').evaluate((el) => (el.closest("[role=status]") as HTMLElement | null)?.innerText.replace(/\n+/g, " / ") ?? "").catch(() => "(hidden)");
-    lines.push("## A session problem during STOP (the strip, its own role=status)", "", `> ${strip || "(hidden at this size)"}`, "");
+    const said = await page.getByTestId("listening-problem-status").evaluate((el) => (el as HTMLElement).textContent?.trim() ?? "");
+    lines.push("## A session problem during STOP (the pill's status line, role=status)", "", `> ${said || "(empty)"}`, "");
     await context.close();
   }
   for (const size of [{ name: "laptop 1366x768", w: 1366, h: 768 }, { name: "iPad landscape 1180x820", w: 1180, h: 820 }, { name: "iPad portrait 820x1180", w: 820, h: 1180 }])

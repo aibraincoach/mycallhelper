@@ -26,7 +26,7 @@
    "tag": "button",
    "testid": "text-size-trigger",
    "top": 7,
-   "left": 329,
+   "left": 330,
    "ring": "outline 3px solid"
   },
   {
@@ -35,8 +35,8 @@
    "name": "Notes",
    "tag": "button",
    "testid": "2",
-   "top": 520,
-   "left": 109,
+   "top": 523,
+   "left": 16,
    "ring": "outline 3px solid"
   },
   {
@@ -45,8 +45,8 @@
    "name": "Everything said",
    "tag": "button",
    "testid": "3",
-   "top": 520,
-   "left": 204,
+   "top": 523,
+   "left": 111,
    "ring": "outline 3px solid"
   },
   {
@@ -55,7 +55,7 @@
    "name": "Notes",
    "tag": "div",
    "testid": "note-scroll",
-   "top": 580,
+   "top": 583,
    "left": 16,
    "ring": "outline 3px solid"
   }

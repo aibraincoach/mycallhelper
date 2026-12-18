@@ -14,7 +14,7 @@
    "tag": "button",
    "testid": "text-size-trigger",
    "top": 7,
-   "left": 329,
+   "left": 330,
    "ring": "outline 3px solid"
   },
   {
@@ -33,8 +33,8 @@
    "name": "Change",
    "tag": "a",
    "testid": "helper-change",
-   "top": 307,
-   "left": 210,
+   "top": 277,
+   "left": 223,
    "ring": "outline 3px solid"
   },
   {
@@ -43,19 +43,19 @@
    "name": "Find a call",
    "tag": "input",
    "testid": "call-search-input",
-   "top": 398,
+   "top": 408,
    "left": 32,
-   "ring": "outline 1px auto"
+   "ring": "outline 3px solid"
   },
   {
    "i": 4,
    "role": "link",
-   "name": "Call from the bank Account check Be careful Today 5:26 PM · 5 min",
+   "name": "Call from the bank Account check Be careful Today 3:15 AM · 5 min",
    "tag": "a",
    "testid": "call-row",
-   "top": 513,
+   "top": 523,
    "left": 32,
-   "ring": "outline 1px auto"
+   "ring": "outline 3px solid"
   },
   {
    "i": 5,
@@ -63,14 +63,11 @@
    "name": "How to use this",
    "tag": "a",
    "testid": "how-to-use",
-   "top": 727,
+   "top": 739,
    "left": 32,
    "ring": "outline 3px solid"
   }
  ],
  "unreached": [],
- "findings": [
-  "K2 browser default ring (outline 1px auto): searchbox \"Find a call\"",
-  "K2 browser default ring (outline 1px auto): link \"Call from the bank Account check Be careful <when> · 5 min\""
- ]
+ "findings": []
 }

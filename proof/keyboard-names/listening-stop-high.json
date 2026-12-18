@@ -5,7 +5,8 @@
  "lang": "en",
  "headings": [
   "h1 Listening to your call",
-  "h2 STOP"
+  "h2 STOP",
+  "h2 Notes"
  ],
  "stops": [
   {
@@ -15,7 +16,7 @@
    "tag": "button",
    "testid": "text-size-trigger",
    "top": 7,
-   "left": 329,
+   "left": 330,
    "ring": "outline 3px solid"
   },
   {

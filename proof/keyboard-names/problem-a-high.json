@@ -25,7 +25,7 @@
    "tag": "button",
    "testid": "text-size-trigger",
    "top": 7,
-   "left": 329,
+   "left": 330,
    "ring": "outline 3px solid"
   },
   {
@@ -34,7 +34,7 @@
    "name": "Try again",
    "tag": "button",
    "testid": "2",
-   "top": 489,
+   "top": 502,
    "left": 59,
    "ring": "outline 3px solid"
   }

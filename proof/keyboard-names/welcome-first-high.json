@@ -28,7 +28,7 @@
    "tag": "button",
    "testid": "text-size-trigger",
    "top": 14,
-   "left": 321,
+   "left": 322,
    "ring": "outline 3px solid"
   },
   {
@@ -37,7 +37,7 @@
    "name": "Their name",
    "tag": "input",
    "testid": "2",
-   "top": 1717,
+   "top": 853,
    "left": 57,
    "ring": "outline 3px solid"
   },
@@ -47,7 +47,7 @@
    "name": "Their email",
    "tag": "input",
    "testid": "3",
-   "top": 1822,
+   "top": 1020,
    "left": 57,
    "ring": "outline 3px solid"
   },
@@ -57,27 +57,37 @@
    "name": "Their phone number (optional)",
    "tag": "input",
    "testid": "4",
-   "top": 1953,
+   "top": 1191,
    "left": 57,
    "ring": "outline 3px solid"
   },
   {
    "i": 5,
-   "role": "button",
-   "name": "Save and continue",
-   "tag": "button",
-   "testid": "5",
-   "top": 2078,
-   "left": 16,
+   "role": "textbox",
+   "name": "Your first name (optional)",
+   "tag": "input",
+   "testid": "person-first-name",
+   "top": 1359,
+   "left": 57,
    "ring": "outline 3px solid"
   },
   {
    "i": 6,
    "role": "button",
-   "name": "Skip for now",
+   "name": "Save and continue",
    "tag": "button",
    "testid": "6",
-   "top": 2140,
+   "top": 1437,
+   "left": 57,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 7,
+   "role": "button",
+   "name": "Skip for now",
+   "tag": "button",
+   "testid": "7",
+   "top": 1733,
    "left": 16,
    "ring": "outline 3px solid"
   }

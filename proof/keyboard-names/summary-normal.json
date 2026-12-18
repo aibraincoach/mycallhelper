@@ -16,7 +16,7 @@
    "name": "My calls",
    "tag": "a",
    "testid": "top-bar-my-calls",
-   "top": 8,
+   "top": 7,
    "left": 16,
    "ring": "outline 3px solid"
   },
@@ -26,7 +26,7 @@
    "name": "Text size and contrast",
    "tag": "button",
    "testid": "text-size-trigger",
-   "top": 8,
+   "top": 7,
    "left": 330,
    "ring": "outline 3px solid"
   },
@@ -36,7 +36,7 @@
    "name": "Change name",
    "tag": "button",
    "testid": "change-name",
-   "top": 127,
+   "top": 178,
    "left": 32,
    "ring": "outline 3px solid"
   },
@@ -46,7 +46,7 @@
    "name": "Read aloud",
    "tag": "button",
    "testid": "read-aloud",
-   "top": 241,
+   "top": 292,
    "left": 32,
    "ring": "outline 3px solid"
   },
@@ -56,7 +56,7 @@
    "name": "Email to Sarah",
    "tag": "button",
    "testid": "email-helper",
-   "top": 307,
+   "top": 358,
    "left": 32,
    "ring": "outline 3px solid"
   },
@@ -66,19 +66,19 @@
    "name": "Summary",
    "tag": "button",
    "testid": "5",
-   "top": 385,
-   "left": 36,
-   "ring": "outline 1px auto"
+   "top": 432,
+   "left": 32,
+   "ring": "outline 3px solid"
   },
   {
    "i": 6,
    "role": "tab",
-   "name": "Everything that was said",
+   "name": "Everything said",
    "tag": "button",
    "testid": "6",
-   "top": 433,
-   "left": 36,
-   "ring": "outline 1px auto"
+   "top": 432,
+   "left": 175,
+   "ring": "outline 3px solid"
   },
   {
    "i": 7,
@@ -86,14 +86,11 @@
    "name": "Delete this call",
    "tag": "button",
    "testid": "delete-call",
-   "top": 890,
+   "top": 886,
    "left": 32,
    "ring": "outline 3px solid"
   }
  ],
  "unreached": [],
- "findings": [
-  "K2 browser default ring (outline 1px auto): tab \"Summary\"",
-  "K2 browser default ring (outline 1px auto): tab \"Everything that was said\""
- ]
+ "findings": []
 }
