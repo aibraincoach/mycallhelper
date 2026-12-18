@@ -170,9 +170,18 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
           console.log(`82 ${id} | drops: ${m.drops || "none"} | fits ${m.fits} | text ${m.textRatio.toFixed(2)} | edge ${m.edgeRatio.toFixed(2)} | font ${m.lineFont}/${m.adviceFont}`);
 
           const quietDrops = m.drops.split(" ").filter((d) => d === "short-quiet" || d === "drop-quiet-text");
-          // At 100% the whole text shows; at 200% on the smallest phones the text's steps may apply.
-          if (textStep === 0) expect(quietDrops, "the whole text shows at 100%").toEqual([]);
-          if (vp.width === 390) expect(quietDrops, "the whole text shows on a 390 phone").toEqual([]);
+          const fixShown = await card.locator(".status-quiet-fix").isVisible();
+          const whyShown = await card.locator(".status-quiet-why").isVisible();
+          console.log(`82 ${id} quiet text | fix ${fixShown} | why ${whyShown} | steps ${quietDrops.join(" ") || "none"}`);
+          if (textStep === 0 || vp.width === 390) {
+            // PM ruling 05:55Z: the whole text at 100% and on a 390x844 phone.
+            expect(quietDrops, "the whole text shows").toEqual([]);
+            expect(fixShown && whyShown).toBe(true);
+          } else if (!quietDrops.includes("drop-quiet-text")) {
+            // At 175-200% on smaller phones: the heading and the action ("Turn up..."); the
+            // second sentence may go. The whole text goes only as the last resort (logged above).
+            expect(fixShown, '"Turn up..." stays').toBe(true);
+          }
           expect(m.noWarning, '"No warning signs" is nowhere in the visible text').toBe(false);
           expect(m.sentenceCount, '"I can\'t hear the call" shows once').toBe(1);
           expect(m.greenUsed, "no green or amber in the card").toEqual([]);

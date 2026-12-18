@@ -44,9 +44,10 @@
   margin: 0;
 }
 
-/* Fit steps on the smallest screens at large text (as the problem card's, PR 138): the first
-   sentence goes, then as a last resort the text; the heading never goes. */
-.listening.short-quiet .status-quiet-fix,
+/* Fit steps on phones at large text (PM ruling 05:55Z, as the large-print lane): the second
+   sentence goes and the action ("Turn up...") stays; as a last resort the text goes whole.
+   The heading never goes. */
+.listening.short-quiet .status-quiet-why,
 .listening.drop-quiet-text .status-quiet-text {
   display: none;
 }
