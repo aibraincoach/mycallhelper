@@ -13,12 +13,12 @@ The source of truth is `tokens.css` (exact values) plus this file. The boards in
    - Body: 400. Bold body: 700.
 2. **Colour:** ink #111 on white. Green, amber and red appear **only** for the three statuses. No blue anywhere (links, focus ring, Listening pill, primary button and logo tile are all ink).
 3. **Radius 0 on everything:** buttons, inputs, cards, chips, tabs, the Listening pill and dialogs. Circles in icons stay round.
-4. **Primary button:** #111 fill, white 700 text, radius 0, min-height 56px, padding 16px 28px, no arrow icon.
+4. **Primary button:** #111 fill, white 700 text, radius 0, min-height 56px, padding 16px 28px, no arrow icon. **(F8)** On narrow phones, slice 45's padding rule wins over the 28px sides, so words never break mid-word at 320px.
 5. **Secondary actions:** white, `--rule-control` (2px, 3px in high contrast) solid #111, radius 0, ink 700 text. This **replaces #151's borderless text buttons**: older users need the box to see it's a button. Keep #151's line icons inside the box if you like, but the box stays.
 6. **Inputs:** white, 2px #111 (3px in high contrast), radius 0. Hints sit above the box, not as placeholders (#88, #94).
 7. **Top bar:** white, with a 3px #111 rule under it. The wordmark is text only (no tile) at 800. Keep #151's single "Aa" button at every width, square with a 2px edge. The sheet's three controls are secondary buttons.
 8. **Links:** ink, 2px underline, offset 3px.
-9. **Focus ring:** 3px #111, offset 3px. On the black primary button the offset puts the ring on white, so it stays visible.
+9. **Focus ring:** 3px #111, offset 3px. On the black primary button the offset puts the ring on white, so it stays visible. **Exception (F7):** inside the STOP red panel the ring stays white, as on main (white on #9E1B14 is 8.0:1; #111 there is 2.36:1).
 10. **Dividers between list rows:** 1px #CFCFCF (decorative). Every edge you can press is #111.
 
 ## Per screen (one worktree each)
@@ -43,7 +43,7 @@ The source of truth is `tokens.css` (exact values) plus this file. The boards in
 
 **Summary (call page)**
 - Verdict card: white, a 3px edge in the status colour with a 12px left edge (same as the calm card), radius 0. Title 800 in ink. Only the icon is coloured.
-- Tabs as in Notes. Actions are secondary buttons. The emailed line is ink, tick included.
+- Tabs as in Notes. The tab reads "Everything said" on both Listening and Summary. Actions are secondary buttons. The emailed line is ink, tick included.
 
 **Welcome**
 - Numbered steps: the numeral sits in a 40px #F2F2F2 square with an 800 #111 numeral.
