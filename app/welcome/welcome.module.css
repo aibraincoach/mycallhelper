@@ -550,3 +550,23 @@
     padding: var(--space-3);
   }
 }
+
+/* Slice 53 (issue 171), default taken, designer to confirm: with the person's first-name field,
+   Save and Skip fell below the fold at 1180x820 (Skip wraps under Save at large-print sizes).
+   On wide but short screens only, the helper card's gaps are tighter; no text size changes,
+   and phones and tall screens are unchanged. Last in the file so it wins over the base rules. */
+@media (min-width: 500px) and (max-height: 860px) {
+  .helperCard {
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .helperCard .field {
+    gap: var(--space-1);
+  }
+
+  .helperCard .welcomeActions {
+    gap: var(--space-2);
+    padding-top: 0;
+  }
+}

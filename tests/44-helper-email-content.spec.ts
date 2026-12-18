@@ -22,6 +22,7 @@ test("STOP: the posted email carries the STOP outcome and the in-call reasons", 
   const body = posted[0] as { call: { verdict: "ok" | "careful" | "stop"; reasons: { quote: string; why: string }[]; startTime: string }; timeZone?: string; helper: { name: string } };
   // Compose the email exactly as the server would.
   const composed = composeHelperEmail({
+    trigger: "stop",
     startTime: body.call.startTime,
     verdict: body.call.verdict,
     reasons: body.call.reasons,

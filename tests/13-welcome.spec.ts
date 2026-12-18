@@ -101,6 +101,8 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
     ["Their name", "For example, Sarah"],
     ["Their email", "For example, name@example.com"],
     ["Their phone number (optional)", "So you can call them"],
+    // Slice 53 (issue 171): the person's own first name.
+    ["Your first name (optional)", "So they know the email is about you"],
   ] as const) {
     const box = page.getByLabel(label);
     await expect(box).not.toHaveAttribute("placeholder", /.*/);

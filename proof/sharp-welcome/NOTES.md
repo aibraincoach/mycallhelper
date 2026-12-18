@@ -1,6 +1,6 @@
 # Large-print look: Welcome
 
-Before = main before the large-print look (9adc341). After = feat/sharp-welcome (main 005c510 with PR 174, plus L5 and this slice).
+Before = main before the large-print look (9adc341). After = feat/sharp-welcome (main 5c762f7 with PRs 174 and 175, plus L5 and this slice).
 Captures: `before/` and `after/`, named `<first|edit>-<size>-<100|200>-<normal|high>.png`. Phone sizes also
 have a `-lower.png` scrolled to the form's end and "Say this". `fit.json` in each folder holds the
 measurements for every cell (mid-word breaks, page overflow, Save and Skip size, lines and side padding, the
@@ -40,8 +40,10 @@ on main).
   Skip (high contrast). The arrow is now dropped (designer). Under 360px at text steps 2-4 Skip's sides go
   16 to 8px and its label may wrap between words, so it grows instead of spilling. tests/84 asserts the
   label sits inside Skip's edges at 320x568 200%, both contrasts. Measured fit is in `after/fit.json`.
-- PR 175 (first-name field, short-wide rule) is not on main yet: whichever of 175 and 193 lands second
-  keeps both, including the first-name hint above its box at every width.
+- PR 175 is merged (main 5c762f7) and kept: the first-name field, its inline error and its hint (now above
+  its box at every width too, no placeholder), and its short-wide block at the end of welcome.module.css
+  (min-width 500px and max-height 860px) together with this lane's flex-basis fix, which covers wide
+  screens taller than 860px (tests/49 checks the row at 1180x820 and 1180x1000).
 - Designer follow-up 04:42Z: `recorded.”` is wrapped in a `white-space: nowrap` span (`.keepTogether`),
   so the closing quote never sits alone. The visible text is identical.
 - No word changes. Colour literals only in token files.

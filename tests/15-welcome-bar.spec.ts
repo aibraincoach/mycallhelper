@@ -241,13 +241,15 @@ test("tab order: fields, then Save and Skip inside the helper card", async ({ pa
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
   await expect(page.getByTestId("welcome-actions")).toBeVisible();
-  const first = await tabSequence(page, 8);
+  const first = await tabSequence(page, 9);
   // Slice 41 step 1: the bar's controls are one "Aa" button; it is filtered out like the old labels.
   const formPart = first.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast|: Aa$/.test(s));
-  expect(formPart.slice(0, 5)).toEqual([
+  // Slice 53 (issue 171): the person's own first name comes after the helper's fields.
+  expect(formPart.slice(0, 6)).toEqual([
     "input: Their name",
     "input: Their email",
     "input: Their phone number (optional)",
+    "input: Your first name (optional)",
     "button: Save and continue",
     "button: Skip for now",
   ]);
@@ -255,12 +257,13 @@ test("tab order: fields, then Save and Skip inside the helper card", async ({ pa
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
   await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
-  const edit = await tabSequence(page, 9);
+  const edit = await tabSequence(page, 10);
   const editForm = edit.filter((s) => !/Smallest|Smaller|Bigger|Biggest|High contrast|My calls|: Aa$/.test(s));
-  expect(editForm.slice(0, 4)).toEqual([
+  expect(editForm.slice(0, 5)).toEqual([
     "input: Their name",
     "input: Their email",
     "input: Their phone number (optional)",
+    "input: Your first name (optional)",
     "button: Save changes",
   ]);
   writeProofText("tab-order.txt", ["First visit:", ...first, "", "Edit mode:", ...edit].join("\n"));
@@ -317,7 +320,7 @@ for (const contrast of ["normal", "high"] as const) {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.getByRole("button", { name: "Skip for now" }).focus();
     const seen: string[] = [];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       await page.keyboard.press("Shift+Tab");
       const m = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
@@ -331,6 +334,13 @@ for (const contrast of ["normal", "high"] as const) {
         expect.soft(m.top, `${m.name}: top below the top bar`).toBeGreaterThanOrEqual(m.topBarBottom - 0.5);
       }
     }
-    expect(seen).toEqual(["Save and continue", "Their phone number (optional)", "Their email", "Their name"]);
+    // Slice 53 (issue 171): the person's own first name sits after the helper's fields.
+    expect(seen).toEqual([
+      "Save and continue",
+      "Your first name (optional)",
+      "Their phone number (optional)",
+      "Their email",
+      "Their name",
+    ]);
   });
 }

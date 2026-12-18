@@ -207,6 +207,7 @@ The real-world sequence:
   - "Their name". Text, for example "Sarah".
   - "Their email". Email, and required if a name is given.
   - "Their phone number (optional)". Shown on the STOP screen so the person can call them.
+  - "Your first name (optional)". The person's own first name, so the helper email can say who it is about (§6). Shown only while the helper email is on. For example line: "So they know the email is about you". Saving with only this field filled shows "Add their name and email above. Your first name only goes in the email to them." under it, moves focus to "Their name" and saves nothing. Draft words; the designer signs them.
 
 **Buttons:**
 - "Save and continue" checks the email format. On an error it shows: "Please check the email address." If valid, it saves and goes to My calls.
@@ -355,7 +356,11 @@ There's no separate banner. "I hung up" ends listening and goes to 4.7, and it r
 
 **Header area**
 - Title (generated), for example "Call from "Public Mobile support"".
-- "Change name" makes the title editable inline. Pressing Enter saves it.
+- "Change name" makes the title editable inline, with two buttons under the box: "Save changes" and "Cancel" (issue 180).
+  - "Save changes" (or Enter) saves the new name. While it saves, the button is busy with the same words. Then the box closes, the new title is read out once and focus goes back to "Change name".
+  - "Cancel" (or Escape) keeps the old name, closes the box and puts focus on "Change name". Tapping elsewhere does nothing; the box stays open.
+  - An empty box can't be saved ("Save changes" is disabled; Enter keeps the old name).
+  - If the save fails, the box stays open with the typed name and shows: "I couldn't save the new name. Try again."
 - Facts: "Today, 11:30 · 6 minutes".
 - Tab switch, right under the facts: "Summary" / "Everything that was said". Summary is the default.
 
@@ -436,19 +441,30 @@ The **summary model** returns `title`, `about[]`, `verdict`, `reasons[]` and `to
 
 - **Stored on the device (IndexedDB):**
   - calls: id, start time, length, title, notes, full text, verdict, reasons, todo states, falseAlarm flag
-  - helper: name, email, phone
+  - helper: name, email, phone, and the person's own first name (optional)
   - settings: text size step, high contrast
 - **No account, no login.** Clearing the browser's data deletes everything. Show this in "Good to know" on 4.1: "If you clear your browser's history, your notes will be deleted."
 - **Audio:** streamed to the server only for speech-to-text. It is not stored on the server, and no audio is kept anywhere.
 - **The server:**
   - stores nothing about calls, except counts for the stats dashboard, and only if RT wants that
   - sends helper emails through an email service, which is still to be picked
-- **Helper email content:**
-  - Subject: "A possible scam call. Please check in." for a Be careful or Scam warning call; "A call summary from My Call Helper" for a calm call.
-  - Opening: "The person who added you as their helper on My Call Helper had a phone call that sounded like a scam." (Be careful: "...had a phone call with some warning signs." Calm: "...shared a call summary.")
-  - Body: the time of the call in the person's own time zone, the verdict, and for a Be careful or Scam warning call the reasons with their quotes and: "You may want to call them."
+- **Helper email content** (slice 53, issue 171; the words are a draft until the designer signs them, and live in `lib/server/helper-email/compose.ts`):
+  - The only name in the email is the **person's own first name** from Welcome, "{personName}". The server keeps it only when it is a plain name (1 to 30 characters; letters, spaces, hyphens and apostrophes). Otherwise, or when none was given, the email uses its no-name words.
+  - From: always "My Call Helper <notify@updates.aibraintrust.io>". The person's name never goes in the From name. No reply-to and no List-Unsubscribe header.
+  - Subject:
+    - Scam warning: "{personName} got a warning on a phone call" (no name: "A My Call Helper warning about a phone call").
+    - Summary ("Email to Sarah", any verdict; a Be careful call is emailed only this way): "A summary of {personName}'s phone call" (no name: "A My Call Helper summary of a phone call").
+  - Opening: "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email." (No name: "Someone added you...")
+  - Body, in sections:
+    - **What happened:** the time of the call in the person's own zone, named in full ("Thursday, December 17 at 3:42 PM Mountain Time ({personName}'s time)", or "(their time)" with no name; UTC as "UTC (world time)" when the zone is unknown), and what the app told them. The STOP email adds "My Call Helper sent this email as soon as the warning appeared." The summary email adds "What the call was about: {summary title}", when the summary didn't fail.
+    - **Why it warned them** (Be careful and Scam warning): the verdict line (Be careful without "See below."), then at most 2 warning signs, each as 'The caller said: "{quote}"' then 'My Call Helper told {personName}: "{advice}"' (no name: "told them"), so the advice reads as written to the person, not the helper.
+    - **What you can do** (Be careful and Scam warning): call them on the number you already have for them, ask if they're OK and whether they paid or shared anything, and if they did, help them call their bank using the number on the back of their card. My Call Helper only writes notes and warns.
+    - **How to know this email is real:** no links and no attachments; My Call Helper never asks for money, codes, or passwords.
+    - "To stop these emails, ask {personName} to remove you as their helper in My Call Helper."
+  - Sent as plain text and as a matching single-column HTML body: system font, 18px, ink on white; no links, images, buttons or tracking.
+  - No domain names, email addresses or phone numbers in the body. A web address, email address or phone number inside a quote, reason or title is replaced with words ("[web address removed]", "[email address removed]", "[number removed]").
   - Never include the helper's name in the subject or body.
-  - Never include the full text of the call.
+  - Never include the full text of the call or its notes. The STOP email never says who the caller claimed to be.
 
 ---
 

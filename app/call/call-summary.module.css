@@ -87,6 +87,81 @@
   background: var(--color-surface);
 }
 
+/* Slice 59 (issue 180): the name editor takes the whole row: the box, then Save changes and
+   Cancel, then the error line. At a narrow screen and big text the buttons wrap to two rows;
+   the words never shrink or break mid-word. */
+.titleEdit {
+  flex-basis: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.titleEdit .titleInput {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Issue 180 (designer, PR 187): on a phone the box wraps and grows to show the whole name, in
+   the title's own size. Its height is set from its text, so it never scrolls. */
+.titleEdit .titleTextarea {
+  display: block;
+  width: 100%;
+  font-size: var(--font-title-summary);
+  line-height: 1.2;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+/* Below 400px the box's words must fit its width at 200%: the same cap the large-print Summary
+   gives the title (PR 184). Words are never broken mid-word at these sizes. */
+@media (max-width: 399.98px) {
+  .titleEdit .titleTextarea {
+    font-size: min(var(--font-title-summary), 40px);
+  }
+}
+
+.titleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  max-width: 100%;
+}
+
+.titleAction {
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.titleAction[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* An empty name: Save changes can't be used. The base's disabled look (.text-button and
+   .control): muted ink on white (7:1 or more), a dashed edge, never opacity (PR 174 rule).
+   The busy state keeps the primary look. */
+.titleAction:disabled:not([aria-busy="true"]) {
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border-color: var(--color-control-border);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+/* A failed save, in the same form as Welcome's save error. */
+.titleError {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-text);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
 .changeName {
   flex-shrink: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
