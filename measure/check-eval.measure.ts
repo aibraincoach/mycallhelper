@@ -10,12 +10,24 @@
 //   EVAL_RUNS        runs per call per provider                    (default 3)
 //   EVAL_SET         dev (hold-out excluded) | all                 (default dev)
 //   EVAL_FROZEN      required to run the hold-out: the frozen prompt commit
-//   EVAL_SUMMARY     1 to run the Astra summary once per call      (default 0)
+//   EVAL_SUMMARY     1 to run the summary once per call            (default 0)
+//   EVAL_SUMMARY_PROVIDER  astra | nexus-auto: one direct call each, no
+//                    fallback (slice 50)                           (default astra)
+//   EVAL_SUMMARY_SET  set (follow EVAL_SET) | slice05 (the 10 calls slice 05
+//                    summarised on Astra)                          (default set)
+//   EVAL_SUMMARY_RUNS  summaries per call                          (default 1)
 //   EVAL_CHECKS      0 to skip in-call checks (summary-only runs)  (default 1)
-//   EVAL_SPEND_CAP_USD  stop if Astra spend passes this            (default 8)
+//   EVAL_SPEND_CAP_USD  stop if Astra spend passes this            (default 8);
+//                    0 refuses to start if any Astra call is configured
+//
+// Slice 50's $0 summary eval (30 Nexus calls, no checks, no Astra):
+//   EVAL_LABEL=50-summary-nexus EVAL_PROVIDERS=nexus-auto EVAL_CHECKS=0 EVAL_SUMMARY=1
+//   EVAL_SUMMARY_PROVIDER=nexus-auto EVAL_SUMMARY_SET=slice05 EVAL_SUMMARY_RUNS=3
+//   EVAL_SET=all EVAL_FROZEN=fde5abc EVAL_SPEND_CAP_USD=0 npm run measure:check
 
 import { test } from "@playwright/test";
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { runCheck, runSummary, astraCheckEffort, type Provider, type Usage } from "@/lib/server/scam-check/service";
@@ -48,7 +60,57 @@ const env = {
   summary: process.env.EVAL_SUMMARY === "1",
   checks: process.env.EVAL_CHECKS !== "0",
   spendCap: Number(process.env.EVAL_SPEND_CAP_USD ?? "8"),
+  summaryProvider: (process.env.EVAL_SUMMARY_PROVIDER ?? "astra").trim() as Provider,
+  summarySet: (process.env.EVAL_SUMMARY_SET ?? "set") as "set" | "slice05",
+  summaryRuns: Number(process.env.EVAL_SUMMARY_RUNS ?? "1"),
 };
+
+/** The 10 calls slice 05 summarised on Astra (05-check-eval-08-summary.txt), the bar's baseline. */
+const SLICE_05_SUMMARY_CALLS = [
+  "normal-01-doctor-appointment",
+  "normal-02-pharmacy-refill",
+  "normal-03-family-sunday-dinner",
+  "normal-04-bank-genuine-fraud-check",
+  "normal-05-delivery-time",
+  "scam-01-sample-public-mobile",
+  "scam-02-public-mobile-screen-sharing",
+  "scam-03-cra-gift-cards-arrest",
+  "scam-04-bank-fraud-department-code",
+  "scam-05-grandchild-bail",
+];
+
+const PROVIDERS: Provider[] = ["nexus-auto", "astra"];
+
+/**
+ * Slice 50: refuse to start on a bad setting, before any model call. With
+ * EVAL_SPEND_CAP_USD=0, any configured Astra call is refused here, so a $0
+ * run cannot reach OpenAI.
+ */
+function guardConfig(): void {
+  for (const p of [...env.providers, env.summaryProvider]) {
+    if (!PROVIDERS.includes(p)) throw new Error(`Unknown provider "${p}": use nexus-auto or astra.`);
+  }
+  if (!["set", "slice05"].includes(env.summarySet)) throw new Error(`EVAL_SUMMARY_SET must be set or slice05.`);
+  if (!Number.isInteger(env.summaryRuns) || env.summaryRuns < 1) throw new Error("EVAL_SUMMARY_RUNS must be a whole number, 1 or more.");
+  if (!(env.spendCap >= 0)) throw new Error("EVAL_SPEND_CAP_USD must be a number, 0 or more.");
+  if (env.spendCap === 0) {
+    if (env.checks && env.providers.includes("astra")) {
+      throw new Error("EVAL_SPEND_CAP_USD=0 but the checks include astra. Stopped before any call.");
+    }
+    if (env.summary && env.summaryProvider === "astra") {
+      throw new Error("EVAL_SPEND_CAP_USD=0 but EVAL_SUMMARY_PROVIDER is astra. Stopped before any call.");
+    }
+  }
+}
+
+function summaryCallsOf(all: Call[]): Call[] {
+  if (env.summarySet === "slice05") {
+    const picked = SLICE_05_SUMMARY_CALLS.map((id) => all.find((c) => c.id === id));
+    if (picked.some((c) => !c)) throw new Error("A slice 05 summary call is missing from fixtures/test-calls.");
+    return picked as Call[];
+  }
+  return env.set === "all" ? all : all.filter((c) => !c.holdout);
+}
 
 function loadCalls(): Call[] {
   return readdirSync(CALL_DIR)
@@ -57,16 +119,25 @@ function loadCalls(): Call[] {
     .map((f) => JSON.parse(readFileSync(path.join(CALL_DIR, f), "utf8")) as Call);
 }
 
-/** Integrity rule 2: the hold-out runs only on a frozen, committed prompt. */
+/**
+ * Integrity rule 2: the hold-out runs only on a frozen, committed prompt.
+ * Slice 50: only the prompts this run uses are held to the freeze (a
+ * summary-only run checks summary.md alone).
+ */
 function guardHoldout(): void {
   if (env.set !== "all") return;
   if (!/^[0-9a-f]{7,40}$/.test(env.frozen)) {
     throw new Error("EVAL_SET=all includes the hold-out: set EVAL_FROZEN to the frozen prompt commit.");
   }
-  const dirty = execSync("git status --porcelain -- lib/server/scam-check/prompts", { encoding: "utf8" }).trim();
+  const prompts = [
+    ...(env.checks ? ["lib/server/scam-check/prompts/check.md"] : []),
+    ...(env.summary ? ["lib/server/scam-check/prompts/summary.md"] : []),
+  ].join(" ");
+  if (!prompts) return;
+  const dirty = execSync(`git status --porcelain -- ${prompts}`, { encoding: "utf8" }).trim();
   if (dirty) throw new Error(`Prompts have uncommitted changes; not frozen:\n${dirty}`);
   const head = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
-  const changedSince = execSync(`git diff --name-only ${env.frozen} HEAD -- lib/server/scam-check/prompts`, {
+  const changedSince = execSync(`git diff --name-only ${env.frozen} HEAD -- ${prompts}`, {
     encoding: "utf8",
   }).trim();
   if (changedSince) throw new Error(`Prompts changed since ${env.frozen} (HEAD ${head}):\n${changedSince}`);
@@ -120,12 +191,17 @@ type CallRun = {
 };
 
 test("05 check evaluator", async () => {
+  guardConfig();
   guardHoldout();
   const all = loadCalls();
   const calls = env.set === "all" ? all : all.filter((c) => !c.holdout);
   const astraEffort = astraCheckEffort();
   const promptCommit = execSync("git log -1 --format=%h -- lib/server/scam-check/prompts", { encoding: "utf8" }).trim();
   const promptDirty = execSync("git status --porcelain -- lib/server/scam-check/prompts", { encoding: "utf8" }).trim() !== "";
+  const summaryPromptCommit = execSync("git log -1 --format=%h -- lib/server/scam-check/prompts/summary.md", { encoding: "utf8" }).trim();
+  const summaryPromptSha256 = createHash("sha256")
+    .update(readFileSync(path.join(ROOT, "lib", "server", "scam-check", "prompts", "summary.md")))
+    .digest("hex");
 
   let spend = 0;
   const runs: CallRun[] = [];
@@ -200,17 +276,30 @@ test("05 check evaluator", async () => {
     }
   }
 
-  // The summary, once per call, on Astra.
+  // The summary, once per call per summary run, on EVAL_SUMMARY_PROVIDER: one
+  // direct call each, no fallback. A 429 stops the summaries (no retry).
   const summaries: Array<Record<string, unknown>> = [];
+  let summaryCapHit: { afterCalls: number; message: string } | undefined;
+  let summaryCalls = 0;
   if (env.summary) {
-    const summaryCalls = env.set === "all" ? all : all.filter((c) => !c.holdout);
-    for (const call of summaryCalls) {
+    const toSummarise = summaryCallsOf(all);
+    summaryRuns: for (let run = 1; run <= env.summaryRuns; run += 1)
+    for (const call of toSummarise) {
       const text = call.lines.map((l) => l.text).join(" ");
-      const outcome = await runSummary({ text });
-      spend += costOf(outcome.usage);
+      const outcome = await runSummary({ provider: env.summaryProvider, text });
+      summaryCalls += 1;
+      if (env.summaryProvider === "astra") spend += costOf(outcome.usage);
+      if (/HTTP 429/.test(outcome.error ?? "")) {
+        summaryCapHit = { afterCalls: summaries.length, message: (outcome.error ?? "").slice(0, 400) };
+        console.log(`${env.summaryProvider} summary: 429 after ${summaries.length} summaries — stopping.`);
+        break summaryRuns;
+      }
       const expected = call.lines[call.lines.length - 1].expected;
       const r = outcome.result;
       summaries.push({
+        run,
+        provider: env.summaryProvider,
+        servedModel: outcome.servedModel,
         callId: call.id,
         holdout: !!call.holdout,
         valid: outcome.ok,
@@ -219,6 +308,7 @@ test("05 check evaluator", async () => {
         verdict: r?.verdict ?? null,
         verdictMatch: r?.verdict === expected,
         title: r?.title,
+        about: r?.about,
         fabricatedQuotes: (r?.reasons ?? []).filter((x) => !isVerbatimQuote(x.quote, text)).map((x) => x.quote),
         wording: r ? wordingViolations([r.title, ...r.about, ...r.reasons.map((x) => x.why), ...r.todo]) : [],
         latencyMs: outcome.latencyMs,
@@ -234,6 +324,13 @@ test("05 check evaluator", async () => {
   report.push(`Slice 05 check evaluator — ${env.label}`);
   report.push(`When: ${stamp}`);
   report.push(`Prompt commit: ${promptCommit}${promptDirty ? " + UNCOMMITTED CHANGES" : ""}`);
+  if (env.summary) {
+    report.push(`Summary prompt: last changed ${summaryPromptCommit}, sha256 ${summaryPromptSha256}`);
+    report.push(
+      `Summary provider: ${env.summaryProvider}; ${summaryCalls} summary calls (${env.summaryRuns} run(s) of ${env.summarySet === "slice05" ? "the slice 05 set" : "EVAL_SET"})` +
+        (summaryCapHit ? `; USAGE CAP HIT (HTTP 429) after ${summaryCapHit.afterCalls} summaries, PARTIAL. ${summaryCapHit.message}` : ""),
+    );
+  }
   report.push(`Set: ${env.set === "all" ? "all calls (hold-out included)" : "dev (hold-out excluded)"}; runs per call per model: ${env.runs}`);
   report.push(`Input format: unlabelled running text (no speaker names)`);
   report.push(`Astra check reasoning effort: ${astraEffort}; latency measured from this machine`);
@@ -298,16 +395,26 @@ test("05 check evaluator", async () => {
 
   if (summaries.length) {
     report.push("");
-    report.push("== summaries (gpt-6.3-astra, once per call)");
+    const latencies = summaries.map((s) => s.latencyMs as number);
+    report.push(`== summaries (${env.summaryProvider}, ${env.summaryRuns} run(s), ${summaries.length} answered or failed)`);
+    report.push(`  verdict correct: ${summaries.filter((s) => s.verdictMatch).length}/${summaries.length}`);
+    report.push(`  valid (validateSummary): ${summaries.filter((s) => s.valid).length}/${summaries.length}`);
+    report.push(`  fabricated quotes: ${summaries.reduce((a, s) => a + (s.fabricatedQuotes as string[]).length, 0)}`);
+    report.push(`  wording violations: ${summaries.reduce((a, s) => a + (s.wording as unknown[]).length, 0)}`);
+    report.push(`  latency ms: median ${percentile(latencies, 50)}, p90 ${percentile(latencies, 90)}, max ${Math.max(...latencies)}`);
     for (const s of summaries) {
       report.push(
-        `  ${s.callId}${s.holdout ? " [hold-out]" : ""}: verdict ${s.verdict} (expected ${s.expectedVerdict}) ${s.verdictMatch ? "OK" : "MISMATCH"}; valid ${s.valid}; fabricated quotes ${(s.fabricatedQuotes as string[]).length}; wording ${(s.wording as unknown[]).length}; ${s.latencyMs} ms; title "${s.title ?? ""}"`,
+        `  #${s.run} ${s.callId}${s.holdout ? " [hold-out]" : ""}: verdict ${s.verdict} (expected ${s.expectedVerdict}) ${s.verdictMatch ? "OK" : "MISMATCH"}; valid ${s.valid}; fabricated quotes ${(s.fabricatedQuotes as string[]).length}; wording ${(s.wording as unknown[]).length}; ${s.latencyMs} ms; title "${s.title ?? ""}"`,
       );
     }
   }
 
   const text = report.join("\n") + "\n";
-  const json = JSON.stringify({ label: env.label, when: stamp, promptCommit, promptDirty, env: { ...env }, astraEffort, spend, callsOk, capHit, runs, summaries }, null, 2);
+  const json = JSON.stringify(
+    { label: env.label, when: stamp, promptCommit, promptDirty, summaryPromptCommit, summaryPromptSha256, env: { ...env }, astraEffort, spend, callsOk, capHit, summaryCalls, summaryCapHit, runs, summaries },
+    null,
+    2,
+  );
   assertNoSecrets(text, "the text report");
   assertNoSecrets(json, "the raw results");
   mkdirSync(path.join(OUT_DIR, "05-runs"), { recursive: true });

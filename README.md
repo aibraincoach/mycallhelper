@@ -30,12 +30,12 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 2. Set these environment variables (names only; use your own values, never commit them):
 
-   - `OPENAI_API_KEY` — gpt-6.3-astra (call summary) and gpt-live-transcribe (realtime transcription)
-   - `NEXUS_API_KEY` — Fireworks Nexus `auto` (in-call scam check)
+   - `OPENAI_API_KEY` — gpt-6.3-astra (the check and summary fallback) and gpt-live-transcribe (realtime transcription)
+   - `NEXUS_API_KEY` — Fireworks Nexus `auto` (in-call scam check and call summary)
    - `RESEND_API_KEY` — the helper email on STOP and from the summary, and the production alarm email when Nexus rate-limits
    - `SESSION_SECRET` — signs browser session tokens for paid API routes (transcription secret, in-call check, summary)
 
-   Optional: `HELPER_EMAIL_ENABLED` (turns the helper email off without a deploy), `HELPER_EMAIL_FROM` (sender address), `TRUSTED_ORIGINS` (extra origins the deploy gate accepts), `ASTRA_CHECK_EFFORT` (reasoning effort for the Astra fallback check).
+   Optional: `HELPER_EMAIL_ENABLED` (turns the helper email off without a deploy), `HELPER_EMAIL_FROM` (sender address), `TRUSTED_ORIGINS` (extra origins the deploy gate accepts), `ASTRA_CHECK_EFFORT` (reasoning effort for the Astra fallback check), `SUMMARY_PROVIDER` (`nexus`, the default, or `astra` to run the summary on Astra alone).
 
 3. Run the dev server (port **3100**; the app is served under `/mycallhelper`):
 
@@ -119,7 +119,7 @@ Aggregated JSON for the stub-429 mode: [`proof/readme-11/measure-nexus429-astra3
 - **IndexedDB** for calls, helper, and settings (no account login).
 - **gpt-live-transcribe** over **WebRTC** for live transcription (`lib/transcription/session.ts`).
 - **Fireworks Nexus `auto`** for the in-call scam check, with **gpt-6.3-astra** fallback when Nexus fails for any reason (`lib/server/scam-check/check-with-fallback.ts`).
-- **gpt-6.3-astra** (OpenAI Responses API) for the after-call summary (`lib/server/scam-check/service.ts`).
+- **Fireworks Nexus `auto`** for the after-call summary too, with **gpt-6.3-astra** (OpenAI Responses API) as the fallback when Nexus fails (`lib/server/scam-check/summary-with-fallback.ts`).
 - **Deploy gate** on paid routes: same-origin check, sliding-window rate limits, HMAC session tokens (`lib/server/deploy-gate/`).
 
 ## License

@@ -1,7 +1,7 @@
 // Scam check and call summary — the one module that talks to the models.
 //
 // SERVER ONLY: it reads API keys from the environment. Never import it from a
-// client component. It is reused by #21 (in-call check) and #22 (summary).
+// client component. It is reused by issue 21 (in-call check) and issue 22 (summary).
 //
 // No SDK: plain fetch to the documented endpoints.
 //   - Nexus `auto` (Fireworks): OpenAI-compatible Chat Completions.
@@ -219,9 +219,25 @@ export function runCheck(input: {
   );
 }
 
-/** The after-call summary (packet §5). Always gpt-6.3-astra (#4). */
-export function runSummary(input: { text: string }): Promise<CallOutcome<SummaryResult>> {
+/**
+ * The after-call summary (packet §5). Slice 50: Nexus `auto` runs it by
+ * default, with the same frozen prompt bytes and the same validateSummary;
+ * gpt-6.3-astra is the fallback (summary-with-fallback.ts). One call to the
+ * named provider, never the other: the fallback lives in the caller.
+ */
+export function runSummary(input: {
+  provider: Provider;
+  text: string;
+  timeoutMs?: number;
+}): Promise<CallOutcome<SummaryResult>> {
+  const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const system = loadPrompt("summary");
   const user = JSON.stringify({ text: input.text });
-  return timed(() => callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined, DEFAULT_TIMEOUT_MS), validateSummary);
+  return timed(
+    () =>
+      input.provider === "astra"
+        ? callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined, timeoutMs)
+        : callNexus(system, user, timeoutMs),
+    validateSummary,
+  );
 }
