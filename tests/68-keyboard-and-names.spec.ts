@@ -240,7 +240,7 @@ test("K3 the Aa sheet: Enter opens, named controls, Escape returns focus to Aa",
   await page.setViewportSize({ width: W, height: H });
   await page.goto(APP);
   await waitForHydration(page);
-  const aa = page.getByRole("button", { name: "Text size and contrast" });
+  const aa = page.getByRole("button", { name: "Text size, contrast, and language" });
   await aa.focus();
   await page.keyboard.press("Enter");
   await expect(aa).toHaveAttribute("aria-expanded", "true");

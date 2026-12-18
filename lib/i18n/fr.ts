@@ -56,7 +56,7 @@ export const fr: Messages = {
   },
 
   textControls: {
-    triggerLabel: "Taille du texte et contraste",
+    triggerLabel: "Taille du texte, contraste et langue",
     aa: "Aa",
     textSize: "Taille du texte",
     smallest: "Texte le plus petit",

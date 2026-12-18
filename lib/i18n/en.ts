@@ -62,7 +62,7 @@ export const en = {
   },
 
   textControls: {
-    triggerLabel: "Text size and contrast",
+    triggerLabel: "Text size, contrast, and language",
     aa: "Aa",
     textSize: "Text size",
     smallest: "Smallest text",
