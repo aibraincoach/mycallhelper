@@ -2,7 +2,14 @@ import { expect, test } from "./fixtures";
 import { APP } from "./helpers";
 
 test("call summary screen after a stubbed summary request", async ({ page }) => {
+  // Issue 168: hold the stubbed summary until the writing line has been seen; answered at once,
+  // the finished summary could replace the writing line before the test looked for it.
+  let releaseSummary!: () => void;
+  const summaryHeld = new Promise<void>((resolve) => {
+    releaseSummary = resolve;
+  });
   await page.route("**/mycallhelper/api/summary", async (route) => {
+    await summaryHeld;
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -38,6 +45,7 @@ test("call summary screen after a stubbed summary request", async ({ page }) => 
 
   await page.goto(`${APP}call?id=call-summary-1&writing=1`);
   await expect(page.getByTestId("call-writing")).toContainText("Writing your summary…");
+  releaseSummary();
   await expect(page.getByTestId("call-title")).toHaveText('Call from "Sample"', { timeout: 15_000 });
   await expect(page.getByTestId("verdict-card")).toContainText("No warning signs.");
 });

@@ -124,6 +124,9 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
         await waitForHydration(page);
         // Slice 35's switch applies one render after hydration (the fixture turns it on).
         await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+        // Issue 168: the hint lines replace the placeholders only once the phone media query has
+        // been checked after hydration, so wait for all three before measuring the form.
+        await expect(page.locator("[data-hint]")).toHaveCount(3);
 
         const m = await page.evaluate(() => {
           const top = (el: Element | null) => (el ? el.getBoundingClientRect().top + window.scrollY : NaN);
