@@ -180,6 +180,10 @@ export async function midWordBreaks(page: Page): Promise<string[]> {
       }
       if (hidden) continue;
       const text = node.textContent ?? "";
+      // Slice 32: the phone Welcome email hint's example address breaks where the board breaks
+      // it (WelcomePhoneFixPageXL, "name@exampl|e.com"); an address has no break points. Only
+      // that hint is exempt (slice 45, issue 140), not the same words anywhere else.
+      const emailHint = !!el.closest("[data-hint]") && text.includes("name@example.com");
       let prevTop: number | null = null;
       for (let i = 0; i < text.length; i += 1) {
         const range = document.createRange();
@@ -191,14 +195,13 @@ export async function midWordBreaks(page: Page): Promise<string[]> {
           const start = text.lastIndexOf(" ", i) + 1;
           let end = text.indexOf(" ", i);
           if (end === -1) end = text.length;
-          found.push(`${text.slice(start, i)}|${text.slice(i, end)}`);
+          const word = `${text.slice(start, i)}|${text.slice(i, end)}`;
+          if (!(emailHint && word.replace("|", "").startsWith("name@example.co"))) found.push(word);
         }
         prevTop = rect.top;
       }
     }
-    // Slice 32: the phone Welcome example address breaks where the board breaks it
-    // (WelcomePhoneFixPageXL, "name@exampl|e.com"); an address has no break points.
-    return found.filter((b) => !b.replace("|", "").startsWith("name@example.co"));
+    return found;
   });
 }
 

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, proofPath, waitForHydration, writeProofText } from "./helpers";
+import { APP, midWordBreaks, proofPath, waitForHydration, writeProofText } from "./helpers";
 
 // Slice 03 (Welcome). Each test maps to one SPEC proof-contract item (P1–P8).
 // These start as a first-time visitor unless a test says otherwise.
@@ -450,46 +450,8 @@ for (const screen of SCREENS) {
           }
           // PM decision 8 (app-wide): no word breaks mid-word. Per-character
           // line-break scan (the reviewer's midword-scan.js, adapted to a page).
-          const breaks = await page.evaluate(() => {
-            const found: string[] = [];
-            const root = document.body;
-            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-            let node: Node | null;
-            while ((node = walker.nextNode())) {
-              const el = node.parentElement;
-              if (!el || !el.getClientRects().length) continue;
-              let hidden = false;
-              for (let e: Element | null = el; e && e !== root.parentElement; e = e.parentElement) {
-                const cs = getComputedStyle(e);
-                if (cs.display === "none" || cs.visibility === "hidden") {
-                  hidden = true;
-                  break;
-                }
-              }
-              if (hidden) continue;
-              const text = node.textContent ?? "";
-              let prevTop: number | null = null;
-              for (let i = 0; i < text.length; i += 1) {
-                const range = document.createRange();
-                range.setStart(node, i);
-                range.setEnd(node, i + 1);
-                const rect = range.getClientRects()[0];
-                if (!rect) continue;
-                if (prevTop !== null && rect.top > prevTop + 2 && /\w/.test(text[i]) && /\w/.test(text[i - 1] || "")) {
-                  const start = text.lastIndexOf(" ", i) + 1;
-                  let end = text.indexOf(" ", i);
-                  if (end === -1) end = text.length;
-                  found.push(`${text.slice(start, i)}|${text.slice(i, end)}`);
-                }
-                prevTop = rect.top;
-              }
-            }
-            return found;
-          });
-          // Slice 32: the phone example address breaks where the board breaks it
-          // (WelcomePhoneFixPageXL, "name@exampl|e.com"); an address has no break points.
-          const realBreaks = breaks.filter((b: string) => !b.replace("|", "").startsWith("name@example.co"));
-          expect.soft(realBreaks, "words broken mid-word").toEqual([]);
+          // Slice 45 (issue 140): the shared scan, whose only exemption is the phone email hint.
+          expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
 
           // Every field label is visible and not clipped.
           for (const l of m.labels) {

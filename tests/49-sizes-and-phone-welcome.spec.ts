@@ -116,11 +116,8 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
       test(`${width}px ${pct}%: helper form first, Save at its end, only Skip pinned, examples as hint lines`, async ({
         page,
       }) => {
-        // Issue 140 (https://github.com/aibraincoach/mycallhelper/issues/140): no board is drawn at
-        // 320 px; at 200% "Save and continue" (44px, the board's size) breaks inside "continue",
-        // and the "Say this" card inside "recorded." (main already breaks it there). No size was picked.
-        if (width === 320 && step === 4)
-          test.fail(true, "issue 140: at 320px and 200%, 'continue' and 'recorded.' break mid-word");
+        // Issue 140 is fixed by slice 45: under 360px at 150-200% the "Say this" badge sits above
+        // the quote, so "recorded." no longer breaks; "continue" fits since slice 41 step 1.
         await page.setViewportSize({ width, height: 700 });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(WELCOME);
