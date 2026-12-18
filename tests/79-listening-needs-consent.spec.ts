@@ -20,7 +20,7 @@ test.use({
  * `secret: "fail"` (the default) answers the secret route 502, so a real-mic call shows
  * problem d. `"fake"` leaves the fixture's fake secret and held OpenAI call in place
  * (issue 173), so a session stays connecting and raises no problem: the sample call needs
- * that, since a problem replaces the sample look on the pill (slice 47, issue 149).
+ * that, since a problem replaces the sample look on the pill (slice 47, issue 149). Issue 202.
  */
 async function setUp(page: Page, secret: "fail" | "fake" = "fail"): Promise<void> {
   await page.context().grantPermissions(["microphone"]);
