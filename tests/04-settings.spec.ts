@@ -12,6 +12,8 @@ test("text size and high contrast survive a reload", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "normal");
   await page.screenshot({ path: proofPath("04-settings-before-reload.png"), fullPage: true });
 
+  // Slice 41 step 1: the controls are behind the "Aa" button at every width.
+  await page.getByRole("button", { name: "Text size and contrast" }).click();
   await page.getByRole("button", { name: "Bigger text" }).click();
   await page.getByRole("button", { name: "Bigger text" }).click();
   await page.getByRole("button", { name: "High contrast: Off" }).click();
@@ -24,6 +26,7 @@ test("text size and high contrast survive a reload", async ({ page }) => {
   // Same step and contrast after the reload.
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "2");
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
+  await page.getByRole("button", { name: "Text size and contrast" }).click();
   await expect(page.getByRole("button", { name: "High contrast: On" })).toBeVisible();
 
   const fontSize = await page.evaluate(() =>

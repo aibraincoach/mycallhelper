@@ -25,13 +25,9 @@
 
 .title {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.4px;
+  font-weight: 700;
   margin: 0;
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale) * 1.45),
-    min(46px, calc(var(--font-body) * var(--text-scale) * 2.1))
-  );
+  font-size: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(34px, var(--font-title)));
   line-height: 1.15;
 }
 
@@ -163,9 +159,10 @@
   line-height: 1.25;
 }
 
+/* Slice 41 step 1 (T3): the recorded-call line is Inter 600 in quotes, no serif. */
 .sayThisQuote {
   margin: 0;
-  font-family: var(--font-display);
+  font-weight: 600;
   font-size: max(
     calc(var(--font-body) * var(--text-scale) * 1.05),
     min(24px, calc(var(--font-body) * var(--text-scale) * 1.2))
@@ -269,8 +266,7 @@
   padding-top: 6px;
 }
 
-.welcomeActions .primaryBtn,
-.welcomeActions .secondaryBtn {
+.welcomeActions .primaryBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -278,7 +274,8 @@
   min-height: 52px;
   max-width: 100%;
   padding: 4px 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
+  /* PM ruling 03:21Z: body size (slice 32's large-print rule), not 0.82. */
   font-size: calc(var(--font-body) * var(--text-scale));
   font-weight: 600;
   font-family: inherit;
@@ -301,16 +298,18 @@
   overflow-wrap: anywhere;
 }
 
+/* Slice 41 step 1: "Skip for now" is a plain text button (globals .text-button). */
+.welcomeActions .secondaryBtn {
+  justify-content: center;
+  min-height: 52px;
+  font-size: calc(var(--font-body) * var(--text-scale)); /* PM ruling 03:21Z: body size. */
+  white-space: nowrap;
+}
+
 .primaryBtn {
   background: var(--color-brand);
   color: var(--color-on-brand);
   border: none;
-}
-
-.secondaryBtn {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1.5px solid var(--color-text);
 }
 
 .primaryBtn:focus-visible,

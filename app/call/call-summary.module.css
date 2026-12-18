@@ -65,10 +65,9 @@
 
 .title {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.4px;
+  font-weight: 700;
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.91);
+  font-size: var(--font-title);
   line-height: 1.1;
   min-width: 0;
   /* Slice 34 (issue 125): a word wider than the screen wraps instead of
@@ -79,7 +78,7 @@
 .titleInput {
   font: inherit;
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 700;
   font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
   width: min(100%, 28rem);
   padding: var(--space-2) var(--space-3);
@@ -90,15 +89,7 @@
 
 .changeName {
   flex-shrink: 0;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
-  color: var(--color-text);
-  cursor: pointer;
 }
 
 .facts {
@@ -116,24 +107,16 @@
 
 .readAloud,
 .emailHelper {
+  /* Slice 41 step 1: plain text buttons (globals .text-button). Slice 34 (issue 128): on a
+     narrow screen at big text the label wraps inside the button instead of pushing it off. */
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  /* Slice 34 (issue 128): on a narrow screen at big text the label wraps inside the button instead of
-     pushing it off the screen; on one line it is the same 52px pill. */
   min-height: 52px;
   max-width: 100%;
-  padding: 4px 22px;
-  border-radius: 999px;
-  font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1.5px solid var(--color-control-border);
-  cursor: pointer;
 }
 
 .emailHelper:disabled {
@@ -353,16 +336,8 @@
 }
 
 .deleteCall {
-  height: 52px;
-  padding: 0 22px;
-  border-radius: 999px;
-  border: 1.5px solid var(--color-stop-mark);
-  background: var(--color-surface);
-  color: var(--color-stop-mark);
-  font: inherit;
+  min-height: 52px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .deleteDialog {
@@ -382,14 +357,7 @@
 }
 
 .deleteKeep {
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  min-height: 44px;
 }
 /* Issue 93: "I can't find this call" (board: design/fixes/critique-90-92-93/missing-*). */
 .notFound {

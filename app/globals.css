@@ -16,7 +16,12 @@
   --font-body: 22px;
   --line-height-body: 1.35;
   --font-family: var(--font-inter, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: var(--font-newsreader, "Newsreader"), Georgia, "Times New Roman", serif;
+  /* Slice 41 step 1 (T1): one family. Titles are Inter too, 34/700 at 100% (--font-title). */
+  --font-display: var(--font-family);
+  --font-title: calc(var(--font-body) * var(--text-scale) * 34 / 22);
+  /* Slice 41 step 1 (S1): buttons and inputs 12px; status chips stay 999px. */
+  --radius-control: 12px;
+  --color-text-button-hover: rgba(26, 31, 43, 0.06);
   /* Slate secondary text (brand #60, design/brand/tokens.css). */
   --color-muted: #3e4654;
   --color-text-muted: #3e4654;
@@ -357,6 +362,59 @@ html.welcome-dock-active {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Slice 41 step 1 (S2): three kinds of button. Primary is filled brand blue with a
+   12px radius (each screen's own class). Secondary is this plain text button in ink
+   with an icon and no outline; destructive is the same in STOP red. At least 44px
+   tall, focus ring kept. In high contrast the label is underlined, so it still reads
+   as a button without a box. */
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-min-size);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.text-button:hover:not(:disabled) {
+  background: var(--color-text-button-hover);
+}
+
+.text-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Disabled: muted ink (7:1 or more) and a dashed edge, never opacity (PR 151 review). */
+.text-button:disabled {
+  color: var(--color-muted);
+  border: var(--color-border-width) dashed var(--color-border);
+  cursor: not-allowed;
+}
+
+.text-button-danger {
+  color: var(--color-stop-mark);
+}
+
+.text-button-icon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+
+[data-contrast="high"] .text-button {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 /* ---- My calls start card (packet §4.2) ---------------------------------- */
 
 .start-card {
@@ -629,11 +687,8 @@ main.page:has(.listening) {
   }
 }
 
+/* Slice 41 step 1: "I said it" is a plain text button (S2), bold. */
 .reminder-button {
-  color: var(--color-surface);
-  background: var(--color-text);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
-  padding: var(--space-2) var(--space-4);
   font-weight: 800;
 }
 

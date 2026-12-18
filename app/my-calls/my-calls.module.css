@@ -28,7 +28,7 @@
   max-width: 100%;
   box-sizing: border-box;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   background: var(--color-brand);
   color: var(--color-on-brand);
   /* Canvas PadLHome/PadPHome/LapHome 29 px, their XL boards 59 px (Issue 87). */
@@ -119,14 +119,7 @@
 }
 
 .callSearchClear {
-  min-height: var(--control-min-size);
-  padding: 0 var(--space-3);
-  border-radius: 999px;
-  border: 1.5px solid var(--color-control-border);
-  background: var(--color-surface);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  flex: none;
 }
 
 .callListEmpty {
