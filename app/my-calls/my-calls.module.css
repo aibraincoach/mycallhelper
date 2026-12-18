@@ -282,11 +282,23 @@
    longer. On the smallest phones at 150-200%, the icon sits above the words and the sides
    tighten so no word breaks mid-word (spacing only; text size unchanged). */
 @media (max-width: 359px) {
-  :global(html:lang(fr)) :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .startButton,
-  :global(html:lang(es)) :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .startButton {
+  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .startButton,
+  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .startButton {
     flex-direction: column;
     gap: var(--space-1);
     padding-left: 8px;
     padding-right: 8px;
+  }
+}
+
+
+/* Designer ruling 16:35Z on PR 183: under 400px at 175%+, the fr/es start button's longest word
+   takes the 40px cap (as the Summary title) and never breaks inside a word. */
+@media (max-width: 399px) {
+  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .startButton,
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .startButton {
+    font-size: min(calc(var(--font-body) * var(--text-scale) * 27 / 22), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
   }
 }

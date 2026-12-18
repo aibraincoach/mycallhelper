@@ -295,24 +295,83 @@
   [data-text-step="4"] .listening[data-reminder="on"] .advice {
     padding-bottom: var(--space-2);
   }
-  /* Designer ruling 15:46Z: under 520px tall at 175%+ while the reminder shows, the Notes
-     section shrinks to its tabs row and the advice panel takes the freed height. Notes keep
-     being written; they come back on "I said it". Same width guard as this block: never the
-     wide side-by-side landscape. */
-  [data-text-step="3"] .listening[data-reminder="on"] .notes,
-  [data-text-step="4"] .listening[data-reminder="on"] .notes {
+}
+
+/* Designer ruling 16:35Z on PR 183 (issue 14): one general give, for every language. On
+   screens up to 359px wide and up to 600px tall, at 175% and up, if the advice panel still
+   does not fit after its own drop steps, the Notes section shrinks to its tabs row and the
+   advice takes the height (calm with the reminder, Be careful, a problem card). Notes keep
+   being written and come back as soon as the advice fits again. Calm without the reminder
+   and STOP are not affected. lib/listening/use-live-fit.ts adds .shrink-notes last. */
+@media (max-width: 359px) and (max-height: 600px) {
+  [data-text-step="3"] .listening.shrink-notes .notes,
+  [data-text-step="4"] .listening.shrink-notes .notes {
     flex: none;
     min-height: 0;
     padding-top: var(--space-1);
     padding-bottom: var(--space-1);
   }
-  [data-text-step="3"] .listening[data-reminder="on"] .notes .notes-head,
-  [data-text-step="4"] .listening[data-reminder="on"] .notes .notes-head {
+  [data-text-step="3"] .listening.shrink-notes .notes .notes-head,
+  [data-text-step="4"] .listening.shrink-notes .notes .notes-head {
     padding: 0;
   }
-  [data-text-step="3"] .listening[data-reminder="on"] .notes .note-scroll,
-  [data-text-step="4"] .listening[data-reminder="on"] .notes .note-scroll {
+  [data-text-step="3"] .listening.shrink-notes .notes .note-scroll,
+  [data-text-step="4"] .listening.shrink-notes .notes .note-scroll {
     display: none;
+  }
+  /* The reminder's sides tighten a little when Notes shrink (high contrast's 3px edge leaves
+     the French quote 3px over otherwise). */
+  [data-text-step="3"] .listening.shrink-notes .reminder,
+  [data-text-step="4"] .listening.shrink-notes .reminder {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+/* Designer ruling 16:35Z on PR 183 (issue 14): under 400px at 175%+, a heading whose longest
+   word doesn't fit takes the Summary title's 40px cap, and no word breaks inside itself. */
+@media (max-width: 399.98px) {
+  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening .status-title,
+  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening .status-title {
+    font-size: min(calc(var(--font-body) * var(--text-scale) * 1.1), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening .careful-title,
+  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening .careful-title {
+    font-size: min(calc(var(--font-body) * var(--text-scale) * 1.15), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening .problem-title,
+  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening .problem-title {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  /* Buttons: the 40px cap too (problem Try again, I said it, STOP buttons, Jump to newest). */
+  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false, .jump-newest),
+  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false, .jump-newest) {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  /* Careful title: the icon may sit above the word so "Attention" gets the full line at 40px. */
+  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening .careful-title,
+  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening .careful-title {
+    flex-wrap: wrap;
+  }
+  /* Calm after "I said it" (no reminder) is not covered by the Notes give: a small spacing
+     give for fr/es at 150%+ so the calm card fits at 320px. */
+  html:lang(fr):is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="ok"][data-reminder="off"] .advice,
+  html:lang(es):is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="ok"][data-reminder="off"] .advice {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+  html:lang(fr):is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="ok"][data-reminder="off"] .status-card-ok,
+  html:lang(es):is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="ok"][data-reminder="off"] .status-card-ok {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
   }
 }
 

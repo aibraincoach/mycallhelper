@@ -75,6 +75,21 @@ for (const lang of ["fr", "es"] as const) {
   });
 }
 
+test("no dictionary string contains a literal ${ (template bugs)", () => {
+  // Reviewer Round 5: four French email keys used single/double quotes, so ${NB} went out literally.
+  for (const lang of ["en", "fr", "es"] as const) {
+    const bad: string[] = [];
+    const walk = (o: unknown, key: string) => {
+      if (typeof o === "string") {
+        if (o.includes("${")) bad.push(`${key}: ${o.slice(0, 60)}`);
+      } else if (Array.isArray(o)) o.forEach((v, i) => walk(v, `${key}[${i}]`));
+      else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) walk(v, key ? `${key}.${k}` : k);
+    };
+    walk(messages(lang), "");
+    expect(bad, lang).toEqual([]);
+  }
+});
+
 test("the live flags: a French call's email is English while email.* is unreviewed", () => {
   const unreviewed = EMAIL_KEYS.filter((k) => !frReviewed[k as keyof typeof frReviewed]);
   if (unreviewed.length === 0) test.skip(true, "every French email key is reviewed now");

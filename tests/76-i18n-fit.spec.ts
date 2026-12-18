@@ -162,10 +162,14 @@ for (const { lang, size, step, contrast } of CELLS) {
             };
             await say(page, SAMPLE_LINES[0]);
             await expect(page.getByTestId("recording-reminder")).toBeVisible();
-            await page.getByTestId("note").first().waitFor();
+            // Designer ruling 16:35Z: on small phones at 175%+ the Notes may shrink to their tabs
+            // row while the advice needs the room; the notes keep being written (attached).
+            await page.getByTestId("note").first().waitFor({ state: "attached" });
             await check("calm-reminder");
             await page.getByRole("button", { name: t.listening.advice.saidIt }).click();
             await expect(page.getByTestId("status-ok")).toBeVisible();
+            // Calm without the reminder is not affected: the Notes are back.
+            await expect(page.getByTestId("note-scroll")).toBeVisible();
             await check("calm-said");
             await say(page, SAMPLE_LINES[1]);
             await expect(page.getByTestId("status-careful")).toBeVisible();

@@ -23,8 +23,8 @@ export const es: Messages = {
   format: {
     locale: "es-US",
     quote: (text: string) => `“${text}”`,
-    quoteOpen: '"',
-    quoteClose: '"',
+    quoteOpen: "“",
+    quoteClose: "”",
     colon: ":",
   },
 
@@ -97,9 +97,9 @@ export const es: Messages = {
       name: "Por ejemplo, Sarah",
       email: "Por ejemplo, nombre@ejemplo.com",
       phone: "Para que pueda llamar a esa persona",
-      personFirstName: "Para que sepan que el correo es sobre usted",
+      personFirstName: "Para que esa persona sepa que el correo es sobre usted",
     },
-    firstNameOnlyError: "Agregue primero su nombre y su correo. Su nombre solo aparece en el correo que se les envía.",
+    firstNameOnlyError: "Agregue primero el nombre y el correo de esa persona. Su nombre solo aparece en el correo que se le envía.",
     emailPlaceholder: "nombre@ejemplo.com",
     nameError: "Por favor, escriba el nombre.",
     emailError: "Por favor, revise el correo electrónico.",
@@ -154,7 +154,7 @@ export const es: Messages = {
     pageTitle: "Cuando algo sale mal",
     tryAgain: "Intentar de nuevo",
     tryingAgain: "Reintentando…",
-    retryFailed: "No se reinició. Presione Intentar de nuevo.",
+    retryFailed: "No volvió a funcionar. Presione Intentar de nuevo.",
     a: {
       title: "No puedo usar el micrófono",
       text: "Su navegador está bloqueando el micrófono. Haga clic en el pequeño ícono a la izquierda de la dirección web, elija Permitir para el micrófono y luego presione Intentar de nuevo.",
@@ -220,7 +220,7 @@ export const es: Messages = {
     deleteConfirm: "Eliminar",
     deleteKeep: "Conservarla",
     cancelRename: "Cancelar",
-    renameFailed: "No se pudo guardar el nuevo nombre. Inténtelo de nuevo",
+    renameFailed: "No se pudo guardar el nuevo nombre. Inténtelo de nuevo.",
     yourHelper: "su persona de confianza",
   },
 
@@ -245,8 +245,8 @@ export const es: Messages = {
     heading: "Escuchando su llamada",
     quietCard: {
       title: "No puedo oír la llamada",
-      fix: "Suba el volumen del altavoz de su teléfono o acérquelo a este dispositivo.",
-      why: "No puedo revisar las señales de advertencia hasta poder oírla.",
+      fix: "Suba el volumen del altavoz o acerque el teléfono.",
+      why: "No puedo buscar señales de alerta hasta poder oírla.",
     },
     hearing: {
       hearing: "Escucho la llamada.",
@@ -317,36 +317,36 @@ export const es: Messages = {
       subjectStop: "{personName} recibió una advertencia durante una llamada telefónica",
       subjectSummary: "Un resumen de la llamada telefónica de {personName}",
       opening:
-        "{personName} lo agregó como su persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
+        "{personName} agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
       happenedStop: "Durante una llamada telefónica el {time} (hora de {personName}), My Call Helper le indicó que colgara de inmediato.",
       happenedCareful: "Durante una llamada telefónica el {time} (hora de {personName}), My Call Helper le indicó que tuviera cuidado.",
       happenedOk:
-        "{personName} le envió un resumen de una llamada telefónica del {time} (hora de {personName}). My Call Helper no encontró ninguna señal de advertencia.",
+        "{personName} le envió un resumen de una llamada telefónica del {time} (hora de {personName}). My Call Helper no encontró ninguna señal de alerta.",
       whatToDo:
-        "Llame a {personName} al número que ya tiene de esta persona. Pregunte si está bien y si pagó algo o compartió algún código o contraseña. Si pagó o compartió algo, ayúdela a llamar a su banco al número que aparece en el reverso de su tarjeta. My Call Helper solo toma notas y advierte. No puede saber si se pagó o compartió algo.",
-      toStop: "Para dejar de recibir estos correos, pida a {personName} que lo quite de su lista de personas de confianza en My Call Helper.",
+        "Llame a {personName} al número que ya tiene. Pregúntele si está bien, y si pagó algo o compartió algún código o contraseña. Si pagó o compartió algo, ayúdele a llamar a su banco al número que aparece en el reverso de su tarjeta. My Call Helper solo toma notas y advierte. No puede saber si se pagó o se compartió algo.",
+      toStop: "Para dejar de recibir estos correos, pídale a {personName} que quite su correo como persona de confianza en My Call Helper.",
       reasonAdvice: 'My Call Helper le dijo a {personName}: "{reasonWhy}"',
     },
     noName: {
       subjectStop: "Una advertencia de My Call Helper sobre una llamada telefónica",
       subjectSummary: "Un resumen de My Call Helper sobre una llamada telefónica",
       opening:
-        "Alguien lo agregó como su persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
-      happenedStop: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que lo agregó que colgara de inmediato.",
-      happenedCareful: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que lo agregó que tuviera cuidado.",
+        "Una persona agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
+      happenedStop: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que agregó su correo que colgara de inmediato.",
+      happenedCareful: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que agregó su correo que tuviera cuidado.",
       happenedOk:
-        "Alguien que lo agregó como su persona de confianza le envió un resumen de una llamada telefónica del {time} (hora de esa persona). My Call Helper no encontró ninguna señal de advertencia.",
+        "Una persona que agregó su correo como persona de confianza le envió un resumen de una llamada telefónica del {time} (hora de esa persona). My Call Helper no encontró ninguna señal de alerta.",
       whatToDo:
-        "Llame a la persona que lo agregó al número que ya tiene de ella. Pregunte si está bien y si pagó algo o compartió algún código o contraseña. Si pagó o compartió algo, ayúdela a llamar a su banco al número que aparece en el reverso de su tarjeta. My Call Helper solo toma notas y advierte. No puede saber si se pagó o compartió algo.",
-      toStop: "Para dejar de recibir estos correos, pida a la persona que lo agregó que lo quite de su lista de personas de confianza en My Call Helper.",
+        "Llame a la persona que agregó su correo, al número que ya tiene. Pregúntele si está bien, y si pagó algo o compartió algún código o contraseña. Si pagó o compartió algo, ayúdele a llamar a su banco al número que aparece en el reverso de su tarjeta. My Call Helper solo toma notas y advierte. No puede saber si se pagó o se compartió algo.",
+      toStop: "Para dejar de recibir estos correos, pídale a esa persona que quite su correo como persona de confianza en My Call Helper.",
       reasonAdvice: 'My Call Helper le dijo: "{reasonWhy}"',
     },
     verdictLine: {
-      stop: "Advertencia de estafa. Esta llamada pareció una estafa.",
-      careful: "Tenga cuidado. Algunas cosas de esta llamada fueron señales de advertencia.",
+      stop: "Alerta de estafa. Esta llamada parecía una estafa.",
+      careful: "Tenga cuidado. Algunas cosas en esta llamada eran señales de alerta.",
     },
     headingHappened: "Qué pasó",
-    headingWhy: "Por qué se advirtió",
+    headingWhy: "Por qué la advertencia",
     headingWhatToDo: "Qué puede hacer",
     headingReal: "Cómo saber que este correo es real",
     sentTheMoment: "My Call Helper envió este correo en cuanto apareció la advertencia.",
