@@ -428,7 +428,7 @@ Rules for the model:
 
 The **summary model** returns `title`, `about[]`, `verdict`, `reasons[]` and `todo[]`.
 
-The **Astra Challenge** requires gpt-6.3-astra inside the app. Its documentation lists audio as a direct input. Whether it is fast enough for the in-call check, or should only do the summary, has to be tested. See §8.
+**Models:** Nexus `auto` runs the check and the summary. gpt-6.3-astra is the fallback when Nexus fails: on a 429, a timeout or an invalid result, the app tries Astra once. If Astra fails too, the check shows §4.8 d and the summary shows the §4.7 failed-summary card. `SUMMARY_PROVIDER=astra` puts the summary back on Astra alone, without a code change. We are no longer entering the Astra Challenge, so there is no Astra requirement.
 
 ---
 
@@ -469,7 +469,7 @@ The **Astra Challenge** requires gpt-6.3-astra inside the app. Its documentation
 Each open question is a backlog issue in this repo. The backlog order lives in the "My Call Helper backlog" doc.
 
 1. **Speech-to-text service and live delay:** #3
-2. **Astra's role (in-call check or summary only):** #4
+2. **Astra's role:** #4. Decided: Nexus runs the check and the summary; gpt-6.3-astra is the fallback when Nexus fails (slices 07 and 50).
 3. **Email service and sender address:** #6
 4. **Legal position:** decided Dec 15 (#1, closed). The user tells the other person the call is being recorded. The on-screen prompt is #16.
 5. **URL path:** decided, `/mycallhelper` (#2).
