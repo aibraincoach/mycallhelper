@@ -1,7 +1,7 @@
 "use client";
 
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
-import { EMAILING_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
+import { EMAILING_HELPER, STOP_CALL_HELPER, STOP_EMAIL_FAILED, stopEmailedLine } from "@/lib/helper-email/display";
 import type { Level, LevelState } from "@/lib/listening/level";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
@@ -26,7 +26,9 @@ export type StopEmailUi =
   | { phase: "hidden" }
   | { phase: "sending"; helperName: string }
   | { phase: "sent"; helperName: string; emailedAt: string }
-  | { phase: "failed"; helperName: string };
+  | { phase: "failed"; helperName: string }
+  /** Slice 35: the email is off and the helper has no phone number: "Please call Sarah." */
+  | { phase: "call"; helperName: string };
 
 type Props = {
   state: LevelState;
@@ -180,6 +182,11 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
         <HelperEmailStatus testId="stop-email-status">
           {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt)}
         </HelperEmailStatus>
+      ) : null}
+      {stopEmail.phase === "call" ? (
+        <p className="stop-email-failed" data-testid="stop-call-helper">
+          {STOP_CALL_HELPER(stopEmail.helperName)}
+        </p>
       ) : null}
       {stopEmail.phase === "failed" ? (
         <p className="stop-email-failed" data-testid="stop-email-status">

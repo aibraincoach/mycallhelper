@@ -18,6 +18,7 @@ import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
+import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
 import { AdvicePanel, type HelperLine, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
@@ -90,6 +91,7 @@ export function ListeningScreen() {
   const [levelState, setLevelState] = useState<LevelState>(INITIAL_LEVEL_STATE);
   const [helper, setHelper] = useState<HelperLine>(null);
   const [stopEmailSending, setStopEmailSending] = useState(false);
+  const emailLive = useHelperEmailLive();
   const [emailFields, setEmailFields] = useState<{ helperEmailedAt?: string; helperEmailFailed?: boolean }>({});
   const [saidIt, setSaidIt] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -382,7 +384,7 @@ export function ListeningScreen() {
   }, [levelState.level, ready]);
 
   useEffect(() => {
-    if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current) return;
+    if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
     const call = callRef.current;
     const helperRecord = helperRecordRef.current;
     if (!call || call.demo || call.helperEmailedAt) return;
@@ -425,7 +427,12 @@ export function ListeningScreen() {
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
   let stopEmail: StopEmailUi = { phase: "hidden" };
   const activeCall = callRef.current;
-  if (helperCanEmail && levelState.level === "stop" && activeCall?.demo !== true) {
+  if (!emailLive) {
+    // Slice 35: the email is off. Nothing is sent; with no phone number, one line says what to do.
+    if (helperRecordRef.current?.name?.trim() && !helper?.phone && levelState.level === "stop" && activeCall?.demo !== true) {
+      stopEmail = { phase: "call", helperName };
+    }
+  } else if (helperCanEmail && levelState.level === "stop" && activeCall?.demo !== true) {
     if (stopEmailSending) stopEmail = { phase: "sending", helperName };
     else if (emailFields.helperEmailedAt) {
       stopEmail = { phase: "sent", helperName, emailedAt: emailFields.helperEmailedAt };

@@ -17,8 +17,14 @@ import { test as base, expect } from "@playwright/test";
  * caused, by screenshotting before hydration; see waitForHydration in
  * helpers.ts.)
  */
-export const test = base.extend<{ returningVisitor: boolean; allowedConsoleErrors: RegExp[]; pageErrors: string[] }>({
+export const test = base.extend<{ returningVisitor: boolean; helperEmailLive: boolean; allowedConsoleErrors: RegExp[]; pageErrors: string[] }>({
   returningVisitor: [true, { option: true }],
+  /**
+   * Slice 35: the helper-email switch (HELPER_EMAIL_LIVE, off in the app) as the page sees it.
+   * On by default so the existing suite keeps testing the email screens unchanged; tests of
+   * the off state set it to false. The override only exists outside production builds.
+   */
+  helperEmailLive: [true, { option: true }],
   /** Console errors a test causes on purpose (for example a 404 it asserts). Name them; nothing else is allowed. */
   allowedConsoleErrors: [[], { option: true }],
   pageErrors: [
@@ -27,7 +33,10 @@ export const test = base.extend<{ returningVisitor: boolean; allowedConsoleError
     },
     { scope: "test" },
   ],
-  context: async ({ context, returningVisitor, allowedConsoleErrors, pageErrors }, use) => {
+  context: async ({ context, returningVisitor, helperEmailLive, allowedConsoleErrors, pageErrors }, use) => {
+    await context.addInitScript((live) => {
+      (window as unknown as { __mchHelperEmailLive?: boolean }).__mchHelperEmailLive = live;
+    }, helperEmailLive);
     if (returningVisitor) {
       await context.addInitScript(() => {
         // Init scripts also run on about:blank, where storage access is denied.

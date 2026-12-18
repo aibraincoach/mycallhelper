@@ -12,16 +12,23 @@ export type HelperSaveDecision =
   | { kind: "save"; helper: HelperFields }
   /** Every field empty: store nothing (first visit) or remove the helper (edit mode). */
   | { kind: "none" }
-  /** Anything else: show "Please check the email address." and store nothing. */
-  | { kind: "invalid" };
+  /**
+   * Anything else: store nothing. `nameMissing` puts "Please add their name." on the name box;
+   * `emailBad` puts "Please check the email address." on the email box (a typed email that does
+   * not look right, or a blank one while the email is required).
+   */
+  | { kind: "invalid"; nameMissing: boolean; emailBad: boolean };
 
-export function decideHelperSave(raw: HelperFields): HelperSaveDecision {
+export function decideHelperSave(raw: HelperFields, options: { emailRequired?: boolean } = {}): HelperSaveDecision {
+  const emailRequired = options.emailRequired ?? true;
   const name = raw.name.trim();
   const email = raw.email.trim();
   const phone = raw.phone.trim();
   if (!name && !email && !phone) return { kind: "none" };
-  if (name && email && EMAIL_PATTERN.test(email)) {
+  // Slice 35: while the helper email is off, the email is optional; one that is typed must still look right.
+  const emailBad = email ? !EMAIL_PATTERN.test(email) : emailRequired;
+  if (name && !emailBad) {
     return { kind: "save", helper: { name, email, phone } };
   }
-  return { kind: "invalid" };
+  return { kind: "invalid", nameMissing: !name, emailBad };
 }

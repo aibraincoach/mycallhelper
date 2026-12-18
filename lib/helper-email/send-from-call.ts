@@ -1,3 +1,4 @@
+import { helperEmailLive } from "./display";
 import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { shownVerdict } from "@/lib/summary/display";
@@ -36,6 +37,7 @@ export async function sendHelperEmailForCall(
   trigger: "stop" | "summary",
   outcome?: HelperEmailOutcome,
 ): Promise<HelperEmailSendResult> {
+  if (!helperEmailLive()) return "skipped";
   if (!canEmail(helper)) return "skipped";
   if (call.demo) return "skipped";
   if (trigger === "stop" && call.helperEmailedAt) return "skipped";

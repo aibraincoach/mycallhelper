@@ -1,3 +1,36 @@
+import { useEffect, useState } from "react";
+
+/**
+ * Issue 6 / slice 35: is the helper email live? The server's HELPER_EMAIL_ENABLED is off in
+ * production, so the app must not promise an email. Flip this one line (in the same PR that
+ * turns the server flag on) and every screen is back to the email wording.
+ */
+export const HELPER_EMAIL_LIVE = false;
+
+/**
+ * The switch as the app reads it. Tests may override it by setting
+ * window.__mchHelperEmailLive before the page loads; that branch exists only outside
+ * production builds (Next replaces process.env.NODE_ENV at build time, so a production
+ * bundle has no override and always uses HELPER_EMAIL_LIVE).
+ */
+export function helperEmailLive(): boolean {
+  if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+    const override = (window as unknown as { __mchHelperEmailLive?: unknown }).__mchHelperEmailLive;
+    if (typeof override === "boolean") return override;
+  }
+  return HELPER_EMAIL_LIVE;
+}
+
+/** For rendering: the server render and the first client render agree, then the switch applies. */
+export function useHelperEmailLive(): boolean {
+  const [live, setLive] = useState(HELPER_EMAIL_LIVE);
+  useEffect(() => setLive(helperEmailLive()), []);
+  return live;
+}
+
+/** While the email is off, STOP says this when the helper has no phone number. */
+export const STOP_CALL_HELPER = (name: string) => `Please call ${name}.`;
+
 /** Local time as on the designer artboards (e.g. 11:36). */
 export function formatHelperEmailTime(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

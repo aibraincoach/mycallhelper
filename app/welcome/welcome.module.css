@@ -238,6 +238,12 @@
   border-radius: 12px;
 }
 
+/* Slice 35: a focused box scrolls in with its label, clear of the top bar (which is taller
+   than --bar-height at big text; scroll-padding-top alone left the box 3px under it). */
+.field input {
+  scroll-margin-top: calc(var(--font-body) * var(--text-scale) * 1.6);
+}
+
 .field input:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
