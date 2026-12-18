@@ -224,7 +224,7 @@ export const en = {
     stopReading: "Stop reading",
     tabsLabel: "What to show",
     tabSummary: "Summary",
-    tabEverything: "Everything that was said",
+    tabEverything: "Everything said",
     aboutTitle: "What the call was about",
     warningsTitle: "Warning signs I heard",
     todoTitle: "What to do next",

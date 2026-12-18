@@ -5,6 +5,7 @@ import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import type { Level, LevelState } from "@/lib/listening/level";
 import { problemsCopy } from "@/lib/listening/problems";
+import { en } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 import { ActionIcon } from "@/components/ActionIcon";
 

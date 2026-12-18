@@ -203,7 +203,7 @@ export const es: Messages = {
     stopReading: "Dejar de leer",
     tabsLabel: "Qué mostrar",
     tabSummary: "Resumen",
-    tabEverything: "Todo lo que se dijo",
+    tabEverything: "Todo lo dicho",
     aboutTitle: "De qué se trató la llamada",
     warningsTitle: "Señales de alerta que escuché",
     todoTitle: "Qué hacer ahora",

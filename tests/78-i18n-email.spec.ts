@@ -66,11 +66,11 @@ for (const lang of ["fr", "es"] as const) {
 
   test(`${lang}: the call time is written in the language's own date format`, () => {
     const time = formatEmailTime(INPUT.startTime, INPUT.timeZone, new Date("2026-12-18T00:00:00.000Z"), messages(lang));
-    if (lang === "fr") expect(time).toMatch(/16 décembre 2026.*15.*05/);
-    else expect(time).toMatch(/16 de diciembre de 2026.*15.*05|16 de diciembre de 2026.*3.*05/);
+    if (lang === "fr") expect(time).toMatch(/mercredi 16 décembre à 15 h 05/);
+    else expect(time).toMatch(/miércoles, 16 de diciembre, 3:05 p\.m\./);
     // English keeps its fixed en-US format.
     expect(formatEmailTime(INPUT.startTime, INPUT.timeZone, new Date("2026-12-18T00:00:00.000Z"))).toBe(
-      "Wednesday, December 16, 2026 at 3:05 PM Eastern Standard Time",
+      "Wednesday, December 16 at 3:05 PM Eastern Time",
     );
   });
 }

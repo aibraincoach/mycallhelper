@@ -25,6 +25,10 @@ for (const lang of ["fr", "es", "en"] as const) {
       bodies.push(route.request().postData());
       await route.fulfill({ status: 502, body: "" });
     });
+    // Slice 51 (issue 166): a cold /listening never opens the mic without a press. Give it
+    // the start intent a press leaves, then open the listening screen in the preview language.
+    await page.goto(APP);
+    await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening?lang=${lang}`);
     await expect(page.getByTestId("problem-d")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(lang);

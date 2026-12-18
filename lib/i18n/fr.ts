@@ -209,7 +209,7 @@ export const fr: Messages = {
     stopReading: "Arrêter la lecture",
     tabsLabel: "Que voulez-vous afficher?",
     tabSummary: "Résumé",
-    tabEverything: "Tout ce qui a été dit",
+    tabEverything: "Tout ce qui s'est dit",
     aboutTitle: "De quoi parlait l'appel",
     warningsTitle: "Signes d'alerte que j'ai entendus",
     todoTitle: "Que faire maintenant",
