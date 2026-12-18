@@ -63,7 +63,7 @@ async function toCareful(page: Page): Promise<string> {
 async function toCalm(page: Page): Promise<string> {
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
-  await expect(page.getByTestId("status-ok")).toBeVisible();
+  await expect(page.getByTestId("listening")).toHaveAttribute("data-level", "ok");
   const id = (await activeCallId(page))!;
   await expect.poll(() => storedNotes(page, id), { timeout: 10_000 }).toHaveLength(1);
   return id;
@@ -162,7 +162,7 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     await expect(anyProblem(page)).toHaveCount(0);
     expect(log.secrets).toBe(2);
     expect(await activeCallId(page)).toBe(id);
-    await expect(page.getByTestId("status-ok")).toBeVisible();
+    await expect(page.getByTestId("listening")).toHaveAttribute("data-level", "ok");
     await expect(page.getByTestId("note")).toHaveCount(1);
     await hear(page, SAMPLE_LINES[2]);
     await expect(page.getByTestId("note")).toHaveCount(2, { timeout: 10_000 });
