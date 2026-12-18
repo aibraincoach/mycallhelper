@@ -78,7 +78,13 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       // Slice 26 review: on a phone in calm the advice comes before old notes, but the
       // newest note keeps two lines (or all of it if shorter); one last line is cut off.
       const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
-      const result = chooseDrops(stepsFor(level, surface, reminderShowing, problemShowing, quietShowing), (applied) => {
+      // Slice 48 (issue 144): f's text has no short form (PROBLEM_TEXT_SHORT isn't true for f),
+      // so its card skips that step and goes on to the next ones.
+      const problemF = !!root.querySelector('[data-testid="problem-f"]');
+      const steps = stepsFor(level, surface, reminderShowing, problemShowing, quietShowing).filter(
+        (s) => !(problemF && s.cls === "short-problem"),
+      );
+      const result = chooseDrops(steps, (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES);
         if (applied.length) root.classList.add(...applied);
         return !overflows(root, noteLines);

@@ -9,7 +9,7 @@ import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import { HEARING_COPY, type Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
-import { PROBLEMS } from "@/lib/listening/problems";
+import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, FALSE_ALARM_NOTE, callOutcome, type LevelState } from "@/lib/listening/level";
@@ -111,11 +111,13 @@ export function ListeningScreen() {
   const [problem, setProblem] = useState<"c" | "d" | null>(null);
   // Slice 47: "Try again" is running (the button is busy; the problem stays until it works).
   const [retrying, setRetrying] = useState(false);
+  // Slice 48 part 2 (designer review of PR 216): f's Try again failed; the card says so until the next press.
+  const [retryFailed, setRetryFailed] = useState(false);
   // Slice 47: the bar's hidden status line (a problem during Be careful or STOP; a failed retry).
   const [announcement, setAnnouncement] = useState("");
   const [wakeTip, setWakeTip] = useState(false);
-  // Issue 144 (PM ruling 1): the phone cut the microphone off. Detected now; its
-  // card (state f) comes with the problem pill work, so for now it is only marked.
+  // Issue 144 (PM ruling 1): the phone cut the microphone off (state f). It outranks c and d:
+  // f's Try again opens a new microphone and a new session, which mends those too.
   const [micStopped, setMicStopped] = useState(false);
   const [ready, setReady] = useState(false);
   // Issue 190: nothing of the listening screen shows until the start is allowed (a press,
@@ -155,7 +157,14 @@ export function ListeningScreen() {
   const sessionProblemRef = useRef(false);
   const problemRef = useRef<"c" | "d" | null>(null);
   problemRef.current = problem;
+  // Slice 48: the problem on screen (card at calm, pill otherwise): f while the microphone is
+  // stopped, else the session's or the check's c or d.
+  const shownProblem: ListeningProblemKind | null = micStopped ? "f" : problem;
+  const shownProblemRef = useRef<ListeningProblemKind | null>(null);
+  shownProblemRef.current = shownProblem;
   const retryingRef = useRef(false);
+  // Slice 48: what the running Try again retries. Only its own answer ends it.
+  const retryKindRef = useRef<"check" | "listen" | "mic">("listen");
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Slice 47: say the problem's title (again) through the bar's status line. Emptied first, so
@@ -165,7 +174,7 @@ export function ListeningScreen() {
     setAnnouncement("");
     announceTimerRef.current = setTimeout(() => {
       announceTimerRef.current = null;
-      const kind = problemRef.current;
+      const kind = shownProblemRef.current;
       if (kind) setAnnouncement(PROBLEMS[kind].title);
     }, 150);
   }, []);
@@ -178,11 +187,16 @@ export function ListeningScreen() {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       retryTimerRef.current = null;
       setRetrying(false);
-      if (failed) reannounce();
+      if (failed) {
+        if (retryKindRef.current === "mic") setRetryFailed(true);
+        reannounce();
+      } else if (retryKindRef.current === "mic") {
+        setRetryFailed(false);
+      }
     },
     [reannounce],
   );
-  const restartMicrophoneRef = useRef<() => Promise<void>>(async () => {});
+  const restartMicrophoneRef = useRef<() => Promise<"ok" | "failed" | "superseded">>(async () => "superseded");
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
   // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
   // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
@@ -230,8 +244,9 @@ export function ListeningScreen() {
           problemSourceRef.current = "listen";
           problemRef.current = kind;
           setProblem(kind);
-          // A retry in progress has failed; the new kind shows.
-          endRetry(true);
+          // A retry in progress has failed; the new kind shows (f, if the mic is still stopped,
+          // stays on top: its retry runs on to its own answer).
+          if (retryKindRef.current !== "mic") endRetry(true);
         },
         // Issue 144: the connection came back by itself; its c clears (issue 150's rule:
         // only the session coming back clears a session problem). That is a real success only
@@ -242,7 +257,7 @@ export function ListeningScreen() {
           sessionProblemRef.current = false;
           if (problemRef.current === "c") problemRef.current = null;
           setProblem((p) => (p === "c" ? null : p));
-          if (ownC) endRetry(false);
+          if (ownC && retryKindRef.current !== "mic") endRetry(false);
         },
         onMicStopped: () => {
           if (current()) setMicStopped(true);
@@ -280,21 +295,39 @@ export function ListeningScreen() {
 
   // Issue 144: "Try again" after the phone cut the microphone off (state f): the
   // same call carries on with a fresh microphone and a new session; notes and
-  // level are kept. Wired to f's card after the problem pill work lands.
-  const restartMicrophone = useCallback(async () => {
-    if (scriptedRef.current || callRef.current?.demo) return;
+  // level are kept.
+  const restartMicrophone = useCallback(async (): Promise<"ok" | "failed" | "superseded"> => {
+    if (scriptedRef.current || callRef.current?.demo) return "failed";
+    // Hanging up or leaving the screen while the microphone opens supersedes this attempt.
+    const before = connectRunRef.current;
     sourceRef.current?.stop();
     sourceRef.current = null;
+    let source: AudioSource;
     try {
-      sourceRef.current = await openMicrophone();
+      source = await openMicrophone();
     } catch (error) {
+      if (before !== connectRunRef.current) return "superseded";
+      // The browser now refuses or has no microphone: that is a, or b, with its own page.
       const kind = error instanceof AudioSourceError ? error.kind : "b";
       router.replace(`/problem?kind=${kind}`);
-      return;
+      return "superseded";
     }
+    if (before !== connectRunRef.current || savingRef.current) {
+      source.stop();
+      return "superseded";
+    }
+    sourceRef.current = source;
     // Slice 48 Try again acceptance: f clears only once the new track is live and the
     // session is open (audio flowing), never on the press.
-    if (await connect()) setMicStopped(false);
+    const attempt = connect();
+    const run = connectRunRef.current;
+    const ok = await attempt;
+    if (run !== connectRunRef.current) return "superseded";
+    if (!ok) return "failed";
+    if (source.stream.getAudioTracks()[0]?.readyState !== "live") return "failed";
+    setMicStopped(false);
+    setRetryFailed(false);
+    return "ok";
   }, [connect, router]);
   restartMicrophoneRef.current = restartMicrophone;
 
@@ -497,13 +530,13 @@ export function ListeningScreen() {
         problemRef.current = problemRef.current ?? "d";
         setProblem((p) => p ?? "d");
         // Slice 47: a check-source "Try again" failed (or timed out): d stays, the button is back.
-        if (!sessionProblemRef.current) endRetry(true);
+        if (!sessionProblemRef.current && retryKindRef.current === "check") endRetry(true);
       },
       onRecovered: () => {
         if (sessionProblemRef.current) return;
         if (problemSourceRef.current === "check") setProblem((p) => (p === "d" ? null : p));
         // Slice 47: the retry worked; d has gone.
-        endRetry(false);
+        if (retryKindRef.current === "check") endRetry(false);
       },
       },
       // Issue 103: after a reload into a long call, the saved notes stay on screen past the first cut.
@@ -570,14 +603,14 @@ export function ListeningScreen() {
   // STOP once (the card waits for calm then). At calm the card shows the title itself. Clearing
   // says nothing.
   useEffect(() => {
-    if (!problem) {
+    if (!shownProblem) {
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       announceTimerRef.current = null;
       setAnnouncement("");
       return;
     }
-    if (levelRef.current.level !== "ok") setAnnouncement(PROBLEMS[problem].title);
-  }, [problem]);
+    if (levelRef.current.level !== "ok") setAnnouncement(PROBLEMS[shownProblem].title);
+  }, [shownProblem]);
 
   // STOP: "I hung up" in the panel is the one way out (packet §4.6).
   // Slice 47: the pill shows a problem at every level, and the bar's status line its words.
@@ -586,11 +619,11 @@ export function ListeningScreen() {
     const stopShowing = levelState.level === "stop";
     if (
       bar &&
-      (!!bar.stopShowing !== stopShowing || (bar.problem ?? null) !== problem || (bar.problemAnnouncement ?? "") !== announcement)
+      (!!bar.stopShowing !== stopShowing || (bar.problem ?? null) !== shownProblem || (bar.problemAnnouncement ?? "") !== announcement)
     ) {
-      listeningBarStore.set({ ...bar, stopShowing, problem, problemAnnouncement: announcement });
+      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement });
     }
-  }, [levelState.level, ready, problem, announcement]);
+  }, [levelState.level, ready, shownProblem, announcement]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -632,7 +665,7 @@ export function ListeningScreen() {
   // hear the call" line shows, the reminder steps aside (and so never drops it).
   // Slice 31 (#91): in calm a problem takes the status slot (the reminder steps aside). During
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
-  const problemShowing = !!problem && levelState.level === "ok";
+  const problemShowing = !!shownProblem && levelState.level === "ok";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
@@ -642,15 +675,24 @@ export function ListeningScreen() {
   // time limit re-enables it with the problem still up. A second press while busy does nothing.
   const listeningProblem: ListeningProblem = problemShowing
     ? {
-        kind: problem!,
+        kind: shownProblem!,
         busy: retrying,
+        failed: shownProblem === "f" && retryFailed,
         onTryAgain: () => {
           if (retryingRef.current) return;
           retryingRef.current = true;
+          setRetryFailed(false);
           setRetrying(true);
-          const fromCheck = problemSourceRef.current === "check";
+          const fromMic = shownProblem === "f";
+          const fromCheck = !fromMic && problemSourceRef.current === "check";
+          retryKindRef.current = fromMic ? "mic" : fromCheck ? "check" : "listen";
           retryTimerRef.current = setTimeout(() => endRetry(true), fromCheck ? CHECK_RETRY_LIMIT_MS : CONNECT_RETRY_LIMIT_MS);
-          if (fromCheck) {
+          if (fromMic) {
+            // Slice 48: a new microphone and a new session; f stays (busy) until both are up.
+            void restartMicrophoneRef.current().then((result) => {
+              if (result !== "superseded") endRetry(result === "failed");
+            });
+          } else if (fromCheck) {
             checkRef.current?.resume();
           } else {
             const attempt = connect();
@@ -687,8 +729,11 @@ export function ListeningScreen() {
     JSON.stringify(levelState.reasons),
     helper?.phone ?? "",
     showReminder,
-    problem ?? "",
+    shownProblem ?? "",
     problemShowing,
+    // Slice 48 part 2 (review of PR 216): the card's busy/failed copy changes the fit, so re-fit.
+    retrying,
+    retryFailed,
     wakeTip,
     hearing,
     stopEmail.phase,

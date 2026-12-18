@@ -1221,6 +1221,23 @@ main.page:has(.listening) {
   margin: 0;
 }
 
+/* Slice 48 (issue 144): on the narrowest phones at 175% and 200% a long word of the title
+   ("microphone", 44px) is wider than the room beside the icon. The icon then sits in the
+   first line, so the words below it get the card's full width. Same size, same words. */
+@media (max-width: 359px) {
+  [data-text-step="3"] .listening .problem-title,
+  [data-text-step="4"] .listening .problem-title {
+    display: block;
+  }
+  [data-text-step="3"] .listening .problem-title .problem-icon,
+  [data-text-step="4"] .listening .problem-title .problem-icon {
+    display: inline-block;
+    vertical-align: -0.1em;
+    margin-top: 0;
+    margin-right: var(--space-1);
+  }
+}
+
 /* The boards' "Try again": the primary button with their tighter spacing (8px, line 1.2). */
 .problem-try-again {
   padding: var(--space-2) var(--space-5);
@@ -1230,6 +1247,17 @@ main.page:has(.listening) {
 /* Slice 47: busy while a retry runs. The same look, words and size (no fading: the text keeps
    its contrast); only the pointer says it is working. No motion. */
 .problem-try-again:disabled {
+  cursor: progress;
+}
+
+/* Slice 48 part 2 (designer review of PR 216, reviewer block): f's busy "Trying again…" uses
+   the PR 174 S2 disabled treatment (white box, muted ink, dashed edge), scoped to f so slice
+   47's c/d busy look is untouched. */
+[data-testid="problem-f"] .problem-try-again:disabled {
+  background: var(--color-surface);
+  color: var(--color-muted);
+  border-style: dashed;
+  border-color: var(--color-control-border);
   cursor: progress;
 }
 
