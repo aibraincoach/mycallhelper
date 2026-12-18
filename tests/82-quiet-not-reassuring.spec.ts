@@ -160,7 +160,8 @@ test("issue 197: a reconnect's hearing monitor starts from the screen's state, n
   for (let t = 50_000; t <= 80_000; t += 500) expect(quiet.change(SILENCE, t), `silence at ${t}`).toBeNull();
   expect(quiet.change(SOUND, 80_500)).toBe("hearing");
   expect(quiet.change(SOUND, 81_000)).toBeNull();
-  expect(quiet.change(SILENCE, 80_500 + QUIET_AFTER_MS)).toBe("quiet");
+  expect(quiet.change(SILENCE, 81_000 + QUIET_AFTER_MS - 1)).toBeNull();
+  expect(quiet.change(SILENCE, 81_000 + QUIET_AFTER_MS)).toBe("quiet");
   // Seeded quiet with sound at once: "hearing" on the first reading (the desync in issue 197).
   expect(createHearingMonitor(0, { initial: "quiet" }).change(SOUND, 0)).toBe("hearing");
   // Seeded hearing (and unseeded, the first connect): as before, quiet only after 10 s.
