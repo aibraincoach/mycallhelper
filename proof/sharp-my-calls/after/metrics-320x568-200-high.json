@@ -33,7 +33,8 @@
       "size": 54,
       "padding": "16px"
     },
-    "midWordBreaks": []
+    "midWordBreaks": [],
+    "breaksThatFit": []
   },
   "list": {
     "overflowX": 0,
@@ -72,7 +73,8 @@
       "size": 54,
       "padding": "16px"
     },
-    "midWordBreaks": []
+    "midWordBreaks": [],
+    "breaksThatFit": []
   },
   "search-hit": {
     "overflowX": 0,
@@ -107,7 +109,8 @@
       "size": 54,
       "padding": "16px"
     },
-    "midWordBreaks": []
+    "midWordBreaks": [],
+    "breaksThatFit": []
   },
   "search-miss": {
     "overflowX": 0,
@@ -140,6 +143,7 @@
     },
     "midWordBreaks": [
       "\"zzzznotfoun|d\"."
-    ]
+    ],
+    "breaksThatFit": []
   }
 }
