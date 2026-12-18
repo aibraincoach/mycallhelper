@@ -72,12 +72,12 @@ export const fr: Messages = {
     howTitle: "Comment ça marche",
     steps: {
       speaker: "Pendant un appel, activez le haut-parleur de votre téléphone.",
-      press: { before: "Placez le téléphone près de cet écran et appuyez sur ", bold: "Commencer l'écoute", after: "." },
+      press: { before: "Placez le téléphone près de cet écran et appuyez sur ", bold: "Écouter", after: "." },
       notes: "J'écrirai des notes pendant que vous parlez et je vous avertirai si l'appel ressemble à une fraude.",
     },
     goodToKnowTitle: "Bon à savoir",
     goodToKnow: {
-      sent: "Ce que j'entends est envoyé par Internet pour que je puisse écrire des notes. Je ne garde pas l'enregistrement.",
+      sent: "Ce que j'entends est envoyé par Internet pour que je puisse écrire des notes. Je ne garde pas l'audio.",
       storageWide:
         "Vos notes sont enregistrées sur cet ordinateur ou cette tablette seulement. Si vous effacez l'historique de votre navigateur, elles seront supprimées.",
       storagePhone:
@@ -110,15 +110,15 @@ export const fr: Messages = {
     emailError: "Veuillez vérifier l'adresse courriel.",
     saveError: "Impossible d'enregistrer. Réessayez",
     actionsLabel: "Enregistrer ou passer",
-    saveChanges: "Enregistrer les modifications",
+    saveChanges: "Enregistrer les changements",
     saveAndContinue: "Enregistrer et continuer",
     skip: "Passer pour l'instant",
   },
 
   myCalls: {
-    startListening: "Commencer l'écoute",
+    startListening: "Écouter",
     onCallTip:
-      "Vous êtes en appel? Activez le haut-parleur de votre téléphone, placez-le près de cet écran, puis appuyez sur Commencer l'écoute.",
+      "Vous êtes en appel? Activez le haut-parleur de votre téléphone, placez-le près de cet écran, puis appuyez sur Écouter.",
     yourHelper: `Votre personne-ressource${NB}:`,
     change: "Modifier",
     noHelper: "Aucune personne-ressource.",
@@ -129,7 +129,7 @@ export const fr: Messages = {
     searchHint: "Par exemple, médecin",
     searchClear: "Effacer",
     noMatch: (query: string) => `Aucun appel ne correspond à «${NB}${query}${NB}».`,
-    empty: "Aucun appel pour l'instant. Quand vous utiliserez Commencer l'écoute, vos appels s'afficheront ici.",
+    empty: "Aucun appel pour l'instant. Quand vous utiliserez Écouter, vos appels s'afficheront ici.",
     trySample: "Essayer un appel d'exemple",
     sampleTitle: "Appel d'exemple",
     untitled: "Appel",
@@ -204,7 +204,7 @@ export const fr: Messages = {
       stop: { heading: "Alerte à la fraude.", body: "Cet appel ressemblait à une fraude.", hungUpExtra: "Vous avez raccroché. Bravo." },
     },
     falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte.",
-    bankTodo: "Si vous avez donné des renseignements, appelez votre banque au numéro inscrit sur votre carte.",
+    bankTodo: "Si vous avez donné des détails, appelez votre banque au numéro inscrit sur votre carte.",
     callNameLabel: "Nom de l'appel",
     changeName: "Modifier le nom",
     readAloud: "Lire à voix haute",
@@ -305,7 +305,7 @@ export const fr: Messages = {
       label: "Notes",
       title: "Notes",
       tabNotes: "Notes",
-      tabEverything: "Tout ce qui s'est dit",
+      tabEverything: "Tout dit",
       everythingLabel: "Tout ce qui a été dit",
       empty: "Les notes apparaîtront ici pendant la conversation.",
       jumpToNewest: "Aller à la plus récente",

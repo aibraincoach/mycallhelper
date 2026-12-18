@@ -276,3 +276,17 @@
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
+
+
+/* Slice 49 (issue 14): French and Spanish "Commencer l'écoute" / "Empezar a escuchar" is
+   longer. On the smallest phones at 150-200%, the icon sits above the words and the sides
+   tighten so no word breaks mid-word (spacing only; text size unchanged). */
+@media (max-width: 359px) {
+  :global(html:lang(fr)) :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .startButton,
+  :global(html:lang(es)) :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .startButton {
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}

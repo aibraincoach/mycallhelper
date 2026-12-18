@@ -232,3 +232,22 @@
     padding: 0 calc(10px - var(--pill-edge));
   }
 }
+
+
+/* Slice 49 (issue 14): French and Spanish "Stop listening" is longer than English; on the
+   smallest phones tighten the listening bar's spacing so the pill and the buttons never
+   overlap (spacing only; no text shrinks). */
+@media (max-width: 380px) {
+  .barListening {
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
+    gap: var(--space-2);
+  }
+  .barListening .right {
+    gap: var(--space-1);
+  }
+  .barListening .stop {
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
+  }
+}
