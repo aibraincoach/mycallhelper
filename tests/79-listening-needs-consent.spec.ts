@@ -16,9 +16,15 @@ test.use({
   allowedConsoleErrors: [/502|Bad Gateway/],
 });
 
-async function setUp(page: Page): Promise<void> {
+/**
+ * `secret: "fail"` (the default) answers the secret route 502, so a real-mic call shows
+ * problem d. `"fake"` leaves the fixture's fake secret and held OpenAI call in place
+ * (issue 173), so a session stays connecting and raises no problem: the sample call needs
+ * that, since a problem replaces the sample look on the pill (slice 47, issue 149).
+ */
+async function setUp(page: Page, secret: "fail" | "fake" = "fail"): Promise<void> {
   await page.context().grantPermissions(["microphone"]);
-  await noPaidCalls(page, "fail");
+  if (secret === "fail") await noPaidCalls(page, "fail");
   await page.route("https://api.fireworks.ai/**", (r) => r.abort());
   await page.route("**/api/check", (r) => r.abort());
   await page.route("**/mycallhelper/api/summary", (route) =>
@@ -252,11 +258,22 @@ test("reload during a live call (N8 resume): same call, notes kept, mic reopened
 });
 
 test("the sample call still opens from /demo, and never the microphone", async ({ page }) => {
-  await setUp(page);
+  // The sample plays through the real transcription path, so it gets the fake secret: with
+  // the 502 its session raises d, and a problem replaces the sample look.
+  await setUp(page, "fake");
+  const checks: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/check")) checks.push(r.url());
+  });
   await page.goto(`${APP}demo`);
-  await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true", { timeout: 30_000 });
+  const pill = page.getByTestId("listening-pill");
+  await expect(pill).toHaveAttribute("data-sample-demo", "true", { timeout: 30_000 });
   expect(page.url()).toContain("demoSample=1");
+  await page.waitForTimeout(2_000);
+  await expect(pill, "still the sample look, no problem").toHaveAttribute("data-sample-demo", "true");
+  await expect(pill).not.toHaveAttribute("data-problem", /./);
   expect(await gum(page)).toBe(0);
+  expect(checks, "no words heard, so no check is sent").toEqual([]);
 });
 
 test("F3: Try again on the problem screen, still blocked: busy, then the same problem announced once and focus on its title", async ({ page }) => {
