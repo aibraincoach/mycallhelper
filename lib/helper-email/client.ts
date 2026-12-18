@@ -15,7 +15,13 @@ export type HelperEmailPayload = {
   timeZone?: string;
 };
 
-export type HelperEmailApiResult = { ok: true; id?: string } | { ok: false; error: string };
+/**
+ * Issue 204: alreadySent means the server sent this call's email earlier (sentAt says when) and
+ * sent nothing now. The client treats it as sent.
+ */
+export type HelperEmailApiResult =
+  | { ok: true; id?: string; alreadySent?: boolean; sentAt?: string }
+  | { ok: false; error: string };
 
 export async function postHelperEmail(body: HelperEmailPayload): Promise<HelperEmailApiResult> {
   try {
