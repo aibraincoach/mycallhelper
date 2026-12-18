@@ -356,3 +356,24 @@
   font-weight: 600;
   cursor: pointer;
 }
+/* Issue 93: "I can't find this call" (board: design/fixes/critique-90-92-93/missing-*). */
+.notFound {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 720px;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.35;
+}
+
+.notFoundText {
+  margin: 0;
+}
+
+.notFoundButton {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-size: calc(var(--font-body) * var(--text-scale));
+}

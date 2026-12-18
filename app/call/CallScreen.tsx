@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { CallNotFound } from "./CallNotFound";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import {
   SUMMARY_SEND_FAILED,
@@ -165,10 +166,9 @@ export function CallScreen() {
     setEmailSending(false);
   };
 
+  // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
+  if (!id || call === null) return <CallNotFound />;
   if (call === undefined || helper === undefined) return null;
-  if (!id || call === null) {
-    return <p>Call not found.</p>;
-  }
 
   if (writing || (writingParam && !call.title && !call.summaryFailed)) {
     return (
