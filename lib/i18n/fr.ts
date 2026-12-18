@@ -4,7 +4,7 @@
 // it is reachable with ?lang=fr for review only.
 //
 // Rules (the reviewer's LANGUAGE-REVIEW.md, Part 0):
-// - No gendered address to the user ("Prudence", "Si vous avez un doute").
+// - No gendered address to the user ("Attention", "Si vous avez un doute").
 // - "courriel", "texto", "raccrocher"; "NIP" only where the English says PIN.
 // - A no-break space (\u00A0) before ":" and inside « ».
 // - Never certainty: "ressemblait à", "possible", "signe d'alerte".
@@ -124,7 +124,7 @@ export const fr: Messages = {
     untitled: "Appel",
     verdict: {
       ok: "Aucun signe d'alerte",
-      careful: "Prudence",
+      careful: "Attention",
       stop: "Alerte à la fraude",
     },
   },
@@ -189,7 +189,7 @@ export const fr: Messages = {
     nothingHeard: "Je n'ai rien entendu pendant cet appel.",
     verdict: {
       ok: { heading: "Aucun signe d'alerte.", body: "Rien dans cet appel ne ressemblait à une fraude." },
-      careful: { heading: "Prudence.", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
+      careful: { heading: "Attention.", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
       stop: { heading: "Alerte à la fraude.", body: "Cet appel ressemblait à une fraude.", hungUpExtra: "Vous avez raccroché. Bravo." },
     },
     falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte.",
@@ -255,14 +255,14 @@ export const fr: Messages = {
         },
         title: `Raccrochez si on vous demande${NB}:`,
         list: [
-          "Un code envoyé sur votre téléphone",
+          "Un code envoyé par texto",
           "Votre mot de passe, NIP ou numéro de carte",
           "Des cartes-cadeaux, de la cryptomonnaie ou un virement",
           "De voir ou de contrôler votre écran",
         ],
       },
       careful: {
-        title: "Prudence",
+        title: "Attention",
         line: "Quelque chose dans cet appel est un signe d'alerte.",
         theySaid: `On vous a dit${NB}: `,
         todo: {
@@ -271,8 +271,8 @@ export const fr: Messages = {
         },
       },
       stop: {
-        // Owner's call (LANGUAGE-REVIEW Part 3, Q1): STOP, ARRÊT or ARRÊTEZ. One key; STOP until ruled.
-        word: "STOP",
+        // PM ruling on LANGUAGE-REVIEW Part 3, Q1: "ARRÊT" (the Quebec stop-sign word).
+        word: "ARRÊT",
         hangUp: { long: "Raccrochez maintenant.", short: "Raccrochez." },
         codes: { long: "Ne donnez aucun code. N'installez rien.", short: "Ne donnez aucun code." },
         hungUp: "J'ai raccroché",

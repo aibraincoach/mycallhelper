@@ -103,10 +103,10 @@ export const es: Messages = {
     startListening: "Empezar a escuchar",
     onCallTip:
       "¿Está en una llamada? Active el altavoz de su teléfono, póngalo junto a esta pantalla y presione Empezar a escuchar.",
-    yourHelper: "Su contacto:",
+    yourHelper: "Su persona de confianza:",
     change: "Cambiar",
-    noHelper: "No ha agregado ningún contacto.",
-    addHelper: "Agregar un contacto",
+    noHelper: "No ha agregado ninguna persona de confianza.",
+    addHelper: "Agregar una persona de confianza",
     title: "Mis llamadas",
     howToUse: "Cómo se usa",
     searchLabel: "Buscar una llamada",
@@ -202,7 +202,7 @@ export const es: Messages = {
     deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer.",
     deleteConfirm: "Eliminar",
     deleteKeep: "Conservarla",
-    yourHelper: "su contacto",
+    yourHelper: "su persona de confianza",
   },
 
   helperEmail: {
@@ -265,8 +265,8 @@ export const es: Messages = {
         },
       },
       stop: {
-        // Owner's call (LANGUAGE-REVIEW Part 3, Q1): STOP, ALTO or PARE. One key; STOP until ruled.
-        word: "STOP",
+        // PM ruling on LANGUAGE-REVIEW Part 3, Q1: "ALTO" (US and Mexico usage).
+        word: "ALTO",
         hangUp: { long: "Cuelgue el teléfono ahora.", short: "Cuelgue ahora." },
         codes: { long: "No comparta ningún código. No instale nada.", short: "No comparta ningún código." },
         hungUp: "Ya colgué",
