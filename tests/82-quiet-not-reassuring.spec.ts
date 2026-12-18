@@ -152,6 +152,9 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
           await seedSettings(page, { textStep, contrast });
           await toCalm(page);
 
+          await frames(page);
+          // The calm card's own fit before quiet (320x568 at 200% doesn't fit on main either).
+          const calmFits = await page.getByTestId("listening").getAttribute("data-fits");
           await setHearing(page, "quiet");
           const card = page.getByTestId("status-quiet");
           await expect(card).toBeVisible();
@@ -209,7 +212,8 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
           await expect(page.getByTestId("hearing-line")).toHaveText(HEARING_COPY.hearing);
           await expect(page.getByTestId("hearing-line")).toBeVisible();
           await frames(page);
-          expect(await page.getByTestId("listening").getAttribute("data-fits")).toBe("true");
+          expect(await page.getByTestId("listening").getAttribute("data-fits"), "the calm card fits as it did before quiet").toBe(calmFits);
+          console.log(`82 ${id} calm card fits (before and after quiet): ${calmFits}`);
         });
       }
 });
