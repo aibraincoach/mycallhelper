@@ -78,7 +78,13 @@
 }
 
 .tryAgain:disabled {
-  opacity: 0.65;
+  /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
+     treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
+     dashed ink edge, drawn inside so the button keeps its size. */
+  background: var(--color-surface);
+  color: var(--color-muted);
+  outline: var(--rule-control) dashed var(--color-control-border);
+  outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }
 
