@@ -6,7 +6,7 @@ import { EMAILING_HELPER, STOP_CALL_HELPER, STOP_EMAIL_FAILED, stopEmailedLine }
 import { splitFirstName } from "@/lib/listening/first-name";
 import { QUIET_CARD } from "@/lib/listening/hearing";
 import type { Level, LevelState } from "@/lib/listening/level";
-import { PROBLEMS, PROBLEM_TEXT_SHORT } from "@/lib/listening/problems";
+import { PROBLEMS, PROBLEM_TEXT_SHORT, type ListeningProblemKind } from "@/lib/listening/problems";
 import { ActionIcon } from "@/components/ActionIcon";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
@@ -40,7 +40,8 @@ export type StopEmailUi =
  * Slice 47: `busy` while a "Try again" runs. The button is disabled with aria-busy, keeps its
  * words and size, and the card stays until the retry really succeeds.
  */
-export type ListeningProblem = { kind: "c" | "d"; onTryAgain: () => void; busy?: boolean } | null;
+/** Slice 48 (issue 144): f, the phone cut the microphone off, follows the same rules as c and d. */
+export type ListeningProblem = { kind: ListeningProblemKind; onTryAgain: () => void; busy?: boolean } | null;
 
 type Props = {
   state: LevelState;
@@ -123,8 +124,15 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
         <span>{copy.title}</span>
       </h2>
       <p className="problem-text">
-        <span className="problem-text-long">{copy.text}</span>
-        <span className="problem-text-short">{PROBLEM_TEXT_SHORT}</span>
+        {problem.kind === "f" ? (
+          // Slice 48: the short form is not true for f, so f's text has none (lib/listening/fit.ts).
+          copy.text
+        ) : (
+          <>
+            <span className="problem-text-long">{copy.text}</span>
+            <span className="problem-text-short">{PROBLEM_TEXT_SHORT}</span>
+          </>
+        )}
       </p>
       <button
         ref={buttonRef}
