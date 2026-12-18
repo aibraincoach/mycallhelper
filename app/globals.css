@@ -1130,6 +1130,49 @@ main.page:has(.listening) {
   font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.6);
 }
 
+/* Slice 63 (issue 119; PM ruling for PR 159, spacing first): on phones 360px wide or less at
+   150-200%, STOP's padding and gaps go one large-print token step tighter before any STOP
+   line goes (spacing only: fonts, the targets, the white focus ring and the red panel are
+   unchanged); the designer's short wordings start at 150% instead of 175% after the
+   call-line steps. lib/listening/fit.ts. */
+@media (max-width: 360px) {
+  [data-text-step="2"] .listening.tight-stop .advice-stop,
+  [data-text-step="3"] .listening.tight-stop .advice-stop,
+  [data-text-step="4"] .listening.tight-stop .advice-stop {
+    padding-block: var(--space-2);
+    gap: var(--space-2);
+  }
+  [data-text-step="2"] .listening.tight-stop .stop-block,
+  [data-text-step="3"] .listening.tight-stop .stop-block,
+  [data-text-step="4"] .listening.tight-stop .stop-block {
+    gap: var(--space-2);
+  }
+  [data-text-step="2"] .listening.short-stop-wording .stop-block .wording-long {
+    display: none;
+  }
+  [data-text-step="2"] .listening.short-stop-wording .stop-block .wording-short {
+    display: inline;
+  }
+}
+
+/* Slice 63 (issue 119): the last STOP step, the designer's short form "False alarm"; the
+   button's accessible name stays "This is a false alarm". */
+.false-alarm-short,
+.listening.short-false-alarm .false-alarm-long {
+  display: none;
+}
+
+.listening.short-false-alarm .false-alarm-short {
+  display: inline;
+}
+
+/* Slice 63 (issue 119): where STOP still does not fit after every step, it scrolls, so
+   "This is a false alarm" stays reachable by scroll and keyboard; it is never hidden. */
+.listening[data-fits="false"] .advice-stop {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .listening * {
     animation: none !important;
