@@ -142,6 +142,11 @@ test.describe("the pill during a warning", () => {
       test(`${level} + ${kind}: the pill shows the problem; the warning keeps the screen`, async ({ page }) => {
         test.setTimeout(120_000);
         await page.setViewportSize({ width: 1280, height: 800 });
+        // The live fit warns when it gives up; keep those lines to explain a fit change.
+        const fitWarnings: string[] = [];
+        page.on("console", (msg) => {
+          if (msg.text().startsWith("[listening fit]")) fitWarnings.push(msg.text());
+        });
         await toLevel(page, level);
 
         // Before: every viewport, step and contrast without a problem.
@@ -174,7 +179,10 @@ test.describe("the pill during a warning", () => {
               // The fit re-runs when the problem (or the look) changes; let it settle first.
               await expect
                 .poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[data-testid="listening"]')!.dataset.fits), { timeout: 3_000 })
-                .toBe(b.fits);
+                .toBe(b.fits)
+                .catch((e: Error) => {
+                  throw new Error(`${id}: fit changed with the problem. Fit warnings: ${fitWarnings.slice(-3).join(" || ")}. ${e.message}`);
+                });
               const m = await measure(page, level);
               if (kind === "d" && v.name !== "phone390") await page.screenshot({ path: path.join(PROOF, `${level}-${id}.png`) });
               console.log(`${level}+${kind} ${id} | pill ${m.pill.w.toFixed(1)}x${m.pill.h.toFixed(1)} (was ${b.pill.w.toFixed(1)}x${b.pill.h.toFixed(1)}) | "${m.pillText}" | fits ${m.fits}`);
