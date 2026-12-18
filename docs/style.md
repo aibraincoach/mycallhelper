@@ -40,7 +40,7 @@ PR and issue text follows this page from now on. Old PRs and issues aren't rewri
 
 Google's guide covers US English only. The French and Spanish dictionaries follow these rules:
 
-- **French:** Canadian French conventions: "courriel", a space before ; : ! ? (an espace insécable), and « guillemets ».
+- **French:** Canadian French: 'courriel'; a non-breaking space before ':' and inside « guillemets », and no space before ; ! ?
 - **Spanish:** neutral "usted" Spanish with ¿ ¡.
 - **Both:** they keep the house rules above in meaning, including no certainty and no banned-word equivalents.
 
