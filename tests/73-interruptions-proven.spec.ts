@@ -24,6 +24,11 @@ import {
 //
 // The problem display (problem f's card, the pill) comes after slice 47; until
 // then the mic-stopped state is read from the screen's data-mic attribute.
+//
+// Where a problem shows (slice 48 PLAN, PM ruling 3, following slice 47): "a card at
+// calm, the pill during Be careful and STOP". So at Be careful these tests read the
+// pill's data-problem (and expect no card); the cases that press Try again run in calm,
+// where the card and its button are.
 
 /** sampleReply's levels with one note per sample line heard before STOP. */
 const growingReply: ReplyFor = (text) => {
@@ -34,6 +39,8 @@ const growingReply: ReplyFor = (text) => {
 };
 
 const anyProblem = (page: Page) => page.locator('[data-testid^="problem-"]');
+const pill = (page: Page) => page.getByTestId("listening-pill");
+const pillProblem = (page: Page) => pill(page).getAttribute("data-problem");
 const activeCallId = (page: Page) => page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
 const storedNotes = (page: Page, id: string) =>
   page.evaluate(async (callId) => {
@@ -49,6 +56,16 @@ async function toCareful(page: Page): Promise<string> {
   await expect(page.getByTestId("note")).toHaveCount(2);
   const id = (await activeCallId(page))!;
   await expect.poll(() => storedNotes(page, id), { timeout: 10_000 }).toHaveLength(2);
+  return id;
+}
+
+/** Calm on screen, one note shown and saved; returns the call id. */
+async function toCalm(page: Page): Promise<string> {
+  await hear(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.getByTestId("status-ok")).toBeVisible();
+  const id = (await activeCallId(page))!;
+  await expect.poll(() => storedNotes(page, id), { timeout: 10_000 }).toHaveLength(1);
   return id;
 }
 
@@ -109,14 +126,18 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     const id = await toCareful(page);
 
     await setConnection(page, "disconnected");
-    const toldMs = await msUntil(async () => (await page.getByTestId("problem-c").count()) > 0, 10_000);
+    // Be careful: the pill shows the problem; no card (the plan rule above).
+    const toldMs = await msUntil(async () => (await pillProblem(page)) === "c", 10_000);
     expect(toldMs, "c within 10 s of the drop").not.toBeNull();
     expect(toldMs!, "not before the 3 s grace").toBeGreaterThanOrEqual(2_900);
-    await expect(page.getByTestId("problem-d")).toHaveCount(0);
+    await expect(pill(page)).toHaveAttribute("data-problem", "c");
+    await expect(anyProblem(page)).toHaveCount(0);
+    await expect(page.getByTestId("status-careful")).toBeVisible();
     await expect(page.getByTestId("note")).toHaveCount(2);
 
     await setConnection(page, "connected");
-    await expect(anyProblem(page)).toHaveCount(0, { timeout: 5_000 });
+    await expect(pill(page)).not.toHaveAttribute("data-problem", /./, { timeout: 5_000 });
+    await expect(anyProblem(page)).toHaveCount(0);
     // The same session carried on: no new secret, no new connection.
     expect(log.secrets).toBe(1);
     expect(await pcCount(page)).toBe(1);
@@ -130,26 +151,43 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     await installFakeCall(page);
     const log = await routeFakeCall(page, growingReply);
     await openRealListening(page);
-    const id = await toCareful(page);
+    // Calm: the card and its Try again (the plan rule above).
+    const id = await toCalm(page);
 
     await setConnection(page, "failed");
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 1_000 });
+    await expect(pill(page)).toHaveAttribute("data-problem", "d");
     await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
     await waitConnected(page, 2);
     await expect(anyProblem(page)).toHaveCount(0);
     expect(log.secrets).toBe(2);
     expect(await activeCallId(page)).toBe(id);
+    await expect(page.getByTestId("status-ok")).toBeVisible();
+    await expect(page.getByTestId("note")).toHaveCount(1);
+    await hear(page, SAMPLE_LINES[2]);
+    await expect(page.getByTestId("note")).toHaveCount(2, { timeout: 10_000 });
+  });
+
+  test("5c at Be careful: failed straight from connected shows d on the pill at once, no card; level and notes kept", async ({ page }) => {
+    await installFakeCall(page);
+    await routeFakeCall(page, growingReply);
+    await openRealListening(page);
+    const id = await toCareful(page);
+
+    await setConnection(page, "failed");
+    await expect(pill(page)).toHaveAttribute("data-problem", "d", { timeout: 1_000 });
+    await expect(anyProblem(page)).toHaveCount(0);
     await expect(page.getByTestId("status-careful")).toBeVisible();
     await expect(page.getByTestId("note")).toHaveCount(2);
-    await hear(page, SAMPLE_LINES[2]);
-    await expect(page.getByTestId("note")).toHaveCount(3, { timeout: 10_000 });
+    expect(await activeCallId(page)).toBe(id);
   });
 
   test("5c a drop that ends in failed stays c (a lost connection), and Try again carries on", async ({ page }) => {
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
     await openRealListening(page);
-    const id = await toCareful(page);
+    // Calm: the card and its Try again (the plan rule above).
+    const id = await toCalm(page);
 
     await setConnection(page, "disconnected");
     await expect(page.getByTestId("problem-c")).toBeVisible({ timeout: 10_000 });
@@ -161,7 +199,7 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
     await waitConnected(page, 2);
     await expect(anyProblem(page)).toHaveCount(0);
     expect(await activeCallId(page)).toBe(id);
-    await expect(page.getByTestId("note")).toHaveCount(2);
+    await expect(page.getByTestId("note")).toHaveCount(1);
   });
 
   test("5d offline for 2 s: nothing shows", async ({ page, context }) => {
@@ -190,11 +228,14 @@ test.describe("issue 144 case 5: network switch (Wi-Fi to mobile data)", () => {
 
     // The browser's offline event alone (the connection has not noticed yet).
     await context.setOffline(true);
-    const toldMs = await msUntil(async () => (await page.getByTestId("problem-c").count()) > 0, 10_000);
+    // Be careful: the pill shows the problem; no card (the plan rule above).
+    const toldMs = await msUntil(async () => (await pillProblem(page)) === "c", 10_000);
     expect(toldMs, "c within 10 s of going offline").not.toBeNull();
     expect(toldMs!).toBeGreaterThanOrEqual(2_900);
+    await expect(anyProblem(page)).toHaveCount(0);
     await context.setOffline(false);
-    await expect(anyProblem(page)).toHaveCount(0, { timeout: 5_000 });
+    await expect(pill(page)).not.toHaveAttribute("data-problem", /./, { timeout: 5_000 });
+    await expect(anyProblem(page)).toHaveCount(0);
     expect(await activeCallId(page)).toBe(id);
     await expect(page.getByTestId("note")).toHaveCount(2);
     await hear(page, SAMPLE_LINES[2]);
@@ -301,7 +342,8 @@ test.describe("issue 144 case 6: a listening tab reopened days later", () => {
     await installFakeCall(page);
     const log = await routeFakeCall(page, growingReply);
     await openRealListening(page);
-    const id = await toCareful(page);
+    // Calm: the card and its Try again (the plan rule above).
+    const id = await toCalm(page);
     const firstToken = log.checkTokens.at(-1);
     expect(firstToken).toBeTruthy();
 
@@ -312,7 +354,7 @@ test.describe("issue 144 case 6: a listening tab reopened days later", () => {
     await setConnection(page, "failed");
     await setHidden(page, false);
     await expect(page.getByTestId("problem-c")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId("note")).toHaveCount(2);
+    await expect(page.getByTestId("note")).toHaveCount(1);
 
     await page.getByTestId("problem-c").getByRole("button", { name: "Try again" }).click();
     await waitConnected(page, 2);
@@ -320,7 +362,7 @@ test.describe("issue 144 case 6: a listening tab reopened days later", () => {
     expect(await activeCallId(page)).toBe(id);
     const checks = log.checkTokens.length;
     await hear(page, SAMPLE_LINES[2]);
-    await expect(page.getByTestId("note")).toHaveCount(3, { timeout: 10_000 });
+    await expect(page.getByTestId("note")).toHaveCount(2, { timeout: 10_000 });
     expect(log.checkTokens.length).toBeGreaterThan(checks);
     expect(log.checkTokens.at(-1), "the check after 3 days carries a new session token").not.toBe(firstToken);
     await expect(page.getByTestId("problem-d")).toHaveCount(0);
