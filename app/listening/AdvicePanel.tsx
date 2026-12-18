@@ -86,13 +86,13 @@ function Calm({ showReminder, onSaidIt }: { showReminder: boolean; onSaidIt: () 
       </div>
       <div className="reference-card" tabIndex={0} aria-label="Hang up if anyone asks for:" data-testid="reference-card">
         <p className="reference-phone">
-          <b>Hang up</b> if they ask for a code, a password, gift cards, or to see your screen.
+          <b>Hang up</b> if they ask for a code, a password, a card number, gift cards, or to see your screen.
         </p>
         <div className="reference-wide">
           <p className="ask-title">Hang up if anyone asks for:</p>
           <ul className="ask-list">
             <li>A code sent to your phone</li>
-            <li>Your password or PIN</li>
+            <li>Your password, PIN or card number</li>
             <li>Gift cards, crypto or a money transfer</li>
             <li>To see or control your screen</li>
           </ul>
