@@ -4,7 +4,7 @@ Before = main before the large-print look (9adc341). After = feat/sharp-welcome 
 Captures: `before/` and `after/`, named `<first|edit>-<size>-<100|200>-<normal|high>.png`. Phone sizes also
 have a `-lower.png` scrolled to the form's end and "Say this". `fit.json` in each folder holds the
 measurements for every cell (mid-word breaks, page overflow, Save and Skip size, lines and side padding, the
-closing quote, the smallest target). Made by `tests/88-sharp-welcome-proof.spec.ts` (`SHARP_LABEL=before`
+closing quote, the smallest target). Made by `tests/94-sharp-welcome-proof.spec.ts` (`SHARP_LABEL=before`
 on main).
 
 ## SPEC item to implementation
