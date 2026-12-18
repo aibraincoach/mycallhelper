@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
+import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import styles from "./welcome.module.css";
 import { ActionIcon } from "@/components/ActionIcon";
 
@@ -13,13 +14,27 @@ const EMAIL_ERROR = "Please check the email address.";
 /** Slice 35 (review of PR 133): a save with no name says so on the name box. Proposed; the designer approves. */
 const NAME_ERROR = "Please add their name.";
 const PHONE_QUERY = "(max-width: 499.98px)";
-const HINTS = { name: "For example, Sarah", email: "For example, name@example.com", phone: "So you can call them" };
+const HINTS = {
+  name: "For example, Sarah",
+  email: "For example, name@example.com",
+  phone: "So you can call them",
+  /** DRAFT FOR DESIGNER (slice 53, issue 171): designer's words for the first-name hint. */
+  personFirstName: "So they know the email is about you",
+};
 /** aria-describedby from the ids that apply (hint first, then the error). */
 const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
 const SAVE_ERROR = "Couldn't save. Try again";
+/**
+ * DRAFT FOR DESIGNER (slice 53, issue 171): the person's own first name, so the helper email
+ * can say who it is about. Shown only while the helper email is on. Slice 49 phase (a) moves
+ * this into the dictionary.
+ */
+const PERSON_FIRST_NAME_LABEL = "Your first name (optional)";
+/** DRAFT FOR DESIGNER (slice 53, issue 171): Save with only the person's first name typed (designer's words). */
+const FIRST_NAME_ONLY_ERROR = "Add their name and email above. Your first name only goes in the email to them.";
 
-type Fields = HelperFields;
-const EMPTY: Fields = { name: "", email: "", phone: "" };
+type Fields = Required<HelperFields>;
+const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
 
 function SayThisIcon() {
   return (
@@ -59,13 +74,16 @@ export function WelcomeScreen() {
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
   /** Which boxes the last save flagged; null when none. */
-  const [error, setError] = useState<{ name: boolean; email: boolean } | null>(null);
+  const [error, setError] = useState<{ name: boolean; email: boolean; firstNameOnly?: boolean } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const nameId = useId();
   const emailId = useId();
   const phoneId = useId();
+  const personNameId = useId();
+  const personNameHintId = useId();
+  const personNameErrorId = useId();
   const errorId = useId();
   const nameHintId = useId();
   const emailHintId = useId();
@@ -108,8 +126,8 @@ export function WelcomeScreen() {
 
   useEffect(() => {
     if (!error) return;
-    // The first flagged box takes focus.
-    const [field, input] = error.name ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
+    // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
+    const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
     field.current?.scrollIntoView({ block: "nearest" });
     input.current?.focus({ preventScroll: true });
   }, [error]);
@@ -124,7 +142,13 @@ export function WelcomeScreen() {
     getHelper()
       .then((helper) => {
         if (cancelled) return;
-        if (helper) setFields({ name: helper.name, email: helper.email, phone: helper.phone ?? "" });
+        if (helper)
+          setFields({
+            name: helper.name,
+            email: helper.email,
+            phone: helper.phone ?? "",
+            personFirstName: helper.personFirstName ?? "",
+          });
         setLoaded(true);
       })
       .catch(() => {
@@ -149,10 +173,10 @@ export function WelcomeScreen() {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const outcome = decideHelperSave(fields, { emailRequired: emailLive });
+    const outcome = decideHelperSave(fields, { emailRequired: emailLive, personFirstNameShown: emailLive });
     setSaveFailed(false);
     if (outcome.kind === "invalid") {
-      setError({ name: outcome.nameMissing, email: outcome.emailBad });
+      setError({ name: outcome.nameMissing, email: outcome.emailBad, firstNameOnly: outcome.firstNameOnly });
       return;
     }
     setBusy(true);
@@ -358,6 +382,36 @@ export function WelcomeScreen() {
                 onChange={(event) => update("phone")(event.target.value)}
               />
             </div>
+
+            {emailLive ? (
+              <div className={styles.field}>
+                <label htmlFor={personNameId}>{PERSON_FIRST_NAME_LABEL}</label>
+                {isPhone ? (
+                  <p id={personNameHintId} className={styles.hint} data-hint>
+                    {HINTS.personFirstName}
+                  </p>
+                ) : null}
+                <input
+                  id={personNameId}
+                  name="personFirstName"
+                  type="text"
+                  autoComplete="given-name"
+                  maxLength={PERSON_FIRST_NAME_MAX}
+                  placeholder={isPhone ? undefined : HINTS.personFirstName}
+                  value={fields.personFirstName}
+                  disabled={!loaded}
+                  aria-invalid={error?.firstNameOnly ? "true" : "false"}
+                  aria-describedby={describedBy(isPhone && personNameHintId, error?.firstNameOnly && personNameErrorId)}
+                  data-testid="person-first-name"
+                  onChange={(event) => update("personFirstName")(event.target.value)}
+                />
+                {error?.firstNameOnly ? (
+                  <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
+                    {FIRST_NAME_ONLY_ERROR}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             {saveFailed ? (
               <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>

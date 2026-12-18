@@ -6,6 +6,10 @@ export const HELPER_EMAIL_LIMITS = {
   reasons: 5,
   quoteChars: 300,
   whyChars: 200,
+  /** Slice 53 (issue 171): the summary title, shown as "What the call was about". */
+  titleChars: 160,
+  /** Slice 53: the person's own first name as sent (the server keeps at most 30 characters of a plain name). */
+  personNameChars: 80,
   /** A call's startTime may not be in the future beyond this clock skew. */
   clockSkewMs: 5 * 60 * 1000,
   /** Per-call send counters older than this are dropped (memory only; not a validation rule). */
