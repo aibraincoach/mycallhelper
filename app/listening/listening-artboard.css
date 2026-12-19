@@ -382,19 +382,16 @@
   }
 }
 
-/* Notes: older notes in --color-note-older at 400; the newest is ink 700 with a 6px ink bar on its left.
-   Older notes carry a transparent bar and the same 12px, so the lines align. */
+/* Warm boards (issue 239, designer): the newest note is ink 700 on the olive wash only — no
+   dark left bar; older notes are muted. */
 .note {
   color: var(--color-note-older);
   font-weight: 400;
-  padding-left: var(--space-3);
-  border-left: var(--rule-newest) solid transparent;
 }
 
 .note:last-child {
   color: var(--color-text);
   font-weight: 700;
-  border-left-color: var(--color-text);
 }
 
 /* The note that set off Be careful keeps its amber fill (and the high contrast outline),
@@ -458,4 +455,27 @@
 [data-contrast="high"] .status-card-ok {
   border: var(--rule-control) solid var(--color-border);
   box-shadow: none;
+}
+
+
+/* Warm boards (issue 239, designer): on stacked layouts STOP fills the whole screen in red
+   below the bar (not a red box with blank paper below). */
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  .listening[data-level="stop"] {
+    background: var(--color-stop);
+  }
+  .listening[data-level="stop"] .listening-body {
+    padding: 0;
+    gap: 0;
+  }
+  .listening[data-level="stop"] .advice.advice-stop {
+    flex: 1 1 auto;
+    min-height: 0;
+    border-radius: 0;
+    padding: var(--space-5) var(--space-4);
+  }
+  .listening[data-level="stop"] .notes,
+  .listening[data-level="stop"] .notes-placeholder {
+    display: none !important;
+  }
 }

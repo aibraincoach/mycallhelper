@@ -188,3 +188,19 @@
 .continue {
   border-radius: var(--radius);
 }
+
+
+/* Warm boards (issue 239): on the narrowest phones at 175-200% the lead is capped at 40px so
+   "microphone." never breaks mid-word (same pattern as the app's title caps). */
+@media (max-width: 399.98px) {
+  .lead {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+  }
+  /* "Allow the microphone" wraps to two lines at 200%; at 40px bold, "microphone" fits the
+     button's content box with tighter sides. */
+  .continue {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+}
