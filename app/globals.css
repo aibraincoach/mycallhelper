@@ -249,6 +249,21 @@ a.button:active {
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+  /* Reviewer 09:26Z: under reduced motion the press scale snaps back to none, the newest
+     note keeps its olive wash (no settle), and nothing animates on problem screens. */
+  button:not(.text-button):not(:disabled):active,
+  a.button:active {
+    transform: none;
+  }
+  .note-newest {
+    animation: none;
+  }
+}
+
+/* Reviewer 09:26Z: problem screens (problem pages and the full-screen STOP) never fade in. */
+.page-enter:has([data-testid="problem-page"]),
+.page-enter:has(.listening[data-level="stop"]) {
+  animation: none;
 }
 
 *,

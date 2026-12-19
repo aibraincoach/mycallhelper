@@ -83,6 +83,21 @@ test("under reduced motion every computed duration is ~0 and colour-only feedbac
   }
   expect(seconds(v.probeAnim).every((x) => x <= 0.001)).toBe(true);
   expect(v.probeIter).toBe("1");
+  // Reviewer 09:26Z: under reduced motion the press scale does not snap the button down.
+  const start = page.getByRole("button", { name: "Start listening" });
+  const box = (await start.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(60);
+  expect(await start.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  await page.mouse.up();
+});
+
+test("problem screens never fade in (reviewer 09:26Z)", async ({ page }) => {
+  await page.goto(`${APP}problem?kind=d`);
+  await waitForHydration(page);
+  const anim = await page.locator(".page-enter").evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim).toBe("none");
 });
 
 test("STOP and problem cards never animate", async ({ page }) => {
