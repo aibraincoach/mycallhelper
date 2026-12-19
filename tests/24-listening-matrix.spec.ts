@@ -56,6 +56,8 @@ type Measure = {
   fits: string;
   smallTargets: string[];
   newestNote: { visible: number; lineHeight: number; height: number } | null;
+  /** Issue 244: how many Stop listening buttons are visible (one, or none on STOP). */
+  visibleStops: number;
   levelColours: { stopBg: string } | null;
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
@@ -105,6 +107,11 @@ for (const surface of SURFACES)
                 return r.width < 44 - 0.5 || r.height < 44 - 0.5;
               })
               .map((el) => `${(el.textContent ?? "").trim() || el.getAttribute("aria-label")} ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`);
+            const visibleStops = [...document.querySelectorAll<HTMLElement>('[data-testid="stop-listening"]')].filter((el) => {
+              const r = el.getBoundingClientRect();
+              const cs = getComputedStyle(el);
+              return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+            }).length;
             const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]');
             const notes = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')];
             let newestNote: Measure["newestNote"] = null;
@@ -146,6 +153,7 @@ for (const surface of SURFACES)
               fits: root.dataset.fits ?? "",
               smallTargets,
               newestNote,
+              visibleStops,
               levelColours: advice.classList.contains("advice-stop") ? { stopBg: getComputedStyle(advice).backgroundColor } : null,
               layout: (() => {
                 const a = advice.getBoundingClientRect();
@@ -227,6 +235,9 @@ for (const surface of SURFACES)
           }
           if (m.innerScroll.length) failures.push(`part of the advice scrolls inside itself: ${m.innerScroll.join("; ")}`);
           if (m.docOverflowX > 0) failures.push(`page scrolls sideways by ${m.docOverflowX}px`);
+          // Issue 244: exactly one Stop listening button is visible, except on STOP (none).
+          const wantStops = state.name === "stop" ? 0 : 1;
+          if (m.visibleStops !== wantStops) failures.push(`${m.visibleStops} Stop listening buttons visible (want ${wantStops})`);
           if (m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);
           if (m.smallTargets.length) failures.push(`targets under 44x44: ${m.smallTargets.join("; ")}`);
@@ -319,3 +330,35 @@ for (const surface of SURFACES)
           expect(failures, id).toEqual([]);
         });
       }
+
+
+// Issue 244: portrait viewports 1000px wide or more (iPad Pro portrait, tall desktop) must show
+// exactly one Stop listening button — the bottom one.
+test("1024x1366 portrait: exactly one Stop listening is visible (the bottom button)", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 1366 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1);
+  await page.waitForTimeout(400);
+  const m = await page.evaluate(() => {
+    const visible = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+    };
+    const stops = [...document.querySelectorAll<HTMLElement>('[data-testid="stop-listening"]')];
+    const shown = stops.filter(visible);
+    return {
+      total: stops.length,
+      shown: shown.length,
+      isBottom: shown.length === 1 ? shown[0].classList.contains("stop-bottom") : null,
+      inBar: shown.length === 1 ? !!shown[0].closest('[data-testid="top-bar"]') : null,
+    };
+  });
+  expect(m.total).toBe(2);
+  expect(m.shown).toBe(1);
+  expect(m.isBottom).toBe(true);
+  expect(m.inBar).toBe(false);
+});

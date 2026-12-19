@@ -279,10 +279,10 @@
 }
 
 
-/* Warm boards (issue 243): on tall stacked layouts Stop listening is the bottom button, so the
-   bar keeps it only while a problem card is up (data-problem); on wide landscape and on short
-   screens (<= 700px tall) it stays in the bar. */
-@media (max-width: 999.98px) and (min-height: 701px) {
+/* Warm boards (issue 243/244): the bar hides Stop listening exactly when the bottom button
+   shows (any tall portrait layout, including 1024x1366 iPad Pro portrait) and no problem card
+   is up; on wide landscape and on short screens (<= 700px tall) it stays in the bar. */
+@media (min-height: 701px) and (max-aspect-ratio: 1/1) {
   .barListening:not([data-problem]) .stop {
     display: none;
   }
