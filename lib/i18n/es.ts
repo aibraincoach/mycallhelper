@@ -67,6 +67,7 @@ export const es: Messages = {
   },
 
   welcome: {
+    personTitle: "¿A quién le digo que llame?",
     /** Warm boards (issue 236): the Welcome hero. Builder's Spanish; flagged false until the reviewer passes it. */
     hero: {
       eyebrow: "Pensado para llamadas tranquilas",
@@ -148,18 +149,20 @@ export const es: Messages = {
   },
 
   allowMicrophone: {
-    title: "Un paso más",
+    step: "Paso 1 de 2",
+    title: "Déjeme escuchar la llamada.",
     lead: {
-      before: "Cuando presione Continuar, su navegador le preguntará si esta página puede usar el micrófono. Presione ",
+      before: "Su navegador le pedirá usar el micrófono. Presione ",
       bold: "Permitir",
       after: ".",
     },
+    note: "Solo escucho mientras esta página está abierta. No se graba nada.",
     drawingSite: "antiscamtools.tech quiere",
     drawingAsk: "Usar su micrófono",
     drawingBlock: "Bloquear",
     drawingAllow: "Permitir",
     caption: "Dibujo de una pregunta típica del navegador. Se ve un poco distinta en cada navegador.",
-    continue: "Continuar",
+    continue: "Permitir el micrófono",
   },
 
   problems: {

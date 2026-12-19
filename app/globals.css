@@ -1144,11 +1144,24 @@ main.page:has(.listening) {
   font-style: italic;
 }
 
-/* Warm boards: the newest note in calm sits on the olive wash, ink and bold. */
+/* Warm boards: the newest note in calm sits on the olive wash, ink and bold, and arrives
+   with the board's small rise (240 ms); reduced motion zeroes it (see the global rule). */
 .note-newest {
   background: var(--color-olive-wash);
   color: var(--color-text);
   font-weight: 600;
+  animation: note-arrive var(--dur-3) var(--ease-out) both;
+}
+
+@keyframes note-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 [data-contrast="high"] .note-newest {

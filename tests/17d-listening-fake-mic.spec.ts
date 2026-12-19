@@ -19,14 +19,14 @@ test("§4.3 copy; the service failing to start -> 'Something went wrong on our s
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page).toHaveURL(/\/allow-microphone$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("One more step");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Let me hear the call.");
   await expect(
-    page.getByText("When you press Continue, your browser will ask if this page can use the microphone. Press Allow."),
+    page.getByText("Your browser will ask to use the microphone. Press Allow."),
   ).toBeVisible();
-  await expect(page.locator("main button")).toHaveText(["Continue"]);
+  await expect(page.locator("main button")).toHaveText(["Allow the microphone"]);
   await page.screenshot({ path: proofPath("allow-microphone.png"), fullPage: true });
 
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Allow the microphone" }).click();
   await expect(page).toHaveURL(/\/listening$/);
   await expect(page.getByTestId("problem-d")).toBeVisible();
   await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
@@ -60,7 +60,7 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
   await page.goto(APP);
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Allow the microphone" }).click();
   await expect(page.getByTestId("problem-d")).toBeVisible();
   // Problem d means no live transcript, but the call record can still hold saved text for summary.
   await page.evaluate(async () => {
@@ -111,7 +111,7 @@ for (const surface of [
         await page.goto(APP);
         await waitForHydration(page);
         await page.getByRole("button", { name: "Start listening" }).click();
-        await page.getByRole("button", { name: "Continue" }).click();
+        await page.getByRole("button", { name: "Allow the microphone" }).click();
         await expect(page.getByTestId("listening-pill")).toBeVisible();
         const m = await page.evaluate(() => {
           const bar = document.querySelector('[data-testid="top-bar"]') as HTMLElement;

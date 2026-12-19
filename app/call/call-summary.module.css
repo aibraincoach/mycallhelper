@@ -337,6 +337,9 @@
 }
 
 .verdictHeading {
+  /* Designer 07:41Z: status words are Atkinson 700, never serif. */
+  font-family: var(--font-family);
+  font-weight: 700;
   margin: 0;
   /* Slice 34 (issue 128): "warning." is wider than the card's text column at 320px and 200%. */
   overflow-wrap: break-word;
@@ -619,4 +622,55 @@
   color: var(--color-surface);
   border-color: var(--color-border);
   box-shadow: none;
+}
+
+
+/* Designer 07:41Z: summary actions are borderless text buttons with icons in one row
+   (min-height 48px, ink, weight 600); Email Sarah is brown with a brown icon. */
+.toolbar {
+  gap: var(--space-4);
+}
+
+.toolbar :is(button, .text-button) {
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: var(--space-2) 0;
+  min-height: 48px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.toolbar :is(button, .text-button):hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.toolbar .emailHelper {
+  color: var(--color-people);
+}
+
+.toolbar :is(button, .text-button):disabled {
+  border: none;
+  color: var(--color-muted);
+}
+
+/* When the actions do not fit (phones at 175% and up): plain rows separated by hairlines. */
+@media (max-width: 499.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar :is(button, .text-button),
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar .emailArea {
+    width: 100%;
+    justify-content: flex-start;
+    border-bottom: 1px solid var(--color-hair);
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar .emailArea :is(button, .text-button) {
+    border-bottom: none;
+  }
 }

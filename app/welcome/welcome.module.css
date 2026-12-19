@@ -204,9 +204,11 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px;
-  border-radius: var(--radius);
+  /* Designer 07:41Z: the person-form card has a 1px hairline edge and the soft lift shadow. */
+  border-radius: var(--radius-card);
   background: var(--color-surface);
-  border: 1px solid var(--color-panel-border);
+  border: 1px solid var(--color-hair);
+  box-shadow: var(--shadow-lift);
   min-width: 0;
 }
 

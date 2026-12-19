@@ -122,12 +122,13 @@ for (const screen of SCREENS) {
     await page.setViewportSize({ width: screen.width, height: screen.height });
     await seedSettings(page, { textStep: screen.step, contrast: "normal" });
     await gateHelperWrites(page);
-    await page.goto(WELCOME);
+    // Warm boards (issue 236/239): the person form lives on Welcome edit mode.
+    await page.goto(`${WELCOME}?mode=edit`);
     await waitForHydration(page);
-    await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+    await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
 
     const save = page.getByTestId("welcome-save");
-    await expect(save).toHaveText("Save and continue");
+    await expect(save).toHaveText("Save changes");
     await expect(save).toBeEnabled();
     await expect(save).toHaveAttribute("aria-busy", "false");
     await page.getByLabel("Their name").fill("Sarah");
@@ -151,9 +152,7 @@ for (const screen of SCREENS) {
       expect.soft(s.busy, `${at} aria-busy`).toBe("true");
       expect.soft(s.formBusy, `${at} form aria-busy`).toBe("true");
       // Same words (F9: no label change).
-      expect.soft(s.text, `${at} words`).toBe("Save and continue");
-      // F14: Skip is not a second dead button.
-      expect.soft(s.skipDisabled, `${at} Skip disabled`).toBe(false);
+      expect.soft(s.text, `${at} words`).toBe("Save changes");
     }
 
     // The busy mark shows (after its 200ms wait) and moves.
@@ -164,11 +163,10 @@ for (const screen of SCREENS) {
     // Saving keeps Save at full strength: busy, not greyed out as dead.
     expect(await save.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
 
-    // A second submit and a Skip press are both ignored while the save runs.
+    // A second submit is ignored while the save runs.
     await page.getByLabel("Their name").press("Enter");
-    await page.getByRole("button", { name: "Skip for now" }).click();
     await page.waitForTimeout(300);
-    await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
+    await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
     expect(await gateWrites(page)).toBe(1);
 
     await releaseGate(page);
@@ -182,9 +180,9 @@ test("F9: a failed save re-enables Save with the existing error, keeps its box, 
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await gateHelperWrites(page);
-  await page.goto(WELCOME);
+  await page.goto(`${WELCOME}?mode=edit`);
   await waitForHydration(page);
-  await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+  await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
 
   const save = page.getByTestId("welcome-save");
   await page.getByLabel("Their name").fill("Sarah");
@@ -202,17 +200,14 @@ test("F9: a failed save re-enables Save with the existing error, keeps its box, 
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(save).toBeEnabled();
   await expect(save).toHaveAttribute("aria-busy", "false");
-  await expect(save).toHaveText("Save and continue");
+  await expect(save).toHaveText("Save changes");
   await expect(page.getByTestId("helper-form")).toHaveAttribute("aria-busy", "false");
   await expect(save).toBeFocused();
-  await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
+  await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
   // The error line sits above the actions, so Save moves down by that line only; its size holds.
   const after = await saveBox(page);
   expect(Math.abs(after.w - before.w)).toBeLessThan(0.5);
   expect(Math.abs(after.h - before.h)).toBeLessThan(0.5);
-  // Skip works again once nothing is saving.
-  await page.getByRole("button", { name: "Skip for now" }).click();
-  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
 });
 
 test("F9: edit mode's Save changes is busy the same way", async ({ page }) => {
@@ -242,9 +237,9 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1180, height: 820 });
   await gateHelperWrites(page);
-  await page.goto(WELCOME);
+  await page.goto(`${WELCOME}?mode=edit`);
   await waitForHydration(page);
-  await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+  await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByTestId("welcome-save").click();

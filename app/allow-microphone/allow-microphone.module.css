@@ -21,7 +21,9 @@
 
 .lead {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
+  /* Warm boards (issue 239): body size, so "microphone." fits a 360px phone at 200% with no
+     mid-word break. */
+  font-size: calc(var(--font-body) * var(--text-scale));
   line-height: 1.45;
 }
 
@@ -155,4 +157,54 @@
 
 [data-contrast="high"] .privacyNote {
   border: var(--rule-control) solid var(--color-border);
+}
+
+/* Warm boards (issue 239): scene illustration, Step 1 of 2 label, Literata title, olive button. */
+.scene {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.step {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.08;
+}
+
+.continue {
+  border-radius: var(--radius);
+}
+
+
+/* Warm boards (issue 239): on the narrowest phones at 175-200% the lead is capped at 40px so
+   "microphone." never breaks mid-word (same pattern as the app's title caps). */
+@media (max-width: 399.98px) {
+  /* Designer 07:41Z: under 400px the title is capped at 40px like the other titles. */
+  .micLayout h1 {
+    font-size: min(var(--font-title-mic), 40px);
+  }
+  .lead {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+  }
+  /* "Allow the microphone" wraps to two lines at 200%; with tighter sides (8px) the 44px
+     bold word "microphone" (241px) fits the button's content box, so the label stays at body
+     size. */
+  .continue {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
 }

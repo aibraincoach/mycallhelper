@@ -87,7 +87,7 @@ test.describe("helper email UI (slice 13)", () => {
     );
     await page.goto(`${APP}call?id=old-unsent`);
     await waitForHydration(page);
-    await expect(page.getByTestId("email-helper")).toHaveText("Email to Sarah");
+    await expect(page.getByTestId("email-helper")).toHaveText("Email Sarah");
     await page.goto(`${APP}call?id=old-sent`);
     await waitForHydration(page);
     await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");

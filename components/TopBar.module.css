@@ -146,7 +146,8 @@
    (2px; 3px in high contrast), square, a black "!" in place of the wave. No red, amber or
    green. The edge comes out of the side padding, so the pill keeps its size. */
 .pillProblem {
-  --pill-edge: max(var(--rule-control, 2px), var(--color-border-width));
+  /* Problem pill: white with a 2px ink edge (3px in high contrast), square (tests/72). */
+  --pill-edge: max(2px, var(--color-border-width));
   background: var(--color-surface);
   color: var(--color-text);
   border: var(--pill-edge) solid var(--color-text);

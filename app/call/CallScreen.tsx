@@ -492,23 +492,6 @@ export function CallScreen() {
             {call.title || t.myCalls.untitled}
           </h1>
         )}
-        {!editingTitle ? (
-          <button
-            type="button"
-            ref={changeNameRef}
-            className={`text-button ${styles.changeName}`}
-            data-testid="change-name"
-            onClick={() => {
-              setTitleDraft(call.title || t.myCalls.untitled);
-              setTitleError(false);
-              setTitleAnnounce("");
-              setEditingTitle(true);
-            }}
-          >
-            <ActionIcon name="pencil" />
-            {s.changeName}
-          </button>
-        ) : null}
         {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
         <span className="visually-hidden" role="status" data-testid="call-title-announce">
           {titleAnnounce}
@@ -520,6 +503,24 @@ export function CallScreen() {
       </p>
 
       <div className={styles.toolbar}>
+          {!editingTitle ? (
+            <button
+              type="button"
+              ref={changeNameRef}
+              className={`text-button ${styles.changeName}`}
+              data-testid="change-name"
+              onClick={() => {
+                setTitleDraft(call.title || t.myCalls.untitled);
+                setTitleError(false);
+                setTitleAnnounce("");
+                setEditingTitle(true);
+              }}
+            >
+              <ActionIcon name="pencil" />
+              {s.changeName}
+            </button>
+          ) : null}
+
         <button type="button" className={`text-button ${styles.readAloud}`} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
           <ActionIcon name="speaker" />
           {reading ? s.stopReading : s.readAloud}

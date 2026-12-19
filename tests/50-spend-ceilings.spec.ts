@@ -342,7 +342,7 @@ test.describe("what a visitor sees", () => {
     await page.goto(APP);
     await waitForHydration(page);
     await page.getByRole("button", { name: "Start listening" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Allow the microphone" }).click();
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
     await expect(page.getByTestId("problem-d").getByRole("button", { name: "Try again" })).toBeVisible();

@@ -147,7 +147,7 @@ test("cold /listening (new tab, bookmark): One more step, 0 getUserMedia; Contin
   await page.goto(`${APP}listening`);
   await expectGated(page);
   expect(await activeId(page), "no call record is made").toBeNull();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Allow the microphone" }).click();
   await expectListening(page);
   expect(await gum(page)).toBeGreaterThanOrEqual(1);
   expect(await token(page), "the press is spent once the mic opens").toBeNull();
@@ -387,7 +387,7 @@ test("Back then Forward during a live call: One more step, mic closed, 0 new get
   expect(await gum(page), "no getUserMedia after Back then Forward").toBe(before);
   expect(await liveTracks(page), "no microphone track left live").toBe(0);
 
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Allow the microphone" }).click();
   await expectListening(page);
   expect(await activeId(page), "the same call resumes").toBe(id);
   await expect(page.getByTestId("note")).toHaveCount(1);

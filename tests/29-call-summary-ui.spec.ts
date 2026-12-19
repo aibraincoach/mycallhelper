@@ -84,7 +84,7 @@ test.describe("call summary UI §4.7", () => {
   test("email button visible when helper has email", async ({ page }) => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
-    await expect(page.getByTestId("email-helper")).toHaveText("Email to Sarah");
+    await expect(page.getByTestId("email-helper")).toHaveText("Email Sarah");
   });
 
   test("delete confirm removes call from list", async ({ page }) => {

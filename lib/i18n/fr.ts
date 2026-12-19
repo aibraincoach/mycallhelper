@@ -70,6 +70,7 @@ export const fr: Messages = {
   },
 
   welcome: {
+    personTitle: "Qui dois-je vous dire d'appeler?",
     /** Warm boards (issue 236): the Welcome hero. Builder's Canadian French; flagged false until the reviewer passes it. */
     hero: {
       eyebrow: "Pour des appels en toute tranquillité",
@@ -153,19 +154,20 @@ export const fr: Messages = {
   },
 
   allowMicrophone: {
-    title: "Encore une étape",
+    step: "Étape 1 sur 2",
+    title: "Laissez-moi entendre l'appel.",
     lead: {
-      before:
-        "Quand vous appuierez sur Continuer, votre navigateur vous demandera si cette page peut utiliser le microphone. Appuyez sur ",
+      before: "Votre navigateur demandera d'utiliser le microphone. Appuyez sur ",
       bold: "Autoriser",
       after: ".",
     },
+    note: "J'écoute seulement pendant que cette page est ouverte. Rien n'est enregistré.",
     drawingSite: "antiscamtools.tech veut",
     drawingAsk: "Utiliser votre microphone",
     drawingBlock: "Bloquer",
     drawingAllow: "Autoriser",
     caption: "Dessin d'une question typique du navigateur. Elle est un peu différente dans chaque navigateur.",
-    continue: "Continuer",
+    continue: "Autoriser le microphone",
   },
 
   problems: {

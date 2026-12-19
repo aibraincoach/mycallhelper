@@ -37,7 +37,7 @@ for (const size of [
           }
           await waitForHydration(page);
           if (mode === "edit") {
-            await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+            await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
             await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
           } else {
             // Warm boards (issue 236): the first-visit Welcome is the hero.

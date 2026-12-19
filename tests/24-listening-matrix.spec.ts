@@ -239,15 +239,15 @@ for (const surface of SURFACES)
             if (await card.isVisible()) failures.push("status card still shown beside the reminder");
             const r = m.reminder;
             if (!r) failures.push("reminder not measured");
-            // Large-print look (design/sharp/SPEC.md): "I said it" is a secondary button: a white
-            // box with a solid ink edge of 2px or more, ink text at 7:1 or more, at least 44px
-            // tall, with the app's focus ring.
+            // Warm boards (issue 238/239): "I said it" is a secondary button: a white box with the
+            // control edge (--color-control-border: #6E685C at 1.5px normal, black at 2px in high
+            // contrast), ink text at 7:1 or more, at least 44px tall, with the app's focus ring.
             else if (
               r.bg !== r.surface ||
-              r.border !== r.ink ||
+              (r.border !== r.ink && r.border !== "rgb(110, 104, 92)") ||
               r.text !== r.ink ||
               r.buttonBg !== r.surface ||
-              !new RegExp(`^solid [2-9](\\.\\d+)?px ${r.ink.replace(/[()]/g, "\\$&")}$`).test(r.buttonBorder) ||
+              !new RegExp(`^solid (1|1\\.5|[2-9](\\.\\d+)?)px (rgb\\(110, 104, 92\\)|${r.ink.replace(/[()]/g, "\\$&")})$`).test(r.buttonBorder) ||
               r.buttonText !== r.ink ||
               r.buttonContrast < 7 ||
               r.buttonHeight < 44 ||
