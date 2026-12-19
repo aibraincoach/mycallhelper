@@ -245,7 +245,7 @@ export const en = {
     /** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
     bankTodo: "If you gave out any information, call your bank using the number on your card.",
     callNameLabel: "Call name",
-    changeName: "Change name",
+    changeName: "Rename",
     readAloud: "Read aloud",
     stopReading: "Stop reading",
     tabsLabel: "What to show",
@@ -273,7 +273,7 @@ export const en = {
     stopEmailed: (name: string, time: string) => `I emailed ${name} at ${time}.`,
     emailing: (name: string) => `Emailing ${name}…`,
     stopFailed: (name: string) => `I couldn't email ${name}. Call them.`,
-    sendLabel: (name: string) => `Email to ${name}`,
+    sendLabel: (name: string) => `Email ${name}`,
     sending: "Sending…",
     sendFailed: "Couldn't send. Try again.",
   },

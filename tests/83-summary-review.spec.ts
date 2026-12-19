@@ -67,7 +67,7 @@ test.describe("F5: the email result is announced and keeps focus", () => {
     await openCall(page);
     const live = page.getByTestId("email-helper-live");
     await expect(live).toHaveAttribute("role", "status");
-    await expect(live).toHaveText("Email to Sarah");
+    await expect(live).toHaveText("Email Sarah");
     await page.getByTestId("email-helper").click();
     await expect(live).toHaveText("Sending…");
     release();

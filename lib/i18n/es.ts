@@ -150,9 +150,9 @@ export const es: Messages = {
 
   allowMicrophone: {
     step: "Paso 1 de 2",
-    title: "Déjeme oír la llamada.",
+    title: "Déjeme escuchar la llamada.",
     lead: {
-      before: "Su navegador le pedirá usar el micrófono. Pulse ",
+      before: "Su navegador le pedirá usar el micrófono. Presione ",
       bold: "Permitir",
       after: ".",
     },

@@ -113,7 +113,10 @@
 
 @media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
   .notes {
-    border-top: var(--rule-bar) solid var(--color-text);
+    /* Designer 07:41Z: the Notes sheet has a 1px hairline top edge and the soft lift shadow. */
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-hair);
+    box-shadow: var(--shadow-lift);
   }
 }
 

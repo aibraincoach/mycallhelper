@@ -193,14 +193,18 @@
 /* Warm boards (issue 239): on the narrowest phones at 175-200% the lead is capped at 40px so
    "microphone." never breaks mid-word (same pattern as the app's title caps). */
 @media (max-width: 399.98px) {
+  /* Designer 07:41Z: under 400px the title is capped at 40px like the other titles. */
+  .micLayout h1 {
+    font-size: min(var(--font-title-mic), 40px);
+  }
   .lead {
     font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
   }
-  /* "Allow the microphone" wraps to two lines at 200%; at 40px bold, "microphone" fits the
-     button's content box with tighter sides. */
+  /* "Allow the microphone" wraps to two lines at 200%; with tighter sides (8px) the 44px
+     bold word "microphone" (241px) fits the button's content box, so the label stays at body
+     size. */
   .continue {
-    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
-    padding-left: var(--space-3);
-    padding-right: var(--space-3);
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
   }
 }
