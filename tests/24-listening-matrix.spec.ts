@@ -332,33 +332,42 @@ for (const surface of SURFACES)
       }
 
 
-// Issue 244: portrait viewports 1000px wide or more (iPad Pro portrait, tall desktop) must show
-// exactly one Stop listening button — the bottom one.
-test("1024x1366 portrait: exactly one Stop listening is visible (the bottom button)", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 1366 });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  await say(page, SAMPLE_LINES[0]);
-  await expect(page.getByTestId("note")).toHaveCount(1);
-  await page.waitForTimeout(400);
-  const m = await page.evaluate(() => {
-    const visible = (el: HTMLElement) => {
-      const r = el.getBoundingClientRect();
-      const cs = getComputedStyle(el);
-      return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
-    };
-    const stops = [...document.querySelectorAll<HTMLElement>('[data-testid="stop-listening"]')];
-    const shown = stops.filter(visible);
-    return {
-      total: stops.length,
-      shown: shown.length,
-      isBottom: shown.length === 1 ? shown[0].classList.contains("stop-bottom") : null,
-      inBar: shown.length === 1 ? !!shown[0].closest('[data-testid="top-bar"]') : null,
-    };
+// Issue 244: exactly one Stop listening button is mounted and visible, and it is the right one:
+// the bottom button on tall portrait layouts (>= 701px tall, not wide landscape); the top bar's
+// on wide landscape and on short screens.
+for (const v of [
+  { name: "1024x1366 portrait (iPad Pro)", width: 1024, height: 1366, bottom: true },
+  { name: "800x720 landscape-small", width: 800, height: 720, bottom: true },
+  { name: "1180x820 wide landscape", width: 1180, height: 820, bottom: false },
+  { name: "390x844 phone", width: 390, height: 844, bottom: true },
+  { name: "360x640 short phone", width: 360, height: 640, bottom: false },
+]) {
+  test(`${v.name}: exactly one Stop listening button (${v.bottom ? "bottom" : "top bar"})`, async ({ page }) => {
+    await page.setViewportSize({ width: v.width, height: v.height });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(1);
+    await page.waitForTimeout(400);
+    const m = await page.evaluate(() => {
+      const visible = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+      };
+      const stops = [...document.querySelectorAll<HTMLElement>('[data-testid="stop-listening"]')];
+      const shown = stops.filter(visible);
+      return {
+        total: stops.length,
+        shown: shown.length,
+        isBottom: shown.length === 1 ? shown[0].classList.contains("stop-bottom") : null,
+        inBar: shown.length === 1 ? !!shown[0].closest('[data-testid="top-bar"]') : null,
+      };
+    });
+    expect(m.total).toBe(1);
+    expect(m.shown).toBe(1);
+    expect(m.isBottom).toBe(v.bottom);
+    expect(m.inBar).toBe(!v.bottom);
   });
-  expect(m.total).toBe(2);
-  expect(m.shown).toBe(1);
-  expect(m.isBottom).toBe(true);
-  expect(m.inBar).toBe(false);
-});
+}

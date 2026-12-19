@@ -553,17 +553,4 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Warm boards (issue 243): the bottom Stop button shows on tall stacked layouts (phones,
-   portrait tablet); on wide landscape (the iPad board) and on short screens (<= 700px tall,
-   where it would not fit) the Stop button stays in the top bar. */
-@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
-  .stop-bottom {
-    display: none;
-  }
-}
 
-@media (max-width: 999.98px) and (max-height: 700px) {
-  .stop-bottom {
-    display: none;
-  }
-}

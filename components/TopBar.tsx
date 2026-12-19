@@ -234,7 +234,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
           {/* Warm boards (issue 243): Stop listening lives at the bottom of the listening screen;
               while a problem card is up it is in the bar instead, so the card keeps its room at
               the smallest sizes. */}
-          {!listening.stopShowing ? (
+          {!listening.stopShowing && !listening.bottomStop ? (
             <button
               type="button"
               className={styles.stop}

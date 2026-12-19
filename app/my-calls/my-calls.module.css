@@ -483,3 +483,28 @@
   flex: none;
   color: var(--color-muted);
 }
+
+/* Under 360px at 175-200%, the chevron gives its room to the call text so words like
+   "Attention" / "Appointment" never break mid-word (tests/76 pages fr/es/en-phone-320-200). */
+@media (max-width: 359.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .callRowChevron {
+    display: none;
+  }
+}
+
+/* Under 360px at 175-200%: the person row gives its chevron and side padding to the text, and
+   the name is capped at 40px (like the fr/es titles), so "confianza" never breaks mid-word. */
+@media (max-width: 359.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .personRow {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    gap: var(--space-2);
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .personChevron {
+    display: none;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .personName,
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .personLabel {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+  }
+}
