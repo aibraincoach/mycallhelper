@@ -125,6 +125,10 @@
   --dur-3: 240ms; /* reveal */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Warm boards: soft card shadows (none in high contrast). */
+  --shadow-lift: 0 1px 2px rgb(34 35 31 / 6%), 0 4px 16px rgb(34 35 31 / 6%);
+  --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
 }
 
 /* Warm boards: no paper grain in high contrast (pure black on white). */
@@ -186,6 +190,8 @@
   --color-careful-note: #ffffff;
   --color-mic-allow: #000000;
   --color-mic-focus: #ffffff;
+  --shadow-lift: none;
+  --shadow-window: none;
   /* Slice 28/29 (issues 92 and 79): controls and the summary's status cards are white with black edges. */
   --color-control-border: #000000;
   --color-ok-surface: #ffffff;
@@ -1134,6 +1140,18 @@ main.page:has(.listening) {
 
 .note-own {
   font-style: italic;
+}
+
+/* Warm boards: the newest note in calm sits on the olive wash, ink and bold. */
+.note-newest {
+  background: var(--color-olive-wash);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+[data-contrast="high"] .note-newest {
+  background: transparent;
+  outline: 2px solid var(--color-text);
 }
 
 .notes-empty {

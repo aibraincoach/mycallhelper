@@ -322,3 +322,51 @@
 .personRow .text-link {
   color: var(--color-people);
 }
+
+/* Warm boards (issue 236): My calls — Literata title, olive uppercase day labels, rounded
+   white call cards with a soft shadow, and filled rounded status chips. */
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(46px, calc(var(--font-body) * var(--text-scale) * 1.8)));
+  line-height: 1.1;
+}
+
+.callDayHeading {
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.callDayRows {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+}
+
+.callRow {
+  padding: var(--space-4);
+}
+
+.pill {
+  gap: var(--space-2);
+  padding: var(--space-1, 4px) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: none;
+}
+
+.pillOk {
+  background: var(--color-ok-tint);
+  color: var(--color-ok-strong-text);
+}
+
+.pillCareful {
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.pillStop {
+  background: var(--color-stop-tint);
+  color: var(--color-stop);
+}

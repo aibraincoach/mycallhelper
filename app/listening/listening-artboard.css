@@ -35,13 +35,14 @@
 /* Large-print look: white, a 3px green edge with a 12px left edge; the green check and
    title as before. No green tint. */
 .status-card-ok {
-  /* Issue 234 D1: the calm listening card goes neutral (ink edge and text); green is
+  /* Warm boards: a neutral surface card with a soft shadow and an olive check; green is
      kept for the summary's "No warning signs" verdict and sent/emailed ticks only. */
   background: var(--color-surface);
-  border: 3px solid var(--color-panel-border);
-  border-left-width: 12px;
+  border: none;
   color: var(--color-text);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lift);
+  padding: var(--space-5);
 }
 
 /* Slice 57 (issue 178): calm while the app can't hear the call. The card is the problem
@@ -80,6 +81,7 @@
 .status-check {
   flex: none;
   display: flex;
+  color: var(--color-brand);
 }
 
 .listening-body {
@@ -136,32 +138,35 @@
 /* Large-print look (designer, PR 176): the "Notes" title is visually hidden, so the tabs move
    up and sit at the left. */
 .notes-switch {
+  /* Warm boards: a segmented control on the olive wash; the selected tab is a white pill. */
   margin-left: 0;
   display: flex;
-  gap: var(--space-2);
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--radius-group);
+  background: var(--color-tint);
 }
 
 .tab-pill {
+  flex: 1 1 0;
   min-height: 44px;
   padding: 0 var(--space-4);
   font: inherit;
   /* Designer (slice 26): a fixed 18px, so the Notes pills never wrap. */
   font-size: 18px;
   white-space: nowrap;
-  /* Large-print look: the other tab is a secondary box (white, ink --rule-control edge,
-     ink 700 text); the selected tab is ink with white text. Square. */
   font-weight: 700;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: var(--radius);
+  color: var(--color-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .tab-pill-active {
-  color: var(--color-on-brand);
-  background: var(--color-brand);
-  border-color: var(--color-brand);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lift);
 }
 
 /* Issue 118 (designer): the app's own focus ring (.button:focus-visible), on both pills. */

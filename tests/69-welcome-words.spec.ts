@@ -36,26 +36,31 @@ for (const size of [
             await page.goto(WELCOME);
           }
           await waitForHydration(page);
-          await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
-          if (mode === "edit") await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
+          if (mode === "edit") {
+            await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+            await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
+          } else {
+            // Warm boards (issue 236): the first-visit Welcome is the hero.
+            await page.getByRole("heading", { name: "Your notes for every phone call." }).waitFor();
+          }
 
           expect(await midWordBreaks(page), "words broken mid-word").toEqual([]);
 
-          // First visit: "Save and continue" with "Skip for now" pinned; edit: "Save changes" only.
-          const saveName = mode === "first" ? "Save and continue" : "Save changes";
-          const save = page.getByRole("button", { name: saveName });
-          const sb = (await save.boundingBox())!;
-          expect(sb.height, `${saveName} is 44px or taller`).toBeGreaterThanOrEqual(44);
-          expect(sb.x, `${saveName} starts on screen`).toBeGreaterThanOrEqual(-0.5);
-          expect(sb.x + sb.width, `${saveName} ends on screen`).toBeLessThanOrEqual(size.w + 0.5);
-          if (mode === "first") await expect(page.getByRole("button", { name: /Skip for now/ })).toBeVisible();
-
-          const card = page.getByTestId("say-this-card");
-          if (await card.isVisible()) {
-            const cb = (await card.boundingBox())!;
-            const qb = (await page.getByTestId("say-this-quote").boundingBox())!;
-            expect(qb.x, "quote inside its card").toBeGreaterThanOrEqual(cb.x - 0.5);
-            expect(qb.x + qb.width, "quote inside its card").toBeLessThanOrEqual(cb.x + cb.width + 0.5);
+          if (mode === "first") {
+            for (const name of ["Try a sample call", "Start listening", "Skip for now"]) {
+              const el = page.getByRole("link", { name }).or(page.getByRole("button", { name }));
+              const b = (await el.boundingBox())!;
+              expect(b.height, `${name} is 44px or taller`).toBeGreaterThanOrEqual(44);
+              expect(b.x, `${name} starts on screen`).toBeGreaterThanOrEqual(-0.5);
+              expect(b.x + b.width, `${name} ends on screen`).toBeLessThanOrEqual(size.w + 0.5);
+            }
+          } else {
+            const saveName = "Save changes";
+            const save = page.getByRole("button", { name: saveName });
+            const sb = (await save.boundingBox())!;
+            expect(sb.height, `${saveName} is 44px or taller`).toBeGreaterThanOrEqual(44);
+            expect(sb.x, `${saveName} starts on screen`).toBeGreaterThanOrEqual(-0.5);
+            expect(sb.x + sb.width, `${saveName} ends on screen`).toBeLessThanOrEqual(size.w + 0.5);
           }
 
           if (BOXES_OUT) {

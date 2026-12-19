@@ -24,6 +24,10 @@
   --rule-row: 1px;      /* between list rows (decorative, colour --color-rule) */
   --rule-section: 8px;  /* hub only: above each section and the footer */
   --rule-newest: 6px;   /* left bar on the newest note */
+
+  /* Warm boards: soft card shadows (none in high contrast). */
+  --shadow-lift: 0 1px 2px rgb(34 35 31 / 6%), 0 4px 16px rgb(34 35 31 / 6%);
+  --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
 }
 
 :root:not([data-contrast="high"]) {
@@ -77,4 +81,6 @@
   --color-listening-wash: #FFFFFF;
   --color-honey: #FFFFFF;
   --color-careful-note: #FFFFFF;
+  --shadow-lift: none;
+  --shadow-window: none;
 }

@@ -6,6 +6,7 @@ import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration, writePro
 // design/canvas/ and the phone Welcome fix boards in design/fixes/ (welcome.py).
 
 const WELCOME = "/mycallhelper/welcome";
+const EDIT = "/mycallhelper/welcome?mode=edit";
 const MIC = "/mycallhelper/allow-microphone";
 const BODY = 22;
 
@@ -78,15 +79,18 @@ test.describe("sizes (Issue 87, 94)", () => {
         await page.screenshot({ path: proofPath(`s32-my-calls-${s.name}-${pct}.png`) });
       });
 
-      test(`welcome ${s.name} ${pct}%: Save, Skip and the form labels at body size or more`, async ({ page }) => {
+      test(`welcome ${s.name} ${pct}%: hero actions and Skip at body size or more`, async ({ page }) => {
         await page.setViewportSize({ width: s.width, height: s.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(WELCOME);
         await waitForHydration(page);
         const sizes = await controlSizes(page);
-        for (const n of ["Save and continue", "Skip for now", "Their name", "Their phone number (optional)"]) {
+        // Warm boards (issue 236): the hero carries Try a sample call (a link), Start listening and Skip.
+        for (const n of ["Start listening", "Skip for now"]) {
           expect(sizes.map((c) => c.name)).toContain(n);
         }
+        const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(samplePx, `Try a sample call ${samplePx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} stays put`).toBeLessThanOrEqual(18);
         await noSideScroll(page);
@@ -107,136 +111,57 @@ test.describe("sizes (Issue 87, 94)", () => {
   }
 });
 
-test.describe("phone Welcome (Issue 88, 89)", () => {
+test.describe("warm Welcome hero (issue 236)", () => {
   test.use({ returningVisitor: false });
 
   for (const width of [360, 320]) {
     for (const step of [0, 4] as const) {
       const pct = step === 0 ? 100 : 200;
-      test(`${width}px ${pct}%: helper form first, Save at its end, only Skip pinned, examples as hint lines`, async ({
-        page,
-      }) => {
-        // Issue 140 is fixed by slice 45: under 360px at 150-200% the "Say this" badge sits above
-        // the quote, so "recorded." no longer breaks; "continue" fits since slice 41 step 1.
+      test(`${width}px ${pct}%: hero buttons 44px, no word breaks, no side scroll`, async ({ page }) => {
         await page.setViewportSize({ width, height: 700 });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(WELCOME);
         await waitForHydration(page);
-        // Slice 35's switch applies one render after hydration (the fixture turns it on).
-        await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
-        // Issue 168: wait for all four hint lines (slice 53 adds the first-name hint) before measuring
-        // the form; since the large-print look they render at every width, with no media query.
-        await expect(page.locator("[data-hint]")).toHaveCount(4);
-
-        const m = await page.evaluate(() => {
-          const top = (el: Element | null) => (el ? el.getBoundingClientRect().top + window.scrollY : NaN);
-          const heading = (t: string) =>
-            Array.from(document.querySelectorAll("h1, h2")).find((h) => (h as HTMLElement).innerText.startsWith(t)) ??
-            null;
-          const card = heading("Someone I can warn")!.closest("section")!;
-          const save = Array.from(document.querySelectorAll("button")).find((b) => b.innerText === "Save and continue")!;
-          const skip = Array.from(document.querySelectorAll("button")).find((b) => b.innerText === "Skip for now")!;
-          const fixedAncestor = (el: Element) => {
-            for (let e: Element | null = el; e; e = e.parentElement) {
-              if (getComputedStyle(e).position === "fixed") return true;
-            }
-            return false;
-          };
-          const fields = Array.from(card.querySelectorAll("input")).map((input) => {
-            const label = document.querySelector(`label[for="${input.id}"]`)!;
-            const ids = (input.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-            const hint = ids.map((id) => document.getElementById(id)).find((h) => h && h.dataset.hint !== undefined);
-            const hr = hint?.getBoundingClientRect();
-            return {
-              label: (label as HTMLElement).innerText,
-              placeholder: input.getAttribute("placeholder"),
-              hint: hint ? (hint as HTMLElement).innerText.replace(/\s+/g, " ") : null,
-              hintBetween: hint
-                ? label.getBoundingClientRect().bottom <= hr!.top + 0.5 && hr!.bottom <= input.getBoundingClientRect().top + 0.5
-                : false,
-              hintClipped: hint ? (hint as HTMLElement).scrollWidth > (hint as HTMLElement).clientWidth + 1 : null,
-              labelPx: parseFloat(getComputedStyle(label).fontSize),
-            };
-          });
-          const cardRect = card.getBoundingClientRect();
-          const saveRect = save.getBoundingClientRect();
-          const inputs = card.querySelectorAll("input");
-          const lastInput = inputs[inputs.length - 1].getBoundingClientRect();
-          const skipRect = skip.getBoundingClientRect();
-          return {
-            order: [
-              top(document.querySelector("h1")),
-              top(heading("How it works")),
-              top(card),
-              top(heading("Say this when you start listening")),
-              top(heading("Good to know")),
-            ],
-            saveInCard: saveRect.top >= cardRect.top && saveRect.bottom <= cardRect.bottom && saveRect.top >= lastInput.bottom,
-            saveFixed: fixedAncestor(save),
-            skipFixed: fixedAncestor(skip),
-            skipBottomGap: window.innerHeight - skipRect.bottom,
-            fields,
-            vh: window.innerHeight,
-          };
-        });
-
-        writeProofText(`s32-phone-welcome-${width}-${pct}.json`, JSON.stringify(m, null, 2));
-        for (let i = 1; i < m.order.length; i += 1) {
-          expect(m.order[i], `section ${i} comes after section ${i - 1}`).toBeGreaterThan(m.order[i - 1]);
-        }
-        expect(m.saveInCard, "Save and continue at the end of the helper card").toBe(true);
-        expect(m.saveFixed, "Save and continue is not pinned").toBe(false);
-        expect(m.skipFixed, "Skip for now is pinned").toBe(true);
-        expect(m.skipBottomGap).toBeLessThan(40);
-        // Slice 53 (issue 171): the person's own first name has its hint line like the others.
-        expect(m.fields.map((f) => f.hint)).toEqual([
-          "For example, Sarah",
-          "For example, name@example.com",
-          "So you can call them",
-          "So they know the email is about you",
-        ]);
-        expect(m.fields[3].label).toBe("Your first name (optional)");
-        for (const f of m.fields) {
-          expect(f.placeholder, `${f.label}: no placeholder`).toBeNull();
-          expect(f.hintBetween, `${f.label}: hint between label and box`).toBe(true);
-          expect(f.hintClipped, `${f.label}: hint not cut off`).toBe(false);
+        await page.getByTestId("welcome-hero").waitFor();
+        const buttons = await page.evaluate(() =>
+          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-hero"] button, [data-testid="welcome-hero"] a')).map((b) => {
+            const r = b.getBoundingClientRect();
+            return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
+          }),
+        );
+        expect(buttons.map((b) => b.label)).toEqual(["Try a sample call", "Start listening", "Skip for now"]);
+        for (const b of buttons) {
+          expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
+          expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);
         }
         expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
         await noSideScroll(page);
         await page.screenshot({ path: proofPath(`s32-phone-welcome-${width}-${pct}-top.png`) });
-        // The whole page as the board draws it: a full-page shot would stitch the pinned Skip bar
-        // into the middle, so grow the viewport to the page instead (Skip then sits at the bottom).
-        const full = await page.evaluate(
-          () => (document.querySelector("[class*=welcomeScroll]") as HTMLElement).scrollHeight + 200,
-        );
-        await page.setViewportSize({ width, height: Math.max(700, full) });
-        const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-        await page.setViewportSize({ width, height: tall });
-        await page.screenshot({ path: proofPath(`s32-phone-welcome-${width}-${pct}-page.png`) });
       });
     }
   }
 
-  test("phone: Skip for now and Save and continue still work from their new places", async ({ page }) => {
+  test("Skip for now reaches My calls from the hero; the person form saves from edit mode", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 700 });
     await page.goto(WELCOME);
     await waitForHydration(page);
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+
+    await page.goto(EDIT);
+    await waitForHydration(page);
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
-    await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   });
 
-  test("wide screens keep their layout: hint lines above the boxes, no placeholders, helper card beside How it works", async ({
-    page,
-  }) => {
-    // Large-print look (issue 185): with Atkinson, Skip and Save stopped sharing a row at 1180.
-    // At 1180x820 slice 53's short-wide block (actions gap 8px) puts them back on one row; on
-    // taller wide screens the helper card's wider flex basis does (checked at 1180x1000 below).
+  test("wide: the person form keeps hint lines above the boxes and no placeholders", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.goto(WELCOME);
+    await page.goto(EDIT);
     await waitForHydration(page);
-    // Large-print look (SPEC item 6, issue 94; designer on PR 193): hint lines at every width.
     await expect(page.locator("[data-hint]")).toHaveText([
       "For example, Sarah",
       "For example, name@example.com",
@@ -253,26 +178,5 @@ test.describe("phone Welcome (Issue 88, 89)", () => {
       }),
     );
     expect(between, "each hint sits between its label and its box").toEqual([true, true, true, true]);
-    const m = await page.evaluate(() => {
-      const how = document.querySelector('[data-testid="how-it-works"]')!.getBoundingClientRect();
-      const good = document.querySelector('[data-testid="good-to-know"]')!.getBoundingClientRect();
-      const say = document.querySelector('[data-testid="say-this-card"]')!.getBoundingClientRect();
-      const card = document.querySelector("form section:has(input)")!.getBoundingClientRect();
-      const skip = Array.from(document.querySelectorAll("button")).find((b) => b.innerText === "Skip for now")!;
-      const save = Array.from(document.querySelectorAll("button")).find((b) => b.innerText === "Save and continue")!;
-      return {
-        cardRightOfHow: card.left > how.right,
-        leftColumn: how.top < good.top && good.top < say.top,
-        sameRow: Math.abs(skip.getBoundingClientRect().top - save.getBoundingClientRect().top) < 1,
-      };
-    });
-    expect(m).toEqual({ cardRightOfHow: true, leftColumn: true, sameRow: true });
-    // Issue 185 on a wide screen taller than 860px, where the short-wide block does not apply.
-    await page.setViewportSize({ width: 1180, height: 1000 });
-    const tallRow = await page.evaluate(() => {
-      const find = (t: string) => Array.from(document.querySelectorAll("button")).find((b) => b.innerText === t)!;
-      return Math.abs(find("Skip for now").getBoundingClientRect().top - find("Save and continue").getBoundingClientRect().top) < 1;
-    });
-    expect(tallRow, "Save and Skip share a row at 1180x1000").toBe(true);
   });
 });

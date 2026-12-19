@@ -116,26 +116,30 @@
 /* ---- Listening (packet §3/§4.4; design/canvas Listen artboards) -------- */
 
 .barListening {
-  background: var(--color-surface);
+  /* Warm boards: the listening bar sits on the paper, no ink rule. */
+  background: var(--color-bg);
+  border-bottom: none;
 }
 
 .pill {
+  /* Warm boards: soft-blue pill on the blue wash, rounded, with the blue wave. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-height: 48px;
   padding: 0 var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  border-radius: var(--radius-pill);
+  background: var(--color-listening-wash);
+  color: var(--color-listening);
+  border: 1px solid var(--color-rule);
   font-size: var(--bar-font-size);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .pill .logo {
-  color: var(--color-brand-accent);
+  color: var(--color-listening);
 }
 
 /* Slice 47 (issue 149, designer ruling on 91): a listening problem is on. White, an ink edge
