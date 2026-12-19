@@ -64,6 +64,19 @@ if (typeof window !== "undefined") {
 }
 
 /** "04:12" for a duration in ms. Minutes keep counting past 59 ("75:03"). */
+/**
+ * Issue 242 designer: a note's time, without a leading zero on minutes ("0:42", "4:12",
+ * "12:05"; past an hour "1:02:05") — "00:00" would read like a timer.
+ */
+export function formatNoteTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 export function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(total / 60);

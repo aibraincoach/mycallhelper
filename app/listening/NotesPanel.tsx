@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
 import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import { useT } from "@/lib/i18n/react";
-import { formatElapsed } from "@/lib/listening/top-bar-store";
+import { formatNoteTime } from "@/lib/listening/top-bar-store";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
 // if the person scrolls up, the panel stops following and "Jump to newest"
@@ -155,9 +155,9 @@ export function NotesPanel({ state, fullText, times }: Props) {
                   data-testid="note"
                 >
                   {/* Warm boards (issue 242): the time a note appeared, mm:ss from the call start. */}
-                  {at !== undefined ? (
+                  {typeof at === "number" && Number.isFinite(at) ? (
                     <span className="note-time" data-testid="note-time">
-                      {formatElapsed(at * 1000)}
+                      {formatNoteTime(at)}
                     </span>
                   ) : null}
                   {n.text}
