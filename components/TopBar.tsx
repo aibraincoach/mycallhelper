@@ -86,6 +86,30 @@ function PauseMark() {
   );
 }
 
+/** Warm boards (issue 236): the wordmark mark — two olive sound arcs around a warm-brown dot. */
+function WordmarkMark() {
+  return (
+    <svg className={styles.wordmarkMark} viewBox="0 0 40 40" width="26" height="26" aria-hidden="true" focusable="false">
+      <circle cx="20" cy="20" r="5.2" fill="var(--color-people)" />
+      <path
+        d="M12.2 11.8a11.5 11.5 0 0 0 0 16.4M27.8 11.8a11.5 11.5 0 0 1 0 16.4"
+        fill="none"
+        stroke="var(--color-brand)"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M7 7a18.5 18.5 0 0 0 0 26M33 7a18.5 18.5 0 0 1 0 26"
+        fill="none"
+        stroke="var(--color-brand)"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        opacity="0.55"
+      />
+    </svg>
+  );
+}
+
 export type TopBarVariant = "home" | "back";
 
 type TopBarProps = {
@@ -231,8 +255,9 @@ export function TopBar({ variant }: TopBarProps = {}) {
     >
       <div className={styles.left}>
         {resolved === null ? null : resolved === "home" ? (
-          // Large-print look: the wordmark is text only (no tile).
+          // Warm boards: the wordmark mark beside the name in Literata.
           <div className={styles.brand}>
+            <WordmarkMark />
             <div className={styles.brandText}>
               <span
                 className={onWelcome ? styles.titleWelcome : styles.title}
@@ -240,7 +265,6 @@ export function TopBar({ variant }: TopBarProps = {}) {
               >
                 {t.topBar.appName}
               </span>
-              {onWelcome ? <span className={styles.subtitleWelcome}>{t.topBar.site}</span> : null}
             </div>
           </div>
         ) : (

@@ -40,7 +40,12 @@
 }
 
 /* The wordmark: text only (no tile), 800. */
+.wordmarkMark {
+  flex: none;
+}
+
 .title {
+  font-family: var(--font-display);
   font-size: var(--bar-font-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
@@ -69,6 +74,7 @@
 }
 
 .titleWelcome {
+  font-family: var(--font-display);
   font-size: 20px;
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);

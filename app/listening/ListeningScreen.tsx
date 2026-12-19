@@ -165,6 +165,7 @@ export function ListeningScreen() {
   const outcomeWrittenRef = useRef("");
   const scriptedRef = useRef(false);
   const helperRecordRef = useRef<HelperRecord | null>(null);
+  const [personSet, setPersonSet] = useState(false);
   const stopEmailStartedRef = useRef(false);
 
   const callRef = useRef<CallRecord | null>(null);
@@ -557,6 +558,7 @@ export function ListeningScreen() {
       void getHelper()
         .then((h) => {
           helperRecordRef.current = h ?? null;
+          setPersonSet(!!(h && (h.name?.trim() || h.email?.trim() || h.phone?.trim())));
           setHelper(h && h.phone ? { name: h.name || tRef.current.summary.yourHelper, phone: h.phone } : null);
         })
         .catch(() => {});
@@ -880,6 +882,7 @@ export function ListeningScreen() {
           state={levelState}
           problem={listeningProblem}
           helper={helper}
+          personSet={personSet}
           stopEmail={stopEmail}
           showReminder={showReminder}
           quiet={quietCard}

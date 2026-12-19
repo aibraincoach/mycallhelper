@@ -5,14 +5,18 @@
    ink on olive wash 15.09:1, on brown wash 14.38:1, on blue wash 15.13:1. */
 
 :root {
-  /* One typeface for body; titles get Literata in the warm boards (design/warm). */
+  /* Warm boards (design/warm): Literata for titles, Atkinson Hyperlegible Next for body. */
   --font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --font-display: var(--font-family);
-  --heading-weight: 800;
-  --heading-tracking: -0.01em;
+  --font-display: var(--font-literata, "Literata"), Georgia, "Times New Roman", serif;
+  --heading-weight: 500;
+  --heading-tracking: -0.02em;
 
-  /* Shape. */
-  --radius: 0;
+  /* Shape (warm boards): soft rounded controls and cards, pill shapes for pills. */
+  --radius: 14px;
+  --radius-control: var(--radius);
+  --radius-card: 20px;
+  --radius-group: 16px;
+  --radius-pill: 999px;
 
   /* Rules */
   --rule-bar: 3px;      /* under the top bar; between Advice and Notes */

@@ -47,6 +47,8 @@ type Props = {
   /** Drawn only in calm (designer: during Be careful or STOP the warning keeps its place). */
   problem: ListeningProblem;
   helper: HelperLine;
+  /** Warm boards (issue 236, designer ruling): STOP says "Call someone you trust." until a person is set. */
+  personSet: boolean;
   stopEmail: StopEmailUi;
   showReminder: boolean;
   /**
@@ -308,7 +310,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet">) {
+function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet">) {
   const t = useT();
   const s = t.listening.advice.stop;
   const e = t.helperEmail;
@@ -329,6 +331,11 @@ function Stop({ state, helper, stopEmail, onHungUp, onFalseAlarm, saving }: Omit
       <button type="button" className="stop-button" onClick={onHungUp} disabled={saving} data-testid="i-hung-up">
         {saving ? s.saving : s.hungUp}
       </button>
+      {!personSet ? (
+        <p className="stop-call" data-testid="stop-call-trust">
+          {s.callSomeone}
+        </p>
+      ) : null}
       {helper?.phone ? (
         <p className="stop-call" data-testid="stop-call">
           <span className="wording-long">

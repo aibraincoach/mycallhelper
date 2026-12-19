@@ -84,6 +84,26 @@ export function MyCallsScreen() {
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
+      {/* Warm boards (issue 236, designer ruling): the brown "Your person" row at the top of My calls. */}
+      <p
+        className={styles.personRow}
+        data-testid="helper-line"
+        aria-busy={loading}
+        data-loading={loading ? "true" : "false"}
+      >
+        {loading ? null : helper ? (
+          <>
+            <span className={styles.personLabel}>{m.yourPerson}</span> <strong>{helper.name}</strong>{" "}
+            <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-change">
+              {m.change}
+            </Link>
+          </>
+        ) : (
+          <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-add">
+            {m.addPerson}
+          </Link>
+        )}
+      </p>
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />
@@ -91,28 +111,6 @@ export function MyCallsScreen() {
         </button>
         <p className={styles.onCallTip}>{m.onCallTip}</p>
       </section>
-      <p
-        className={styles.helperLine}
-        data-testid="helper-line"
-        aria-busy={loading}
-        data-loading={loading ? "true" : "false"}
-      >
-        {loading ? null : helper ? (
-          <>
-            {m.yourHelper} <strong>{helper.name}</strong>{" "}
-            <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-change">
-              {m.change}
-            </Link>
-          </>
-        ) : (
-          <>
-            {m.noHelper}{" "}
-            <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-add">
-              {m.addHelper}
-            </Link>
-          </>
-        )}
-      </p>
       <CallSearch value={search} onChange={setSearch} />
       <h1 className={styles.sectionTitle}>{m.title}</h1>
       {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}

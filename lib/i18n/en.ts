@@ -78,6 +78,13 @@ export const en = {
   },
 
   welcome: {
+    /** Warm boards (issue 236): the Welcome hero. Designer's words. */
+    hero: {
+      eyebrow: "Made for calm phone calls",
+      title: "Your notes for every phone call.",
+      body: "Put the call on speaker. I write down what's said, and I tell you if it sounds like a scam.",
+      privacy: "Nothing is recorded. Notes stay on this device.",
+    },
     title: "Welcome to My Call Helper",
     howTitle: "How it works",
     steps: {
@@ -127,6 +134,9 @@ export const en = {
     startListening: "Start listening",
     onCallTip: "On a call? Turn on your phone's speaker, put it next to this screen, then press Start listening.",
     yourHelper: "Your helper:",
+    /** Warm boards (issue 236, designer ruling): the brown person row at the top of My calls. */
+    yourPerson: "Your person",
+    addPerson: "Add your person",
     change: "Change",
     noHelper: "No helper set up.",
     addHelper: "Add a helper",
@@ -336,6 +346,8 @@ export const en = {
         saving: "Saving…",
         /** Before the helper's name ("Then call Sarah:"); the name is shown between. */
         call: { long: "Then call ", short: "Call " },
+        /** Warm boards (issue 236, designer ruling): STOP until a person is set. */
+        callSomeone: "Call someone you trust.",
         why: (why: string) => `Why: ${why}`,
         falseAlarm: "This is a false alarm",
         /** Slice 63 (issue 119): the short form on the smallest phones; the button name stays the long one. */

@@ -34,7 +34,8 @@ function BrowserPromptDrawing() {
 }
 
 export function AllowMicrophoneScreen() {
-  const a = useT().allowMicrophone;
+  const t = useT();
+  const a = t.allowMicrophone;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -59,6 +60,18 @@ export function AllowMicrophoneScreen() {
         <b>{a.lead.bold}</b>
         {a.lead.after}
       </p>
+      {/* Warm boards (issue 236, designer ruling): the privacy points from Welcome's "Good to know" live here. */}
+      <div className={styles.privacyNote} data-testid="allow-privacy-note">
+        <span className={styles.privacyIcon} aria-hidden>
+          <MicIcon />
+        </span>
+        <ul className={styles.privacyList}>
+          <li>{t.welcome.hero.privacy}</li>
+          <li>{t.welcome.goodToKnow.sent}</li>
+          <li className={styles.storageWide}>{t.welcome.goodToKnow.storageWide}</li>
+          <li className={styles.storagePhone}>{t.welcome.goodToKnow.storagePhone}</li>
+        </ul>
+      </div>
       <BrowserPromptDrawing />
       <p className={styles.caption}>{a.caption}</p>
       <button type="button" className={styles.continue} onClick={() => void onContinue()} disabled={busy} data-testid="allow-continue">
