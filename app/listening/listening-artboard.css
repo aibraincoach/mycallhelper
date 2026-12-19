@@ -482,3 +482,35 @@
     display: none !important;
   }
 }
+
+
+/* Warm boards (issue 240): the Notes tabs animate their colours and the active one grows an
+   underline. Reduced motion zeroes both. */
+.tab-pill {
+  position: relative;
+  transition:
+    background-color var(--dur-2) var(--ease-in-out),
+    color var(--dur-2) var(--ease-in-out),
+    border-color var(--dur-2) var(--ease-in-out);
+}
+
+.tab-pill-active::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 4px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  animation: tab-underline var(--dur-2) var(--ease-out) both;
+}
+
+@keyframes tab-underline {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

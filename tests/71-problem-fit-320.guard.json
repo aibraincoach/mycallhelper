@@ -1,6 +1,7 @@
 {
  "320x568-s2-high-c": [
   "DIV.page-content@0.0,60.0,320.0,508.0",
+  "DIV.page-enter@0.0,60.0,320.0,508.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,320.0,508.0",
   "DIV.listening-body@0.0,60.0,320.0,508.0",
   "SECTION.advice advice-ok@0.0,60.0,320.0,471.1",
@@ -17,6 +18,7 @@
  ],
  "320x568-s2-high-d": [
   "DIV.page-content@0.0,60.0,320.0,508.0",
+  "DIV.page-enter@0.0,60.0,320.0,508.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,320.0,508.0",
   "DIV.listening-body@0.0,60.0,320.0,508.0",
   "SECTION.advice advice-ok@0.0,60.0,320.0,471.1",
@@ -33,6 +35,7 @@
  ],
  "320x568-s2-high-reminder": [
   "DIV.page-content@0.0,60.0,320.0,508.0",
+  "DIV.page-enter@0.0,60.0,320.0,508.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,320.0,508.0",
   "DIV.listening-body@0.0,60.0,320.0,508.0",
   "SECTION.advice advice-ok@0.0,60.0,320.0,284.6",
@@ -55,6 +58,7 @@
  ],
  "320x568-s2-normal-c": [
   "DIV.page-content@0.0,60.0,320.0,508.0",
+  "DIV.page-enter@0.0,60.0,320.0,508.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,320.0,508.0",
   "DIV.listening-body@0.0,60.0,320.0,508.0",
   "SECTION.advice advice-ok@0.0,60.0,320.0,467.1",
@@ -71,6 +75,7 @@
  ],
  "320x568-s2-normal-d": [
   "DIV.page-content@0.0,60.0,320.0,508.0",
+  "DIV.page-enter@0.0,60.0,320.0,508.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,320.0,508.0",
   "DIV.listening-body@0.0,60.0,320.0,508.0",
   "SECTION.advice advice-ok@0.0,60.0,320.0,467.1",
@@ -87,6 +92,7 @@
  ],
  "320x568-s2-normal-reminder": [
   "DIV.page-content@0.0,60.0,320.0,508.0",
+  "DIV.page-enter@0.0,60.0,320.0,508.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,320.0,508.0",
   "DIV.listening-body@0.0,60.0,320.0,508.0",
   "SECTION.advice advice-ok@0.0,60.0,320.0,280.6",
@@ -197,6 +203,7 @@
  ],
  "360x640-s2-high-c": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,426.6",
@@ -213,6 +220,7 @@
  ],
  "360x640-s2-high-d": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,426.6",
@@ -229,6 +237,7 @@
  ],
  "360x640-s2-high-reminder": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,243.3",
@@ -251,6 +260,7 @@
  ],
  "360x640-s2-normal-c": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,422.6",
@@ -267,6 +277,7 @@
  ],
  "360x640-s2-normal-d": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-reference short-problem drop-notes@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,422.6",
@@ -283,6 +294,7 @@
  ],
  "360x640-s2-normal-reminder": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,239.3",
@@ -305,6 +317,7 @@
  ],
  "360x640-s3-high-reminder": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,214.4",
@@ -327,6 +340,7 @@
  ],
  "360x640-s3-normal-reminder": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,210.4",
@@ -349,6 +363,7 @@
  ],
  "360x640-s4-high-reminder": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,289.8",
@@ -371,6 +386,7 @@
  ],
  "360x640-s4-normal-reminder": [
   "DIV.page-content@0.0,60.0,360.0,580.0",
+  "DIV.page-enter@0.0,60.0,360.0,580.0",
   "DIV.listening drop-hearing drop-calm-line drop-reference@0.0,60.0,360.0,580.0",
   "DIV.listening-body@0.0,60.0,360.0,580.0",
   "SECTION.advice advice-ok@0.0,60.0,360.0,285.8",
@@ -393,6 +409,7 @@
  ],
  "390x844-s2-high-c": [
   "DIV.page-content@0.0,60.0,390.0,784.0",
+  "DIV.page-enter@0.0,60.0,390.0,784.0",
   "DIV.listening drop-reference@0.0,60.0,390.0,784.0",
   "DIV.listening-body@0.0,60.0,390.0,784.0",
   "SECTION.advice advice-ok@0.0,60.0,390.0,471.1",
@@ -417,6 +434,7 @@
  ],
  "390x844-s2-high-d": [
   "DIV.page-content@0.0,60.0,390.0,784.0",
+  "DIV.page-enter@0.0,60.0,390.0,784.0",
   "DIV.listening drop-reference@0.0,60.0,390.0,784.0",
   "DIV.listening-body@0.0,60.0,390.0,784.0",
   "SECTION.advice advice-ok@0.0,60.0,390.0,431.5",
@@ -441,6 +459,7 @@
  ],
  "390x844-s2-high-reminder": [
   "DIV.page-content@0.0,60.0,390.0,784.0",
+  "DIV.page-enter@0.0,60.0,390.0,784.0",
   "DIV.listening@0.0,60.0,390.0,784.0",
   "P.hearing-line@0.0,60.0,390.0,38.6",
   "svg.@12.0,70.8,16.0,16.0",
@@ -469,6 +488,7 @@
  ],
  "390x844-s2-normal-c": [
   "DIV.page-content@0.0,60.0,390.0,784.0",
+  "DIV.page-enter@0.0,60.0,390.0,784.0",
   "DIV.listening drop-reference@0.0,60.0,390.0,784.0",
   "DIV.listening-body@0.0,60.0,390.0,784.0",
   "SECTION.advice advice-ok@0.0,60.0,390.0,467.1",
@@ -493,6 +513,7 @@
  ],
  "390x844-s2-normal-d": [
   "DIV.page-content@0.0,60.0,390.0,784.0",
+  "DIV.page-enter@0.0,60.0,390.0,784.0",
   "DIV.listening drop-reference@0.0,60.0,390.0,784.0",
   "DIV.listening-body@0.0,60.0,390.0,784.0",
   "SECTION.advice advice-ok@0.0,60.0,390.0,427.5",
@@ -517,6 +538,7 @@
  ],
  "390x844-s2-normal-reminder": [
   "DIV.page-content@0.0,60.0,390.0,784.0",
+  "DIV.page-enter@0.0,60.0,390.0,784.0",
   "DIV.listening@0.0,60.0,390.0,784.0",
   "P.hearing-line@0.0,60.0,390.0,38.6",
   "svg.@12.0,70.8,16.0,16.0",
