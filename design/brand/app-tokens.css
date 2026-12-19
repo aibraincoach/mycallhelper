@@ -1,12 +1,19 @@
-/* Large-print look: what the app keeps alongside tokens.css (design/sharp/SPEC.md).
-   Status colours stay exactly as before; high contrast stays black on white with 3px edges. */
+/* Warm paper direction (issue 234 D1): what the app keeps alongside tokens.css.
+   Status colours keep their meaning; high contrast stays black on white with 3px edges. */
 :root {
   --color-ok: #1E6B33;
   --color-careful-text: #7A4B00;
   --color-careful-bg: #FFF3C4;
+  --color-careful-note: #F6E6C8;
   --color-stop: #9E1B14;
   --color-stop-text: #FFFFFF;
   --color-on-brand: #FFFFFF;
+  --color-ok-strong: #1E6B33;
+  --color-ok-strong-text: #24400B;
+  --color-ok-tint: #E8F2EA;
+  --color-ok-surface: #FFFDF8;
+  --color-mic-allow: #284F68;
+  --color-mic-focus: #F6E6C8;
 }
 [data-contrast="high"] {
   --color-bg: #FFFFFF;
@@ -22,4 +29,9 @@
   --color-panel-border: #000000;
   --color-control-border: #000000;
   --color-stop: #A00000;
+  --color-ok-tint: #FFFFFF;
+  --color-ok-surface: #FFFFFF;
+  --color-careful-note: #FFFFFF;
+  --color-mic-allow: #000000;
+  --color-mic-focus: #FFFFFF;
 }

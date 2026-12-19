@@ -1,15 +1,17 @@
-/* Large-print direction (owner approved Dec 18). Drop-in values for app/globals.css :root
-   and [data-contrast="high"]. Status colours (ok / careful / stop) are NOT listed: they stay exactly as on main.
-   Contrast on white: #111 18.88:1, #3A3A3A 11.37:1, #4A4A4A 8.86:1, #111 on #F2F2F2 16.87:1. */
+/* Warm paper direction (issue 234 D1; design/warm/boards.html, merged PR #235).
+   Drop-in values for app/globals.css :root and [data-contrast="high"]. Status colours are in
+   app-tokens.css. Contrast on paper #F7F4EC: ink #1A1A17 15.87:1, muted #4A463D 8.55:1,
+   olive #46521A 7.7:1, brown #5E4329 8.27:1, soft blue #284F68 7.93:1; white on olive 8.46:1;
+   ink on olive wash 15.09:1, on brown wash 14.38:1, on blue wash 15.13:1. */
 
 :root {
-  /* One typeface. Self-host the latin woff2 (OFL) like the hub does; weights 400, 700, 800. */
+  /* One typeface for body; titles get Literata in the warm boards (design/warm). */
   --font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-family);
   --heading-weight: 800;
   --heading-tracking: -0.01em;
 
-  /* Shape: square everywhere. */
+  /* Shape. */
   --radius: 0;
 
   /* Rules */
@@ -21,35 +23,54 @@
 }
 
 :root:not([data-contrast="high"]) {
-  --color-bg: #FFFFFF;
-  --color-surface: #FFFFFF;
-  --color-text: #111111;
-  --color-muted: #3A3A3A;
-  --color-text-muted: #3A3A3A;
-  --color-note-older: #4A4A4A;
-  --color-tint: #F2F2F2;
-  --color-rule: #CFCFCF;
+  --color-bg: #F7F4EC;
+  --color-surface: #FFFDF8;
+  --color-text: #1A1A17;
+  --color-muted: #4A463D;
+  --color-text-muted: #4A463D;
+  --color-note-older: #4A463D;
+  --color-tint: #EEF0DF;
+  --color-rule: #D8D2C4;
 
-  --color-brand: #111111;
-  --color-brand-strong: #000000;
-  --color-brand-tint: #F2F2F2;
+  --color-brand: #46521A;
+  --color-brand-strong: #38421A;
+  --color-brand-tint: #EEF0DF;
   --color-on-brand: #FFFFFF;
   --color-brand-accent: #FFFFFF;
-  --color-link: #111111;
-  --color-focus: #111111;
+  --color-link: #46521A;
+  --color-focus: #46521A;
 
-  --color-border: #111111;
-  --color-control-border: #111111;
-  --color-panel-border: #111111;
-  --color-border-soft: #CFCFCF;
+  --color-border: #1A1A17;
+  --color-control-border: #1A1A17;
+  --color-panel-border: #1A1A17;
+  --color-border-soft: #D8D2C4;
+
+  --color-people: #5E4329;
+  --color-people-wash: #F1E8DC;
+  --color-listening: #284F68;
+  --color-listening-wash: #E8F0F5;
+  --color-honey: #F6E6C8;
+  --color-olive-wash: #EEF0DF;
+  --color-olive-press: #38421A;
 }
 
 [data-contrast="high"] {
-  /* As today: black on white. Only these change: */
+  /* As today: black on white, 3px edges, accent black. Only these change: */
   --color-brand: #000000;
   --color-brand-strong: #000000;
   --color-note-older: #000000;
   --color-rule: #000000;
   --rule-control: 3px;
   --rule-bar: 3px;
+  --color-link: #000000;
+  --color-focus: #000000;
+  --color-border-soft: #000000;
+  --color-olive-wash: #FFFFFF;
+  --color-olive-press: #000000;
+  --color-people: #000000;
+  --color-people-wash: #FFFFFF;
+  --color-listening: #000000;
+  --color-listening-wash: #FFFFFF;
+  --color-honey: #FFFFFF;
+  --color-careful-note: #FFFFFF;
 }

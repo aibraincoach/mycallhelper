@@ -168,18 +168,24 @@ The real-world sequence:
 | "High contrast" | Switches between the normal look and black on white with thicker outlines. It shows "On" or "Off". |
 
 - **Text size steps:** 100%, 125%, 150%, 175% and 200%. The default is 100%, where body text is 22px. At 200% body text is 44px. WCAG 2.2 SC 1.4.4 requires text to resize to 200% without losing content: https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html
-- **Normal palette** (the brand palette, slice 28; the tokens are in `app/globals.css` and the designer's source is `design/brand/`):
-  - Page: warm paper #FAF7F2. Text: ink #1A1F2B. Quieter text (hints, the hearing line): slate #3E4654. Raised surfaces (cards, the top bar): #FFFFFF. Soft panels: linen #F2EDE4.
-  - Brand blue #1F4E8C: the logo tile, the main button on each screen, links and the focus ring. Pressed and hover: #173B6B. Text and marks on blue are #FFFFFF. Light blue #E8EFF7 is for numbered steps and selected rows.
-  - Outlines of controls are #8A8275. Dividers and panel edges are the softer #E3DDD2, 1px.
-  - Status colours keep their meaning and are used for nothing else. Green means "no warning signs" or "done": #1E6B33 for fills and icons, #2F5310 where green is text or a border, and #24400B for text on the light green panel #EEF4E6. "Be careful" is #7A4B00 on #FFF3C4. The STOP panel is #9E1B14 with #FFFFFF text (section 4.6 states the STOP colour too).
-  - Green is not a brand colour. It is never used for a button, a link, the logo or decoration.
+- **Normal palette** (warm paper, issue 234 D1; tokens in `app/globals.css`, source `design/warm/boards.html` and `design/brand/`):
+  - Paper #F7F4EC is the page; cards, the top bar and raised surfaces are #FFFDF8. Text is ink #1A1A17. Quieter text (hints, the hearing line) is muted #4A463D. Decorative rules are #D8D2C4, 1px; edges you can press are ink #1A1A17, 2px (3px in High contrast).
+  - Olive #46521A is the one accent: primary buttons (with #FFFFFF text; pressed #38421A), links, selected states and the focus ring. The olive wash #EEF0DF is for numbered steps, selected rows and the "Say this" card.
+  - Warm brown #5E4329 is the helper (people) side: the helper card and the helper line, with the brown wash #F1E8DC. Soft blue #284F68 is listening: the wave, the Listening pill, the "I can hear the call." mark and the sample link, with the blue wash #E8F0F5. Honey #F6E6C8 is a decorative wash only and is never text.
+  - Status colours keep their meaning and are used for nothing else. Green #1E6B33 is only the summary's "No warning signs" verdict and sent/emailed ticks; the calm listening status card is neutral (ink on the surface). "Be careful" is #7A4B00 on #FFF3C4. The STOP panel is #9E1B14 with #FFFFFF text (section 4.6 states the STOP colour too).
   - No other colour is introduced. Colours are written once, as tokens; a test fails the build if a literal colour appears elsewhere.
-- **High contrast:** the background is #FFFFFF, text and quieter text are #000000, borders are 3px #000, brand blue becomes #0F2E57, the STOP colour is #A00000 and the "Be careful" colour is #7A4B00 on #FFF3C4. The two settings work together.
-- **Contrast:** section 7 requires text contrast of at least 7:1. Measured (WCAG 2.x):
-  - Safe for text: ink on paper 15.4:1, on white 16.5:1, on the "Be careful" yellow 14.8:1; slate on paper 8.9:1; white on brand blue 8.3:1; brand blue on paper 7.8:1; dark green #2F5310 on paper 8.3:1; white on the STOP panel 8.0:1.
-  - Not for text: the green #1E6B33 on paper is 6.1:1 and the "Be careful" pair #7A4B00 on #FFF3C4 is 6.7:1, so both are for outlines, icons and fills only. Text on those backgrounds uses ink.
-  - The control outline #8A8275 is 3.6:1 on paper. That passes the 3:1 rule for the edges of controls and is never used for text.
+- **High contrast:** the background is #FFFFFF, text and quieter text are #000000, edges are 3px #000, the accent becomes #000, the washes become white, the STOP colour is #A00000 and the "Be careful" colour is #7A4B00 on #FFF3C4. The two settings work together.
+- **Contrast:** section 7 requires text contrast of at least 7:1. Measured (WCAG 2.x, `design/brand/palette.json`):
+  - Safe for text: ink on paper 15.87:1, ink on cards 17.16:1, on olive wash 15.09:1, on brown wash 14.38:1, on blue wash 15.13:1, on the "Be careful" yellow 15.67:1; muted on paper 8.55:1; olive on paper 7.7:1, on cards 8.32:1; white on olive 8.46:1, on pressed olive 10.7:1; warm brown on paper 8.27:1, on brown wash 7.49:1; soft blue on paper 7.93:1, on blue wash 7.56:1; white on the STOP panel 8.01:1.
+  - Not for text: the "Be careful" pair #7A4B00 on #FFF3C4 is 6.66:1 (outline and fill only; text on it is ink), and ok green #1E6B33 on paper is 5.96:1 (edges, ticks and icons only).
+  - Every control outline and the focus ring pass 3:1: ink on paper 15.87:1, ink on cards 17.16:1, olive focus ring on paper 7.7:1.
+- **No dark mode at launch** (decision, issue 233): the app ships with the normal palette and the High contrast setting only. There is no dark theme and no `prefers-color-scheme: dark` variant; the two readability controls are text size and contrast.
+- **Fixed rules** (issue 234 D14; do not change without an owner ruling):
+  - Body text is **22px at 100%** and **44px at 200%**; every screen works at 200% without losing content (text size steps above).
+  - Text contrast is at least **7:1** and control outlines, focus rings and other non-text edges at least **3:1** (WCAG 2.2 SC 1.4.6 / 1.4.11; section 7).
+  - Every button and link target is at least **44×44px** (WCAG 2.2 SC 2.5.5; section 7).
+  - **STOP's five lines are never dropped or shrunk**: "STOP", "Hang up now.", "I hung up", the helper's number, and "This is a false alarm" (section 0, rule 5).
+  - The warm palette's meaning is fixed: olive is the one accent (primary buttons, links, selected states), warm brown is the helper side, soft blue is listening, honey is a decorative wash only, and green is only the summary's "No warning signs" verdict and sent/emailed ticks.
 - **Saving:** both settings are saved on this device in localStorage and apply right away on every screen.
 - **Layout:** see the layout rules in section 0. Nothing may be cut off, and the Advice panel never scrolls.
 

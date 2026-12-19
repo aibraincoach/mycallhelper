@@ -103,6 +103,12 @@ const TOKEN: Record<string, string> = {
   careful_ink: "--color-text",
   stop: "--color-stop",
   stop_text: "--color-stop-text",
+  people: "--color-people",
+  people_wash: "--color-people-wash",
+  listening: "--color-listening",
+  listening_wash: "--color-listening-wash",
+  olive_wash: "--color-olive-wash",
+  honey: "--color-honey",
 };
 
 test("every palette pair meets its contrast need with the app's own colours", async ({ page }) => {
