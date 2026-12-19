@@ -220,6 +220,32 @@ export const CHECK_LANGUAGE_LINES = {
 
 export type CheckLang = "en" | keyof typeof CHECK_LANGUAGE_LINES;
 
+/**
+ * Issue 228: the one system line appended after the frozen summary prompt for
+ * a French or Spanish call. The prompt bytes stay unchanged; English appends
+ * nothing. Turned on only after that language's summary eval passes.
+ */
+export const SUMMARY_LANGUAGE_LINES = {
+  fr:
+    'Write `title`, `about`, `reasons[].why` and `todo` in Canadian French, using "vous". ' +
+    "Copy `quote` word for word from the text, exactly as written, without changing any word. " +
+    "JSON keys and `verdict` values stay in English. " +
+    'Never use the words "IA", "transcription", "session", "analyse" or "synchronisation".',
+  es:
+    'Write `title`, `about`, `reasons[].why` and `todo` in Spanish, using "usted". ' +
+    "Copy `quote` word for word from the text, exactly as written, without changing any word. " +
+    "JSON keys and `verdict` values stay in English. " +
+    'Never use the words "IA", "transcripción", "sesión", "análisis" or "sincronización".',
+} as const;
+
+export type SummaryLang = "en" | keyof typeof SUMMARY_LANGUAGE_LINES;
+
+/** The system text for a summary: the frozen prompt, plus the language line for fr/es. */
+export function summarySystemText(lang: SummaryLang = "en"): string {
+  const prompt = loadPrompt("summary");
+  return lang === "en" ? prompt : `${prompt}\n\n${SUMMARY_LANGUAGE_LINES[lang]}`;
+}
+
 /** The system text for a check: the frozen prompt, plus the language line for fr/es. */
 export function checkSystemText(lang: CheckLang = "en"): string {
   const prompt = loadPrompt("check");
@@ -258,9 +284,11 @@ export function runSummary(input: {
   provider: Provider;
   text: string;
   timeoutMs?: number;
+  /** Issue 228: the call's language; fr/es append the summary language line. */
+  lang?: SummaryLang;
 }): Promise<CallOutcome<SummaryResult>> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const system = loadPrompt("summary");
+  const system = summarySystemText(input.lang);
   const user = JSON.stringify({ text: input.text });
   return timed(
     () =>
