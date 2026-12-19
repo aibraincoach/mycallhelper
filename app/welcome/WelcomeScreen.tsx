@@ -279,24 +279,10 @@ export function WelcomeScreen() {
       <div className={styles.welcomeScroll}>
         {editMode ? (
           <>
-            <h1 className={styles.title}>{w.title}</h1>
+            <h1 className={styles.title}>{w.personTitle}</h1>
             <form onSubmit={onSubmit} noValidate aria-busy={!loaded || busy} data-testid="helper-form" className={styles.editForm}>
           <section className={styles.helperCard}>
-            {emailLive ? (
-              <>
-                <h2 className={styles.helperTitle}>
-                  {w.helperTitleLive} <span className={styles.helperTitleOptional}>{w.optional}</span>
-                </h2>
-                <p className={styles.intro}>{w.helperIntroLive}</p>
-              </>
-            ) : (
-              <>
-                <h2 className={styles.helperTitle}>
-                  {w.helperTitleOff} <span className={styles.helperTitleOptional}>{w.optional}</span>
-                </h2>
-                <p className={styles.intro}>{w.helperIntroOff}</p>
-              </>
-            )}
+            {/* Warm boards (issue 239): the page title asks the question; no card heading or intro. */}
 
             <div className={styles.field} ref={nameFieldRef}>
               <label htmlFor={nameId}>{w.nameLabel}</label>

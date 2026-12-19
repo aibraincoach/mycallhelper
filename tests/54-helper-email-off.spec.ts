@@ -36,8 +36,9 @@ test.describe("helper email off", () => {
     // Warm boards (issue 236): the person form lives on Welcome edit mode (from My calls).
     await page.goto(`${APP}welcome?mode=edit`);
     await waitForHydration(page);
-    await expect(page.getByRole("heading", { name: "Someone to call if you're worried (optional)" })).toBeVisible();
-    await expect(page.getByText("If a call sounds like a scam, I'll remind you to call this person. I can't email them for you yet.")).toBeVisible();
+    // Issue 239 (designer): the person screen's title asks the question; no card heading or intro.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who should I tell you to call?");
+    await expect(page.getByText("Someone to call if you're worried")).toHaveCount(0);
     await expect(page.getByText("Someone I can warn for you")).toHaveCount(0);
     await expect(page.getByText(/I'll email this person/)).toHaveCount(0);
     await expect(page.getByLabel("Their email (optional)")).toBeVisible();
@@ -56,7 +57,7 @@ test.describe("helper email off", () => {
     // Edit mode says the same, and a typed email must still look right.
     await page.goto(`${APP}welcome?mode=edit`);
     await waitForHydration(page);
-    await expect(page.getByRole("heading", { name: "Someone to call if you're worried (optional)" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who should I tell you to call?");
     await page.getByLabel("Their email (optional)").fill("not an email");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByTestId("email-error")).toHaveText("Check the email address.");
@@ -156,7 +157,7 @@ test.describe("helper email on (control)", () => {
     expect(sent.length).toBe(1);
     await page.goto(`${APP}welcome?mode=edit`);
     await waitForHydration(page);
-    await expect(page.getByRole("heading", { name: "Someone I can warn for you (optional)" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who should I tell you to call?");
     await expect(page.getByLabel("Their email", { exact: true })).toBeVisible();
   });
 });
@@ -179,7 +180,8 @@ for (const live of [true, false]) {
           await page.goto(`${APP}welcome?mode=edit`);
           await waitForHydration(page);
           const card = page.locator("section").filter({ has: page.getByLabel(/Their email/) });
-          await card.getByRole("heading").waitFor();
+          // Issue 239: the person form card has no heading (the page title asks the question).
+          await card.getByLabel(/Their email/).waitFor();
           // At 200% the card is taller than the screen; an element shot then stitches the sticky
           // top bar and Save button over it. Grow the screen to hold the whole card instead.
           const box = await card.boundingBox();

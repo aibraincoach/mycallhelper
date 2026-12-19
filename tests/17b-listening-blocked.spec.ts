@@ -14,7 +14,7 @@ test("Block on the browser prompt -> 'I can't use the microphone', Try again", a
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page).toHaveURL(/\/allow-microphone$/);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Allow the microphone" }).click();
   await expect(page).toHaveURL(/\/problem\?kind=a$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("When something goes wrong");
   await expect(page.getByTestId("problem-a").getByRole("heading", { level: 2 })).toHaveText(

@@ -97,13 +97,13 @@ test.describe("sizes (Issue 87, 94)", () => {
         expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
       });
 
-      test(`allow microphone ${s.name} ${pct}%: Continue at body size or more`, async ({ page }) => {
+      test(`allow microphone ${s.name} ${pct}%: Allow the microphone at body size or more`, async ({ page }) => {
         await page.setViewportSize({ width: s.width, height: s.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(MIC);
         await waitForHydration(page);
         const sizes = await controlSizes(page);
-        expect(sizes.map((c) => c.name)).toContain("Continue");
+        expect(sizes.map((c) => c.name)).toContain("Allow the microphone");
         for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         await noSideScroll(page);
       });

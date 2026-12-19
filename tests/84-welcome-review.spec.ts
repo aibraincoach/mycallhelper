@@ -124,7 +124,7 @@ for (const screen of SCREENS) {
     await gateHelperWrites(page);
     await page.goto(WELCOME);
     await waitForHydration(page);
-    await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+    await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
 
     const save = page.getByTestId("welcome-save");
     await expect(save).toHaveText("Save and continue");
@@ -184,7 +184,7 @@ test("F9: a failed save re-enables Save with the existing error, keeps its box, 
   await gateHelperWrites(page);
   await page.goto(WELCOME);
   await waitForHydration(page);
-  await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+  await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
 
   const save = page.getByTestId("welcome-save");
   await page.getByLabel("Their name").fill("Sarah");
@@ -244,7 +244,7 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
   await gateHelperWrites(page);
   await page.goto(WELCOME);
   await waitForHydration(page);
-  await page.getByRole("heading", { name: /Someone I can warn/ }).waitFor();
+  await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByTestId("welcome-save").click();

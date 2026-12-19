@@ -78,6 +78,8 @@ export const en = {
   },
 
   welcome: {
+    /** Warm boards (issue 239, designer 05:41Z): the person screen title (Welcome edit mode). */
+    personTitle: "Who should I tell you to call?",
     /** Warm boards (issue 236): the Welcome hero. Designer's words. */
     hero: {
       eyebrow: "Made for calm phone calls",
@@ -160,18 +162,21 @@ export const en = {
   },
 
   allowMicrophone: {
-    title: "One more step",
+    /** Warm boards (issue 239): the Allow the microphone screen. Designer's words. */
+    step: "Step 1 of 2",
+    title: "Let me hear the call.",
     lead: {
-      before: "When you press Continue, your browser will ask if this page can use the microphone. Press ",
+      before: "Your browser will ask to use the microphone. Press ",
       bold: "Allow",
       after: ".",
     },
+    note: "I only listen while this page is open. Nothing is recorded.",
     drawingSite: "antiscamtools.tech wants to",
     drawingAsk: "Use your microphone",
     drawingBlock: "Block",
     drawingAllow: "Allow",
     caption: "Drawing of a typical browser question. It looks a little different in each browser.",
-    continue: "Continue",
+    continue: "Allow the microphone",
   },
 
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */

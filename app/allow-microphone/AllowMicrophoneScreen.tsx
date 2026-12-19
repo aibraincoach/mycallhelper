@@ -16,23 +16,6 @@ function MicIcon() {
   );
 }
 
-function BrowserPromptDrawing() {
-  const a = useT().allowMicrophone;
-  return (
-    <div className={styles.browserCard} aria-hidden data-testid="allow-browser-drawing">
-      <p className={styles.browserCardSite}>{a.drawingSite}</p>
-      <div className={styles.browserCardRow}>
-        <MicIcon />
-        {a.drawingAsk}
-      </div>
-      <div className={styles.browserCardActions}>
-        <span className={styles.browserBlock}>{a.drawingBlock}</span>
-        <span className={styles.browserAllow}>{a.drawingAllow}</span>
-      </div>
-    </div>
-  );
-}
-
 export function AllowMicrophoneScreen() {
   const t = useT();
   const a = t.allowMicrophone;
@@ -54,26 +37,27 @@ export function AllowMicrophoneScreen() {
 
   return (
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      <h1>{a.title}</h1>
+      {/* Warm boards (issue 239): the kitchen-table illustration, Step 1 of 2, Literata headline. */}
+      <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
+      <p className={styles.step}>{a.step}</p>
+      <h1 className={styles.title}>{a.title}</h1>
       <p className={styles.lead}>
         {a.lead.before}
         <b>{a.lead.bold}</b>
         {a.lead.after}
       </p>
-      {/* Warm boards (issue 236, designer ruling): the privacy points from Welcome's "Good to know" live here. */}
+      {/* Warm boards (issue 236, designer ruling): the blue privacy note carries the privacy points. */}
       <div className={styles.privacyNote} data-testid="allow-privacy-note">
         <span className={styles.privacyIcon} aria-hidden>
           <MicIcon />
         </span>
         <ul className={styles.privacyList}>
-          <li>{t.welcome.hero.privacy}</li>
+          <li>{a.note}</li>
           <li>{t.welcome.goodToKnow.sent}</li>
           <li className={styles.storageWide}>{t.welcome.goodToKnow.storageWide}</li>
           <li className={styles.storagePhone}>{t.welcome.goodToKnow.storagePhone}</li>
         </ul>
       </div>
-      <BrowserPromptDrawing />
-      <p className={styles.caption}>{a.caption}</p>
       <button type="button" className={styles.continue} onClick={() => void onContinue()} disabled={busy} data-testid="allow-continue">
         {a.continue}
       </button>
