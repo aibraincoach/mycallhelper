@@ -25,15 +25,21 @@ export function CallRow({ call, now }: { call: CallRecord & { about?: string[] }
   const pill = PILL[label.className] ?? styles.pillOk;
   return (
     <Link href={`/call?id=${encodeURIComponent(call.id)}`} className={styles.callRow} data-testid="call-row">
-      <span className={styles.callRowTitle}>{listTitle(call, t)}</span>
-      {line ? <span className={styles.callRowLine}>{line}</span> : null}
-      <span className={styles.callRowFooter}>
-        <span className={`${styles.pill} ${pill}`} data-verdict={shown} data-testid="call-row-label">
-          {shown === "stop" ? <StopGlyph /> : shown === "ok" ? <OkGlyph /> : <span aria-hidden>⚠</span>}
-          {label.text}
-        </span>
+      <span className={styles.callRowBody}>
+        <span className={styles.callRowTitle}>{listTitle(call, t)}</span>
         <span className={styles.callRowMeta}>{formatRowMeta(call.startTime, call.length, now, t)}</span>
+        {line ? <span className={styles.callRowLine}>{line}</span> : null}
+        <span className={styles.callRowFooter}>
+          <span className={`${styles.pill} ${pill}`} data-verdict={shown} data-testid="call-row-label">
+            {shown === "stop" ? <StopGlyph /> : shown === "ok" ? <OkGlyph /> : <span aria-hidden>⚠</span>}
+            {label.text}
+          </span>
+        </span>
       </span>
+      {/* Warm boards (issue 240): a chevron on the right of each call row. */}
+      <svg className={styles.callRowChevron} viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+        <path d="M7.5 4.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </Link>
   );
 }
