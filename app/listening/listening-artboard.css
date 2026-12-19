@@ -35,10 +35,12 @@
 /* Large-print look: white, a 3px green edge with a 12px left edge; the green check and
    title as before. No green tint. */
 .status-card-ok {
+  /* Issue 234 D1: the calm listening card goes neutral (ink edge and text); green is
+     kept for the summary's "No warning signs" verdict and sent/emailed ticks only. */
   background: var(--color-surface);
-  border: 3px solid var(--color-ok-strong);
+  border: 3px solid var(--color-panel-border);
   border-left-width: 12px;
-  color: var(--color-ok-strong-text);
+  color: var(--color-text);
   border-radius: var(--radius);
 }
 
