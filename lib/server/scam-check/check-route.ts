@@ -35,7 +35,7 @@ export type CheckLogEntry = {
   latencyMs: number;
   status: string;
   fellBack: boolean;
-  /** What Nexus did on this check, so every 429 is visible after the one-time alarm. */
+  /** What Nexus did on this check, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
 };
 
@@ -54,6 +54,7 @@ function defaultLog(entry: CheckLogEntry): void {
 function statusOf(result: FallbackResult): string {
   if (result.ok) return "ok";
   if (/HTTP 429\b/.test(result.error ?? "")) return "rate_limited";
+  if (/HTTP 402\b/.test(result.error ?? "")) return "usage_cap";
   if (/^timeout\b/.test(result.error ?? "")) return "timeout";
   return "error";
 }

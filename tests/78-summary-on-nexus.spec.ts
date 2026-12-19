@@ -135,6 +135,7 @@ test.describe("Nexus first, Astra once", () => {
 
   const failures: Array<[string, string, string]> = [
     ["a 429", "Nexus HTTP 429: busy", "rate_limited"],
+    ["a 402", "Nexus HTTP 402: usage_cap_reached", "usage_cap"],
     ["a timeout", "timeout: The operation was aborted due to timeout", "timeout"],
     ["an invalid result", "contract: verdict must be ok, careful or stop", "error"],
     ["invalid JSON", "invalid JSON: Unexpected token", "error"],
@@ -152,6 +153,29 @@ test.describe("Nexus first, Astra once", () => {
       expect(alarms).toHaveLength(status === "rate_limited" ? 1 : 0);
     });
   }
+
+  test("Nexus 402 fires nexus_402 once, silent on repeat (#245)", async () => {
+    const first = stubs(async () => fail("Nexus HTTP 402: usage_cap_reached"), async () => ok("astra"));
+    const { value: r, lines } = await captureErrors(() => summaryWithFallback({ text: "Hello.", providers: first.providers }));
+    expect(r).toMatchObject({ ok: true, provider: "astra", fellBack: true, nexusStatus: "usage_cap" });
+    const alarms = lines.filter((l) => l.includes('"ALARM"'));
+    expect(alarms).toHaveLength(1);
+    expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_402" });
+    // A second 402 stays silent (once per process) …
+    const { lines: again } = await captureErrors(() => summaryWithFallback({ text: "Hello.", providers: first.providers }));
+    expect(again.filter((l) => l.includes('"ALARM"'))).toHaveLength(0);
+  });
+
+  test("a prior 429 does not swallow a later 402 alarm (#245)", async () => {
+    resetAlarmsForTests();
+    const p429 = stubs(async () => fail("Nexus HTTP 429: slow down"), async () => ok("astra"));
+    const p402 = stubs(async () => fail("Nexus HTTP 402: usage_cap_reached"), async () => ok("astra"));
+    const { lines: l429 } = await captureErrors(() => summaryWithFallback({ text: "Hello.", providers: p429.providers }));
+    const { value: r402, lines: l402 } = await captureErrors(() => summaryWithFallback({ text: "Hello.", providers: p402.providers }));
+    expect(r402).toMatchObject({ ok: true, provider: "astra", fellBack: true, nexusStatus: "usage_cap" });
+    const kinds = [...l429, ...l402].filter((l) => l.includes('"ALARM"')).map((l) => JSON.parse(l).kind);
+    expect(kinds).toEqual(["nexus_429", "nexus_402"]);
+  });
 
   test("a Nexus provider that throws still falls back once", async () => {
     const s = stubs(async () => {
@@ -231,6 +255,29 @@ test.describe("the route's log line", () => {
     expect(Object.keys(logs[0]).sort()).toEqual(["fellBack", "latencyMs", "nexusStatus", "provider", "servedModel", "status", "t"]);
     expect(logs[0]).toMatchObject({ provider: "astra", fellBack: true, nexusStatus: "rate_limited", status: "ok", servedModel: "astra" });
     expect(JSON.stringify(logs[0])).not.toMatch(/your code|1234/);
+  });
+
+  test("Nexus 402: route log says usage_cap, nexus_402 alarm once (#245)", async () => {
+    const s = stubs(async () => fail("Nexus HTTP 402: usage_cap_reached"), async () => ok("astra"));
+    const logs: SummaryLogEntry[] = [];
+    const { value: res, lines } = await captureErrors(() =>
+      handleSummaryRequest(
+        new Request("http://localhost:3115/mycallhelper/api/summary", {
+          method: "POST",
+          headers: { origin: "http://localhost:3115", host: "localhost:3115" },
+          body: JSON.stringify({ text: "Caller said your code is 1234." }),
+        }),
+        { providers: s.providers, log: (e) => logs.push(e) },
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).title).toBe(SUMMARY.title);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ provider: "astra", fellBack: true, nexusStatus: "usage_cap", status: "ok", servedModel: "astra" });
+    expect(JSON.stringify(logs[0])).not.toMatch(/your code|1234/);
+    const alarms = lines.filter((l) => l.includes('"ALARM"'));
+    expect(alarms).toHaveLength(1);
+    expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_402" });
   });
 
   test("Nexus ok: provider nexus-auto, no fallback", async () => {

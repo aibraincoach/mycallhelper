@@ -2,8 +2,9 @@
 // in-call check (check-with-fallback.ts).
 //
 // Order (SUMMARY_PROVIDER=nexus, the default): Nexus `auto` first. On a 429, a
-// timeout, any other error or an invalid result (validateSummary fails), try
-// gpt-6.3-astra once. A Nexus 429 raises the `nexus_429` alarm. If both fail,
+// 402, a timeout, any other error or an invalid result (validateSummary
+// fails), try gpt-6.3-astra once. A Nexus 429 raises `nexus_429`; a 402 raises
+// `nexus_402` (#245). If both fail,
 // ok is false and the route answers 503, so the screen shows the packet §4.7
 // failed-summary card.
 //
@@ -43,7 +44,7 @@ export type SummaryProvider = (input: SummaryRequest) => Promise<CallOutcome<Sum
 
 export type SummaryProviders = { nexus: SummaryProvider; astra: SummaryProvider };
 
-export type NexusStatus = "ok" | "rate_limited" | "timeout" | "error" | "skipped";
+export type NexusStatus = "ok" | "rate_limited" | "usage_cap" | "timeout" | "error" | "skipped";
 
 export type SummaryFallbackResult = CallOutcome<SummaryResult> & {
   /** The provider that answered, or the last one tried. */
@@ -57,8 +58,10 @@ const defaultProviders: SummaryProviders = {
   astra: (input) => runSummary({ provider: "astra", ...input }),
 };
 
-function classify(error: string | undefined): "rate_limited" | "timeout" | "error" {
+function classify(error: string | undefined): "rate_limited" | "usage_cap" | "timeout" | "error" {
   if (error && /HTTP 429\b/.test(error)) return "rate_limited";
+  // #245: a Nexus usage-cap refusal (402) is a hard cap, not a rate limit.
+  if (error && /HTTP 402\b/.test(error)) return "usage_cap";
   if (error && /^timeout\b/.test(error)) return "timeout";
   return "error";
 }
@@ -104,5 +107,6 @@ export async function summaryWithFallback(input: {
 
   const nexusStatus = classify(nexus.error);
   if (nexusStatus === "rate_limited") raiseAlarm({ kind: "nexus_429" });
+  if (nexusStatus === "usage_cap") raiseAlarm({ kind: "nexus_402" });
   return astra(true, nexusStatus);
 }

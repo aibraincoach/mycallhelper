@@ -25,7 +25,7 @@ export type SummaryLogEntry = {
   latencyMs: number;
   status: string;
   fellBack: boolean;
-  /** What Nexus did on this summary, so every 429 is visible after the one-time alarm. */
+  /** What Nexus did on this summary, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
 };
 
@@ -52,6 +52,7 @@ function json(body: unknown, status = 200): Response {
 function statusOf(outcome: CallOutcome<SummaryResult>): string {
   if (outcome.ok) return "ok";
   if (/HTTP 429\b/.test(outcome.error ?? "")) return "rate_limited";
+  if (/HTTP 402\b/.test(outcome.error ?? "")) return "usage_cap";
   if (/^timeout\b/.test(outcome.error ?? "")) return "timeout";
   return "error";
 }

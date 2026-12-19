@@ -1,9 +1,11 @@
 // The in-call check with its fallback (#21, slice 07 wave B).
 //
-// Order: Nexus `auto` first. On ANY Nexus failure (429, timeout, 5xx, network
-// error, invalid JSON, contract failure) fall back to gpt-6.3-astra (SPEC req
-// 4; PM 02:14Z). Only a 429 raises the alarm. If both fail, ok is false and
-// the caller shows §4.8 d. `forced` pins one provider for the ship gate.
+// Order: Nexus `auto` first. On ANY Nexus failure (429, 402, timeout, 5xx,
+// network error, invalid JSON, contract failure) fall back to gpt-6.3-astra
+// (SPEC req 4; PM 02:14Z). A 429 raises `nexus_429`; a 402 raises `nexus_402`
+// (#245: its own kind, so a prior 429 never swallows the cap alarm). If both
+// fail, ok is false and the caller shows §4.8 d. `forced` pins one provider
+// for the ship gate.
 //
 // SERVER ONLY. The providers are injected so tests can stub them; the default
 // providers call lib/server/scam-check/service.ts (the real APIs).
@@ -65,7 +67,7 @@ export type FallbackResult = {
   fellBack: boolean;
   seq: number;
   error?: string;
-  nexusStatus?: "ok" | "rate_limited" | "timeout" | "error" | "skipped";
+  nexusStatus?: "ok" | "rate_limited" | "usage_cap" | "timeout" | "error" | "skipped";
 };
 
 const defaultProviders: CheckProviders = {
@@ -73,8 +75,10 @@ const defaultProviders: CheckProviders = {
   astra: (input) => runCheck({ provider: "astra", ...input }),
 };
 
-function classify(error: string | undefined): "rate_limited" | "timeout" | "error" {
+function classify(error: string | undefined): "rate_limited" | "usage_cap" | "timeout" | "error" {
   if (error && /HTTP 429\b/.test(error)) return "rate_limited";
+  // #245: a Nexus usage-cap refusal (402) is a hard cap, not a rate limit.
+  if (error && /HTTP 402\b/.test(error)) return "usage_cap";
   if (error && /^timeout\b/.test(error)) return "timeout";
   return "error";
 }
@@ -124,6 +128,7 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
 
   const nexusStatus = classify(nexus.error);
   if (nexusStatus === "rate_limited") raiseAlarm({ kind: "nexus_429" });
+  if (nexusStatus === "usage_cap") raiseAlarm({ kind: "nexus_402" });
 
   // SPEC req 4 (PM, 02:14Z): Astra on ANY Nexus failure — 429, timeout, 5xx,
   // network error, invalid JSON, contract failure. §4.8 d only if Astra also
