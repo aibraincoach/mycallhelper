@@ -176,6 +176,26 @@ test.describe("check with fallback", () => {
     expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_429" });
   });
 
+  test("Nexus 402: Astra answers, fellBack true, alarm logged once (#245)", async () => {
+    resetAlarmsForTests();
+    const { providers: p, calls } = providers(async () => failResult("Nexus HTTP 402: usage_cap_reached"), async () => okResult("careful"));
+    const logs: string[] = [];
+    const origError = console.error;
+    console.error = (...args: unknown[]) => logs.push(args.join(" "));
+    try {
+      const r = await checkWithFallback({ text: "x", lastLevel: "ok", seq: 1, providers: p });
+      expect(calls).toEqual(["nexus", "astra"]);
+      expect(r).toMatchObject({ ok: true, level: "careful", provider: "astra", fellBack: true, nexusStatus: "rate_limited" });
+      // A second 402 does not raise the alarm again (once per process).
+      await checkWithFallback({ text: "x", lastLevel: "ok", seq: 2, providers: p });
+    } finally {
+      console.error = origError;
+    }
+    const alarms = logs.filter((l) => l.includes('"ALARM"'));
+    expect(alarms).toHaveLength(1);
+    expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_429" });
+  });
+
   test("Nexus timeout: Astra answers", async () => {
     const { providers: p, calls } = providers(async () => failResult("timeout: The operation was aborted due to timeout"), async () => okResult("stop"));
     const r = await checkWithFallback({ text: "x", lastLevel: "ok", seq: 2, providers: p });
@@ -208,7 +228,7 @@ test.describe("check with fallback", () => {
       } finally {
         console.error = origError;
       }
-      expect(errors.filter((l) => l.includes('"ALARM"'))).toHaveLength(0); // the alarm is for 429 only
+      expect(errors.filter((l) => l.includes('"ALARM"'))).toHaveLength(0); // the alarm is for 429/402 only
     });
   }
 

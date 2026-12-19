@@ -1,8 +1,8 @@
 // Server-side alarms the team can see (#21, PM decision D2).
 //
-// Wave B's sink is a structured log line. In production the first Nexus 429
-// also sends one Resend email to ALARM_EMAIL (set at deploy; no address in the
-// repo). An alarm fires once per server process per kind.
+// Wave B's sink is a structured log line. In production the first Nexus 429 or
+// 402 (#245) also sends one Resend email to ALARM_EMAIL (set at deploy; no
+// address in the repo). An alarm fires once per server process per kind.
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/alarm.ts is server-only.");

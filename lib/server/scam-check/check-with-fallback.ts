@@ -1,9 +1,10 @@
 // The in-call check with its fallback (#21, slice 07 wave B).
 //
-// Order: Nexus `auto` first. On ANY Nexus failure (429, timeout, 5xx, network
-// error, invalid JSON, contract failure) fall back to gpt-6.3-astra (SPEC req
-// 4; PM 02:14Z). Only a 429 raises the alarm. If both fail, ok is false and
-// the caller shows §4.8 d. `forced` pins one provider for the ship gate.
+// Order: Nexus `auto` first. On ANY Nexus failure (429, 402, timeout, 5xx,
+// network error, invalid JSON, contract failure) fall back to gpt-6.3-astra
+// (SPEC req 4; PM 02:14Z). Only a 429 or 402 raises the alarm (#245). If both
+// fail, ok is false and the caller shows §4.8 d. `forced` pins one provider
+// for the ship gate.
 //
 // SERVER ONLY. The providers are injected so tests can stub them; the default
 // providers call lib/server/scam-check/service.ts (the real APIs).
@@ -74,7 +75,9 @@ const defaultProviders: CheckProviders = {
 };
 
 function classify(error: string | undefined): "rate_limited" | "timeout" | "error" {
-  if (error && /HTTP 429\b/.test(error)) return "rate_limited";
+  // #245: a Nexus usage-cap refusal (402) is as visible as a 429 — same bucket,
+  // same alarm, same fallback. The caller sees no difference.
+  if (error && /HTTP (429|402)\b/.test(error)) return "rate_limited";
   if (error && /^timeout\b/.test(error)) return "timeout";
   return "error";
 }

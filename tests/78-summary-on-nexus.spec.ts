@@ -135,6 +135,7 @@ test.describe("Nexus first, Astra once", () => {
 
   const failures: Array<[string, string, string]> = [
     ["a 429", "Nexus HTTP 429: busy", "rate_limited"],
+    ["a 402", "Nexus HTTP 402: usage_cap_reached", "rate_limited"],
     ["a timeout", "timeout: The operation was aborted due to timeout", "timeout"],
     ["an invalid result", "contract: verdict must be ok, careful or stop", "error"],
     ["invalid JSON", "invalid JSON: Unexpected token", "error"],

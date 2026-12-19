@@ -2,8 +2,9 @@
 // in-call check (check-with-fallback.ts).
 //
 // Order (SUMMARY_PROVIDER=nexus, the default): Nexus `auto` first. On a 429, a
-// timeout, any other error or an invalid result (validateSummary fails), try
-// gpt-6.3-astra once. A Nexus 429 raises the `nexus_429` alarm. If both fail,
+// 402, a timeout, any other error or an invalid result (validateSummary
+// fails), try gpt-6.3-astra once. A Nexus 429 or 402 raises the `nexus_429`
+// alarm (#245). If both fail,
 // ok is false and the route answers 503, so the screen shows the packet §4.7
 // failed-summary card.
 //
@@ -58,7 +59,8 @@ const defaultProviders: SummaryProviders = {
 };
 
 function classify(error: string | undefined): "rate_limited" | "timeout" | "error" {
-  if (error && /HTTP 429\b/.test(error)) return "rate_limited";
+  // #245: a Nexus usage-cap refusal (402) is as visible as a 429.
+  if (error && /HTTP (429|402)\b/.test(error)) return "rate_limited";
   if (error && /^timeout\b/.test(error)) return "timeout";
   return "error";
 }
