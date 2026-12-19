@@ -34,9 +34,28 @@ test("the motion tokens are the agreed values and a button uses the 90 ms press"
   expect(v.easeOut).toBe("cubic-bezier(0.2, 0.8, 0.2, 1)");
   expect(v.easeInOut).toBe("cubic-bezier(0.4, 0, 0.2, 1)");
   expect(seconds(v.transition), `transition ${v.transition}`).not.toEqual([]);
-  expect(seconds(v.transition).every((s) => Math.abs(s - 0.09) < 0.001), `transition ${v.transition}`).toBe(true);
-  // Colour-only press feedback: background, text and edge; no transform or layout property.
-  expect(v.prop).not.toMatch(/transform|width|height|all/);
+  // Issue 240 (boards are the authority): colour press 90 ms, and the transform press scale 160 ms.
+  expect(seconds(v.transition).some((s) => Math.abs(s - 0.09) < 0.001), `transition ${v.transition}`).toBe(true);
+  expect(seconds(v.transition).some((s) => Math.abs(s - 0.16) < 0.001), `transition ${v.transition}`).toBe(true);
+  expect(v.prop).toMatch(/background-color/);
+  expect(v.prop).toMatch(/transform/);
+});
+
+test("pressing a boxed button scales it to .98; text buttons stay still", async ({ page }) => {
+  await page.goto(APP);
+  await waitForHydration(page);
+  // Start listening is a boxed button; Skip-like text buttons are not scaled.
+  const start = page.getByRole("button", { name: "Start listening" });
+  const box = (await start.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(250); // the 160 ms transform press finishes
+  const transform = await start.evaluate((el) => getComputedStyle(el).transform);
+  await page.mouse.up();
+  expect(transform).not.toBe("none");
+  const m = transform.match(/matrix\(([^)]+)\)/);
+  expect(m, transform).not.toBeNull();
+  expect(Number(m![1].split(",")[0])).toBeCloseTo(0.98, 2);
 });
 
 test("under reduced motion every computed duration is ~0 and colour-only feedback stays", async ({ page }) => {
@@ -64,6 +83,21 @@ test("under reduced motion every computed duration is ~0 and colour-only feedbac
   }
   expect(seconds(v.probeAnim).every((x) => x <= 0.001)).toBe(true);
   expect(v.probeIter).toBe("1");
+  // Reviewer 09:26Z: under reduced motion the press scale does not snap the button down.
+  const start = page.getByRole("button", { name: "Start listening" });
+  const box = (await start.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(60);
+  expect(await start.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  await page.mouse.up();
+});
+
+test("problem screens never fade in (reviewer 09:26Z)", async ({ page }) => {
+  await page.goto(`${APP}problem?kind=d`);
+  await waitForHydration(page);
+  const anim = await page.locator(".page-enter").evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim).toBe("none");
 });
 
 test("STOP and problem cards never animate", async ({ page }) => {

@@ -210,7 +210,30 @@ button,
   transition:
     background-color var(--dur-1) var(--ease-out),
     color var(--dur-1) var(--ease-out),
-    border-color var(--dur-1) var(--ease-out);
+    border-color var(--dur-1) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+/* Warm boards (issue 240): press feedback scales boxed buttons to .98 (the boards are the
+   authority; the earlier colour-only press is superseded). Text buttons stay still. */
+button:not(.text-button):not(:disabled):active,
+a.button:active {
+  transform: scale(0.98);
+}
+
+/* Warm boards: page transitions — each navigation fades the page in (app/template.tsx). Opacity
+   only, so text boxes never move while a screen is being measured. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-enter {
+  animation: page-enter var(--dur-3) var(--ease-out) both;
 }
 
 /* Issue 234 D6: reduced motion zeroes every duration and delay. Colour-only press
@@ -226,6 +249,22 @@ button,
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+  /* Reviewer 09:26Z: under reduced motion the press scale snaps back to none, the newest
+     note keeps its olive wash (no settle), and nothing animates on problem screens. */
+  button:not(.text-button):not(:disabled):active,
+  a.button:active {
+    transform: none;
+  }
+  .note-newest {
+    /* !important: the later .note-newest rule (same specificity) sets the arrive + settle. */
+    animation: none !important;
+  }
+}
+
+/* Reviewer 09:26Z: problem screens (problem pages and the full-screen STOP) never fade in. */
+.page-enter:has([data-testid="problem-page"]),
+.page-enter:has(.listening[data-level="stop"]) {
+  animation: none;
 }
 
 *,
@@ -1147,10 +1186,21 @@ main.page:has(.listening) {
 /* Warm boards: the newest note in calm sits on the olive wash, ink and bold, and arrives
    with the board's small rise (240 ms); reduced motion zeroes it (see the global rule). */
 .note-newest {
-  background: var(--color-olive-wash);
+  /* Warm boards (issue 240): the olive wash arrives with the note, then settles away after
+     about 3 seconds (the note stays ink and bold). */
   color: var(--color-text);
   font-weight: 600;
-  animation: note-arrive var(--dur-3) var(--ease-out) both;
+  background: linear-gradient(var(--color-olive-wash), var(--color-olive-wash)) no-repeat;
+  background-size: 100% 100%;
+  animation:
+    note-arrive var(--dur-3) var(--ease-out) both,
+    note-settle 2.4s 0.6s var(--ease-in-out) forwards;
+}
+
+@keyframes note-settle {
+  to {
+    background-size: 100% 0%;
+  }
 }
 
 @keyframes note-arrive {
@@ -1166,6 +1216,7 @@ main.page:has(.listening) {
 
 [data-contrast="high"] .note-newest {
   background: transparent;
+  animation: none;
   border: 3px solid var(--color-text);
 }
 

@@ -674,3 +674,69 @@
     border-bottom: none;
   }
 }
+
+
+/* Warm boards (issue 240): the summary reveals with a short rise (staggered), and the active
+   tab grows an underline. Reduced motion zeroes both. */
+@keyframes summary-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.verdictCard,
+.tabs,
+.toolbar,
+.section,
+.footer {
+  animation: summary-rise var(--dur-3) var(--ease-out) both;
+}
+
+.tabs {
+  animation-delay: 60ms;
+}
+
+.toolbar {
+  animation-delay: 120ms;
+}
+
+.section {
+  animation-delay: 180ms;
+}
+
+.footer {
+  animation-delay: 240ms;
+}
+
+.tab {
+  position: relative;
+  transition:
+    background-color var(--dur-2) var(--ease-in-out),
+    color var(--dur-2) var(--ease-in-out);
+}
+
+@keyframes tab-underline {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.tabActive::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 4px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  animation: tab-underline var(--dur-2) var(--ease-out) both;
+}
