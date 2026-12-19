@@ -425,7 +425,9 @@
 /* Warm boards (issue 241): on phones Start listening is pinned at the bottom over a paper fade. */
 @media (max-width: 599.98px) {
   .shell {
-    padding-bottom: 128px;
+    /* Clearance for the pinned button at every text size (it grows with --text-scale), plus the
+       safe area. */
+    padding-bottom: calc(112px * var(--text-scale) + var(--space-6) + env(safe-area-inset-bottom, 0px));
   }
   .startCard {
     position: fixed;

@@ -253,7 +253,9 @@
 /* Slice 47: the problem pill keeps the phone pill's size (the edge comes out of the padding). */
 @media (max-width: 499.98px) {
   .pillProblem {
-    padding: 0 calc(10px - var(--pill-edge));
+    /* Same total width as the phone pill: its padding (--space-2) plus its edge (--rule-control)
+       minus this pill's edge. */
+    padding: 0 calc(var(--space-2) + var(--rule-control) - var(--pill-edge));
   }
 }
 
