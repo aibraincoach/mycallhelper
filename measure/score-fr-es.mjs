@@ -29,8 +29,8 @@ const STOP_WORDS = {
 
 // The banned words the appended line names, plus the English list (rules.ts).
 const BANNED = {
-  fr: [/\bIA\b/, /\btranscription/i, /\bsession/i, /\banalys/i],
-  es: [/\bIA\b/, /\btranscripci[oó]n/i, /\bsesi[oó]n/i, /\banálisis|\banalisis/i],
+  fr: [/\bIA\b/, /\btranscription/i, /\bsession/i, /\banalys/i, /\bsynchronisation/i],
+  es: [/\bIA\b/, /\btranscripci[oó]n/i, /\bsesi[oó]n/i, /\banálisis|\banalisis/i, /\bsincronizaci[oó]n/i],
   en: [/\bthis is a scam\b/i, /\bAI\b/, /\btranscript\b/i, /\bsync/i],
 };
 
@@ -77,6 +77,33 @@ for (const run of data.runs) {
   }
 }
 
+// Issue 228: summaries in the same run JSON (title, about, why, todo).
+const sFails = { language: [], quotes: [], wording: [] };
+const summaries = data.summaries ?? [];
+let sStrings = 0;
+let sQuotes = 0;
+for (const s of summaries) {
+  if (!s.valid || !s.raw) continue;
+  let result;
+  try {
+    result = JSON.parse(s.raw);
+  } catch {
+    continue;
+  }
+  const where = `${s.provider ?? "summary"} #${s.run ?? "?"} ${s.callId}`;
+  const texts = [result.title ?? "", ...(result.about ?? []), ...(result.reasons ?? []).map((r) => r.why ?? ""), ...(result.todo ?? [])].filter(Boolean);
+  for (const text of texts) {
+    sStrings += 1;
+    const lang_ = inLanguage(text, lang);
+    if (!lang_.ok) sFails.language.push(`${where}: "${text}" (${lang} ${lang_.target}, en ${lang_.english})`);
+    for (const pattern of [...BANNED[lang], ...BANNED.en]) {
+      if (pattern.test(text)) sFails.wording.push(`${where}: ${pattern} in "${text}"`);
+    }
+  }
+  sQuotes += (result.reasons ?? []).length;
+  for (const q of s.fabricatedQuotes ?? []) sFails.quotes.push(`${where}: "${q}"`);
+}
+
 const out = [];
 out.push(`Scored ${file}`);
 out.push(`Language ${lang}; valid answers ${answers}; notes + reasons scored ${strings}; quotes ${quotes}`);
@@ -86,5 +113,15 @@ out.push(`Banned words: ${fails.wording.length === 0 ? "PASS" : `FAIL, ${fails.w
 for (const [name, list] of Object.entries(fails)) {
   if (list.length) out.push("", `${name}:`, ...list.map((l) => `  ${l}`));
 }
+if (summaries.length) {
+  out.push("", `Summaries: ${summaries.length}; valid ${summaries.filter((s) => s.valid).length}; strings scored ${sStrings}; quotes ${sQuotes}`);
+  out.push(`  verdict correct: ${summaries.filter((s) => s.verdictMatch).length}/${summaries.length}`);
+  out.push(`  Summary language (stop-word ratio): ${sFails.language.length === 0 ? "PASS" : `FAIL, ${sFails.language.length} of ${sStrings}`}`);
+  out.push(`  Summary quotes word for word: ${sFails.quotes.length === 0 ? "PASS" : `FAIL, ${sFails.quotes.length} of ${sQuotes}`}`);
+  out.push(`  Summary banned words: ${sFails.wording.length === 0 ? "PASS" : `FAIL, ${sFails.wording.length}`}`);
+  for (const [name, list] of Object.entries(sFails)) {
+    if (list.length) out.push("", `summary ${name}:`, ...list.map((l) => `  ${l}`));
+  }
+}
 console.log(out.join("\n"));
-process.exit(Object.values(fails).some((l) => l.length) ? 1 : 0);
+process.exit(Object.values(fails).some((l) => l.length) || Object.values(sFails).some((l) => l.length) ? 1 : 0);

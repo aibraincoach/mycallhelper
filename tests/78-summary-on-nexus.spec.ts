@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { PAID_ROUTE_HOURLY_CEILING, resetPaidRouteBucketsForTests, takeProviderCall } from "../lib/server/deploy-gate/paid-route-guard";
 import { resetAlarmsForTests } from "../lib/server/scam-check/alarm";
 import type { SummaryResult } from "../lib/server/scam-check/contracts";
-import { runSummary, type CallOutcome } from "../lib/server/scam-check/service";
+import { runSummary, SUMMARY_LANGUAGE_LINES, summarySystemText, type CallOutcome } from "../lib/server/scam-check/service";
 import { handleSummaryRequest, type SummaryLogEntry } from "../lib/server/scam-check/summary-route";
 import {
   ASTRA_SUMMARY_TIMEOUT_MS,
@@ -266,5 +266,57 @@ test.describe("the frozen prompt on Nexus", () => {
     expect(body.messages[0]).toEqual({ role: "system", content: readFileSync(SUMMARY_PROMPT, "utf8") });
     expect(JSON.parse(body.messages[1].content)).toEqual({ text: "Hello, this is the bank." });
     expect(openai).toEqual([]);
+  });
+});
+
+// Issue 228: the summary language line is appended after the unchanged prompt for fr/es only.
+test.describe("the summary language line (issue 228)", () => {
+  test("summarySystemText is the prompt alone in en, plus one language line in fr and es", () => {
+    const prompt = readFileSync(SUMMARY_PROMPT, "utf8");
+    expect(summarySystemText("en")).toBe(prompt);
+    expect(summarySystemText()).toBe(prompt);
+    for (const lang of ["fr", "es"] as const) {
+      expect(summarySystemText(lang)).toBe(`${prompt}\n\n${SUMMARY_LANGUAGE_LINES[lang]}`);
+      expect(SUMMARY_LANGUAGE_LINES[lang]).toContain("Copy `quote` word for word from the text");
+      expect(SUMMARY_LANGUAGE_LINES[lang]).toContain(lang === "fr" ? "Canadian French" : "Spanish");
+      expect(SUMMARY_LANGUAGE_LINES[lang]).toContain("JSON keys and `verdict` values stay in English.");
+    }
+  });
+
+  test("runSummary on nexus-auto with lang fr sends the prompt plus the French line; en sends the prompt alone", async () => {
+    process.env.NEXUS_API_KEY = "test-placeholder";
+    const prompt = readFileSync(SUMMARY_PROMPT, "utf8");
+    const fr = await runSummary({ provider: "nexus-auto", text: "Bonjour, c'est la banque.", timeoutMs: 1000, lang: "fr" });
+    expect(fr.ok).toBe(true);
+    const es = await runSummary({ provider: "nexus-auto", text: "Hola, soy del banco.", timeoutMs: 1000, lang: "es" });
+    expect(es.ok).toBe(true);
+    const en = await runSummary({ provider: "nexus-auto", text: "Hello, this is the bank.", timeoutMs: 1000, lang: "en" });
+    expect(en.ok).toBe(true);
+    const systems = fireworks.map((f) => (f.body as { messages: Array<{ content: string }> }).messages[0].content);
+    expect(systems).toEqual([`${prompt}\n\n${SUMMARY_LANGUAGE_LINES.fr}`, `${prompt}\n\n${SUMMARY_LANGUAGE_LINES.es}`, prompt]);
+  });
+
+  test("the summary route passes lang through (en when absent) and rejects an unknown language", async () => {
+    const seen: Array<string | undefined> = [];
+    const deps = {
+      summarize: async (input: { lang?: string }) => {
+        seen.push(input.lang);
+        return { ...ok("stub"), provider: "nexus-auto" as const, fellBack: false, nexusStatus: "ok" as const };
+      },
+      log: () => {},
+    };
+    const req = (body: unknown) =>
+      new Request("http://localhost:3115/mycallhelper/api/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", origin: "http://localhost:3115", host: "localhost:3115" },
+        body: JSON.stringify(body),
+      });
+    for (const lang of [undefined, "en", "fr", "es"]) {
+      const res = await handleSummaryRequest(req({ text: "Bonjour.", ...(lang ? { lang } : {}) }), deps);
+      expect(res.status).toBe(200);
+    }
+    expect(seen).toEqual(["en", "en", "fr", "es"]);
+    const bad = await handleSummaryRequest(req({ text: "Bonjour.", lang: "de" }), deps);
+    expect(bad.status).toBe(400);
   });
 });

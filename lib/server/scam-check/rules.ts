@@ -53,11 +53,29 @@ const BANNED: Array<{ label: string; pattern: RegExp }> = [
   { label: '"sync"', pattern: /\bsync/i },
 ];
 
+// Issue 228: the same plain-words rule for the French and Spanish output the
+// language lines ask for (the words those lines name).
+const BANNED_FR: Array<{ label: string; pattern: RegExp }> = [
+  { label: '"IA"', pattern: /\bIA\b/ },
+  { label: '"transcription"', pattern: /\btranscription/i },
+  { label: '"session"', pattern: /\bsession/i },
+  { label: '"analyse"', pattern: /\banalys/i },
+  { label: '"synchronisation"', pattern: /\bsynchronisation/i },
+];
+const BANNED_ES: Array<{ label: string; pattern: RegExp }> = [
+  { label: '"IA"', pattern: /\bIA\b/ },
+  { label: '"transcripción"', pattern: /\btranscripci[oó]n/i },
+  { label: '"sesión"', pattern: /\bsesi[oó]n/i },
+  { label: '"análisis"', pattern: /\ban[aá]lisis/i },
+  { label: '"sincronización"', pattern: /\bsincronizaci[oó]n/i },
+];
+
 /** Every banned phrase found in the given strings, with the text it was found in. */
-export function wordingViolations(strings: string[]): Array<{ rule: string; text: string }> {
+export function wordingViolations(strings: string[], lang: "en" | "fr" | "es" = "en"): Array<{ rule: string; text: string }> {
+  const list = lang === "fr" ? [...BANNED_FR, ...BANNED] : lang === "es" ? [...BANNED_ES, ...BANNED] : BANNED;
   const found: Array<{ rule: string; text: string }> = [];
   for (const text of strings) {
-    for (const { label, pattern } of BANNED) {
+    for (const { label, pattern } of list) {
       if (pattern.test(text)) found.push({ rule: label, text });
     }
   }

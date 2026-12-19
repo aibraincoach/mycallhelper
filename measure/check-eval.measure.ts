@@ -38,6 +38,7 @@ import {
   runSummary,
   astraCheckEffort,
   CHECK_LANGUAGE_LINES,
+  SUMMARY_LANGUAGE_LINES,
   type CheckLang,
   type Provider,
   type Usage,
@@ -106,9 +107,6 @@ function guardConfig(): void {
   if (!Number.isInteger(env.summaryRuns) || env.summaryRuns < 1) throw new Error("EVAL_SUMMARY_RUNS must be a whole number, 1 or more.");
   if (!(env.spendCap >= 0)) throw new Error("EVAL_SPEND_CAP_USD must be a number, 0 or more.");
   if (!["en", "fr", "es"].includes(EVAL_LANG)) throw new Error(`EVAL_LANG must be en, fr or es.`);
-  if (EVAL_LANG !== "en" && env.summary) {
-    throw new Error("EVAL_LANG=fr/es runs checks only (slice 49 phase c): set EVAL_SUMMARY=0.");
-  }
   if (env.spendCap === 0) {
     if (env.checks && env.providers.includes("astra")) {
       throw new Error("EVAL_SPEND_CAP_USD=0 but the checks include astra. Stopped before any call.");
@@ -261,7 +259,7 @@ test("05 check evaluator", async () => {
             latencyMs: outcome.latencyMs,
             servedModel: outcome.servedModel,
             fabricatedQuotes: reasons.filter((r) => !isVerbatimQuote(r.quote, text)).map((r) => r.quote),
-            wording: wordingViolations([...reasons.map((r) => r.why), ...(outcome.result?.notes ?? [])]),
+            wording: wordingViolations([...reasons.map((r) => r.why), ...(outcome.result?.notes ?? [])], EVAL_LANG),
             raw: outcome.raw,
           });
           last = effective;
@@ -302,7 +300,7 @@ test("05 check evaluator", async () => {
     summaryRuns: for (let run = 1; run <= env.summaryRuns; run += 1)
     for (const call of toSummarise) {
       const text = call.lines.map((l) => l.text).join(" ");
-      const outcome = await runSummary({ provider: env.summaryProvider, text });
+      const outcome = await runSummary({ provider: env.summaryProvider, text, lang: EVAL_LANG });
       summaryCalls += 1;
       if (env.summaryProvider === "astra") spend += costOf(outcome.usage);
       if (/HTTP 429/.test(outcome.error ?? "")) {
@@ -326,7 +324,7 @@ test("05 check evaluator", async () => {
         title: r?.title,
         about: r?.about,
         fabricatedQuotes: (r?.reasons ?? []).filter((x) => !isVerbatimQuote(x.quote, text)).map((x) => x.quote),
-        wording: r ? wordingViolations([r.title, ...r.about, ...r.reasons.map((x) => x.why), ...r.todo]) : [],
+        wording: r ? wordingViolations([r.title, ...r.about, ...r.reasons.map((x) => x.why), ...r.todo], EVAL_LANG) : [],
         latencyMs: outcome.latencyMs,
         raw: outcome.raw,
       });
@@ -345,6 +343,9 @@ test("05 check evaluator", async () => {
   }
   if (env.summary) {
     report.push(`Summary prompt: last changed ${summaryPromptCommit}, sha256 ${summaryPromptSha256}`);
+    if (EVAL_LANG !== "en") {
+      report.push(`Summary language line (${EVAL_LANG}), appended verbatim: ${SUMMARY_LANGUAGE_LINES[EVAL_LANG]}`);
+    }
     report.push(
       `Summary provider: ${env.summaryProvider}; ${summaryCalls} summary calls (${env.summaryRuns} run(s) of ${env.summarySet === "slice05" ? "the slice 05 set" : "EVAL_SET"})` +
         (summaryCapHit ? `; USAGE CAP HIT (HTTP 429) after ${summaryCapHit.afterCalls} summaries, PARTIAL. ${summaryCapHit.message}` : ""),

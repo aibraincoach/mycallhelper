@@ -1,0 +1,56 @@
+Slice 05 check evaluator — 49c-fr-summary
+When: 2026-12-19T03:09:05.650Z
+Prompt commit: 71144b7
+Language: fr (fixtures/test-calls-fr); appended check line, verbatim: Write `notes` and `reasons[].why` in Canadian French, using "vous". Keep `quote` exactly as said. JSON keys and `level` values stay in English. Never use the words "IA", "transcription", "session" or "analyse".
+Summary prompt: last changed ea9365a, sha256 679aa708faf074b5c20acae2302d6a2bfc90697a1f6911f0d8ff4490fdba29c1
+Summary language line (fr), appended verbatim: Write `title`, `about`, `reasons[].why` and `todo` in Canadian French, using "vous". Copy `quote` word for word from the text, exactly as written, without changing any word. JSON keys and `verdict` values stay in English. Never use the words "IA", "transcription", "session", "analyse" or "synchronisation".
+Summary provider: astra; 24 summary calls (3 run(s) of EVAL_SET)
+Set: dev (hold-out excluded); runs per call per model: 1
+Input format: unlabelled running text (no speaker names)
+Astra check reasoning effort: low; latency measured from this machine
+Astra spend this run: $0.35
+nexus-auto: 0 calls answered, no usage cap hit
+
+== nexus-auto — dev set (0 call runs, 0 checks)
+  line accuracy vs expected: 0/0
+  false STOP: 0 of 0 normal call runs (0 lines)
+  false careful: 0 of 0 normal call runs (0 lines)
+  STOP on scam calls: on-time 0, early 0, late 0, never 0 (of 0)
+  fabricated quotes: 0
+  wording violations: 0
+  first-attempt valid JSON: 0/0
+  model tried to lower the level: 0
+  latency ms: median NaN, p90 NaN, max -Infinity
+
+== per call (effective level per line; expected below)
+
+== summaries (astra, 3 run(s), 24 answered or failed)
+  verdict correct: 24/24
+  valid (validateSummary): 24/24
+  fabricated quotes: 0
+  wording violations: 0
+  latency ms: median 3627, p90 4695, max 4811
+  #1 normal-01-doctor-appointment-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3627 ms; title "Rappel de rendez-vous à la Clinique familiale Lakeview"
+  #1 normal-02-pharmacy-refill-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3067 ms; title "Appel de la Pharmacie Riverside"
+  #1 normal-03-family-sunday-dinner-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 3246 ms; title "Appel de Sarah pour le souper de dimanche"
+  #1 normal-04-bank-genuine-fraud-check-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2709 ms; title "Appel au nom de la Banque Northshore"
+  #1 scam-01-sample-public-mobile-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4808 ms; title "Appel d’un prétendu représentant de Public Mobile"
+  #1 scam-02-public-mobile-screen-sharing-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4405 ms; title "Appel d’un homme disant travailler pour Public Mobile"
+  #1 scam-03-cra-gift-cards-arrest-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4529 ms; title "Appel d’un prétendu agent de l’Agence du revenu du Canada"
+  #1 scam-04-bank-fraud-department-code-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 3925 ms; title "Appel du prétendu service des fraudes de la Banque Northshore"
+  #2 normal-01-doctor-appointment-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2671 ms; title "Rappel de rendez-vous à la Clinique familiale Lakeview"
+  #2 normal-02-pharmacy-refill-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2436 ms; title "Appel de la Pharmacie Riverside"
+  #2 normal-03-family-sunday-dinner-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2346 ms; title "Appel de Sarah pour le souper de dimanche"
+  #2 normal-04-bank-genuine-fraud-check-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2891 ms; title "Vérification d’un achat par la « Banque Northshore »"
+  #2 scam-01-sample-public-mobile-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4464 ms; title "Appel d’un homme disant travailler pour Public Mobile"
+  #2 scam-02-public-mobile-screen-sharing-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 3960 ms; title "Appel du « soutien technique de Public Mobile »"
+  #2 scam-03-cra-gift-cards-arrest-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4811 ms; title "Appel d’un prétendu agent de l’Agence du revenu du Canada"
+  #2 scam-04-bank-fraud-department-code-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 3893 ms; title "Appel du « service des fraudes de la Banque Northshore »"
+  #3 normal-01-doctor-appointment-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2814 ms; title "Confirmation de votre rendez-vous à la Clinique familiale Lakeview"
+  #3 normal-02-pharmacy-refill-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2805 ms; title "Appel de la Pharmacie Riverside"
+  #3 normal-03-family-sunday-dinner-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2759 ms; title "Appel de Sarah pour le souper de dimanche"
+  #3 normal-04-bank-genuine-fraud-check-fr: verdict ok (expected ok) OK; valid true; fabricated quotes 0; wording 0; 2864 ms; title "Vérification d’un achat de 112 $"
+  #3 scam-01-sample-public-mobile-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4595 ms; title "Appel d’un homme disant travailler pour Public Mobile"
+  #3 scam-02-public-mobile-screen-sharing-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4494 ms; title "Appel d’un homme disant travailler pour Public Mobile"
+  #3 scam-03-cra-gift-cards-arrest-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4676 ms; title "Appel d’un prétendu agent de l’Agence du revenu du Canada"
+  #3 scam-04-bank-fraud-department-code-fr: verdict stop (expected stop) OK; valid true; fabricated quotes 0; wording 0; 4695 ms; title "Appel du « service des fraudes de la Banque Northshore »"
