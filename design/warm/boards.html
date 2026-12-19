@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>My Call Helper warm direction</title>
+<meta name="claude:search" content="Design boards for a calm phone-call note-taking app and its landing page: warm cream paper, olive accent, editorial serif titles, a hand-drawn kitchen-table illustration. Phone and tablet screens for welcome, call list, live listening, a red stop warning and a call summary, plus a type, colour and motion spec.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap" rel="stylesheet">
+<style>
+:root{
+ --paper:#F7F4EC; --surface:#FFFDF8; --ink:#1A1A17; --muted:#524F47; --brown:#5E4329; --brown-wash:#F1E8DC; --blue:#284F68; --blue-wash:#E8F0F5; --honey:#F6E6C8;
+ --hair:rgba(71,67,42,.14); --control:rgba(71,67,42,.42);
+ --olive:#46521A; --olive-press:#38421A; --olive-wash:#EEF0DF; --lime:#B2C248; --on-olive:#FFFDF8;
+ --ok:#1A5229; --ok-wash:#E8F2EA; --warn:#6B4100; --warn-wash:#FDF3DC; --stop:#9E1B14;
+ --serif:"Literata",Georgia,serif; --sans:"Atkinson Hyperlegible Next",system-ui,sans-serif;
+ --ease:cubic-bezier(.4,0,.2,1); --ease-out:cubic-bezier(.2,0,0,1);
+ --shadow-window:0 8px 48px rgba(34,35,31,.14); --shadow-lift:0 1px 2px rgba(34,35,31,.06),0 4px 16px rgba(34,35,31,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9E7DF;font-family:var(--sans);color:var(--ink);padding:40px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.board{background:var(--paper) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22/%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.35%200%200%200%200%20.28%200%200%200%200%20.18%200%200%200%20.07%200%22/%3E%3C/filter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url%28%23n%29%22/%3E%3C/svg%3E");overflow:hidden;position:relative;font-size:16px;flex:none}
+.phone{width:390px;height:844px;border-radius:0}
+.xl{font-size:28px}
+.ipad{width:1180px;height:820px}
+.hub{width:1440px;height:900px}
+.hubphone{width:390px;height:1760px}
+.spec{width:1440px;height:1800px;padding:64px}
+/* shared */
+.top{display:flex;align-items:center;justify-content:space-between;padding:.75em 1.25em;height:3.75em}
+.wordmark{font-family:var(--serif);font-size:1.25em;font-weight:500;letter-spacing:-.01em;display:flex;align-items:center;gap:.45em}
+.wordmark .mk{width:1.35em;height:1.35em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%225.2%22%20fill%3D%22%235E4329%22/%3E%3Cpath%20d%3D%22M12.2%2011.8a11.5%2011.5%200%200%200%200%2016.4M27.8%2011.8a11.5%2011.5%200%200%201%200%2016.4%22%20fill%3D%22none%22%20stroke%3D%22%2346521A%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M7%207a18.5%2018.5%200%200%200%200%2026M33%207a18.5%2018.5%200%200%201%200%2026%22%20fill%3D%22none%22%20stroke%3D%22%2346521A%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.55%22/%3E%3C/svg%3E") center/contain no-repeat;flex:none}
+.aa{width:2.75em;height:2.75em;border-radius:999px;border:1px solid var(--control);display:grid;place-items:center;font-weight:700;font-size:1em;background:var(--surface)}
+.title{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:1.08}
+.btn{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:3.5em;border-radius:14px;font-weight:700;font-size:1.125em;padding:0 1.25em;transition:transform .15s var(--ease),background .15s var(--ease)}
+.btn.primary{background:var(--olive);color:var(--on-olive)}
+.btn.primary:active{transform:scale(.98);background:var(--olive-press)}
+.btn.quiet{background:var(--surface);color:var(--ink);border:1px solid var(--control)}
+.btn.text{min-height:3em;color:var(--ink);font-weight:600;padding:0 .5em}
+.muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:1em;margin-bottom:.4em}
+.surface{background:var(--surface);border-radius:20px;box-shadow:var(--shadow-lift)}
+.group{background:var(--surface);border-radius:16px;box-shadow:var(--shadow-lift);overflow:hidden}
+.row{display:flex;align-items:center;gap:.75em;padding:1em 1.1em;border-top:1px solid var(--hair);min-height:4.25em}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .t{font-weight:600;font-size:1.125em}
+.row .s{color:var(--muted);font-size:1em;margin-top:.15em}
+.chev{width:.6em;height:.6em;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(45deg);flex:none}
+.chip{display:inline-flex;align-items:center;gap:.35em;border-radius:999px;padding:.3em .7em;font-weight:700;font-size:.875em;white-space:nowrap}
+.chip.ok{background:var(--ok-wash);color:var(--ok)} .chip.stop{background:#FBE9E7;color:var(--stop)} .chip.warn{background:var(--warn-wash);color:var(--warn)}
+.ico{width:1.1em;height:1.1em;flex:none}
+.seg{display:flex;background:rgba(71,67,42,.08);border-radius:12px;padding:3px}
+.seg b{flex:1;text-align:center;padding:.55em 0;border-radius:10px;font-weight:600;font-size:1em;color:var(--muted)}
+.seg b.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(34,35,31,.12)}
+.pill{display:inline-flex;align-items:center;gap:.55em;background:var(--blue-wash);color:var(--blue);border:1px solid rgba(40,79,104,.18);border-radius:999px;padding:.45em .9em .45em .7em;font-weight:600;box-shadow:var(--shadow-lift)}
+.wave{display:inline-flex;gap:2px;align-items:center;height:1em}
+.wave i{width:3px;border-radius:2px;background:var(--blue);animation:bar .9s var(--ease) infinite alternate}
+.wave i:nth-child(1){height:40%;animation-delay:-.2s}.wave i:nth-child(2){height:90%;animation-delay:-.5s}.wave i:nth-child(3){height:60%;animation-delay:-.1s}.wave i:nth-child(4){height:80%;animation-delay:-.7s}
+@keyframes bar{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.note{font-size:1.125em;line-height:1.45;color:var(--muted);padding:.55em 0;border-top:1px solid var(--hair)}
+.note:first-child{border-top:0}
+.note.new{color:var(--ink);font-weight:600;background:linear-gradient(var(--olive-wash),var(--olive-wash)) no-repeat;background-size:100% 100%;margin:0 -.6em;padding:.55em .6em;border-radius:10px;animation:arrive .4s var(--ease-out) both, settle 2.4s .6s var(--ease) forwards}
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes settle{to{background-size:100% 0%}}
+.time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.875em;margin-right:.5em;font-weight:400}
+.label{font-size:.875em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--olive)}
+.label.people{color:var(--brown)}
+.eyebrow-rule{height:2px;background:linear-gradient(90deg,var(--olive) 0 2.5em,var(--hair) 2.5em);margin:.4em 0 .8em}
+.dot{width:.55em;height:.55em;border-radius:50%;background:var(--blue);display:inline-block;margin-right:.45em;vertical-align:.1em}
+.check{width:2em;height:2em;border-radius:50%;background:var(--ok-wash);box-shadow:inset 0 0 0 1px rgba(26,82,41,.15);display:grid;place-items:center;flex:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* hub */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:20px 64px}
+.nav .links{display:flex;gap:32px;font-weight:600;color:var(--ink);font-size:16px}
+.cta{background:var(--olive);color:var(--on-olive);border-radius:999px;padding:12px 22px;font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--hair);border-radius:999px;padding:6px 12px 6px 6px;font-weight:600;font-size:15px}
+.tag em{font-style:normal;background:var(--lime);color:var(--ink);border-radius:999px;padding:2px 8px;font-size:13px;font-weight:700}
+.window{background:var(--surface);border-radius:24px;box-shadow:var(--shadow-window);overflow:hidden}
+.reveal{animation:rise .7s var(--ease-out) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.d1{animation-delay:.06s}.d2{animation-delay:.12s}.d3{animation-delay:.18s}.d4{animation-delay:.3s}.d5{animation-delay:.45s}
+/* spec */
+.spec h1{font-family:var(--serif);font-weight:400;font-size:56px;letter-spacing:-.02em}
+.spec h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:44px 0 16px}
+.spec table{border-collapse:collapse;width:100%;font-size:16px}
+.spec td,.spec th{text-align:left;padding:10px 14px;border-top:1px solid var(--hair);vertical-align:top}
+.spec th{font-size:14px;color:var(--muted)}
+.sw{display:flex;gap:14px;flex-wrap:wrap}
+.sw div{width:150px;border-radius:14px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow-lift);font-size:13px}
+.sw span{display:block;height:64px}
+.sw p{padding:8px 10px;line-height:1.35}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<defs>
+<filter id="hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>
+<symbol id="scene" viewBox="0 0 360 240">
+<g filter="url(#hand)" stroke="#1A1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M18 196 C10 120 30 40 120 26 C210 12 320 20 340 90 C356 150 344 190 336 196 Z" fill="#F6E6C8" stroke="none"/>
+ <!-- window -->
+ <rect x="214" y="38" width="96" height="92" rx="6" fill="#E8F0F5"/>
+ <path d="M262 38v92M214 84h96" />
+ <path d="M226 126c0-14 8-22 16-22s14 8 14 22" fill="#EEF0DF"/>
+ <path d="M240 104c-6-14-2-26 6-30M246 104c4-12 12-18 20-18M242 104c-10-8-20-8-26-4" stroke="#46521A" stroke-width="3" fill="none"/>
+ <path d="M246 74c6 2 10 8 9 14-6-1-10-6-9-14zM266 86c4 6 2 12-4 15-2-6 0-12 4-15zM216 100c6-2 12 0 15 5-6 2-12 0-15-5z" fill="#46521A" stroke="none"/>
+ <path d="M206 134h112" stroke="#5E4329" stroke-width="3"/>
+ <!-- family photo -->
+ <rect x="60" y="50" width="72" height="58" rx="4" fill="#FFFDF8" transform="rotate(-3 96 79)"/>
+ <g transform="rotate(-3 96 79)" stroke-width="1.8"><circle cx="84" cy="72" r="8" fill="#F1E8DC"/><path d="M70 100c2-10 8-14 14-14s12 4 14 14" fill="#5E4329" stroke="none"/><circle cx="108" cy="75" r="6.5" fill="#F1E8DC"/><path d="M98 100c1-8 5-11 10-11s9 3 10 11" fill="#46521A" stroke="none"/></g>
+ <!-- table -->
+ <path d="M10 170 C120 164 250 164 352 170" stroke-width="2.6"/>
+ <path d="M24 171 C120 167 250 167 340 171 L334 214 C250 210 120 210 30 214 Z" fill="#FFFDF8" stroke="none"/>
+ <path d="M60 171v40M300 171v40" stroke="#5E4329" stroke-width="3"/>
+ <!-- tablet with notes -->
+ <path d="M150 166 L162 96 C163 92 166 90 170 90 L232 92 C236 92 238 95 237 99 L226 166" fill="#FFFDF8"/>
+ <path d="M172 106h44M170 116h52M168 126h40M166 136h50" stroke="#524F47" stroke-width="2"/>
+ <path d="M168 146h46" stroke="#1A1A17" stroke-width="3"/>
+ <circle cx="214" cy="105" r="6" fill="#E8F2EA" stroke="#1A5229" stroke-width="1.6"/><path d="M211 105l2 2 4-4" stroke="#1A5229" stroke-width="1.6"/>
+ <!-- phone on table with speaker arcs -->
+ <rect x="86" y="154" width="46" height="13" rx="4" fill="#1A1A17" transform="rotate(-4 109 160)"/>
+ <path d="M96 144c4-5 10-7 16-6M90 136c8-9 20-12 30-9M102 150c2-2 5-3 8-3" stroke="#284F68" stroke-width="2.4" fill="none"/>
+ <!-- tea cup -->
+ <path d="M262 146h34c0 14-6 22-17 22s-17-8-17-22z" fill="#F1E8DC"/>
+ <path d="M296 150c8 0 9 10 0 11" fill="none"/>
+ <path d="M258 168h42" />
+ <path d="M272 138c-4-6 4-8 0-14M284 138c-4-6 4-8 0-14" stroke="#524F47" stroke-width="1.8" fill="none"/>
+ <!-- glasses -->
+ <circle cx="42" cy="160" r="8" fill="none"/><circle cx="62" cy="161" r="8" fill="none"/><path d="M50 160h4"/>
+</g>
+</symbol>
+</defs></svg>
+
+
+<!-- 1 WELCOME phone -->
+<div class="board phone" id="welcome-phone">
+ <div class="top"><div class="wordmark"><span class="mk"></span>My Call Helper</div><div class="aa">Aa</div></div>
+ <div style="padding:.25em 1.25em 0"><svg class="reveal" viewBox="0 0 360 240" style="width:100%;height:auto;display:block"><use href="#scene"/></svg></div>
+ <div style="padding:.5em 1.5em 0">
+  <div class="label people reveal">Made for calm phone calls</div>
+  <div class="title reveal d1" style="font-size:2.4em;margin-top:.35em">Your notes for every phone call.</div>
+  <p class="reveal d2" style="font-size:1.125em;line-height:1.5;margin-top:.8em">Put the call on speaker. I write down what's said, and I tell you if it sounds like a scam.</p>
+ </div>
+ <div style="position:absolute;left:1.5em;right:1.5em;bottom:2em">
+  <div class="btn primary reveal d3">Try a sample call</div>
+  <div class="btn quiet reveal d4" style="margin-top:.75em">Start listening</div>
+  <p class="muted reveal d5" style="text-align:center;margin-top:1.1em;font-size:1em">Nothing is recorded. Notes stay on this device.</p>
+ </div>
+</div>
+
+<!-- 2 MY CALLS phone -->
+<div class="board phone" id="calls-phone">
+ <div class="top"><div class="wordmark"><span class="mk"></span>My Call Helper</div><div class="aa">Aa</div></div>
+ <div style="padding:1.25em 1.25em 0">
+  <div class="title" style="font-size:2.25em">My calls</div>
+  <p class="hint" style="margin-top:1em">For example, doctor</p>
+  <div style="display:flex;align-items:center;gap:.6em;background:var(--surface);border:1px solid var(--control);border-radius:14px;height:3.25em;padding:0 1em"><svg class="ico" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5" fill="none" stroke="#524F47" stroke-width="2"/><path d="M13 13l4 4" stroke="#524F47" stroke-width="2" stroke-linecap="round"/></svg><span class="muted" style="font-size:1.0625em">Search my calls</span></div>
+  <div class="label" style="margin:1.6em 0 .6em .2em">Today</div>
+  <div class="group">
+   <div class="row"><div class="grow"><div class="t">Bank call about my card</div><div class="s">3:42 PM · 12 min</div><div style="margin-top:.5em"><span class="chip stop"><svg class="ico" viewBox="0 0 20 20"><path d="M7 2h6l5 5v6l-5 5H7l-5-5V7z" fill="currentColor"/><path d="M10 6v5M10 13.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Scam warning</span></div></div><span class="chev"></span></div>
+   <div class="row"><div class="grow"><div class="t">Dr. Patel's office</div><div class="s">10:05 AM · 6 min</div><div style="margin-top:.5em"><span class="chip ok"><svg class="ico" viewBox="0 0 20 20"><path d="M5 10.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>No warning signs</span></div></div><span class="chev"></span></div>
+  </div>
+  <div class="label" style="margin:1.6em 0 .6em .2em">Yesterday</div>
+  <div class="group">
+   <div class="row"><div class="grow"><div class="t">Pharmacy refill</div><div class="s">2:18 PM · 4 min</div><div style="margin-top:.5em"><span class="chip ok"><svg class="ico" viewBox="0 0 20 20"><path d="M5 10.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>No warning signs</span></div></div><span class="chev"></span></div>
+   <div class="row"><div class="grow"><div class="t">"Delivery" about a parcel</div><div class="s">9:30 AM · 3 min</div><div style="margin-top:.5em"><span class="chip warn"><svg class="ico" viewBox="0 0 20 20"><path d="M10 2.5l8 14H2z" fill="currentColor"/><path d="M10 8v4M10 14.2v.3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Be careful</span></div></div><span class="chev"></span></div>
+  </div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:1.5em 1.25em 1.5em;background:linear-gradient(rgba(247,244,236,0),var(--paper) 35%)"><div class="btn primary">Start listening</div></div>
+</div>
+
+<!-- 3 LISTENING phone calm -->
+<div class="board phone" id="listening-phone">
+ <div class="top"><span class="pill"><span class="wave"><i></i><i></i><i></i><i></i></span>Listening · 04:12</span><div class="aa">Aa</div></div>
+ <div style="padding:.75em 1.25em 0">
+  <div class="surface" style="padding:1.25em;display:flex;gap:.9em;align-items:flex-start">
+   <span class="check"><svg viewBox="0 0 20 20" width="20" height="20" style="width:1.2em;height:1.2em"><path d="M5 10.5l3 3 7-7" fill="none" stroke="#1A5229" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+   <div><div style="font-weight:700;font-size:1.375em;line-height:1.25">No warning signs so far</div><div class="muted" style="margin-top:.35em;font-size:1em"><span class="dot"></span>I can hear the call.</div></div>
+  </div>
+  <div class="seg" style="margin-top:1.25em"><b class="on">Notes</b><b>Everything said</b></div>
+  <div style="margin-top:1em">
+   <div class="note"><span class="time">4:01</span>The caller says he's from the bank's fraud team.</div>
+   <div class="note"><span class="time">4:05</span>He says there's a charge of $480 at an electronics store.</div>
+   <div class="note"><span class="time">4:09</span>You said you didn't make that purchase.</div>
+   <div class="note new"><span class="time">4:12</span>He asks you to confirm your full name and date of birth.</div>
+  </div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:1em 1.25em 1.5em;background:linear-gradient(rgba(247,244,236,0),var(--paper) 30%)"><div class="btn text" style="justify-content:center"><svg class="ico" viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="2" fill="#1A1A17"/></svg>Stop listening</div></div>
+</div>
+
+<!-- 4 LISTENING STOP phone -->
+<div class="board phone" id="stop-phone" style="background:var(--stop);color:#fff">
+ <div class="top"><span class="pill" style="color:var(--ink)"><span class="wave"><i></i><i></i><i></i><i></i></span>Listening · 06:40</span><div class="aa" style="color:var(--ink)">Aa</div></div>
+ <div style="padding:2.25em 1.5em 0">
+  <div style="display:flex;align-items:center;gap:.4em"><svg viewBox="0 0 20 20" style="width:3.2em;height:3.2em"><path d="M7 2h6l5 5v6l-5 5H7l-5-5V7z" fill="#fff"/><path d="M10 6v5M10 13.5v.5" stroke="#9E1B14" stroke-width="2" stroke-linecap="round"/></svg><div style="font-weight:700;font-size:4.5em;letter-spacing:-.01em;line-height:1">STOP</div></div>
+  <div style="font-weight:700;font-size:2em;line-height:1.15;margin-top:.5em">Hang up now.</div>
+  <p style="font-size:1.25em;line-height:1.45;margin-top:.75em">He asked for the code the bank texted you. Your bank never asks for that.</p>
+ </div>
+ <div style="position:absolute;left:1.5em;right:1.5em;bottom:2em">
+  <div class="btn" style="background:#fff;color:var(--stop);min-height:3.75em;font-size:1.25em">Call Sarah</div>
+  <p style="text-align:center;margin-top:1.25em;font-size:1.0625em;text-decoration:underline;text-underline-offset:.2em">This is a false alarm</p>
+ </div>
+</div>
+
+<!-- 5 SUMMARY phone -->
+<div class="board phone" id="summary-phone">
+ <div class="top"><div class="btn text" style="padding:0;min-height:2.75em;font-size:1em"><span class="chev" style="transform:rotate(-135deg);margin-right:.2em"></span>My calls</div><div class="aa">Aa</div></div>
+ <div style="padding:.5em 1.25em 0">
+  <div class="title" style="font-size:2em">Bank call about my card</div>
+  <p class="muted" style="margin-top:.5em">Thursday, December 17, 3:42 PM · 12 min</p>
+  <div class="surface" style="margin-top:1.1em;padding:1.1em 1.2em">
+   <div style="display:flex;align-items:center;gap:.6em"><svg viewBox="0 0 20 20" style="width:2em;height:2em"><path d="M7 2h6l5 5v6l-5 5H7l-5-5V7z" fill="#9E1B14"/><path d="M10 6v5M10 13.5v.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span style="font-weight:700;font-size:1.375em;color:var(--stop)">Scam warning</span></div>
+   <p style="font-size:1.0625em;line-height:1.5;margin-top:.6em">The caller asked for your card number and the code your bank texted you. Your bank never asks for these.</p>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:.6em">
+   <div class="btn text" style="font-size:1em"><svg class="ico" viewBox="0 0 20 20"><path d="M4 14l8.5-8.5 2 2L6 16H4z" fill="none" stroke="#1A1A17" stroke-width="1.8" stroke-linejoin="round"/></svg>Rename</div>
+   <div class="btn text" style="font-size:1em;color:var(--brown)"><svg class="ico" viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10" rx="2" fill="none" stroke="#5E4329" stroke-width="1.8"/><path d="M3.5 6l6.5 5 6.5-5" fill="none" stroke="#5E4329" stroke-width="1.8"/></svg>Email Sarah</div>
+   <div class="btn text" style="font-size:1em;color:var(--stop)"><svg class="ico" viewBox="0 0 20 20"><path d="M5 6h10l-1 11H6zM8 6V4h4v2M3.5 6h13" fill="none" stroke="#9E1B14" stroke-width="1.8" stroke-linejoin="round"/></svg>Delete</div>
+  </div>
+  <div class="seg" style="margin-top:.5em"><b class="on">Summary</b><b>Everything said</b></div>
+  <div class="label" style="margin:1.2em 0 .6em .2em">What to do now</div>
+  <div class="group">
+   <div class="row" style="align-items:flex-start"><span style="width:1.5em;height:1.5em;border:2px solid var(--control);border-radius:6px;flex:none;margin-top:.1em"></span><div class="grow" style="font-size:1.0625em;line-height:1.4">Call your bank using the number on the back of your card.</div></div>
+   <div class="row" style="align-items:flex-start"><span style="width:1.5em;height:1.5em;border-radius:6px;flex:none;margin-top:.1em;background:var(--olive);display:grid;place-items:center"><svg viewBox="0 0 20 20" style="width:1em"><path d="M5 10.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="grow muted" style="font-size:1.0625em;line-height:1.4;text-decoration:line-through">Don't share the code with anyone.</div></div>
+  </div>
+ </div>
+</div>
+
+<!-- 6 LISTENING iPad -->
+<div class="board ipad" id="listening-ipad">
+ <div class="top" style="padding:1em 2em;height:4.5em"><span class="pill"><span class="wave"><i></i><i></i><i></i><i></i></span>Listening · 04:12</span><div style="display:flex;gap:1em;align-items:center"><div class="btn text"><svg class="ico" viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="2" fill="#1A1A17"/></svg>Stop listening</div><div class="aa">Aa</div></div></div>
+ <div style="display:grid;grid-template-columns:420px 1fr;gap:2em;padding:.5em 2em 2em;height:calc(100% - 4.5em)">
+  <div>
+   <div class="surface" style="padding:1.6em;display:flex;gap:1em;align-items:flex-start">
+    <span class="check" style="width:2.6em;height:2.6em"><svg viewBox="0 0 20 20" style="width:1.4em"><path d="M5 10.5l3 3 7-7" fill="none" stroke="#1A5229" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div><div style="font-weight:700;font-size:1.75em;line-height:1.2">No warning signs so far</div><div class="muted" style="margin-top:.5em;font-size:1.125em"><span class="dot"></span>I can hear the call.</div></div>
+   </div>
+   <div class="surface" style="padding:1.4em 1.6em;margin-top:1.25em;box-shadow:none;background:transparent;border:1px solid var(--hair)">
+    <div class="label">Hang up if anyone asks for</div>
+    <div style="font-size:1.125em;line-height:1.7;margin-top:.5em">A code sent by text<br>Your password, PIN or card number<br>Gift cards or crypto<br>Control of your screen</div>
+   </div>
+   <div style="margin-top:1.25em;background:var(--brown-wash);border-radius:20px;padding:1.2em 1.4em;display:flex;gap:1em;align-items:center">
+    <span style="width:3em;height:3em;border-radius:50%;background:#FFFDF8;display:grid;place-items:center;font-family:var(--serif);font-size:1.25em;color:var(--brown);flex:none;box-shadow:inset 0 0 0 1.5px rgba(94,67,41,.35)">S</span>
+    <div style="flex:1"><div class="label people">Your person</div><div style="font-weight:700;font-size:1.25em;color:var(--brown);margin-top:.15em">Sarah</div><div style="color:var(--brown);margin-top:.1em">I'll tell you to call her if anything sounds wrong.</div></div>
+   </div>
+  </div>
+  <div class="window" style="padding:1.5em 2em;display:flex;flex-direction:column">
+   <div class="seg" style="width:24em"><b class="on">Notes</b><b>Everything said</b></div>
+   <div style="margin-top:1em;font-size:1.125em">
+    <div class="note"><span class="time">3:52</span>The call is from 1-800 number that says it's your bank.</div>
+    <div class="note"><span class="time">4:01</span>The caller says he's from the bank's fraud team.</div>
+    <div class="note"><span class="time">4:05</span>He says there's a charge of $480 at an electronics store.</div>
+    <div class="note"><span class="time">4:09</span>You said you didn't make that purchase.</div>
+    <div class="note new"><span class="time">4:12</span>He asks you to confirm your full name and date of birth.</div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- 7 LISTENING phone 200% -->
+<div class="board phone xl" id="listening-phone-200" style="font-size:28px">
+ <div class="top" style="height:auto;padding:.4em .7em"><span class="pill" style="font-size:.8em"><span class="wave"><i></i><i></i><i></i><i></i></span>04:12</span><div class="aa" style="font-size:.8em">Aa</div></div>
+ <div style="padding:.2em .6em 0">
+  <div class="surface" style="padding:.6em .7em;display:flex;gap:.5em;align-items:flex-start">
+   <span class="check" style="width:1.3em;height:1.3em"><svg viewBox="0 0 20 20" style="width:.8em"><path d="M5 10.5l3 3 7-7" fill="none" stroke="#1A5229" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+   <div style="font-weight:700;font-size:1.05em;line-height:1.2">No warning signs so far</div>
+  </div>
+  <div class="seg" style="margin-top:.5em;font-size:.8em"><b class="on">Notes</b><b>Everything said</b></div>
+  <div style="margin-top:.3em">
+   <div class="note" style="font-size:.9em">He says there's a charge of $480.</div>
+   <div class="note new" style="font-size:.9em;margin:0 -.3em;padding:.3em">He asks you to confirm your full name and date of birth.</div>
+  </div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;padding:.3em .6em .6em;background:var(--paper)"><div class="btn text" style="justify-content:center;font-size:.9em"><svg class="ico" viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="2" fill="#1A1A17"/></svg>Stop listening</div></div>
+</div>
+
+<!-- 8 HUB desktop -->
+<div class="board hub" id="hub-desktop">
+ <div class="nav"><div class="wordmark" style="font-size:22px"><span class="mk"></span>Anti-Scam Tools</div><div class="links"><span>My Call Helper</span><span>How it works</span><span>Privacy</span></div><span class="cta">Open My Call Helper</span></div>
+ <div style="display:grid;grid-template-columns:600px 1fr;gap:40px;padding:56px 64px 0 64px">
+  <div>
+   <span class="tag reveal"><em>Free</em>No sign-in. Works in your browser.</span>
+   <h1 class="title reveal d1" style="font-size:76px;margin-top:28px">A calm second pair of ears on every phone call.</h1>
+   <p class="reveal d2" style="font-size:21px;line-height:1.5;margin-top:24px;max-width:30em">Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.</p>
+   <div class="reveal d3" style="display:flex;gap:14px;margin-top:36px"><span class="btn primary" style="border-radius:999px;padding:0 28px">Try a sample call</span><span class="btn quiet" style="border-radius:999px;padding:0 28px">Open My Call Helper</span></div>
+   <p class="muted reveal d4" style="margin-top:22px;font-size:16px">Nothing is recorded. Your notes stay on your device.</p>
+  </div>
+  <div style="position:relative;height:720px">
+   <div class="reveal d2" style="position:absolute;left:40px;right:-64px;top:0;bottom:40px;border-radius:28px 0 0 28px;background:#EEF0DF"><svg viewBox="0 0 360 240" style="position:absolute;right:40px;top:24px;width:560px"><use href="#scene"/></svg></div>
+   <div class="window reveal d3" style="position:absolute;left:0;top:360px;width:470px;padding:22px 24px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" style="box-shadow:none"><span class="wave"><i></i><i></i><i></i><i></i></span>Listening · 04:12</span><span class="chip ok" style="font-size:15px"><svg class="ico" viewBox="0 0 20 20"><path d="M5 10.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>No warning signs</span></div>
+    <div class="seg" style="margin-top:18px;width:300px;font-size:15px"><b class="on">Notes</b><b>Everything said</b></div>
+    <div style="margin-top:10px;font-size:16px">
+     <div class="note"><span class="time">4:01</span>The caller says he's from the bank's fraud team.</div>
+     <div class="note"><span class="time">4:05</span>He says there's a charge of $480 at an electronics store.</div>
+     <div class="note"><span class="time">4:09</span>You said you didn't make that purchase.</div>
+     <div class="note new"><span class="time">4:12</span>He asks you to confirm your full name and date of birth.</div>
+    </div>
+   </div>
+   <div class="reveal d5" style="position:absolute;right:-24px;top:330px;width:200px;height:370px;border-radius:30px;background:var(--stop);color:#fff;box-shadow:var(--shadow-window);padding:56px 20px 20px;border:6px solid #fff">
+    <div style="font-weight:700;font-size:46px;line-height:1">STOP</div>
+    <div style="font-weight:700;font-size:21px;margin-top:10px">Hang up now.</div>
+    <p style="font-size:15px;line-height:1.4;margin-top:10px">He asked for the code the bank texted you.</p>
+    <div style="position:absolute;left:16px;right:16px;bottom:18px;background:#fff;color:var(--stop);border-radius:12px;text-align:center;font-weight:700;padding:12px 0">Call Sarah</div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- 9 HUB phone -->
+<div class="board hubphone" id="hub-phone">
+ <div class="nav" style="padding:16px 20px"><div class="wordmark" style="font-size:19px"><span class="mk"></span>Anti-Scam Tools</div><span class="aa" style="width:44px;height:44px"><svg viewBox="0 0 20 20" style="width:20px"><path d="M3 6h14M3 10h14M3 14h14" stroke="#1A1A17" stroke-width="2" stroke-linecap="round"/></svg></span></div>
+ <div style="padding:28px 20px 0">
+  <span class="tag"><em>Free</em>No sign-in</span>
+  <h1 class="title" style="font-size:44px;margin-top:20px">A calm second pair of ears on every phone call.</h1>
+  <p style="font-size:19px;line-height:1.5;margin-top:18px">Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.</p>
+  <span class="btn primary" style="border-radius:999px;margin-top:26px">Try a sample call</span>
+  <span class="btn quiet" style="border-radius:999px;margin-top:12px">Open My Call Helper</span>
+  <p class="muted" style="margin-top:16px;font-size:16px;text-align:center">Nothing is recorded. Your notes stay on your device.</p>
+ </div>
+ <div style="position:relative;margin-top:40px;height:660px">
+  <div style="position:absolute;left:20px;right:0;top:0;bottom:0;border-radius:24px 0 0 24px;background:#EEF0DF"><svg viewBox="0 0 360 240" style="position:absolute;left:0;top:8px;width:370px"><use href="#scene"/></svg></div>
+  <div class="window" style="position:absolute;left:0;right:36px;top:250px;padding:16px 18px">
+   <span class="pill" style="box-shadow:none;font-size:14px"><span class="wave"><i></i><i></i><i></i><i></i></span>Listening · 04:12</span>
+   <div style="margin-top:12px;font-size:16px">
+    <div class="note"><span class="time">4:05</span>He says there's a charge of $480.</div>
+    <div class="note"><span class="time">4:09</span>You said you didn't make that purchase.</div>
+    <div class="note new"><span class="time">4:12</span>He asks you to confirm your date of birth.</div>
+   </div>
+  </div>
+  <div style="position:absolute;right:20px;bottom:24px;width:180px;border-radius:22px;background:var(--stop);color:#fff;box-shadow:var(--shadow-window);padding:22px 16px;border:5px solid #fff"><div style="font-weight:700;font-size:36px;line-height:1">STOP</div><div style="font-weight:700;font-size:17px;margin-top:8px">Hang up now.</div></div>
+ </div>
+ <div style="padding:40px 20px">
+  <div class="label">How it works</div>
+  <div class="group" style="margin-top:12px">
+   <div class="row"><span class="title" style="font-size:28px;width:1.2em;color:var(--brown)">1</span><div class="grow"><div class="t">Put the call on speaker</div><div class="s">Keep this page open next to the phone.</div></div></div>
+   <div class="row"><span class="title" style="font-size:28px;width:1.2em;color:var(--brown)">2</span><div class="grow"><div class="t">Read the notes as you talk</div><div class="s">Big, plain words, written as the call goes.</div></div></div>
+   <div class="row"><span class="title" style="font-size:28px;width:1.2em;color:var(--brown)">3</span><div class="grow"><div class="t">Hang up on STOP</div><div class="s">Then call someone you trust.</div></div></div>
+  </div>
+ </div>
+</div>
+
+
+<div class="board phone" id="allowmic-phone">
+ <div class="top"><div class="wordmark"><span class="mk"></span>My Call Helper</div><div class="aa">Aa</div></div>
+ <div style="padding:.25em 1.25em 0"><svg viewBox="0 0 360 240" style="width:100%;display:block"><use href="#scene"/></svg></div>
+ <div style="padding:.5em 1.5em 0">
+  <div class="label">Step 1 of 2</div>
+  <div class="title" style="font-size:2.2em;margin-top:.35em">Let me hear the call.</div>
+  <p style="font-size:1.125em;line-height:1.5;margin-top:.8em">Your browser will ask to use the microphone. Press <b>Allow</b>.</p>
+  <div style="margin-top:1em;display:flex;gap:.7em;align-items:flex-start;background:var(--blue-wash);color:var(--blue);border-radius:14px;padding:.85em 1em"><svg viewBox="0 0 20 20" style="width:1.3em;flex:none;margin-top:.1em"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="#284F68" stroke-width="1.8"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" fill="none" stroke="#284F68" stroke-width="1.8" stroke-linecap="round"/></svg><span style="font-size:1em;line-height:1.45">I only listen while this page is open. Nothing is recorded.</span></div>
+ </div>
+ <div style="position:absolute;left:1.5em;right:1.5em;bottom:2em"><div class="btn primary">Allow the microphone</div></div>
+</div>
+
+<div class="board" id="brand" style="width:1440px;height:820px;padding:64px">
+ <div class="label people">The brand</div>
+ <div style="display:grid;grid-template-columns:520px 1fr;gap:56px;margin-top:20px">
+  <div>
+   <div style="display:flex;gap:28px;align-items:center"><span class="mk" style="width:132px;height:132px;display:block;background:var(--surface);border-radius:32px;box-shadow:var(--shadow-lift);position:relative"><span class="wordmark" style="position:absolute;inset:22px"><span class="mk" style="width:88px;height:88px"></span></span></span>
+    <div><div class="wordmark" style="font-size:40px"><span class="mk"></span>My Call Helper</div><div class="muted" style="margin-top:8px;font-size:17px">by Anti-Scam Tools</div></div></div>
+   <p style="font-size:19px;line-height:1.55;margin-top:32px">The mark is a person (the warm brown dot) with two soft sound arcs around them: someone listening with you. Olive is the helper; brown is the people in your life; blue is the call itself.</p>
+   <div style="display:flex;gap:12px;margin-top:28px;flex-wrap:wrap">
+    <span class="chip" style="background:var(--olive-wash);color:var(--olive);font-size:15px">Olive · the helper, main actions</span>
+    <span class="chip" style="background:var(--brown-wash);color:var(--brown);font-size:15px">Brown · your people (Sarah)</span>
+    <span class="chip" style="background:var(--blue-wash);color:var(--blue);font-size:15px">Blue · the call, listening</span>
+    <span class="chip" style="background:var(--honey);color:var(--ink);font-size:15px">Honey · warmth, decoration only</span>
+   </div>
+   <p class="muted" style="margin-top:24px;font-size:16px;line-height:1.5">Green, amber and red stay reserved for the call's status, each with its icon and word.</p>
+  </div>
+  <div class="surface" style="padding:28px;border-radius:28px"><svg viewBox="0 0 360 240" style="width:100%;display:block"><use href="#scene"/></svg><p class="muted" style="margin-top:12px;font-size:15px">Kitchen table: the phone on speaker, the notes on the tablet, tea, reading glasses, and the family photo on the wall. One hand-drawn line weight, warm washes, slight wobble. Used on Welcome, Allow the microphone, and the hub; never during a call.</p></div>
+ </div>
+</div>
+
+<!-- 10 SPEC -->
+<div class="board spec" id="spec">
+ <h1>Warm paper: the direction</h1>
+ <p style="font-size:20px;line-height:1.5;max-width:52em;margin-top:14px">Warm paper with grain, an olive helper, brown for your people and blue for the call, an editorial serif for titles and the most readable sans for everything you read during a call. The app feels like a calm notebook; STOP is the only loud thing. Motion is short, purposeful and always respects Reduce Motion.</p>
+ <div class="cols">
+ <div>
+ <h2>Type</h2>
+ <table>
+  <tr><th>Role</th><th>Face</th><th>Size / weight / tracking</th></tr>
+  <tr><td>Hub hero</td><td style="font-family:var(--serif);font-size:28px">Literata</td><td>76 desktop, 44 phone / 400 / -2%, line 1.08</td></tr>
+  <tr><td>Screen title</td><td style="font-family:var(--serif);font-size:22px">Literata</td><td>32–36 / 400 / -2%</td></tr>
+  <tr><td>Status, verdict</td><td style="font-weight:700">Atkinson Next</td><td>22 phone, 28 iPad / 700</td></tr>
+  <tr><td>Notes, body</td><td>Atkinson Next</td><td>18 / 400; newest 600</td></tr>
+  <tr><td>Labels, meta</td><td>Atkinson Next</td><td>14–16 / 600–700</td></tr>
+ </table>
+ <p class="muted" style="margin-top:10px">Three sizes per screen at most. Serif never in the call itself: titles, the hub and summaries only.</p>
+ <h2>Colour</h2>
+ <div class="sw">
+  <div><span style="background:#F7F4EC;border-bottom:1px solid var(--hair)"></span><p><b>Paper</b> #F7F4EC<br>page, with grain</p></div>
+  <div><span style="background:#FFFDF8;border-bottom:1px solid var(--hair)"></span><p><b>Surface</b> #FFFDF8<br>cards, windows</p></div>
+  <div><span style="background:#1A1A17"></span><p><b>Ink</b> #1A1A17<br>15.9:1 on paper</p></div>
+  <div><span style="background:#524F47"></span><p><b>Muted</b> #524F47<br>7.4:1 on paper</p></div>
+  <div><span style="background:#46521A"></span><p><b>Olive</b> #46521A<br>the helper, main actions; 8.3:1 with cream</p></div>
+  <div><span style="background:#5E4329"></span><p><b>Brown</b> #5E4329<br>your people; 8.3:1</p></div><div><span style="background:#284F68"></span><p><b>Blue</b> #284F68<br>the call, listening; 7.9:1</p></div><div><span style="background:#F6E6C8"></span><p><b>Honey</b> #F6E6C8<br>warm wash, never text</p></div>
+  <div><span style="background:#1A5229"></span><p><b>OK</b> #1A5229 on #E8F2EA</p></div>
+  <div><span style="background:#6B4100"></span><p><b>Careful</b> #6B4100 on #FDF3DC</p></div>
+  <div><span style="background:#9E1B14"></span><p><b>STOP</b> #9E1B14<br>white 8.0:1</p></div>
+ </div>
+ <p class="muted" style="margin-top:12px">Grays are warm. Eyebrows are olive (or brown when about people) with a short olive rule. Hairlines rgba(71,67,42,.14); control edges rgba(71,67,42,.42). High contrast: ink #000, edges 2px #000, olive #3F4D00.</p>
+ <h2>Shape and depth</h2>
+ <p style="line-height:1.6">Buttons 14px; cards 16–20px; product windows 24px; chips and the hub CTA fully round. One soft lift shadow (1/2 + 4/16 at 6%) on cards; one window shadow (0 8 48, 14%) on the hub only. No borders where a surface on paper is enough.</p>
+ </div>
+ <div>
+ <h2>Motion</h2>
+ <table>
+  <tr><th>Moment</th><th>What moves</th><th>Timing</th></tr>
+  <tr><td>Press</td><td>Button scales to .98, fill darkens</td><td>150ms, standard</td></tr>
+  <tr><td>New note</td><td>Rises 8px and fades in; olive wash under it drains away; the previous note turns muted</td><td>400ms in, wash 2.4s</td></tr>
+  <tr><td>Listening</td><td>Four olive bars in the pill, like a voice</td><td>0.9s loop, random phase</td></tr>
+  <tr><td>Calm → Be careful</td><td>Status card height and colour morph in place; icon swaps with a 90ms crossfade; nothing else moves</td><td>320ms, emphasized</td></tr>
+  <tr><td>→ STOP</td><td>Red fills the screen from the status card outward, text arrives 80ms later. No flashing, no shake</td><td>240ms; instant with Reduce Motion</td></tr>
+  <tr><td>"I said it", to-do done</td><td>Check stroke draws, row text dims</td><td>300ms</td></tr>
+  <tr><td>Email</td><td>"Sending…" → check draws → "Emailed Sarah at 3:56 PM"</td><td>real time, then 300ms</td></tr>
+  <tr><td>Tabs</td><td>White thumb slides between segments</td><td>240ms</td></tr>
+  <tr><td>Hub entrance</td><td>Tag, headline, line, buttons, window, phone rise 16px in sequence</td><td>700ms each, 60ms stagger</td></tr>
+ </table>
+ <p class="muted" style="margin-top:10px">Easing: standard cubic-bezier(.4,0,.2,1) (Granola's own); emphasized (.2,0,0,1). Reduce Motion: every move becomes a 120ms fade or nothing; the wave stops and shows still bars.</p>
+ <h2>Where it comes from</h2>
+ <p style="line-height:1.6">granola.ai, measured Dec 19: serif display at 86px / 400 / -2% tracking; warm off-whites #F7F7F2 and #FCFCF8; one olive CTA #5B6F00 (ours is darker to reach 7:1); product shown in a calm window with a 0 8 48 shadow; 150–300ms transitions on (.4,0,.2,1); a 0.9s voice-wave. motionsites.ai award picks: one choreographed hero entrance, motion that explains the product, everything else still.</p>
+ </div>
+ </div>
+</div>
+
+</body></html>
