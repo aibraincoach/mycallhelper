@@ -28,6 +28,8 @@ export type CallRecord = {
   /** Three to five bullets from the summary model (packet §4.7). */
   about: string[];
   notes: string[];
+  /** Warm boards (issue 242): seconds from the call start when each note appeared; aligned with notes. */
+  noteTimes?: number[];
   fullText: string;
   verdict: Verdict;
   reasons: CallReason[];
@@ -194,13 +196,24 @@ export async function deleteCall(id: string): Promise<void> {
  * Each note is its own committed write, so a call interrupted mid-way loses at
  * most the note that was in flight — never the notes already written.
  */
-export async function appendNote(callId: string, note: string): Promise<void> {
+export async function appendNote(callId: string, note: string, atSeconds?: number): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
   if (existing) {
-    store.put({ ...existing, notes: [...existing.notes, note], lastActiveAt: new Date().toISOString() });
+    // Issue 242: the note's elapsed time, aligned with its index in `notes`.
+    let noteTimes = existing.noteTimes;
+    if (atSeconds !== undefined) {
+      noteTimes = [...(existing.noteTimes ?? [])];
+      noteTimes[existing.notes.length] = Math.max(0, Math.round(atSeconds));
+    }
+    store.put({
+      ...existing,
+      notes: [...existing.notes, note],
+      ...(noteTimes ? { noteTimes } : {}),
+      lastActiveAt: new Date().toISOString(),
+    });
   }
   await txDone(tx);
 }

@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
 import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import { useT } from "@/lib/i18n/react";
+import { formatNoteTime } from "@/lib/listening/top-bar-store";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
 // if the person scrolls up, the panel stops following and "Jump to newest"
@@ -15,9 +16,11 @@ type Props = {
   state: LevelState;
   /** Word-for-word text so far, including the turn still being spoken. */
   fullText: string;
+  /** Issue 242: seconds from the call start for each model note, aligned with its index. */
+  times?: number[];
 };
 
-export function NotesPanel({ state, fullText }: Props) {
+export function NotesPanel({ state, fullText, times }: Props) {
   const words = useT().listening.notes;
   const [tab, setTab] = useState<"notes" | "all">("notes");
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -144,12 +147,19 @@ export function NotesPanel({ state, fullText }: Props) {
                 // Warm boards: the newest note in calm sits on the olive wash, in ink and bold.
                 const newest = !hot && state.level === "ok" && i === notes.length - 1;
                 const cls = ["note", hot ? "note-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
+                const at = n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
                 return (
                 <li
                   key={i}
                   className={cls}
                   data-testid="note"
                 >
+                  {/* Warm boards (issue 242): the time a note appeared, mm:ss from the call start. */}
+                  {typeof at === "number" && Number.isFinite(at) ? (
+                    <span className="note-time" data-testid="note-time">
+                      {formatNoteTime(at)}
+                    </span>
+                  ) : null}
                   {n.text}
                 </li>
                 );
