@@ -156,6 +156,19 @@ export function ListeningScreen() {
   // itself, and "Start again" in progress.
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
+  /** Issue 244: tall portrait layout (not wide landscape, at least 701px tall) — bottom Stop. */
+  const [tallPortrait, setTallPortrait] = useState(false);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1000px) and (min-aspect-ratio: 1/1)");
+    const update = () => setTallPortrait(!wide.matches && window.innerHeight >= 701);
+    update();
+    wide.addEventListener("change", update);
+    window.addEventListener("resize", update);
+    return () => {
+      wide.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   const [restarting, setRestarting] = useState(false);
   const restartingRef = useRef(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -714,9 +727,13 @@ export function ListeningScreen() {
 
   // STOP: "I hung up" in the panel is the one way out (packet §4.6).
   // Slice 47: the pill shows a problem at every level, and the bar's status line its words.
+  // Issue 244: one Stop button at a time — the bottom one on tall portrait layouts with no
+  // problem card and no STOP; otherwise the top bar's.
   useEffect(() => {
     const bar = listeningBarStore.get();
     const stopShowing = levelState.level === "stop";
+    const problemNow = (!!shownProblem || !!stopped) && levelState.level === "ok";
+    const bottomStop = tallPortrait && !problemNow && !stopShowing;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
     const stoppedOn = !!stopped;
@@ -727,11 +744,12 @@ export function ListeningScreen() {
         (bar.problem ?? null) !== shownProblem ||
         (bar.problemAnnouncement ?? "") !== announcement ||
         !!bar.stopped !== stoppedOn ||
-        bar.stoppedElapsedMs !== stoppedElapsedMs)
+        bar.stoppedElapsedMs !== stoppedElapsedMs ||
+        !!bar.bottomStop !== bottomStop)
     ) {
-      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs });
+      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs, bottomStop });
     }
-  }, [levelState.level, ready, shownProblem, announcement, stopped]);
+  }, [levelState.level, ready, shownProblem, announcement, stopped, tallPortrait]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -775,6 +793,7 @@ export function ListeningScreen() {
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   // Slice 37 Part B: "stopped" takes the same slot, and outranks a problem.
   const problemShowing = (!!shownProblem || !!stopped) && levelState.level === "ok";
+  const bottomStop = tallPortrait && !problemShowing && levelState.level !== "stop";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
@@ -901,6 +920,23 @@ export function ListeningScreen() {
         </div>
         <NotesPanel state={levelState} fullText={shown} times={noteTimesRef.current} />
       </div>
+      {/* Warm boards (issue 244): Stop listening is a plain bottom button with a small square
+          mark on tall portrait layouts; otherwise (wide landscape, short screens, problem cards,
+          STOP) the top bar's button is the one shown. */}
+      {bottomStop ? (
+        <button
+          type="button"
+          className="stop-bottom"
+          onClick={() => void endListening(false)}
+          disabled={saving}
+          data-testid="stop-listening"
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+            <rect x="1" y="1" width="12" height="12" rx="2" fill="currentColor" />
+          </svg>
+          {saving ? t.topBar.saving : t.topBar.stopListening}
+        </button>
+      ) : null}
     </div>
   );
 }

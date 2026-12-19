@@ -21,6 +21,11 @@ export type ListeningBar = {
    * listening" in the top bar, so there is only one way out (packet §4.6).
    */
   stopShowing?: boolean;
+  /**
+   * Issue 244: the bottom "Stop listening" button is the one shown (tall portrait layouts with
+   * no problem card and no STOP); the top bar then hides its own Stop button.
+   */
+  bottomStop?: boolean;
   /** Slice 11: sample-call demo pill copy instead of "Listening". */
   sampleDemo?: boolean;
   /**

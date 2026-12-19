@@ -515,3 +515,42 @@
     transform: scaleX(1);
   }
 }
+
+
+/* Warm boards (issue 243): Stop listening at the bottom of the listening screen. */
+.stop-bottom {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  align-self: center;
+  min-height: var(--control-min-size);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.stop-bottom:hover:not(:disabled) {
+  background: var(--color-olive-wash);
+}
+
+.stop-bottom:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.stop-bottom:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+
