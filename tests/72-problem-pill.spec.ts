@@ -192,8 +192,9 @@ test.describe("the pill during a warning", () => {
               expect(m.pillLabel, id).toMatch(/^Problem, /);
               if (v.phone) expect(m.pillText, `${id}: icon and time only`).toMatch(/^\d\d:\d\d$/);
               else expect(m.pillText, id).toMatch(/^Problem · \d\d:\d\d$/);
-              // Look: white, an ink edge (2px; 3px in high contrast), square.
-              expect(rgb(m.style.bg), id).toEqual([255, 255, 255]);
+              // Look: the warm surface (white in high contrast), an ink edge (2px; 3px in high
+              // contrast), square.
+              expect(rgb(m.style.bg), id).toEqual(c === "high" ? [255, 255, 255] : [255, 253, 248]);
               expect(m.style.borderW, id).toBe(c === "high" ? "3px" : "2px");
               expect(m.style.border, id).toBe(m.style.color);
               expect(m.style.radius, id).toBe("0px");
