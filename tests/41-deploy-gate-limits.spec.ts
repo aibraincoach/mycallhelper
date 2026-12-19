@@ -261,7 +261,11 @@ test.describe("hole 4: the per-call cap holds under parallel requests", () => {
       handleHelperEmailRequest(paidRequest("helper-email", body), "k", { fetchImpl: slowOkSend, ...quiet }),
       handleHelperEmailRequest(paidRequest("helper-email", body), "k", { fetchImpl: slowOkSend, ...quiet }),
     ]);
-    expect([a.status, b.status].sort()).toEqual([200, 429]);
+    // Issue 204 contract: the send still running answers 409 in_progress (not 429 cap_exceeded);
+    // a repeat after success answers 200 alreadySent (tests/32).
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    const second = a.status === 409 ? a : b;
+    expect(await second.json()).toEqual({ ok: false, error: "in_progress" });
     expect(sends).toBe(1);
   });
 
