@@ -139,17 +139,21 @@ export function NotesPanel({ state, fullText }: Props) {
         {view === "notes" ? (
           notes.length ? (
             <ul className="note-list" data-testid="note-list">
-              {notes.map((n, i) => (
+              {notes.map((n, i) => {
+                const hot = state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight;
+                // Warm boards: the newest note in calm sits on the olive wash, in ink and bold.
+                const newest = !hot && state.level === "ok" && i === notes.length - 1;
+                const cls = ["note", hot ? "note-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
+                return (
                 <li
                   key={i}
-                  className={
-                    state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight ? "note note-hot" : n.own ? "note note-own" : "note"
-                  }
+                  className={cls}
                   data-testid="note"
                 >
                   {n.text}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           ) : (
             <p className="notes-empty">{words.empty}</p>

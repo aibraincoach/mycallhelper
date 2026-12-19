@@ -215,6 +215,10 @@
   gap: var(--space-4);
 }
 
+.emailHelper {
+  color: var(--color-people);
+}
+
 .readAloud,
 .emailHelper {
   /* Slice 41 step 1: plain text buttons (globals .text-button). Slice 34 (issue 128): on a
@@ -248,11 +252,12 @@
 /* Large-print SPEC, Summary "Tabs as in Notes": the selected tab is an ink fill with white
    text, the other is white with a 2px ink edge (3px in high contrast). Square, no tray. */
 .tabs {
+  /* Warm boards: a segmented control on the olive wash; the selected tab is a white pill. */
   display: flex;
-  gap: var(--space-2);
-  padding: 0;
-  border-radius: var(--radius);
-  background: none;
+  gap: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-group);
+  background: var(--color-tint);
   align-self: stretch;
   width: 100%;
   max-width: 100%;
@@ -266,13 +271,13 @@
   flex: 1 1 auto;
   max-width: 100%;
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  border: var(--rule-control) solid var(--color-control-border);
-  background: var(--color-surface);
+  border-radius: var(--radius-control);
+  border: none;
+  background: transparent;
   font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-muted);
   cursor: pointer;
   white-space: normal;
   text-align: center;
@@ -281,35 +286,37 @@
 }
 
 .tabActive {
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lift);
 }
 
 /* Large-print SPEC, Summary: the verdict card is white with a 3px edge in the status colour
    and a 12px left edge (as Listening's calm card), square. The title and words are ink; only
    the icon is coloured. */
 .verdictCard {
+  /* Warm boards: a white rounded card with a soft shadow; the status colour is in the icon
+     and the heading. */
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius);
-  border: var(--rule-bar) solid var(--color-panel-border);
-  border-left-width: 12px;
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  border: none;
   background: var(--color-surface);
+  box-shadow: var(--shadow-lift);
 }
 
-.verdictCard[data-verdict="ok"] {
-  border-color: var(--color-ok-strong);
+.verdictCard[data-verdict="stop"] .verdictHeading {
+  color: var(--color-stop);
 }
 
-.verdictCard[data-verdict="careful"] {
-  border-color: var(--color-careful-border);
+.verdictCard[data-verdict="careful"] .verdictHeading {
+  color: var(--color-careful-text);
 }
 
-.verdictCard[data-verdict="stop"] {
-  border-color: var(--color-stop-mark);
+.verdictCard[data-verdict="ok"] .verdictHeading {
+  color: var(--color-ok-strong-text);
 }
 
 /* Planner polish (PR 184): the STOP icon is inline before the heading's first word, on its
@@ -349,8 +356,13 @@
 /* High contrast (#92, packet section 3): white cards with the black edge (tokens: "as today").
    The 3px edge and the 12px left edge stay, so the card keeps its large-print shape. */
 :global([data-contrast="high"]) .verdictCard {
-  border-color: var(--color-border);
+  border: 3px solid var(--color-border);
+  box-shadow: none;
   background: var(--color-surface);
+}
+
+:global([data-contrast="high"]) .verdictCard .verdictHeading {
+  color: var(--color-text);
 }
 
 /* Slice 29 (C6): every control on the summary, and in its delete dialog, has the app's ring. */
@@ -374,10 +386,14 @@
 }
 
 .section h2 {
+  /* Warm boards: the section headings are small olive uppercase labels. */
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
+  font-family: var(--font-family);
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-brand);
   line-height: 1.25;
 }
 
@@ -401,11 +417,18 @@
 
 .todoList {
   list-style: none;
-  padding: 0;
+  padding: 0 var(--space-4);
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lift);
+}
+
+.todoList li + li {
+  border-top: 1px solid var(--color-rule);
 }
 
 /* Planner polish (PR 184): a long to-do's box lines up with its FIRST line, not the middle. */
@@ -464,6 +487,7 @@
 }
 
 .deleteCall {
+  color: var(--color-stop);
   min-height: 52px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
 }
@@ -573,4 +597,26 @@
     word-break: normal;
     hyphens: none;
   }
+}
+
+
+/* Reviewer 05:56Z: high-contrast segmented tabs — active solid black with white text, the
+   inactive tab a 3px black edge, no wash tray. */
+:global([data-contrast="high"]) .tabs {
+  background: transparent;
+  padding: 0;
+  gap: var(--space-2);
+}
+
+:global([data-contrast="high"]) .tab {
+  border: 3px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+:global([data-contrast="high"]) .tabActive {
+  background: var(--color-border);
+  color: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: none;
 }

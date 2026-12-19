@@ -70,6 +70,13 @@ export const fr: Messages = {
   },
 
   welcome: {
+    /** Warm boards (issue 236): the Welcome hero. Builder's Canadian French; flagged false until the reviewer passes it. */
+    hero: {
+      eyebrow: "Pour des appels en toute tranquillité",
+      title: "Vos notes pour chaque appel.",
+      body: "Mettez l'appel sur le haut-parleur. Je note ce qui se dit et je vous préviens si ça ressemble à une fraude.",
+      privacy: "Rien n'est enregistré. Les notes restent sur cet appareil.",
+    },
     title: "Bienvenue dans My Call Helper",
     howTitle: "Comment ça marche",
     steps: {
@@ -122,6 +129,9 @@ export const fr: Messages = {
     onCallTip:
       "Vous êtes en appel? Activez le haut-parleur de votre téléphone, placez-le près de cet écran, puis appuyez sur Écouter.",
     yourHelper: `Votre personne-ressource${NB}:`,
+    /** Warm boards (issue 236): builder's French; flagged false until the reviewer passes it. */
+    yourPerson: "Votre proche",
+    addPerson: "Ajouter un proche",
     change: "Modifier",
     noHelper: "Aucune personne-ressource.",
     addHelper: "Ajouter une personne-ressource",
@@ -310,6 +320,7 @@ export const fr: Messages = {
         hungUp: "J'ai raccroché",
         saving: "Sauvegarde en cours…",
         call: { long: "Puis appelez ", short: "Appelez " },
+        callSomeone: "Appelez une personne de confiance.",
         why: (why: string) => `Pourquoi${NB}: ${why}`,
         falseAlarm: "C'est une fausse alerte",
         falseAlarmShort: "Fausse alerte",

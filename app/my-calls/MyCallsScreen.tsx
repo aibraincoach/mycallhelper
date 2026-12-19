@@ -84,6 +84,38 @@ export function MyCallsScreen() {
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
+      {/* Warm boards (issue 236; designer 05:41Z): the brown "Your person" row at the top of
+          My calls. The whole row is the button; with a person it shows a round initial, the
+          "Your person" label and the name, then a chevron. Brown = people. */}
+      <Link
+        href="/welcome?mode=edit"
+        className={styles.personRow}
+        data-testid="helper-line"
+        aria-busy={loading}
+        data-loading={loading ? "true" : "false"}
+        data-has-person={helper ? "true" : "false"}
+      >
+        {loading ? null : (
+          <>
+            <span className={styles.personAvatar} aria-hidden="true">
+              {helper ? [...helper.name.trim()][0]?.toUpperCase() ?? "" : "+"}
+            </span>
+            <span className={styles.personText}>
+              {helper ? (
+                <>
+                  <span className={styles.personLabel}>{m.yourPerson}</span>
+                  <strong className={styles.personName}>{helper.name}</strong>
+                </>
+              ) : (
+                <strong className={styles.personName}>{m.addPerson}</strong>
+              )}
+            </span>
+            <svg className={styles.personChevron} viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M7.5 4.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </>
+        )}
+      </Link>
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />
@@ -91,28 +123,6 @@ export function MyCallsScreen() {
         </button>
         <p className={styles.onCallTip}>{m.onCallTip}</p>
       </section>
-      <p
-        className={styles.helperLine}
-        data-testid="helper-line"
-        aria-busy={loading}
-        data-loading={loading ? "true" : "false"}
-      >
-        {loading ? null : helper ? (
-          <>
-            {m.yourHelper} <strong>{helper.name}</strong>{" "}
-            <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-change">
-              {m.change}
-            </Link>
-          </>
-        ) : (
-          <>
-            {m.noHelper}{" "}
-            <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-add">
-              {m.addHelper}
-            </Link>
-          </>
-        )}
-      </p>
       <CallSearch value={search} onChange={setSearch} />
       <h1 className={styles.sectionTitle}>{m.title}</h1>
       {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}

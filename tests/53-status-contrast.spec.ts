@@ -74,17 +74,19 @@ for (const contrast of ["normal", "high"] as const) {
   });
 }
 
-test("high contrast: the search box and the four Welcome boxes have a 3 px black edge", async ({ page }) => {
+test("high contrast: the search box and the four person-form boxes have a 2 px black edge", async ({ page }) => {
+  // Issue 236 designer change: control edges are --color-control-border at 1.5px (2px black in
+  // high contrast); the person form lives on Welcome edit mode.
   await seed(page, "high");
   const edge = (sel: string) =>
     page.locator(sel).evaluateAll((els) => els.map((e) => `${getComputedStyle(e).borderTopWidth} ${getComputedStyle(e).borderTopColor}`));
   await page.goto(APP);
   await page.getByTestId("my-calls-screen").waitFor();
-  expect(await edge('[data-testid="my-calls-screen"] input')).toEqual(["3px rgb(0, 0, 0)"]);
-  await page.goto(`${APP}welcome`);
+  expect(await edge('[data-testid="my-calls-screen"] input')).toEqual(["2px rgb(0, 0, 0)"]);
+  await page.goto(`${APP}welcome?mode=edit`);
   // Slice 53 (PR 175) adds the first-name box: four boxes.
   await expect(page.locator("main input")).toHaveCount(4);
-  expect(await edge("main input")).toEqual(Array(4).fill("3px rgb(0, 0, 0)"));
+  expect(await edge("main input")).toEqual(Array(4).fill("2px rgb(0, 0, 0)"));
 });
 
 for (const contrast of ["normal", "high"] as const) {

@@ -39,7 +39,7 @@ test("P1: a first visit opens Welcome; Skip for now opens My calls; a reload ope
   await page.goto(APP);
 
   await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome to My Call Helper" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Your notes for every phone call." })).toBeVisible();
   // No flash of My calls on the way.
   await expect(page.getByRole("heading", { name: "My calls" })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -63,58 +63,19 @@ test("P2: the Welcome copy is exact", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to My Call Helper");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "How it works",
-    "Good to know",
-    "Say this when you start listening",
-    "Someone I can warn for you (optional)",
-  ]);
-  await expect(page.getByTestId("how-it-works").locator("li")).toHaveText([
-    "When you're on a phone call, turn on the speaker on your phone.",
-    "Put the phone next to this screen and press Start listening.",
-    "I'll write notes as you talk and warn you if it sounds like a scam.",
-  ]);
-  await expect(page.getByTestId("how-it-works")).toHaveJSProperty("tagName", "OL");
-  await expect(page.getByTestId("good-to-know").locator("li").filter({ visible: true })).toHaveText([
-    "What I hear is sent over the internet so I can write notes. I don't keep the recording.",
-    "Your notes are saved on this computer or tablet only. If you clear your browser's history, they're deleted.",
-    "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
-  ]);
-  await expect(page.getByTestId("say-this-card")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Say this when you start listening" })).toBeVisible();
-  await expect(page.getByTestId("say-this-quote")).toHaveText(
-    "“Just so you know, this call is being recorded.”",
+  // Warm boards (issue 236): the hero is the whole Welcome screen; helper setup moved to My calls.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your notes for every phone call.");
+  await expect(page.getByTestId("welcome-hero")).toBeVisible();
+  await expect(page.getByTestId("welcome-hero")).toContainText("Made for calm phone calls");
+  await expect(page.getByTestId("welcome-hero")).toContainText(
+    "Put the call on speaker. I write down what's said, and I tell you if it sounds like a scam.",
   );
-  await expect(
-    page.getByText("Some places require it. A scammer may hang up when they hear it."),
-  ).toBeVisible();
-  await expect(
-    page.getByText("If a call sounds like a scam, I'll email this person so they can check on you."),
-  ).toBeVisible();
-  await expect(page.getByLabel("Their name")).toHaveAttribute("type", "text");
-  await expect(page.getByLabel("Their email")).toHaveAttribute("type", "email");
-  await expect(page.getByLabel("Their phone number (optional)")).toHaveAttribute("type", "tel");
-  // Large-print look (SPEC item 6, issue 94; designer on PR 193): at every width each example is
-  // a hint line above its box that the box is described by, never a placeholder.
-  for (const [label, hint] of [
-    ["Their name", "For example, Sarah"],
-    ["Their email", "For example, name@example.com"],
-    ["Their phone number (optional)", "So you can call them"],
-    // Slice 53 (issue 171): the person's own first name.
-    ["Your first name (optional)", "So they know the email is about you"],
-  ] as const) {
-    const box = page.getByLabel(label);
-    await expect(box).not.toHaveAttribute("placeholder", /.*/);
-    await expect(box).toHaveAccessibleDescription(hint);
-    const above = await box.evaluate((el) => {
-      const id = (el.getAttribute("aria-describedby") ?? "").split(/\s+/)[0];
-      const h = document.getElementById(id);
-      return !!h && h.hasAttribute("data-hint") && h.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + 0.5;
-    });
-    expect(above, `${label}: hint line sits above the box`).toBe(true);
-  }
-  await expect(formButtons(page)).toHaveText(["Save and continue", "Skip for now"]);
+  await expect(page.getByTestId("welcome-hero")).toContainText("Nothing is recorded. Notes stay on this device.");
+  await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
+  await expect(page.getByRole("button", { name: "Start listening" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip for now" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
+  await expect(page.getByLabel("Their name")).toHaveCount(0);
 
   // Plain words only (packet §1 rule 5).
   const text = (await page.locator("main").innerText()).toLowerCase();
@@ -130,12 +91,13 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.goto(WELCOME);
+  // Issue 236: the person form lives on Welcome edit mode, opened from My calls.
+  await page.goto(`${WELCOME}?mode=edit`);
 
   const name = page.getByLabel("Their name");
   const email = page.getByLabel("Their email");
   const phone = page.getByLabel("Their phone number (optional)");
-  const save = page.getByRole("button", { name: "Save and continue" });
+  const save = page.getByRole("button", { name: "Save changes" });
   // Not getByRole("alert"): Next.js renders its own empty role="alert" route
   // announcer. Target the error and assert its role separately.
   const error = page.getByTestId("email-error");
@@ -160,7 +122,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     const [hintId, errorId] = describedBy!.split(/\s+/);
     await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint");
     await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Check the email address.");
-    await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
+    await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
     expect(await getHelper(page)).toBeUndefined();
   }
   // A valid email with no name: the name box is flagged, not the email (slice 35 review of #133).
@@ -192,7 +154,8 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await save.click();
 
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
-  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah Change");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   expect(await getHelper(page)).toEqual({
     name: "Sarah",
     email: "sarah@example.com",
@@ -204,8 +167,8 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
 
 test("P3b: a failed save says so, stays on Welcome and stores nothing new", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.goto(WELCOME);
-  await expect(page.getByRole("button", { name: "Save and continue" })).toBeEnabled();
+  await page.goto(`${WELCOME}?mode=edit`);
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
 
   // Force every IndexedDB write to fail, the way a full or blocked store would.
   await page.evaluate(() => {
@@ -218,15 +181,15 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
 
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
-  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
 
   // Not getByRole("alert"): Next.js renders its own empty role="alert" route
   // announcer on every page. Target the error, then check its role.
   const saveError = page.getByTestId("save-error");
   await expect(saveError).toHaveText("Couldn't save. Try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
-  await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-  await expect(page.getByRole("button", { name: "Save and continue" })).toBeEnabled();
+  await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
   expect(await getHelper(page)).toBeUndefined();
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBeNull();
   // The click scrolled the page; a full-page capture would otherwise draw the
@@ -243,13 +206,11 @@ test("P4: Skip for now stores no helper and reaches My calls", async ({ page }) 
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
 
-  // Even with something typed, Skip saves nothing.
-  await page.getByLabel("Their name").fill("Sarah");
-  await page.getByLabel("Their email").fill("sarah@example.com");
+  // Warm boards (issue 236): no form on Welcome; Skip goes straight to My calls with no person.
   await page.getByRole("button", { name: "Skip for now" }).click();
 
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
-  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
+  await expect(page.getByTestId("helper-line")).toContainText("Add your person");
   expect(await getHelper(page)).toBeUndefined();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p4-skip-stores-no-helper.png"), fullPage: true });
@@ -307,7 +268,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   };
 
   // 1. "Change": prefilled; editing and saving returns to My calls.
-  await openFrom("helper-change");
+  await openFrom("helper-line");
   await expectEditMode();
   await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
   await expect(page.getByLabel("Their email")).toHaveValue("sarah@example.com");
@@ -317,9 +278,8 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.getByLabel("Their name").fill("Sarah Lee");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
-  await expect(page.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah Lee Change",
-  );
+  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
 
   // 2. "How to use this": same edit mode, prefilled. The top-bar "My calls"
   //    button leaves without saving.
@@ -329,21 +289,20 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.getByLabel("Their name").fill("Not saved");
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
-  await expect(page.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah Lee Change",
-  );
+  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
 
   // 3. Clearing every field and saving removes the helper (clearHelper).
-  await openFrom("helper-change");
+  await openFrom("helper-line");
   await page.getByLabel("Their name").fill("");
   await page.getByLabel("Their email").fill("");
   await page.getByLabel("Their phone number (optional)").fill("");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
+  await expect(page.getByTestId("helper-line")).toContainText("Add your person");
   expect(await getHelper(page)).toBeUndefined();
 
   // 4. "Add a helper": edit mode with empty fields; saving stores the helper.
-  await openFrom("helper-add");
+  await openFrom("helper-line");
   await expectEditMode();
   await expect(page.getByLabel("Their name")).toHaveValue("");
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -351,7 +310,8 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah Change");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Sarah");
 
   // Edit mode never touches the first-visit flag.
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
@@ -418,7 +378,7 @@ for (const screen of SCREENS) {
                 };
               });
             // Issue 233: the Aa panel's Language row is a <label> inside the closed panel; it is
-            // not a page label until the panel opens (main was red on this from the Language row).
+            // not a page label until the panel opens.
             const labels = Array.from(document.querySelectorAll("label"))
               .filter((l) => !l.closest('[data-testid="readability-controls"][data-open="false"]'))
               .map((l) => ({
@@ -491,31 +451,23 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await page.setViewportSize({ width: 1180, height: 820 });
   const exercised: string[] = [];
 
-  // Welcome, first visit: exactly two form buttons; the bar has no "My calls"
-  // button yet (it would only bounce back here); the one link is the sample call
-  // (issue 233, O1), placed before the optional helper card.
+  // Welcome, first visit (issue 236 warm hero): the sample link, Start listening and Skip;
+  // the bar has no "My calls" button yet (it would only bounce back here).
   await page.goto(WELCOME);
-  await expect(formButtons(page)).toHaveText(["Save and continue", "Skip for now"]);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
   await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
-  const beforeHelper = await page.evaluate(() => {
-    const link = document.querySelector('[data-testid="try-sample-call"]')!;
-    const helperBox = document.querySelector('input[name="name"]')!;
-    return !!(link.compareDocumentPosition(helperBox) & Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-  expect(beforeHelper, "the sample link comes before the helper card").toBe(true);
+  await expect(page.getByRole("button", { name: "Start listening" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Save and continue" }).click(); // empty: same as skip
-  exercised.push("Save and continue (all empty -> My calls, nothing stored)");
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  exercised.push("Skip for now -> My calls, nothing stored");
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   expect(await getHelper(page)).toBeUndefined();
 
-  // My calls with no helper: helper line, sample demo link, footer link.
-  expect((await page.locator("main a").allInnerTexts()).map((t) => t.trim())).toEqual([
-    "Add a helper",
-    "Try a sample call",
-    "How to use this",
-  ]);
+  // My calls with no person: person row, sample demo link, footer link.
+  const links = (await page.locator("main a").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+  expect(links.some((t) => t.includes("Add your person"))).toBe(true);
+  expect(links).toContain("Try a sample call");
+  expect(links).toContain("How to use this");
   await page.getByRole("link", { name: "Try a sample call" }).click();
   exercised.push("Try a sample call -> listening demo");
   await expect(page).toHaveURL(/\/listening/);
@@ -523,8 +475,8 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await page.goto(APP);
   exercised.push("My calls reload after sample demo entry");
 
-  await page.getByRole("link", { name: "Add a helper" }).click();
-  exercised.push("Add a helper -> Welcome edit mode");
+  await page.getByTestId("helper-line").click();
+  exercised.push("Add your person -> Welcome edit mode");
   await expect(page).toHaveURL(/mode=edit$/);
   await page.getByTestId("top-bar-my-calls").click();
   exercised.push("Top bar My calls -> My calls");
@@ -537,9 +489,10 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save changes" }).click();
   exercised.push("Save changes -> stores helper, My calls");
-  await expect(page.getByTestId("helper-line")).toHaveText("Your helper: Sarah Change");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Sarah");
 
-  await page.getByRole("link", { name: "Change" }).click();
+  await page.getByTestId("helper-line").click();
   exercised.push("Change -> Welcome edit mode, prefilled");
   await expect(page.getByLabel("Their email")).toHaveValue("sarah@example.com");
 

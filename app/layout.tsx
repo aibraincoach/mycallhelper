@@ -18,6 +18,15 @@ const atkinson = localFont({
 // Issue 233 (Arshan pass A, R4): the shared-link preview. The card image is
 // app/opengraph-image.png (ink card with the app mark); Next adds it to both
 // og:image and twitter:image with the /mycallhelper base path.
+// Warm boards (issue 234/236): Literata for titles (SIL OFL, public/fonts/OFL-Literata.txt).
+// Atkinson Hyperlegible Next stays the face for everything read during a call.
+const literata = localFont({
+  src: [{ path: "../public/fonts/literata-variable.ttf", weight: "400 700", style: "normal" }],
+  variable: "--font-literata",
+  display: "swap",
+  fallback: ["Georgia", "serif"],
+});
+
 export const metadata: Metadata = {
   // Shared-link previews resolve their absolute URLs (og:image) against the public site.
   metadataBase: new URL("https://www.antiscamtools.tech"),
@@ -45,7 +54,7 @@ const NO_FLASH_SCRIPT = `(function(){try{var raw=window.localStorage.getItem("mc
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={atkinson.variable}>
+    <html lang="en" suppressHydrationWarning className={`${atkinson.variable} ${literata.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>

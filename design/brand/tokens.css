@@ -5,21 +5,29 @@
    ink on olive wash 15.09:1, on brown wash 14.38:1, on blue wash 15.13:1. */
 
 :root {
-  /* One typeface for body; titles get Literata in the warm boards (design/warm). */
+  /* Warm boards (design/warm): Literata for titles, Atkinson Hyperlegible Next for body. */
   --font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --font-display: var(--font-family);
-  --heading-weight: 800;
-  --heading-tracking: -0.01em;
+  --font-display: var(--font-literata, "Literata"), Georgia, "Times New Roman", serif;
+  --heading-weight: 500;
+  --heading-tracking: -0.02em;
 
-  /* Shape. */
-  --radius: 0;
+  /* Shape (warm boards): soft rounded controls and cards, pill shapes for pills. */
+  --radius: 14px;
+  --radius-control: var(--radius);
+  --radius-card: 20px;
+  --radius-group: 16px;
+  --radius-pill: 999px;
 
   /* Rules */
   --rule-bar: 3px;      /* under the top bar; between Advice and Notes */
-  --rule-control: 2px;  /* edge of every secondary button, input, chip, tab */
+  --rule-control: 1.5px;  /* edge of every secondary button, input, chip, tab */
   --rule-row: 1px;      /* between list rows (decorative, colour --color-rule) */
   --rule-section: 8px;  /* hub only: above each section and the footer */
   --rule-newest: 6px;   /* left bar on the newest note */
+
+  /* Warm boards: soft card shadows (none in high contrast). */
+  --shadow-lift: 0 1px 2px rgb(34 35 31 / 6%), 0 4px 16px rgb(34 35 31 / 6%);
+  --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
 }
 
 :root:not([data-contrast="high"]) {
@@ -41,7 +49,8 @@
   --color-focus: #46521A;
 
   --color-border: #1A1A17;
-  --color-control-border: #1A1A17;
+  --color-control-border: #6E685C;
+  --color-hair: rgb(71 67 42 / 14%);
   --color-panel-border: #1A1A17;
   --color-border-soft: #D8D2C4;
 
@@ -60,7 +69,7 @@
   --color-brand-strong: #000000;
   --color-note-older: #000000;
   --color-rule: #000000;
-  --rule-control: 3px;
+  --rule-control: 2px;
   --rule-bar: 3px;
   --color-link: #000000;
   --color-focus: #000000;
@@ -73,4 +82,8 @@
   --color-listening-wash: #FFFFFF;
   --color-honey: #FFFFFF;
   --color-careful-note: #FFFFFF;
+  --color-control-border: #000000;
+  --color-hair: #000000;
+  --shadow-lift: none;
+  --shadow-window: none;
 }

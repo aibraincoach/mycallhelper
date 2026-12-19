@@ -663,3 +663,93 @@
     padding: var(--space-3);
   }
 }
+
+/* Warm boards (issue 236): the Welcome hero. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.heroArt {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.heroEyebrow {
+  margin: var(--space-3) 0 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-people);
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.08;
+  font-size: var(--font-title-welcome);
+}
+
+.heroBody {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.5;
+}
+
+.heroActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.heroBtn,
+.heroQuiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-primary-min-height);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.02);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  max-width: 100%;
+}
+
+.heroQuiet {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--rule-control) solid var(--color-control-border);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.heroQuiet:focus-visible,
+.heroBtn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.heroPrivacy {
+  margin: 0;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: calc(var(--font-body) * var(--text-scale));
+}
+
+.heroSkip {
+  align-self: center;
+  min-height: 44px;
+  font-size: calc(var(--font-body) * var(--text-scale));
+}

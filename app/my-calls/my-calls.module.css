@@ -172,13 +172,15 @@
 }
 
 .callDayHeading {
-  margin: 0;
-  padding-bottom: var(--space-2);
-  border-bottom: var(--rule-bar) solid var(--color-text);
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.86);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  color: var(--color-text);
+  /* Warm boards (issue 236): a plain olive uppercase label, no rule under it. */
+  margin: var(--space-4) 0 var(--space-2);
+  padding: 0;
+  border: none;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-brand);
 }
 
 .callDayRows {
@@ -302,4 +304,119 @@
     overflow-wrap: normal;
     hyphens: none;
   }
+}
+
+/* Warm boards (issue 236; designer 05:41Z): the brown "Your person" row at the top of My calls.
+   Brown wash with brown text; the whole row is the button. */
+.personRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule-control) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-people-wash);
+  color: var(--color-people);
+  text-decoration: none;
+  min-height: 64px;
+}
+
+.personRow:hover {
+  color: var(--color-people);
+}
+
+.personAvatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-people);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  display: grid;
+  place-items: center;
+}
+
+.personText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.personLabel {
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 600;
+}
+
+.personName {
+  font-size: calc(var(--font-body) * var(--text-scale));
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.personChevron {
+  flex: none;
+}
+
+/* Warm boards (issue 236): My calls — Literata title, olive uppercase day labels, rounded
+   white call cards with a soft shadow, and filled rounded status chips. */
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(46px, calc(var(--font-body) * var(--text-scale) * 1.8)));
+  line-height: 1.1;
+}
+
+.callDayHeading {
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.callDayRows {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+}
+
+.callRow {
+  padding: var(--space-4);
+}
+
+.pill {
+  gap: var(--space-2);
+  padding: var(--space-1, 4px) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: none;
+}
+
+.pillOk {
+  background: var(--color-ok-tint);
+  color: var(--color-ok-strong-text);
+}
+
+.pillCareful {
+  background: var(--color-careful-bg);
+  color: var(--color-text);
+}
+
+.pillStop {
+  background: var(--color-stop-tint);
+  color: var(--color-stop);
+}
+
+
+/* Reviewer 05:56Z: high-contrast edges for the person row and the status chips. */
+:global([data-contrast="high"]) .personRow {
+  border-color: var(--color-border);
+}
+
+:global([data-contrast="high"]) .pill {
+  border: var(--rule-control) solid var(--color-border);
 }

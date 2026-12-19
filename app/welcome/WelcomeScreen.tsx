@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
-import { clampHelperName, decideHelperSave, type HelperFields } from "@/lib/helper";
+import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { canListen, microphonePermission } from "@/lib/listening/audio-source";
+import { markStartIntent } from "@/lib/listening/start-intent";
 import styles from "./welcome.module.css";
 
 // The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
@@ -146,15 +148,15 @@ export function WelcomeScreen() {
   }, [editMode]);
 
   const update = (key: keyof Fields) => (value: string) => {
-    // Issue 233 (R3): the helper name is kept to 80 characters, by code point (emoji never split).
-    const next = key === "name" ? clampHelperName(value) : value;
-    setFields((current) => ({ ...current, [key]: next }));
+    setFields((current) => ({ ...current, [key]: value }));
     if (error) setError(null);
     if (saveFailed) setSaveFailed(false);
   };
 
   const finish = () => {
-    if (!editMode) markFirstVisitDone();
+    // Always mark the first visit done: saving the person form (edit mode) lands on My calls,
+    // which would otherwise bounce back to Welcome when the form was opened before any skip.
+    markFirstVisitDone();
     router.push("/");
   };
 
@@ -226,84 +228,59 @@ export function WelcomeScreen() {
     </>
   );
 
+  // Warm boards (issue 236): "Start listening" on the Welcome hero, the same way My calls starts it.
+  const startListening = async () => {
+    markFirstVisitDone();
+    if (!canListen()) {
+      router.push("/problem?kind=e");
+      return;
+    }
+    const permission = await microphonePermission();
+    if (permission === "granted") {
+      markStartIntent(); // issue 166: this press is the consent
+      router.push("/listening");
+      return;
+    }
+    router.push("/allow-microphone");
+  };
+
+  const hero = (
+    <section className={styles.hero} data-testid="welcome-hero">
+      <img className={styles.heroArt} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
+      <p className={styles.heroEyebrow}>{w.hero.eyebrow}</p>
+      <h1 className={styles.heroTitle}>{w.hero.title}</h1>
+      <p className={styles.heroBody}>{w.hero.body}</p>
+      <div className={styles.heroActions}>
+        <Link
+          href="/demo"
+          className={`${styles.primaryBtn} ${styles.heroBtn}`}
+          data-testid="try-sample-call"
+          onClick={() => {
+            markFirstVisitDone();
+            primeDemoAudio();
+          }}
+        >
+          {t.myCalls.trySample}
+        </Link>
+        <button type="button" className={styles.heroQuiet} onClick={() => void startListening()} data-testid="welcome-start-listening">
+          {t.myCalls.startListening}
+        </button>
+      </div>
+      <p className={styles.heroPrivacy}>{w.hero.privacy}</p>
+      {/* Skip stays: the way straight to My calls without starting anything. */}
+      <button type="button" className={`text-button ${styles.secondaryBtn} ${styles.heroSkip}`} onClick={onSkip} data-testid="welcome-skip">
+        {w.skip}
+      </button>
+    </section>
+  );
+
   return (
     <div className={styles.welcomeRoot}>
       <div className={styles.welcomeScroll}>
-        <h1 className={styles.title}>{w.title}</h1>
-
-        <form onSubmit={onSubmit} noValidate aria-busy={!loaded || busy} data-testid="helper-form" className={styles.columns}>
-          <div className={styles.primaryColumn}>
-            <section className={styles.howSection}>
-              <h2 className={styles.sectionTitle}>{w.howTitle}</h2>
-              <ol className={styles.steps} data-testid="how-it-works">
-                <li className={styles.stepRow}>
-                  <span className={styles.stepBadge} aria-hidden="true" />
-                  <span className={styles.stepText}>{w.steps.speaker}</span>
-                </li>
-                <li className={styles.stepRow}>
-                  <span className={styles.stepBadge} aria-hidden="true" />
-                  <span className={styles.stepText}>
-                    {w.steps.press.before}
-                    <b>{w.steps.press.bold}</b>
-                    {w.steps.press.after}
-                  </span>
-                </li>
-                <li className={styles.stepRow}>
-                  <span className={styles.stepBadge} aria-hidden="true" />
-                  <span className={styles.stepText}>{w.steps.notes}</span>
-                </li>
-              </ol>
-            </section>
-
-            <section className={styles.goodToKnow}>
-              <h2 className={styles.sectionTitle}>{w.goodToKnowTitle}</h2>
-              <ul className={styles.notes} data-testid="good-to-know">
-                <li>{w.goodToKnow.sent}</li>
-                <li className={styles.storageWide}>{w.goodToKnow.storageWide}</li>
-                <li className={styles.storagePhone}>{w.goodToKnow.storagePhone}</li>
-                <li>{w.goodToKnow.mistakes}</li>
-              </ul>
-            </section>
-
-            <section className={styles.sayThisCard} aria-labelledby={sayThisHeadingId} data-testid="say-this-card">
-              <div className={styles.sayThisBadge} aria-hidden="true">
-                <SayThisIcon />
-              </div>
-              <div className={styles.sayThisBody}>
-                <h2 id={sayThisHeadingId} className={styles.sayThisTitle}>
-                  {w.sayThisTitle}
-                </h2>
-                <p className={styles.sayThisQuote} data-testid="say-this-quote">
-                  {t.format.quoteOpen}
-                  {(() => {
-                    const line = t.listening.advice.recordingLine;
-                    const cut = line.lastIndexOf(" ");
-                    return (
-                      <>
-                        {line.slice(0, cut)}{" "}
-                        <span className={styles.keepTogether}>
-                          {line.slice(cut + 1)}
-                          {t.format.quoteClose}
-                        </span>
-                      </>
-                    );
-                  })()}
-                </p>
-                <p className={styles.sayThisNote}>{w.sayThisNote}</p>
-              </div>
-            </section>
-
-            {/* Issue 233 (Arshan pass A, O1): the sample call link comes before the optional helper card.
-                Same link and string as My calls' empty state; no new words. */}
-            {!editMode ? (
-              <p className={styles.sampleRow}>
-                <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => primeDemoAudio()}>
-                  {t.myCalls.trySample}
-                </Link>
-              </p>
-            ) : null}
-          </div>
-
+        {editMode ? (
+          <>
+            <h1 className={styles.title}>{w.title}</h1>
+            <form onSubmit={onSubmit} noValidate aria-busy={!loaded || busy} data-testid="helper-form" className={styles.editForm}>
           <section className={styles.helperCard}>
             {emailLive ? (
               <>
@@ -430,7 +407,11 @@ export function WelcomeScreen() {
               {actionButtons}
             </div>
           </section>
-        </form>
+            </form>
+          </>
+        ) : (
+          hero
+        )}
       </div>
     </div>
   );

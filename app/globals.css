@@ -19,23 +19,26 @@
      self-hosted through next/font/local (app/layout.tsx sets --font-atkinson). Sizes are
      unchanged; only the face changes. Headings, titles and the wordmark are 800. */
   --font-family: var(--font-atkinson, "Atkinson Hyperlegible Next"), "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --font-display: var(--font-family);
+  /* Issue 236 (warm boards): Literata for titles, Atkinson for everything read during a call. */
+  --font-display: var(--font-literata, "Literata"), Georgia, "Times New Roman", serif;
   /* Screen titles keep main's sizes (SPEC: "same sizes as today", PR 174 review S1). */
   --font-title-welcome: max(calc(var(--font-body) * var(--text-scale) * 1.45), min(46px, calc(var(--font-body) * var(--text-scale) * 2.1)));
   --font-title-mic: calc(var(--font-body) * var(--text-scale) * 2.09);
   --font-title-summary: calc(var(--font-body) * var(--text-scale) * 1.91);
   --font-title-problem: max(calc(var(--font-body) * var(--text-scale)), min(calc(var(--font-body) * var(--text-scale) * 1.82), 13vw));
-  --heading-weight: 800;
-  --heading-tracking: -0.01em;
+  --heading-weight: 500;
+  --heading-tracking: -0.02em;
 
-  /* Shape: square everywhere (buttons, inputs, cards, chips, tabs, pills, dialogs).
-     Circles drawn inside icons stay round. */
-  --radius: 0;
+  /* Shape (warm boards): soft rounded controls and cards, pill shapes for pills and the Aa button. */
+  --radius: 14px; /* buttons, inputs, small controls */
   --radius-control: var(--radius);
+  --radius-card: 20px; /* cards and windows */
+  --radius-group: 16px; /* grouped rows */
+  --radius-pill: 999px; /* pills and the Aa button */
 
   /* Rules */
   --rule-bar: 3px; /* under the top bar; between Advice and Notes */
-  --rule-control: 2px; /* edge of every secondary button, input, chip and tab */
+  --rule-control: 1.5px; /* edge of every secondary button, input, chip and tab (designer: #6E685C at 1.5px) */
   --rule-row: 1px; /* between list rows (decorative, --color-rule) */
   --rule-section: 8px; /* hub only: above each section and the footer */
   --rule-newest: 6px; /* left bar on the newest note */
@@ -90,7 +93,8 @@
   --color-link: #46521a;
   --color-focus: #46521a;
   --color-brand-accent: #ffffff; /* the wave on the Listening pill */
-  --color-control-border: #1a1a17; /* edge of secondary buttons, inputs, chips and tabs */
+  --color-control-border: #6e685c; /* edge of secondary buttons, inputs, chips and tabs */
+  --color-hair: rgb(71 67 42 / 14%); /* the 1px hairline under the top bar */
   --color-olive-wash: #eef0df;
   --color-olive-press: #38421a;
 
@@ -122,6 +126,15 @@
   --dur-3: 240ms; /* reveal */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Warm boards: soft card shadows (none in high contrast). */
+  --shadow-lift: 0 1px 2px rgb(34 35 31 / 6%), 0 4px 16px rgb(34 35 31 / 6%);
+  --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
+}
+
+/* Warm boards: no paper grain in high contrast (pure black on white). */
+[data-contrast="high"] body {
+  background-image: none;
 }
 
 /* Text steps — 100%, 125%, 150%, 175%, 200% */
@@ -160,7 +173,7 @@
   --color-brand-strong: #000000;
   --color-note-older: #000000;
   --color-rule: #000000;
-  --rule-control: 3px;
+  --rule-control: 2px;
   --rule-bar: 3px;
   --color-brand-tint: #ffffff;
   --color-brand-accent: #ffffff;
@@ -178,8 +191,11 @@
   --color-careful-note: #ffffff;
   --color-mic-allow: #000000;
   --color-mic-focus: #ffffff;
+  --shadow-lift: none;
+  --shadow-window: none;
   /* Slice 28/29 (issues 92 and 79): controls and the summary's status cards are white with black edges. */
   --color-control-border: #000000;
+  --color-hair: #000000;
   --color-ok-surface: #ffffff;
   --color-ok-tint: #ffffff;
   --color-careful-border: #000000;
@@ -229,7 +245,11 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--color-bg);
+  /* Warm boards: subtle paper grain (2-3% opacity) behind the content; the washes and
+     high contrast cover it. A data URI, so no extra request and no basePath issue. */
+  background-color: var(--color-bg);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22/%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.35%200%200%200%200%20.28%200%200%200%200%20.18%200%200%200%20.07%200%22/%3E%3C/filter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url%28%23n%29%22/%3E%3C/svg%3E");
+  background-repeat: repeat;
   color: var(--color-text);
   font-family: var(--font-family);
   font-size: calc(var(--font-body) * var(--text-scale));
@@ -1122,6 +1142,18 @@ main.page:has(.listening) {
 
 .note-own {
   font-style: italic;
+}
+
+/* Warm boards: the newest note in calm sits on the olive wash, ink and bold. */
+.note-newest {
+  background: var(--color-olive-wash);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+[data-contrast="high"] .note-newest {
+  background: transparent;
+  border: 3px solid var(--color-text);
 }
 
 .notes-empty {

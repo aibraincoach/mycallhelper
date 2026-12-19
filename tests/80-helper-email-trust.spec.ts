@@ -358,12 +358,12 @@ test.describe("Welcome: the person's first name", () => {
   const EDIT = "/mycallhelper/welcome?mode=edit";
 
   test("saves, reloads in edit mode, and is sent with the STOP email", async ({ page }) => {
-    await page.goto(WELCOME);
+    await page.goto(`${WELCOME}?mode=edit`);
     await waitForHydration(page);
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByLabel("Your first name (optional)").fill("  Margaret ");
-    await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
     await page.waitForURL(/\/mycallhelper\/?$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
@@ -388,11 +388,11 @@ test.describe("Welcome: the person's first name", () => {
   });
 
   test("a first name with no helper asks for the helper, keeps the name and saves nothing", async ({ page }) => {
-    await page.goto(WELCOME);
+    await page.goto(`${WELCOME}?mode=edit`);
     await waitForHydration(page);
     const firstName = page.getByLabel("Your first name (optional)");
     await firstName.fill("Margaret");
-    await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
     const error = page.getByTestId("person-first-name-error");
     await expect(error).toHaveText("Add their name and email first. Your first name goes only in the email to them.");
     await expect(error).toHaveAttribute("role", "alert");
@@ -402,13 +402,13 @@ test.describe("Welcome: the person's first name", () => {
     await expect(page.getByLabel("Their name")).toBeFocused();
     await expect(page.getByTestId("email-error")).toHaveCount(0);
     await expect(firstName).toHaveValue("Margaret");
-    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
     const stored = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(stored).toBeUndefined();
     // Fixed by adding the helper: saves with the name.
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
-    await page.getByRole("button", { name: "Save and continue" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
     await page.waitForURL(/\/mycallhelper\/?$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
@@ -466,7 +466,7 @@ test.describe("Welcome: the person's first name", () => {
   test.describe("while the helper email is off", () => {
     test.use({ helperEmailLive: false });
     test("the field isn't shown", async ({ page }) => {
-      await page.goto(WELCOME);
+      await page.goto(`${WELCOME}?mode=edit`);
       await waitForHydration(page);
       await expect(page.getByLabel("Their name")).toBeVisible();
       await expect(page.getByLabel("Your first name (optional)")).toHaveCount(0);
@@ -477,7 +477,7 @@ test.describe("Welcome: the person's first name", () => {
     test(`fits at 320px and 200% text (${contrast}): no mid-word breaks, a 44px box, full-size label`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 800 });
       await seedSettings(page, { textStep: 4, contrast });
-      await page.goto(WELCOME);
+      await page.goto(`${WELCOME}?mode=edit`);
       await waitForHydration(page);
       const field = page.getByLabel("Your first name (optional)");
       await field.scrollIntoViewIfNeeded();
