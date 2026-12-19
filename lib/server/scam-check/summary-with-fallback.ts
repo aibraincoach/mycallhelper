@@ -19,7 +19,7 @@
 import { takeProviderCall } from "../deploy-gate/paid-route-guard";
 import { raiseAlarm } from "./alarm";
 import type { SummaryResult } from "./contracts";
-import { runSummary, type CallOutcome, type Provider } from "./service";
+import { runSummary, type CallOutcome, type Provider, type SummaryLang } from "./service";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/summary-with-fallback.ts is server-only.");
@@ -37,7 +37,7 @@ export function summaryProvider(value: string | undefined = process.env.SUMMARY_
   return value?.trim().toLowerCase() === "astra" ? "astra" : "nexus";
 }
 
-export type SummaryRequest = { text: string; timeoutMs: number };
+export type SummaryRequest = { text: string; timeoutMs: number; lang?: SummaryLang };
 
 export type SummaryProvider = (input: SummaryRequest) => Promise<CallOutcome<SummaryResult>>;
 
@@ -77,6 +77,8 @@ async function safely(call: () => Promise<CallOutcome<SummaryResult>>): Promise<
 
 export async function summaryWithFallback(input: {
   text: string;
+  /** Issue 228: the call's language; fr/es append the summary language line. */
+  lang?: SummaryLang;
   providers?: SummaryProviders;
   /** Defaults to SUMMARY_PROVIDER. */
   primary?: SummaryProviderName;
@@ -91,13 +93,13 @@ export async function summaryWithFallback(input: {
 
   const astra = async (fellBack: boolean, nexusStatus: NexusStatus): Promise<SummaryFallbackResult> => {
     if (!takeProviderCall("summary_astra", now())) return { ...total(ASTRA_CEILING), provider: "astra", fellBack, nexusStatus };
-    const outcome = await safely(() => providers.astra({ text: input.text, timeoutMs: ASTRA_SUMMARY_TIMEOUT_MS }));
+    const outcome = await safely(() => providers.astra({ text: input.text, timeoutMs: ASTRA_SUMMARY_TIMEOUT_MS, lang: input.lang }));
     return { ...total(outcome), provider: "astra", fellBack, nexusStatus };
   };
 
   if (primary === "astra") return astra(false, "skipped");
 
-  const nexus = await safely(() => providers.nexus({ text: input.text, timeoutMs: NEXUS_SUMMARY_TIMEOUT_MS }));
+  const nexus = await safely(() => providers.nexus({ text: input.text, timeoutMs: NEXUS_SUMMARY_TIMEOUT_MS, lang: input.lang }));
   if (nexus.ok) return { ...total(nexus), provider: "nexus-auto", fellBack: false, nexusStatus: "ok" };
 
   const nexusStatus = classify(nexus.error);

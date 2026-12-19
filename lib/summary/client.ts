@@ -17,13 +17,14 @@ export type SummaryApiResult =
   | SummaryApiSuccess
   | { ok: false; error: string };
 
-export async function requestSummary(text: string): Promise<SummaryApiResult> {
+export async function requestSummary(text: string, lang?: "en" | "fr" | "es"): Promise<SummaryApiResult> {
   try {
     const response = await sessionFetch(SUMMARY_ROUTE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // #77: a call longer than the route takes sends its start and its end.
-      body: JSON.stringify({ text: summaryText(text) }),
+      // Issue 228: fr/es send the call's language; en sends nothing (unchanged request).
+      body: JSON.stringify({ text: summaryText(text), ...(lang && lang !== "en" ? { lang } : {}) }),
     });
     const body = (await response.json()) as SummaryApiResult;
     if (!response.ok || !body.ok) {

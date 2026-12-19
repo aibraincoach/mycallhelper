@@ -2,7 +2,7 @@
 
 import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { sameOrigin } from "../deploy-gate/origin";
-import type { CallOutcome } from "./service";
+import type { CallOutcome, SummaryLang } from "./service";
 import { summaryWithFallback, type SummaryFallbackResult, type SummaryProviders } from "./summary-with-fallback";
 import type { SummaryResult } from "./contracts";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
@@ -33,7 +33,7 @@ export type SummaryRouteDeps = {
   /** Stub the providers inside the fallback (Nexus, then Astra). */
   providers?: SummaryProviders;
   /** Replace the whole summary (tests of the route alone). */
-  summarize?: (input: { text: string }) => Promise<CallOutcome<SummaryResult> & Partial<Omit<SummaryFallbackResult, keyof CallOutcome<SummaryResult>>>>;
+  summarize?: (input: { text: string; lang?: SummaryLang }) => Promise<CallOutcome<SummaryResult> & Partial<Omit<SummaryFallbackResult, keyof CallOutcome<SummaryResult>>>>;
   log?: (entry: SummaryLogEntry) => void;
   now?: () => number;
 };
@@ -65,16 +65,18 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
   if (!read.ok) return read.status === 413 ? json({ ok: false, error: "too_long" }, 413) : json({ ok: false, error: "bad_request" }, 400);
   const body: unknown = read.value;
   if (typeof body !== "object" || body === null) return json({ ok: false, error: "bad_request" }, 400);
-  const { text } = body as Record<string, unknown>;
+  const { text, lang } = body as Record<string, unknown>;
   if (typeof text !== "string" || !text.trim()) return json({ ok: false, error: "bad_request" }, 400);
   if (text.length > MAX_SUMMARY_TEXT_CHARS) return json({ ok: false, error: "too_long" }, 413);
+  // Issue 228: the call's language; absent means en (the English request is unchanged).
+  if (lang !== undefined && lang !== "en" && lang !== "fr" && lang !== "es") return json({ ok: false, error: "bad_request" }, 400);
 
   const log = deps.log ?? defaultLog;
   const now = deps.now ?? Date.now;
   const summarize = deps.summarize ?? ((input) => summaryWithFallback({ ...input, providers: deps.providers, now }));
 
   if (!takeProviderCall("summary", now())) return breakerResponse();
-  const outcome = await summarize({ text });
+  const outcome = await summarize({ text, lang: (lang as SummaryLang | undefined) ?? "en" });
   log({
     t: new Date(now()).toISOString(),
     provider: outcome.provider ?? null,
