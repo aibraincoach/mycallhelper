@@ -51,7 +51,8 @@ function json(body: unknown, status = 200): Response {
 
 function statusOf(outcome: CallOutcome<SummaryResult>): string {
   if (outcome.ok) return "ok";
-  if (/HTTP (429|402)\b/.test(outcome.error ?? "")) return "rate_limited";
+  if (/HTTP 429\b/.test(outcome.error ?? "")) return "rate_limited";
+  if (/HTTP 402\b/.test(outcome.error ?? "")) return "usage_cap";
   if (/^timeout\b/.test(outcome.error ?? "")) return "timeout";
   return "error";
 }

@@ -176,7 +176,7 @@ test.describe("check with fallback", () => {
     expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_429" });
   });
 
-  test("Nexus 402: Astra answers, fellBack true, alarm logged once (#245)", async () => {
+  test("Nexus 402: Astra answers, fellBack true, nexus_402 alarm logged once (#245)", async () => {
     resetAlarmsForTests();
     const { providers: p, calls } = providers(async () => failResult("Nexus HTTP 402: usage_cap_reached"), async () => okResult("careful"));
     const logs: string[] = [];
@@ -185,7 +185,7 @@ test.describe("check with fallback", () => {
     try {
       const r = await checkWithFallback({ text: "x", lastLevel: "ok", seq: 1, providers: p });
       expect(calls).toEqual(["nexus", "astra"]);
-      expect(r).toMatchObject({ ok: true, level: "careful", provider: "astra", fellBack: true, nexusStatus: "rate_limited" });
+      expect(r).toMatchObject({ ok: true, level: "careful", provider: "astra", fellBack: true, nexusStatus: "usage_cap" });
       // A second 402 does not raise the alarm again (once per process).
       await checkWithFallback({ text: "x", lastLevel: "ok", seq: 2, providers: p });
     } finally {
@@ -193,7 +193,26 @@ test.describe("check with fallback", () => {
     }
     const alarms = logs.filter((l) => l.includes('"ALARM"'));
     expect(alarms).toHaveLength(1);
-    expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_429" });
+    expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_402" });
+  });
+
+  test("a prior 429 does not swallow the 402 alarm (#245)", async () => {
+    resetAlarmsForTests();
+    const p429 = providers(async () => failResult("Nexus HTTP 429: slow down"), async () => okResult("ok"));
+    const p402 = providers(async () => failResult("Nexus HTTP 402: usage_cap_reached"), async () => okResult("careful"));
+    const logs: string[] = [];
+    const origError = console.error;
+    console.error = (...args: unknown[]) => logs.push(args.join(" "));
+    try {
+      const r429 = await checkWithFallback({ text: "x", lastLevel: "ok", seq: 1, providers: p429.providers });
+      expect(r429.nexusStatus).toBe("rate_limited");
+      const r402 = await checkWithFallback({ text: "x", lastLevel: "ok", seq: 2, providers: p402.providers });
+      expect(r402).toMatchObject({ ok: true, provider: "astra", fellBack: true, nexusStatus: "usage_cap" });
+    } finally {
+      console.error = origError;
+    }
+    const kinds = logs.filter((l) => l.includes('"ALARM"')).map((l) => JSON.parse(l).kind);
+    expect(kinds).toEqual(["nexus_429", "nexus_402"]);
   });
 
   test("Nexus timeout: Astra answers", async () => {
@@ -321,6 +340,36 @@ test.describe("check route", () => {
         ...errors.filter((l) => l.includes('"ALARM"')),
       ].join("\n") + "\n",
     );
+  });
+
+  test("by effect: Nexus stubbed to 402 -> route log says usage_cap, nexus_402 alarm once (#245)", async () => {
+    resetAlarms();
+    const { providers: p } = providers(async () => failResult("Nexus HTTP 402: usage_cap_reached"), async () => okResult("careful"));
+    const logs: CheckLogEntry[] = [];
+    const errors: string[] = [];
+    const origError = console.error;
+    const origLog = console.log;
+    console.error = (...args: unknown[]) => errors.push(args.join(" "));
+    console.log = (...args: unknown[]) => {
+      try {
+        logs.push(JSON.parse(args.join(" ")) as CheckLogEntry);
+      } catch {
+        origLog(...args);
+      }
+    };
+    try {
+      const res = await handleCheckRequest(req({ text: "The caller said hello.", lastLevel: "ok", seq: 21 }), { providers: p });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ok: true, seq: 21, level: "careful", provider: "astra", fellBack: true });
+    } finally {
+      console.error = origError;
+      console.log = origLog;
+    }
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ seq: 21, provider: "astra", fellBack: true, status: "ok", nexusStatus: "usage_cap" });
+    const alarms = errors.filter((l) => l.includes('"ALARM"'));
+    expect(alarms).toHaveLength(1);
+    expect(JSON.parse(alarms[0])).toMatchObject({ event: "ALARM", kind: "nexus_402" });
   });
 
   test("both down: the route returns the §4.8 d signal (503)", async () => {

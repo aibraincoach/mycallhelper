@@ -53,7 +53,8 @@ function defaultLog(entry: CheckLogEntry): void {
 
 function statusOf(result: FallbackResult): string {
   if (result.ok) return "ok";
-  if (/HTTP (429|402)\b/.test(result.error ?? "")) return "rate_limited";
+  if (/HTTP 429\b/.test(result.error ?? "")) return "rate_limited";
+  if (/HTTP 402\b/.test(result.error ?? "")) return "usage_cap";
   if (/^timeout\b/.test(result.error ?? "")) return "timeout";
   return "error";
 }

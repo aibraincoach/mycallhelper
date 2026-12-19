@@ -10,6 +10,9 @@ if (typeof window !== "undefined") {
 
 export type AlarmKind =
   | "nexus_429"
+  // #245: a Nexus usage-cap refusal (402) is a hard billing/plan cap, not a
+  // transient rate limit — its own kind so a prior 429 never swallows it.
+  | "nexus_402"
   // #82: a paid route reached its hourly ceiling on this instance.
   | "breaker_check"
   // Slice 37: the Astra fallback reached its hourly ceiling on this instance.
