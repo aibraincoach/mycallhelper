@@ -515,3 +515,55 @@
     transform: scaleX(1);
   }
 }
+
+
+/* Warm boards (issue 243): Stop listening at the bottom of the listening screen. */
+.stop-bottom {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  align-self: center;
+  min-height: var(--control-min-size);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.stop-bottom:hover:not(:disabled) {
+  background: var(--color-olive-wash);
+}
+
+.stop-bottom:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.stop-bottom:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Warm boards (issue 243): the bottom Stop button shows on tall stacked layouts (phones,
+   portrait tablet); on wide landscape (the iPad board) and on short screens (<= 700px tall,
+   where it would not fit) the Stop button stays in the top bar. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .stop-bottom {
+    display: none;
+  }
+}
+
+@media (max-width: 999.98px) and (max-height: 700px) {
+  .stop-bottom {
+    display: none;
+  }
+}

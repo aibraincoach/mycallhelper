@@ -901,6 +901,22 @@ export function ListeningScreen() {
         </div>
         <NotesPanel state={levelState} fullText={shown} times={noteTimesRef.current} />
       </div>
+      {/* Warm boards (issue 243): Stop listening is a plain bottom button with a small square
+          mark; while a problem card is up it sits in the top bar instead. */}
+      {levelState.level === "stop" || problemShowing ? null : (
+        <button
+          type="button"
+          className="stop-bottom"
+          onClick={() => void endListening(false)}
+          disabled={saving}
+          data-testid="stop-listening"
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+            <rect x="1" y="1" width="12" height="12" rx="2" fill="currentColor" />
+          </svg>
+          {saving ? t.topBar.saving : t.topBar.stopListening}
+        </button>
+      )}
     </div>
   );
 }

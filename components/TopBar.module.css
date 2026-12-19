@@ -277,3 +277,13 @@
     padding-right: var(--space-1);
   }
 }
+
+
+/* Warm boards (issue 243): on tall stacked layouts Stop listening is the bottom button, so the
+   bar keeps it only while a problem card is up (data-problem); on wide landscape and on short
+   screens (<= 700px tall) it stays in the bar. */
+@media (max-width: 999.98px) and (min-height: 701px) {
+  .barListening:not([data-problem]) .stop {
+    display: none;
+  }
+}

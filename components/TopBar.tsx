@@ -188,7 +188,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
         ? `${styles.pill} ${styles.pillProblem}`
         : `${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`;
     return (
-      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar">
+      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-problem={problem ?? undefined}>
         <div className={styles.left}>
           <span
             className={pillClass}
@@ -231,7 +231,10 @@ export function TopBar({ variant }: TopBarProps = {}) {
           </p>
         </div>
         <div className={styles.right}>
-          {listening.stopShowing ? null : (
+          {/* Warm boards (issue 243): Stop listening lives at the bottom of the listening screen;
+              while a problem card is up it is in the bar instead, so the card keeps its room at
+              the smallest sizes. */}
+          {!listening.stopShowing ? (
             <button
               type="button"
               className={styles.stop}
@@ -241,7 +244,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
             >
               {listening.saving ? t.topBar.saving : t.topBar.stopListening}
             </button>
-          )}
+          ) : null}
           <TextControls settings={settings} onChange={update} />
         </div>
       </header>
