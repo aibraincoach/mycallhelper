@@ -1,0 +1,27 @@
+import { expect, test } from "./fixtures";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
+
+// Issue 242: each note shows the time it appeared (mm:ss from the call start), and the call
+// record keeps the same elapsed seconds aligned with its notes.
+test("note timestamps: notes show mm:ss and the call record keeps them", async ({ page }) => {
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: null });
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1);
+  await expect(page.getByTestId("note-time").first()).toHaveText(/^\d{2}:\d{2}$/);
+
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("note")).toHaveCount(2);
+  const times = await page.getByTestId("note-time").allInnerTexts();
+  expect(times).toHaveLength(2);
+  for (const t of times) expect(t).toMatch(/^\d{2}:\d{2}$/);
+
+  const stored = await page.evaluate(async () => {
+    const id = sessionStorage.getItem("mch.activeCall");
+    const db = (window as unknown as { __myCallHelperDb: { getCall(id: string): Promise<{ notes: string[]; noteTimes?: number[] } | undefined> } }).__myCallHelperDb;
+    return id ? ((await db.getCall(id)) ?? null) : null;
+  });
+  expect(stored?.notes).toHaveLength(2);
+  expect(stored?.noteTimes).toHaveLength(2);
+  for (const n of stored!.noteTimes!) expect(typeof n === "number" && n >= 0).toBe(true);
+});

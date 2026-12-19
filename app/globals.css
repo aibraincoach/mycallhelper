@@ -1183,6 +1183,15 @@ main.page:has(.listening) {
   font-style: italic;
 }
 
+/* Warm boards (issue 242): the time a note appeared, mm:ss from the call start. */
+.note-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: 0.82em;
+  margin-right: var(--space-2);
+}
+
 /* Warm boards: the newest note in calm sits on the olive wash, ink and bold, and arrives
    with the board's small rise (240 ms); reduced motion zeroes it (see the global rule). */
 .note-newest {

@@ -161,6 +161,8 @@ export function ListeningScreen() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
   const notesWrittenRef = useRef(0);
+  /** Issue 242: seconds from the call start for each note, aligned with its index. */
+  const noteTimesRef = useRef<number[]>([]);
   // Issue 146: the outcome last written to the call record (written as the level changes).
   const outcomeWrittenRef = useRef("");
   const scriptedRef = useRef(false);
@@ -538,6 +540,7 @@ export function ListeningScreen() {
       setText(call.fullText);
       setSaidIt(sessionStorage.getItem(SAID_IT_KEY(call.id)) === "1");
       notesWrittenRef.current = call.notes.length;
+      noteTimesRef.current = call.noteTimes ? [...call.noteTimes] : [];
       if (call.notes.length || call.verdict !== "ok") {
         // A reload mid-call keeps the notes on screen until the next check replaces them,
         // and (issue 146) the level the call had reached, with its warning signs. After a
@@ -602,8 +605,10 @@ export function ListeningScreen() {
         // Each new note is written through as it appears (appendNote).
         const call = callRef.current;
         if (call) {
+          const atSeconds = Math.max(0, Math.round((Date.now() - Date.parse(call.startTime)) / 1000));
           for (let i = notesWrittenRef.current; i < next.notes.length; i += 1) {
-            void writesRef.current.track(appendNote(call.id, next.notes[i]));
+            noteTimesRef.current[i] = atSeconds;
+            void writesRef.current.track(appendNote(call.id, next.notes[i], atSeconds));
           }
           notesWrittenRef.current = Math.max(notesWrittenRef.current, next.notes.length);
           // Issue 146: the level is saved as it changes, so a call cut off mid-way
@@ -894,7 +899,7 @@ export function ListeningScreen() {
         <div className="notes-placeholder" data-testid="notes-saved-hint">
           {words.notesSaved}
         </div>
-        <NotesPanel state={levelState} fullText={shown} />
+        <NotesPanel state={levelState} fullText={shown} times={noteTimesRef.current} />
       </div>
     </div>
   );
