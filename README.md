@@ -30,12 +30,17 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 2. Set these environment variables (names only; use your own values, never commit them):
 
-   - `OPENAI_API_KEY` — gpt-6.3-astra (the check and summary fallback) and gpt-live-transcribe (realtime transcription)
-   - `NEXUS_API_KEY` — Fireworks Nexus `auto` (in-call scam check and call summary)
-   - `RESEND_API_KEY` — the helper email on STOP and from the summary, and the production alarm email when Nexus rate-limits
-   - `SESSION_SECRET` — signs browser session tokens for paid API routes (transcription secret, in-call check, summary)
-
-   Optional: `HELPER_EMAIL_ENABLED` (turns the helper email off without a deploy), `HELPER_EMAIL_FROM` (sender address), `TRUSTED_ORIGINS` (extra origins the deploy gate accepts), `ASTRA_CHECK_EFFORT` (reasoning effort for the Astra fallback check), `SUMMARY_PROVIDER` (`nexus`, the default, or `astra` to run the summary on Astra alone).
+   | Variable | Required | What it is for |
+   | --- | --- | --- |
+   | `OPENAI_API_KEY` | Yes | gpt-6.3-astra (the check and summary fallback) and gpt-live-transcribe (realtime transcription) |
+   | `NEXUS_API_KEY` | Yes | Fireworks Nexus `auto` (in-call scam check and call summary) |
+   | `SESSION_SECRET` | Yes | Signs browser session tokens for paid API routes (transcription secret, in-call check, summary) |
+   | `RESEND_API_KEY` | Yes, for helper email | The helper email on STOP and from the summary, and the production alarm email when Nexus rate-limits |
+   | `TRUSTED_ORIGINS` | Optional | Extra origins the deploy gate accepts (comma-separated) |
+   | `SUMMARY_PROVIDER` | Optional | `nexus` (the default) or `astra` to run the summary on Astra alone |
+   | `HELPER_EMAIL_ENABLED` | Optional | Turns the helper email off without a deploy |
+   | `HELPER_EMAIL_FROM` | Optional | Sender address for the helper email |
+   | `ASTRA_CHECK_EFFORT` | Optional | Reasoning effort for the Astra fallback check (`low` by default) |
 
 3. Run the dev server (port **3100**; the app is served under `/mycallhelper`):
 
@@ -51,7 +56,7 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
    npm test
    ```
 
-   Playwright starts its own dev server with a test `SESSION_SECRET` when one is not set.
+   Playwright starts its own dev server with a test `SESSION_SECRET` when one is not set. Keep the provider keys unset for Playwright runs (`OPENAI_API_KEY`, `NEXUS_API_KEY`, `RESEND_API_KEY`): the test server blanks them so no test makes a paid call, and the paid routes are stubbed.
 
 ## Demo
 

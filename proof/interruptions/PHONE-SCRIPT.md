@@ -25,10 +25,16 @@ each time: **did the app keep listening, or did it at least tell you it had stop
 - iPhone: press the side button and the volume-up button at the same time.
 - Android: press the power button and the volume-down button at the same time.
 
-**What to look at, every time.** At the top left of the listening screen there is a blue pill with a
+**What to look at, every time.** At the top left of the listening screen there is a black pill with a
 timer (for example `01:23`). Under it, a small line says **"I can hear the call."** or
-**"I can't hear the call…"**. If something goes wrong, a big white card appears with a title such as
-**"I've lost the internet connection"** or **"Something went wrong on our side"**.
+**"I can't hear the call…"**. If something goes wrong, the pill turns white and reads **"Problem · "**
+with the timer, and a big white card appears with a title such as **"I've lost the internet connection"**,
+**"Something went wrong on our side"**, or **"The microphone stopped"** (with **Try again**).
+
+Listening also stops itself in two cases: after **45 minutes** of listening, or after **10 minutes**
+with no call heard. When that happens the pill is white with a small pause mark and the time is
+frozen (for example `00:00`; wider screens also show the word **"Stopped"**), and a card says
+**"I've stopped listening"** with a **Start again** button.
 
 After each step, write down for that step (a short note is fine):
 
@@ -127,12 +133,29 @@ This is what the app is for: you are on a phone call, and the app listens to it 
    Android: Quick Settings → Screen record).
 8. Hang up the call. Press **I hung up** or **Stop listening** in the app. **Screenshot** the summary.
 
+### D8. The stopped card (real listening in a quiet room, about 10 minutes)
+
+This checks that listening ends itself when it hears no call, and that **Start again** brings it back.
+
+1. Start **real listening** in a quiet room (no radio, no talking). The small line should say
+   **"I can't hear the call…"**.
+2. Leave the phone alone for 10 minutes. Do not press anything.
+3. After about 10 minutes the app should stop by itself: the pill turns white with a pause mark and
+   the time is frozen (for example `00:00`), and a card says **"I've stopped listening"** with the
+   line about 10 quiet minutes and a **Start again** button. **Screenshot.**
+4. Press **Start again**. The black pill should come back and the timer should count again.
+5. Let the radio play (or talk) for 20 seconds. New notes should appear. **Screenshot.**
+6. Press **Stop listening**.
+
+If the card says the line about **45 minutes** instead, that is also fine: write down which line it
+showed. (The 45-minute stop is the other way listening ends itself.)
+
 ## Sending the results
 
 Please send back:
 
 - The phone's name and software version (from "Before you start").
-- The notes for D1 to D7 (A, B, C, D, plus the D7 answers).
+- The notes for D1 to D8 (A, B, C, D, plus the D7 answers and the D8 screenshots).
 - All screenshots, named by step if you can (for example `D4-after.png`), and any screen recording.
 
 If something confuses you or a step doesn't work, write down what you saw and go on to the next step.
