@@ -256,7 +256,8 @@ a.button:active {
     transform: none;
   }
   .note-newest {
-    animation: none;
+    /* !important: the later .note-newest rule (same specificity) sets the arrive + settle. */
+    animation: none !important;
   }
 }
 
