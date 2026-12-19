@@ -730,7 +730,7 @@
 .heroQuiet {
   background: var(--color-surface);
   color: var(--color-text);
-  border: 1px solid var(--color-control-border);
+  border: var(--rule-control) solid var(--color-control-border);
   font-family: inherit;
   cursor: pointer;
 }

@@ -25,7 +25,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(APP);
 
-  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
+  await expect(page.getByTestId("helper-line")).toContainText("Add your person");
 
   // Write through the app's own storage module.
   await page.evaluate(
@@ -38,9 +38,8 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   );
 
   await page.reload();
-  await expect(page.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah Change",
-  );
+  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Sarah");
 
   const readBack = await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -78,9 +77,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   // Let the storage read settle before capturing. The helper line is the UI's
   // own evidence that the record survived; screenshotting before it resolves
   // would catch the pre-load frame and show a false "No helper set up.".
-  await expect(reopened.getByTestId("helper-line")).toHaveText(
-    "Your helper: Sarah Change",
-  );
+  await expect(reopened.getByTestId("helper-line")).toContainText("Sarah");
 
   const afterDroppedPage = await reopened.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

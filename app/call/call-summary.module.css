@@ -255,7 +255,7 @@
   /* Warm boards: a segmented control on the olive wash; the selected tab is a white pill. */
   display: flex;
   gap: 0;
-  padding: 3px;
+  padding: var(--space-1);
   border-radius: var(--radius-group);
   background: var(--color-tint);
   align-self: stretch;
@@ -597,4 +597,26 @@
     word-break: normal;
     hyphens: none;
   }
+}
+
+
+/* Reviewer 05:56Z: high-contrast segmented tabs — active solid black with white text, the
+   inactive tab a 3px black edge, no wash tray. */
+:global([data-contrast="high"]) .tabs {
+  background: transparent;
+  padding: 0;
+  gap: var(--space-2);
+}
+
+:global([data-contrast="high"]) .tab {
+  border: 3px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+:global([data-contrast="high"]) .tabActive {
+  background: var(--color-border);
+  color: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: none;
 }

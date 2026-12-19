@@ -15,7 +15,7 @@ test("the app runs under /mycallhelper and shows the placeholder My calls screen
   await expect(page.getByTestId("top-bar")).toBeVisible();
   await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
-  await expect(page.getByTestId("helper-line")).toHaveText("No helper set up. Add a helper");
+  await expect(page.getByTestId("helper-line")).toContainText("Add your person");
 
   // The root is not a second app.
   const root = await page.goto("/");

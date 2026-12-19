@@ -38,7 +38,7 @@
 
   /* Rules */
   --rule-bar: 3px; /* under the top bar; between Advice and Notes */
-  --rule-control: 2px; /* edge of every secondary button, input, chip and tab */
+  --rule-control: 1.5px; /* edge of every secondary button, input, chip and tab (designer: #6E685C at 1.5px) */
   --rule-row: 1px; /* between list rows (decorative, --color-rule) */
   --rule-section: 8px; /* hub only: above each section and the footer */
   --rule-newest: 6px; /* left bar on the newest note */
@@ -93,7 +93,8 @@
   --color-link: #46521a;
   --color-focus: #46521a;
   --color-brand-accent: #ffffff; /* the wave on the Listening pill */
-  --color-control-border: #1a1a17; /* edge of secondary buttons, inputs, chips and tabs */
+  --color-control-border: #6e685c; /* edge of secondary buttons, inputs, chips and tabs */
+  --color-hair: rgb(71 67 42 / 14%); /* the 1px hairline under the top bar */
   --color-olive-wash: #eef0df;
   --color-olive-press: #38421a;
 
@@ -172,7 +173,7 @@
   --color-brand-strong: #000000;
   --color-note-older: #000000;
   --color-rule: #000000;
-  --rule-control: 3px;
+  --rule-control: 2px;
   --rule-bar: 3px;
   --color-brand-tint: #ffffff;
   --color-brand-accent: #ffffff;
@@ -194,6 +195,7 @@
   --shadow-window: none;
   /* Slice 28/29 (issues 92 and 79): controls and the summary's status cards are white with black edges. */
   --color-control-border: #000000;
+  --color-hair: #000000;
   --color-ok-surface: #ffffff;
   --color-ok-tint: #ffffff;
   --color-careful-border: #000000;
@@ -1151,7 +1153,7 @@ main.page:has(.listening) {
 
 [data-contrast="high"] .note-newest {
   background: transparent;
-  outline: 2px solid var(--color-text);
+  border: 3px solid var(--color-text);
 }
 
 .notes-empty {

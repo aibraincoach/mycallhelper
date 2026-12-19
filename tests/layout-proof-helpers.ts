@@ -136,9 +136,9 @@ function near(a: number, b: number, tolerance = 0.5): boolean {
  * (14px + 44px control + 14px + 3px), so 820x1180 and 360x780 expect 75.
  */
 function welcomeBarHeightForSurface(_surface: string): number {
-  // Issue 233 spacing snap: the Welcome bar padding went from 14px to var(--space-4) 16px,
-  // so the bar is 16 + 44 (the Aa control) + 16 + 3 (--rule-bar) = 79px at every width.
-  return 79;
+  // Issue 236 designer change: the bar's 3px ink rule is now a 1px hairline, so the Welcome
+  // bar is 16 + 44 (the Aa control) + 16 + 1 = 77px at every width.
+  return 77;
 }
 
 export async function assertLayoutCell(page: Page, cell: LayoutCell): Promise<void> {

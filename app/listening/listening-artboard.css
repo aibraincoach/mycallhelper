@@ -92,7 +92,7 @@
 .advice {
   background: var(--color-surface);
   border: none;
-  border-radius: var(--radius);
+  border-radius: 0;
 }
 
 /* Large-print look: Advice and Notes are split by a 3px ink rule, vertical side by side
@@ -142,7 +142,7 @@
   margin-left: 0;
   display: flex;
   gap: 0;
-  padding: 3px;
+  padding: var(--space-1);
   border-radius: var(--radius-group);
   background: var(--color-tint);
 }
@@ -432,4 +432,30 @@
   :is([data-text-step="3"], [data-text-step="4"]) .listening.drop-hearing-calm:not([data-problem="on"]):not([data-quiet-card="on"]):has([data-testid="note"]) .notes-head {
     padding-top: var(--space-1);
   }
+}
+
+
+/* Reviewer 05:56Z: high-contrast segmented tabs and calm card edge. */
+[data-contrast="high"] .notes-switch {
+  background: transparent;
+  padding: 0;
+  gap: var(--space-2);
+}
+
+[data-contrast="high"] .tab-pill {
+  border: 3px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+[data-contrast="high"] .tab-pill-active {
+  background: var(--color-border);
+  color: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+[data-contrast="high"] .status-card-ok {
+  border: var(--rule-control) solid var(--color-border);
+  box-shadow: none;
 }

@@ -84,26 +84,38 @@ export function MyCallsScreen() {
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
-      {/* Warm boards (issue 236, designer ruling): the brown "Your person" row at the top of My calls. */}
-      <p
+      {/* Warm boards (issue 236; designer 05:41Z): the brown "Your person" row at the top of
+          My calls. The whole row is the button; with a person it shows a round initial, the
+          "Your person" label and the name, then a chevron. Brown = people. */}
+      <Link
+        href="/welcome?mode=edit"
         className={styles.personRow}
         data-testid="helper-line"
         aria-busy={loading}
         data-loading={loading ? "true" : "false"}
+        data-has-person={helper ? "true" : "false"}
       >
-        {loading ? null : helper ? (
+        {loading ? null : (
           <>
-            <span className={styles.personLabel}>{m.yourPerson}</span> <strong>{helper.name}</strong>{" "}
-            <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-change">
-              {m.change}
-            </Link>
+            <span className={styles.personAvatar} aria-hidden="true">
+              {helper ? [...helper.name.trim()][0]?.toUpperCase() ?? "" : "+"}
+            </span>
+            <span className={styles.personText}>
+              {helper ? (
+                <>
+                  <span className={styles.personLabel}>{m.yourPerson}</span>
+                  <strong className={styles.personName}>{helper.name}</strong>
+                </>
+              ) : (
+                <strong className={styles.personName}>{m.addPerson}</strong>
+              )}
+            </span>
+            <svg className={styles.personChevron} viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M7.5 4.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </>
-        ) : (
-          <Link href="/welcome?mode=edit" className="text-link" data-testid="helper-add">
-            {m.addPerson}
-          </Link>
         )}
-      </p>
+      </Link>
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />

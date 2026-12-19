@@ -11,7 +11,7 @@
   "brand_tint": "#EEF0DF",
   "tint": "#EEF0DF",
   "border": "#1A1A17",
-  "control_border": "#1A1A17",
+  "control_border": "#6E685C",
   "panel_border": "#1A1A17",
   "ok": "#1E6B33",
   "careful_text": "#7A4B00",
@@ -411,9 +411,9 @@
    "fg": "control_border",
    "bg": "surface",
    "n": [
-    "#1A1A17",
+    "#6E685C",
     "#FFFDF8",
-    17.16
+    5.44
    ],
    "h": [
     "#000000",

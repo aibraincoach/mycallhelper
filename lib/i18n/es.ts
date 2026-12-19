@@ -69,8 +69,8 @@ export const es: Messages = {
   welcome: {
     /** Warm boards (issue 236): the Welcome hero. Builder's Spanish; flagged false until the reviewer passes it. */
     hero: {
-      eyebrow: "Pensado para llamadas telefónicas tranquilas",
-      title: "Sus notas para cada llamada telefónica.",
+      eyebrow: "Pensado para llamadas tranquilas",
+      title: "Sus notas para cada llamada.",
       body: "Ponga la llamada en altavoz. Anoto lo que se dice y le aviso si parece una estafa.",
       privacy: "No se graba nada. Las notas se quedan en este dispositivo.",
     },
@@ -125,8 +125,8 @@ export const es: Messages = {
       "¿Está en una llamada? Active el altavoz de su teléfono, póngalo junto a esta pantalla y presione Empezar a escuchar.",
     yourHelper: "Su persona de confianza:",
     /** Warm boards (issue 236): builder's Spanish; flagged false until the reviewer passes it. */
-    yourPerson: "Su persona",
-    addPerson: "Agregar su persona",
+    yourPerson: "Persona de confianza",
+    addPerson: "Agregar persona de confianza",
     change: "Cambiar",
     noHelper: "No ha agregado ninguna persona de confianza.",
     addHelper: "Agregar una persona de confianza",

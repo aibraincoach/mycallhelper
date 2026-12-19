@@ -20,7 +20,7 @@
 
   /* Rules */
   --rule-bar: 3px;      /* under the top bar; between Advice and Notes */
-  --rule-control: 2px;  /* edge of every secondary button, input, chip, tab */
+  --rule-control: 1.5px;  /* edge of every secondary button, input, chip, tab */
   --rule-row: 1px;      /* between list rows (decorative, colour --color-rule) */
   --rule-section: 8px;  /* hub only: above each section and the footer */
   --rule-newest: 6px;   /* left bar on the newest note */
@@ -49,7 +49,8 @@
   --color-focus: #46521A;
 
   --color-border: #1A1A17;
-  --color-control-border: #1A1A17;
+  --color-control-border: #6E685C;
+  --color-hair: rgb(71 67 42 / 14%);
   --color-panel-border: #1A1A17;
   --color-border-soft: #D8D2C4;
 
@@ -68,7 +69,7 @@
   --color-brand-strong: #000000;
   --color-note-older: #000000;
   --color-rule: #000000;
-  --rule-control: 3px;
+  --rule-control: 2px;
   --rule-bar: 3px;
   --color-link: #000000;
   --color-focus: #000000;
@@ -81,6 +82,8 @@
   --color-listening-wash: #FFFFFF;
   --color-honey: #FFFFFF;
   --color-careful-note: #FFFFFF;
+  --color-control-border: #000000;
+  --color-hair: #000000;
   --shadow-lift: none;
   --shadow-window: none;
 }

@@ -151,3 +151,8 @@
     display: list-item;
   }
 }
+
+
+[data-contrast="high"] .privacyNote {
+  border: var(--rule-control) solid var(--color-border);
+}
