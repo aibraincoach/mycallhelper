@@ -2,12 +2,14 @@
 
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
-import { decideHelperSave, type HelperFields } from "@/lib/helper";
+import { clampHelperName, decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
+import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import styles from "./welcome.module.css";
 
 // The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
@@ -144,7 +146,9 @@ export function WelcomeScreen() {
   }, [editMode]);
 
   const update = (key: keyof Fields) => (value: string) => {
-    setFields((current) => ({ ...current, [key]: value }));
+    // Issue 233 (R3): the helper name is kept to 80 characters, by code point (emoji never split).
+    const next = key === "name" ? clampHelperName(value) : value;
+    setFields((current) => ({ ...current, [key]: next }));
     if (error) setError(null);
     if (saveFailed) setSaveFailed(false);
   };
@@ -288,6 +292,16 @@ export function WelcomeScreen() {
                 <p className={styles.sayThisNote}>{w.sayThisNote}</p>
               </div>
             </section>
+
+            {/* Issue 233 (Arshan pass A, O1): the sample call link comes before the optional helper card.
+                Same link and string as My calls' empty state; no new words. */}
+            {!editMode ? (
+              <p className={styles.sampleRow}>
+                <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => primeDemoAudio()}>
+                  {t.myCalls.trySample}
+                </Link>
+              </p>
+            ) : null}
           </div>
 
           <section className={styles.helperCard}>

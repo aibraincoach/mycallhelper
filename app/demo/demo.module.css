@@ -2,6 +2,8 @@
    (design/sample-start/ on PR #72's branch, current palette). */
 
 .screen {
+  /* Clearance for the pinned Start button at the largest text sizes (layout constant, not a spacing step). */
+  --demo-pinned-room: 180px;
   width: 100%;
   max-width: 760px;
   min-width: 0;
@@ -34,7 +36,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: var(--space-4);
   /* 80px at 100% text, 149px at 200% (the artboards). */
   min-height: calc(80px + (var(--text-scale) - 1) * 69px);
   width: 100%;
@@ -94,6 +96,6 @@
 
   :global([data-text-step="3"]) .screen,
   :global([data-text-step="4"]) .screen {
-    padding-bottom: 180px; /* room for the pinned button */
+    padding-bottom: var(--demo-pinned-room); /* room for the pinned button */
   }
 }

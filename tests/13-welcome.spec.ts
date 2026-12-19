@@ -417,7 +417,11 @@ for (const screen of SCREENS) {
                   bottom: r.bottom,
                 };
               });
-            const labels = Array.from(document.querySelectorAll("label")).map((l) => ({
+            // Issue 233: the Aa panel's Language row is a <label> inside the closed panel; it is
+            // not a page label until the panel opens (main was red on this from the Language row).
+            const labels = Array.from(document.querySelectorAll("label"))
+              .filter((l) => !l.closest('[data-testid="readability-controls"][data-open="false"]'))
+              .map((l) => ({
               text: l.textContent,
               visible: visible(l),
               clipped: l.scrollWidth > l.clientWidth + 1,
@@ -488,11 +492,18 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   const exercised: string[] = [];
 
   // Welcome, first visit: exactly two form buttons; the bar has no "My calls"
-  // button yet (it would only bounce back here) and no links.
+  // button yet (it would only bounce back here); the one link is the sample call
+  // (issue 233, O1), placed before the optional helper card.
   await page.goto(WELCOME);
   await expect(formButtons(page)).toHaveText(["Save and continue", "Skip for now"]);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
-  await expect(page.locator("main a")).toHaveCount(0);
+  await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
+  const beforeHelper = await page.evaluate(() => {
+    const link = document.querySelector('[data-testid="try-sample-call"]')!;
+    const helperBox = document.querySelector('input[name="name"]')!;
+    return !!(link.compareDocumentPosition(helperBox) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(beforeHelper, "the sample link comes before the helper card").toBe(true);
 
   await page.getByRole("button", { name: "Save and continue" }).click(); // empty: same as skip
   exercised.push("Save and continue (all empty -> My calls, nothing stored)");
