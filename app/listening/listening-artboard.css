@@ -6,7 +6,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: 6px var(--space-3);
+  padding: var(--space-2) var(--space-3);
   /* Designer (slice 26): a fixed 16px at every text size. */
   font-size: 16px;
   /* Slice 28 (Issue 90): slate, not green; green means only "No warning signs". */

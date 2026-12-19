@@ -15,10 +15,27 @@ const atkinson = localFont({
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Arial", "sans-serif"],
 });
 
+// Issue 233 (Arshan pass A, R4): the shared-link preview. The card image is
+// app/opengraph-image.png (ink card with the app mark); Next adds it to both
+// og:image and twitter:image with the /mycallhelper base path.
 export const metadata: Metadata = {
+  // Shared-link previews resolve their absolute URLs (og:image) against the public site.
+  metadataBase: new URL("https://www.antiscamtools.tech"),
   // Slice 25 (issue 104): each screen's title names it ("My calls · My Call Helper").
   title: { default: en.meta.title, template: `%s · ${en.meta.title}` },
   description: en.meta.description,
+  openGraph: {
+    type: "website",
+    siteName: en.meta.title,
+    title: en.meta.title,
+    description: en.meta.description,
+    locale: "en_CA",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: en.meta.title,
+    description: en.meta.description,
+  },
 };
 
 // Runs before first paint so the stored text size and contrast are in effect

@@ -179,7 +179,7 @@ The real-world sequence:
   - Safe for text: ink on paper 15.87:1, ink on cards 17.16:1, on olive wash 15.09:1, on brown wash 14.38:1, on blue wash 15.13:1, on the "Be careful" yellow 15.67:1; muted on paper 8.55:1; olive on paper 7.7:1, on cards 8.32:1; white on olive 8.46:1, on pressed olive 10.7:1; warm brown on paper 8.27:1, on brown wash 7.49:1; soft blue on paper 7.93:1, on blue wash 7.56:1; white on the STOP panel 8.01:1.
   - Not for text: the "Be careful" pair #7A4B00 on #FFF3C4 is 6.66:1 (outline and fill only; text on it is ink), and ok green #1E6B33 on paper is 5.96:1 (edges, ticks and icons only).
   - Every control outline and the focus ring pass 3:1: ink on paper 15.87:1, ink on cards 17.16:1, olive focus ring on paper 7.7:1.
-- **No dark mode at launch** (decision, issue 233): the app ships with the normal palette and the High contrast setting only. There is no dark theme and no `prefers-color-scheme: dark` variant; the two readability controls are text size and contrast.
+- **No dark mode at launch** (decision, issue 233): the app ships with the normal palette and the High contrast setting only. There is no dark theme and no `prefers-color-scheme: dark` variant; the two readability controls are text size and contrast. A dark theme added later must keep the same 7:1 contrast bar and the meaning of the status colours.
 - **Fixed rules** (issue 234 D14; do not change without an owner ruling):
   - Body text is **22px at 100%** and **44px at 200%**; every screen works at 200% without losing content (text size steps above).
   - Text contrast is at least **7:1** and control outlines, focus rings and other non-text edges at least **3:1** (WCAG 2.2 SC 1.4.6 / 1.4.11; section 7).

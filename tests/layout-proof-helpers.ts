@@ -98,7 +98,11 @@ export async function readLayoutMetrics(page: Page) {
           bottom: r.bottom,
         };
       });
-    const labels = Array.from(document.querySelectorAll("label")).map((l) => ({
+    // Issue 233: the Aa panel's Language row is a <label> inside the closed panel; it is not a
+    // page label until the panel opens (main was red on this from the Language row).
+    const labels = Array.from(document.querySelectorAll("label"))
+      .filter((l) => !l.closest('[data-testid="readability-controls"][data-open="false"]'))
+      .map((l) => ({
       text: l.textContent,
       visible: visible(l),
       clipped: l.scrollWidth > l.clientWidth + 1,
@@ -131,8 +135,10 @@ function near(a: number, b: number, tolerance = 0.5): boolean {
  * Issue 212: at <1000px the large-print look's 3px --rule-bar under .barWelcome makes the bar 75px
  * (14px + 44px control + 14px + 3px), so 820x1180 and 360x780 expect 75.
  */
-function welcomeBarHeightForSurface(surface: string): number {
-  return surface === "1180x820" || surface === "1366x768" ? 76 : 75;
+function welcomeBarHeightForSurface(_surface: string): number {
+  // Issue 233 spacing snap: the Welcome bar padding went from 14px to var(--space-4) 16px,
+  // so the bar is 16 + 44 (the Aa control) + 16 + 3 (--rule-bar) = 79px at every width.
+  return 79;
 }
 
 export async function assertLayoutCell(page: Page, cell: LayoutCell): Promise<void> {

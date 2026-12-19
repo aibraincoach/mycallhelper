@@ -2,6 +2,21 @@
 // edits or relies on the helper (for example the helper email on STOP, #6).
 // Pure: no storage, no DOM.
 
+import { HELPER_EMAIL_LIMITS } from "@/lib/helper-email/limits";
+
+/** Longest helper name kept, in characters (code points): the helper email's bound (issue 233, R3). */
+export const HELPER_NAME_MAX = HELPER_EMAIL_LIMITS.nameChars;
+
+/**
+ * Cut a helper name to HELPER_NAME_MAX characters (code points, so an emoji is
+ * never split into half a surrogate pair). Used on the Welcome name box so a
+ * 5,000-character paste becomes a name the app and the helper email can carry.
+ */
+export function clampHelperName(value: string): string {
+  const chars = [...value];
+  return chars.length > HELPER_NAME_MAX ? chars.slice(0, HELPER_NAME_MAX).join("") : value;
+}
+
 /** A simple shape check, not full RFC validation: something@something.tld, no spaces. */
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

@@ -93,7 +93,11 @@ async function sendOnce(
     trigger,
     demo: call.demo,
     // #82: the server refuses fields over its bounds; send within them.
-    helper: { name: helper.name.replace(NAME_CONTROL_CHARS, " ").trim().slice(0, HELPER_EMAIL_LIMITS.nameChars), email: helper.email.trim() },
+    helper: {
+      // Issue 233 (R3): cut by code point so an emoji at the edge is never split in half.
+      name: [...helper.name.replace(NAME_CONTROL_CHARS, " ").trim()].slice(0, HELPER_EMAIL_LIMITS.nameChars).join(""),
+      email: helper.email.trim(),
+    },
     call: {
       startTime: call.startTime,
       // #85: the same shown verdict as the summary screen; #73: at STOP, the in-call outcome.

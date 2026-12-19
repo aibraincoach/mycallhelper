@@ -77,7 +77,8 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
   if (!helper || typeof helper !== "object") return null;
   const h = helper as Record<string, unknown>;
   if (typeof h.name !== "string" || typeof h.email !== "string") return null;
-  if (h.name.trim().length > L.nameChars || new RegExp(NAME_CONTROL_CHARS.source).test(h.name)) return null;
+  // Issue 233 (R3): count characters (code points), so an 80-emoji name is 80 characters, not 160.
+  if ([...h.name.trim()].length > L.nameChars || new RegExp(NAME_CONTROL_CHARS.source).test(h.name)) return null;
   if (h.email.trim().length > L.emailChars || !EMAIL_RE.test(h.email.trim())) return null;
   const call = o.call;
   if (!call || typeof call !== "object") return null;

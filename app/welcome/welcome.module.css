@@ -6,13 +6,13 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--space-5);
 }
 
 .welcomeScroll {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--space-5);
 }
 
 .storagePhone {
@@ -35,7 +35,7 @@
 .columns {
   display: flex;
   flex-wrap: wrap;
-  gap: 28px;
+  gap: var(--space-5);
   align-items: flex-start;
 }
 
@@ -50,8 +50,12 @@
   min-width: 0;
 }
 
+.sampleRow {
+  margin: 0;
+}
+
 .sectionTitle {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-4);
   font-size: max(
     calc(var(--font-body) * var(--text-scale)),
     min(calc(var(--font-body) * var(--text-scale) * 1.1), 13vw)
@@ -67,7 +71,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
   counter-reset: welcome-step;
 }
 
@@ -106,9 +110,9 @@
 .goodToKnow {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
   /* Large-print look: white with a 1px rule above, no tint box. */
-  padding: 20px 0 0;
+  padding: var(--space-4) 0 0;
   border-radius: var(--radius);
   background: var(--color-surface);
   border-top: var(--rule-row) solid var(--color-rule);
@@ -116,7 +120,7 @@
 
 .notes {
   margin: 0;
-  padding-left: 22px;
+  padding-left: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -132,7 +136,7 @@
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  padding: 20px;
+  padding: var(--space-4);
   border-radius: var(--radius);
   background: var(--color-surface);
   /* Large-print look: the "Say this" reminder is white with a 2px ink edge (3px high contrast). */
@@ -154,7 +158,7 @@
 .sayThisBody {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -232,7 +236,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
 }
 
@@ -281,7 +285,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  padding-top: 6px;
+  padding-top: var(--space-2);
 }
 
 .welcomeActions .primaryBtn {
@@ -413,7 +417,7 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    gap: 20px;
+    gap: var(--space-4);
     padding-bottom: var(--welcome-dock-h, 0px);
   }
 
@@ -455,7 +459,7 @@
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: stretch;
-    gap: 20px;
+    gap: var(--space-4);
   }
 
   .primaryColumn {
@@ -481,7 +485,7 @@
   /* "Save and continue" ends the helper form; only "Skip for now" is pinned. */
   .welcomeActions {
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
 
   .skipDock {
