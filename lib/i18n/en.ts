@@ -135,7 +135,6 @@ export const en = {
       headline: "A calm second pair of ears on every phone call.",
       subline:
         "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
-      sublineShort: "Put the call on speaker. I write notes and warn you about scams.",
       realCall: "Or start listening on a real call",
       howTitle: "How it works",
       rows: {

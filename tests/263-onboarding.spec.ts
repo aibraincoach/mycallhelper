@@ -28,7 +28,6 @@ test.describe("front page (first visit)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(HEADLINE);
     await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
     await expect(page.getByTestId("welcome-onboarding")).toContainText(SUBLINE);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["How it works"]);
 
     // One black pill: Try a sample call (no Start listening, no carousel, no competing action).
     const button = page.getByTestId("welcome-try-sample");
@@ -41,30 +40,73 @@ test.describe("front page (first visit)", () => {
     await expect(page.locator("form, input")).toHaveCount(0);
 
     // One real Listening capture in a window frame (16px radius, soft window shadow), no
-    // illustration. One-screen rule: on a phone the capture drops (illustration) so the hero
-    // and rows fit; on iPad/laptop it shows in the right column (stacked under below 900px).
+    // illustration. Phone (<600px): no How it works; the capture takes the room left under the
+    // privacy line, stacked under the intro, with the 48px bottom fade mask.
     await expect(page.locator("main img")).toHaveCount(1);
     await expect(page.locator("main img").nth(0)).toHaveAttribute(
       "src",
       /\/mycallhelper\/brand\/onboarding-listening\.png$/,
     );
-    await expect(page.getByTestId("onboarding-capture")).toBeHidden();
-    await page.setViewportSize({ width: 1280, height: 800 });
     const capture = page.getByTestId("onboarding-capture");
     await expect(capture).toBeVisible();
+    await expect(capture).toHaveAttribute("data-hidden", "false");
     const captureStyle = await capture.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const intro = document.querySelector('[data-testid="welcome-onboarding"] > div > div')!.getBoundingClientRect();
-      const r = el.getBoundingClientRect();
-      return { shadow: cs.boxShadow, radius: cs.borderTopLeftRadius, w: r.width, right: r.left >= intro.right };
+      const mask = el.querySelector<HTMLElement>("[class*='windowMask']")!;
+      const mcs = getComputedStyle(mask);
+      return {
+        shadow: cs.boxShadow,
+        radius: cs.borderTopLeftRadius,
+        w: el.getBoundingClientRect().width,
+        h: el.getBoundingClientRect().height,
+        mask: mcs.maskImage || mcs.webkitMaskImage,
+      };
     });
     expect(captureStyle.shadow).not.toBe("none");
     expect(captureStyle.radius).toBe("16px");
     expect(captureStyle.w).toBeGreaterThanOrEqual(240);
-    expect(captureStyle.right, "capture is the right column on laptop").toBe(true);
+    expect(captureStyle.h).toBeGreaterThanOrEqual(160);
+    expect(captureStyle.mask).toContain("48px");
+    const stacked = await page.evaluate(() => {
+      const intro = document.querySelector('[data-testid="welcome-onboarding"] > div > div')!.getBoundingClientRect();
+      const win = document.querySelector('[data-testid="onboarding-capture"]')!.getBoundingClientRect();
+      return win.top >= intro.bottom - 1 && win.bottom <= window.innerHeight + 0.5;
+    });
+    expect(stacked, "capture sits under the intro and inside the phone screen").toBe(true);
+    await expect(page.getByTestId("onboarding-row-speaker")).toBeHidden();
+    await expect(page.getByRole("heading", { level: 2 })).toBeHidden();
+
+    // Laptop: the capture is the right column; How it works is one row of three columns
+    // (serif numeral, bold step, muted line, 24px gap, no hairlines).
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(capture).toBeVisible();
+    const wide = await page.evaluate(() => {
+      const intro = document.querySelector('[data-testid="welcome-onboarding"] > div > div')!.getBoundingClientRect();
+      const win = document.querySelector('[data-testid="onboarding-capture"]')!.getBoundingClientRect();
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="onboarding-row-"]'));
+      const list = document.querySelector('[data-testid="welcome-onboarding"] ol')!;
+      const lcs = getComputedStyle(list);
+      return {
+        right: win.left >= intro.right,
+        cols: lcs.gridTemplateColumns.split(" ").length,
+        gap: lcs.columnGap,
+        rowTops: rows.map((r) => Math.round(r.getBoundingClientRect().top)),
+        borders: rows.map((r) => getComputedStyle(r).borderTopWidth),
+        bgs: rows.map((r) => getComputedStyle(r).backgroundColor),
+        shadows: rows.map((r) => getComputedStyle(r).boxShadow),
+      };
+    });
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["How it works"]);
+    expect(wide.right, "capture is the right column on laptop").toBe(true);
+    expect(wide.cols).toBe(3);
+    expect(wide.gap).toBe("24px");
+    expect(new Set(wide.rowTops).size, "three columns in one row").toBe(1);
+    expect(wide.borders).toEqual(["0px", "0px", "0px"]);
+    expect(wide.bgs).toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"]);
+    expect(wide.shadows).toEqual(["none", "none", "none"]);
     await page.setViewportSize({ width: 390, height: 780 });
 
-    // Three plain rows with serif numerals, no cards and no icons, in order.
+    // Three plain columns with serif numerals, no cards and no icons, in order.
     const rows = [
       ["speaker", "1", "Put the call on speaker", "Keep this page open next to the phone."],
       ["notes", "2", "Read the notes as you talk", "Big, plain words, written as the call goes."],
@@ -72,28 +114,22 @@ test.describe("front page (first visit)", () => {
     ] as const;
     for (const [key, num, title, line] of rows) {
       const row = page.getByTestId(`onboarding-row-${key}`);
-      await expect(row).toBeVisible();
       await expect(row).toContainText(title);
       await expect(row).toContainText(line);
       const m = await row.evaluate((el) => {
         const numEl = el.querySelector("[class*='howNum']")!;
         const cs = getComputedStyle(numEl);
-        const rowCs = getComputedStyle(el);
         return {
           num: numEl.textContent?.trim(),
           numFamily: cs.fontFamily.toLowerCase(),
           numWeight: cs.fontWeight,
           icons: el.querySelectorAll("svg, img").length,
-          bg: rowCs.backgroundColor,
-          shadow: rowCs.boxShadow,
         };
       });
       expect(m.num).toBe(num);
       expect(m.numFamily).toContain("literata");
       expect(m.numWeight).toBe("400");
       expect(m.icons).toBe(0);
-      expect(m.bg).toBe("rgba(0, 0, 0, 0)");
-      expect(m.shadow).toBe("none");
     }
 
     // The action is the black pill; reading text is Atkinson, the title Literata 400.
@@ -154,9 +190,10 @@ test.describe("front page (first visit)", () => {
     }
   });
 
-  test("one-screen rule: fits 390x844 and 200% text without scrolling; shorter wording/dropped illustration", async ({
+  test("one-screen rule: 390x844, 360x780 at 200% and 1280x800 without scrolling; exact phone order", async ({
     page,
   }) => {
+    // 390x844 at 100% and 200%.
     for (const step of [0, 4] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
@@ -165,37 +202,78 @@ test.describe("front page (first visit)", () => {
       await page.getByTestId("welcome-onboarding").waitFor();
       const m = await page.evaluate(() => {
         const h = document.documentElement.scrollHeight - window.innerHeight;
-        const how = document.querySelector('[data-testid="onboarding-row-speaker"]')!.getBoundingClientRect();
-        const long = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[0] as HTMLElement;
-        const short = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[1] as HTMLElement;
-        const pill = document.querySelector('[data-testid="welcome-try-sample"]')!.getBoundingClientRect();
+        const sub = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[0] as HTMLElement;
+        const pill = document.querySelector<HTMLElement>('[data-testid="welcome-try-sample"]')!;
         const link = document.querySelector('[data-testid="welcome-start-real-call"]')!.getBoundingClientRect();
-        const offenders = Array.from(document.querySelectorAll<HTMLElement>("body *"))
-          .filter((el) => el.getClientRects().length && el.getBoundingClientRect().bottom > window.innerHeight + 0.5)
-          .map((el) => `${el.tagName}.${typeof el.className === "string" ? el.className : ""}@${Math.round(el.getBoundingClientRect().top)}-${Math.round(el.getBoundingClientRect().bottom)}`);
+        const privacy = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[1]!.getBoundingClientRect();
+        const h1 = document.querySelector('h1')!;
+        const cs = getComputedStyle(pill);
+        const cap = document.querySelector('[data-testid="onboarding-capture"]')!;
+        const how = document.querySelector('[data-testid="onboarding-row-speaker"]')!;
         return {
           overflow: h,
-          offenders,
-          howVisible: how.height > 0 && how.bottom <= window.innerHeight + 0.5,
-          longVisible: getComputedStyle(long).display !== "none",
-          shortVisible: getComputedStyle(short).display !== "none",
-          pillIn: pill.bottom <= window.innerHeight + 0.5,
-          linkIn: link.bottom <= window.innerHeight + 0.5,
+          subVisible: getComputedStyle(sub).display !== "none",
+          pillFont: parseFloat(cs.fontSize),
+          pillH: pill.getBoundingClientRect().height,
+          pillBottom: pill.getBoundingClientRect().bottom,
+          linkBottom: link.bottom,
+          privacyBottom: privacy.bottom,
+          titleFont: parseFloat(getComputedStyle(h1).fontSize),
+          howVisible: how.getClientRects().length > 0,
+          captureHidden: cap.getAttribute("data-hidden"),
         };
       });
-      expect(m.overflow, `step ${step}: no vertical scroll; ${JSON.stringify(m.offenders)}`).toBeLessThanOrEqual(0);
-      expect(m.pillIn, `step ${step}: main pill on screen`).toBe(true);
-      expect(m.linkIn, `step ${step}: real-call link on screen`).toBe(true);
+      expect(m.overflow, `390x844 step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
+      expect(m.howVisible, `step ${step}: no How it works on phones`).toBe(false);
+      expect(m.pillBottom).toBeLessThanOrEqual(844);
+      expect(m.linkBottom).toBeLessThanOrEqual(844);
+      expect(m.privacyBottom).toBeLessThanOrEqual(844);
+      expect(m.titleFont).toBeLessThanOrEqual(40);
       if (step === 0) {
-        expect(m.howVisible, "100%: How it works on the one screen").toBe(true);
-        expect(m.longVisible).toBe(true);
-        expect(m.shortVisible).toBe(false);
+        expect(m.subVisible, "100%: value line shown").toBe(true);
+        expect(m.captureHidden).toBe("false");
       } else {
-        expect(m.howVisible, "200%: rows drop").toBe(false);
-        expect(m.longVisible).toBe(false);
-        expect(m.shortVisible, "200%: short value line").toBe(true);
+        expect(m.subVisible, "200%: value line hidden").toBe(false);
+        expect(m.pillFont).toBeLessThanOrEqual(28);
+        expect(m.pillH).toBeCloseTo(64, 0);
       }
     }
+
+    // 360x780 at 200%: top bar, headline, pill, real-call link, privacy line all on screen, in order.
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.goto(WELCOME);
+    await waitForHydration(page);
+    await page.getByTestId("welcome-onboarding").waitFor();
+    const order = await page.evaluate(() => {
+      const r = (el: Element | null) => {
+        const b = el!.getBoundingClientRect();
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom) };
+      };
+      const parts = [
+        ["top-bar", document.querySelector('[data-testid="top-bar"]')],
+        ["headline", document.querySelector("h1")],
+        ["pill", document.querySelector('[data-testid="welcome-try-sample"]')],
+        ["real-call", document.querySelector('[data-testid="welcome-start-real-call"]')],
+        ["privacy", document.querySelectorAll('[data-testid="welcome-onboarding"] p')[1]],
+      ] as const;
+      return {
+        overflow: document.documentElement.scrollHeight - window.innerHeight,
+        boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
+      };
+    });
+    expect(order.overflow, "360x780 200%: no vertical scroll").toBeLessThanOrEqual(0);
+    for (const b of order.boxes) {
+      expect(b.bottom, `${b.name} on screen at 360x780 200%`).toBeLessThanOrEqual(780);
+      expect(b.top, `${b.name} on screen at 360x780 200%`).toBeGreaterThanOrEqual(0);
+    }
+    for (let i = 1; i < order.boxes.length; i += 1) {
+      expect(order.boxes[i].top, `${order.boxes[i].name} after ${order.boxes[i - 1].name}`).toBeGreaterThanOrEqual(
+        order.boxes[i - 1].bottom - 1,
+      );
+    }
+
+    // 1280x800 and 820x1180 at 100% and 200%: no scroll; How it works hides at 200% on laptop.
     for (const size of [
       { w: 820, h: 1180 },
       { w: 1280, h: 800 },
@@ -206,8 +284,12 @@ test.describe("front page (first visit)", () => {
         await page.goto(WELCOME);
         await waitForHydration(page);
         await page.getByTestId("welcome-onboarding").waitFor();
-        const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-        expect(overflow, `${size.w}x${size.h} step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
+        const m = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
+          howVisible: document.querySelector('[data-testid="onboarding-row-speaker"]')!.getClientRects().length > 0,
+        }));
+        expect(m.overflow, `${size.w}x${size.h} step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
+        if (size.w >= 600) expect(m.howVisible, `${size.w} step ${step}: How it works at 100%, hidden at 200%`).toBe(step === 0);
       }
     }
   });
@@ -321,7 +403,6 @@ test.describe("French and Spanish behind the review flags", () => {
     const newKeys = [
       "welcome.onboarding.headline",
       "welcome.onboarding.subline",
-      "welcome.onboarding.sublineShort",
       "welcome.onboarding.realCall",
       "welcome.onboarding.howTitle",
       "welcome.onboarding.rows.speaker.title",
@@ -337,7 +418,7 @@ test.describe("French and Spanish behind the review flags", () => {
     }
     expect(offeredLangs()).toEqual(reviewedLangs());
     expect(offeredLangs()).toEqual(["en"]);
-    expect(Object.keys(en.welcome.onboarding)).toEqual(["headline", "subline", "sublineShort", "realCall", "howTitle", "rows"]);
+    expect(Object.keys(en.welcome.onboarding)).toEqual(["headline", "subline", "realCall", "howTitle", "rows"]);
   });
 
   for (const lang of ["fr", "es"] as const) {
@@ -350,7 +431,7 @@ test.describe("French and Spanish behind the review flags", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.welcome.onboarding.headline);
       await expect(page.getByTestId("welcome-onboarding")).toContainText(t.welcome.onboarding.subline);
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText(t.welcome.onboarding.howTitle);
+      await expect(page.locator("h2")).toHaveText(t.welcome.onboarding.howTitle);
       await expect(page.getByTestId("onboarding-row-speaker")).toContainText(t.welcome.onboarding.rows.speaker.title);
       await expect(page.getByTestId("onboarding-row-notes")).toContainText(t.welcome.onboarding.rows.notes.title);
       await expect(page.getByTestId("onboarding-row-stop")).toContainText(t.welcome.onboarding.rows.stop.title);

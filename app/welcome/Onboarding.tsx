@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
@@ -9,10 +10,42 @@ import { markStartIntent } from "@/lib/listening/start-intent";
 import { useT } from "@/lib/i18n/react";
 import styles from "./welcome.module.css";
 
+/** Below 600px the front page is one screen; the capture takes what is left under the privacy line. */
+const PHONE_QUERY = "(max-width: 599.98px)";
+/** The capture is hidden when less than this much room is left under the intro. */
+const CAPTURE_MIN_HEIGHT = 160;
+
 export function Onboarding() {
   const t = useT();
   const o = t.welcome.onboarding;
   const router = useRouter();
+  const heroRef = useRef<HTMLDivElement>(null);
+  const introRef = useRef<HTMLDivElement>(null);
+  const [hideCapture, setHideCapture] = useState(false);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    const intro = introRef.current;
+    if (!hero || !intro) return;
+    const measure = () => {
+      if (!window.matchMedia(PHONE_QUERY).matches) {
+        setHideCapture(false);
+        return;
+      }
+      const gap = parseFloat(getComputedStyle(hero).rowGap || "0") || 0;
+      const left = hero.clientHeight - intro.offsetHeight - gap;
+      setHideCapture(left < CAPTURE_MIN_HEIGHT);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(hero);
+    observer.observe(intro);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   const startRealCall = async () => {
     markFirstVisitDone();
@@ -37,11 +70,10 @@ export function Onboarding() {
 
   return (
     <section className={styles.onboarding} data-testid="welcome-onboarding">
-      <div className={styles.hero}>
-        <div className={styles.intro}>
+      <div className={styles.hero} ref={heroRef}>
+        <div className={styles.intro} ref={introRef}>
           <h1 className={styles.onboardingTitle}>{o.headline}</h1>
           <p className={styles.onboardingSubline}>{o.subline}</p>
-          <p className={`${styles.onboardingSubline} ${styles.onboardingSublineShort}`}>{o.sublineShort}</p>
           <Link
             href="/demo"
             className={styles.onboardingButton}
@@ -64,14 +96,21 @@ export function Onboarding() {
           <p className={styles.onboardingPrivacy}>{t.welcome.hero.privacy}</p>
         </div>
 
-        <div className={styles.windowFrame} data-testid="onboarding-capture" aria-hidden="true">
-          <img
-            className={styles.windowImage}
-            src="/mycallhelper/brand/onboarding-listening.png"
-            alt=""
-            width={390}
-            height={784}
-          />
+        <div
+          className={`${styles.windowFrame} ${hideCapture ? styles.windowHidden : ""}`}
+          data-testid="onboarding-capture"
+          data-hidden={hideCapture ? "true" : "false"}
+          aria-hidden="true"
+        >
+          <div className={styles.windowMask}>
+            <img
+              className={styles.windowImage}
+              src="/mycallhelper/brand/onboarding-listening.png"
+              alt=""
+              width={390}
+              height={784}
+            />
+          </div>
         </div>
       </div>
 

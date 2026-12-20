@@ -278,7 +278,8 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
 
   const expectEditMode = async () => {
     await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
-    await expect(page.getByTestId("top-bar-title")).toHaveCount(0);
+    // Granola top bar: the wordmark stays on the left; My calls and Aa sit on the right.
+    await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
     await expect(formButtons(page)).toHaveText(["Save changes"]);
   };
 

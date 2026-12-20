@@ -666,20 +666,17 @@
   }
 }
 
-/* Issue 263 (designer 18:51Z–02:55Z, one-screen rule 2:56Z): the Granola front page.
-   Left column: Literata 400 headline, one muted value line, a black pill "Try a sample
-   call" and the underlined ink real-call link. Right column (stacked under on phones):
-   one real Listening capture in a window frame. Then "How it works" as three plain rows
-   with serif numerals, no cards. Everything fits one screen at 390x844 and at 200% text:
-   the capture drops on phones and the rows drop at large text; the short value line shows
-   on phones at 175%+. Tokens only. */
+/* Front page — Granola V2 (designer 18:51Z–02:55Z; review 2:56Z).
+   Wide (>=600px): hero in two columns (Literata 400 headline, muted value line, black pill,
+   underlined ink real-call link, privacy; right: one real Listening capture in a 16px window
+   frame with the 0 8px 48px shadow). "How it works" is one row of three columns (serif
+   numeral, bold step, muted line, 24px gap, no hairlines). Top padding 48px so 1280x800 fits.
+   Phone (<600px): exactly 100dvh, no scroll, no "How it works"; the capture takes the room
+   left under the privacy line with a 48px bottom fade, and hides when less than 160px is left.
+   Phone at 175%+: value line hidden, headline capped 40px, pill text capped 28px in a 64px
+   pill on one line. Tokens only. */
 :global(main.page):has(.onboarding) {
-  padding: var(--space-3) var(--space-4);
-}
-
-/* The front page is exactly its content height (no 100dvh floor from the edit form). */
-.welcomeRoot:has(.onboarding) {
-  min-height: 0;
+  padding: var(--space-4) var(--space-6);
 }
 
 .onboarding {
@@ -688,25 +685,29 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
+}
+
+.welcomeRoot:has(.onboarding) {
+  min-height: 0;
 }
 
 .hero {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-6);
   min-width: 0;
 }
 
 .intro {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
-  max-width: 36rem;
 }
 
 .onboardingTitle {
@@ -715,7 +716,7 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.05;
-  font-size: min(calc(40px * var(--text-scale)), 40px);
+  font-size: min(calc(56px * var(--text-scale)), 56px);
   color: var(--color-ink);
 }
 
@@ -727,16 +728,12 @@
   max-width: 34em;
 }
 
-.onboardingSublineShort {
-  display: none;
-}
-
 .onboardingButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  max-width: 420px;
+  min-width: 260px;
+  max-width: 100%;
   min-height: 56px;
   padding: var(--space-3) var(--space-5);
   border: none;
@@ -799,15 +796,20 @@
 
 /* One real Listening capture in a window frame: 16px radius, 1px hairline, soft window shadow. */
 .windowFrame {
+  flex: 0 1 420px;
   width: 100%;
-  max-width: 360px;
+  max-width: 420px;
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-g);
   border: 1px solid var(--color-card-border);
   background: var(--color-card);
   box-shadow: var(--shadow-g-window);
   overflow: hidden;
-  align-self: center;
+}
+
+.windowMask {
+  width: 100%;
+  height: 100%;
 }
 
 .windowImage {
@@ -818,10 +820,14 @@
   object-position: top center;
 }
 
+.windowHidden {
+  display: none;
+}
+
 .how {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -835,25 +841,21 @@
   color: var(--color-ink);
 }
 
+/* Laptop/iPad: one row of three columns, 24px gap, no hairlines. */
 .howRows {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
 }
 
 .howRow {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--color-card-border);
-}
-
-.howRow:first-child {
-  border-top: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .howNum {
@@ -862,7 +864,6 @@
   font-weight: 400;
   line-height: 1.1;
   color: var(--color-ink-muted);
-  min-width: 1.2em;
 }
 
 .howText {
@@ -884,129 +885,106 @@
   color: var(--color-ink-muted);
 }
 
-/* Phones: the capture is the dropped illustration; the hero and the rows fit one screen. */
-@media (max-width: 499.98px) {
+/* Laptop/iPad: hero top padding 48px. */
+@media (min-width: 600px) {
   :global(main.page):has(.onboarding) {
-    padding: var(--space-2) var(--space-4);
-  }
-  .onboarding {
-    gap: var(--space-2);
-  }
-  .windowFrame {
-    display: none;
-  }
-  .onboardingTitle {
-    line-height: 1;
-  }
-  .onboardingSubline {
-    line-height: 1.3;
-  }
-  .onboardingButton {
-    padding-left: var(--space-4);
-    padding-right: var(--space-4);
-  }
-  .how {
-    gap: var(--space-2);
-  }
-  .howHeading {
-    line-height: 1.1;
-  }
-  .howRow {
-    padding-top: 0;
-    padding-bottom: 0;
+    padding: calc(var(--space-6) + var(--space-4)) var(--space-6) var(--space-4);
   }
 }
 
-/* Phones at 125%: tighter spacing so the rows still fit one screen. */
-@media (max-width: 499.98px) {
-  :global([data-text-step="1"]) .onboarding {
-    gap: var(--space-2);
-  }
-  :global([data-text-step="1"]) .intro {
-    gap: var(--space-1);
-  }
-  :global([data-text-step="1"]) .how {
-    gap: var(--space-2);
-  }
-  :global([data-text-step="1"]) .howRow {
-    padding-top: var(--space-1);
-    padding-bottom: var(--space-1);
-  }
-}
-
-/* Phones at 150%+: the rows drop; 175%+ shows the short value line. */
-@media (max-width: 499.98px) {
-  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .how {
-    display: none;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .intro {
-    gap: var(--space-1);
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
-    line-height: 1.2;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
-    line-height: 1.2;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton {
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSublineShort {
-    display: block;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .intro > .onboardingSubline:not(.onboardingSublineShort) {
+/* At 175%+ on laptop/iPad: hide How it works and keep the hero. On iPad portrait the capture
+   also drops (illustration) so the hero has the full width and fits one screen. */
+@media (min-width: 600px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .how {
     display: none;
   }
 }
 
-/* Narrow phones at 125%+: the rows drop too, so nothing scrolls at 320-380px. */
-@media (max-width: 380px) {
-  :global(:is([data-text-step="1"], [data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .how {
+@media (min-width: 600px) and (max-width: 899.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .windowFrame {
     display: none;
   }
 }
 
-@media (min-width: 900px) {
+/* Phone (<600px): one screen, 100dvh, no scroll, no How it works. */
+@media (max-width: 599.98px) {
   :global(main.page):has(.onboarding) {
-    padding: var(--space-4) var(--space-6);
+    padding: 0;
   }
 
   .onboarding {
-    gap: var(--space-5);
+    height: calc(100dvh - var(--bar-height));
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    gap: 0;
+    overflow: hidden;
   }
 
   .hero {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-6);
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
   }
 
   .intro {
-    flex: 1 1 0;
+    flex: none;
+    width: 100%;
     max-width: none;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
   .onboardingTitle {
-    font-size: min(calc(56px * var(--text-scale)), 56px);
+    font-size: min(calc(40px * var(--text-scale)), 40px);
+    line-height: 1;
+  }
+
+  .onboardingSubline {
+    line-height: 1.3;
   }
 
   .onboardingButton {
-    width: auto;
-    min-width: 260px;
+    width: 100%;
+    max-width: 420px;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .how {
+    display: none;
   }
 
   .windowFrame {
-    flex: 0 1 420px;
-    max-width: 420px;
-    align-self: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
+
+  /* Bottom fade mask 0 to 48px. */
+  .windowMask {
+    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent 100%);
+    mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent 100%);
   }
 }
 
-/* At 175%+ on every surface the rows drop so the hero fits one screen. */
-@media (min-width: 500px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .how {
+/* Phone at 175%+: value line hidden; pill text capped 28px, one line in a 64px pill. */
+@media (max-width: 599.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
     display: none;
+  }
+
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton {
+    min-height: 64px;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
+    white-space: nowrap;
+  }
+
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
+    line-height: 1.2;
   }
 }

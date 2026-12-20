@@ -136,11 +136,16 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }, [pathname]);
 
   // usePathname() excludes the basePath, so My calls is "/".
-  const onWelcome = pathname === "/welcome";
   const resolved: TopBarVariant | null =
     variant ??
     (pathname === "/" ? "home" : firstVisitDone === null ? null : firstVisitDone ? "back" : "home");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  // True once React has hydrated: tests wait on this before screenshotting (the browser's
+  // caret hiding must not run on server HTML).
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   // The inline head script already applied the stored settings before paint;
   // this brings the controls in line with them.
@@ -188,7 +193,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
         ? `${styles.pill} ${styles.pillProblem}`
         : `${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`;
     return (
-      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-problem={problem ?? undefined}>
+      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined} data-problem={problem ?? undefined}>
         <div className={styles.left}>
           <span
             className={pillClass}
@@ -252,32 +257,28 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }
 
   return (
-    <header
-      className={onWelcome ? `${styles.bar} ${styles.barWelcome}` : styles.bar}
-      data-testid="top-bar"
-    >
+    <header className={styles.bar} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined}>
       <div className={styles.left}>
-        {resolved === null ? null : resolved === "home" ? (
-          // Warm boards: the wordmark mark beside the name in Literata.
-          <div className={styles.brand}>
-            <WordmarkMark />
-            <div className={styles.brandText}>
-              <span
-                className={onWelcome ? styles.titleWelcome : styles.title}
-                data-testid="top-bar-title"
-              >
-                {t.topBar.appName}
-              </span>
-            </div>
+        {/* Granola top bar: the wordmark (mark + name, Literata 400, 20px) on the left;
+            My calls and Aa on the right. */}
+        <div className={styles.brand}>
+          <WordmarkMark />
+          <div className={styles.brandText}>
+            <span className={styles.title} data-testid="top-bar-title">
+              {t.topBar.appName}
+            </span>
           </div>
-        ) : (
+        </div>
+      </div>
+      <div className={styles.right}>
+        {resolved === "back" ? (
           // Next applies basePath to "/" itself.
           <Link href="/" className={styles.back} data-testid="top-bar-my-calls">
             {t.topBar.myCalls}
           </Link>
-        )}
+        ) : null}
+        <TextControls settings={settings} onChange={update} />
       </div>
-      <TextControls settings={settings} onChange={update} />
     </header>
   );
 }

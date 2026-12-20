@@ -129,7 +129,7 @@ test("front-page order: hero (headline, subline, Try a sample call, real-call li
     };
   });
   expect(order.top).toEqual(["div", "div"]);
-  expect(order.intro).toEqual(["h1", "p", "p", "a", "button", "p"]);
+  expect(order.intro).toEqual(["h1", "p", "a", "button", "p"]);
   expect(order.rows).toBe(3);
   writeProofText("hero-order.txt", JSON.stringify(order));
 });
