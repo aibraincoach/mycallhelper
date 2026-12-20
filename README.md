@@ -72,7 +72,7 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 **How to try it**
 
 1. Open the [sample call](https://www.antiscamtools.tech/mycallhelper/demo) (press **Start the sample call** if asked). Watch the notes, then **Be careful**, then **STOP**. Press **I hung up** to see the call summary.
-2. Open the [live app](https://www.antiscamtools.tech/mycallhelper). On first visit, choose **Skip for now** on Welcome (or add a helper's name and email to be warned on STOP).
+2. Open the [live app](https://www.antiscamtools.tech/mycallhelper). The first page explains how it works: press **Try a sample call** to see the demo, or **Or start listening on a real call** and allow the microphone. To add someone to call for help, use the row under **Start listening** on **My calls** (optional).
 3. On **My calls**, press **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
 
 ## Built in the buildathon
