@@ -49,7 +49,7 @@ export function CallList({ calls, searchQuery, now }: Props) {
           <ul className={styles.callDayRows}>
             {group.calls.map((call) => (
               <li key={call.id}>
-                <CallRow call={call} now={now} />
+                <CallRow call={call} now={now} showDay={showDayHeadings} />
               </li>
             ))}
           </ul>

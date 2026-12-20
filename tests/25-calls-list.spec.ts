@@ -79,6 +79,26 @@ for (const vp of [
       await page.setViewportSize(vp);
       await page.goto(APP);
       await waitForHydration(page);
+      // Issue 263: search is hidden when there are no saved calls, so seed one first.
+      await page.evaluate(async () => {
+        const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+        await db.putCall({
+          id: "search-hint-call",
+          startTime: new Date().toISOString(),
+          length: 120,
+          title: "Dr. Patel's office",
+          about: ["Appointment confirmed."],
+          notes: [],
+          fullText: "",
+          verdict: "ok",
+          reasons: [],
+          todoStates: {},
+          falseAlarm: false,
+          hungUp: true,
+        });
+      });
+      await page.reload();
+      await waitForHydration(page);
       const input = page.getByTestId("call-search-input");
       await expect(input).not.toHaveAttribute("placeholder");
       await expect(input).toHaveAttribute("aria-describedby", "call-search-hint");

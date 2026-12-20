@@ -84,6 +84,8 @@ export function MyCallsScreen() {
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
+      {/* Granola-style home: the serif title comes first, then the one main action, then the list. */}
+      <h1 className={styles.sectionTitle}>{m.title}</h1>
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />
@@ -127,7 +129,6 @@ export function MyCallsScreen() {
       </Link>
       {/* Issue 263: nothing to search until there is at least one saved call. */}
       {!loading && calls && calls.length > 0 ? <CallSearch value={search} onChange={setSearch} /> : null}
-      <h1 className={styles.sectionTitle}>{m.title}</h1>
       {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
       <footer className={styles.footer}>
         <Link href="/welcome" className="text-link" data-testid="how-to-use">

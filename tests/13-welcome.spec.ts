@@ -481,6 +481,7 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   expect(await getHelper(page)).toBeUndefined();
   await page.goto(APP);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+  await expect(page.getByTestId("call-list-empty")).toBeVisible();
 
   // My calls with no person: person row, sample demo link, footer link.
   const links = (await page.locator("main a").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
