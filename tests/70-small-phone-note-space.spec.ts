@@ -85,6 +85,46 @@ test("S2: while a problem shows, the S2 step does not act (320x500 200%)", async
   await expect(page.getByTestId("problem-d")).toBeVisible();
 });
 
+test("PR #261 designer ruling: at 320x500 200% the newest note shows from its first line", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
+  await seedSettings(page, { textStep: 4, contrast: "high" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.getByRole("button", { name: "I said it" }).click();
+  await page.waitForTimeout(400);
+  const m = await page.evaluate(() => {
+    const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]')!;
+    const notes = scroll.querySelectorAll<HTMLElement>('[data-testid="note"]');
+    const last = notes[notes.length - 1];
+    const s = scroll.getBoundingClientRect();
+    const r = last.getBoundingClientRect();
+    return { scrollTop: scroll.scrollTop, noteH: last.offsetHeight, areaH: scroll.clientHeight, deltaTop: r.top - s.top, text: last.innerText };
+  });
+  expect(m.text.length, "a note arrived").toBeGreaterThan(0);
+  expect(m.noteH, "the note is taller than the panel (the ruled case)").toBeGreaterThan(m.areaH);
+  expect(m.deltaTop, "the newest note starts at the top of the panel, not its end").toBeLessThanOrEqual(1);
+  expect(m.deltaTop).toBeGreaterThanOrEqual(-1);
+});
+
+test("PR #261 designer ruling: the calm card tick aligns to the heading's first line", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
+  await seedSettings(page, { textStep: 4, contrast: "high" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.getByRole("button", { name: "I said it" }).click();
+  await expect(page.getByTestId("status-ok")).toBeVisible();
+  const m = await page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>(".status-title-row")!;
+    const tick = row.querySelector<HTMLElement>(".status-check")!.getBoundingClientRect();
+    const heading = row.getBoundingClientRect();
+    return { align: getComputedStyle(row).alignItems, tickTop: tick.top, headingTop: heading.top };
+  });
+  expect(["flex-start", "flow-start"]).toContain(m.align);
+  expect(Math.abs(m.tickTop - m.headingTop)).toBeLessThanOrEqual(1);
+});
+
 test("S2 is scoped: at 360x640 200% the hearing line is not dropped in calm", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await seedSettings(page, { textStep: 4, contrast: "high" });

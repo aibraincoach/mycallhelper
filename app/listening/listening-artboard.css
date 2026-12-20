@@ -74,7 +74,9 @@
 
 .status-title-row {
   display: flex;
-  align-items: center;
+  /* Designer ruling 18:14Z: the calm tick aligns with the first
+     line of the heading, not halfway down a wrapped one. */
+  align-items: flex-start;
   gap: var(--space-2);
 }
 
