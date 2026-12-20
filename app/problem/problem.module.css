@@ -1,28 +1,30 @@
-/* Problem screens — ported from design/canvas/Problems.dc.html (slice 14 wave 8). */
+/* Problem screens — Granola values (designer 18:51Z–02:55Z, one-screen 2:56Z):
+   white card, 1px ink edge, 16px radius, serif 24px title, 18px body, one black pill
+   action. Fits one screen at 390x844 and at 200% text. */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--space-5) - 2px);
+  gap: var(--space-4);
   width: 100%;
 }
 
 .pageTitle {
   font-family: var(--font-display);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
+  font-weight: 400;
+  letter-spacing: -0.015em;
   margin: 0;
-  font-size: var(--font-title-problem);
-  line-height: 1.1;
+  font-size: min(calc(24px * var(--text-scale)), 28px);
+  line-height: 1.15;
+  color: var(--color-ink);
 }
 
 .card {
-  flex: 1 1 340px;
   min-width: 0;
   max-width: 100%;
-  background: var(--color-surface);
-  border: 1px solid var(--color-panel-border);
-  border-radius: var(--radius);
+  background: var(--color-sheet);
+  border: var(--sc-border-width) solid var(--color-ink);
+  border-radius: var(--sc-radius-card);
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
@@ -32,25 +34,23 @@
 
 .cardTitle {
   margin: 0;
-  /* Same narrow-screen cap as .start-card h2 — no mid-word breaks at 200% on 360px */
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale)),
-    min(calc(var(--font-body) * var(--text-scale) * 1.18), 13vw)
-  );
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  line-height: 1.25;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  font-size: min(calc(24px * var(--text-scale)), 28px);
+  line-height: 1.2;
+  color: var(--color-ink);
   overflow-wrap: normal;
 }
 
 .cardText {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.91);
+  font-size: min(calc(18px * var(--text-scale)), 24px);
   line-height: 1.45;
+  color: var(--color-ink-muted);
 }
 
 .cardSpacer {
-  flex-grow: 1;
   min-height: var(--space-2);
 }
 
@@ -63,25 +63,24 @@
 .tryAgain {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: center;
   min-height: var(--button-primary-min-height);
-  padding: var(--button-primary-padding);
-  border-radius: var(--radius-control);
-  font: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 700;
-  white-space: nowrap;
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  padding: var(--space-3) var(--space-5);
   border: none;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: var(--color-ink);
+  color: var(--color-sheet);
   cursor: pointer;
 }
 
 .tryAgain:disabled {
-  /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
-     treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
-     dashed ink edge, drawn inside so the button keeps its size. */
-  background: var(--color-surface);
+  /* PR 174 review S2: no opacity; white, muted ink and a dashed edge, drawn inside. */
+  background: var(--color-sheet);
   color: var(--color-muted);
   outline: var(--rule-control) dashed var(--color-control-border);
   outline-offset: calc(-1 * var(--rule-control));
@@ -89,6 +88,16 @@
 }
 
 .tryAgain:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--color-ink);
   outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 499.98px) {
+  :global(main.page):has(.page) {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .card {
+    padding: var(--space-4);
+  }
 }

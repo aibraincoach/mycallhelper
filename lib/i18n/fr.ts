@@ -249,6 +249,16 @@ export const fr: Messages = {
     goToMyCalls: "Aller à Mes appels",
   },
 
+  notFound: {
+    title: "Je ne trouve pas cette page.",
+  },
+
+  sampleEnd: {
+    practice: "C'était un appel d'exemple.",
+    ready: "Prêt pour un vrai appel?",
+    notNow: "Pas maintenant",
+  },
+
   summary: {
     writing: "Rédaction de votre résumé…",
     failed: "Je n'ai pas pu écrire le résumé de cet appel. Tout ce qui a été dit est enregistré.",
