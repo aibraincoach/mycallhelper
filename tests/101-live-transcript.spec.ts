@@ -114,6 +114,21 @@ test.describe("live transcript strip", () => {
     await expect(page.getByTestId("live-strip")).toBeHidden();
   });
 
+  for (const height of [520, 560] as const) {
+    test(`designer follow-up: strip is hidden on short landscape screens at 175%+ (1180x${height})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1180, height });
+      await seedSettings(page, { textStep: 4, contrast: "normal" });
+      await routeChecks(page, sampleReply);
+      await openScripted(page, { helper: SARAH });
+      await sayPartial(page, "Hi, this is Kevin from the phone company");
+      await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+      await expect(page.getByTestId("live-strip")).toBeHidden();
+      await expect(page.getByTestId("listen-live")).toBeHidden();
+    });
+  }
+
   for (const cell of [
     { id: "phone 100%", width: 360, height: 780, step: 0 },
     { id: "phone 200%", width: 360, height: 780, step: 4 },

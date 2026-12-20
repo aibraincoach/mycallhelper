@@ -149,8 +149,10 @@
   background: transparent;
   color: var(--color-ink-muted);
   border: var(--rule-control) solid transparent;
+  font-family: var(--font-family);
   font-size: 20px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

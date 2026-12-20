@@ -1075,11 +1075,16 @@
   border-radius: 10px;
   background: var(--color-g-surface);
   color: var(--color-g-ink);
-  font-family: inherit;
+  font-family: var(--font-family);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+/* Times are Atkinson with tabular figures. */
+.date-chip {
+  font-variant-numeric: tabular-nums;
 }
 
 .notes-chip {
@@ -1178,6 +1183,7 @@
 }
 
 .listening .note-time {
+  font-family: var(--font-family);
   font-size: 16px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -1240,6 +1246,17 @@
 @media (max-width: 399.98px) {
   [data-text-step="3"] .listening .listen-live,
   [data-text-step="4"] .listening .listen-live {
+    display: none;
+  }
+}
+
+/* Designer follow-up: on short landscape screens at 175%+ the SAID JUST NOW strip steps
+   aside so the notes and the bottom bar keep their room. */
+@media (max-height: 560px) {
+  [data-text-step="3"] .listening .listen-live,
+  [data-text-step="4"] .listening .listen-live,
+  [data-text-step="3"] .listening .live-strip,
+  [data-text-step="4"] .listening .live-strip {
     display: none;
   }
 }
@@ -1378,6 +1395,7 @@
 
 /* 3. Timer: Atkinson with tabular numbers. */
 .pill {
+  font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
 }
 

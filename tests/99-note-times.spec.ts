@@ -18,6 +18,23 @@ test("note timestamps: notes show mm:ss and the call record keeps them", async (
   await say(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1);
   await expect(page.getByTestId("note-time").first()).toHaveText(/^\d{1,2}:\d{2}$/);
+  const listeningTimes = await page.evaluate(() => {
+    const read = (sel: string) => {
+      const el = document.querySelector<HTMLElement>(sel)!;
+      const cs = getComputedStyle(el);
+      return { family: cs.fontFamily.toLowerCase(), variant: cs.fontVariantNumeric };
+    };
+    return {
+      noteTime: read('[data-testid="note-time"]'),
+      pill: read('[data-testid="listening-pill"]'),
+      dateChip: read('[data-testid="date-chip"]'),
+    };
+  });
+  for (const [name, style] of Object.entries(listeningTimes)) {
+    expect(style.family, `${name}: Atkinson`).toContain("atkinson");
+    expect(style.family, `${name}: not a mono face`).not.toContain("mono");
+    expect(style.variant, `${name}: tabular figures`).toBe("tabular-nums");
+  }
 
   await say(page, SAMPLE_LINES[1]);
   await expect(page.getByTestId("note")).toHaveCount(2);

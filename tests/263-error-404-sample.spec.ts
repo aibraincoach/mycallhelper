@@ -171,6 +171,10 @@ test.describe("demo start screen", () => {
         const btn = document.querySelector('[data-testid="demo-start-button"]')!;
         const bcs = getComputedStyle(btn);
         const r = btn.getBoundingClientRect();
+        const label = btn.querySelector("span")!;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const lines = Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0).length;
         return {
           family: cs.fontFamily.toLowerCase(),
           weight: cs.fontWeight,
@@ -180,6 +184,9 @@ test.describe("demo start screen", () => {
           h: r.height,
           buttonIn: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth,
           overflow: document.documentElement.scrollHeight - window.innerHeight,
+          whiteSpace: bcs.whiteSpace,
+          lines,
+          fits: btn.scrollWidth <= btn.clientWidth + 1,
         };
       });
       expect(m.family).toContain("literata");
@@ -190,6 +197,9 @@ test.describe("demo start screen", () => {
       expect(m.h).toBeGreaterThanOrEqual(56);
       expect(m.buttonIn, `step ${step}: Start button on screen`).toBe(true);
       expect(m.overflow, `step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
+      expect(m.lines, `step ${step}: Start the sample call stays on one line`).toBe(1);
+      expect(m.fits, `step ${step}: label fits inside the pill`).toBe(true);
+      if (step === 4) expect(m.whiteSpace).toBe("nowrap");
     }
   });
 });
@@ -231,10 +241,23 @@ test.describe("sample call end", () => {
     await expect(strip).toHaveText("That was a practice call.");
     const stripStyle = await strip.evaluate((el) => {
       const cs = getComputedStyle(el);
-      return { bg: cs.backgroundColor, top: el.getBoundingClientRect().top, inView: el.getBoundingClientRect().bottom <= window.innerHeight };
+      return {
+        bg: cs.backgroundColor,
+        top: el.getBoundingClientRect().top,
+        inView: el.getBoundingClientRect().bottom <= window.innerHeight,
+        fontSize: parseFloat(cs.fontSize),
+        weight: cs.fontWeight,
+        transform: cs.textTransform,
+        color: cs.color,
+      };
     });
     expect(stripStyle.bg).toBe("rgb(241, 242, 237)");
     expect(stripStyle.inView).toBe(true);
+    // Designer follow-up: the practice strip is a small label, not body-sized text.
+    expect(stripStyle.fontSize).toBeLessThanOrEqual(14);
+    expect(stripStyle.weight).toBe("700");
+    expect(stripStyle.transform).toBe("uppercase");
+    expect(stripStyle.color).toBe("rgb(74, 75, 70)");
 
     const chip = page.getByTestId("hung-up-well-done");
     await expect(chip).toBeVisible();

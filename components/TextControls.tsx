@@ -97,6 +97,15 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         </span>
       </button>
 
+      {open ? (
+        <div
+          className={styles.backdrop}
+          aria-hidden="true"
+          data-testid="display-backdrop"
+          onClick={() => setOpen(false)}
+        />
+      ) : null}
+
       <div
         id={PANEL_ID}
         className={styles.sheet}

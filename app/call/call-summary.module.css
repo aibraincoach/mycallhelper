@@ -235,6 +235,11 @@
   max-width: 100%;
 }
 
+/* Times on chips (date facts, emailed at) are tabular figures. */
+.chip {
+  font-variant-numeric: tabular-nums;
+}
+
 /* A chip: 36px tall, radius 10, a 1px hairline edge, an icon and 16px text. */
 .chip,
 .chipFace {
@@ -320,6 +325,8 @@
 }
 
 .summary .emailedChip {
+  font-family: var(--font-family);
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);

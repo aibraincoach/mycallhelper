@@ -45,6 +45,19 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
   await expect(page.getByTestId("call-day-group").filter({ hasText: "Today" })).toBeVisible();
   await expect(page.getByTestId("call-day-group").filter({ hasText: "Yesterday" })).toBeVisible();
   await expect(page.getByTestId("call-row-label").filter({ hasText: "Scam warning" })).toBeVisible();
+  const rowTimeStyle = await page
+    .getByTestId("call-row")
+    .first()
+    .locator("span")
+    .filter({ hasText: /·/ })
+    .last()
+    .evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { family: cs.fontFamily.toLowerCase(), variant: cs.fontVariantNumeric };
+    });
+  expect(rowTimeStyle.family, "call row time is Atkinson").toContain("atkinson");
+  expect(rowTimeStyle.family, "call row time is not mono").not.toContain("mono");
+  expect(rowTimeStyle.variant, "call row time has tabular figures").toBe("tabular-nums");
   await page.getByTestId("call-search-input").fill("Thursday");
   await expect(page.getByTestId("call-row")).toHaveCount(1);
   await page.getByTestId("call-search-clear").click();
@@ -52,6 +65,18 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
   await page.getByTestId("call-search-input").fill("zzzznotfound");
   await expect(page.getByTestId("call-search-no-results")).toHaveText('No calls match "zzzznotfound".');
   await page.screenshot({ path: proofPath("calls-list-seeded-1180.png"), fullPage: true });
+
+  // The saved call's date/time facts chip uses the same Atkinson tabular figures.
+  await page.goto(`${APP}call?id=list-today`);
+  await waitForHydration(page);
+  await expect(page.getByTestId("call-facts")).toBeVisible();
+  const factsStyle = await page.getByTestId("call-facts").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { family: cs.fontFamily.toLowerCase(), variant: cs.fontVariantNumeric };
+  });
+  expect(factsStyle.family, "call facts time is Atkinson").toContain("atkinson");
+  expect(factsStyle.family, "call facts time is not mono").not.toContain("mono");
+  expect(factsStyle.variant, "call facts time has tabular figures").toBe("tabular-nums");
 });
 
 test("empty state when no calls stored", async ({ page }) => {
