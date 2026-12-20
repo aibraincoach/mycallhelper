@@ -1,5 +1,5 @@
-/* #80 Part B: the sample-call start screen, to the designer's artboards
-   (design/sample-start/ on PR #72's branch, current palette). */
+/* #80 Part B: the sample-call start screen, Granola values (designer 18:51Z–02:55Z,
+   one-screen 2:56Z): serif title, muted 20px lede, black pill Start. Fits one screen. */
 
 .screen {
   /* Clearance for the pinned Start button at the largest text sizes (layout constant, not a spacing step). */
@@ -11,51 +11,57 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding-top: var(--space-4); /* with the page's own 16px: the artboards' 32px */
+  padding-top: var(--space-2);
 }
 
 :global([data-text-step="3"]) .screen,
 :global([data-text-step="4"]) .screen {
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .title {
+  margin: 0;
   font-family: var(--font-display);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
+  font-weight: 400;
+  letter-spacing: -0.015em;
   line-height: 1.15;
+  font-size: min(calc(40px * var(--text-scale)), 40px);
+  color: var(--color-ink);
 }
 
 .lede {
   margin: 0;
-  line-height: 1.35;
+  font-size: calc(20px * var(--text-scale));
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+  max-width: 34em;
 }
 
-/* Scales with the text size (the artboards: 29px at 100%, 58px at 200%). */
+/* Black pill, 999px radius, at least 56px tall. */
 .startButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-4);
-  /* 80px at 100% text, 149px at 200% (the artboards). */
-  min-height: calc(80px + (var(--text-scale) - 1) * 69px);
+  gap: var(--space-3);
+  min-height: var(--button-primary-min-height);
   width: 100%;
+  max-width: 420px;
   box-sizing: border-box;
   border: none;
-  border-radius: var(--radius-control);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-sheet);
   font: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.32);
-  font-weight: 800;
-  line-height: 1.15;
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5));
+  font-weight: 700;
+  line-height: 1.2;
   text-align: center;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-5);
   cursor: pointer;
 }
 
 .startButton:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--color-ink);
   outline-offset: var(--focus-ring-offset);
 }
 
@@ -75,11 +81,6 @@
     padding-top: 0;
   }
 
-  .startButton {
-    min-height: calc(80px + (var(--text-scale) - 1) * 56px); /* 136px at 200% */
-    font-size: calc(var(--font-body) * var(--text-scale) * 1.227);
-  }
-
   /* Biggest text sizes on a phone: the button stays in reach, pinned at the bottom. */
   :global([data-text-step="3"]) .pin,
   :global([data-text-step="4"]) .pin {
@@ -89,9 +90,9 @@
     right: 0;
     bottom: 0;
     z-index: 10;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--color-bg);
-    border-top: 1px solid var(--color-panel-border);
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--color-page);
+    border-top: 1px solid var(--color-card-border);
   }
 
   :global([data-text-step="3"]) .screen,

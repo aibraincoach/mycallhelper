@@ -244,6 +244,16 @@ export const es: Messages = {
     goToMyCalls: "Ir a Mis llamadas",
   },
 
+  notFound: {
+    title: "No encuentro esta página.",
+  },
+
+  sampleEnd: {
+    practice: "Era una llamada de práctica.",
+    ready: "¿Listo para una llamada real?",
+    notNow: "Ahora no",
+  },
+
   summary: {
     writing: "Escribiendo su resumen…",
     failed: "No pude escribir un resumen de esta llamada. Todo lo que se dijo está guardado.",

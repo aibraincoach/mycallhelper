@@ -264,6 +264,16 @@ export const en = {
     goToMyCalls: "Go to My calls",
   },
 
+  notFound: {
+    title: "I can't find this page.",
+  },
+
+  sampleEnd: {
+    practice: "That was a practice call.",
+    ready: "Ready for a real call?",
+    notNow: "Not now",
+  },
+
   summary: {
     writing: "Writing your summary…",
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */

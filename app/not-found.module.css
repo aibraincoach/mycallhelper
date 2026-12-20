@@ -1,0 +1,53 @@
+/* Granola 404 / call-not-found (designer 18:51Z–02:55Z, one-screen 2:56Z):
+   centred column, serif 32px title, black pill "Go to My calls". Fits one screen. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-4);
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: var(--space-6) 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  font-size: min(calc(32px * var(--text-scale)), 40px);
+  color: var(--color-ink);
+}
+
+.text {
+  margin: 0;
+  font-size: min(calc(18px * var(--text-scale)), 24px);
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-primary-min-height);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-sheet);
+  font-family: inherit;
+  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ink);
+  outline-offset: var(--focus-ring-offset);
+}

@@ -6,6 +6,11 @@ import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { CallNotFound } from "./CallNotFound";
+import { SampleEndBar, SampleEndStrip } from "./SampleEnd";
+import sampleEndStyles from "./sample-end.module.css";
+import { canListen, microphonePermission } from "@/lib/listening/audio-source";
+import { markStartIntent } from "@/lib/listening/start-intent";
+import { markFirstVisitDone } from "@/lib/firstVisit";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import {
   SUMMARY_SEND_FAILED,
@@ -366,6 +371,21 @@ export function CallScreen() {
     }
   };
 
+  const startRealCall = async () => {
+    markFirstVisitDone();
+    if (!canListen()) {
+      router.push("/problem?kind=e");
+      return;
+    }
+    const permission = await microphonePermission();
+    if (permission === "granted") {
+      markStartIntent();
+      router.push("/listening");
+      return;
+    }
+    router.push("/allow-microphone");
+  };
+
   const showWriting =
     !!call && helper !== undefined && (writing || (writingParam && !call.title && !call.summaryFailed));
   useEffect(() => {
@@ -410,7 +430,12 @@ export function CallScreen() {
   const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
 
   return (
-    <div className={styles.summary} data-testid="call-summary">
+    <div
+      className={`${styles.summary}${call.demo ? ` ${sampleEndStyles.summaryDemo}` : ""}`}
+      data-testid="call-summary"
+      data-demo={call.demo ? "true" : undefined}
+    >
+      {call.demo ? <SampleEndStrip /> : null}
       {showFailureBanner ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
@@ -730,6 +755,8 @@ export function CallScreen() {
           </div>
         </dialog>
       ) : null}
+
+      {call.demo ? <SampleEndBar onStartListening={() => void startRealCall()} /> : null}
     </div>
   );
 }
