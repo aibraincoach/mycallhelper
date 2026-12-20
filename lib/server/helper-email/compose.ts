@@ -38,7 +38,7 @@ export const HELPER_EMAIL_WORDS = en.email;
 export const HELPER_EMAIL_MAX_REASONS = 2;
 
 /** Ink on white only (the app's ink token, about 16:1 on white). */
-const INK = "#1a1f2b";
+const INK = "#13140f";
 const PAPER = "#ffffff";
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 

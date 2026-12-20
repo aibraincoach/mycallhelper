@@ -53,8 +53,8 @@
 .browserCard {
   width: min(100%, 440px);
   border-radius: var(--radius);
-  background: var(--color-surface);
-  border: 1px solid var(--color-panel-border);
+  background: var(--color-sheet);
+  border: 1px solid var(--color-card-border);
   box-shadow: var(--shadow-dialog);
   padding: var(--space-4);
   display: flex;
@@ -103,7 +103,7 @@
 .caption {
   margin: 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.73);
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
 }
 
 .continue {
@@ -133,7 +133,7 @@
      treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
      dashed ink edge, drawn inside so the button keeps its size. */
   background: var(--color-surface);
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
   outline: var(--rule-control) dashed var(--color-control-border);
   outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
@@ -229,7 +229,7 @@
     bottom: 0;
     z-index: 5;
     padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(to bottom, transparent 0, var(--color-bg) 35%);
+    background: linear-gradient(to bottom, transparent 0, var(--color-page) 35%);
   }
   .micScroll {
     padding-bottom: calc(120px * var(--text-scale) + var(--space-5));
@@ -254,7 +254,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-brand);
+  color: var(--color-ink-muted);
 }
 
 .title {
