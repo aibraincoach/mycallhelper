@@ -1010,3 +1010,13 @@
 [data-contrast="high"] .advice-stop .stop-call {
   border: 3px solid var(--color-border);
 }
+
+/* Owner 18:54Z: only the notes/words area scrolls inside itself; it fades at its bottom edge
+   where the bottom bar sits, and at the top edge once scrolled. */
+.listening .note-scroll {
+  mask-image: linear-gradient(to bottom, var(--color-text) 0, var(--color-text) calc(100% - 1.5em), transparent 100%);
+}
+
+.listening .note-scroll[data-scrolled="true"] {
+  mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) 0.6em, var(--color-text) calc(100% - 1.5em), transparent 100%);
+}

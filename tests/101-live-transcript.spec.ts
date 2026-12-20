@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { APP, seedSettings } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, sayPartial } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, sayPartial, type ReplyFor } from "./listening-script";
 
 // Slice 250 (#250): the words as they are heard land on the listening screen
 // itself, line by line, newest at the bottom. Scripted source on the demo
@@ -112,6 +112,58 @@ test.describe("live transcript strip", () => {
     await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
     await expect(page.getByTestId("live-strip")).toBeHidden();
   });
+
+  for (const cell of [
+    { id: "phone 100%", width: 360, height: 780, step: 0 },
+    { id: "phone 200%", width: 360, height: 780, step: 4 },
+    { id: "laptop 100%", width: 1280, height: 800, step: 0 },
+  ] as const) {
+    test(`long transcript: the page stays one viewport high, only the notes scroll, Stop and status stay on screen (${cell.id})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: cell.width, height: cell.height });
+      await seedSettings(page, { textStep: cell.step, contrast: "normal" });
+      const longReply: ReplyFor = (text) => {
+        const n = Math.min(10, Math.max(1, Number((text.match(/(\d+)\.$/) ?? ["", "1"])[1])));
+        return {
+          level: "ok",
+          notes: Array.from({ length: n }, (_, i) => `Note ${i + 1}: the caller talked about the appointment on Friday morning at the clinic.`),
+        };
+      };
+      await routeChecks(page, longReply);
+      await openScripted(page, { helper: SARAH });
+      const neutral = "We are calling about your appointment on Friday morning at the clinic on Main Street.";
+      for (let i = 0; i < 10; i += 1) await say(page, `${neutral} ${i + 1}.`);
+      await expect(page.getByTestId("note")).toHaveCount(10, { timeout: 15_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const m = await page.evaluate(() => {
+        const visible = (el: Element | null) => {
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden" && r.top >= -0.5 && r.bottom <= window.innerHeight + 0.5;
+        };
+        const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
+        const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]')!;
+        const status = document.querySelector<HTMLElement>('[data-testid="recording-reminder"], [data-testid="status-ok"]');
+        return {
+          page: document.documentElement.scrollHeight,
+          vh: window.innerHeight,
+          rootClipped: root.scrollHeight > root.clientHeight + 1,
+          innerScrolls: scroll.scrollHeight > scroll.clientHeight + 1,
+          stopOnScreen: visible(document.querySelector('[data-testid="stop-listening"]')),
+          statusOnScreen: visible(status),
+          stopCount: [...document.querySelectorAll<HTMLElement>('[data-testid="stop-listening"]')].filter(visible).length,
+        };
+      });
+      expect(m.page, "page height equals the viewport").toBeLessThanOrEqual(m.vh + 1);
+      expect(m.rootClipped, "the listening root never grows").toBe(false);
+      expect(m.innerScrolls, "the notes area scrolls inside itself").toBe(true);
+      expect(m.stopOnScreen, "Stop is always on screen").toBe(true);
+      expect(m.stopCount).toBe(1);
+      expect(m.statusOnScreen, "the status card is always on screen").toBe(true);
+    });
+  }
 
   test("phone 200%: live speech re-fits, newest note stays fully visible", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
