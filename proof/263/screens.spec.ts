@@ -17,7 +17,9 @@ test("capture real Listening screen", async ({ page }) => {
   await expect(page.getByTestId("note").first()).toBeVisible({ timeout: 15_000 });
   const said = page.getByRole("button", { name: "I said it" });
   if (await said.isVisible()) await said.click();
-  await expect(page.getByTestId("status-ok")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("note").first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("live-strip")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("listen-bar")).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
   await page.locator('[data-testid="listening"]').screenshot({

@@ -1345,6 +1345,7 @@ main.page:has(.listening) {
 
 /* Warm boards (issue 242): the time a note appeared, mm:ss from the call start. */
 .note-time {
+  font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
   color: var(--color-muted);
   font-weight: 400;
