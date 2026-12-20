@@ -202,6 +202,50 @@ test.describe("Display sheet (Aa)", () => {
     expect(m.inView).toBe(true);
   });
 
+  test("phone 200%: the sheet's own words scale and a dim backdrop sits behind it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.getByTestId("text-size-trigger").click();
+    const sheet = page.getByTestId("readability-controls");
+    await expect(sheet).toHaveAttribute("data-open", "true");
+    const facts = await page.evaluate(() => {
+      const sheetEl = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
+      const title = sheetEl.querySelector("p")!;
+      const label = sheetEl.querySelector<HTMLElement>("[class*='rowLabel']")!;
+      const round = sheetEl.querySelector<HTMLElement>("[class*='round']")!;
+      const backdrop = document.querySelector<HTMLElement>('[data-testid="display-backdrop"]')!;
+      const sb = getComputedStyle(backdrop);
+      const br = backdrop.getBoundingClientRect();
+      const sr = sheetEl.getBoundingClientRect();
+      return {
+        titlePx: parseFloat(getComputedStyle(title).fontSize),
+        labelPx: parseFloat(getComputedStyle(label).fontSize),
+        roundPx: parseFloat(getComputedStyle(round).fontSize),
+        roundW: round.getBoundingClientRect().width,
+        backdropBg: sb.backgroundColor,
+        backdropDisplay: sb.display,
+        backdropCovers: br.left <= 0 && br.top <= 0 && br.right >= innerWidth && br.bottom >= innerHeight,
+        sheetAbove: Number(getComputedStyle(sheetEl).zIndex) > Number(sb.zIndex),
+        sheetInView: sr.top >= 0 && sr.bottom <= innerHeight + 0.5,
+      };
+    });
+    expect(facts.titlePx).toBeGreaterThanOrEqual(44);
+    expect(facts.labelPx).toBeGreaterThanOrEqual(30);
+    expect(facts.roundPx).toBeGreaterThanOrEqual(44);
+    expect(facts.roundW).toBeGreaterThanOrEqual(44);
+    expect(facts.backdropDisplay).not.toBe("none");
+    expect(facts.backdropBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(facts.backdropBg).not.toBe("transparent");
+    expect(facts.backdropCovers).toBe(true);
+    expect(facts.sheetAbove).toBe(true);
+    expect(facts.sheetInView).toBe(true);
+    // Tapping the backdrop closes the sheet.
+    await page.getByTestId("display-backdrop").click({ position: { x: 10, y: 10 } });
+    await expect(sheet).toHaveAttribute("data-open", "false");
+  });
+
   for (const step of [0, 4] as const) {
     test(`one screen: phone 390x844 ${step === 0 ? "100" : "200"}% and laptop 1280x800`, async ({ page }) => {
       for (const size of [
