@@ -52,6 +52,13 @@
   min-width: 0;
 }
 
+.editFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -239,7 +246,8 @@
     gap: var(--space-2);
   }
 
-  .editForm {
+  .editForm,
+  .editFields {
     gap: var(--space-2);
   }
 
@@ -280,7 +288,8 @@
     gap: var(--space-2);
   }
 
-  .editForm {
+  .editForm,
+  .editFields {
     gap: var(--space-2);
   }
 }

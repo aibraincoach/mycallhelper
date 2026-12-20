@@ -165,6 +165,7 @@ export function WelcomeScreen() {
               data-testid="helper-form"
               className={styles.editForm}
             >
+              <section className={styles.editFields}>
               <div className={styles.field} ref={nameFieldRef}>
                 <label htmlFor={nameId}>{w.nameLabel}</label>
                 <p id={nameHintId} className={styles.hint} data-hint>
@@ -264,6 +265,7 @@ export function WelcomeScreen() {
                   {w.saveError}
                 </p>
               ) : null}
+              </section>
 
               <div
                 className={styles.welcomeActions}
