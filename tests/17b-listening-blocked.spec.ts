@@ -18,7 +18,7 @@ test("Block on the browser prompt -> blocked state on the microphone step with T
   // Designer 18:51Z: a denied prompt stays on the step and explains how to unblock it.
   await expect(page).toHaveURL(/\/allow-microphone$/);
   await expect(page.getByTestId("allow-blocked")).toHaveText(
-    "The microphone is blocked. Tap the lock next to the web address, turn the microphone on, then press Try again.",
+    "The microphone is blocked. Press the lock next to the web address, turn the microphone on, then press Try again.",
   );
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await page.screenshot({ path: proofPath("allow-microphone-blocked.png"), fullPage: true });

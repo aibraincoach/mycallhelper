@@ -201,7 +201,7 @@ export const en = {
     drawingAllow: "Allow",
     caption: "Drawing of a typical browser question. It looks a little different in each browser.",
     continue: "Allow the microphone",
-    blocked: "The microphone is blocked. Tap the lock next to the web address, turn the microphone on, then press Try again.",
+    blocked: "The microphone is blocked. Press the lock next to the web address, turn the microphone on, then press Try again.",
     privacy: {
       listen: "I only listen while this page is open.",
       keep: "I don't keep the recording.",
