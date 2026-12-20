@@ -5,7 +5,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--space-5) - 2px);
+  gap: var(--space-5);
   /* Body uses overflow-wrap: anywhere; summary copy wraps at word boundaries only. */
   overflow-wrap: normal;
   word-break: normal;
@@ -434,7 +434,9 @@
 
 .todoList {
   list-style: none;
-  padding: 0 var(--space-4);
+  /* Slice 249: the card's inner inset matches the verdict card (24px, 16px on phones), so
+     the checkbox column lines up with the verdict icon and the text never touches the edge. */
+  padding: 0 var(--space-5);
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -442,6 +444,12 @@
   background: var(--color-surface);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lift);
+}
+
+@media (max-width: 499.98px) {
+  .todoList {
+    padding: 0 var(--space-4);
+  }
 }
 
 .todoList li + li {
@@ -458,12 +466,15 @@
 
 .todoList label {
   /* Slice 34 (issue 128): the label may shrink to the row, so its sentence wraps. */
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
   min-height: var(--control-min-size);
-  padding: var(--space-1) 0;
+  /* Slice 249: 12px above the first row and below the last row (space-3), so the first
+     checkbox and the last line sit inside the card, not against its edges. */
+  padding: var(--space-3) 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
   cursor: pointer;
 }
