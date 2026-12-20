@@ -5,7 +5,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--space-5) - 2px);
+  gap: var(--space-5);
   /* Body uses overflow-wrap: anywhere; summary copy wraps at word boundaries only. */
   overflow-wrap: normal;
   word-break: normal;
@@ -320,13 +320,16 @@
 }
 
 /* Planner polish (PR 184): the STOP icon is inline before the heading's first word, on its
-   first line, sized to the heading (no separate centred column). */
+   first line, sized to the heading (no separate centred column).
+   Slice 249: the heading is a two-column flex row (icon, then the words), so when a long
+   heading wraps on a phone at 200% its second line lines up with the first word, never
+   under the icon. */
 .verdictIcon {
-  display: inline-block;
+  display: block;
+  flex: none;
   width: 1.2em;
   height: 1.2em;
-  margin-right: 0.3em;
-  vertical-align: -0.22em;
+  margin-right: 0;
 }
 
 .verdictText {
@@ -338,6 +341,9 @@
 
 .verdictHeading {
   /* Designer 07:41Z: status words are Atkinson 700, never serif. */
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3em;
   font-family: var(--font-family);
   font-weight: 700;
   margin: 0;
@@ -346,6 +352,14 @@
   font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
   font-weight: 800;
   line-height: 1.2;
+}
+
+/* Slice 249: on phones the card keeps 16px side padding (the 4/8 scale's space-4), so a
+   wrapped verdict heading has room beside the icon instead of sitting against it. */
+@media (max-width: 499.98px) {
+  .verdictCard {
+    padding: var(--space-4);
+  }
 }
 
 /* Issue 79: the brand sheet keeps calm green and careful amber out of text. The colour is in
@@ -418,9 +432,12 @@
   font-style: italic;
 }
 
-.todoList {
+/* Two classes so this beats `.section ul` (0,1,1) on padding and gap. */
+.section .todoList {
   list-style: none;
-  padding: 0 var(--space-4);
+  /* Slice 249: the card's inner inset matches the verdict card (24px, 16px on phones), so
+     the checkbox column lines up with the verdict icon and the text never touches the edge. */
+  padding: 0 var(--space-5);
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -428,6 +445,12 @@
   background: var(--color-surface);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lift);
+}
+
+@media (max-width: 499.98px) {
+  .section .todoList {
+    padding: 0 var(--space-4);
+  }
 }
 
 .todoList li + li {
@@ -444,12 +467,15 @@
 
 .todoList label {
   /* Slice 34 (issue 128): the label may shrink to the row, so its sentence wraps. */
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
   min-height: var(--control-min-size);
-  padding: var(--space-1) 0;
+  /* Slice 249: 12px above the first row and below the last row (space-3), so the first
+     checkbox and the last line sit inside the card, not against its edges. */
+  padding: var(--space-3) 0;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
   cursor: pointer;
 }
@@ -463,12 +489,18 @@
 }
 
 .todoList input[type="checkbox"] {
-  width: 28px;
-  height: 28px;
+  /* Slice 249: the box scales with the label's text size — 28px at 100%, up to 40px at
+     200% (clamp keeps 100% unchanged and the box readable beside 42px text). */
+  --todo-box: clamp(28px, 1em, 40px);
+  width: var(--todo-box);
+  height: var(--todo-box);
   flex-shrink: 0;
   accent-color: var(--color-brand);
-  /* Centre the 28px box on the first line of the sentence (1lh is the label's line). */
-  margin: max(0px, calc((1lh - 28px) / 2)) 0 0;
+  /* Slice 249: the box takes the label's font, so 1lh is the label's line height and the
+     box is truly centred on the first line at every text size (it rode 4px above the
+     text at 200% when the box kept the browser's 13px font). */
+  font: inherit;
+  margin: max(0px, calc((1lh - var(--todo-box)) / 2)) 0 0;
 }
 
 .fullText {
@@ -493,6 +525,15 @@
   color: var(--color-stop);
   min-height: 52px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+}
+
+/* Slice 249: on phones at 175% and 200% the Delete label stops growing at 150% (the same
+   rule as the Welcome bar's controls and the STOP word), so "Delete this call" stays on one
+   line inside its button at 360px and 320px. */
+@media (max-width: 499.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .deleteCall {
+    font-size: calc(var(--font-body) * 1.5 * 0.82);
+  }
 }
 
 .deleteDialog {
@@ -599,6 +640,10 @@
     overflow-wrap: normal;
     word-break: normal;
     hyphens: none;
+  }
+  /* Slice 249: on its own line the box needs no first-line centring offset. */
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .todoList input[type="checkbox"] {
+    margin-top: 0;
   }
 }
 
