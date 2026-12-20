@@ -8,18 +8,18 @@ import { FAKE_DEVICE, FAKE_UI_ALLOW, FAKE_UI_DENY, noPaidCalls } from "./no-paid
 
 test.use({ launchOptions: { args: [FAKE_DEVICE, FAKE_UI_DENY] } });
 
-test("Block on the browser prompt -> 'I can't use the microphone', Try again", async ({ page }) => {
+test("Block on the browser prompt -> blocked state on the microphone step with Try again", async ({ page }) => {
   await noPaidCalls(page);
   await page.goto(APP);
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page).toHaveURL(/\/allow-microphone$/);
   await page.getByRole("button", { name: "Allow the microphone" }).click();
-  await expect(page).toHaveURL(/\/problem\?kind=a$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("When something goes wrong");
-  await expect(page.getByTestId("problem-a").getByRole("heading", { level: 2 })).toHaveText(
-    "I can't use the microphone",
+  // Designer 18:51Z: a denied prompt stays on the step and explains how to unblock it.
+  await expect(page).toHaveURL(/\/allow-microphone$/);
+  await expect(page.getByTestId("allow-blocked")).toHaveText(
+    "The microphone is blocked. Press the lock next to the web address, turn the microphone on, then press Try again.",
   );
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await page.screenshot({ path: proofPath("problem-a.png"), fullPage: true });
+  await page.screenshot({ path: proofPath("allow-microphone-blocked.png"), fullPage: true });
 });

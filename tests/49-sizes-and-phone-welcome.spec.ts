@@ -62,12 +62,18 @@ test.describe("sizes (Issue 87, 94)", () => {
         const start = page.getByRole("button", { name: "Start listening" });
         await expect(start).toBeVisible();
         const startPx = await start.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        expect(Math.abs(startPx - s.start[step === 0 ? 0 : 1]), `Start listening ${startPx}px`).toBeLessThanOrEqual(1);
+        // Designer 19:22Z: on phones at 175%+ the Start listening pill stays one line, text capped at 28px.
+        const wantStart = s.width < 500 && step === 4 ? 28 : s.start[step === 0 ? 0 : 1];
+        expect(Math.abs(startPx - wantStart), `Start listening ${startPx}px`).toBeLessThanOrEqual(1);
         const sizes = await controlSizes(page);
         const names = sizes.map((c) => c.name);
         // Issue 263: with no saved calls there is nothing to search, so the search box is hidden.
         expect(names).not.toContain("Find a call");
-        for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        for (const c of sizes) {
+          // Designer 19:22Z: the Start listening pill is capped at 28px on phones at 175%+.
+          if (c.name === "Start listening" && s.width < 500 && step === 4) continue;
+          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        }
         // With a saved call the search box is shown at body size or more.
         await page.evaluate(async () => {
           const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -88,10 +94,13 @@ test.describe("sizes (Issue 87, 94)", () => {
         });
         await page.reload();
         await waitForHydration(page);
-        await expect(page.getByTestId("call-list")).toBeVisible();
+        await expect(page.getByTestId("call-row")).toBeVisible();
         const withCall = await controlSizes(page);
         expect(withCall.map((c) => c.name)).toContain("Find a call");
-        for (const c of withCall) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        for (const c of withCall) {
+          if (c.name === "Start listening" && s.width < 500 && step === 4) continue;
+          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        }
         const helper = page.getByTestId("helper-line");
         const helperPx = await helper.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         expect(helperPx, "No helper set up").toBeGreaterThanOrEqual(BODY * scale - 0.1);

@@ -9,6 +9,7 @@ import { searchCalls } from "@/lib/calls/search";
 import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
+import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { GreenWaveIcon } from "./icons";
 import { useT } from "@/lib/i18n/react";
@@ -17,12 +18,29 @@ import styles from "./my-calls.module.css";
 export function MyCallsScreen() {
   const t = useT();
   const m = t.myCalls;
+  const emailLive = useHelperEmailLive();
   const router = useRouter();
   const [gate, setGate] = useState<"checking" | "welcome" | "home">("checking");
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   const [calls, setCalls] = useState<CallRecord[] | undefined>(undefined);
   const [search, setSearch] = useState("");
   const [listNow] = useState(() => new Date());
+  // Designer 19:22Z: on phones the search box is closed until the round search button opens it
+  // in place of the title; on iPad and laptop it sits under the title.
+  const [isPhone, setIsPhone] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 499.98px)");
+    const apply = () => setIsPhone(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (isPhone && searchOpen) document.getElementById("call-search-input")?.focus();
+  }, [isPhone, searchOpen]);
 
   useEffect(() => {
     if (isFirstVisitDone()) {
@@ -53,9 +71,6 @@ export function MyCallsScreen() {
           setCalls([]);
         }
       });
-    return () => {
-      cancelled = true;
-    };
   }, [gate]);
 
   const startListening = async () => {
@@ -81,41 +96,67 @@ export function MyCallsScreen() {
 
   const loading = helper === undefined || calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
+  const hasCalls = !loading && !!calls && calls.length > 0;
+  const why = emailLive ? m.addPersonWhy : m.addPersonWhyNoEmail;
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
-      {/* Warm boards (issue 236; designer 05:41Z): the brown "Your person" row at the top of
-          My calls. The whole row is the button; with a person it shows a round initial, the
-          "Your person" label and the name, then a chevron. Brown = people. */}
-      <Link
-        href="/welcome?mode=edit"
-        className={styles.personRow}
-        data-testid="helper-line"
-        aria-busy={loading}
-        data-loading={loading ? "true" : "false"}
-        data-has-person={helper ? "true" : "false"}
-      >
-        {loading ? null : (
-          <>
-            <span className={styles.personAvatar} aria-hidden="true">
-              {helper ? [...helper.name.trim()][0]?.toUpperCase() ?? "" : "+"}
-            </span>
-            <span className={styles.personText}>
-              {helper ? (
+      {/* Granola home: serif title top-left, round search and person buttons top-right (Aa
+          floats beside them), then the one main action, then the date-grouped call list. */}
+      {isPhone && searchOpen ? (
+        <div className={styles.searchHeader} data-testid="search-open">
+          <CallSearch value={search} onChange={setSearch} />
+          <button
+            type="button"
+            className={`text-button ${styles.searchCancel}`}
+            onClick={() => {
+              setSearchOpen(false);
+              setSearch("");
+            }}
+          >
+            {m.searchCancel}
+          </button>
+        </div>
+      ) : (
+        <div className={styles.topRow}>
+          <h1 className={styles.sectionTitle}>{m.title}</h1>
+          <div className={styles.topActions}>
+            {hasCalls ? (
+              <button
+                type="button"
+                className={styles.roundButton}
+                data-testid="search-button"
+                onClick={() => {
+                  if (isPhone) setSearchOpen(true);
+                  else document.getElementById("call-search-input")?.focus();
+                }}
+              >
+                <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+                  <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <path d="M13 13l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+                <span className="visually-hidden">{m.searchLabel}</span>
+              </button>
+            ) : null}
+            <Link
+              href="/welcome?mode=edit"
+              className={styles.roundButton}
+              data-testid="helper-line"
+              aria-busy={loading}
+              data-loading={loading ? "true" : "false"}
+              data-has-person={helper ? "true" : "false"}
+            >
+              {loading ? null : (
                 <>
-                  <span className={styles.personLabel}>{m.yourPerson}</span>
-                  <strong className={styles.personName}>{helper.name}</strong>
+                  <span aria-hidden="true">{helper ? [...helper.name.trim()][0]?.toUpperCase() ?? "" : "+"}</span>
+                  <span className="visually-hidden">{helper ? `${m.yourPerson} ${helper.name}` : `${m.addPerson} ${why}`}</span>
                 </>
-              ) : (
-                <strong className={styles.personName}>{m.addPerson}</strong>
               )}
-            </span>
-            <svg className={styles.personChevron} viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-              <path d="M7.5 4.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </>
-        )}
-      </Link>
+            </Link>
+          </div>
+        </div>
+      )}
+      {!isPhone && hasCalls ? <CallSearch value={search} onChange={setSearch} /> : null}
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />
@@ -123,15 +164,15 @@ export function MyCallsScreen() {
         </button>
         <p className={styles.onCallTip}>{m.onCallTip}</p>
       </section>
-      {/* Issue 263: nothing to search until there is at least one saved call. */}
-      {!loading && calls && calls.length > 0 ? <CallSearch value={search} onChange={setSearch} /> : null}
-      <h1 className={styles.sectionTitle}>{m.title}</h1>
-      {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
-      <footer className={styles.footer}>
-        <Link href="/welcome" className="text-link" data-testid="how-to-use">
-          {m.howToUse}
-        </Link>
-      </footer>
+      {/* Designer 19:22Z: "How to use this" scrolls at the end of the list; only the list scrolls. */}
+      <div className={styles.scrollArea} data-testid="call-list">
+        {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
+        <footer className={styles.footer}>
+          <Link href="/welcome" className="text-link" data-testid="how-to-use">
+            {m.howToUse}
+          </Link>
+        </footer>
+      </div>
     </div>
   );
 }

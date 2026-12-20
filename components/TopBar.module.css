@@ -281,3 +281,26 @@
   }
 }
 
+
+/* Granola home (issue 263): My calls drops the brand bar; only the Aa button stays, top-right. */
+.barMyCalls {
+  position: absolute;
+  top: 0;
+  right: max(var(--space-4), calc((100vw - 720px) / 2));
+  left: auto;
+  width: auto;
+  height: auto;
+  padding: var(--space-4) 0 0;
+  background: transparent;
+  border-bottom: none;
+  z-index: 10;
+}
+
+/* Invisible (not display:none) so waitForHydration still sees the app mounted. */
+.barMyCalls .left {
+  position: fixed;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}

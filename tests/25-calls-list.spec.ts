@@ -79,6 +79,28 @@ for (const vp of [
       await page.setViewportSize(vp);
       await page.goto(APP);
       await waitForHydration(page);
+      // Issue 263: search is hidden when there are no saved calls, so seed one first.
+      await page.evaluate(async () => {
+        const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+        await db.putCall({
+          id: "search-hint-call",
+          startTime: new Date().toISOString(),
+          length: 120,
+          title: "Dr. Patel's office",
+          about: ["Appointment confirmed."],
+          notes: [],
+          fullText: "",
+          verdict: "ok",
+          reasons: [],
+          todoStates: {},
+          falseAlarm: false,
+          hungUp: true,
+        });
+      });
+      await page.reload();
+      await waitForHydration(page);
+      // Designer 19:22Z: on phones the round header button opens the search box.
+      if ((await page.getByTestId("call-search-input").count()) === 0) await page.getByTestId("search-button").click();
       const input = page.getByTestId("call-search-input");
       await expect(input).not.toHaveAttribute("placeholder");
       await expect(input).toHaveAttribute("aria-describedby", "call-search-hint");
@@ -111,3 +133,29 @@ for (const vp of [
       // Never shrunk: the hint is body size at 200%.
       expect(box.fontSize).toBeGreaterThanOrEqual(box.bodySize);
     });
+
+// Designer 19:22Z: "How to use this" scrolls at the end of the list and never covers a call row.
+test("How to use this does not cover any call row (390x844 with three calls)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    for (const call of await db.getAllCalls()) await db.deleteCall(call.id);
+    const base = { notes: [], reasons: [], todoStates: {}, falseAlarm: false, hungUp: true, about: [] };
+    const now = Date.now();
+    await db.putCall({ ...base, id: "cover-1", startTime: new Date(now - 3600_000).toISOString(), length: 120, title: "First call", verdict: "ok" });
+    await db.putCall({ ...base, id: "cover-2", startTime: new Date(now - 7200_000).toISOString(), length: 120, title: "Second call", verdict: "careful" });
+    await db.putCall({ ...base, id: "cover-3", startTime: new Date(now - 5 * 86_400_000).toISOString(), length: 120, title: "Third call", verdict: "stop" });
+  });
+  await page.reload();
+  await waitForHydration(page);
+  await expect(page.getByTestId("call-row")).toHaveCount(3);
+  const overlaps = await page.evaluate(() => {
+    const how = document.querySelector('[data-testid="how-to-use"]')!.getBoundingClientRect();
+    return [...document.querySelectorAll('[data-testid="call-row"]')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => how.left < r.right && r.left < how.right && how.top < r.bottom && r.top < how.bottom).length;
+  });
+  expect(overlaps).toBe(0);
+});

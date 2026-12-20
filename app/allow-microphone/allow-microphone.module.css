@@ -1,20 +1,43 @@
 /* Allow microphone — ported from design/canvas/Mic.dc.html (slice 14 wave 2). */
 
+/* Granola mic step (issue 263, designer 18:51Z): fits one viewport, button pinned on phones. */
 .micLayout {
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  padding: var(--space-6) 0 0;
+  box-sizing: border-box;
+  height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-6));
+  overflow: hidden;
+  padding: var(--space-4) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.micScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-5);
+  gap: var(--space-4);
+}
+
+.actionBar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 
 .micLayout h1 {
+  margin: 0;
   font-family: var(--font-display);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
+  font-weight: 400;
+  letter-spacing: -0.01em;
   font-size: var(--font-title-mic);
   line-height: 1.1;
 }
@@ -87,15 +110,22 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 64px;
-  padding: var(--button-primary-padding);
-  border-radius: var(--radius-control);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-5);
+  border-radius: 999px;
   border: none;
-  background: var(--color-brand);
+  background: var(--color-ink);
   color: var(--color-on-brand);
   font-size: calc(var(--font-body) * var(--text-scale));
   font-weight: 700;
   cursor: pointer;
+}
+
+.blocked {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.4;
+  color: var(--color-ink);
 }
 
 .continue:disabled {
@@ -162,10 +192,60 @@
 /* Warm boards (issue 239): scene illustration, Step 1 of 2 label, Literata title, olive button. */
 .scene {
   display: block;
-  width: 100%;
-  max-width: 360px;
+  width: auto;
+  max-width: 100%;
+  max-height: 140px;
   height: auto;
   margin: 0 auto;
+}
+
+/* Drop the illustration on short phones and at 175%+ text (designer 18:51Z). */
+@media (max-width: 599.98px) {
+  .micLayout {
+    height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-6));
+    padding: 0;
+    gap: var(--space-3);
+  }
+  .micScroll {
+    gap: var(--space-3);
+  }
+  .scene {
+    max-height: 110px;
+  }
+  .privacyNote {
+    padding: var(--space-3);
+  }
+  .privacyList {
+    font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+    gap: var(--space-1);
+  }
+  .actionBar {
+    padding-top: var(--space-3);
+  }
+  .actionBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to bottom, transparent 0, var(--color-bg) 35%);
+  }
+  .micScroll {
+    padding-bottom: calc(120px * var(--text-scale) + var(--space-5));
+  }
+}
+
+@media (max-width: 599.98px) and (max-height: 699.98px) {
+  .scene {
+    display: none;
+  }
+}
+
+@media (max-width: 599.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .scene {
+    display: none;
+  }
 }
 
 .step {
@@ -179,14 +259,14 @@
 
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--heading-weight);
+  font-family: var(--font-family);
+  font-weight: 800;
   letter-spacing: var(--heading-tracking);
   line-height: 1.08;
 }
 
 .continue {
-  border-radius: var(--radius);
+  width: min(100%, 440px);
 }
 
 
@@ -206,5 +286,12 @@
   .continue {
     padding-left: var(--space-2);
     padding-right: var(--space-2);
+  }
+}
+
+/* Narrowest phones at 175-200%: "microphone." fits the line without a mid-word break. */
+@media (max-width: 359.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .lead {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 34px);
   }
 }
