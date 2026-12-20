@@ -305,6 +305,18 @@ export const es: Messages = {
   listening: {
     heading: "Escuchando su llamada",
     callInProgress: "Llamada en curso",
+    connecting: {
+      title: "Preparándose para escuchar",
+      line: "Conectando…",
+      hint: "Esto tarda unos segundos.",
+      slow: "Sigue conectando. Mantenga esta página abierta.",
+      failedTitle: "No pude empezar a escuchar",
+      failedText: "Revise su conexión a Internet y luego presione Reintentar.",
+      tryAgain: "Reintentar",
+      tryingAgain: "Reintentando…",
+      goBack: "Volver",
+      cancel: "Cancelar",
+    },
     sampleTitle: "Llamada de ejemplo: la compañía telefónica",
     stopButton: "Parar",
     hangUpRule: "Cuelgue si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o su pantalla.",

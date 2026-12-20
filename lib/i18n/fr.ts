@@ -310,6 +310,18 @@ export const fr: Messages = {
   listening: {
     heading: "Écoute de votre appel",
     callInProgress: "Appel en cours",
+    connecting: {
+      title: "Je me prépare à écouter",
+      line: "Connexion…",
+      hint: "Cela prend quelques secondes.",
+      slow: "Connexion en cours. Gardez cette page ouverte.",
+      failedTitle: "Je n'ai pas pu commencer l'écoute",
+      failedText: "Vérifiez votre connexion Internet, puis appuyez sur Réessayer.",
+      tryAgain: "Réessayer",
+      tryingAgain: "Nouvel essai…",
+      goBack: "Retour",
+      cancel: "Annuler",
+    },
     sampleTitle: "Appel d'exemple : la compagnie de téléphone",
     stopButton: "Arrêter",
     hangUpRule: "Raccrochez si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou votre écran.",

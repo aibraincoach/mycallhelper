@@ -247,15 +247,35 @@ export function TopBar({ variant }: TopBarProps = {}) {
 
   if (listening) {
     const problem = listening.problem ?? null;
+    const connecting = listening.connecting === true;
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined} data-problem={problem ?? undefined}>
         <div className={styles.left}>
           {/* The pill lives in the bottom bar while listening; the top bar carries it only
-              when the bottom bar is not shown (short screens, or STOP). */}
-          {listening.stopShowing || !listening.bottomStop ? <ListeningPill /> : null}
+              when the bottom bar is not shown (short screens, or STOP). While connecting the
+              top bar carries "Connecting…" instead of a timer, and Cancel instead of Stop. */}
+          {listening.stopShowing || !listening.bottomStop ? (
+            connecting ? (
+              <span className={styles.connecting} data-testid="top-connecting">
+                {t.listening.connecting.line}
+              </span>
+            ) : (
+              <ListeningPill />
+            )
+          ) : null}
         </div>
         <div className={styles.right}>
-          {!listening.stopShowing && !listening.bottomStop ? (
+          {connecting && !listening.bottomStop ? (
+            <button
+              type="button"
+              className={styles.stop}
+              onClick={listening.onCancel}
+              data-testid="cancel-connecting"
+              autoFocus
+            >
+              {t.listening.connecting.cancel}
+            </button>
+          ) : !listening.stopShowing && !listening.bottomStop ? (
             <button
               type="button"
               className={styles.stop}

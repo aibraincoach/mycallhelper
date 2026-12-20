@@ -29,6 +29,13 @@ export type ListeningBar = {
   /** Slice 11: sample-call demo pill copy instead of "Listening". */
   sampleDemo?: boolean;
   /**
+   * Designer connecting state (4:02Z): the session is not connected yet. No timer or pill is
+   * shown; the bar says "Connecting…" and offers Cancel instead of Stop.
+   */
+  connecting?: boolean;
+  /** Cancel pressed while connecting: goes back to where the person came from. */
+  onCancel?: () => void;
+  /**
    * Slice 47 (issue 149): a listening problem (packet §4.8 c, d or f) is on, at any level. The
    * pill shows it ("Problem · 04:12"); the card itself only shows when the screen is calm.
    */

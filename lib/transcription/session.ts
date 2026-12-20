@@ -61,6 +61,10 @@ export type StartOptions = {
 };
 
 const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
+/** How long the SDP exchange may take before the start fails (a slow or stalled network). */
+export const SDP_TIMEOUT_MS = 15_000;
+/** How long the data channel may take to open after the session starts. */
+export const OPEN_TIMEOUT_MS = 15_000;
 
 export async function startTranscriptionSession(options: StartOptions): Promise<TranscriptionSession> {
   const events: TimedEvent[] = [];
@@ -72,11 +76,19 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
 
   const pc = new RTCPeerConnection();
   const track = options.stream.getAudioTracks()[0];
-  if (!track) throw new Error("The stream has no audio track.");
+  if (!track) {
+    pc.close();
+    throw new Error("The stream has no audio track.");
+  }
   pc.addTrack(track, options.stream);
   const dc = pc.createDataChannel("oai-events");
 
+  let live = false;
+  let closedByUs = false;
+  let closedReported = false;
+
   dc.onmessage = (message) => {
+    if (closedByUs) return;
     const t = performance.now();
     let data: unknown;
     try {
@@ -87,16 +99,20 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     const type = (data as { type?: string })?.type ?? "unknown";
     emit({ t, from: "server", type, data });
   };
-  let live = false;
-  let closedByUs = false;
-  let closedReported = false;
   const closedByThem = () => {
     if (!live || closedByUs || closedReported) return;
+    // A channel closed by a failed or dropped connection is a connection problem
+    // (listen.ts shows c or d with Try again), not the session ending by itself.
+    if (pc.connectionState === "failed" || pc.connectionState === "disconnected") return;
     closedReported = true;
     client("session-closed");
     options.onClosed?.();
   };
-  dc.onclose = closedByThem;
+  dc.onclose = () => {
+    if (!live || closedByUs || closedReported) return;
+    // Let a connection-state change that caused the close arrive first (for example failed).
+    setTimeout(closedByThem, 0);
+  };
   pc.onconnectionstatechange = () => {
     client(`pc:${pc.connectionState}`);
     if (pc.connectionState === "closed") closedByThem();
@@ -109,80 +125,141 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
   track.addEventListener("mute", onMute);
   track.addEventListener("unmute", onUnmute);
 
+  let openedTimer: ReturnType<typeof setTimeout> | undefined;
   const opened = new Promise<void>((resolve, reject) => {
-    dc.onopen = () => resolve();
-    setTimeout(() => reject(new Error("The data channel did not open within 15 s.")), 15_000);
+    dc.onopen = () => {
+      if (openedTimer) {
+        clearTimeout(openedTimer);
+        openedTimer = undefined;
+      }
+      resolve();
+    };
+    openedTimer = setTimeout(() => {
+      openedTimer = undefined;
+      reject(new Error("The data channel did not open within 15 s."));
+    }, OPEN_TIMEOUT_MS);
   });
+  // While the SDP exchange is still pending this rejection must not go unhandled.
+  void opened.catch(() => {});
 
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  const response = await fetch(CALLS_URL, {
-    method: "POST",
-    body: offer.sdp,
-    headers: { Authorization: `Bearer ${options.secret}`, "Content-Type": "application/sdp" },
-  });
-  if (!response.ok) {
-    pc.close();
-    throw new Error(`WebRTC SDP exchange failed: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
-  }
-  await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
-  await opened;
-  live = true;
-  client("data-channel-open");
-
-  // Client-side commit policy on the stream's RMS level.
-  const policy = createCommitPolicy(options.policy);
-  const ctx = new AudioContext();
-  const source = ctx.createMediaStreamSource(options.stream);
-  const analyser = ctx.createAnalyser();
-  analyser.fftSize = 1024;
-  source.connect(analyser);
-  const samples = new Float32Array(analyser.fftSize);
-
-  const send = (reason: CommitReason | string) => {
-    if (dc.readyState !== "open") return;
-    dc.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-    client("commit-sent", { reason });
+  const removeTrackListeners = () => {
+    track.removeEventListener("ended", onEnded);
+    track.removeEventListener("mute", onMute);
+    track.removeEventListener("unmute", onUnmute);
   };
-  const commit = (reason: string) => {
-    if (!policy.hasPendingSpeech()) {
-      client("commit-skipped", { reason, why: "no speech since the last commit" });
-      return;
+
+  let ctx: AudioContext | null = null;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  try {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const sdpController = new AbortController();
+    let sdpTimer: ReturnType<typeof setTimeout> | undefined;
+    const sdpTimeout = new Promise<never>((_, reject) => {
+      sdpTimer = setTimeout(() => {
+        sdpController.abort();
+        reject(new Error("The WebRTC connection timed out."));
+      }, SDP_TIMEOUT_MS);
+    });
+    let response: Response;
+    try {
+      response = await Promise.race([
+        fetch(CALLS_URL, {
+          method: "POST",
+          body: offer.sdp,
+          headers: { Authorization: `Bearer ${options.secret}`, "Content-Type": "application/sdp" },
+          signal: sdpController.signal,
+        }),
+        sdpTimeout,
+      ]);
+    } catch (error) {
+      throw new Error(`WebRTC SDP exchange failed: ${(error as Error)?.message ?? String(error)}`);
+    } finally {
+      if (sdpTimer) clearTimeout(sdpTimer);
     }
-    policy.markCommitted();
-    send(reason);
-  };
+    if (!response.ok) {
+      throw new Error(`WebRTC SDP exchange failed: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+    }
+    await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
+    await opened;
+    live = true;
+    client("data-channel-open");
 
-  const timer = setInterval(() => {
-    analyser.getFloatTimeDomainData(samples);
-    let sum = 0;
-    for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
-    const rms = Math.sqrt(sum / samples.length);
-    const now = performance.now();
-    options.onLevel?.(rms, now);
-    const reason = policy.step(rms, now);
-    if (reason) send(reason);
-  }, options.levelIntervalMs ?? 20);
+    // Client-side commit policy on the stream's RMS level.
+    const policy = createCommitPolicy(options.policy);
+    ctx = new AudioContext();
+    const audioCtx = ctx;
+    const source = audioCtx.createMediaStreamSource(options.stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
 
-  return {
-    events,
-    commit,
-    track,
-    resume() {
-      // "suspended" in Chrome, "interrupted" in Safari; resume() on a running context does nothing.
-      if (ctx.state === "closed") return;
-      client("audio-resume", { state: ctx.state });
-      void ctx.resume().catch(() => {});
-    },
-    close() {
-      closedByUs = true;
-      track.removeEventListener("ended", onEnded);
-      track.removeEventListener("mute", onMute);
-      track.removeEventListener("unmute", onUnmute);
-      clearInterval(timer);
-      void ctx.close();
+    const send = (reason: CommitReason | string) => {
+      if (dc.readyState !== "open") return;
+      dc.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
+      client("commit-sent", { reason });
+    };
+    const commit = (reason: string) => {
+      if (!policy.hasPendingSpeech()) {
+        client("commit-skipped", { reason, why: "no speech since the last commit" });
+        return;
+      }
+      policy.markCommitted();
+      send(reason);
+    };
+
+    timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
+      const rms = Math.sqrt(sum / samples.length);
+      const now = performance.now();
+      options.onLevel?.(rms, now);
+      const reason = policy.step(rms, now);
+      if (reason) send(reason);
+    }, options.levelIntervalMs ?? 20);
+
+    return {
+      events,
+      commit,
+      track,
+      resume() {
+        // "suspended" in Chrome, "interrupted" in Safari; resume() on a running context does nothing.
+        const audio = ctx;
+        if (!audio || audio.state === "closed") return;
+        client("audio-resume", { state: audio.state });
+        void audio.resume().catch(() => {});
+      },
+      close() {
+        closedByUs = true;
+        removeTrackListeners();
+        if (timer) clearInterval(timer);
+        if (openedTimer) clearTimeout(openedTimer);
+        const audio = ctx;
+        if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+        dc.close();
+        pc.close();
+      },
+    };
+  } catch (error) {
+    // A failed start must not leave a connection, timer or microphone listener behind.
+    closedByUs = true;
+    if (openedTimer) clearTimeout(openedTimer);
+    if (timer) clearInterval(timer);
+    removeTrackListeners();
+    try {
       dc.close();
+    } catch {
+      // already closed
+    }
+    try {
       pc.close();
-    },
-  };
+    } catch {
+      // already closed
+    }
+    const audio = ctx;
+    if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+    throw error;
+  }
 }

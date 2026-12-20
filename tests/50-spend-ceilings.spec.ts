@@ -337,15 +337,16 @@ test.describe("what a visitor sees", () => {
     await page.route("**/api/check", (r) => r.abort());
   }
 
-  test("session ceiling, Start listening: the existing problem page", async ({ page }) => {
+  test("session ceiling, Start listening: the connecting failed card", async ({ page }) => {
     await refuseSessions(page);
     await page.goto(APP);
     await waitForHydration(page);
     await page.getByRole("button", { name: "Start listening" }).click();
     await page.getByRole("button", { name: "Allow the microphone" }).click();
-    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
-    await expect(page.getByTestId("problem-d").getByRole("button", { name: "Try again" })).toBeVisible();
+    const failed = page.getByTestId("listen-connect-failed");
+    await expect(failed).toBeVisible({ timeout: 15_000 });
+    await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
+    await expect(failed.getByTestId("connect-try-again")).toBeVisible();
   });
 
   test("session ceiling, the sample call: the existing problem page", async ({ page }) => {

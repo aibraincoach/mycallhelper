@@ -277,7 +277,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     expect(emails, "one helper email").toBe(1);
   });
 
-  test("N5 the secret route fails at the start (503, then 500): problem d, nothing claims to listen, Try again asks again", async ({ page }) => {
+  test("N5 the secret route fails at the start (503, then 500): the connecting failed card, nothing claims to listen, Try again asks again", async ({ page }) => {
     // The real listening path (a fixture played as the microphone), so the secret route is used.
     // The secret never succeeds, so nothing paid can start.
     await page.route("https://api.openai.com/**", (r) => r.abort());
@@ -291,19 +291,22 @@ test.describe("slice 40D: interruptions during a call", () => {
     });
     await page.goto(`${APP}listening?audioSource=fixture:sample-call`);
     await waitForHydration(page);
-    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
+    const failed = page.getByTestId("listen-connect-failed");
+    await expect(failed).toBeVisible({ timeout: 15_000 });
+    await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
+    await expect(failed).toContainText("Check your internet, then press Try again.");
     await shot(page, "n5-secret-failed");
-    const hearingShown = await page.getByTestId("hearing-line").isVisible();
-    const hearingText = (await page.getByTestId("hearing-line").innerText()).trim();
+    const claimsToHear = (await page.locator("body").innerText()).includes("I can hear the call");
+    const timerShown = (await page.getByTestId("listening-pill").count()) > 0;
 
-    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await page.getByTestId("connect-try-again").click();
     await expect.poll(() => secrets.length, { timeout: 10_000 }).toBe(2);
-    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
-    record("n5", { secrets, hearingLineShownWithProblem: hearingShown, hearingText });
+    await expect(failed).toBeVisible({ timeout: 10_000 });
+    record("n5", { secrets, claimsToHear, timerShown });
 
     // P1: nothing pretends to listen while the problem shows.
-    expect(hearingShown && hearingText === "I can hear the call.", '"I can hear the call." shows under problem d').toBe(false);
+    expect(claimsToHear, '"I can hear the call." shows while connecting failed').toBe(false);
+    expect(timerShown, "a timer shows while connecting failed").toBe(false);
   });
 
   test("N6 the page is hidden, then visible: the wake lock is asked for again; listening unchanged", async ({ page }) => {

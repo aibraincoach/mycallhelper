@@ -50,6 +50,26 @@ const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "
  */
 const CHECK_RETRY_LIMIT_MS = CHECK_TIMEOUT_MS + 2_000;
 const CONNECT_RETRY_LIMIT_MS = 25_000;
+/** Designer connecting state (4:02Z): the slow hint after 8 s, the failed card after 15 s. */
+const CONNECT_SLOW_MS = 8_000;
+const CONNECT_FAIL_MS = 15_000;
+/** The connected cross-fade (bars turn green and fade into the live screen); none under reduced motion. */
+const CONNECT_FADE_MS = 240;
+
+type ConnectPhase = "connecting" | "connected" | "failed";
+
+/** The five live bars: grey while connecting ("not yet"), green once hearing. */
+function ConnectBars({ className, testId }: { className?: string; testId?: string }) {
+  return (
+    <svg className={className} width="56" height="48" viewBox="0 0 28 24" aria-hidden="true" focusable="false" data-testid={testId}>
+      <rect x="1" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
+      <rect x="6" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
+      <rect x="11" y="2" width="3" height="20" rx="1.5" fill="currentColor" />
+      <rect x="16" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
+      <rect x="21" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
+    </svg>
+  );
+}
 
 function newCallRecord(lang: Lang = "en"): CallRecord {
   return {
@@ -166,6 +186,22 @@ export function ListeningScreen() {
   const [saidIt, setSaidIt] = useState(false);
   const [view, setView] = useState<"notes" | "all">("notes");
   const [isDemo, setIsDemo] = useState(false);
+  // Designer connecting state (4:02Z). "connected" at first so the scripted source and the
+  // sample call (which resolve at once) never flash it; a real call sets "connecting" as soon
+  // as the source and call are open. "failed" after 15 s or an error until it really connects.
+  const [connectPhase, setConnectPhase] = useState<ConnectPhase>("connected");
+  const connectPhaseRef = useRef<ConnectPhase>("connected");
+  connectPhaseRef.current = connectPhase;
+  const everConnectedRef = useRef(false);
+  const [connectSlow, setConnectSlow] = useState(false);
+  const [connectRetrying, setConnectRetrying] = useState(false);
+  const connectRetryingRef = useRef(false);
+  const [justConnected, setJustConnected] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement | null>(null);
+  const retryButtonRef = useRef<HTMLButtonElement | null>(null);
+  const retryWasBusyRef = useRef(false);
+  const connectRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const justConnectedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const liveRef = useRef<HTMLDivElement | null>(null);
   const phoneBig = usePhoneBigText();
   const [saving, setSaving] = useState(false);
@@ -297,6 +333,12 @@ export function ListeningScreen() {
         onProblem: (kind: "c" | "d") => {
           // Issue 205: a hang-up is saving; no problem card or pill while it saves.
           if (!current() || savingRef.current) return;
+          if (!everConnectedRef.current) {
+            // Before the first connection this is the connecting state's own problem card.
+            connectPhaseRef.current = "failed";
+            setConnectPhase("failed");
+            return;
+          }
           sessionProblemRef.current = true;
           problemSourceRef.current = "listen";
           problemRef.current = kind;
@@ -317,7 +359,8 @@ export function ListeningScreen() {
           if (ownC && retryKindRef.current !== "mic") endRetry(false);
         },
         onMicStopped: () => {
-          if (current()) setMicStopped(true);
+          // While a hang-up is saving, no problem card or pill may show (same rule as c and d).
+          if (current() && !savingRef.current) setMicStopped(true);
         },
         onEnded: () => {
           // Only the session this screen owns may stop it (never a stale or closing one, nor during saving).
@@ -343,14 +386,42 @@ export function ListeningScreen() {
       listeningRef.current = listening;
       // Slice 47: real success. startListening resolves only once the session's data channel
       // is open (lib/transcription/session.ts), so the problem clears here and not on the press.
+      const first = !everConnectedRef.current;
+      everConnectedRef.current = true;
       sessionProblemRef.current = false;
       setProblem(null);
       // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
       // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
       setSessionStart(Date.now());
+      connectPhaseRef.current = "connected";
+      setConnectPhase("connected");
+      connectRetryingRef.current = false;
+      setConnectRetrying(false);
+      const bar = listeningBarStore.get();
+      if (bar) {
+        // Designer 4:02Z: the timer starts at 0:00 once connected (first connection).
+        listeningBarStore.set({ ...bar, connecting: false, ...(first ? { startedAt: Date.now() } : {}) });
+      }
+      if (first) {
+        // The bars turn green and cross-fade into the live screen; reduced motion hides the overlay.
+        setJustConnected(true);
+        if (justConnectedTimerRef.current) clearTimeout(justConnectedTimerRef.current);
+        justConnectedTimerRef.current = setTimeout(() => {
+          justConnectedTimerRef.current = null;
+          setJustConnected(false);
+        }, CONNECT_FADE_MS);
+      }
       return true;
     } catch {
       if (!current() || savingRef.current) return false;
+      if (!everConnectedRef.current) {
+        // The connecting state's own problem card ("I couldn't start listening").
+        connectPhaseRef.current = "failed";
+        setConnectPhase("failed");
+        connectRetryingRef.current = false;
+        setConnectRetrying(false);
+        return false;
+      }
       sessionProblemRef.current = true;
       problemSourceRef.current = "listen";
       const kind = navigator.onLine ? "d" : "c";
@@ -359,6 +430,32 @@ export function ListeningScreen() {
       return false;
     }
   }, [endRetry]);
+
+  // Designer connecting state: "Try again" on the failed card. The card stays until it really
+  // connects; the button says "Trying again…" with aria-busy while the attempt runs.
+  const retryConnect = useCallback(async (): Promise<boolean> => {
+    if (connectRetryingRef.current || savingRef.current) return false;
+    connectRetryingRef.current = true;
+    setConnectRetrying(true);
+    if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+    const attempt = connect();
+    const run = connectRunRef.current;
+    connectRetryTimerRef.current = setTimeout(() => {
+      connectRetryTimerRef.current = null;
+      if (run === connectRunRef.current && connectRetryingRef.current) {
+        connectRetryingRef.current = false;
+        setConnectRetrying(false);
+      }
+    }, CONNECT_FAIL_MS);
+    const ok = await attempt;
+    if (run === connectRunRef.current) {
+      if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+      connectRetryTimerRef.current = null;
+      connectRetryingRef.current = false;
+      setConnectRetrying(false);
+    }
+    return ok;
+  }, [connect]);
 
   // Issue 144: "Try again" after the phone cut the microphone off (state f): the
   // same call carries on with a fresh microphone and a new session; notes and
@@ -390,8 +487,19 @@ export function ListeningScreen() {
     const run = connectRunRef.current;
     const ok = await attempt;
     if (run !== connectRunRef.current) return "superseded";
-    if (!ok) return "failed";
-    if (source.stream.getAudioTracks()[0]?.readyState !== "live") return "failed";
+    if (!ok) {
+      // The new microphone opened but listening did not start: do not leave it live while f says stopped.
+      source.stop();
+      if (sourceRef.current === source) sourceRef.current = null;
+      return "failed";
+    }
+    if (source.stream.getAudioTracks()[0]?.readyState !== "live") {
+      source.stop();
+      if (sourceRef.current === source) sourceRef.current = null;
+      listeningRef.current?.close();
+      listeningRef.current = null;
+      return "failed";
+    }
     setMicStopped(false);
     setRetryFailed(false);
     return "ok";
@@ -514,6 +622,19 @@ export function ListeningScreen() {
   const startRunRef = useRef(0);
   stopListeningRef.current = () => void endListening(false);
 
+  // Designer 4:02Z: Cancel (bottom bar) and Go back (failed card) leave the connecting screen
+  // for where the person came from, closing the microphone and superseding the pending start.
+  const goBack = useCallback(() => {
+    connectRunRef.current += 1;
+    listeningRef.current?.close();
+    listeningRef.current = null;
+    sourceRef.current?.stop();
+    sourceRef.current = null;
+    listeningBarStore.set(null);
+    if (typeof window !== "undefined" && window.history.length > 1) router.back();
+    else router.push("/");
+  }, [router]);
+
   // Open the audio source and the call, then connect.
   useEffect(() => {
     let cancelled = false;
@@ -562,12 +683,15 @@ export function ListeningScreen() {
         source.stop();
         return;
       }
-      // Issue 197: the source is open; only now does the listening screen show.
-      setCleared(true);
+      // The scripted source and the sample call show the live screen at once; a real call (and
+      // a dev fixture) shows the designer's connecting state (4:02Z) until it connects, and
+      // never says it can hear the call before then.
+      const showEarly = scriptedRef.current || demoSample;
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
       sourceRef.current = source;
       const call = await openCall(demoSample);
+      if (cancelled) return;
       callRef.current = call;
       tRef.current = messages(call.lang ?? "en");
       textRef.current = call.fullText;
@@ -604,13 +728,26 @@ export function ListeningScreen() {
         helperEmailedAt: call.helperEmailedAt,
         helperEmailFailed: call.helperEmailFailed,
       });
-      listeningBarStore.set({
+      if (showEarly) {
+        everConnectedRef.current = true;
+        connectPhaseRef.current = "connected";
+        setConnectPhase("connected");
+      } else {
+        everConnectedRef.current = false;
+        connectPhaseRef.current = "connecting";
+        setConnectPhase("connecting");
+      }
+      const bar = {
         startedAt: Date.parse(call.startTime),
         onStop: () => stopListeningRef.current(),
         saving: false,
         sampleDemo: call.demo === true,
-      });
+        connecting: !showEarly,
+        onCancel: goBack,
+      };
       setIsDemo(call.demo === true);
+      listeningBarStore.set(bar);
+      setCleared(true);
       setReady(true);
       await connect();
     })();
@@ -627,7 +764,7 @@ export function ListeningScreen() {
       sourceRef.current = null;
       listeningBarStore.set(null);
     };
-  }, [connect, router]);
+  }, [connect, router, goBack]);
 
   // The in-call check (#21): created once the screen is ready, stopped on
   // unmount or when listening stops. The level state it keeps is what wave C
@@ -692,9 +829,44 @@ export function ListeningScreen() {
     () => () => {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
+      if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+      if (justConnectedTimerRef.current) clearTimeout(justConnectedTimerRef.current);
     },
     [],
   );
+
+  // Designer connecting state (4:02Z): the slow hint after 8 s, the failed card after 15 s.
+  useEffect(() => {
+    if (connectPhase !== "connecting") return;
+    setConnectSlow(false);
+    const slow = setTimeout(() => setConnectSlow(true), CONNECT_SLOW_MS);
+    const fail = setTimeout(() => {
+      if (connectPhaseRef.current === "connecting") {
+        connectPhaseRef.current = "failed";
+        setConnectPhase("failed");
+      }
+    }, CONNECT_FAIL_MS);
+    return () => {
+      clearTimeout(slow);
+      clearTimeout(fail);
+    };
+  }, [connectPhase]);
+
+  // Designer connecting state: focus stays on Cancel while connecting.
+  useEffect(() => {
+    if (!cleared || connectPhase !== "connecting") return;
+    cancelRef.current?.focus();
+  }, [cleared, connectPhase]);
+
+  // A failed Try again gives focus back to Try again when it re-enables (a disabled button
+  // loses focus), unless the person has moved on to something else.
+  useEffect(() => {
+    if (retryWasBusyRef.current && !connectRetrying) {
+      const active = document.activeElement;
+      if (!active || active === document.body || active === retryButtonRef.current) retryButtonRef.current?.focus();
+    }
+    retryWasBusyRef.current = connectRetrying;
+  }, [connectRetrying]);
 
   // Issue 144: back from the background or a locked screen. The phone suspends
   // audio there: resume it, and check the microphone is still live.
@@ -710,9 +882,10 @@ export function ListeningScreen() {
   }, [ready]);
 
   // Screen Wake Lock while listening (packet §4.4), re-acquired when the page
-  // becomes visible again. Unsupported: show the tip once.
+  // becomes visible again, released when listening stops itself (or the screen
+  // leaves). Unsupported: show the tip once.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || stopped) return;
     const wakeLock = (navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<WakeLockSentinelLike> } }).wakeLock;
     if (!wakeLock) {
       if (!localStorage.getItem(WAKE_TIP_KEY)) {
@@ -721,8 +894,23 @@ export function ListeningScreen() {
       }
       return;
     }
+    let active = true;
+    const release = (s: WakeLockSentinelLike | null) => {
+      if (s) void s.release().catch(() => {});
+    };
     const acquire = () => {
-      wakeLock.request("screen").then((s) => (wakeRef.current = s)).catch(() => {});
+      wakeLock
+        .request("screen")
+        .then((s) => {
+          if (!active) {
+            // The screen stopped or left while the request was in flight.
+            release(s);
+            return;
+          }
+          release(wakeRef.current);
+          wakeRef.current = s;
+        })
+        .catch(() => {});
     };
     acquire();
     const onVisible = () => {
@@ -730,11 +918,12 @@ export function ListeningScreen() {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      active = false;
       document.removeEventListener("visibilitychange", onVisible);
-      void wakeRef.current?.release().catch(() => {});
+      release(wakeRef.current);
       wakeRef.current = null;
     };
-  }, [ready]);
+  }, [ready, stopped]);
 
   // Slice 47 (issue 149): the bar's status line says a problem that starts during Be careful or
   // STOP once (the card waits for calm then). At calm the card shows the title itself. Clearing
@@ -774,7 +963,7 @@ export function ListeningScreen() {
     ) {
       listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs, bottomStop });
     }
-  }, [levelState.level, ready, shownProblem, announcement, stopped, bottomBar]);
+  }, [levelState.level, ready, cleared, shownProblem, announcement, stopped, bottomBar]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -818,7 +1007,10 @@ export function ListeningScreen() {
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   // Slice 37 Part B: "stopped" takes the same slot, and outranks a problem.
   const problemShowing = (!!shownProblem || !!stopped) && levelState.level === "ok";
-  const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
+  // Designer 4:02Z: the Say this first card shows while connecting; once starting failed, the
+  // failed card takes the room (it fits 360x780 at 200% with the reminder gone).
+  const showReminder =
+    levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing && connectPhase !== "failed";
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
   const quietCard = levelState.level === "ok" && hearing === "quiet" && !problemShowing;
@@ -899,6 +1091,9 @@ export function ListeningScreen() {
     emailFields.helperEmailFailed ?? "",
     helperCanEmail,
     cleared,
+    connectPhase,
+    connectSlow,
+    connectRetrying,
   ].join("|");
   useLiveFit(rootRef, levelState.level, fitKey);
 
@@ -917,6 +1112,9 @@ export function ListeningScreen() {
   const a = words.advice;
   const f = t.format;
   const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
+  const connected = connectPhase === "connected";
+  const connecting = connectPhase === "connecting";
+  const connectFailed = connectPhase === "failed";
   return (
     <div
       className="listening"
@@ -927,11 +1125,18 @@ export function ListeningScreen() {
       data-quiet-card={quietCard ? "on" : "off"}
       data-mic={micStopped ? "stopped" : "on"}
       data-stopped={stopped ? "on" : "off"}
+      data-connecting={connecting ? "true" : undefined}
+      data-connect-failed={connectFailed ? "true" : undefined}
+      data-just-connected={justConnected ? "true" : undefined}
       data-testid="listening"
     >
-      {/* Designer 18:51Z: the Granola document header — serif title, date chip and Notes chip. */}
+      {/* Designer 18:51Z: the Granola document header — serif title, date chip and Notes chip.
+          Designer 4:02Z: while connecting the title is "Getting ready to listen" and becomes
+          "Call in progress" only once connected. */}
       <header className="listen-head" data-testid="listen-head">
-        <h1 className="listen-title">{isDemo ? words.sampleTitle : words.callInProgress}</h1>
+        <h1 className="listen-title">
+          {isDemo ? words.sampleTitle : connected ? words.callInProgress : words.connecting.title}
+        </h1>
         <p className="hangup-rule" data-testid="hangup-rule">
           {words.hangUpRule}
         </p>
@@ -982,32 +1187,86 @@ export function ListeningScreen() {
         </p>
       ) : null}
       <div className="listening-body" data-listening-body>
-        <AdvicePanel
-          state={levelState}
-          problem={listeningProblem}
-          helper={helper}
-          personSet={personSet}
-          stopEmail={stopEmail}
-          showReminder={false}
-          quiet={quietCard}
-          onSaidIt={onSaidIt}
-          onHungUp={() => void endListening(true)}
-          onFalseAlarm={onFalseAlarm}
-          saving={saving}
-        />
-        <div className="notes-placeholder" data-testid="notes-saved-hint">
-          {words.notesSaved}
-        </div>
-        <NotesPanel
-          state={levelState}
-          fullText={shown}
-          times={noteTimesRef.current}
-          view={effectiveView}
-        />
+        {connected ? (
+          <>
+            <AdvicePanel
+              state={levelState}
+              problem={listeningProblem}
+              helper={helper}
+              personSet={personSet}
+              stopEmail={stopEmail}
+              showReminder={false}
+              quiet={quietCard}
+              onSaidIt={onSaidIt}
+              onHungUp={() => void endListening(true)}
+              onFalseAlarm={onFalseAlarm}
+              saving={saving}
+            />
+            <div className="notes-placeholder" data-testid="notes-saved-hint">
+              {words.notesSaved}
+            </div>
+            <NotesPanel
+              state={levelState}
+              fullText={shown}
+              times={noteTimesRef.current}
+              view={effectiveView}
+            />
+          </>
+        ) : (
+          /* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing
+             jumps when it connects): five grey bars pulsing, "Connecting…" and the hint, then
+             the failed card after 15 s or any error. Never claims to hear the call. */
+          <section
+            className="notes listen-connect-area"
+            data-notes
+            aria-label={words.notes.label}
+            data-testid="listen-connect-area"
+          >
+            {connecting ? (
+              <div
+                className="listen-connect"
+                role="status"
+                aria-live="polite"
+                aria-busy="true"
+                data-testid="listen-connecting"
+              >
+                <ConnectBars className="listen-connect-bars" testId="connecting-bars" />
+                <p className="listen-connect-line">{words.connecting.line}</p>
+                <p className="listen-connect-hint" data-testid="connecting-hint">
+                  {connectSlow ? words.connecting.slow : words.connecting.hint}
+                </p>
+              </div>
+            ) : (
+              <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
+                <h2 className="problem-title">{words.connecting.failedTitle}</h2>
+                <p className="problem-text">{words.connecting.failedText}</p>
+                <button
+                  ref={retryButtonRef}
+                  type="button"
+                  className="connect-try-again"
+                  onClick={() => void retryConnect()}
+                  disabled={connectRetrying}
+                  aria-busy={connectRetrying ? "true" : undefined}
+                  data-testid="connect-try-again"
+                >
+                  {connectRetrying ? words.connecting.tryingAgain : words.connecting.tryAgain}
+                </button>
+                <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
+                  {words.connecting.goBack}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+        {justConnected ? (
+          <div className="listen-connect-leaving" aria-hidden="true" data-testid="listen-connect-leaving">
+            <ConnectBars className="listen-connect-bars is-connected" />
+          </div>
+        ) : null}
       </div>
       {/* Owner: the live words stay clearly visible while listening — a quiet strip above the
           bottom bar (designer: the list tint, muted 18px, at most 2 lines). */}
-      {effectiveView === "notes" && liveLines.length && levelState.level !== "stop" ? (
+      {connected && effectiveView === "notes" && liveLines.length && levelState.level !== "stop" ? (
         <div className="listen-live" data-testid="listen-live">
           <span className="live-label" aria-hidden="true">
             {words.notes.saidJustNow}
@@ -1024,28 +1283,47 @@ export function ListeningScreen() {
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
           pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). */}
       {bottomBar && levelState.level !== "stop" ? (
-        <div className="listen-bar" data-testid="listen-bar">
-          {calmChip ? (
-            <span className="bar-status" data-testid="bar-status">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                <path d="M5 12l5 5 9-10" />
-              </svg>
-              {a.calm.title.short}
+        connected ? (
+          <div className="listen-bar" data-testid="listen-bar">
+            {calmChip ? (
+              <span className="bar-status" data-testid="bar-status">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M5 12l5 5 9-10" />
+                </svg>
+                {a.calm.title.short}
+              </span>
+            ) : null}
+            <span className="listen-timer">
+              <ListeningPill />
             </span>
-          ) : null}
-          <span className="listen-timer">
-            <ListeningPill />
-          </span>
-          <button
-            type="button"
-            className="stop-bottom"
-            onClick={() => void endListening(false)}
-            disabled={saving}
-            data-testid="stop-listening"
-          >
-            {saving ? t.topBar.saving : words.stopButton}
-          </button>
-        </div>
+            <button
+              type="button"
+              className="stop-bottom"
+              onClick={() => void endListening(false)}
+              disabled={saving}
+              data-testid="stop-listening"
+            >
+              {saving ? t.topBar.saving : words.stopButton}
+            </button>
+          </div>
+        ) : (
+          /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, black Cancel pill
+             in the Stop button's place; no timer yet. */
+          <div className="listen-bar listen-bar-connecting" data-testid="listen-bar">
+            <span className="listen-connect-label" data-testid="connecting-bar-label">
+              {words.connecting.line}
+            </span>
+            <button
+              ref={cancelRef}
+              type="button"
+              className="stop-bottom connect-cancel"
+              onClick={goBack}
+              data-testid="cancel-connecting"
+            >
+              {words.connecting.cancel}
+            </button>
+          </div>
+        )
       ) : null}
     </div>
   );

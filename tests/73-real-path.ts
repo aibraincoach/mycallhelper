@@ -31,7 +31,13 @@ type FakeWindow = {
   __fake: {
     gum: number;
     tracks: MediaStreamTrack[];
-    pcs: Array<{ connectionState: string; closed: boolean; setState(s: string): void; emit(data: unknown): void }>;
+    pcs: Array<{
+      connectionState: string;
+      closed: boolean;
+      dc: { readyState: string; sent: string[]; onclose: ((e: Event) => void) | null };
+      setState(s: string): void;
+      emit(data: unknown): void;
+    }>;
     resumes: number;
     hidden: boolean;
     muted: boolean;
@@ -89,7 +95,10 @@ export async function installFakeCall(page: Page, options: { wakeLock?: boolean 
       onopen: ((e: Event) => void) | null = null;
       onmessage: ((e: { data: string }) => void) | null = null;
       onclose: ((e: Event) => void) | null = null;
-      send() {}
+      sent: string[] = [];
+      send(data: string) {
+        this.sent.push(data);
+      }
       close() {
         this.readyState = "closed";
       }

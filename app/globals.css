@@ -1550,10 +1550,10 @@ main.page:has(.listening) {
   margin: 0;
 }
 
-/* Slice 48 (issue 144): on the narrowest phones at 175% and 200% a long word of the title
-   ("microphone", 44px) is wider than the room beside the icon. The icon then sits in the
-   first line, so the words below it get the card's full width. Same size, same words. */
-@media (max-width: 359px) {
+/* Slice 48 (issue 144): on narrow phones at 175% and 200% a long word of the title
+   ("microphone", 44px) is wider than the room beside the icon (at 360px too). The icon then
+   sits in the first line, so the words below it get the card's full width. Same size, same words. */
+@media (max-width: 399.98px) {
   [data-text-step="3"] .listening .problem-title,
   [data-text-step="4"] .listening .problem-title {
     display: block;
