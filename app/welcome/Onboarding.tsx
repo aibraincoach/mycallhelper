@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
@@ -9,37 +10,42 @@ import { markStartIntent } from "@/lib/listening/start-intent";
 import { useT } from "@/lib/i18n/react";
 import styles from "./welcome.module.css";
 
-function SpeakerIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" />
-      <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
-    </svg>
-  );
-}
-
-function NotesIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
-      <path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4.5" />
-    </svg>
-  );
-}
-
-function StopIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z" />
-      <path d="M8 12h8" />
-    </svg>
-  );
-}
+/** Below 600px the front page is one screen; the capture takes what is left under the privacy line. */
+const PHONE_QUERY = "(max-width: 599.98px)";
+/** The capture is hidden when less than this much room is left under the intro. */
+const CAPTURE_MIN_HEIGHT = 160;
 
 export function Onboarding() {
   const t = useT();
   const o = t.welcome.onboarding;
   const router = useRouter();
+  const heroRef = useRef<HTMLDivElement>(null);
+  const introRef = useRef<HTMLDivElement>(null);
+  const [hideCapture, setHideCapture] = useState(false);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    const intro = introRef.current;
+    if (!hero || !intro) return;
+    const measure = () => {
+      if (!window.matchMedia(PHONE_QUERY).matches) {
+        setHideCapture(false);
+        return;
+      }
+      const gap = parseFloat(getComputedStyle(hero).rowGap || "0") || 0;
+      const left = hero.clientHeight - intro.offsetHeight - gap;
+      setHideCapture(left < CAPTURE_MIN_HEIGHT);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(hero);
+    observer.observe(intro);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   const startRealCall = async () => {
     markFirstVisitDone();
@@ -57,36 +63,55 @@ export function Onboarding() {
   };
 
   const rows = [
-    { key: "speaker", icon: <SpeakerIcon />, title: o.rows.speaker.title, line: o.rows.speaker.line },
-    { key: "notes", icon: <NotesIcon />, title: o.rows.notes.title, line: o.rows.notes.line },
-    { key: "stop", icon: <StopIcon />, title: o.rows.stop.title, line: o.rows.stop.line },
+    { key: "speaker", title: o.rows.speaker.title, line: o.rows.speaker.line },
+    { key: "notes", title: o.rows.notes.title, line: o.rows.notes.line },
+    { key: "stop", title: o.rows.stop.title, line: o.rows.stop.line },
   ];
 
   return (
     <section className={styles.onboarding} data-testid="welcome-onboarding">
-      <div className={styles.intro}>
-        <h1 className={styles.onboardingTitle}>{o.headline}</h1>
-        <p className={styles.onboardingSubline}>{o.subline}</p>
-        <Link
-          href="/demo"
-          className={styles.onboardingButton}
-          data-testid="welcome-try-sample"
-          onClick={() => {
-            markFirstVisitDone();
-            primeDemoAudio();
-          }}
+      <div className={styles.hero} ref={heroRef}>
+        <div className={styles.intro} ref={introRef}>
+          <h1 className={styles.onboardingTitle}>{o.headline}</h1>
+          <p className={styles.onboardingSubline}>{o.subline}</p>
+          <Link
+            href="/demo"
+            className={styles.onboardingButton}
+            data-testid="welcome-try-sample"
+            onClick={() => {
+              markFirstVisitDone();
+              primeDemoAudio();
+            }}
+          >
+            {t.myCalls.trySample}
+          </Link>
+          <button
+            type="button"
+            className={styles.onboardingRealCall}
+            data-testid="welcome-start-real-call"
+            onClick={() => void startRealCall()}
+          >
+            {o.realCall}
+          </button>
+          <p className={styles.onboardingPrivacy}>{t.welcome.hero.privacy}</p>
+        </div>
+
+        <div
+          className={`${styles.windowFrame} ${hideCapture ? styles.windowHidden : ""}`}
+          data-testid="onboarding-capture"
+          data-hidden={hideCapture ? "true" : "false"}
+          aria-hidden="true"
         >
-          {t.myCalls.trySample}
-        </Link>
-        <p className={styles.onboardingPrivacy}>{t.welcome.hero.privacy}</p>
-        <button
-          type="button"
-          className={styles.onboardingRealCall}
-          data-testid="welcome-start-real-call"
-          onClick={() => void startRealCall()}
-        >
-          {o.realCall}
-        </button>
+          <div className={styles.windowMask}>
+            <img
+              className={styles.windowImage}
+              src="/mycallhelper/brand/onboarding-listening.png"
+              alt=""
+              width={390}
+              height={784}
+            />
+          </div>
+        </div>
       </div>
 
       <div className={styles.how}>
@@ -97,9 +122,6 @@ export function Onboarding() {
               <span className={styles.howNum} aria-hidden="true">
                 {index + 1}
               </span>
-              <span className={styles.howIcon} aria-hidden="true">
-                {row.icon}
-              </span>
               <div className={styles.howText}>
                 <p className={styles.howRowTitle}>{row.title}</p>
                 <p className={styles.howRowLine}>{row.line}</p>
@@ -107,28 +129,6 @@ export function Onboarding() {
             </li>
           ))}
         </ol>
-      </div>
-
-      <div className={styles.visuals}>
-        <div className={styles.sceneBlock}>
-          <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
-        </div>
-        <div className={styles.shots} data-testid="onboarding-screens">
-          <img
-            className={`${styles.shot} ${styles.shotListening}`}
-            src="/mycallhelper/brand/onboarding-listening.png"
-            alt=""
-            width={390}
-            height={784}
-          />
-          <img
-            className={styles.shot}
-            src="/mycallhelper/brand/onboarding-stop.png"
-            alt=""
-            width={390}
-            height={784}
-          />
-        </div>
       </div>
     </section>
   );

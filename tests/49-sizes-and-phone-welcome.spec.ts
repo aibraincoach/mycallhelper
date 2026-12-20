@@ -121,7 +121,9 @@ test.describe("sizes (Issue 87, 94)", () => {
         const sizes = await controlSizes(page);
         // Issue 263 (designer direction): the front page carries one olive Try a sample call button.
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        expect(samplePx, `Try a sample call ${samplePx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        // Designer V2: phone pill text is capped at 28px at 175%+ so it stays on one line.
+        const minSample = step === 0 ? BODY : 28;
+        expect(samplePx, `Try a sample call ${samplePx}px`).toBeGreaterThanOrEqual(minSample - 0.1);
         const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
           const title = el.querySelector("p");
           return title ? parseFloat(getComputedStyle(title).fontSize) : 0;

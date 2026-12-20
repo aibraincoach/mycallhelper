@@ -90,18 +90,18 @@ function PauseMark() {
 function WordmarkMark() {
   return (
     <svg className={styles.wordmarkMark} viewBox="0 0 40 40" width="26" height="26" aria-hidden="true" focusable="false">
-      <circle cx="20" cy="20" r="5.2" fill="var(--color-people)" />
+      <circle cx="20" cy="20" r="5.2" fill="var(--color-ink)" />
       <path
         d="M12.2 11.8a11.5 11.5 0 0 0 0 16.4M27.8 11.8a11.5 11.5 0 0 1 0 16.4"
         fill="none"
-        stroke="var(--color-brand)"
+        stroke="var(--color-ink)"
         strokeWidth="3.4"
         strokeLinecap="round"
       />
       <path
         d="M7 7a18.5 18.5 0 0 0 0 26M33 7a18.5 18.5 0 0 1 0 26"
         fill="none"
-        stroke="var(--color-brand)"
+        stroke="var(--color-ink)"
         strokeWidth="3.4"
         strokeLinecap="round"
         opacity="0.55"
@@ -215,11 +215,16 @@ export function TopBar({ variant }: TopBarProps = {}) {
   }, [pathname]);
 
   // usePathname() excludes the basePath, so My calls is "/".
-  const onWelcome = pathname === "/welcome";
   const resolved: TopBarVariant | null =
     variant ??
     (pathname === "/" ? "home" : firstVisitDone === null ? null : firstVisitDone ? "back" : "home");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  // True once React has hydrated: tests wait on this before screenshotting (the browser's
+  // caret hiding must not run on server HTML).
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   // The inline head script already applied the stored settings before paint;
   // this brings the controls in line with them.
@@ -243,7 +248,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
   if (listening) {
     const problem = listening.problem ?? null;
     return (
-      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-problem={problem ?? undefined}>
+      <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined} data-problem={problem ?? undefined}>
         <div className={styles.left}>
           {/* The pill lives in the bottom bar while listening; the top bar carries it only
               when the bottom bar is not shown (short screens, or STOP). */}
@@ -272,31 +277,31 @@ export function TopBar({ variant }: TopBarProps = {}) {
   const onMyCalls = pathname === "/";
   return (
     <header
-      className={onWelcome ? `${styles.bar} ${styles.barWelcome}` : onMyCalls ? `${styles.bar} ${styles.barMyCalls}` : styles.bar}
+      className={onMyCalls ? `${styles.bar} ${styles.barMyCalls}` : styles.bar}
       data-testid="top-bar"
+      data-hydrated={hydrated ? "true" : undefined}
     >
       <div className={styles.left}>
-        {resolved === null ? null : resolved === "home" ? (
-          // Warm boards: the wordmark mark beside the name in Literata.
-          <div className={styles.brand}>
-            <WordmarkMark />
-            <div className={styles.brandText}>
-              <span
-                className={onWelcome ? styles.titleWelcome : styles.title}
-                data-testid="top-bar-title"
-              >
-                {t.topBar.appName}
-              </span>
-            </div>
+        {/* Granola top bar: the wordmark (mark + name, Literata 400, 20px) on the left;
+            My calls and Aa on the right. */}
+        <div className={styles.brand}>
+          <WordmarkMark />
+          <div className={styles.brandText}>
+            <span className={styles.title} data-testid="top-bar-title">
+              {t.topBar.appName}
+            </span>
           </div>
-        ) : (
+        </div>
+      </div>
+      <div className={styles.right}>
+        {resolved === "back" ? (
           // Next applies basePath to "/" itself.
           <Link href="/" className={styles.back} data-testid="top-bar-my-calls">
             {t.topBar.myCalls}
           </Link>
-        )}
+        ) : null}
+        <TextControls settings={settings} onChange={update} />
       </div>
-      <TextControls settings={settings} onChange={update} />
     </header>
   );
 }
