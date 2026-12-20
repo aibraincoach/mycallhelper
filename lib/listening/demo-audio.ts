@@ -1,5 +1,7 @@
-// Production sample-call audio (#23): same Web Audio → MediaStream graph as
-// dev fixtures, without connecting to AudioContext.destination (§1 rule 3).
+// Production sample-call audio (#23, #248): same Web Audio → MediaStream graph
+// as dev fixtures, plus a connection to AudioContext.destination so the demo
+// plays out loud. Only the demo sample connects to the speakers: the real
+// microphone path never touches an AudioContext (§1 rule 3).
 
 import { AudioSourceError, type AudioSource } from "./audio-source";
 
@@ -54,6 +56,10 @@ export async function openDemoSampleCall(): Promise<AudioSource> {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.connect(dest);
+  // #248: the demo sample IS the call — play it through the device speakers
+  // too, in parallel with the notes pipeline above (same clock, same start).
+  source.connect(ctx.destination);
+  (window as unknown as { __demoAudible?: boolean }).__demoAudible = true;
   const when = ctx.currentTime + 0.25;
   source.start(when);
   let anchor = 0;
@@ -87,6 +93,9 @@ export async function openDemoSampleCall(): Promise<AudioSource> {
       } catch {
         // already ended
       }
+      // Disconnects the notes pipeline and the speakers together, so the
+      // sample stops out loud on call end, Hang up, STOP-and-leave and page
+      // leave — every path that calls this ends here.
       source.disconnect();
     },
   };

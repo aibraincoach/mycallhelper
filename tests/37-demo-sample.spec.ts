@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 import { APP, proofPath } from "./helpers";
 import { DEMO_SAMPLE_WAV_PATH } from "../lib/listening/demo-audio";
 import { HEARING_COPY } from "../lib/listening/hearing";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 
 // This flag lets the sample's audio start with no press, so these tests cover
 // what happens after the audio opens. It also hides the no-press stall (#80):
@@ -51,6 +52,26 @@ test.describe("slice 11 sample demo", () => {
     await page.goto(`${APP}/`);
     await expect(page.getByTestId("try-sample-call")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("try-sample-call")).toHaveText("Try a sample call");
+  });
+
+  test("demo sample connects to the speakers; other sources do not (#248)", async ({ page }) => {
+    await page.goto(`${APP}/demo`);
+    await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
+    await expect(page.getByTestId("listening")).toBeVisible({ timeout: 60_000 });
+    // The demo graph wired the sample to the output: the flag is set only by
+    // the source.connect(ctx.destination) line in openDemoSampleCall (which
+    // throws unless the context reaches running, so the flag means live audio).
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __demoAudible?: boolean }).__demoAudible), { timeout: 60_000 })
+      .toBe(true);
+  });
+
+  test("scripted (non-demo) listening never wires the speakers (#248)", async ({ page }) => {
+    await routeChecks(page, sampleReply);
+    await openScripted(page, {});
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 60_000 });
+    expect(await page.evaluate(() => (window as unknown as { __demoAudible?: boolean }).__demoAudible)).toBeUndefined();
   });
 
   test("public demo WAV is served", async ({ request }) => {
