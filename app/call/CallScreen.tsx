@@ -50,18 +50,34 @@ type Tab = "summary" | "full";
 /** Main's phone width (globals.css and Welcome use the same query). */
 const PHONE_QUERY = "(max-width: 499.98px)";
 
-function StopVerdictIcon() {
+function CalendarIcon() {
   return (
-    <svg
-      className={styles.verdictIcon}
-      aria-hidden
-      width="44"
-      height="44"
-      viewBox="0 0 24 24"
-      style={{ fill: "var(--color-stop-mark)" }}
-    >
-      <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
-      <path d="M8 12h8" style={{ stroke: "var(--color-on-brand)" }} strokeWidth="2.6" strokeLinecap="round" />
+    <svg className={styles.chipIcon} aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+function VerdictChipIcon({ verdict }: { verdict: "ok" | "careful" | "stop" }) {
+  return (
+    <svg className={styles.chipIcon} aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      {verdict === "stop" ? (
+        <>
+          <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
+          <path d="M8 12h8" />
+        </>
+      ) : verdict === "careful" ? (
+        <>
+          <path d="M12 3 2 21h20z" />
+          <path d="M12 10v5M12 18h.01" />
+        </>
+      ) : (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 3 3 5-6" />
+        </>
+      )}
     </svg>
   );
 }
@@ -492,22 +508,11 @@ export function CallScreen() {
             {call.title || t.myCalls.untitled}
           </h1>
         )}
-        {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
-        <span className="visually-hidden" role="status" data-testid="call-title-announce">
-          {titleAnnounce}
-        </span>
-      </div>
-
-      <p className={styles.facts} data-testid="call-facts">
-        {formatCallFacts(call.startTime, call.length, t)}
-      </p>
-
-      <div className={styles.toolbar}>
           {!editingTitle ? (
             <button
               type="button"
               ref={changeNameRef}
-              className={`text-button ${styles.changeName}`}
+              className={styles.chipButton}
               data-testid="change-name"
               onClick={() => {
                 setTitleDraft(call.title || t.myCalls.untitled);
@@ -516,45 +521,74 @@ export function CallScreen() {
                 setEditingTitle(true);
               }}
             >
-              <ActionIcon name="pencil" />
-              {s.changeName}
+              <span className={styles.chipFace}>
+                <ActionIcon name="pencil" />
+                {s.changeName}
+              </span>
             </button>
           ) : null}
-
-        <button type="button" className={`text-button ${styles.readAloud}`} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
-          <ActionIcon name="speaker" />
-          {reading ? s.stopReading : s.readAloud}
-        </button>
-        {helperCanEmail && (summaryEmailSent || emailLive) ? (
-          // F5: one polite status region around the email area, so Sending, Emailed and the
-          // failure are each announced (with today's words; nothing new is said).
-          <span className={styles.emailArea} role="status" data-testid="email-helper-live">
-        {helperCanEmail && summaryEmailSent ? (
-          <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedInk}>
-            {summaryEmailedLine(helperName, summaryEmailedAt!, t)}
-          </HelperEmailStatus>
-        ) : null}
-        {helperCanEmail && !summaryEmailSent && emailLive ? (
-          <button
-            type="button"
-            ref={emailButtonRef}
-            className={`text-button ${styles.emailHelper}`}
-            data-testid="email-helper"
-            disabled={emailSending}
-            aria-busy={emailSending || undefined}
-            onClick={() => void sendSummaryEmail()}
-          >
-            <ActionIcon name="envelope" />
-            {emailSending
-              ? t.helperEmail.sending
-              : showSummaryEmailRetry || emailError
-                ? t.helperEmail.sendFailed
-                : t.helperEmail.sendLabel(helperName)}
-          </button>
-        ) : null}
-          </span>
-        ) : null}
+        {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
+        <span className="visually-hidden" role="status" data-testid="call-title-announce">
+          {titleAnnounce}
+        </span>
       </div>
+
+      <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
+        <div className={styles.chipRow}>
+          <span className={styles.chip} data-testid="call-facts">
+            <CalendarIcon />
+            {formatCallFacts(call.startTime, call.length, t)}
+          </span>
+          <span className={`${styles.chip} ${styles.verdictChip}`} data-verdict={shown}>
+            <VerdictChipIcon verdict={shown} />
+            {verdict.heading}
+          </span>
+          <button type="button" className={styles.chipButton} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
+            <span className={styles.chipFace}>
+              <ActionIcon name="speaker" />
+              {reading ? s.stopReading : s.readAloud}
+            </span>
+          </button>
+          {helperCanEmail && (summaryEmailSent || emailLive) ? (
+            // F5: one polite status region around the email area, so Sending, Emailed and the
+            // failure are each announced (with today's words; nothing new is said).
+            <span className={styles.emailArea} role="status" data-testid="email-helper-live">
+              {helperCanEmail && summaryEmailSent ? (
+                <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
+                  {summaryEmailedLine(helperName, summaryEmailedAt!, t)}
+                </HelperEmailStatus>
+              ) : null}
+              {helperCanEmail && !summaryEmailSent && emailLive ? (
+                <button
+                  type="button"
+                  ref={emailButtonRef}
+                  className={styles.chipButton}
+                  data-testid="email-helper"
+                  disabled={emailSending}
+                  aria-busy={emailSending || undefined}
+                  onClick={() => void sendSummaryEmail()}
+                >
+                  <span className={styles.chipFace}>
+                    <ActionIcon name="envelope" />
+                    {emailSending
+                      ? t.helperEmail.sending
+                      : showSummaryEmailRetry || emailError
+                        ? t.helperEmail.sendFailed
+                        : t.helperEmail.sendLabel(helperName)}
+                  </span>
+                </button>
+              ) : null}
+            </span>
+          ) : null}
+        </div>
+        {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
+          <p className={styles.greenChip} data-testid="hung-up-well-done">
+            <ActionIcon name="check" />
+            {verdict.hungUpExtra}
+          </p>
+        ) : null}
+        <p className={styles.verdictBody}>{verdict.body}</p>
+      </section>
 
       <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>
         <button
@@ -584,44 +618,6 @@ export function CallScreen() {
         </p>
       ) : (
         <>
-          <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-            <div className={styles.verdictText}>
-              {/* Planner polish (PR 184): the STOP icon sits inline before the first word. */}
-              <h2 className={styles.verdictHeading}>
-                {shown === "stop" ? <StopVerdictIcon /> : null}
-                {verdict.heading}
-              </h2>
-              <p className={styles.verdictBody}>{verdict.body}</p>
-              {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
-                <p className={styles.hungUp} data-testid="hung-up-well-done">
-                  {verdict.hungUpExtra}
-                </p>
-              ) : null}
-            </div>
-          </section>
-          {call.about.length ? (
-            <section className={styles.section}>
-              <h2>{s.aboutTitle}</h2>
-              <ul>
-                {call.about.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {showWarnings ? (
-            <section className={styles.section}>
-              <h2>{s.warningsTitle}</h2>
-              <ul className={styles.warningsList}>
-                {call.reasons.map((r) => (
-                  <li key={`${r.quote}-${r.why}`}>
-                    <span className={styles.reasonQuote}>{t.format.quote(r.quote)}</span>
-                    {t.format.colon} {r.why}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
           {todos.length ? (
             <section className={styles.section}>
               <h2>{s.todoTitle}</h2>
@@ -644,6 +640,29 @@ export function CallScreen() {
                   {SAVE_FAILED}
                 </p>
               ) : null}
+            </section>
+          ) : null}
+          {call.about.length ? (
+            <section className={styles.section}>
+              <h2>{s.aboutTitle}</h2>
+              <ul>
+                {call.about.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {showWarnings ? (
+            <section className={styles.section}>
+              <h2>{s.warningsTitle}</h2>
+              <ul className={styles.warningsList}>
+                {call.reasons.map((r) => (
+                  <li key={`${r.quote}-${r.why}`}>
+                    <span className={styles.reasonQuote}>{t.format.quote(r.quote)}</span>
+                    {t.format.colon} {r.why}
+                  </li>
+                ))}
+              </ul>
             </section>
           ) : null}
         </>

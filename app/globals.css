@@ -119,6 +119,27 @@
   --color-mic-focus: #f6e6c8; /* highlight ring around that button: honey */
   --shadow-dialog: 0 10px 30px rgb(0 0 0 / 12%); /* mic picture browser card */
 
+  /* Saved call screen (designer Granola values, 18:51Z): page #F7F8F3, cards #FCFCF7 with a
+     1px #E6E7E1 edge, ink #13140F, muted #4A4B46 (8.25:1 on the page), live bars #2F7A17.
+     The verdict chip's red is #941912 on #FBE9E7 so the text keeps 7:1 or better. */
+  --color-sc-page: #f7f8f3;
+  --color-sc-list: #f1f2ed;
+  --color-sc-card: #fcfcf7;
+  --color-sc-border: #e6e7e1;
+  --color-sc-ink: #13140f;
+  --color-sc-muted: #4a4b46;
+  --color-sc-on-ink: #ffffff;
+  --color-sc-live: #2f7a17;
+  --color-sc-stop-tint: #fbe9e7;
+  --color-sc-stop-text: #941912;
+  --sc-border-width: 1px;
+  --sc-radius-card: 16px;
+  --sc-radius-chip: 10px;
+  --sc-chip-height: 36px;
+  --sc-chip-text: 16px;
+  --sc-body: 20px;
+  --sc-heading: 20px;
+
   /* Motion (issue 234 D6): press 90ms, micro 160ms, reveal 240ms. STOP and problem cards
      never animate. The prefers-reduced-motion rule below zeroes every duration. */
   --dur-1: 90ms; /* press */
@@ -201,6 +222,18 @@
   --color-careful-border: #000000;
   --color-stop-tint: #ffffff;
   --color-stop-deep: #000000;
+  /* Saved call screen: black on white, 3px edges. */
+  --color-sc-page: #ffffff;
+  --color-sc-list: #ffffff;
+  --color-sc-card: #ffffff;
+  --color-sc-border: #000000;
+  --color-sc-ink: #000000;
+  --color-sc-muted: #000000;
+  --color-sc-on-ink: #ffffff;
+  --color-sc-live: #000000;
+  --color-sc-stop-tint: #ffffff;
+  --color-sc-stop-text: #a00000;
+  --sc-border-width: 3px;
 }
 
 /* Issue 234 D6: press feedback is colour-only (background, text, edge), 90 ms. No transform,
@@ -329,6 +362,13 @@ h1 {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
   }
+}
+
+/* Saved call screen: the Granola page colour (#F7F8F3). */
+main.page:has([data-testid="call-summary"]) {
+  background: var(--color-sc-page);
+  color: var(--color-sc-ink);
+  min-height: calc(100dvh - var(--bar-height));
 }
 
 .page-content {

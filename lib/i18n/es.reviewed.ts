@@ -173,7 +173,7 @@ export const esReviewed: ReviewedFlags = {
   "summary.tabEverything": true,
   "summary.aboutTitle": true,
   "summary.warningsTitle": true,
-  "summary.todoTitle": true,
+  "summary.todoTitle": false,
   "summary.deleteCall": true,
   "summary.deleteConfirmText": true,
   "summary.deleteConfirm": true,

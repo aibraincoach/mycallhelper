@@ -275,7 +275,7 @@ export const en = {
     tabEverything: "Everything said",
     aboutTitle: "What the call was about",
     warningsTitle: "Warning signs I heard",
-    todoTitle: "What to do next",
+    todoTitle: "What to do now",
     deleteCall: "Delete this call",
     deleteConfirmText: "Delete this call? You can't undo this.",
     deleteConfirm: "Delete",
