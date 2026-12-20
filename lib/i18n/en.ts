@@ -333,6 +333,19 @@ export const en = {
   listening: {
     heading: "Listening to your call",
     callInProgress: "Call in progress",
+    /** Designer connecting state (4:02Z): shown while the session connects, before "Call in progress". */
+    connecting: {
+      title: "Getting ready to listen",
+      line: "Connecting…",
+      hint: "This takes a few seconds.",
+      slow: "Still connecting. Keep this page open.",
+      failedTitle: "I couldn't start listening",
+      failedText: "Check your internet, then press Try again.",
+      tryAgain: "Try again",
+      tryingAgain: "Trying again…",
+      goBack: "Go back",
+      cancel: "Cancel",
+    },
     sampleTitle: "Sample call: the phone company",
     stopButton: "Stop",
     hangUpRule: "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",

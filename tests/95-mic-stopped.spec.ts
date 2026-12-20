@@ -286,8 +286,8 @@ test.describe("f's Try again", () => {
           expect(samples.slice(firstClear).every((s) => !s.card && s.pill === null), "and stays clear").toBe(true);
           await expect(anyCard(page)).toHaveCount(0);
           await expect(page.getByTestId("listening")).toHaveAttribute("data-mic", "on");
-          // At 100% the hearing line shows again (at 200% the returning reminder's fit drops it, as before).
-          if (v.textStep === 0) await expect(page.getByTestId("hearing-line")).toBeVisible();
+          // Back to the live screen: the title is Call in progress.
+          await expect(page.locator(".listen-title")).toHaveText("Call in progress");
           expect(await statusSets(page), "nothing announced on press or success").toEqual([]);
           // Listening carries on: the next line becomes a note on the same call.
           await hear(page, SAMPLE_LINES[2]);

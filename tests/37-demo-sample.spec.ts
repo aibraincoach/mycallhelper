@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, proofPath } from "./helpers";
 import { DEMO_SAMPLE_WAV_PATH } from "../lib/listening/demo-audio";
-import { HEARING_COPY } from "../lib/listening/hearing";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 
 type DestConnect = { state: string | undefined; peak: number; activeCount: number };
@@ -121,13 +120,12 @@ test.describe("slice 11 sample demo", () => {
   test("sample playback never blames the phone on silent gaps", async ({ page }) => {
     await page.goto(`${APP}/demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
-    const line = page.getByTestId("hearing-line");
-    await expect(line).toHaveAttribute("data-state", "hearing", { timeout: 60_000 });
-    await line.screenshot({ path: proofPath("demo-hearing-after-fix.png") });
+    const title = page.locator(".listen-title");
+    await expect(title).toHaveText("Sample call: the phone company", { timeout: 60_000 });
     await page.waitForTimeout(11_000);
-    await expect(line).toHaveAttribute("data-state", "hearing");
-    await expect(line).toHaveText(HEARING_COPY.hearing);
-    await expect(line).not.toContainText("Turn up your phone");
+    await expect(title).toHaveText("Sample call: the phone company");
+    await expect(page.getByTestId("status-quiet")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("Turn up your phone");
   });
 
   test("empty My calls shows Try a sample call", async ({ page }) => {
@@ -182,7 +180,7 @@ test.describe("slice 11 sample demo", () => {
         route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false }) }),
       );
       await page.goto(`${APP}listening?audioSource=fixture:sample-call`);
-      await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 30_000 });
       expect((await audioSpy(page)).destConnectCalls).toBe(0);
     });
 
@@ -199,7 +197,7 @@ test.describe("slice 11 sample demo", () => {
       );
       await page.goto(APP);
       await page.getByRole("button", { name: "Start listening" }).click();
-      await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 60_000 });
       expect((await audioSpy(page)).destConnectCalls).toBe(0);
     });
   });

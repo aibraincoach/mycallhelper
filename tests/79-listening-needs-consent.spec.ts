@@ -1,32 +1,76 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, waitForHydration } from "./helpers";
-import { FAKE_DEVICE, FAKE_UI_ALLOW, noPaidCalls } from "./no-paid-calls";
+import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 
 // Slice 51, issue 166: opening /listening cold (a bookmark, a restored tab, Back,
 // an idle tab) never starts the microphone. Only a press (Start listening,
 // Continue, Try again) or a reload of a call that is still live opens it.
 //
 // getUserMedia is counted per tab in sessionStorage ("gum"), so the count
-// survives reloads. No paid calls: the secret route answers 502 (problem d),
-// so the real-mic path stops after opening the microphone.
+// survives reloads. No paid calls: the secret and the WebRTC connection are faked in the
+// browser, so a real-mic call reaches the live listening screen (the connecting state
+// replaced the old problem-d start failure; the connected screen is what these gating
+// tests need for Stop, notes kept and reload-resume).
 
 test.use({
   launchOptions: { args: [FAKE_DEVICE, FAKE_UI_ALLOW, "--autoplay-policy=no-user-gesture-required"] },
-  allowedConsoleErrors: [/502|Bad Gateway/],
 });
 
-/**
- * `secret: "fail"` (the default) answers the secret route 502, so a real-mic call shows
- * problem d. `"fake"` leaves the fixture's fake secret and held OpenAI call in place
- * (issue 173), so a session stays connecting and raises no problem: the sample call needs
- * that, since a problem replaces the sample look on the pill (slice 47, issue 149). Issue 202.
- */
-async function setUp(page: Page, secret: "fail" | "fake" = "fail"): Promise<void> {
+/** A keyless fake connection: the secret route answers, the SDP exchange succeeds, the data channel opens. */
+async function setUp(page: Page, _secret: "fail" | "fake" = "fail"): Promise<void> {
   await page.context().grantPermissions(["microphone"]);
-  if (secret === "fail") await noPaidCalls(page, "fail");
+  await page.route("https://api.openai.com/**", (r) => r.abort());
   await page.route("https://api.fireworks.ai/**", (r) => r.abort());
+  await page.route("**/api/transcription/secret", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "test-secret" }) }),
+  );
+  await page.route("https://api.openai.com/v1/realtime/calls", (r) =>
+    r.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" }),
+  );
   await page.route("**/api/check", (r) => r.abort());
+  await page.addInitScript(() => {
+    class FakeDataChannel {
+      readyState = "connecting";
+      onopen: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      onmessage: ((e: { data: string }) => void) | null = null;
+      send() {}
+      close() {
+        this.readyState = "closed";
+      }
+    }
+    class FakePeerConnection {
+      connectionState = "new";
+      closed = false;
+      dc = new FakeDataChannel();
+      onconnectionstatechange: (() => void) | null = null;
+      addTrack() {
+        return {};
+      }
+      createDataChannel() {
+        return this.dc;
+      }
+      async createOffer() {
+        return { type: "offer", sdp: "v=0 fake-offer" };
+      }
+      async setLocalDescription() {}
+      async setRemoteDescription() {
+        setTimeout(() => {
+          this.connectionState = "connected";
+          this.onconnectionstatechange?.();
+          this.dc.readyState = "open";
+          this.dc.onopen?.();
+        }, 0);
+      }
+      close() {
+        this.closed = true;
+        this.connectionState = "closed";
+        this.dc.readyState = "closed";
+      }
+    }
+    (window as unknown as { RTCPeerConnection: unknown }).RTCPeerConnection = FakePeerConnection;
+  });
   await page.route("**/mycallhelper/api/summary", (route) =>
     route.fulfill({
       status: 200,
@@ -120,11 +164,12 @@ const listeningUiSeen = (page: Page) =>
     batches: Number(sessionStorage.getItem("listeningUiBatches") ?? "0"),
   }));
 
-/** On /listening with the microphone opened (problem d follows, as no paid call is made). */
+/** On /listening with the microphone opened and the fake session connected (live screen). */
 async function expectListening(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/listening$/);
-  await expect(page.getByTestId("listening-pill")).toBeVisible();
-  await expect(page.getByTestId("problem-d")).toBeVisible();
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0);
+  await expect(page.getByTestId("problem-d")).toHaveCount(0);
 }
 
 async function expectGated(page: Page): Promise<void> {

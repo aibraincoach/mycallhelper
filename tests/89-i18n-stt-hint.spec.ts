@@ -30,7 +30,7 @@ for (const lang of ["fr", "es", "en"] as const) {
     await page.goto(APP);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening?lang=${lang}`);
-    await expect(page.getByTestId("problem-d")).toBeVisible();
+    await expect(page.getByTestId("listen-connect-failed")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(lang);
     expect(bodies.length).toBeGreaterThan(0);
     if (lang === "en") expect(bodies[0] ?? "").toBe("");

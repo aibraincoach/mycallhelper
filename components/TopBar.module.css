@@ -228,6 +228,18 @@
   flex: none;
 }
 
+/* Designer connecting state: the short-screen bar says Connecting… where the timer will be. */
+.connecting {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  color: var(--color-g-muted);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 /* "Stop listening": the way out of a calm or careful call. */
 .stop {
   display: inline-flex;

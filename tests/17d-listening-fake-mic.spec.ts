@@ -13,7 +13,7 @@ test.use({ launchOptions: { args: [FAKE_DEVICE, FAKE_UI_ALLOW] } });
 test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 502/] });
 
 
-test("§4.3 copy; the service failing to start -> 'Something went wrong on our side', timer kept", async ({ page }) => {
+test("§4.3 copy; the service failing to start -> the connecting failed card, nothing claims to listen", async ({ page }) => {
   await noPaidCalls(page, "fail");
   await page.goto(APP);
   await waitForHydration(page);
@@ -28,20 +28,24 @@ test("§4.3 copy; the service failing to start -> 'Something went wrong on our s
 
   await page.getByRole("button", { name: "Allow the microphone" }).click();
   await expect(page).toHaveURL(/\/listening$/);
-  await expect(page.getByTestId("problem-d")).toBeVisible();
-  await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
-  // The top bar is the listening bar: the pill and "Stop listening", no "My calls".
-  await expect(page.getByTestId("listening-pill")).toBeVisible();
-  await expect(page.getByTestId("stop-listening")).toHaveText("Stop");
+  // Designer connecting state (4:02Z): a failed start shows its own problem card, with Try again
+  // and Go back; no timer, pill or Stop, and nothing claims to hear the call.
+  const failed = page.getByTestId("listen-connect-failed");
+  await expect(failed).toBeVisible();
+  await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
+  await expect(failed).toContainText("Check your internet, then press Try again.");
+  await expect(failed.getByTestId("connect-try-again")).toBeVisible();
+  await expect(failed.getByTestId("connect-go-back")).toBeVisible();
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
-  // The timer keeps running (§4.8).
-  const t1 = await page.getByTestId("listening-pill").innerText();
-  await page.waitForTimeout(2100);
-  expect(await page.getByTestId("listening-pill").innerText()).not.toBe(t1);
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await expect(page.getByTestId("stop-listening")).toHaveCount(0);
+  await expect(page.getByTestId("cancel-connecting")).toBeVisible();
+  await expect(page.getByText("I can hear the call")).toHaveCount(0);
   await page.screenshot({ path: proofPath("problem-d-while-listening.png"), fullPage: true });
 });
 
 test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page }) => {
+  // The scripted source connects at once (no paid call); the call record can hold saved text.
   await noPaidCalls(page, "fail");
   await page.route("**/mycallhelper/api/summary", async (route) => {
     await route.fulfill({
@@ -57,12 +61,8 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
       }),
     });
   });
-  await page.goto(APP);
-  await waitForHydration(page);
-  await page.getByRole("button", { name: "Start listening" }).click();
-  await page.getByRole("button", { name: "Allow the microphone" }).click();
-  await expect(page.getByTestId("problem-d")).toBeVisible();
-  // Problem d means no live transcript, but the call record can still hold saved text for summary.
+  await page.goto(`${APP}listening?audioSource=script`);
+  await expect(page.getByTestId("listening-pill")).toBeVisible();
   await page.evaluate(async () => {
     const id = sessionStorage.getItem("mch.activeCall");
     if (!id) return;
@@ -108,10 +108,9 @@ for (const surface of [
           },
           { s: step, c: contrast },
         );
-        await page.goto(APP);
-        await waitForHydration(page);
-        await page.getByRole("button", { name: "Start listening" }).click();
-        await page.getByRole("button", { name: "Allow the microphone" }).click();
+        // The scripted source connects at once, so the listening shell (bottom bar pill/Stop
+        // on tall screens, top bar controls) is up without a paid call.
+        await page.goto(`${APP}listening?audioSource=script`);
         await expect(page.getByTestId("listening-pill")).toBeVisible();
         const m = await page.evaluate(() => {
           const bar = document.querySelector('[data-testid="top-bar"]') as HTMLElement;

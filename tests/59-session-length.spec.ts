@@ -150,7 +150,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     expect(await scriptOpen(page), "the session is still open at 44 minutes").toBe(true);
-    await expect(page.getByTestId("hearing-line")).toHaveText("I can hear the call.");
+    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
 
     await page.clock.fastForward(1 * MIN);
     const card = page.getByTestId("session-stopped");
@@ -162,8 +162,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(page.getByText("Something went wrong on our side")).toHaveCount(0);
     // The connection is closed (the scripted session's bridge is gone with it).
     expect(await scriptOpen(page)).toBe(false);
-    // "I can hear the call." is hidden; the notes, the timer and the call are kept; no summary.
-    await expect(page.getByTestId("hearing-line")).toBeHidden();
+    // The notes, the timer and the call are kept; no summary.
     await expect(page.getByTestId("note")).toHaveCount(1);
     await expect(page.getByTestId("listening-pill")).toBeVisible();
     await expect(page.getByTestId("stop-listening")).toHaveText("Stop listening");
@@ -181,7 +180,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await card.getByRole("button", { name: "Start again" }).click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
     expect(await scriptOpen(page)).toBe(true);
-    await expect(page.getByTestId("hearing-line")).toBeVisible();
+    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
     await expect(page.getByTestId("note")).toHaveCount(1);
     await say(page, SAMPLE_LINES[1]);
     await expect(page.getByTestId("note")).toHaveCount(2, { timeout: 10_000 });
@@ -225,10 +224,11 @@ test.describe("B1-B3 on the listening screen", () => {
     expect(await scriptOpen(page)).toBe(false);
     await expect(page.getByTestId("note")).toHaveCount(1);
     await page.screenshot({ path: path.join(OUT, "flow-quiet-stopped.png") });
-    // Start again: the new session starts at "I can hear the call." and a new quiet clock.
+    // Start again: the new session starts at "Call in progress" with no quiet card and a new quiet clock.
     await card.getByRole("button", { name: "Start again" }).click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
-    await expect(page.getByTestId("hearing-line")).toHaveText("I can hear the call.");
+    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.getByTestId("status-quiet")).toHaveCount(0);
     await page.clock.fastForward(11 * MIN);
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("session-stopped"), "a new session with sound is not stopped").toHaveCount(0);
@@ -243,7 +243,6 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(card).toHaveAttribute("data-reason", "closed");
     await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening");
     await expect(card.locator(".problem-text")).toHaveText(MAX_TEXT);
-    await expect(page.getByTestId("hearing-line")).toBeHidden();
     await card.getByRole("button", { name: "Start again" }).click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
     expect(await scriptOpen(page)).toBe(true);
@@ -265,7 +264,6 @@ test.describe("B1-B3 on the listening screen", () => {
       await page.waitForTimeout(1000);
       await expect(page.getByTestId("session-stopped")).toHaveCount(0);
       await expect(warning).toBeVisible();
-      await expect(page.getByTestId("hearing-line")).toBeHidden();
       if (level === "stop") {
         await expect(page.getByTestId("i-hung-up")).toBeVisible();
         await expect(page.getByTestId("false-alarm")).toBeVisible();
