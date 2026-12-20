@@ -283,11 +283,11 @@
 .barMyCalls {
   position: absolute;
   top: 0;
-  right: 0;
+  right: max(var(--space-4), calc((100vw - 720px) / 2));
   left: auto;
   width: auto;
   height: auto;
-  padding: var(--space-4) var(--space-4) 0;
+  padding: var(--space-4) 0 0;
   background: transparent;
   border-bottom: none;
   z-index: 10;

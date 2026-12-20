@@ -110,6 +110,7 @@ export const esReviewed: ReviewedFlags = {
   "myCalls.searchLabel": true,
   "myCalls.searchHint": true,
   "myCalls.searchClear": true,
+  "myCalls.searchCancel": false,
   "myCalls.noMatch": true,
   "myCalls.empty": true,
   "myCalls.trySample": true,

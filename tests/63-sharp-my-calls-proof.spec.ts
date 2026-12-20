@@ -154,6 +154,8 @@ for (const vp of VIEWPORTS)
         await expect(page.getByTestId("call-row")).toHaveCount(3);
         await shot("list");
 
+        // Designer 19:22Z: on phones the search box opens from the round header button.
+        if ((await page.getByTestId("call-search-input").count()) === 0) await page.getByTestId("search-button").click();
         await page.getByTestId("call-search-input").fill("doctor");
         await expect(page.getByTestId("call-row")).toHaveCount(1);
         await page.getByTestId("call-search-input").blur();

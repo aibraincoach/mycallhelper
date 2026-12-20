@@ -160,6 +160,7 @@ export const es: Messages = {
     searchLabel: "Buscar una llamada",
     searchHint: "Por ejemplo, médico",
     searchClear: "Borrar",
+    searchCancel: "Cancelar",
     noMatch: (query: string) => `Ninguna llamada coincide con “${query}”.`,
     empty: "Todavía no hay llamadas. Cuando presione Empezar a escuchar, sus llamadas aparecerán aquí.",
     trySample: "Probar una llamada de ejemplo",

@@ -165,6 +165,7 @@ export const fr: Messages = {
     searchLabel: "Trouver un appel",
     searchHint: "Par exemple, médecin",
     searchClear: "Effacer",
+    searchCancel: "Annuler",
     noMatch: (query: string) => `Aucun appel ne correspond à «${NB}${query}${NB}».`,
     empty: "Aucun appel pour l'instant. Quand vous appuyez sur Écouter, vos appels s'affichent ici.",
     trySample: "Essayer un appel d'exemple",

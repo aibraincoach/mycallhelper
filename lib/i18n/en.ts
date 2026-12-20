@@ -171,6 +171,7 @@ export const en = {
     searchLabel: "Find a call",
     searchHint: "For example, doctor",
     searchClear: "Clear",
+    searchCancel: "Cancel",
     noMatch: (query: string) => `No calls match "${query}".`,
     empty: "No calls yet. When you press Start listening, your calls appear here.",
     trySample: "Try a sample call",
