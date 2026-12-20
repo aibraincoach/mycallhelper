@@ -1,13 +1,24 @@
 const SESSION_ROUTE = "/mycallhelper/api/session";
 const RENEW_MS = 8 * 60 * 1000;
 const SKEW_MS = 30_000;
+/** A mint that never answers is a failed mint: callers (check, secret, summary) show an error and can retry. */
+export const SESSION_FETCH_TIMEOUT_MS = 10_000;
 
 let token: string | null = null;
 let expiresAt = 0;
 let renewTimer: ReturnType<typeof setInterval> | undefined;
 
 async function fetchSession(): Promise<void> {
-  const response = await fetch(SESSION_ROUTE, { credentials: "same-origin" });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SESSION_FETCH_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(SESSION_ROUTE, { credentials: "same-origin", signal: controller.signal });
+  } catch (error) {
+    throw new Error(`session: ${(error as Error)?.message ?? "network error"}`);
+  } finally {
+    clearTimeout(timer);
+  }
   if (!response.ok) throw new Error(`session: HTTP ${response.status}`);
   const data = (await response.json()) as { token?: unknown; expiresAt?: unknown };
   if (typeof data.token !== "string" || typeof data.expiresAt !== "number") {

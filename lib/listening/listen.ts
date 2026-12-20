@@ -42,6 +42,8 @@ export type ListenCallbacks = {
 export const CONNECTION_GRACE_MS = 3_000;
 /** Issue 144: how long a mute from the background may take to lift after the page is back. */
 export const MUTE_GRACE_MS = 3_000;
+/** How long minting a client secret may take before the start fails with a problem and Try again. */
+export const SECRET_TIMEOUT_MS = 15_000;
 
 export type Listening = {
   /**
@@ -63,16 +65,31 @@ export type Listening = {
  * to the transcription session as the language hint (French and Spanish only).
  */
 export async function fetchClientSecret(lang: Lang = "en"): Promise<string> {
-  const response = await sessionFetch(
-    SECRET_ROUTE,
-    lang === "en"
-      ? { method: "POST" }
-      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }) },
-  );
-  if (!response.ok) throw new Error(`secret route: HTTP ${response.status}`);
-  const data = (await response.json()) as { value?: unknown };
-  if (typeof data.value !== "string" || !data.value) throw new Error("secret route: no secret");
-  return data.value;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error("secret route: timed out"));
+    }, SECRET_TIMEOUT_MS);
+  });
+  try {
+    const response = await Promise.race([
+      sessionFetch(
+        SECRET_ROUTE,
+        lang === "en"
+          ? { method: "POST", signal: controller.signal }
+          : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }), signal: controller.signal },
+      ),
+      timeout,
+    ]);
+    if (!response.ok) throw new Error(`secret route: HTTP ${response.status}`);
+    const data = (await response.json()) as { value?: unknown };
+    if (typeof data.value !== "string" || !data.value) throw new Error("secret route: no secret");
+    return data.value;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export async function startListening(
@@ -96,6 +113,9 @@ export async function startListening(
   const partial: Record<string, string> = {};
   const committed = new Set<string>();
   const completed = new Set<string>();
+  // Commits this session sent, and how many the server has answered (committed or refused as empty).
+  let commitsSent = 0;
+  let commitsAcked = 0;
   // Issue 144: the transport as a small state machine. A drop ("disconnected",
   // or the browser going offline) waits CONNECTION_GRACE_MS before c shows; if
   // the connection comes back first, nothing shows. A c that did show clears
@@ -173,6 +193,9 @@ export async function startListening(
       // One report per session: a close that follows a failure (or the reverse) is not reported twice.
       onClosed: () => {
         if (reported) return;
+        // A close that follows a connection drop or failure is part of that problem (shown as c/d
+        // with Try again), not the session ending by itself.
+        if (transport !== "ok" || pc === "failed" || pc === "disconnected") return;
         reported = true;
         callbacks.onEnded?.();
       },
@@ -181,18 +204,32 @@ export async function startListening(
         if (changed) callbacks.onHearing(changed);
       },
       onEvent: (event) => {
-        const data = event.data as { type?: string; item_id?: string; delta?: string; transcript?: string } | undefined;
+        const data = event.data as
+          | { type?: string; item_id?: string; delta?: string; transcript?: string; error?: { code?: string } }
+          | undefined;
         if (event.from === "client") {
-          if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
+          if (event.type === "commit-sent") commitsSent += 1;
+          else if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
           else if (event.type.startsWith("track:")) onMicEvent(event.type);
           return;
         }
-        if (!data?.item_id) return;
+        if (!data) return;
+        if (data.type === "input_audio_buffer.committed") {
+          commitsAcked += 1;
+          if (data.item_id) committed.add(data.item_id);
+          return;
+        }
+        if (data.type === "error" && data.error?.code === "input_audio_buffer_commit_empty") {
+          // The server refused a commit with too little audio; it will never be acknowledged.
+          if (commitsAcked < commitsSent) commitsAcked += 1;
+          return;
+        }
+        if (!data.item_id) return;
         if (data.type === "conversation.item.input_audio_transcription.delta") {
+          // A late delta for an item already completed must not bring its words back.
+          if (completed.has(data.item_id)) return;
           partial[data.item_id] = (partial[data.item_id] ?? "") + (data.delta ?? "");
           callbacks.onPartial(data.item_id, partial[data.item_id]);
-        } else if (data.type === "input_audio_buffer.committed") {
-          committed.add(data.item_id);
         } else if (data.type === "conversation.item.input_audio_transcription.completed" && !completed.has(data.item_id)) {
           completed.add(data.item_id);
           delete partial[data.item_id];
@@ -218,7 +255,8 @@ export async function startListening(
       await new Promise((r) => setTimeout(r, 150));
       while (performance.now() < deadline) {
         const pending = [...committed].filter((id) => !completed.has(id));
-        if (pending.length === 0) break;
+        const awaitingAck = commitsSent > commitsAcked;
+        if (pending.length === 0 && !awaitingAck) break;
         await new Promise((r) => setTimeout(r, 100));
       }
     },

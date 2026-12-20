@@ -317,7 +317,8 @@ export function ListeningScreen() {
           if (ownC && retryKindRef.current !== "mic") endRetry(false);
         },
         onMicStopped: () => {
-          if (current()) setMicStopped(true);
+          // While a hang-up is saving, no problem card or pill may show (same rule as c and d).
+          if (current() && !savingRef.current) setMicStopped(true);
         },
         onEnded: () => {
           // Only the session this screen owns may stop it (never a stale or closing one, nor during saving).
@@ -390,8 +391,19 @@ export function ListeningScreen() {
     const run = connectRunRef.current;
     const ok = await attempt;
     if (run !== connectRunRef.current) return "superseded";
-    if (!ok) return "failed";
-    if (source.stream.getAudioTracks()[0]?.readyState !== "live") return "failed";
+    if (!ok) {
+      // The new microphone opened but listening did not start: do not leave it live while f says stopped.
+      source.stop();
+      if (sourceRef.current === source) sourceRef.current = null;
+      return "failed";
+    }
+    if (source.stream.getAudioTracks()[0]?.readyState !== "live") {
+      source.stop();
+      if (sourceRef.current === source) sourceRef.current = null;
+      listeningRef.current?.close();
+      listeningRef.current = null;
+      return "failed";
+    }
     setMicStopped(false);
     setRetryFailed(false);
     return "ok";
@@ -710,9 +722,10 @@ export function ListeningScreen() {
   }, [ready]);
 
   // Screen Wake Lock while listening (packet §4.4), re-acquired when the page
-  // becomes visible again. Unsupported: show the tip once.
+  // becomes visible again, released when listening stops itself (or the screen
+  // leaves). Unsupported: show the tip once.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || stopped) return;
     const wakeLock = (navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<WakeLockSentinelLike> } }).wakeLock;
     if (!wakeLock) {
       if (!localStorage.getItem(WAKE_TIP_KEY)) {
@@ -721,8 +734,23 @@ export function ListeningScreen() {
       }
       return;
     }
+    let active = true;
+    const release = (s: WakeLockSentinelLike | null) => {
+      if (s) void s.release().catch(() => {});
+    };
     const acquire = () => {
-      wakeLock.request("screen").then((s) => (wakeRef.current = s)).catch(() => {});
+      wakeLock
+        .request("screen")
+        .then((s) => {
+          if (!active) {
+            // The screen stopped or left while the request was in flight.
+            release(s);
+            return;
+          }
+          release(wakeRef.current);
+          wakeRef.current = s;
+        })
+        .catch(() => {});
     };
     acquire();
     const onVisible = () => {
@@ -730,11 +758,12 @@ export function ListeningScreen() {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      active = false;
       document.removeEventListener("visibilitychange", onVisible);
-      void wakeRef.current?.release().catch(() => {});
+      release(wakeRef.current);
       wakeRef.current = null;
     };
-  }, [ready]);
+  }, [ready, stopped]);
 
   // Slice 47 (issue 149): the bar's status line says a problem that starts during Be careful or
   // STOP once (the card waits for calm then). At calm the card shows the title itself. Clearing
