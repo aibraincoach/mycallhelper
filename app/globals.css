@@ -362,7 +362,7 @@ a.button:active {
 
 html {
   background: var(--color-page);
-  color: var(--color-text);
+  color: var(--color-ink);
   /* The top bar is sticky on every screen: anything scrolled or focused into
      view lands below it, not under it (keyboard users, Shift+Tab). */
   scroll-padding-top: var(--bar-height);
@@ -374,7 +374,7 @@ body {
   /* Granola: flat page colour, no paper grain. */
   background-color: var(--color-page);
   background-image: none;
-  color: var(--color-text);
+  color: var(--color-ink);
   font-family: var(--font-family);
   font-size: calc(var(--font-body) * var(--text-scale));
   line-height: var(--line-height-body);
@@ -459,7 +459,7 @@ main.page:has([data-testid="call-summary"]) {
 
 .helper-line {
   margin: var(--space-4) 0 0;
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 /* Links are ink with a 2px underline, 3px below the text. */
@@ -541,7 +541,7 @@ main.page:has([data-testid="call-summary"]) {
   min-height: var(--control-min-size);
   padding: var(--space-2) var(--space-3);
   font: inherit;
-  color: var(--color-text);
+  color: var(--color-ink);
   background: var(--color-surface);
   /* Inputs: white, 2px ink edge (3px in high contrast), square. */
   border: var(--rule-control) solid var(--color-control-border);
@@ -561,7 +561,7 @@ main.page:has([data-testid="call-summary"]) {
 .field-error {
   margin: 0;
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-ink);
   padding-left: var(--space-3);
   border-left: var(--space-1) solid var(--color-stop);
 }
@@ -642,7 +642,7 @@ html.welcome-dock-active {
 
 /* Secondary: white box with an ink edge (2px, 3px in high contrast), ink 700 text. */
 .button-secondary {
-  color: var(--color-text);
+  color: var(--color-ink);
   background: var(--color-surface);
   border: var(--rule-control) solid var(--color-control-border);
 }
@@ -666,7 +666,7 @@ html.welcome-dock-active {
   border: var(--rule-control) solid var(--color-control-border);
   border-radius: var(--radius-control);
   background: var(--color-surface);
-  color: var(--color-text);
+  color: var(--color-ink);
   font: inherit;
   font-weight: 700;
   line-height: 1.2;
@@ -685,7 +685,7 @@ html.welcome-dock-active {
 
 /* Disabled: muted ink (7:1 or more) and a dashed edge, never opacity (PR 151 review). */
 .text-button:disabled {
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
   border-style: dashed;
   cursor: not-allowed;
 }
@@ -738,7 +738,7 @@ html.welcome-dock-active {
   width: min(100%, 22rem);
   height: auto;
   margin: var(--space-4) 0;
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 /* ---- Listening screen (slice 07 wave C; packet §0, §4.4–§4.6) -----------
@@ -866,7 +866,7 @@ main.page:has(.listening) {
 .status-card-careful {
   border-color: var(--color-careful-text);
   background: var(--color-careful-bg);
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 .status-title {
@@ -933,7 +933,7 @@ main.page:has(.listening) {
   border: 1px solid var(--color-panel-border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 .reminder-line {
@@ -1025,7 +1025,7 @@ main.page:has(.listening) {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
   background: var(--color-surface);
-  color: var(--color-text);
+  color: var(--color-ink);
   line-height: 1.35;
 }
 
@@ -1246,7 +1246,7 @@ main.page:has(.listening) {
   padding: var(--space-1) var(--space-2);
   font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
-  color: var(--color-text);
+  color: var(--color-ink);
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
@@ -1255,7 +1255,7 @@ main.page:has(.listening) {
 
 .tab-active {
   font-weight: 700;
-  border-bottom-color: var(--color-text);
+  border-bottom-color: var(--color-ink);
 }
 
 .tab:focus-visible,
@@ -1329,7 +1329,7 @@ main.page:has(.listening) {
 /* Slice 36 (#86): the note that set off Be careful is bold on a yellow highlight. */
 .note-hot {
   background: var(--color-careful-note);
-  color: var(--color-text);
+  color: var(--color-ink);
   font-weight: 700;
   border-radius: var(--radius);
 }
@@ -1357,7 +1357,7 @@ main.page:has(.listening) {
 .note-newest {
   /* Warm boards (issue 240): the olive wash arrives with the note, then settles away after
      about 3 seconds (the note stays ink and bold). */
-  color: var(--color-text);
+  color: var(--color-ink);
   font-weight: 600;
   background: linear-gradient(var(--color-olive-wash), var(--color-olive-wash)) no-repeat;
   background-size: 100% 100%;
@@ -1522,7 +1522,7 @@ main.page:has(.listening) {
   gap: var(--space-2);
   padding: var(--space-3);
   background: var(--color-surface);
-  color: var(--color-text);
+  color: var(--color-ink);
   border: max(2px, var(--color-border-width)) solid var(--color-text);
   border-radius: var(--radius);
 }

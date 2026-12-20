@@ -86,7 +86,7 @@
 
 .subtitleWelcome {
   font-size: 13px;
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -147,7 +147,7 @@
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
   border: var(--rule-control) solid transparent;
   font-size: 20px;
   font-weight: 700;
@@ -193,9 +193,9 @@
 .pillProblem {
   /* Problem pill: white with a 2px ink edge (3px in high contrast), square (tests/72). */
   --pill-edge: max(2px, var(--color-border-width));
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: var(--pill-edge) solid var(--color-text);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  border: var(--pill-edge) solid var(--color-ink);
   border-radius: 0;
   /* Same total width as the normal pill: its padding (16px) plus its edge (--rule-control)
      minus this pill's edge. */
@@ -203,14 +203,14 @@
 }
 
 .pill.pillProblem .logo {
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 /* Slice 37 Part B (designer ruling 22:14Z): while stopped, the pill is white with an ink edge
    (2px; 3px in high contrast), no wave, and a still "pause" mark (two bars) in ink. It reads
    "Stopped · 45:00" on wide screens and the mark plus the frozen time on phones. */
 .pillStopped .logo {
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 .pauseMark {
@@ -240,10 +240,10 @@
   font-size: var(--bar-font-size);
   font-weight: var(--bar-font-weight);
   line-height: 1.1;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  background: var(--color-sheet);
+  border: 1px solid var(--color-card-border);
+  border-radius: 10px;
   white-space: nowrap;
   cursor: pointer;
 }

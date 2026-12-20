@@ -167,7 +167,7 @@ test.describe("compose: matrix", () => {
     expect(html).toContain("-apple-system");
     expect(html).toContain("max-width:600px");
     const colours = new Set(html.match(/#[0-9a-f]{3,8}\b/gi) ?? []);
-    expect([...colours].sort()).toEqual(["#1a1f2b", "#ffffff"]);
+    expect([...colours].sort()).toEqual(["#13140f", "#ffffff"]);
     expect(html).toContain("font-weight:bold;\">What happened</p>");
   });
 });

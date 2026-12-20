@@ -148,9 +148,9 @@
   /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
      treatment: white, muted ink text and a dashed ink edge, drawn inside so the button keeps
      its size. */
-  background: var(--color-surface);
-  color: var(--color-muted);
-  outline: var(--rule-control) dashed var(--color-control-border);
+  background: var(--color-sheet);
+  color: var(--color-ink-muted);
+  outline: var(--rule-control) dashed var(--color-card-border);
   outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }
@@ -210,7 +210,7 @@
   min-height: 52px;
   padding: 0 var(--space-4);
   border-radius: var(--radius);
-  border: var(--rule-control) solid var(--color-control-border);
+  border: 1px solid var(--color-card-border);
   background: var(--color-card);
   font: inherit;
   font-size: calc(var(--font-body) * var(--text-scale));
