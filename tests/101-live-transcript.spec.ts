@@ -70,6 +70,49 @@ test.describe("live transcript strip", () => {
     await expect(page.getByTestId("full-text")).toContainText("Still speaking right now");
   });
 
+  test("designer ruling: strip is muted, weight 400, 2 lines max, 1px hairline", async ({ page }) => {
+    await say(page, SAMPLE_LINES[0]);
+    await say(page, SAMPLE_LINES[1]);
+    await sayPartial(
+      page,
+      "As a loyal customer you get a fifty dollar credit and I need you to install AnyDesk so I can fix it right now",
+    );
+    const strip = page.getByTestId("live-strip");
+    await expect(strip).toBeVisible({ timeout: 10_000 });
+    const m = await strip.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const line = el.querySelector<HTMLElement>('[data-testid="live-line"]')!;
+      const lh = parseFloat(getComputedStyle(line).lineHeight);
+      return {
+        color: cs.color,
+        weight: cs.fontWeight,
+        fontSize: parseFloat(cs.fontSize),
+        borderBottomWidth: cs.borderBottomWidth,
+        borderBottomColor: cs.borderBottomColor,
+        maxHeight: parseFloat(cs.maxHeight),
+        lineH: lh,
+        overflow: el.scrollHeight - el.clientHeight,
+      };
+    });
+    expect(m.color).toBe("rgb(74, 70, 61)");
+    expect(m.weight).toBe("400");
+    expect(m.fontSize).toBeLessThanOrEqual(22);
+    expect(m.borderBottomWidth).toBe("1px");
+    expect(m.borderBottomColor).toBe("rgba(71, 67, 42, 0.14)");
+    expect(m.maxHeight).toBeLessThanOrEqual(m.lineH * 2 + 16);
+    expect(m.overflow).toBeGreaterThan(0);
+  });
+
+  test("designer ruling: strip is hidden under 400px wide at 175%+", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await sayPartial(page, "Hi, this is Kevin from the phone company");
+    await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+    await expect(page.getByTestId("live-strip")).toBeHidden();
+  });
+
   test("phone 200%: live speech re-fits, newest note stays fully visible", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });

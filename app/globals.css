@@ -1160,14 +1160,27 @@ main.page:has(.listening) {
 }
 
 /* Slice 250: the live words strip: the tail of the word-for-word text above the
-   notes. Capped at three lines with its own scroll (instant jumps, set in the
-   component); plain body text, so the status panel stays the loudest thing. */
+   notes. Designer ruling 18:14Z: quieter than the notes (muted, weight 400, one
+   step below body), at most 2 lines with older text clipped, no fade, and a
+   1px hairline divider. Instant jumps are set in the component. */
 .live-strip {
   flex: none;
-  max-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) * 3 + var(--space-2) * 2);
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  max-height: calc(var(--font-body) * var(--text-scale) * 0.95 * 1.35 * 2 + var(--space-1) + var(--space-2));
   overflow-y: auto;
-  border-bottom: var(--color-border-width) solid var(--color-panel-border);
+  border-bottom: 1px solid var(--color-hair);
   padding-bottom: var(--space-2);
+}
+
+/* Designer ruling 18:14Z: phones under 400px wide at 175%+ hide the strip; the
+   newest note always wins over the live words. */
+@media (max-width: 399.98px) {
+  [data-text-step="3"] .listening .notes .live-strip,
+  [data-text-step="4"] .listening .notes .live-strip {
+    display: none;
+  }
 }
 
 .live-line {
