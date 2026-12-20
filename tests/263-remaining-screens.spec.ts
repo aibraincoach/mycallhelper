@@ -111,6 +111,26 @@ test.describe("person form (Welcome edit mode)", () => {
   }
 });
 
+test.describe("allow microphone (Granola follow-up)", () => {
+  test.use({ returningVisitor: true });
+
+  test("the privacy note is the plain grey list colour, not a blue box", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    const note = page.getByTestId("allow-privacy-note");
+    await expect(note).toBeVisible();
+    const m = await note.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const item = el.querySelector("li")!;
+      return { bg: cs.backgroundColor, color: cs.color, itemColor: getComputedStyle(item).color };
+    });
+    expect(m.bg).toBe("rgb(241, 242, 237)");
+    expect(m.color).toBe("rgb(19, 20, 15)");
+    expect(m.itemColor).toBe("rgb(19, 20, 15)");
+  });
+});
+
 test.describe("Display sheet (Aa)", () => {
   test.use({ returningVisitor: true });
 

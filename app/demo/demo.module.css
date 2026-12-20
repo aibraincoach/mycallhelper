@@ -65,6 +65,15 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Designer follow-up: at 175%+ the label stays on one line. */
+:global(:is([data-text-step="3"], [data-text-step="4"])) .startButton {
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+  font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
+  white-space: nowrap;
+}
+
 .play {
   flex: none;
   width: 0.9em;
@@ -98,5 +107,13 @@
   :global([data-text-step="3"]) .screen,
   :global([data-text-step="4"]) .screen {
     padding-bottom: var(--demo-pinned-room); /* room for the pinned button */
+  }
+
+  /* Phones: the one-line pill keeps its side padding and icon gap tight enough for 320px. */
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .startButton {
+    gap: var(--space-1);
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 25px);
   }
 }

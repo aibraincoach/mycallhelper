@@ -143,15 +143,15 @@
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
-/* Warm boards (issue 236, designer ruling): the blue privacy note. */
+/* Designer follow-up: the privacy note is the plain grey list colour, not a blue box. */
 .privacyNote {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-card);
-  background: var(--color-listening-wash);
-  color: var(--color-listening);
+  background: var(--color-list-bg);
+  color: var(--color-ink);
 }
 
 .privacyIcon {
