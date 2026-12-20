@@ -162,6 +162,7 @@ export const en = {
     yourPerson: "Someone to call for help",
     addPerson: "Add someone to call for help",
     addPersonWhy: "I can email them when a call looks like a scam.",
+    addPersonWhyNoEmail: "I'll show their name on the red screen so you can call them.",
     change: "Change",
     noHelper: "No helper set up.",
     addHelper: "Add a helper",
@@ -200,6 +201,13 @@ export const en = {
     drawingAllow: "Allow",
     caption: "Drawing of a typical browser question. It looks a little different in each browser.",
     continue: "Allow the microphone",
+    blocked: "The microphone is blocked. Tap the lock next to the web address, turn the microphone on, then press Try again.",
+    privacy: {
+      listen: "I only listen while this page is open.",
+      keep: "I don't keep the recording.",
+      notes: "Notes stay on this phone.",
+      internet: "What I hear is sent over the internet so I can write notes.",
+    },
   },
 
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */

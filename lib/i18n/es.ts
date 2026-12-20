@@ -151,6 +151,7 @@ export const es: Messages = {
     yourPerson: "Alguien a quien llamar si necesita ayuda",
     addPerson: "Agregar a alguien a quien llamar",
     addPersonWhy: "Puedo enviarle un correo si una llamada parece una estafa.",
+    addPersonWhyNoEmail: "Mostraré su nombre en la pantalla roja para que puedas llamarle.",
     change: "Cambiar",
     noHelper: "No ha agregado ninguna persona de confianza.",
     addHelper: "Agregar una persona de confianza",
@@ -186,6 +187,13 @@ export const es: Messages = {
     drawingAllow: "Permitir",
     caption: "Dibujo de una pregunta típica del navegador. Se ve un poco distinta en cada navegador.",
     continue: "Permitir el micrófono",
+    blocked: "El micrófono está bloqueado. Toca el candado junto a la dirección web, activa el micrófono y pulsa Reintentar.",
+    privacy: {
+      listen: "Solo escucho mientras esta página está abierta.",
+      keep: "No guardo la grabación.",
+      notes: "Las notas se quedan en este teléfono.",
+      internet: "Lo que oigo se envía por Internet para poder escribir las notas.",
+    },
   },
 
   problems: {

@@ -9,6 +9,7 @@ import { searchCalls } from "@/lib/calls/search";
 import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
+import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { GreenWaveIcon } from "./icons";
 import { useT } from "@/lib/i18n/react";
@@ -17,6 +18,7 @@ import styles from "./my-calls.module.css";
 export function MyCallsScreen() {
   const t = useT();
   const m = t.myCalls;
+  const emailLive = useHelperEmailLive();
   const router = useRouter();
   const [gate, setGate] = useState<"checking" | "welcome" | "home">("checking");
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
@@ -53,9 +55,6 @@ export function MyCallsScreen() {
           setCalls([]);
         }
       });
-    return () => {
-      cancelled = true;
-    };
   }, [gate]);
 
   const startListening = async () => {
@@ -81,11 +80,46 @@ export function MyCallsScreen() {
 
   const loading = helper === undefined || calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
+  const why = emailLive ? m.addPersonWhy : m.addPersonWhyNoEmail;
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
-      {/* Granola-style home: the serif title comes first, then the one main action, then the list. */}
-      <h1 className={styles.sectionTitle}>{m.title}</h1>
+      {/* Granola home: serif title top-left, round search and person buttons top-right (Aa
+          floats beside them), then the one main action, then the date-grouped call list. */}
+      <div className={styles.topRow}>
+        <h1 className={styles.sectionTitle}>{m.title}</h1>
+        <div className={styles.topActions}>
+          {!loading && calls && calls.length > 0 ? (
+            <button
+              type="button"
+              className={styles.roundButton}
+              data-testid="search-button"
+              onClick={() => document.getElementById("call-search-input")?.focus()}
+            >
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+                <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path d="M13 13l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              <span className="visually-hidden">{m.searchLabel}</span>
+            </button>
+          ) : null}
+          <Link
+            href="/welcome?mode=edit"
+            className={styles.roundButton}
+            data-testid="helper-line"
+            aria-busy={loading}
+            data-loading={loading ? "true" : "false"}
+            data-has-person={helper ? "true" : "false"}
+          >
+            {loading ? null : (
+              <>
+                <span aria-hidden="true">{helper ? [...helper.name.trim()][0]?.toUpperCase() ?? "" : "+"}</span>
+                <span className="visually-hidden">{helper ? `${m.yourPerson} ${helper.name}` : `${m.addPerson} ${why}`}</span>
+              </>
+            )}
+          </Link>
+        </div>
+      </div>
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />
@@ -93,40 +127,6 @@ export function MyCallsScreen() {
         </button>
         <p className={styles.onCallTip}>{m.onCallTip}</p>
       </section>
-      {/* Owner: "Add your person" meant nothing. Plain words, one line saying why, and
-          below the main action so Start listening is the first thing on the screen. */}
-      <Link
-        href="/welcome?mode=edit"
-        className={styles.personRow}
-        data-testid="helper-line"
-        aria-busy={loading}
-        data-loading={loading ? "true" : "false"}
-        data-has-person={helper ? "true" : "false"}
-      >
-        {loading ? null : (
-          <>
-            <span className={styles.personAvatar} aria-hidden="true">
-              {helper ? [...helper.name.trim()][0]?.toUpperCase() ?? "" : "+"}
-            </span>
-            <span className={styles.personText}>
-              {helper ? (
-                <>
-                  <span className={styles.personLabel}>{m.yourPerson}</span>
-                  <strong className={styles.personName}>{helper.name}</strong>
-                </>
-              ) : (
-                <>
-                  <strong className={styles.personName}>{m.addPerson}</strong>
-                  <span className={styles.personWhy}>{m.addPersonWhy}</span>
-                </>
-              )}
-            </span>
-            <svg className={styles.personChevron} viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-              <path d="M7.5 4.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </>
-        )}
-      </Link>
       {/* Issue 263: nothing to search until there is at least one saved call. */}
       {!loading && calls && calls.length > 0 ? <CallSearch value={search} onChange={setSearch} /> : null}
       {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}

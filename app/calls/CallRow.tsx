@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { CallRecord } from "@/lib/db";
+import { localeOf } from "@/lib/i18n";
 import { formatRowMeta } from "@/lib/calls/format-row";
 import { verdictLabel } from "@/lib/calls/label";
 import { listTitle } from "@/lib/calls/list-line";
@@ -22,10 +23,17 @@ export function CallRow({ call, now, showDay = true }: { call: CallRecord & { ab
   const shown = shownVerdict(call);
   const label = verdictLabel(shown, t);
   const pill = PILL[label.className] ?? styles.pillOk;
+  const date = new Date(call.startTime);
+  const month = date.toLocaleDateString(localeOf(t) || "en-US", { month: "short" }).replace(".", "").toUpperCase();
+  const day = date.getDate();
   return (
     <Link href={`/call?id=${encodeURIComponent(call.id)}`} className={styles.callRow} data-testid="call-row">
-      <span className={styles.callRowTitle}>{listTitle(call, t)}</span>
-      <span className={styles.callRowSide}>
+      <span className={styles.dateTile} aria-hidden="true">
+        <span className={styles.dateMonth}>{month}</span>
+        <span className={styles.dateDay}>{day}</span>
+      </span>
+      <span className={styles.callRowBody}>
+        <span className={styles.callRowTitle}>{listTitle(call, t)}</span>
         <span className={styles.callRowMeta}>{formatRowMeta(call.startTime, call.length, now, t, !showDay)}</span>
         <span className={`${styles.pill} ${pill}`} data-verdict={shown} data-testid="call-row-label">
           {shown === "stop" ? <StopGlyph /> : shown === "ok" ? <OkGlyph /> : <span aria-hidden>⚠</span>}

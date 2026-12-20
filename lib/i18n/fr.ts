@@ -156,6 +156,7 @@ export const fr: Messages = {
     yourPerson: "Quelqu'un à appeler au besoin",
     addPerson: "Ajouter quelqu'un à appeler au besoin",
     addPersonWhy: "Je peux lui envoyer un courriel si un appel semble frauduleux.",
+    addPersonWhyNoEmail: "J'afficherai son nom sur l'écran rouge pour que vous puissiez l'appeler.",
     change: "Modifier",
     noHelper: "Aucune personne-ressource.",
     addHelper: "Ajouter une personne-ressource",
@@ -191,6 +192,13 @@ export const fr: Messages = {
     drawingAllow: "Autoriser",
     caption: "Dessin d'une question typique du navigateur. Elle est un peu différente dans chaque navigateur.",
     continue: "Autoriser le microphone",
+    blocked: "Le microphone est bloqué. Touchez le cadenas à côté de l'adresse du site, activez le microphone, puis appuyez sur Réessayer.",
+    privacy: {
+      listen: "Je n'écoute que pendant que cette page est ouverte.",
+      keep: "Je ne garde pas l'enregistrement.",
+      notes: "Les notes restent sur ce téléphone.",
+      internet: "Ce que j'entends est envoyé sur Internet pour que je puisse écrire les notes.",
+    },
   },
 
   problems: {
