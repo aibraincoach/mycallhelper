@@ -153,6 +153,8 @@ for (const g of GUARDS)
       const boxes = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("main.page *")]
           .filter((e) => {
+            // The floating bar's live waveform animates; its rects are not layout boxes.
+            if (e.closest(".listen-wave")) return false;
             const r = e.getBoundingClientRect();
             return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== "hidden";
           })

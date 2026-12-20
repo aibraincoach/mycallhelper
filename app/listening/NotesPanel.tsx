@@ -196,7 +196,29 @@ export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
               })}
             </ul>
           ) : (
-            <p className="notes-empty">{words.empty}</p>
+            <div className="notes-empty" data-testid="notes-empty">
+              {/* Clean geometric illustration: a notepad that fills itself in, with a live wave. */}
+              <svg
+                className="notes-empty-art"
+                width="132"
+                height="96"
+                viewBox="0 0 132 96"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect x="30" y="10" width="72" height="78" rx="8" className="art-sheet" />
+                <rect x="42" y="26" width="36" height="5" rx="2.5" className="art-ink" />
+                <rect x="42" y="40" width="48" height="5" rx="2.5" className="art-line" />
+                <rect x="42" y="54" width="40" height="5" rx="2.5" className="art-line" />
+                <rect x="42" y="68" width="28" height="5" rx="2.5" className="art-line" />
+                <circle cx="30" cy="28" r="14" className="art-wave-bg" />
+                <rect x="22" y="26" width="3" height="4" rx="1.5" className="art-wave" />
+                <rect x="27" y="23" width="3" height="10" rx="1.5" className="art-wave" />
+                <rect x="32" y="20" width="3" height="16" rx="1.5" className="art-wave" />
+                <rect x="37" y="24" width="3" height="8" rx="1.5" className="art-wave" />
+              </svg>
+              <p className="notes-empty-text">{words.empty}</p>
+            </div>
           )
         ) : null}
         {/* Always in the page (hidden on the Notes tab) so the word-for-word text keeps one home. */}

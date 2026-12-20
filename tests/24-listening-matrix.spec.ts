@@ -58,7 +58,7 @@ type Measure = {
   newestNote: { visible: number; lineHeight: number; height: number } | null;
   /** Issue 244: how many Stop listening buttons are visible (one, or none on STOP). */
   visibleStops: number;
-  levelColours: { stopBg: string } | null;
+  levelColours: { stopBg: string; stopRootBg: string } | null;
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
   /** Slice 26 (R5): the reminder's colours against the surface and text tokens. */
@@ -154,7 +154,7 @@ for (const surface of SURFACES)
               smallTargets,
               newestNote,
               visibleStops,
-              levelColours: advice.classList.contains("advice-stop") ? { stopBg: getComputedStyle(advice).backgroundColor } : null,
+              levelColours: advice.classList.contains("advice-stop") ? { stopBg: getComputedStyle(advice).backgroundColor, stopRootBg: getComputedStyle(root).backgroundColor } : null,
               layout: (() => {
                 const a = advice.getBoundingClientRect();
                 const n = root.querySelector<HTMLElement>("[data-notes]");
@@ -300,13 +300,6 @@ for (const surface of SURFACES)
               if (!without) failures.push(`"Hang up if..." card dropped although the newest note would fit with it`);
             }
           }
-          if (state.name === "stop" && wide) {
-            const l = m.layout;
-            if (!l.notesShown) failures.push("Notes hidden during STOP on a wide layout");
-            else if (Math.abs(l.notesTop - l.adviceTop) > 1 || l.notesLeft < l.adviceRight - 1)
-              failures.push(`Notes not beside STOP: advice top ${l.adviceTop} right ${l.adviceRight}, notes top ${l.notesTop} left ${l.notesLeft}`);
-            if (!m.newestNote) failures.push("newest note not measured during STOP on a wide layout");
-          }
           if (state.name === "stop") {
             for (const [what, loc] of [
               ["STOP", page.locator(".stop-word")],
@@ -319,6 +312,9 @@ for (const surface of SURFACES)
             }
             const expected = contrast === "high" ? "rgb(160, 0, 0)" : "rgb(158, 27, 20)";
             if (m.levelColours?.stopBg !== expected) failures.push(`STOP colour ${m.levelColours?.stopBg}, expected ${expected}`);
+            // Designer ruling: STOP is the whole screen in red on every layout, no notes beside it.
+            if (m.levelColours?.stopRootBg !== expected) failures.push(`STOP whole-screen colour ${m.levelColours?.stopRootBg}, expected ${expected}`);
+            if (m.layout.notesShown) failures.push("Notes shown during STOP (STOP is the whole screen)");
             if (await page.getByTestId("stop-listening").count()) failures.push(`"Stop listening" still in the top bar during STOP`);
           }
           writeProofText(
@@ -332,13 +328,13 @@ for (const surface of SURFACES)
       }
 
 
-// Issue 244: exactly one Stop listening button is mounted and visible, and it is the right one:
-// the bottom button on tall portrait layouts (>= 701px tall, not wide landscape); the top bar's
-// on wide landscape and on short screens.
+// Exactly one Stop listening button is mounted and visible: in the small floating bar at the
+// bottom on screens tall enough for it (>= 701px), and in the top bar on short screens so the
+// notes and problem cards keep their room.
 for (const v of [
   { name: "1024x1366 portrait (iPad Pro)", width: 1024, height: 1366, bottom: true },
   { name: "800x720 landscape-small", width: 800, height: 720, bottom: true },
-  { name: "1180x820 wide landscape", width: 1180, height: 820, bottom: false },
+  { name: "1180x820 wide landscape", width: 1180, height: 820, bottom: true },
   { name: "390x844 phone", width: 390, height: 844, bottom: true },
   { name: "360x640 short phone", width: 360, height: 640, bottom: false },
 ]) {

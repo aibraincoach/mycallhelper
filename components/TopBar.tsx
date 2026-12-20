@@ -190,6 +190,10 @@ export function TopBar({ variant }: TopBarProps = {}) {
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-problem={problem ?? undefined}>
         <div className={styles.left}>
+          {/* Granola-style document header: the call's title and time sit top left. */}
+          <span className={styles.listeningTitle} data-testid="listening-title">
+            {sample ? t.myCalls.sampleTitle : t.listening.heading}
+          </span>
           <span
             className={pillClass}
             role="timer"

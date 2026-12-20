@@ -635,3 +635,372 @@
 }
 
 
+
+/* ---- Granola-style listening document -----------------------------------------------
+   One calm notepad that fills itself in: the call's title and time top left, the words
+   and notes flowing line by line as the main content, generous whitespace and few boxes
+   or borders. Advice stays a clear card when there is something to say; STOP keeps its
+   red panel. All safety wording and the live drop orders are unchanged. */
+
+/* The document column: paper, centred, generous sides, no boxes around the notes. */
+.listening:not([data-level="stop"]) .hearing-line {
+  align-self: center;
+  width: 100%;
+  padding: var(--space-3) var(--space-4) 0;
+  border-bottom: none;
+  background: transparent;
+}
+
+.listening:not([data-level="stop"]) .listening-body {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  padding: var(--space-2) var(--space-4) 0;
+  gap: var(--space-4);
+}
+
+@media (max-width: 499.98px) {
+  .listening:not([data-level="stop"]) .hearing-line {
+    padding: var(--space-2) var(--space-4) 0;
+  }
+  .listening:not([data-level="stop"]) .listening-body {
+    padding: var(--space-2) var(--space-4) 0;
+    gap: var(--space-3);
+  }
+}
+
+/* Wide screens: the same single document column (laptop and iPad landscape). */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 700px) {
+  .listening:not([data-level="stop"]) .hearing-line {
+    max-width: 760px;
+    padding: var(--space-3) var(--space-5) 0;
+  }
+  .listening:not([data-level="stop"]) .listening-body {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: var(--space-2) var(--space-5) 0;
+  }
+  .listening:not([data-level="stop"]) .advice {
+    flex: none;
+    border-right: none;
+    padding: 0;
+    background: transparent;
+  }
+  .listening:not([data-level="stop"]) .notes {
+    flex: 1 1 0;
+    min-height: calc(
+      var(--control-min-size) + var(--space-2) * 2 + var(--space-2) +
+        var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-4) * 2 +
+        var(--color-border-width) * 2
+    );
+  }
+}
+
+/* Short landscape screens keep the two-column layout so the newest note keeps its room. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 699px) {
+  .listening:not([data-level="stop"]) .listening-body {
+    flex-direction: row;
+    align-items: stretch;
+    max-width: none;
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    gap: var(--space-5);
+  }
+  .listening:not([data-level="stop"]) .advice {
+    flex: 0 0 40%;
+    border-right: 1px solid var(--color-hair);
+    padding: var(--space-5);
+    background: var(--color-surface);
+  }
+  [data-text-step="3"] .listening:not([data-level="stop"]) .advice,
+  [data-text-step="4"] .listening:not([data-level="stop"]) .advice {
+    flex-basis: 60%;
+  }
+  .listening:not([data-level="stop"]) .notes {
+    min-height: 0;
+  }
+}
+
+/* Advice in the document: no box of its own in calm; the cards inside it carry the colour. */
+.listening:not([data-level="stop"]) .advice {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  gap: var(--space-3);
+}
+
+/* Calm "No warning signs so far": a quiet tinted strip, not a boxed card. */
+.listening .status-card-ok {
+  background: var(--color-olive-wash);
+  border: none;
+  border-radius: var(--radius);
+  box-shadow: none;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* "Say this" reminder: a clear white card with a confident ink edge. */
+.listening .reminder {
+  border: max(2px, var(--rule-control)) solid var(--color-text);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-4);
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Notes as document lines: no box, no border, no shadow. */
+.listening:not([data-level="stop"]) .notes {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: var(--space-3);
+}
+
+@media (max-width: 499.98px) {
+  .listening:not([data-level="stop"]) .notes {
+    padding: 0;
+  }
+}
+
+/* Tabs: plain text tabs with an olive underline, not a segmented pill box. */
+.notes-switch {
+  background: transparent;
+  padding: 0;
+  gap: var(--space-4);
+  border-radius: 0;
+}
+
+.tab-pill {
+  flex: 0 0 auto;
+  padding: 0 var(--space-1);
+  min-height: var(--control-min-size);
+  border-radius: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-muted);
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 3px solid transparent;
+}
+
+.tab-pill-active {
+  color: var(--color-text);
+  background: transparent;
+  box-shadow: none;
+  border-bottom-color: var(--color-brand);
+}
+
+.tab-pill-active::after {
+  display: none;
+}
+
+/* Live words (designer ruling): muted, weight 400, body size or one step below, max 2 lines,
+   no fade, a 1px hairline under it. */
+.live-strip {
+  max-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) * 2 + var(--space-2) * 2);
+  border-bottom: 1px solid var(--color-hair);
+  padding-bottom: var(--space-2);
+  color: var(--color-muted);
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.9);
+  font-weight: 400;
+}
+
+.live-line {
+  font-weight: 400;
+}
+
+/* Under 400px wide at 175%+, the live strip steps aside so the newest note keeps its room. */
+@media (max-width: 399.98px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .notes .live-strip {
+    display: none;
+  }
+}
+
+.note-list {
+  gap: var(--space-1);
+}
+
+.note {
+  padding: var(--space-1) var(--space-2);
+}
+
+/* Empty state: a clean illustration and one quiet line. */
+.notes-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.notes-empty-text {
+  margin: 0;
+}
+
+.notes-empty-art {
+  flex: none;
+}
+
+.art-sheet {
+  fill: var(--color-surface);
+  stroke: var(--color-control-border);
+  stroke-width: 2;
+}
+
+.art-ink {
+  fill: var(--color-brand);
+}
+
+.art-line {
+  fill: var(--color-border-soft);
+}
+
+.art-wave-bg {
+  fill: var(--color-listening-wash);
+}
+
+.art-wave {
+  fill: var(--color-listening);
+}
+
+/* One small floating bar at the bottom: live waveform and Stop listening. */
+.listen-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  align-self: center;
+  margin: var(--space-2) var(--space-4) var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  max-width: calc(100% - var(--space-4));
+  background: var(--color-surface);
+  border: 1px solid var(--color-hair);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lift);
+}
+
+.listen-wave {
+  flex: none;
+  color: var(--color-listening);
+}
+
+.listen-wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: listen-wave 1.2s ease-in-out infinite;
+}
+
+.listen-wave rect:nth-child(2) { animation-delay: 0.15s; }
+.listen-wave rect:nth-child(3) { animation-delay: 0.3s; }
+.listen-wave rect:nth-child(4) { animation-delay: 0.45s; }
+.listen-wave rect:nth-child(5) { animation-delay: 0.6s; }
+
+@keyframes listen-wave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.55); }
+}
+
+.listen-bar .stop-bottom {
+  min-height: var(--control-min-size);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-family: inherit;
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.25));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.listen-bar .stop-bottom:hover:not(:disabled) {
+  background: var(--color-brand-strong);
+}
+
+.listen-bar .stop-bottom:disabled {
+  background: var(--color-muted);
+  color: var(--color-on-brand);
+  cursor: progress;
+}
+
+.listen-bar .stop-bottom:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+[data-contrast="high"] .listen-bar {
+  border: 3px solid var(--color-border);
+  box-shadow: none;
+}
+
+[data-contrast="high"] .listen-bar .stop-bottom {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+[data-contrast="high"] .listen-bar .stop-bottom:disabled {
+  background: var(--color-surface);
+  color: var(--color-muted);
+  border: 3px solid var(--color-border);
+}
+
+/* Stacked STOP: the red panel is the whole screen; the paper status line steps aside. */
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  .listening[data-level="stop"] .hearing-line {
+    display: none;
+  }
+}
+
+/* ---- STOP: the whole screen, on every layout -------------------------------------
+   Stop red, white, no animation. The red panel fills the screen; no notes beside it. */
+.listening[data-level="stop"] {
+  background: var(--color-stop);
+}
+
+.listening[data-level="stop"] .listening-body {
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+}
+
+.listening[data-level="stop"] .advice.advice-stop {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-right: none;
+  border-radius: 0;
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-stop);
+  color: var(--color-stop-text);
+}
+
+.listening[data-level="stop"] .notes,
+.listening[data-level="stop"] .notes-placeholder {
+  display: none !important;
+}
+
+.listening[data-level="stop"] .hearing-line {
+  display: none;
+}
+
+/* Brown-wash "Call <name>" block inside the red panel: ink text, 14:1 on the wash. */
+.advice-stop .stop-call {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-people-wash);
+  color: var(--color-text);
+}
+
+[data-contrast="high"] .advice-stop .stop-call {
+  border: 3px solid var(--color-border);
+}

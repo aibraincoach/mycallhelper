@@ -165,18 +165,14 @@ export function ListeningScreen() {
   // itself, and "Start again" in progress.
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
-  /** Issue 244: tall portrait layout (not wide landscape, at least 701px tall) — bottom Stop. */
-  const [tallPortrait, setTallPortrait] = useState(false);
+  /** The floating bottom bar (waveform + Stop) on screens tall enough for it; short
+      screens keep Stop in the top bar so problem cards and notes never lose their room. */
+  const [bottomBar, setBottomBar] = useState(false);
   useEffect(() => {
-    const wide = window.matchMedia("(min-width: 1000px) and (min-aspect-ratio: 1/1)");
-    const update = () => setTallPortrait(!wide.matches && window.innerHeight >= 701);
+    const update = () => setBottomBar(window.innerHeight >= 701);
     update();
-    wide.addEventListener("change", update);
     window.addEventListener("resize", update);
-    return () => {
-      wide.removeEventListener("change", update);
-      window.removeEventListener("resize", update);
-    };
+    return () => window.removeEventListener("resize", update);
   }, []);
   const [restarting, setRestarting] = useState(false);
   const restartingRef = useRef(false);
@@ -751,8 +747,9 @@ export function ListeningScreen() {
   useEffect(() => {
     const bar = listeningBarStore.get();
     const stopShowing = levelState.level === "stop";
-    const problemNow = (!!shownProblem || !!stopped) && levelState.level === "ok";
-    const bottomStop = tallPortrait && !problemNow && !stopShowing;
+    // One small floating bar at the bottom carries Stop on tall screens; short screens keep
+    // Stop in the top bar (never two buttons).
+    const bottomStop = bottomBar && !stopShowing;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
     const stoppedOn = !!stopped;
@@ -768,7 +765,7 @@ export function ListeningScreen() {
     ) {
       listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs, bottomStop });
     }
-  }, [levelState.level, ready, shownProblem, announcement, stopped, tallPortrait]);
+  }, [levelState.level, ready, shownProblem, announcement, stopped, bottomBar]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -812,7 +809,6 @@ export function ListeningScreen() {
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   // Slice 37 Part B: "stopped" takes the same slot, and outranks a problem.
   const problemShowing = (!!shownProblem || !!stopped) && levelState.level === "ok";
-  const bottomStop = tallPortrait && !problemShowing && levelState.level !== "stop";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
@@ -947,22 +943,35 @@ export function ListeningScreen() {
           liveLines={partial ? [...recent, partial] : recent}
         />
       </div>
-      {/* Warm boards (issue 244): Stop listening is a plain bottom button with a small square
-          mark on tall portrait layouts; otherwise (wide landscape, short screens, problem cards,
-          STOP) the top bar's button is the one shown. */}
-      {bottomStop ? (
-        <button
-          type="button"
-          className="stop-bottom"
-          onClick={() => void endListening(false)}
-          disabled={saving}
-          data-testid="stop-listening"
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-            <rect x="1" y="1" width="12" height="12" rx="2" fill="currentColor" />
+      {/* Granola-style: one small floating bar at the bottom of the document with the live
+          waveform and the one obvious action, Stop listening. Hidden on STOP, where the red
+          panel is the whole screen and has its own "I hung up". */}
+      {bottomBar && levelState.level !== "stop" ? (
+        <div className="listen-bar" data-testid="listen-bar">
+          <svg
+            className="listen-wave"
+            width="24"
+            height="20"
+            viewBox="0 0 28 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="1" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
+            <rect x="6" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
+            <rect x="11" y="2" width="3" height="20" rx="1.5" fill="currentColor" />
+            <rect x="16" y="6" width="3" height="12" rx="1.5" fill="currentColor" />
+            <rect x="21" y="9" width="3" height="6" rx="1.5" fill="currentColor" />
           </svg>
-          {saving ? t.topBar.saving : t.topBar.stopListening}
-        </button>
+          <button
+            type="button"
+            className="stop-bottom"
+            onClick={() => void endListening(false)}
+            disabled={saving}
+            data-testid="stop-listening"
+          >
+            {saving ? t.topBar.saving : t.topBar.stopListening}
+          </button>
+        </div>
       ) : null}
     </div>
   );

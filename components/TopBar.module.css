@@ -116,13 +116,25 @@
 /* ---- Listening (packet §3/§4.4; design/canvas Listen artboards) -------- */
 
 .barListening {
-  /* Warm boards: the listening bar sits on the paper, no ink rule. */
+  /* Granola-style document header: sits on the paper, no ink rule, no box. */
   background: var(--color-bg);
   border-bottom: none;
 }
 
+/* The call's title, top left, beside the live time. Sans (Atkinson), never a serif. */
+.listeningTitle {
+  font-family: var(--font-family);
+  font-size: var(--bar-font-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
 .pill {
-  /* Warm boards: soft-blue pill on the blue wash, rounded, with the blue wave. */
+  /* Granola-style: the live waveform and time are plain ink on the paper, not a pill box.
+     The box keeps the same height and border width as the problem state so the bar never moves. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -130,9 +142,9 @@
   min-height: 48px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
-  background: var(--color-listening-wash);
-  color: var(--color-listening);
-  border: var(--rule-control) solid var(--color-rule);
+  background: transparent;
+  color: var(--color-muted);
+  border: var(--rule-control) solid transparent;
   font-size: var(--bar-font-size);
   font-weight: 600;
   white-space: nowrap;
@@ -140,6 +152,28 @@
 
 .pill .logo {
   color: var(--color-listening);
+}
+
+/* The sample call keeps its soft blue Listening pill (designer ruling): the same box, tinted. */
+.pillSample {
+  background: var(--color-listening-wash);
+  border-color: var(--color-listening-wash);
+  border-radius: var(--radius-pill);
+  color: var(--color-listening);
+}
+
+/* Phone: the title and time share the bar with the readability control. The live waveform
+   lives in the floating bar, so the phone header shows the time only. */
+@media (max-width: 499.98px) {
+  .listeningTitle {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  /* Keep the alert mark on a problem pill and the sample wave; the plain call header shows
+     the time only, beside the title. */
+  .pill:not(.pillProblem):not(.pillSample) .logo {
+    display: none;
+  }
 }
 
 /* Slice 47 (issue 149, designer ruling on 91): a listening problem is on. White, an ink edge

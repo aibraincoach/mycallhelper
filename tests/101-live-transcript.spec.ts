@@ -48,7 +48,7 @@ test.describe("live transcript strip", () => {
     await say(page, SAMPLE_LINES[1]);
     await sayPartial(
       page,
-      "As a loyal customer you get a fifty dollar credit and I need you to install AnyDesk so I can fix it right now",
+      "As a loyal customer you get a fifty dollar credit and I need you to confirm your full name and home address so I can update the account right now today",
     );
     const strip = page.getByTestId("live-strip");
     await expect(strip).toBeVisible({ timeout: 10_000 });
