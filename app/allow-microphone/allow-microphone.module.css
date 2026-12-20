@@ -12,8 +12,8 @@
 }
 
 .micLayout h1 {
-  font-family: var(--font-display);
-  font-weight: var(--heading-weight);
+  font-family: var(--font-family);
+  font-weight: 800;
   letter-spacing: var(--heading-tracking);
   font-size: var(--font-title-mic);
   line-height: 1.1;
@@ -179,13 +179,14 @@
 
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--heading-weight);
+  font-family: var(--font-family);
+  font-weight: 800;
   letter-spacing: var(--heading-tracking);
   line-height: 1.08;
 }
 
 .continue {
+  width: min(100%, 440px);
   border-radius: var(--radius);
 }
 

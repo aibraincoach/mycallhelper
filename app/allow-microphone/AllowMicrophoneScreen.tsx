@@ -37,9 +37,8 @@ export function AllowMicrophoneScreen() {
 
   return (
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      {/* Warm boards (issue 239): the kitchen-table illustration, Step 1 of 2, Literata headline. */}
+      {/* Warm boards (issue 239): the kitchen-table illustration. */}
       <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
-      <p className={styles.step}>{a.step}</p>
       <h1 className={styles.title}>{a.title}</h1>
       <p className={styles.lead}>
         {a.lead.before}
@@ -53,7 +52,6 @@ export function AllowMicrophoneScreen() {
         </span>
         <ul className={styles.privacyList}>
           <li>{a.note}</li>
-          <li>{t.welcome.goodToKnow.sent}</li>
           <li className={styles.storageWide}>{t.welcome.goodToKnow.storageWide}</li>
           <li className={styles.storagePhone}>{t.welcome.goodToKnow.storagePhone}</li>
         </ul>

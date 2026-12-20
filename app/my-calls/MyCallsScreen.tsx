@@ -84,9 +84,15 @@ export function MyCallsScreen() {
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
-      {/* Warm boards (issue 236; designer 05:41Z): the brown "Your person" row at the top of
-          My calls. The whole row is the button; with a person it shows a round initial, the
-          "Your person" label and the name, then a chevron. Brown = people. */}
+      <section className={styles.startCard} data-testid="start-card">
+        <button type="button" className={styles.startButton} onClick={() => void startListening()}>
+          <GreenWaveIcon className={styles.waveIcon} />
+          {m.startListening}
+        </button>
+        <p className={styles.onCallTip}>{m.onCallTip}</p>
+      </section>
+      {/* Owner: "Add your person" meant nothing. Plain words, one line saying why, and
+          below the main action so Start listening is the first thing on the screen. */}
       <Link
         href="/welcome?mode=edit"
         className={styles.personRow}
@@ -107,7 +113,10 @@ export function MyCallsScreen() {
                   <strong className={styles.personName}>{helper.name}</strong>
                 </>
               ) : (
-                <strong className={styles.personName}>{m.addPerson}</strong>
+                <>
+                  <strong className={styles.personName}>{m.addPerson}</strong>
+                  <span className={styles.personWhy}>{m.addPersonWhy}</span>
+                </>
               )}
             </span>
             <svg className={styles.personChevron} viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
@@ -116,13 +125,6 @@ export function MyCallsScreen() {
           </>
         )}
       </Link>
-      <section className={styles.startCard} data-testid="start-card">
-        <button type="button" className={styles.startButton} onClick={() => void startListening()}>
-          <GreenWaveIcon className={styles.waveIcon} />
-          {m.startListening}
-        </button>
-        <p className={styles.onCallTip}>{m.onCallTip}</p>
-      </section>
       {/* Issue 263: nothing to search until there is at least one saved call. */}
       {!loading && calls && calls.length > 0 ? <CallSearch value={search} onChange={setSearch} /> : null}
       <h1 className={styles.sectionTitle}>{m.title}</h1>
