@@ -90,18 +90,18 @@ function PauseMark() {
 function WordmarkMark() {
   return (
     <svg className={styles.wordmarkMark} viewBox="0 0 40 40" width="26" height="26" aria-hidden="true" focusable="false">
-      <circle cx="20" cy="20" r="5.2" fill="var(--color-people)" />
+      <circle cx="20" cy="20" r="5.2" fill="var(--color-ink)" />
       <path
         d="M12.2 11.8a11.5 11.5 0 0 0 0 16.4M27.8 11.8a11.5 11.5 0 0 1 0 16.4"
         fill="none"
-        stroke="var(--color-brand)"
+        stroke="var(--color-ink)"
         strokeWidth="3.4"
         strokeLinecap="round"
       />
       <path
         d="M7 7a18.5 18.5 0 0 0 0 26M33 7a18.5 18.5 0 0 1 0 26"
         fill="none"
-        stroke="var(--color-brand)"
+        stroke="var(--color-ink)"
         strokeWidth="3.4"
         strokeLinecap="round"
         opacity="0.55"

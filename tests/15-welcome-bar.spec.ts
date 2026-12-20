@@ -115,21 +115,21 @@ for (const state of STATES) {
   }
 }
 
-test("front-page order: headline, subline, Try a sample call, real-call link, How it works rows, scene, captures", async ({ page }) => {
+test("front-page order: hero (headline, subline, Try a sample call, real-call link, privacy), capture, How it works rows", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(WELCOME);
   await waitForHydration(page);
   const order = await page.evaluate(() => {
     const front = document.querySelector('[data-testid="welcome-onboarding"]')!;
-    const intro = front.children[0];
+    const intro = front.querySelector("div > div")!;
     return {
       top: Array.from(front.children).map((el) => el.tagName.toLowerCase()),
       intro: Array.from(intro.children).map((el) => el.tagName.toLowerCase()),
       rows: front.querySelectorAll("ol > li").length,
     };
   });
-  expect(order.top).toEqual(["div", "div", "div"]);
-  expect(order.intro).toEqual(["h1", "p", "a", "p", "button"]);
+  expect(order.top).toEqual(["div", "div"]);
+  expect(order.intro).toEqual(["h1", "p", "a", "button", "p"]);
   expect(order.rows).toBe(3);
   writeProofText("hero-order.txt", JSON.stringify(order));
 });
