@@ -18,12 +18,15 @@ type Props = {
   fullText: string;
   /** Issue 242: seconds from the call start for each model note, aligned with its index. */
   times?: number[];
+  /** Slice 250: the live tail (last finished turns plus the turn being spoken). */
+  liveLines?: string[];
 };
 
-export function NotesPanel({ state, fullText, times }: Props) {
+export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
   const words = useT().listening.notes;
   const [tab, setTab] = useState<"notes" | "all">("notes");
   const listRef = useRef<HTMLDivElement | null>(null);
+  const liveRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const [following, setFollowing] = useState(true);
   const [scrolled, setScrolled] = useState(false);
@@ -47,6 +50,14 @@ export function NotesPanel({ state, fullText, times }: Props) {
   useLayoutEffect(() => {
     if (followRef.current) follow();
   }, [notes.length, fullText, view]);
+
+  // Slice 250: the live strip sticks to its own newest line. Instant jumps
+  // only (no smooth scrolling, no animation), so there is no flicker and
+  // reduced motion needs no exception.
+  useLayoutEffect(() => {
+    const el = liveRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [liveLines]);
 
   // A resize or text step can move the bottom; keep following.
   useEffect(() => {
@@ -121,6 +132,15 @@ export function NotesPanel({ state, fullText, times }: Props) {
           </button>
         </div>
       </div>
+      {liveLines.length ? (
+        <div ref={liveRef} className="live-strip" role="log" aria-label={words.tabEverything} data-testid="live-strip">
+          {liveLines.map((line, i) => (
+            <p key={i} className="live-line" data-testid="live-line">
+              {line}
+            </p>
+          ))}
+        </div>
+      ) : null}
       <div
         ref={listRef}
         className="note-scroll"

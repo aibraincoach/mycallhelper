@@ -1150,6 +1150,25 @@ main.page:has(.listening) {
   mask-image: linear-gradient(to bottom, transparent 0, #000 0.6em);
 }
 
+/* Slice 250: the live words strip: the tail of the word-for-word text above the
+   notes. Capped at three lines with its own scroll (instant jumps, set in the
+   component); plain body text, so the status panel stays the loudest thing. */
+.live-strip {
+  flex: none;
+  max-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) * 3 + var(--space-2) * 2);
+  overflow-y: auto;
+  border-bottom: var(--color-border-width) solid var(--color-panel-border);
+  padding-bottom: var(--space-2);
+}
+
+.live-line {
+  margin: 0;
+}
+
+.live-line + .live-line {
+  margin-top: var(--space-1);
+}
+
 .note-list {
   /* Issue 233 (Arshan pass A): top-aligned when the notes do not fill the panel;
      newest-at-bottom is kept by NotesPanel following the scroll when they overflow. */
