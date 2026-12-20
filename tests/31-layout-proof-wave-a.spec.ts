@@ -191,8 +191,8 @@ test.describe("slice 12 wave A — static layout proof (#10)", () => {
 
   test.describe("welcome", () => {
     test.use({ returningVisitor: false });
-    // Warm boards (issue 236): the first-visit Welcome is the hero (the person form is edit mode).
-    defineLayoutMatrix("welcome", WELCOME, "welcome-hero");
+    // Issue 263: the first-visit Welcome is the one-page front page (the person form is edit mode).
+    defineLayoutMatrix("welcome", WELCOME, "welcome-onboarding");
   });
 
   test.describe("my-calls", () => {

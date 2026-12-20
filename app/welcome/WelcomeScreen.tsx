@@ -2,16 +2,13 @@
 
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
-import { primeDemoAudio } from "@/lib/listening/demo-audio";
-import { canListen, microphonePermission } from "@/lib/listening/audio-source";
-import { markStartIntent } from "@/lib/listening/start-intent";
+import { Onboarding } from "./Onboarding";
 import styles from "./welcome.module.css";
 
 // The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
@@ -228,52 +225,6 @@ export function WelcomeScreen() {
     </>
   );
 
-  // Warm boards (issue 236): "Start listening" on the Welcome hero, the same way My calls starts it.
-  const startListening = async () => {
-    markFirstVisitDone();
-    if (!canListen()) {
-      router.push("/problem?kind=e");
-      return;
-    }
-    const permission = await microphonePermission();
-    if (permission === "granted") {
-      markStartIntent(); // issue 166: this press is the consent
-      router.push("/listening");
-      return;
-    }
-    router.push("/allow-microphone");
-  };
-
-  const hero = (
-    <section className={styles.hero} data-testid="welcome-hero">
-      <img className={styles.heroArt} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
-      <p className={styles.heroEyebrow}>{w.hero.eyebrow}</p>
-      <h1 className={styles.heroTitle}>{w.hero.title}</h1>
-      <p className={styles.heroBody}>{w.hero.body}</p>
-      <div className={styles.heroActions}>
-        <Link
-          href="/demo"
-          className={`${styles.primaryBtn} ${styles.heroBtn}`}
-          data-testid="try-sample-call"
-          onClick={() => {
-            markFirstVisitDone();
-            primeDemoAudio();
-          }}
-        >
-          {t.myCalls.trySample}
-        </Link>
-        <button type="button" className={styles.heroQuiet} onClick={() => void startListening()} data-testid="welcome-start-listening">
-          {t.myCalls.startListening}
-        </button>
-      </div>
-      <p className={styles.heroPrivacy}>{w.hero.privacy}</p>
-      {/* Skip stays: the way straight to My calls without starting anything. */}
-      <button type="button" className={`text-button ${styles.secondaryBtn} ${styles.heroSkip}`} onClick={onSkip} data-testid="welcome-skip">
-        {w.skip}
-      </button>
-    </section>
-  );
-
   return (
     <div className={styles.welcomeRoot}>
       <div className={styles.welcomeScroll}>
@@ -396,7 +347,7 @@ export function WelcomeScreen() {
             </form>
           </>
         ) : (
-          hero
+          <Onboarding />
         )}
       </div>
     </div>

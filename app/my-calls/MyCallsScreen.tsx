@@ -123,11 +123,12 @@ export function MyCallsScreen() {
         </button>
         <p className={styles.onCallTip}>{m.onCallTip}</p>
       </section>
-      <CallSearch value={search} onChange={setSearch} />
+      {/* Issue 263: nothing to search until there is at least one saved call. */}
+      {!loading && calls && calls.length > 0 ? <CallSearch value={search} onChange={setSearch} /> : null}
       <h1 className={styles.sectionTitle}>{m.title}</h1>
       {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
       <footer className={styles.footer}>
-        <Link href="/welcome?mode=edit" className="text-link" data-testid="how-to-use">
+        <Link href="/welcome" className="text-link" data-testid="how-to-use">
           {m.howToUse}
         </Link>
       </footer>
