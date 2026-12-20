@@ -34,7 +34,7 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
   expect(stepsFor("ok", "phone", false, false, true).map((s) => s.cls)).toEqual(["drop-reference", "drop-notes", "short-quiet", "drop-quiet-text"]);
   expect(stepsFor("ok", "wide", false, false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-quiet", "drop-quiet-text"]);
   // Slice 26 review: every STOP order ends with the smaller call line, then the number alone.
-  expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email", "small-call", "call-first-name"]);
+  expect(stepsFor("stop", "stacked").map((s) => s.cls)).toEqual(["drop-email", "drop-why", "small-call", "call-first-name"]);
   expect(stepsFor("stop", "wide").map((s) => s.cls)).toEqual([
     "drop-hearing",
     "drop-email",
@@ -52,6 +52,7 @@ test("drop orders per state and surface (slice 26: wide STOP and calm; phone STO
     // then the short wordings from 150% after the call-line steps, then "False alarm".
     "tight-stop",
     "drop-email",
+    "drop-why",
     "drop-codes",
     "cap-stop-word",
     "small-call",
@@ -78,7 +79,7 @@ test("steps apply in order, only until the block fits", () => {
   // Slice 63 (issue 119; PM ruling for PR 159): the tighter spacing is tried before any STOP
   // line; it frees nothing in this model.
   expect(chooseDrops(PHONE_STOP_DROPS, fitsWith({ ...phoneStop, box: 370 }))).toEqual({
-    applied: ["drop-notes-saved", "drop-hearing", "tight-stop", "drop-email", "drop-codes"],
+    applied: ["drop-notes-saved", "drop-hearing", "tight-stop", "drop-email", "drop-why", "drop-codes"],
     fits: true,
   });
   // 400 box: notes-saved + hearing + email (92 freed) is enough; the codes line stays.
@@ -92,6 +93,7 @@ test("steps apply in order, only until the block fits", () => {
     "drop-hearing",
     "tight-stop",
     "drop-email",
+    "drop-why",
     "drop-codes",
     "cap-stop-word",
   ]);
@@ -116,9 +118,9 @@ test("slice 26 review: a long helper name shrinks the call line, then keeps only
     never: ["stopWord", "stopLine", "hangUp", "helper"],
     stepFrees: { "drop-email": 28, "small-call": 50, "call-first-name": 60 },
   };
-  expect(chooseDrops(stepsFor("stop", "stacked"), fitsWith({ ...longName, box: 400 })).applied).toEqual(["drop-email", "small-call"]);
+  expect(chooseDrops(stepsFor("stop", "stacked"), fitsWith({ ...longName, box: 400 })).applied).toEqual(["drop-email", "drop-why", "small-call"]);
   expect(chooseDrops(stepsFor("stop", "stacked"), fitsWith({ ...longName, box: 340 }))).toEqual({
-    applied: ["drop-email", "small-call", "call-first-name"],
+    applied: ["drop-email", "drop-why", "small-call", "call-first-name"],
     fits: true,
   });
 });

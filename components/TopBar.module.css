@@ -146,9 +146,14 @@
   background: transparent;
   color: var(--color-muted);
   border: var(--rule-control) solid transparent;
-  font-size: var(--bar-font-size);
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
   white-space: nowrap;
+}
+
+/* The normal pill is the timer with its bars; the state word is only for problem/stopped. */
+.pill:not(.pillProblem):not(.pillStopped) .pillWord {
+  display: none;
 }
 
 .pill .logo {
@@ -176,11 +181,6 @@
   .listeningTitle {
     font-size: 20px;
     letter-spacing: 0;
-  }
-  /* Keep the alert mark on a problem pill and the sample wave; the plain call header shows
-     the time only, beside the title. */
-  .pill:not(.pillProblem):not(.pillSample) .logo {
-    display: none;
   }
 }
 

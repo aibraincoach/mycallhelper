@@ -308,6 +308,10 @@ export const en = {
 
   listening: {
     heading: "Listening to your call",
+    callInProgress: "Call in progress",
+    sampleTitle: "Sample call: the phone company",
+    stopButton: "Stop",
+    hangUpRule: "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
     /** Slice 57 (issue 178): calm while the app can't hear the call. */
     quietCard: {
       title: "I can't hear the call",
@@ -339,6 +343,7 @@ export const en = {
        */
       recordingLineShort: "This call is being recorded.",
       sayThis: "Say this: ",
+      sayThisFirst: "Say this first: ",
       saidIt: "I said it",
       calm: {
         title: { long: "No warning signs so far", short: "No warning signs" },
@@ -375,6 +380,8 @@ export const en = {
         call: { long: "Then call ", short: "Call " },
         /** Warm boards (issue 236, designer ruling): STOP until a person is set. */
         callSomeone: "Call someone you trust.",
+        theyAsked: "They asked: ",
+        theySaidLabel: "THEY SAID",
         why: (why: string) => `Why: ${why}`,
         falseAlarm: "This is a false alarm",
         /** Slice 63 (issue 119): the short form on the smallest phones; the button name stays the long one. */
@@ -384,6 +391,9 @@ export const en = {
     notes: {
       label: "Notes",
       title: "Notes",
+      chipNotes: "Notes ▾",
+      chipEverything: "Everything said ▾",
+      saidJustNow: "SAID JUST NOW",
       tabNotes: "Notes",
       tabEverything: "Everything said",
       everythingLabel: "Everything that was said",

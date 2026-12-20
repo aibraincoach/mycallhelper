@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
-import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import { useT } from "@/lib/i18n/react";
 import { formatNoteTime } from "@/lib/listening/top-bar-store";
 
@@ -18,28 +17,17 @@ type Props = {
   fullText: string;
   /** Issue 242: seconds from the call start for each model note, aligned with its index. */
   times?: number[];
-  /** Slice 250: the live tail (last finished turns plus the turn being spoken). */
-  liveLines?: string[];
+  /** Designer 18:51Z: the Notes chip in the header switches to Everything said. */
+  view: "notes" | "all";
 };
 
-export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
+export function NotesPanel({ state, fullText, times, view }: Props) {
   const words = useT().listening.notes;
-  const [tab, setTab] = useState<"notes" | "all">("notes");
   const listRef = useRef<HTMLDivElement | null>(null);
-  const liveRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const [following, setFollowing] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
-  const warning = state.level !== "ok";
-
-  // Packet §4.4: on phones at 175%+ during a warning the switch is hidden and
-  // the Notes view stays; it comes back when the state returns to calm.
-  const phoneBig = usePhoneBigText();
-  const tabsHidden = warning && phoneBig;
-  // Slice 25 (issue 104): the tabs control the scroll area, which is their tab panel.
-  const tabIds = useId();
-  const view = tabsHidden ? "notes" : tab;
 
   const follow = () => {
     const el = listRef.current;
@@ -60,14 +48,6 @@ export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
   useLayoutEffect(() => {
     if (followRef.current) follow();
   }, [notes.length, fullText, view]);
-
-  // Slice 250: the live strip sticks to its own newest line. Instant jumps
-  // only (no smooth scrolling, no animation), so there is no flicker and
-  // reduced motion needs no exception.
-  useLayoutEffect(() => {
-    const el = liveRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [liveLines]);
 
   // A resize or text step can move the bottom; keep following.
   useEffect(() => {
@@ -113,44 +93,7 @@ export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
 
   return (
     <section className="notes" data-notes aria-label={words.label} data-testid="notes">
-      <div className="notes-head" role="tablist" data-testid="notes-tabs" hidden={tabsHidden}>
-        {/* Large-print look (designer, PR 176): no visible "Notes" title; the tabs say it. The
-            heading stays for screen readers. */}
-        <h2 className="visually-hidden">{words.title}</h2>
-        <div className="notes-switch">
-          <button
-            type="button"
-            role="tab"
-            id={`${tabIds}-notes`}
-            aria-controls={`${tabIds}-panel`}
-            aria-selected={view === "notes"}
-            className={view === "notes" ? "tab-pill tab-pill-active" : "tab-pill"}
-            onClick={() => setTab("notes")}
-          >
-            {words.tabNotes}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id={`${tabIds}-all`}
-            aria-controls={`${tabIds}-panel`}
-            aria-selected={view === "all"}
-            className={view === "all" ? "tab-pill tab-pill-active" : "tab-pill"}
-            onClick={() => setTab("all")}
-          >
-            {words.tabEverything}
-          </button>
-        </div>
-      </div>
-      {view === "notes" && liveLines.length ? (
-        <div ref={liveRef} className="live-strip" role="log" aria-label={words.tabEverything} data-testid="live-strip">
-          {liveLines.map((line, i) => (
-            <p key={i} className="live-line" data-testid="live-line">
-              {line}
-            </p>
-          ))}
-        </div>
-      ) : null}
+      <h2 className="visually-hidden">{words.title}</h2>
       <div
         ref={listRef}
         className="note-scroll"
@@ -161,22 +104,17 @@ export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
         onPointerDown={markUser}
         onKeyDown={markUser}
         tabIndex={0}
-        // Slice 25 (issue 104): the tabs' panel, named by the selected tab; a named group
-        // when the tabs are hidden (a warning on a phone at big text).
-        id={`${tabIds}-panel`}
-        role={tabsHidden ? "group" : "tabpanel"}
-        aria-labelledby={tabsHidden ? undefined : `${tabIds}-${view === "notes" ? "notes" : "all"}`}
-        aria-label={tabsHidden ? (view === "notes" ? words.label : words.everythingLabel) : undefined}
+        role="tabpanel"
+        aria-label={view === "notes" ? words.label : words.everythingLabel}
         data-testid="note-scroll"
       >
         {view === "notes" ? (
           notes.length ? (
             <ul className="note-list" data-testid="note-list">
               {notes.map((n, i) => {
-                const hot = state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight;
-                // Warm boards: the newest note in calm sits on the olive wash, in ink and bold.
-                const newest = !hot && state.level === "ok" && i === notes.length - 1;
-                const cls = ["note", hot ? "note-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
+                const hotNote = state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight;
+                const newest = !hotNote && state.level === "ok" && i === notes.length - 1;
+                const cls = ["note", hotNote ? "note-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
                 const at = n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
                 return (
                 <li
@@ -184,7 +122,7 @@ export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
                   className={cls}
                   data-testid="note"
                 >
-                  {/* Warm boards (issue 242): the time a note appeared, mm:ss from the call start. */}
+                  {/* Designer 18:51Z: the time a note appeared, muted 16px tabular, no leading zero. */}
                   {typeof at === "number" && Number.isFinite(at) ? (
                     <span className="note-time" data-testid="note-time">
                       {formatNoteTime(at)}
@@ -221,7 +159,7 @@ export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
             </div>
           )
         ) : null}
-        {/* Always in the page (hidden on the Notes tab) so the word-for-word text keeps one home. */}
+        {/* Always in the page (hidden on the Notes view) so the word-for-word text keeps one home. */}
         <p className="full-text" data-testid="full-text" hidden={view !== "all"}>
           {fullText}
         </p>

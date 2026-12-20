@@ -60,17 +60,17 @@ test.describe("live transcript strip", () => {
     expect(stuck.atBottom).toBe(true);
   });
 
-  test("the Everything said tab shows the words once, with no strip", async ({ page }) => {
+  test("the Everything said chip shows the words once, with no strip", async ({ page }) => {
     await say(page, SAMPLE_LINES[0]);
     await sayPartial(page, "Still speaking right now");
     await expect(page.getByTestId("live-strip")).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("tab", { name: "Everything said" }).click();
+    await page.getByTestId("notes-chip").click();
     await expect(page.getByTestId("full-text")).toBeVisible();
     await expect(page.getByTestId("live-strip")).toHaveCount(0);
     await expect(page.getByTestId("full-text")).toContainText("Still speaking right now");
   });
 
-  test("designer ruling: strip is muted, weight 400, 2 lines max, 1px hairline", async ({ page }) => {
+  test("designer 2:56: strip is muted, weight 400, 2 lines max, 1px top hairline", async ({ page }) => {
     await say(page, SAMPLE_LINES[0]);
     await say(page, SAMPLE_LINES[1]);
     await sayPartial(
@@ -81,24 +81,25 @@ test.describe("live transcript strip", () => {
     await expect(strip).toBeVisible({ timeout: 10_000 });
     const m = await strip.evaluate((el) => {
       const cs = getComputedStyle(el);
+      const outer = getComputedStyle(el.parentElement!);
       const line = el.querySelector<HTMLElement>('[data-testid="live-line"]')!;
       const lh = parseFloat(getComputedStyle(line).lineHeight);
       return {
         color: cs.color,
         weight: cs.fontWeight,
         fontSize: parseFloat(cs.fontSize),
-        borderBottomWidth: cs.borderBottomWidth,
-        borderBottomColor: cs.borderBottomColor,
+        borderTopWidth: outer.borderTopWidth,
+        borderTopColor: outer.borderTopColor,
         maxHeight: parseFloat(cs.maxHeight),
         lineH: lh,
         overflow: el.scrollHeight - el.clientHeight,
       };
     });
-    expect(m.color).toBe("rgb(74, 70, 61)");
+    expect(m.color).toBe("rgb(74, 75, 70)");
     expect(m.weight).toBe("400");
     expect(m.fontSize).toBeLessThanOrEqual(22);
-    expect(m.borderBottomWidth).toBe("1px");
-    expect(m.borderBottomColor).toBe("rgba(71, 67, 42, 0.14)");
+    expect(m.borderTopWidth).toBe("1px");
+    expect(m.borderTopColor).toBe("rgb(230, 231, 225)");
     expect(m.maxHeight).toBeLessThanOrEqual(m.lineH * 2 + 16);
     expect(m.overflow).toBeGreaterThan(0);
   });

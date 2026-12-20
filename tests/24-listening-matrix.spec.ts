@@ -62,7 +62,8 @@ type Measure = {
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
   /** Slice 26 (R5): the reminder's colours against the surface and text tokens. */
-  reminder: { bg: string; border: string; text: string; buttonBg: string; buttonBorder: string; buttonText: string; surface: string; ink: string; buttonContrast: number; buttonHeight: number; buttonRing: string } | null;
+  reminder: { bg: string; border: string; borderW: string; text: string; buttonBg: string; buttonBorder: string; buttonText: string; list: string; line: string; ink: string; buttonContrast: number; buttonHeight: number; buttonRing: string } | null;
+  barShown: boolean;
 };
 
 for (const surface of SURFACES)
@@ -151,6 +152,7 @@ for (const surface of SURFACES)
               docOverflowX: document.documentElement.scrollWidth - window.innerWidth,
               drops: root.dataset.drops ?? "",
               fits: root.dataset.fits ?? "",
+              barShown: !!root.querySelector('[data-testid="listen-bar"]'),
               smallTargets,
               newestNote,
               visibleStops,
@@ -200,11 +202,13 @@ for (const surface of SURFACES)
                 return {
                   bg: rs.backgroundColor,
                   border: rs.borderTopColor,
+                  borderW: rs.borderTopWidth,
                   text: rs.color,
                   buttonBg,
                   buttonBorder: `${bs.borderTopStyle} ${bs.borderTopWidth} ${bs.borderTopColor}`,
                   buttonText,
-                  surface: probe("--color-surface"),
+                  list: probe("--color-g-list"),
+                  line: probe("--color-g-line"),
                   ink: probe("--color-text"),
                   buttonContrast: (hi + 0.05) / (lo + 0.05),
                   buttonHeight,
@@ -250,55 +254,29 @@ for (const surface of SURFACES)
             if (await card.isVisible()) failures.push("status card still shown beside the reminder");
             const r = m.reminder;
             if (!r) failures.push("reminder not measured");
-            // Warm boards (issue 238/239): "I said it" is a secondary button: a white box with the
-            // control edge (--color-control-border: #6E685C at 1.5px normal, black at 2px in high
-            // contrast), ink text at 7:1 or more, at least 44px tall, with the app's focus ring.
+            // Designer 18:51Z: "Say this first" is one #F1F2ED box with an "I said it" link: ink
+            // text at 7:1 or more, a 44px target, with the app's focus ring.
             else if (
-              r.bg !== r.surface ||
-              (r.border !== r.ink && r.border !== "rgb(110, 104, 92)") ||
+              r.bg !== r.list ||
+              (r.borderW !== "0px" && r.border !== r.line) ||
               r.text !== r.ink ||
-              r.buttonBg !== r.surface ||
-              !new RegExp(`^solid (1|1\\.5|[2-9](\\.\\d+)?)px (rgb\\(110, 104, 92\\)|${r.ink.replace(/[()]/g, "\\$&")})$`).test(r.buttonBorder) ||
               r.buttonText !== r.ink ||
               r.buttonContrast < 7 ||
               r.buttonHeight < 44 ||
               !/^(solid|auto) [1-9]/.test(r.buttonRing)
             )
-              failures.push(`reminder: the card is not surface and ink, or "I said it" is not a secondary button (white box, ink edge, 7:1, 44px, focus ring): ${JSON.stringify(r)}`);
+              failures.push(`reminder: not the #F1F2ED Say this first box with an ink I said it link (7:1, 44px, focus ring): ${JSON.stringify(r)}`);
           }
-          if (state.name === "said" && !(await page.getByTestId("status-ok").isVisible())) failures.push("status card did not come back after I said it");
-          // Slice 26 (designer 01:24Z): on a phone in calm the "Hang up if..." card shows, taking the room
-          // it needs; it goes only when the newest note would otherwise be cut off.
+          if (state.name === "said") {
+            if (await page.getByTestId("recording-reminder").count()) failures.push("Say this first box still shown after I said it");
+            if (m.barShown && !(await page.getByTestId("bar-status").isVisible())) failures.push("status chip did not show after I said it");
+          }
+          // Designer 18:51Z: the calm reference card is removed; the newest note keeps two lines.
           if (surface.name.startsWith("phone") && (state.name === "calm" || state.name === "said")) {
-            // Reviewer at 9663829: the newest note keeps two lines (or all of it if shorter).
             const nn = m.newestNote;
             if (nn && nn.visible < Math.min(2 * nn.lineHeight + 8, nn.height) - 1)
               failures.push(`newest note cut to under two lines (${Math.round(nn.visible)}px of ${Math.round(nn.height)}px; two lines are ${Math.round(2 * nn.lineHeight + 8)}px)`);
-            const dropped = m.drops.split(" ").includes("drop-reference");
-            const cardShown = await page.getByTestId("reference-card").isVisible();
-            if (!dropped && !cardShown) failures.push(`"Hang up if..." card hidden without the drop step`);
-            // Designer 01:55Z: the calm second line goes before the card is ever dropped.
-            if (dropped && (await page.locator(".calm-line").isVisible())) failures.push(`"Hang up if..." card dropped while the calm second line still shows`);
-            if (dropped) {
-              const without = await page.evaluate(() => {
-                const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
-                root.classList.remove("drop-reference");
-                const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]');
-                const notes = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')];
-                let cut = true;
-                if (scroll && notes.length && scroll.getBoundingClientRect().height > 0) {
-                  const sr = scroll.getBoundingClientRect();
-                  const n = notes[notes.length - 1].getBoundingClientRect();
-                  const line = parseFloat(getComputedStyle(notes[notes.length - 1]).lineHeight);
-                  cut = Math.max(0, Math.min(n.bottom, sr.bottom) - Math.max(n.top, sr.top)) < Math.min(2 * line + 8, n.height) - 1;
-                }
-                const advice = root.querySelector<HTMLElement>("[data-advice]")!;
-                const clipped = advice.scrollHeight > advice.clientHeight + 1 || root.scrollHeight > root.clientHeight + 1;
-                root.classList.add("drop-reference");
-                return cut || clipped;
-              });
-              if (!without) failures.push(`"Hang up if..." card dropped although the newest note would fit with it`);
-            }
+            if (await page.getByTestId("reference-card").count()) failures.push(`calm reference card shown (removed by designer 18:51Z)`);
           }
           if (state.name === "stop") {
             for (const [what, loc] of [

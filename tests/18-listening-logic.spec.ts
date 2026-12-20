@@ -34,11 +34,11 @@ test.describe("hearing line (packet §4.4)", () => {
 });
 
 test.describe("listening pill", () => {
-  test("formats the timer as mm:ss, minutes carrying on past an hour", () => {
-    expect(formatElapsed(0)).toBe("00:00");
-    expect(formatElapsed(252_000)).toBe("04:12");
+  test("formats the timer as m:ss, minutes carrying on past an hour", () => {
+    expect(formatElapsed(0)).toBe("0:00");
+    expect(formatElapsed(252_000)).toBe("4:12");
     expect(formatElapsed(3_903_000)).toBe("65:03");
-    expect(formatElapsed(-5)).toBe("00:00");
+    expect(formatElapsed(-5)).toBe("0:00");
   });
 
   test("the phone pill's accessible name is spoken words (design decision 3)", () => {

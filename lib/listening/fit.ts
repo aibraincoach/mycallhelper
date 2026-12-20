@@ -57,6 +57,7 @@ export const STOP_DROPS: readonly DropStep[] = [
   { cls: "drop-hearing", label: "hearing line", phoneOnly: true },
   TIGHT_STOP,
   { cls: "drop-email", label: "email status" },
+  { cls: "drop-why", label: "caller quote and reason" },
   { cls: "drop-codes", label: "“Don't share any codes.”", phoneOnly: true },
   { cls: "cap-stop-word", label: "STOP word capped at 150%", phoneOnly: true },
   ...CALL_LINE_DROPS,

@@ -190,8 +190,8 @@ test.describe("the pill during a warning", () => {
               expect(m.cards, `${id}: no problem card during ${level}`).toBe(0);
               expect(m.dataProblem, id).toBe(kind);
               expect(m.pillLabel, id).toMatch(/^Problem, /);
-              if (v.phone) expect(m.pillText, `${id}: icon and time only`).toMatch(/^\d\d:\d\d$/);
-              else expect(m.pillText, id).toMatch(/^Problem · \d\d:\d\d$/);
+              if (v.phone) expect(m.pillText, `${id}: icon and time only`).toMatch(/^\d?\d:\d\d$/);
+              else expect(m.pillText, id).toMatch(/^Problem · \d?\d:\d\d$/);
               // Look: the warm surface (white in high contrast), an ink edge (2px; 3px in high
               // contrast), square.
               expect(rgb(m.style.bg), id).toEqual(c === "high" ? [255, 255, 255] : [255, 253, 248]);
