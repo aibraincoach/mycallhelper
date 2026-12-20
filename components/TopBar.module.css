@@ -151,15 +151,22 @@
 }
 
 .pill .logo {
-  color: var(--color-listening);
+  /* Owner 18:41Z: the timer's bars are green while listening. */
+  color: var(--color-ok);
 }
 
-/* The sample call keeps its soft blue Listening pill (designer ruling): the same box, tinted. */
+/* The sample call keeps its soft blue Listening pill (designer ruling): the same box, tinted,
+   with the sample title beside it and the time inside, so the title is not said twice. */
 .pillSample {
   background: var(--color-listening-wash);
   border-color: var(--color-listening-wash);
   border-radius: var(--radius-pill);
   color: var(--color-listening);
+}
+
+.pillSample .pillSampleLong,
+.pillSample .pillSampleShort {
+  display: none;
 }
 
 /* Phone: the title and time share the bar with the readability control. The live waveform

@@ -797,28 +797,6 @@
   display: none;
 }
 
-/* Live words (designer ruling): muted, weight 400, body size or one step below, max 2 lines,
-   no fade, a 1px hairline under it. */
-.live-strip {
-  max-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) * 2 + var(--space-2) * 2);
-  border-bottom: 1px solid var(--color-hair);
-  padding-bottom: var(--space-2);
-  color: var(--color-muted);
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.9);
-  font-weight: 400;
-}
-
-.live-line {
-  font-weight: 400;
-}
-
-/* Under 400px wide at 175%+, the live strip steps aside so the newest note keeps its room. */
-@media (max-width: 399.98px) {
-  :is([data-text-step="3"], [data-text-step="4"]) .listening .notes .live-strip {
-    display: none;
-  }
-}
-
 .note-list {
   gap: var(--space-1);
 }
@@ -888,7 +866,8 @@
 
 .listen-wave {
   flex: none;
-  color: var(--color-listening);
+  /* Owner 18:41Z: the quiet thumb bar shows the timer's green bars. */
+  color: var(--color-ok);
 }
 
 .listen-wave rect {
@@ -913,8 +892,8 @@
   padding: var(--space-2) var(--space-4);
   border: none;
   border-radius: var(--radius);
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-text);
+  color: var(--color-surface);
   font-family: inherit;
   font-size: calc(var(--font-body) * min(var(--text-scale), 1.25));
   font-weight: 700;
@@ -924,6 +903,7 @@
 
 .listen-bar .stop-bottom:hover:not(:disabled) {
   background: var(--color-brand-strong);
+  color: var(--color-on-brand);
 }
 
 .listen-bar .stop-bottom:disabled {
@@ -943,8 +923,8 @@
 }
 
 [data-contrast="high"] .listen-bar .stop-bottom {
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-text);
+  color: var(--color-surface);
 }
 
 [data-contrast="high"] .listen-bar .stop-bottom:disabled {
