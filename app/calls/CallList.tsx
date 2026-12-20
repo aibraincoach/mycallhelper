@@ -42,14 +42,14 @@ export function CallList({ calls, searchQuery, now }: Props) {
   // (the rows already say so); otherwise nothing on screen would say which day.
   const showDayHeadings = groups.length > 1 || ![t.time.today, t.time.yesterday].includes(groups[0]?.heading ?? "");
   return (
-    <div className={styles.callList} data-testid="call-list">
+    <div className={styles.callList}>
       {groups.map((group) => (
         <section key={group.heading} className={styles.callDayGroup} data-testid="call-day-group">
           {showDayHeadings ? <h3 className={styles.callDayHeading}>{group.heading}</h3> : null}
           <ul className={styles.callDayRows}>
             {group.calls.map((call) => (
               <li key={call.id}>
-                <CallRow call={call} now={now} />
+                <CallRow call={call} now={now} showDay={showDayHeadings} />
               </li>
             ))}
           </ul>

@@ -106,6 +106,16 @@
   --color-listening-wash: #e8f0f5;
   --color-honey: #f6e6c8;
 
+  /* Granola home tokens (issue 263, designer 18:51Z): page, list, cards and ink for My calls. */
+  --color-page: #f7f8f3;
+  --color-list-bg: #f1f2ed;
+  --color-card: #fcfcf7;
+  --color-card-border: #e6e7e1;
+  --color-ink: #13140f;
+  --color-ink-muted: #4a4b46;
+  --color-live: #2f7a17;
+  --color-date-month: #96300a; /* designer #a3360a, darkened a touch to keep 7:1 on white */
+
   /* Component colours (#71). */
   --color-ok-strong: #1e6b33; /* ok green edges and ticks (summary verdict, sent/emailed) */
   --color-ok-strong-text: #24400b; /* text on the light green tint (7:1 or better) */
@@ -216,6 +226,14 @@
   --shadow-window: none;
   /* Slice 28/29 (issues 92 and 79): controls and the summary's status cards are white with black edges. */
   --color-control-border: #000000;
+  --color-page: #ffffff;
+  --color-list-bg: #ffffff;
+  --color-card: #ffffff;
+  --color-card-border: #000000;
+  --color-ink: #000000;
+  --color-ink-muted: #000000;
+  --color-live: #000000;
+  --color-date-month: #000000;
   --color-hair: #000000;
   --color-ok-surface: #ffffff;
   --color-ok-tint: #ffffff;
@@ -328,6 +346,22 @@ body {
   line-height: var(--line-height-body);
   /* Long words (emails, numbers) wrap instead of forcing a horizontal scroll */
   overflow-wrap: anywhere;
+}
+
+/* Granola home (issue 263): My calls sits on the soft grey-green list background and fits
+   the viewport (the call list scrolls inside). */
+body:has([data-testid="my-calls-screen"]) {
+  background-color: var(--color-list-bg);
+  background-image: none;
+}
+.page:has([data-testid="my-calls-screen"]) {
+  padding-bottom: var(--space-4);
+}
+@media (max-width: 499.98px) {
+  .page:has([data-testid="my-calls-screen"]) {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
 }
 
 /* Headings are 1.5x (h1) and 1.2x (h2) body text, but on narrow screens they

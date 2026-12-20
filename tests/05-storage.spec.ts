@@ -25,7 +25,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(APP);
 
-  await expect(page.getByTestId("helper-line")).toContainText("Add your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call for help");
 
   // Write through the app's own storage module.
   await page.evaluate(
@@ -38,7 +38,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   );
 
   await page.reload();
-  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
 
   const readBack = await page.evaluate(async () => {

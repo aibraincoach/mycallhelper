@@ -21,9 +21,11 @@ export function AllowMicrophoneScreen() {
   const a = t.allowMicrophone;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   const onContinue = async () => {
     setBusy(true);
+    setBlocked(false);
     try {
       const source = await openMicrophone();
       source.stop();
@@ -31,36 +33,56 @@ export function AllowMicrophoneScreen() {
       router.push("/listening");
     } catch (error) {
       const kind = error instanceof AudioSourceError ? error.kind : "b";
+      // Designer 18:51Z: a denied prompt stays on this screen and explains how to unblock it.
+      if (kind === "a") {
+        setBusy(false);
+        setBlocked(true);
+        return;
+      }
       router.push(`/problem?kind=${kind}`);
     }
   };
 
   return (
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      {/* Warm boards (issue 239): the kitchen-table illustration, Step 1 of 2, Literata headline. */}
-      <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
-      <p className={styles.step}>{a.step}</p>
-      <h1 className={styles.title}>{a.title}</h1>
-      <p className={styles.lead}>
-        {a.lead.before}
-        <b>{a.lead.bold}</b>
-        {a.lead.after}
-      </p>
-      {/* Warm boards (issue 236, designer ruling): the blue privacy note carries the privacy points. */}
-      <div className={styles.privacyNote} data-testid="allow-privacy-note">
-        <span className={styles.privacyIcon} aria-hidden>
-          <MicIcon />
-        </span>
-        <ul className={styles.privacyList}>
-          <li>{a.note}</li>
-          <li>{t.welcome.goodToKnow.sent}</li>
-          <li className={styles.storageWide}>{t.welcome.goodToKnow.storageWide}</li>
-          <li className={styles.storagePhone}>{t.welcome.goodToKnow.storagePhone}</li>
-        </ul>
+      <div className={styles.micScroll}>
+        {/* Granola match: the illustration is dropped on short phones and at large text. */}
+        <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
+        <h1 className={styles.title}>{a.title}</h1>
+        <p className={styles.lead}>
+          {a.lead.before}
+          <b>{a.lead.bold}</b>
+          {a.lead.after}
+        </p>
+        {/* Warm boards (issue 236): the blue privacy note carries the privacy points. */}
+        <div className={styles.privacyNote} data-testid="allow-privacy-note">
+          <span className={styles.privacyIcon} aria-hidden>
+            <MicIcon />
+          </span>
+          <ul className={styles.privacyList}>
+            <li>{a.privacy.listen}</li>
+            <li>{a.privacy.keep}</li>
+            <li>{a.privacy.notes}</li>
+            <li>{a.privacy.internet}</li>
+          </ul>
+        </div>
       </div>
-      <button type="button" className={styles.continue} onClick={() => void onContinue()} disabled={busy} data-testid="allow-continue">
-        {a.continue}
-      </button>
+      <div className={styles.actionBar}>
+        {blocked ? (
+          <>
+            <p className={styles.blocked} role="alert" data-testid="allow-blocked">
+              {a.blocked}
+            </p>
+            <button type="button" className={styles.continue} onClick={() => void onContinue()} disabled={busy} data-testid="allow-continue">
+              {t.problems.tryAgain}
+            </button>
+          </>
+        ) : (
+          <button type="button" className={styles.continue} onClick={() => void onContinue()} disabled={busy} data-testid="allow-continue">
+            {a.continue}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
