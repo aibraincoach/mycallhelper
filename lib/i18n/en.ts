@@ -130,6 +130,27 @@ export const en = {
     saveChanges: "Save changes",
     saveAndContinue: "Save and continue",
     skip: "Skip for now",
+    /** Issue 263: the first-visit front page (designer direction 18:14Z). */
+    onboarding: {
+      headline: "A calm second pair of ears on every phone call.",
+      subline:
+        "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
+      howTitle: "How it works",
+      rows: {
+        speaker: {
+          title: "Put the call on speaker",
+          line: "Keep this page open next to the phone.",
+        },
+        notes: {
+          title: "Read the notes as you talk",
+          line: "Big, plain words, written as the call goes.",
+        },
+        stop: {
+          title: "Hang up on STOP",
+          line: "Then call someone you trust.",
+        },
+      },
+    },
   },
 
   myCalls: {

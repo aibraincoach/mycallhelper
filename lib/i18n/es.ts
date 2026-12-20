@@ -118,6 +118,27 @@ export const es: Messages = {
     saveChanges: "Guardar los cambios",
     saveAndContinue: "Guardar y continuar",
     skip: "Omitir por ahora",
+    /** Issue 263: builder's Spanish; flagged false until the reviewer passes it. */
+    onboarding: {
+      headline: "Un segundo par de oídos para cada llamada.",
+      subline:
+        "Ponga la llamada en altavoz. My Call Helper anota lo que se dice y le dice que cuelgue si parece una estafa.",
+      howTitle: "Cómo funciona",
+      rows: {
+        speaker: {
+          title: "Ponga la llamada en altavoz",
+          line: "Mantenga esta página abierta junto al teléfono.",
+        },
+        notes: {
+          title: "Lea las notas mientras habla",
+          line: "Palabras sencillas y grandes, escritas durante la llamada.",
+        },
+        stop: {
+          title: "Cuelgue en ALTO",
+          line: "Luego llame a alguien de confianza.",
+        },
+      },
+    },
   },
 
   myCalls: {

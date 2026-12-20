@@ -56,10 +56,10 @@ const SCREENS: Screen[] = [
     name: "welcome (errors)",
     firstVisit: true,
     run: async (page, lang) => {
-      await page.goto(`${APP}welcome`);
+      await page.goto(`${APP}welcome?mode=edit`);
       await waitForHydration(page);
       await page.locator('input[name="email"]').fill("not-an-email");
-      await page.getByRole("button", { name: t(lang).welcome.saveAndContinue }).click();
+      await page.getByRole("button", { name: t(lang).welcome.saveChanges }).click();
       await page.getByTestId("name-error").waitFor();
     },
   },

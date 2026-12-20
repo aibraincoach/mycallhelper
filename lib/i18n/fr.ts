@@ -123,6 +123,27 @@ export const fr: Messages = {
     saveChanges: "Enregistrer les changements",
     saveAndContinue: "Enregistrer et continuer",
     skip: "Passer pour l'instant",
+    /** Issue 263: builder's Canadian French; flagged false until the reviewer passes it. */
+    onboarding: {
+      headline: "Une deuxième paire d'oreilles pour chaque appel.",
+      subline:
+        "Mettez l'appel sur le haut-parleur. My Call Helper note ce qui se dit et vous dit de raccrocher si ça ressemble à une fraude.",
+      howTitle: "Comment ça marche",
+      rows: {
+        speaker: {
+          title: "Mettez l'appel sur le haut-parleur",
+          line: "Gardez cette page ouverte à côté du téléphone.",
+        },
+        notes: {
+          title: "Lisez les notes pendant l'appel",
+          line: "Des mots simples et gros, écrits pendant l'appel.",
+        },
+        stop: {
+          title: "Raccrochez à ARRÊT",
+          line: "Puis appelez une personne de confiance.",
+        },
+      },
+    },
   },
 
   myCalls: {

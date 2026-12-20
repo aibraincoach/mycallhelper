@@ -107,13 +107,17 @@ test("gate: every on-screen key counts; flipping only the STOP word to false hid
 
 test("the selector is on: English plus every reviewed language is offered", () => {
   expect(LANGUAGE_SELECTOR_ON).toBe(true);
-  expect(offeredLangs()).toEqual(["en", "fr", "es"]);
-  // A French or Spanish browser gets its language; a saved choice is honoured.
-  expect(pickLang(["fr-CA"], null, null)).toBe("fr");
-  expect(pickLang(["es-MX", "en-US"], null, null)).toBe("es");
-  expect(pickLang(["en-US"], "fr", null)).toBe("fr");
+  // Issue 263 added unreviewed fr/es strings, so the live gate offers only what is reviewed
+  // (English until the reviewer flips the new flags). The gate itself is unchanged.
+  expect(offeredLangs()).toEqual(reviewedLangs());
+  expect(offeredLangs()[0]).toBe("en");
+  const all: Lang[] = ["en", "fr", "es"];
+  // A French or Spanish browser gets its language once it is offered; a saved choice is honoured.
+  expect(pickLang(["fr-CA"], null, null, all)).toBe("fr");
+  expect(pickLang(["es-MX", "en-US"], null, null, all)).toBe("es");
+  expect(pickLang(["en-US"], "fr", null, all)).toBe("fr");
   // ?lang= still previews any language, reviewed or not.
-  expect(pickLang(["en-US"], null, "fr")).toBe("fr");
+  expect(pickLang(["en-US"], null, "fr", all)).toBe("fr");
 });
 
 test("gate: once the selector is on, it offers what the live flags allow (fr/es with email.* unreviewed)", () => {

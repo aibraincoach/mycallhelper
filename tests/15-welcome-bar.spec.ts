@@ -2,9 +2,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { midWordBreaks, proofPath, waitForHydration, writeProofText } from "./helpers";
 
-// Warm boards (issue 236): the Welcome hero. The hero carries the illustration, eyebrow,
-// headline, body, Try a sample call, Start listening, the privacy line and Skip; the person
-// form lives on Welcome edit mode (opened from My calls' "Your person" row).
+// Issue 263 (designer direction 18:14Z): the Welcome front page. Kitchen-table scene, one
+// olive Try a sample call button, real Listening and STOP captures, and three rows with icons
+// and brown numerals; the person form lives on Welcome edit mode.
 test.use({ returningVisitor: false });
 
 const WELCOME = "/mycallhelper/welcome";
@@ -54,7 +54,7 @@ for (const state of STATES) {
           const m = await page.evaluate(() => {
             const vh = window.innerHeight;
             const vw = window.innerWidth;
-            const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"], [data-testid="welcome-hero"]')!;
+            const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"], [data-testid="welcome-onboarding"]')!;
             const buttons = Array.from(scope.querySelectorAll<HTMLElement>("button, a")).map((b) => {
               const r = b.getBoundingClientRect();
               return {
@@ -95,10 +95,10 @@ for (const state of STATES) {
           }
           expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
           if (state === "first-visit") {
-            expect(m.buttons.map((b) => b.name)).toEqual(["Try a sample call", "Start listening", "Skip for now"]);
-            // At 100% on a phone the two hero actions fit the first screen; Skip may sit just below.
+            expect(m.buttons.map((b) => b.name)).toEqual(["Try a sample call"]);
+            // At 100% on a phone the one main action fits the first screen.
             if (surface.name === "360x780" && step === 0) {
-              for (const b of m.buttons.filter((x) => x.name !== "Skip for now"))
+              for (const b of m.buttons)
                 expect(b.inView, `${b.name} in view at 100% on a phone`).toBe(true);
             }
           }
@@ -115,16 +115,23 @@ for (const state of STATES) {
   }
 }
 
-test("hero order: illustration, eyebrow, headline, body, actions, privacy, skip", async ({ page }) => {
+test("front-page order: headline, subline, Try a sample call, scene, captures, How it works rows", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(WELCOME);
   await waitForHydration(page);
   const order = await page.evaluate(() => {
-    const hero = document.querySelector('[data-testid="welcome-hero"]')!;
-    return Array.from(hero.children).map((el) => el.tagName.toLowerCase());
+    const front = document.querySelector('[data-testid="welcome-onboarding"]')!;
+    const intro = front.children[0];
+    return {
+      top: Array.from(front.children).map((el) => el.tagName.toLowerCase()),
+      intro: Array.from(intro.children).map((el) => el.tagName.toLowerCase()),
+      rows: front.querySelectorAll("ol > li").length,
+    };
   });
-  expect(order.slice(0, 7)).toEqual(["img", "p", "h1", "p", "div", "p", "button"]);
-  writeProofText("hero-order.txt", order.join("\n"));
+  expect(order.top).toEqual(["div", "div", "div"]);
+  expect(order.intro).toEqual(["h1", "p", "a", "p"]);
+  expect(order.rows).toBe(3);
+  writeProofText("hero-order.txt", JSON.stringify(order));
 });
 
 test("errors: the save failure is shown in the person form (edit mode)", async ({ page }) => {
@@ -171,12 +178,12 @@ async function tabSequence(page: Page, count: number): Promise<string[]> {
   return seen;
 }
 
-test("tab order: hero link, Start listening, Skip; then the person form in edit mode", async ({ page }) => {
+test("tab order: Try a sample call; then the person form in edit mode", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
-  await expect(page.getByTestId("welcome-hero")).toBeVisible();
+  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
   const first = (await tabSequence(page, 6)).filter((s) => !/: Aa$/.test(s));
-  expect(first.slice(0, 3)).toEqual(["a: Try a sample call", "button: Start listening", "button: Skip for now"]);
+  expect(first.slice(0, 1)).toEqual(["a: Try a sample call"]);
 
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
@@ -204,7 +211,7 @@ for (const contrast of ["normal", "high"] as const) {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await waitForHydration(page);
       const m = await page.evaluate(() => {
-        const scope = document.querySelector('[data-testid="welcome-hero"]') as HTMLElement;
+        const scope = document.querySelector('[data-testid="welcome-onboarding"]') as HTMLElement;
         const buttons = Array.from(scope.querySelectorAll<HTMLElement>("button, a")).map((b) => {
           const r = b.getBoundingClientRect();
           return {
@@ -222,7 +229,7 @@ for (const contrast of ["normal", "high"] as const) {
         `card-actions-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
         `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
-      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call", "Start listening", "Skip for now"]);
+      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call"]);
       for (const b of m.buttons) {
         expect(b.w).toBeGreaterThanOrEqual(44);
         expect(b.h).toBeGreaterThanOrEqual(44);

@@ -32,24 +32,29 @@ async function finishFirstVisit(page: Page): Promise<void> {
 
 const formButtons = (page: Page) => page.getByTestId("helper-form").getByRole("button");
 
-test("P1: a first visit opens Welcome; Skip for now opens My calls; a reload opens My calls", async ({
+test("P1: a first visit opens the front page; Try a sample call starts the sample; a reload opens My calls", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(APP);
 
   await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Your notes for every phone call." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
+  ).toBeVisible();
   // No flash of My calls on the way.
   await expect(page.getByRole("heading", { name: "My calls" })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p1-01-first-visit-opens-welcome.png"), fullPage: true });
 
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  await page.getByTestId("welcome-try-sample").click();
+  await expect(page).toHaveURL(/\/mycallhelper\/(demo|listening)/);
+  expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
+  await page.goto(APP);
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: proofPath("p1-02-after-skip-my-calls.png"), fullPage: true });
+  await page.screenshot({ path: proofPath("p1-02-after-sample-my-calls.png"), fullPage: true });
 
   await page.reload();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
@@ -59,22 +64,25 @@ test("P1: a first visit opens Welcome; Skip for now opens My calls; a reload ope
   await page.screenshot({ path: proofPath("p1-03-reload-opens-my-calls.png"), fullPage: true });
 });
 
-test("P2: the Welcome copy is exact", async ({ page }) => {
+test("P2: the front-page copy is exact", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
 
-  // Warm boards (issue 236): the hero is the whole Welcome screen; helper setup moved to My calls.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your notes for every phone call.");
-  await expect(page.getByTestId("welcome-hero")).toBeVisible();
-  await expect(page.getByTestId("welcome-hero")).toContainText("Made for calm phone calls");
-  await expect(page.getByTestId("welcome-hero")).toContainText(
-    "Put the call on speaker. I write down what's said, and I tell you if it sounds like a scam.",
+  // Issue 263 (designer direction 18:14Z): the front page explains the app; no carousel.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "A calm second pair of ears on every phone call.",
   );
-  await expect(page.getByTestId("welcome-hero")).toContainText("Nothing is recorded. Notes stay on this device.");
+  const front = page.getByTestId("welcome-onboarding");
+  await expect(front).toBeVisible();
+  await expect(front).toContainText(
+    "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
+  );
   await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
-  await expect(page.getByRole("button", { name: "Start listening" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Skip for now" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
+  await expect(page.getByTestId("onboarding-row-speaker")).toContainText("Put the call on speaker");
+  await expect(page.getByTestId("onboarding-row-notes")).toContainText("Read the notes as you talk");
+  await expect(page.getByTestId("onboarding-row-stop")).toContainText("Hang up on STOP");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["How it works"]);
+  await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
   await expect(page.getByLabel("Their name")).toHaveCount(0);
 
   // Plain words only (packet §1 rule 5).
@@ -202,46 +210,53 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
   await expect(saveError).toHaveCount(0);
 });
 
-test("P4: Skip for now stores no helper and reaches My calls", async ({ page }) => {
+test("P4: Try a sample call stores no helper and marks the first visit done", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
 
-  // Warm boards (issue 236): no form on Welcome; Skip goes straight to My calls with no person.
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  // Issue 263: no form on the front page; Try a sample call is the one main action.
+  await page.getByTestId("welcome-try-sample").click();
 
-  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Add your person");
+  await expect(page).toHaveURL(/\/mycallhelper\/(demo|listening)/);
+  expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
   expect(await getHelper(page)).toBeUndefined();
+  await page.goto(APP);
+  await expect(page.getByTestId("helper-line")).toContainText("Add your person");
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: proofPath("p4-skip-stores-no-helper.png"), fullPage: true });
+  await page.screenshot({ path: proofPath("p4-try-sample-stores-no-helper.png"), fullPage: true });
 });
 
-test("P5: first visit to My calls is one press with no blocking step", async ({ page }) => {
+test("P5: first visit is one screen with one main action and no blocking step", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   const presses: string[] = [];
 
   await page.goto(APP);
   await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-  // Nothing to dismiss, no required field: "Skip for now" is ready immediately.
-  const skip = page.getByRole("button", { name: "Skip for now" });
-  await expect(skip).toBeEnabled();
+  // Nothing to dismiss, no required field, no carousel: Try a sample call is ready immediately.
+  const start = page.getByTestId("welcome-try-sample");
+  await expect(start).toBeEnabled();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
+  await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-01-welcome-no-blocking-step.png"), fullPage: true });
 
-  await skip.click();
-  presses.push("Skip for now");
+  await start.click();
+  presses.push("Try a sample call");
 
+  await expect(page).toHaveURL(/\/mycallhelper\/(demo|listening)/);
+  expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
+  await page.goto(APP);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-02-my-calls-after-one-press.png"), fullPage: true });
 
-  expect(presses).toEqual(["Skip for now"]);
+  expect(presses).toEqual(["Try a sample call"]);
   writeProofText(
     "p5-press-log.txt",
     [
-      "First visit -> Welcome (no blocking step) -> My calls",
-      `Presses from Welcome to My calls: ${presses.length} (${presses.join(", ")})`,
+      "First visit -> front page (no blocking step, no carousel) -> Try a sample call -> sample call",
+      `Presses from the front page to the sample call: ${presses.length} (${presses.join(", ")})`,
       'The rest of the four-press path ("Start listening", "Continue", "Allow") is captured in the listening slice (#7/#20), per SPEC proof item 5 (PM decision A) and packet §7 as amended (D1).',
     ].join("\n"),
   );
@@ -281,12 +296,14 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await expect(page.getByTestId("helper-line")).toContainText("Your person");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
 
-  // 2. "How to use this": same edit mode, prefilled. The top-bar "My calls"
-  //    button leaves without saving.
-  await openFrom("how-to-use");
-  await expectEditMode();
-  await expect(page.getByLabel("Their name")).toHaveValue("Sarah Lee");
-  await page.getByLabel("Their name").fill("Not saved");
+  // 2. "How to use this" reopens the front page (issue 263), with My calls in the top
+  //    bar because the first visit is done. The top-bar "My calls" button returns.
+  await page.getByTestId("how-to-use").click();
+  await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
+  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." })).toBeVisible();
+  await expect(page.getByLabel("Their name")).toHaveCount(0);
+  await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByTestId("helper-line")).toContainText("Your person");
@@ -451,17 +468,19 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await page.setViewportSize({ width: 1180, height: 820 });
   const exercised: string[] = [];
 
-  // Welcome, first visit (issue 236 warm hero): the sample link, Start listening and Skip;
-  // the bar has no "My calls" button yet (it would only bounce back here).
+  // Front page, first visit (issue 263): the one main action (Try a sample call), and no
+  // "My calls" button yet (it would only bounce back here).
   await page.goto(WELCOME);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
   await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
-  await expect(page.getByRole("button", { name: "Start listening" })).toBeVisible();
+  await expect(page.getByTestId("welcome-try-sample")).toBeVisible();
 
-  await page.getByRole("button", { name: "Skip for now" }).click();
-  exercised.push("Skip for now -> My calls, nothing stored");
-  await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+  await page.getByTestId("welcome-try-sample").click();
+  exercised.push("Try a sample call -> sample call, first visit done, nothing stored");
+  await expect(page).toHaveURL(/\/mycallhelper\/(demo|listening)/);
   expect(await getHelper(page)).toBeUndefined();
+  await page.goto(APP);
+  await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
 
   // My calls with no person: person row, sample demo link, footer link.
   const links = (await page.locator("main a").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
@@ -483,7 +502,14 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
 
   await page.getByRole("link", { name: "How to use this" }).click();
-  exercised.push("How to use this -> Welcome edit mode");
+  exercised.push("How to use this -> front page");
+  await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
+  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
+  await page.getByTestId("top-bar-my-calls").click();
+  await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+
+  await page.getByTestId("helper-line").click();
+  exercised.push("Add your person -> Welcome edit mode");
   await expect(page).toHaveURL(/mode=edit$/);
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
@@ -496,13 +522,13 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   exercised.push("Change -> Welcome edit mode, prefilled");
   await expect(page.getByLabel("Their email")).toHaveValue("sarah@example.com");
 
-  // "Skip for now" is exercised in P1, P4 and P5; the readability controls in
+  // "Try a sample call" is exercised in P1, P4 and P5; the readability controls in
   // the foundation suite (06-controls.spec.ts), and they are unchanged here.
   writeProofText(
     "p8-controls-exercised.txt",
     [
       ...exercised,
-      "Skip for now -> My calls, nothing stored (P1, P4, P5)",
+      "Try a sample call -> sample call, nothing stored (P1, P4, P5)",
       "Smaller text / Bigger text / High contrast -> foundation suite 06-controls.spec.ts",
     ].join("\n"),
   );

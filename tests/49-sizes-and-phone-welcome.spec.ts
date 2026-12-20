@@ -65,8 +65,33 @@ test.describe("sizes (Issue 87, 94)", () => {
         expect(Math.abs(startPx - s.start[step === 0 ? 0 : 1]), `Start listening ${startPx}px`).toBeLessThanOrEqual(1);
         const sizes = await controlSizes(page);
         const names = sizes.map((c) => c.name);
-        expect(names).toContain("Find a call");
+        // Issue 263: with no saved calls there is nothing to search, so the search box is hidden.
+        expect(names).not.toContain("Find a call");
         for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        // With a saved call the search box is shown at body size or more.
+        await page.evaluate(async () => {
+          const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+          await db.putCall({
+            id: "s49-ok",
+            startTime: new Date().toISOString(),
+            length: 120,
+            title: "Dr. Patel's office",
+            about: ["Appointment confirmed."],
+            notes: [],
+            fullText: "Your appointment is confirmed.",
+            verdict: "ok",
+            reasons: [],
+            todoStates: {},
+            falseAlarm: false,
+            hungUp: true,
+          });
+        });
+        await page.reload();
+        await waitForHydration(page);
+        await expect(page.getByTestId("call-list")).toBeVisible();
+        const withCall = await controlSizes(page);
+        expect(withCall.map((c) => c.name)).toContain("Find a call");
+        for (const c of withCall) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         const helper = page.getByTestId("helper-line");
         const helperPx = await helper.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         expect(helperPx, "No helper set up").toBeGreaterThanOrEqual(BODY * scale - 0.1);
@@ -79,18 +104,20 @@ test.describe("sizes (Issue 87, 94)", () => {
         await page.screenshot({ path: proofPath(`s32-my-calls-${s.name}-${pct}.png`) });
       });
 
-      test(`welcome ${s.name} ${pct}%: hero actions and Skip at body size or more`, async ({ page }) => {
+      test(`welcome ${s.name} ${pct}%: front-page button and reading text at body size or more`, async ({ page }) => {
         await page.setViewportSize({ width: s.width, height: s.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(WELCOME);
         await waitForHydration(page);
         const sizes = await controlSizes(page);
-        // Warm boards (issue 236): the hero carries Try a sample call (a link), Start listening and Skip.
-        for (const n of ["Start listening", "Skip for now"]) {
-          expect(sizes.map((c) => c.name)).toContain(n);
-        }
+        // Issue 263 (designer direction): the front page carries one olive Try a sample call button.
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         expect(samplePx, `Try a sample call ${samplePx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
+          const title = el.querySelector("p");
+          return title ? parseFloat(getComputedStyle(title).fontSize) : 0;
+        });
+        expect(rowPx, `How-it-works row ${rowPx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} stays put`).toBeLessThanOrEqual(18);
         await noSideScroll(page);
@@ -111,7 +138,7 @@ test.describe("sizes (Issue 87, 94)", () => {
   }
 });
 
-test.describe("warm Welcome hero (issue 236)", () => {
+test.describe("Welcome front page (issue 263)", () => {
   test.use({ returningVisitor: false });
 
   for (const width of [360, 320]) {
@@ -122,14 +149,14 @@ test.describe("warm Welcome hero (issue 236)", () => {
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(WELCOME);
         await waitForHydration(page);
-        await page.getByTestId("welcome-hero").waitFor();
+        await page.getByTestId("welcome-onboarding").waitFor();
         const buttons = await page.evaluate(() =>
-          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-hero"] button, [data-testid="welcome-hero"] a')).map((b) => {
+          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a')).map((b) => {
             const r = b.getBoundingClientRect();
             return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
           }),
         );
-        expect(buttons.map((b) => b.label)).toEqual(["Try a sample call", "Start listening", "Skip for now"]);
+        expect(buttons.map((b) => b.label)).toEqual(["Try a sample call"]);
         for (const b of buttons) {
           expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
           expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);
@@ -141,13 +168,13 @@ test.describe("warm Welcome hero (issue 236)", () => {
     }
   }
 
-  test("Skip for now reaches My calls from the hero; the person form saves from edit mode", async ({ page }) => {
+  test("Try a sample call starts the sample and marks the first visit; the person form saves from edit mode", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 700 });
     await page.goto(WELCOME);
     await waitForHydration(page);
-    await page.getByRole("button", { name: "Skip for now" }).click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
-    await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+    await page.getByTestId("welcome-try-sample").click();
+    await expect(page).toHaveURL(/\/mycallhelper\/(demo|listening)/, { timeout: 15_000 });
+    expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
 
     await page.goto(EDIT);
     await waitForHydration(page);

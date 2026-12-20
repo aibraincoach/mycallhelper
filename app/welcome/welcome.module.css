@@ -666,24 +666,142 @@
   }
 }
 
-/* Warm boards (issue 236): the Welcome hero. */
-.hero {
+/* Issue 263: the first-visit front page (designer direction 18:14Z). Kitchen-table
+   scene, one olive Try a sample call button, real Listening and STOP captures with a soft
+   shadow, and three rows with icons and brown numerals. Literata only for the title and
+   numerals; all reading text is Atkinson. 4/8 spacing scale, tokens only. */
+:global(main.page):has(.onboarding) {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.onboarding {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.onboardingTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.1;
+  font-size: max(
+    calc(var(--font-body) * var(--text-scale) * 1.45),
+    min(46px, calc(var(--font-body) * var(--text-scale) * 2.1))
+  );
+}
+
+.onboardingSubline {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.45;
+  max-width: 34em;
+}
+
+.onboardingButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 420px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-5);
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-family: inherit;
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.1);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.onboardingButton:hover {
+  background: var(--color-brand-strong);
+  color: var(--color-on-brand);
+}
+
+.onboardingButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.onboardingPrivacy {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+.visuals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sceneBlock {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-olive-wash);
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+}
+
+.shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  width: 100%;
+  max-width: 420px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  border: var(--rule-row) solid var(--color-hair);
+  box-shadow: var(--shadow-window);
+  background: var(--color-surface);
+}
+
+.how {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
 }
 
-.heroArt {
-  display: block;
-  width: 100%;
-  max-width: 360px;
-  height: auto;
-  margin: 0 auto;
-}
-
-.heroEyebrow {
-  margin: var(--space-3) 0 0;
+.howHeading {
+  margin: 0;
+  font-family: inherit;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -691,67 +809,114 @@
   color: var(--color-people);
 }
 
-.heroTitle {
+.howRows {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  line-height: 1.08;
-  font-size: var(--font-title-welcome);
-}
-
-.heroBody {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale));
-  line-height: 1.5;
-}
-
-.heroActions {
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+  gap: var(--space-2);
 }
 
-.heroBtn,
-.heroQuiet {
-  display: flex;
+.howRow {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  min-height: var(--button-primary-min-height);
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.02);
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  text-decoration: none;
-  max-width: 100%;
-}
-
-.heroQuiet {
+  border-radius: var(--radius-card);
+  border: var(--rule-row) solid var(--color-rule);
   background: var(--color-surface);
-  color: var(--color-text);
-  border: var(--rule-control) solid var(--color-control-border);
-  font-family: inherit;
-  cursor: pointer;
+  box-shadow: var(--shadow-lift);
 }
 
-.heroQuiet:focus-visible,
-.heroBtn:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.heroPrivacy {
-  margin: 0;
+.howNum {
+  min-width: 1.2em;
   text-align: center;
-  color: var(--color-muted);
-  font-size: calc(var(--font-body) * var(--text-scale));
+  font-family: var(--font-display);
+  font-size: calc(var(--font-body) * var(--text-scale) * 1.25);
+  font-weight: var(--heading-weight);
+  line-height: 1;
+  color: var(--color-people);
 }
 
-.heroSkip {
-  align-self: center;
-  min-height: 44px;
+.howIcon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--font-body) * var(--text-scale) * 1.25);
+  height: calc(var(--font-body) * var(--text-scale) * 1.25);
+  color: var(--color-people);
+}
+
+.howText {
+  min-width: 0;
+}
+
+.howRowTitle {
+  margin: 0;
   font-size: calc(var(--font-body) * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.howRowLine {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+
+@media (min-width: 900px) {
+  .onboarding {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-areas:
+      "intro visuals"
+      "how visuals";
+    align-items: start;
+    gap: var(--space-4) var(--space-5);
+  }
+
+  .intro {
+    grid-area: intro;
+  }
+
+  .visuals {
+    grid-area: visuals;
+  }
+
+  .how {
+    grid-area: how;
+  }
+
+  .onboardingButton {
+    width: auto;
+    min-width: 260px;
+  }
+}
+
+/* Narrow phones at 150-200%: no word breaks mid-word. */
+@media (max-width: 399.98px) {
+  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .onboardingTitle,
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .onboardingTitle {
+    font-size: min(
+      max(calc(var(--font-body) * var(--text-scale) * 1.45), min(46px, calc(var(--font-body) * var(--text-scale) * 2.1))),
+      40px
+    );
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+}
+
+/* Phones at 150-200%: the row text gets the full width under its number and icon, so no
+   word breaks mid-word ("speaker"). */
+@media (max-width: 499.98px) {
+  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .howRow {
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+
+  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .howText {
+    grid-column: 1 / -1;
+  }
 }

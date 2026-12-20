@@ -40,14 +40,14 @@ for (const size of [
             await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
             await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
           } else {
-            // Warm boards (issue 236): the first-visit Welcome is the hero.
-            await page.getByRole("heading", { name: "Your notes for every phone call." }).waitFor();
+            // Issue 263 (designer direction): the first-visit Welcome is the one-page front page.
+            await page.getByRole("heading", { name: "A calm second pair of ears on every phone call." }).waitFor();
           }
 
           expect(await midWordBreaks(page), "words broken mid-word").toEqual([]);
 
           if (mode === "first") {
-            for (const name of ["Try a sample call", "Start listening", "Skip for now"]) {
+            for (const name of ["Try a sample call"]) {
               const el = page.getByRole("link", { name }).or(page.getByRole("button", { name }));
               const b = (await el.boundingBox())!;
               expect(b.height, `${name} is 44px or taller`).toBeGreaterThanOrEqual(44);
