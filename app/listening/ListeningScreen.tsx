@@ -109,9 +109,14 @@ async function openCall(demo: boolean): Promise<CallRecord> {
 type WakeLockSentinelLike = { release(): Promise<void> };
 
 /** The listening source: the microphone, or in development a fixture or the scripted source. */
-async function openSource(scripted: boolean, demoSample: boolean, fixture: string | null): Promise<AudioSource> {
+async function openSource(
+  scripted: boolean,
+  demoSample: boolean,
+  fixture: string | null,
+  signal?: AbortSignal,
+): Promise<AudioSource> {
   if (scripted) return { stream: scriptedStream(), stop: () => {} };
-  if (demoSample) return openDemoSampleCall();
+  if (demoSample) return openDemoSampleCall({ signal });
   if (fixture) return openFixture(fixture);
   return openMicrophone();
 }
@@ -454,6 +459,10 @@ export function ListeningScreen() {
       const bar = listeningBarStore.get();
       if (bar) listeningBarStore.set({ ...bar, saving: true });
       checkRef.current?.stop();
+      // The demo voice stops the moment Hang-up starts, not after the save
+      // finishes: silence first, then the end-of-call writes below.
+      sourceRef.current?.stop();
+      sourceRef.current = null;
       if (call) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
       }
@@ -498,6 +507,9 @@ export function ListeningScreen() {
   // Open the audio source and the call, then connect.
   useEffect(() => {
     let cancelled = false;
+    // The demo sample's mid-open cancel: aborting stops a discarded run from
+    // connecting or starting after a double-run or an unmount mid-fetch.
+    const controller = new AbortController();
     // Issue 166: the run that owns the start spends the press, whether it opens, fails
     // or is unmounted first. In development React mounts twice; the discarded first run
     // is followed at once by a new run, so it leaves the press to that run.
@@ -528,7 +540,7 @@ export function ListeningScreen() {
         }
       }
       try {
-        source = await openSource(scriptedRef.current, demoSample, fixture);
+        source = await openSource(scriptedRef.current, demoSample, fixture, controller.signal);
       } catch (error) {
         if (cancelled) return;
         if (realMicrophone) spendStart();
@@ -593,6 +605,7 @@ export function ListeningScreen() {
     })();
     return () => {
       cancelled = true;
+      controller.abort();
       setTimeout(() => {
         if (startRunRef.current === run) spendStart();
       }, 0);
