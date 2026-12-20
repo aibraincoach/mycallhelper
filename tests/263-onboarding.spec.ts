@@ -35,7 +35,7 @@ test.describe("front page (first visit)", () => {
     await expect(button).toHaveText("Try a sample call");
     await expect(button).toHaveAttribute("href", /\/mycallhelper\/demo$/);
     await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
-    await expect(page.locator("main button")).toHaveCount(0);
+    await expect(page.locator("main button")).toHaveText(["Or start listening on a real call"]);
     await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
     await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
     await expect(page.locator("form, input")).toHaveCount(0);
@@ -48,8 +48,12 @@ test.describe("front page (first visit)", () => {
       /\/mycallhelper\/brand\/onboarding-listening\.png$/,
     );
     await expect(page.locator("main img").nth(2)).toHaveAttribute("src", /\/mycallhelper\/brand\/onboarding-stop\.png$/);
-    const shadow = await page.locator("main img").nth(1).evaluate((el) => getComputedStyle(el).boxShadow);
+    const shadow = await page.locator("main img").nth(2).evaluate((el) => getComputedStyle(el).boxShadow);
     expect(shadow).not.toBe("none");
+    // Phone: the STOP capture is shown on its own, at least 240px wide; Listening is hidden.
+    const stopBox = (await page.locator("main img").nth(2).boundingBox())!;
+    expect(stopBox.width).toBeGreaterThanOrEqual(240);
+    await expect(page.locator("main img").nth(1)).toBeHidden();
 
     // Three rows with icons and brown numerals, in order.
     const rows = [
@@ -96,9 +100,29 @@ test.describe("front page (first visit)", () => {
     // Nothing about who made it yet (held for owner confirmation).
     await expect(page.getByTestId("welcome-onboarding")).not.toContainText("Who made this");
 
-    // On a 390x780 phone the one main action is on screen without scrolling or hunting.
+    // The real-call text link sits under the privacy line: olive, 18px, 700, underlined.
+    const realCall = page.getByTestId("welcome-start-real-call");
+    await expect(realCall).toHaveText("Or start listening on a real call");
+    const linkStyle = await realCall.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        color: cs.color,
+        size: parseFloat(cs.fontSize),
+        weight: cs.fontWeight,
+        decoration: cs.textDecorationLine,
+      };
+    });
+    expect(linkStyle.color).toBe("rgb(70, 82, 26)");
+    expect(linkStyle.size).toBeCloseTo(18, 1);
+    expect(linkStyle.weight).toBe("700");
+    expect(linkStyle.decoration).toContain("underline");
+
+    // On a 390x780 phone both the main button and the real-call link are on screen without
+    // scrolling or hunting.
     const box = (await button.boundingBox())!;
+    const linkBox = (await realCall.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(780);
+    expect(linkBox.y + linkBox.height).toBeLessThanOrEqual(780);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     // Plain words only.
@@ -124,6 +148,15 @@ test.describe("front page (first visit)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   });
 
+  test("the real-call link marks the first visit done and opens the microphone step", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.goto(WELCOME);
+    await waitForHydration(page);
+    await page.getByTestId("welcome-start-real-call").click();
+    await expect(page).toHaveURL(/\/mycallhelper\/allow-microphone$/);
+    expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
+  });
+
   test("narrow phones at 200%: no word breaks mid-word and no sideways scroll", async ({ page }) => {
     for (const width of [320, 360]) {
       await page.setViewportSize({ width, height: 700 });
@@ -135,6 +168,25 @@ test.describe("front page (first visit)", () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect.soft(overflow, `${width}px sideways scroll`).toBeLessThanOrEqual(0);
     }
+  });
+});
+
+test.describe("real-call link with the microphone already allowed", () => {
+  test.use({ returningVisitor: false, allowedConsoleErrors: [/502|Bad Gateway|500|Internal Server Error/] });
+  test("goes straight to Listening", async ({ page }) => {
+    await page.addInitScript(() => {
+      const md = navigator.mediaDevices;
+      if (md) md.getUserMedia = () => Promise.reject(new DOMException("denied in test", "NotAllowedError"));
+      navigator.permissions.query = (async () => ({ state: "granted" }) as PermissionStatus) as typeof navigator.permissions.query;
+    });
+    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("https://api.openai.com/**", (route) => route.abort());
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.goto(WELCOME);
+    await waitForHydration(page);
+    await page.getByTestId("welcome-start-real-call").click();
+    await expect(page).toHaveURL(/\/mycallhelper\/listening$/);
+    expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
   });
 });
 
@@ -189,6 +241,7 @@ test.describe("French and Spanish behind the review flags", () => {
     const newKeys = [
       "welcome.onboarding.headline",
       "welcome.onboarding.subline",
+      "welcome.onboarding.realCall",
       "welcome.onboarding.howTitle",
       "welcome.onboarding.rows.speaker.title",
       "welcome.onboarding.rows.speaker.line",
@@ -203,7 +256,7 @@ test.describe("French and Spanish behind the review flags", () => {
     }
     expect(offeredLangs()).toEqual(reviewedLangs());
     expect(offeredLangs()).toEqual(["en"]);
-    expect(Object.keys(en.welcome.onboarding)).toEqual(["headline", "subline", "howTitle", "rows"]);
+    expect(Object.keys(en.welcome.onboarding)).toEqual(["headline", "subline", "realCall", "howTitle", "rows"]);
   });
 
   for (const lang of ["fr", "es"] as const) {
@@ -221,6 +274,7 @@ test.describe("French and Spanish behind the review flags", () => {
       await expect(page.getByTestId("onboarding-row-notes")).toContainText(t.welcome.onboarding.rows.notes.title);
       await expect(page.getByTestId("onboarding-row-stop")).toContainText(t.welcome.onboarding.rows.stop.title);
       await expect(page.getByTestId("welcome-try-sample")).toHaveText(t.myCalls.trySample);
+      await expect(page.getByTestId("welcome-start-real-call")).toHaveText(t.welcome.onboarding.realCall);
       const text = await page.locator("main").innerText();
       for (const english of [
         HEADLINE,

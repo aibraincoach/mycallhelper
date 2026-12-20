@@ -118,7 +118,14 @@ test.describe("sizes (Issue 87, 94)", () => {
           return title ? parseFloat(getComputedStyle(title).fontSize) : 0;
         });
         expect(rowPx, `How-it-works row ${rowPx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
-        for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        for (const c of sizes) {
+          if (c.name === "Or start listening on a real call") {
+            // Designer: the real-call text link is 18px at 100% text, 700 weight.
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(18 * scale - 0.1);
+          } else {
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+          }
+        }
         for (const b of await topBarSizes(page)) expect.soft(b.px, `top bar ${b.name} stays put`).toBeLessThanOrEqual(18);
         await noSideScroll(page);
         expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
@@ -156,7 +163,7 @@ test.describe("Welcome front page (issue 263)", () => {
             return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
           }),
         );
-        expect(buttons.map((b) => b.label)).toEqual(["Try a sample call"]);
+        expect(buttons.map((b) => b.label)).toEqual(["Try a sample call", "Or start listening on a real call"]);
         for (const b of buttons) {
           expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
           expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);

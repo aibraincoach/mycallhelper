@@ -128,6 +128,7 @@ export const fr: Messages = {
       headline: "Une deuxième paire d'oreilles pour chaque appel.",
       subline:
         "Mettez l'appel sur le haut-parleur. My Call Helper note ce qui se dit et vous dit de raccrocher si ça ressemble à une fraude.",
+      realCall: "Ou commencez l'écoute sur un vrai appel",
       howTitle: "Comment ça marche",
       rows: {
         speaker: {

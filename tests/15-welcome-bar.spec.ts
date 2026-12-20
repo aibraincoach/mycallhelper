@@ -95,7 +95,7 @@ for (const state of STATES) {
           }
           expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
           if (state === "first-visit") {
-            expect(m.buttons.map((b) => b.name)).toEqual(["Try a sample call"]);
+            expect(m.buttons.map((b) => b.name)).toEqual(["Try a sample call", "Or start listening on a real call"]);
             // At 100% on a phone the one main action fits the first screen.
             if (surface.name === "360x780" && step === 0) {
               for (const b of m.buttons)
@@ -115,7 +115,7 @@ for (const state of STATES) {
   }
 }
 
-test("front-page order: headline, subline, Try a sample call, scene, captures, How it works rows", async ({ page }) => {
+test("front-page order: headline, subline, Try a sample call, real-call link, How it works rows, scene, captures", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(WELCOME);
   await waitForHydration(page);
@@ -129,7 +129,7 @@ test("front-page order: headline, subline, Try a sample call, scene, captures, H
     };
   });
   expect(order.top).toEqual(["div", "div", "div"]);
-  expect(order.intro).toEqual(["h1", "p", "a", "p"]);
+  expect(order.intro).toEqual(["h1", "p", "a", "p", "button"]);
   expect(order.rows).toBe(3);
   writeProofText("hero-order.txt", JSON.stringify(order));
 });
@@ -183,7 +183,7 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
   await page.goto(WELCOME);
   await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
   const first = (await tabSequence(page, 6)).filter((s) => !/: Aa$/.test(s));
-  expect(first.slice(0, 1)).toEqual(["a: Try a sample call"]);
+  expect(first.slice(0, 2)).toEqual(["a: Try a sample call", "button: Or start listening on a real call"]);
 
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
@@ -229,7 +229,7 @@ for (const contrast of ["normal", "high"] as const) {
         `card-actions-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
         `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
-      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call"]);
+      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call", "Or start listening on a real call"]);
       for (const b of m.buttons) {
         expect(b.w).toBeGreaterThanOrEqual(44);
         expect(b.h).toBeGreaterThanOrEqual(44);

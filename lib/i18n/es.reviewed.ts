@@ -87,6 +87,7 @@ export const esReviewed: ReviewedFlags = {
   "welcome.skip": true,
   "welcome.onboarding.headline": false,
   "welcome.onboarding.subline": false,
+  "welcome.onboarding.realCall": false,
   "welcome.onboarding.howTitle": false,
   "welcome.onboarding.rows.speaker.title": false,
   "welcome.onboarding.rows.speaker.line": false,

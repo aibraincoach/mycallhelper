@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { canListen, microphonePermission } from "@/lib/listening/audio-source";
+import { markStartIntent } from "@/lib/listening/start-intent";
 import { useT } from "@/lib/i18n/react";
 import styles from "./welcome.module.css";
 
@@ -36,6 +39,23 @@ function StopIcon() {
 export function Onboarding() {
   const t = useT();
   const o = t.welcome.onboarding;
+  const router = useRouter();
+
+  const startRealCall = async () => {
+    markFirstVisitDone();
+    if (!canListen()) {
+      router.push("/problem?kind=e");
+      return;
+    }
+    const permission = await microphonePermission();
+    if (permission === "granted") {
+      markStartIntent(); // issue 166: this press is the consent
+      router.push("/listening");
+      return;
+    }
+    router.push("/allow-microphone");
+  };
+
   const rows = [
     { key: "speaker", icon: <SpeakerIcon />, title: o.rows.speaker.title, line: o.rows.speaker.line },
     { key: "notes", icon: <NotesIcon />, title: o.rows.notes.title, line: o.rows.notes.line },
@@ -59,28 +79,14 @@ export function Onboarding() {
           {t.myCalls.trySample}
         </Link>
         <p className={styles.onboardingPrivacy}>{t.welcome.hero.privacy}</p>
-      </div>
-
-      <div className={styles.visuals}>
-        <div className={styles.sceneBlock}>
-          <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
-        </div>
-        <div className={styles.shots} data-testid="onboarding-screens">
-          <img
-            className={styles.shot}
-            src="/mycallhelper/brand/onboarding-listening.png"
-            alt=""
-            width={390}
-            height={784}
-          />
-          <img
-            className={styles.shot}
-            src="/mycallhelper/brand/onboarding-stop.png"
-            alt=""
-            width={390}
-            height={784}
-          />
-        </div>
+        <button
+          type="button"
+          className={styles.onboardingRealCall}
+          data-testid="welcome-start-real-call"
+          onClick={() => void startRealCall()}
+        >
+          {o.realCall}
+        </button>
       </div>
 
       <div className={styles.how}>
@@ -101,6 +107,28 @@ export function Onboarding() {
             </li>
           ))}
         </ol>
+      </div>
+
+      <div className={styles.visuals}>
+        <div className={styles.sceneBlock}>
+          <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
+        </div>
+        <div className={styles.shots} data-testid="onboarding-screens">
+          <img
+            className={`${styles.shot} ${styles.shotListening}`}
+            src="/mycallhelper/brand/onboarding-listening.png"
+            alt=""
+            width={390}
+            height={784}
+          />
+          <img
+            className={styles.shot}
+            src="/mycallhelper/brand/onboarding-stop.png"
+            alt=""
+            width={390}
+            height={784}
+          />
+        </div>
       </div>
     </section>
   );
