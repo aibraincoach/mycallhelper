@@ -46,7 +46,7 @@ for (const state of STATES) {
           if (state === "email-error") {
             await page.getByLabel("Their name").fill("Sarah");
             await page.getByLabel("Their email").fill("not-an-email");
-            await page.getByRole("button", { name: "Save changes" }).click();
+            await page.getByRole("button", { name: "Save" }).click();
             await expect(page.getByTestId("email-error")).toBeVisible();
             await expect(page.getByLabel("Their email")).toBeFocused();
           }
@@ -148,7 +148,7 @@ test("errors: the save failure is shown in the person form (edit mode)", async (
   });
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   const saveError = page.getByTestId("save-error");
   await expect(saveError).toHaveText("Couldn't save. Try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
@@ -187,7 +187,7 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
 
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
-  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
   const edit = await tabSequence(page, 10);
   const editForm = edit.filter((s) => !/My calls|: Aa$/.test(s));
   expect(editForm.slice(0, 5)).toEqual([
@@ -195,7 +195,7 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
     "input: Their email",
     "input: Their phone number (optional)",
     "input: Your first name (optional)",
-    "button: Save changes",
+    "button: Save",
   ]);
   writeProofText("tab-order.txt", ["First visit:", ...first, "", "Edit mode:", ...edit].join("\n"));
 });

@@ -363,7 +363,7 @@ test.describe("Welcome: the person's first name", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByLabel("Your first name (optional)").fill("  Margaret ");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     await page.waitForURL(/\/mycallhelper\/?$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
@@ -392,7 +392,7 @@ test.describe("Welcome: the person's first name", () => {
     await waitForHydration(page);
     const firstName = page.getByLabel("Your first name (optional)");
     await firstName.fill("Margaret");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     const error = page.getByTestId("person-first-name-error");
     await expect(error).toHaveText("Add their name and email first. Your first name goes only in the email to them.");
     await expect(error).toHaveAttribute("role", "alert");
@@ -408,7 +408,7 @@ test.describe("Welcome: the person's first name", () => {
     // Fixed by adding the helper: saves with the name.
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     await page.waitForURL(/\/mycallhelper\/?$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });

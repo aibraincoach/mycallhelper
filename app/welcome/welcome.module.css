@@ -1,238 +1,62 @@
-/* Slice 14 wave 1 — presentation from design/canvas/Welcome.dc.html */
+/* Granola 18:51Z–02:55Z + one-screen rule 2:56Z: the person form (Welcome edit mode) and
+   the first-visit front page. Tokens only. */
 
 .welcomeRoot {
   width: 100%;
-  max-width: 1080px;
+  max-width: none;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+  min-width: 0;
 }
 
 .welcomeScroll {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  min-width: 0;
+  padding-bottom: var(--welcome-dock-h, 0px);
 }
 
-.storagePhone {
-  display: none;
-}
+/* ---- Person form (Welcome edit mode) ------------------------------------ */
 
-.storageWide {
-  display: list-item;
+.editWrap {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .title {
+  margin: 0;
   font-family: var(--font-display);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  margin: 0;
-  font-size: var(--font-title-welcome);
-  line-height: 1.15;
-}
-
-.columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  align-items: flex-start;
-}
-
-.primaryColumn {
-  /* Issue 185: Atkinson is wider than Inter, so at 1180 "Save and continue" and "Skip for now"
-     no longer fit one row in a 380px-based card. The helper card takes 60px more of the row
-     (left 440 to 400, card 380 to 440 basis); text sizes and the 28px sides are unchanged. */
-  flex: 1 1 400px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-}
-
-.sampleRow {
-  margin: 0;
-}
-
-.sectionTitle {
-  margin: 0 0 var(--space-4);
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale)),
-    min(calc(var(--font-body) * var(--text-scale) * 1.1), 13vw)
-  );
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  line-height: 1.25;
-}
-
-.steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  counter-reset: welcome-step;
-}
-
-.stepRow {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  counter-increment: welcome-step;
-}
-
-.stepBadge {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius);
-  background: var(--color-brand-tint);
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  /* Large-print look (design/sharp/SPEC.md, Welcome): an 800 ink numeral in a 40px square. */
-  font-weight: 800;
-}
-
-.stepBadge::before {
-  content: counter(welcome-step);
-}
-
-.stepText {
-  font-size: calc(var(--font-body) * var(--text-scale));
-  line-height: 1.45;
-  padding-top: 4px;
-}
-
-.goodToKnow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  /* Large-print look: white with a 1px rule above, no tint box. */
-  padding: var(--space-4) 0 0;
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  border-top: var(--rule-row) solid var(--color-rule);
-}
-
-.notes {
-  margin: 0;
-  padding-left: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
-  line-height: 1.45;
-}
-
-.notes li {
-  margin: 0;
-}
-
-.sayThisCard {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  padding: var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  /* Large-print look: the "Say this" reminder is white with a 2px ink edge (3px high contrast). */
-  border: var(--rule-control) solid var(--color-control-border);
-}
-
-.sayThisBadge {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius);
-  background: var(--color-text);
-  color: var(--color-on-brand);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sayThisBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.sayThisTitle {
-  margin: 0;
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale) * 0.95),
-    min(calc(var(--font-body) * var(--text-scale) * 1.05), 13vw)
-  );
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  line-height: 1.25;
-}
-
-/* Slice 41 step 1 (T3): the recorded-call line in quotes. Large-print look: bold body is 700
-   (the face ships 400, 700 and 800 only). */
-.sayThisQuote {
-  margin: 0;
-  font-weight: 700;
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale) * 1.05),
-    min(24px, calc(var(--font-body) * var(--text-scale) * 1.2))
-  );
-  line-height: 1.35;
-}
-
-/* Designer follow-up (PM 04:42Z): the closing quote never sits alone on a line; it stays with
-   "recorded." (the words are unchanged). */
-.keepTogether {
-  white-space: nowrap;
-}
-
-.sayThisNote {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
-  line-height: 1.45;
-  color: var(--color-text-muted);
-}
-
-.helperCard {
-  flex: 1 1 440px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-  /* Designer 07:41Z: the person-form card has a 1px hairline edge and the soft lift shadow. */
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  border: 1px solid var(--color-hair);
-  box-shadow: var(--shadow-lift);
-  min-width: 0;
-}
-
-.helperTitle {
-  margin: 0;
-  font-size: max(
-    calc(var(--font-body) * var(--text-scale)),
-    min(calc(var(--font-body) * var(--text-scale) * 1.1), 13vw)
-  );
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
-  line-height: 1.25;
-}
-
-.helperTitleOptional {
   font-weight: 400;
-  color: var(--color-text-muted);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  font-size: min(calc(32px * var(--text-scale)), 40px);
+  color: var(--color-ink);
 }
 
-.intro {
+.personWhy {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
-  line-height: 1.45;
-  color: var(--color-text-muted);
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--color-ink-muted);
+  max-width: 34em;
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.editFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .field {
@@ -240,33 +64,36 @@
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
+  min-width: 0;
 }
 
 .field label {
-  font-size: calc(var(--font-body) * var(--text-scale));
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-ink);
 }
 
 .field input {
   width: 100%;
   min-height: 56px;
-  padding: 0 16px;
+  padding: var(--space-2) var(--space-4);
   font: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale));
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: var(--radius);
+  font-size: calc(20px * var(--text-scale));
+  line-height: 1.25;
+  color: var(--color-ink);
+  background: var(--color-sheet);
+  border: var(--rule-field) solid var(--color-field-border);
+  border-radius: 12px;
 }
 
-/* Slice 35: a focused box scrolls in with its label, clear of the top bar (which is taller
-   than --bar-height at big text; scroll-padding-top alone left the box 3px under it). */
+/* A focused box scrolls in with its label, clear of the top bar. */
 .field input {
   scroll-margin-top: calc(var(--font-body) * var(--text-scale) * 1.6);
 }
 
 .field input:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--color-ink);
   outline-offset: var(--focus-ring-offset);
 }
 
@@ -278,93 +105,94 @@
 .fieldError {
   margin: 0;
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-ink);
   padding-left: var(--space-3);
   border-left: var(--space-1) solid var(--color-stop);
 }
 
-.welcomeActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-top: var(--space-2);
+.hint {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
 }
 
-.welcomeActions .primaryBtn {
+/* Pinned bottom: black pill "Save", "Not now" underlined link under it. */
+.welcomeActions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-6) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-page);
+  border-top: 1px solid var(--color-card-border);
+}
+
+.primaryBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   min-height: var(--button-primary-min-height);
+  min-width: 260px;
   max-width: 100%;
   padding: var(--button-primary-padding);
-  border-radius: var(--radius-control);
-  /* PM ruling 03:21Z: body size (slice 32's large-print rule), not 0.82. */
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-sheet);
+  font-family: inherit;
   font-size: calc(var(--font-body) * var(--text-scale));
   font-weight: 700;
-  font-family: inherit;
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
 }
 
-/* Slice 32 (#88): the Skip dock is only a box on a phone; elsewhere Skip sits beside Save. */
-.skipDock {
-  display: contents;
-}
-
-/* Slice 32 (issue 89, design/fixes/welcome.py): the example line between label and box. Large-print
-   look (SPEC item 6, issue 94): at every width, never a placeholder. */
-.hint {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 20 / 22);
-  line-height: 1.35;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
-/* "Skip for now" is a .text-button: in the large-print look a white box with an ink edge. */
-.welcomeActions .secondaryBtn {
-  justify-content: center;
-  min-height: 52px;
-  font-size: calc(var(--font-body) * var(--text-scale)); /* PM ruling 03:21Z: body size. */
-  white-space: nowrap;
-}
-
-.primaryBtn {
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  border: none;
-}
-
 .primaryBtn:focus-visible,
-.secondaryBtn:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+.notNow:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ink);
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Skip is a .text-button: its globals :disabled (muted ink, dashed edge) applies. */
+.notNow {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  padding: var(--space-1) 0;
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* PR 174 review S2: no opacity; white, muted ink and a dashed edge, drawn inside. */
 .primaryBtn:disabled {
-  /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
-     treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
-     dashed ink edge, drawn inside so the button keeps its size. */
-  background: var(--color-surface);
+  background: var(--color-sheet);
   color: var(--color-muted);
   outline: var(--rule-control) dashed var(--color-control-border);
   outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }
 
-/* Design review F9 (slice 52, H2): a saving Save is busy, not dead. It keeps full strength,
-   its words and its box, and a short bar slides along its foot (still under reduced motion).
-   The bar waits 200ms, so an instant save never flashes it. */
+/* Design review F9: a saving Save is busy, not dead; full strength, same words and box,
+   a short bar along its foot (still under reduced motion). */
 .primaryBtn[aria-busy="true"] {
   position: relative;
   overflow: hidden;
   opacity: 1;
-  /* Busy is not the disabled look: Save stays ink with white words (F9). */
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-ink);
+  color: var(--color-sheet);
   outline: none;
   cursor: progress;
 }
@@ -376,7 +204,7 @@
   bottom: 0;
   width: 40%;
   height: 4px;
-  background: var(--color-on-brand);
+  background: var(--color-sheet);
   opacity: 0;
   pointer-events: none;
   animation:
@@ -408,261 +236,61 @@
   }
 }
 
+/* Person form on phones: pinned Save + Not now, tight enough to fit one screen. */
 @media (max-width: 499.98px) {
-  .welcomeRoot {
-    gap: 0;
-    max-width: none;
-    min-height: calc(100dvh - var(--bar-height));
+  :global(main.page):has(.editWrap) {
+    padding: var(--space-1) var(--space-4);
   }
 
-  .welcomeScroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    gap: var(--space-4);
-    padding-bottom: var(--welcome-dock-h, 0px);
-  }
-
-  .title {
-    letter-spacing: var(--heading-tracking);
-    font-size: max(
-      calc(var(--font-body) * var(--text-scale) * 1.2),
-      min(32px, calc(var(--font-body) * var(--text-scale) * 1.45))
-    );
-  }
-
-  .storageWide {
-    display: none;
-  }
-
-  .storagePhone {
-    display: list-item;
-  }
-
-  .sayThisCard {
-    gap: 12px;
-    padding: 16px;
-  }
-
-  .sayThisBadge {
-    width: 34px;
-    height: 34px;
-  }
-
-  .sayThisIcon {
-    width: 18px;
-    height: 18px;
-  }
-
-  /* Slice 32 (#88, board WelcomePhoneFixPage): heading, How it works, the helper form,
-     "Say this", "Good to know". The left column's sections join the form's flow and take
-     their places; the DOM order (and so the focus order) does not change. */
-  .columns {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: var(--space-4);
-  }
-
-  .primaryColumn {
-    display: contents;
-  }
-
-  .howSection {
-    order: 1;
-  }
-
-  .helperCard {
-    order: 2;
-  }
-
-  .sayThisCard {
-    order: 3;
-  }
-
-  .goodToKnow {
-    order: 4;
-  }
-
-  /* "Save and continue" ends the helper form; only "Skip for now" is pinned. */
-  .welcomeActions {
-    flex-direction: column;
+  .editWrap {
     gap: var(--space-2);
   }
 
-  .skipDock {
-    display: block;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 10;
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    background: var(--color-surface);
-    border-top: 1px solid var(--color-panel-border);
-  }
-
-  .welcomeActions .primaryBtn,
-  .welcomeActions .secondaryBtn {
-    width: 100%;
-    max-width: none;
-    flex: none;
-    justify-content: center;
-  }
-
-  /* Large-print look (SPEC item 4): Save keeps the primary's 28px sides on phones; under 360px
-     at 150-200% slice 45's rule below wins (F8). Skip keeps design/fixes/welcome.py's 16px. */
-  .welcomeActions .secondaryBtn {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-}
-
-/* Slice 45 (issue 140; PM rulings 01:03Z and 03:21Z, the designer signs at merge): on phones
-   under 360px at 150-200%, no Welcome word breaks mid-word. Text size, wording and the 52px
-   button height are unchanged; 360px and wider, and below 150%, are as before.
-   W1: the helper card's side padding 24px to 12px, so Save gets the width back.
-   W2: Save's side padding 16px to 8px; the label may wrap, but only between words.
-   W3: "recorded." is wider than the column beside the badge, so the badge sits above the
-   text and the quote gets the card's full inner width (badge size unchanged). */
-@media (max-width: 359px) {
-  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .helperCard {
-    padding-left: var(--space-3);
-    padding-right: var(--space-3);
-  }
-  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn {
-    padding-left: var(--space-2);
-    padding-right: var(--space-2);
-    white-space: normal;
-    overflow-wrap: normal;
-    word-break: normal;
-    hyphens: none;
-  }
-  /* Large-print look: Skip is a box (no arrow, SPEC item 4). At 320px 200% its words came within
-     a few px of the 288px dock button's edges, so under 360px at 150-200% its sides go to 8px and,
-     if they ever must, the words wrap between words and the button grows instead of spilling. */
-  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
-    padding-left: var(--space-2);
-    padding-right: var(--space-2);
-    white-space: normal;
-    overflow-wrap: normal;
-    word-break: normal;
-    hyphens: none;
-    text-align: center;
-  }
-  :global(:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard {
-    flex-direction: column;
+  .editForm,
+  .editFields {
     gap: var(--space-2);
-    padding: var(--space-3);
-  }
-}
-
-/* Slice 53 (issue 171), default taken, designer to confirm: with the person's first-name field,
-   Save and Skip fell below the fold at 1180x820 (Skip wraps under Save at large-print sizes).
-   On wide but short screens only, the helper card's gaps are tighter; no text size changes,
-   and phones and tall screens are unchanged. Last in the file so it wins over the base rules. */
-@media (min-width: 500px) and (max-height: 860px) {
-  .helperCard {
-    gap: var(--space-2);
-    padding-block: var(--space-3);
   }
 
-  .helperCard .field {
+  .field {
     gap: var(--space-1);
   }
 
-  .helperCard .welcomeActions {
-    gap: var(--space-2);
-    padding-top: 0;
+  .welcomeActions {
+    padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Large-print look (designer on PR 193): the four hint lines now sit above their boxes at
-     every width, which pushed Save and Skip 46px below the fold at 1180x820. Spacing only, no
-     text size change: the title-to-columns gap 28 to 16px, the boxes 56 to 48px tall (targets
-     stay over 44px), and the one-line hints' line height 1.35 to 1.25. */
-  .welcomeScroll {
-    gap: var(--space-4);
+  .primaryBtn {
+    width: 100%;
+    max-width: 420px;
   }
 
-  .helperCard .field input {
-    min-height: 48px;
-  }
-
-  .helperCard .hint {
-    line-height: 1.25;
+  /* Phones at 175%+: the example hints step aside so the form keeps one screen. */
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .hint {
+    display: none;
   }
 }
 
-
-/* Slice 49 (issue 14): French and Spanish headings and buttons run longer. On the smallest
-   phones ease the Welcome title back toward the body size (as headings do elsewhere) and
-   tighten the action buttons' sides so a long word ("changements") stays whole. */
-@media (max-width: 399px) {
-  /* Designer ruling 16:35Z on PR 183: under 400px at 175%+ (steps 3-4), a heading or button
-     whose longest word doesn't fit takes the Summary title's 40px cap; words never break. */
-  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .title,
-  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .title {
-    font-size: min(var(--font-title-welcome), 40px);
-    overflow-wrap: normal;
-    hyphens: none;
-  }
-  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .sayThisTitle,
-  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .sayThisTitle {
-    font-size: min(calc(var(--font-body) * var(--text-scale) * 1.05), 40px);
-    overflow-wrap: normal;
-    hyphens: none;
-  }
-  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn,
-  :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn,
-  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn,
-  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
-    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
-    overflow-wrap: normal;
-    hyphens: none;
-  }
-  :global(html:lang(fr)) .welcomeActions .primaryBtn,
-  :global(html:lang(es)) .welcomeActions .primaryBtn,
-  :global(html:lang(fr)) .welcomeActions .secondaryBtn,
-  :global(html:lang(es)) .welcomeActions .secondaryBtn {
-    padding-left: 12px;
-    padding-right: 12px;
+/* At 175%+ on every width the example hints step aside so the form keeps one screen. */
+@media (min-width: 500px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .hint {
+    display: none;
   }
 }
 
+/* Wide but short screens: a little tighter so Save stays on the screen. */
+@media (min-width: 500px) and (max-height: 860px) {
+  :global(main.page):has(.editWrap) {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-3);
+  }
 
-/* Slice 49 (issue 14): French and Spanish run longer than English. The slice 45 no-mid-word
-   spacing (helper card sides, Save/Skip sides, the Say this card stacked) also applies on
-   360-399px phones at 150-200% for fr and es. Spacing only; text size unchanged. */
-@media (max-width: 399px) {
-  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .helperCard,
-  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .helperCard {
-    padding-left: var(--space-3);
-    padding-right: var(--space-3);
-  }
-  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn,
-  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .primaryBtn {
-    padding-left: var(--space-2);
-    padding-right: var(--space-2);
-    white-space: normal;
-    overflow-wrap: normal;
-    word-break: normal;
-    hyphens: none;
-  }
-  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn,
-  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .welcomeActions .secondaryBtn {
-    padding-left: var(--space-2);
-    padding-right: var(--space-2);
-    white-space: normal;
-    overflow-wrap: normal;
-    word-break: normal;
-    hyphens: none;
-    text-align: center;
-  }
-  :global(html[lang="fr"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard,
-  :global(html[lang="es"]:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .sayThisCard {
-    flex-direction: column;
+  .editWrap {
     gap: var(--space-2);
-    padding: var(--space-3);
+  }
+
+  .editForm,
+  .editFields {
+    gap: var(--space-2);
   }
 }
 

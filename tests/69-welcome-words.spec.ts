@@ -55,7 +55,7 @@ for (const size of [
               expect(b.x + b.width, `${name} ends on screen`).toBeLessThanOrEqual(size.w + 0.5);
             }
           } else {
-            const saveName = "Save changes";
+            const saveName = "Save";
             const save = page.getByRole("button", { name: saveName });
             const sb = (await save.boundingBox())!;
             expect(sb.height, `${saveName} is 44px or taller`).toBeGreaterThanOrEqual(44);

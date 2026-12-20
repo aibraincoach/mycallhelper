@@ -105,7 +105,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   const name = page.getByLabel("Their name");
   const email = page.getByLabel("Their email");
   const phone = page.getByLabel("Their phone number (optional)");
-  const save = page.getByRole("button", { name: "Save changes" });
+  const save = page.getByRole("button", { name: "Save" });
   // Not getByRole("alert"): Next.js renders its own empty role="alert" route
   // announcer. Target the error and assert its role separately.
   const error = page.getByTestId("email-error");
@@ -176,7 +176,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
 test("P3b: a failed save says so, stays on Welcome and stores nothing new", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(`${WELCOME}?mode=edit`);
-  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
 
   // Force every IndexedDB write to fail, the way a full or blocked store would.
   await page.evaluate(() => {
@@ -189,7 +189,7 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
 
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   // Not getByRole("alert"): Next.js renders its own empty role="alert" route
   // announcer on every page. Target the error, then check its role.
@@ -197,7 +197,7 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
   await expect(saveError).toHaveText("Couldn't save. Try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
-  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
   expect(await getHelper(page)).toBeUndefined();
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBeNull();
   // The click scrolled the page; a full-page capture would otherwise draw the
@@ -280,7 +280,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
     await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
     // Granola top bar: the wordmark stays on the left; My calls and Aa sit on the right.
     await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
-    await expect(formButtons(page)).toHaveText(["Save changes"]);
+    await expect(formButtons(page)).toHaveText(["Save"]);
   };
 
   // 1. "Change": prefilled; editing and saving returns to My calls.
@@ -292,7 +292,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p6-01-edit-mode-from-change.png"), fullPage: true });
   await page.getByLabel("Their name").fill("Sarah Lee");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
@@ -315,7 +315,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.getByLabel("Their name").fill("");
   await page.getByLabel("Their email").fill("");
   await page.getByLabel("Their phone number (optional)").fill("");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("helper-line")).toContainText("Add someone to call for help");
   expect(await getHelper(page)).toBeUndefined();
 
@@ -327,7 +327,7 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.screenshot({ path: proofPath("p6-02-edit-mode-from-add-a-helper.png"), fullPage: true });
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
 
@@ -515,7 +515,7 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await expect(page).toHaveURL(/mode=edit$/);
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   exercised.push("Save changes -> stores helper, My calls");
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");

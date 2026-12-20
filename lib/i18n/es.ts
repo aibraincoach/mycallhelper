@@ -64,6 +64,8 @@ export const es: Messages = {
     bigger: "Texto más grande",
     highContrast: (on: boolean) => `Alto contraste: ${on ? "activado" : "desactivado"}`,
     language: "Idioma",
+    display: "Pantalla",
+    highContrastLabel: "Alto contraste",
   },
 
   welcome: {
@@ -118,6 +120,8 @@ export const es: Messages = {
     saveChanges: "Guardar los cambios",
     saveAndContinue: "Guardar y continuar",
     skip: "Omitir por ahora",
+    save: "Guardar",
+    notNow: "Ahora no",
     /** Issue 263: builder's Spanish; flagged false until the reviewer passes it. */
     onboarding: {
       headline: "Un segundo par de oídos para cada llamada.",

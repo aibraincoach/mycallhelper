@@ -1,0 +1,226 @@
+import { expect, test } from "./fixtures";
+import { APP, seedSettings, waitForHydration } from "./helpers";
+
+// Issue 263 remaining screens: the designer's exact Granola values and the one-screen rule
+// (designer 2:56Z): person, Display sheet, problem, 404, demo start and sample end fit one
+// screen at 390x844 and at 200% text, without scrolling.
+
+const SIZES = [
+  { tag: "390x844", width: 390, height: 844 },
+  { tag: "360x780", width: 360, height: 780 },
+  { tag: "820x1180", width: 820, height: 1180 },
+  { tag: "1280x800", width: 1280, height: 800 },
+] as const;
+
+async function overflow(page: import("@playwright/test").Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+}
+
+test.describe("person form (Welcome edit mode)", () => {
+  test.use({ returningVisitor: true });
+
+  test("Granola values: serif 32 title, muted 18 why, 16 bold labels, 56px white boxes radius 12, black pill Save, Not now link", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${APP}welcome?mode=edit`);
+    await waitForHydration(page);
+    await page.getByTestId("helper-form").waitFor();
+    await expect(page.getByTestId("welcome-save")).toBeEnabled();
+    await page.waitForTimeout(250);
+    const m = await page.evaluate(() => {
+      const cs = (el: Element) => getComputedStyle(el);
+      const title = document.querySelector("h1")!;
+      const why = document.querySelector("h1 + p")!;
+      const label = document.querySelector("form label")!;
+      const input = document.querySelector("form input")!;
+      const save = document.querySelector<HTMLElement>('[data-testid="welcome-save"]')!;
+      const notNow = document.querySelector<HTMLElement>('[data-testid="welcome-not-now"]')!;
+      const r = (el: Element) => el.getBoundingClientRect();
+      return {
+        title: { family: cs(title).fontFamily.toLowerCase(), weight: cs(title).fontWeight, size: parseFloat(cs(title).fontSize) },
+        why: { size: parseFloat(cs(why).fontSize), color: cs(why).color },
+        label: { size: parseFloat(cs(label).fontSize), weight: cs(label).fontWeight },
+        input: {
+          h: r(input).height,
+          radius: cs(input).borderTopLeftRadius,
+          border: `${cs(input).borderTopWidth} ${cs(input).borderTopStyle} ${cs(input).borderTopColor}`,
+          bg: cs(input).backgroundColor,
+        },
+        save: {
+          bg: cs(save).backgroundColor,
+          color: cs(save).color,
+          radius: cs(save).borderTopLeftRadius,
+          h: r(save).height,
+        },
+        notNow: {
+          text: notNow.textContent?.trim(),
+          decoration: cs(notNow).textDecorationLine,
+          belowSave: r(notNow).top >= r(save).bottom - 1,
+        },
+      };
+    });
+    expect(m.title.family).toContain("literata");
+    expect(m.title.weight).toBe("400");
+    expect(m.title.size).toBeCloseTo(32, 0);
+    expect(m.why.size).toBeCloseTo(18, 0);
+    expect(m.why.color).toBe("rgb(74, 75, 70)");
+    expect(m.label.size).toBeCloseTo(16, 0);
+    expect(m.label.weight).toBe("700");
+    expect(m.input.h).toBeGreaterThanOrEqual(56);
+    expect(m.input.radius).toBe("12px");
+    expect(m.input.border).toBe("1px solid rgb(201, 202, 196)");
+    expect(m.input.bg).toBe("rgb(255, 255, 255)");
+    expect(m.save.bg).toBe("rgb(19, 20, 15)");
+    expect(m.save.color).toBe("rgb(255, 255, 255)");
+    expect(m.save.radius).toBe("999px");
+    expect(m.save.h).toBeGreaterThanOrEqual(56);
+    expect(m.notNow.text).toBe("Not now");
+    expect(m.notNow.decoration).toContain("underline");
+    expect(m.notNow.belowSave).toBe(true);
+  });
+
+  for (const size of SIZES) {
+    for (const step of [0, 4] as const) {
+      test(`one screen: ${size.tag} ${step === 0 ? "100" : "200"}%`, async ({ page }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(`${APP}welcome?mode=edit`);
+        await waitForHydration(page);
+        await page.getByTestId("helper-form").waitFor();
+        const m = await page.evaluate(() => {
+          const dock = document.querySelector<HTMLElement>('[data-testid="welcome-actions"]')!.getBoundingClientRect();
+          const save = document.querySelector('[data-testid="welcome-save"]')!.getBoundingClientRect();
+          const notNow = document.querySelector('[data-testid="welcome-not-now"]')!.getBoundingClientRect();
+          const inputs = Array.from(document.querySelectorAll<HTMLElement>("form input")).map((el) => el.getBoundingClientRect());
+          return {
+            overflow: document.documentElement.scrollHeight - window.innerHeight,
+            inputsAboveDock: inputs.every((r) => r.bottom <= dock.top + 0.5),
+            inputsIn: inputs.every((r) => r.top >= 0 && r.bottom <= window.innerHeight + 0.5),
+            saveIn: save.top >= 0 && save.bottom <= window.innerHeight + 0.5,
+            notNowIn: notNow.top >= 0 && notNow.bottom <= window.innerHeight + 0.5,
+          };
+        });
+        expect(m.overflow, "no vertical scroll").toBeLessThanOrEqual(0);
+        expect(m.inputsIn, "all boxes on screen").toBe(true);
+        expect(m.inputsAboveDock, "the pinned dock does not cover a box").toBe(true);
+        expect(m.saveIn, "Save on screen").toBe(true);
+        expect(m.notNowIn, "Not now on screen").toBe(true);
+      });
+    }
+  }
+});
+
+test.describe("Display sheet (Aa)", () => {
+  test.use({ returningVisitor: true });
+
+  test("phone: bottom sheet, white, top radius 20, grab handle, serif 24 Display, 56px rows with hairlines, round 44px − / + and a switch", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.getByTestId("text-size-trigger").click();
+    const sheet = page.getByTestId("readability-controls");
+    await expect(sheet).toHaveAttribute("data-open", "true");
+    const m = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
+      const cs = getComputedStyle(el);
+      const title = el.querySelector("p")!;
+      const rows = Array.from(el.children).filter((c) => c.tagName === "DIV" || c.tagName === "LABEL") as HTMLElement[];
+      const round = Array.from(el.querySelectorAll<HTMLElement>("[class*='round']"));
+      const sw = el.querySelector<HTMLElement>('[role="switch"]')!;
+      const grab = el.querySelector<HTMLElement>("[class*='grab']")!;
+      const r = el.getBoundingClientRect();
+      return {
+        bg: cs.backgroundColor,
+        radiusTop: cs.borderTopLeftRadius,
+        fixedBottom: Math.round(window.innerHeight - r.bottom),
+        left: Math.round(r.left),
+        width: Math.round(r.width),
+        grab: { w: grab.getBoundingClientRect().width, h: grab.getBoundingClientRect().height, bg: getComputedStyle(grab).backgroundColor },
+        title: { family: getComputedStyle(title).fontFamily.toLowerCase(), size: parseFloat(getComputedStyle(title).fontSize), weight: getComputedStyle(title).fontWeight },
+        rows: rows.map((row) => ({
+          h: row.getBoundingClientRect().height,
+          border: getComputedStyle(row).borderTopWidth,
+          borderColor: getComputedStyle(row).borderTopColor,
+        })),
+        rounds: round.map((b) => ({ w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, radius: getComputedStyle(b).borderTopLeftRadius, text: b.textContent?.trim() })),
+        switch: { checked: sw.getAttribute("aria-checked"), name: sw.getAttribute("aria-label") },
+        overflow: document.documentElement.scrollHeight - window.innerHeight,
+      };
+    });
+    expect(m.bg).toBe("rgb(255, 255, 255)");
+    expect(m.radiusTop).toBe("20px");
+    expect(m.fixedBottom).toBe(0);
+    expect(m.width).toBe(390);
+    expect(m.grab.w).toBe(36);
+    expect(m.grab.h).toBe(4);
+    expect(m.grab.bg).toBe("rgb(217, 218, 212)");
+    expect(m.title.family).toContain("literata");
+    expect(m.title.size).toBeCloseTo(24, 0);
+    expect(m.title.weight).toBe("400");
+    expect(m.rows.length).toBeGreaterThanOrEqual(2);
+    for (const row of m.rows) {
+      expect(row.h).toBeGreaterThanOrEqual(56);
+      expect(row.border).toBe("1px");
+      expect(row.borderColor).toBe("rgb(230, 231, 225)");
+    }
+    expect(m.rounds.map((b) => b.text)).toEqual(["−", "+"]);
+    for (const b of m.rounds) {
+      expect(b.w).toBe(44);
+      expect(b.h).toBe(44);
+      expect(b.radius).toBe("999px");
+    }
+    expect(m.switch.checked).toBe("false");
+    expect(m.switch.name).toBe("High contrast");
+    expect(m.overflow, "sheet fits one screen, no scroll").toBeLessThanOrEqual(0);
+  });
+
+  test("laptop: 360px popover", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.getByTestId("text-size-trigger").click();
+    const m = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const grab = el.querySelector<HTMLElement>("[class*='grab']")!;
+      return {
+        width: Math.round(r.width),
+        bg: cs.backgroundColor,
+        radius: cs.borderTopLeftRadius,
+        grabDisplay: getComputedStyle(grab).display,
+        inView: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight,
+      };
+    });
+    expect(m.width).toBe(360);
+    expect(m.bg).toBe("rgb(255, 255, 255)");
+    expect(m.radius).toBe("20px");
+    expect(m.grabDisplay).toBe("none");
+    expect(m.inView).toBe(true);
+  });
+
+  for (const step of [0, 4] as const) {
+    test(`one screen: phone 390x844 ${step === 0 ? "100" : "200"}% and laptop 1280x800`, async ({ page }) => {
+      for (const size of [
+        { w: 390, h: 844 },
+        { w: 1280, h: 800 },
+      ] as const) {
+        await page.setViewportSize({ width: size.w, height: size.h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await waitForHydration(page);
+        await page.getByTestId("text-size-trigger").click();
+        const m = await page.evaluate(() => {
+          const r = document.querySelector('[data-testid="readability-controls"]')!.getBoundingClientRect();
+          return {
+            inView: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight,
+          };
+        });
+        expect(m.inView, `${size.w}x${size.h} step ${step}: sheet fits the screen`).toBe(true);
+      }
+    });
+  }
+});

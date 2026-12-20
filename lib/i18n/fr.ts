@@ -67,6 +67,8 @@ export const fr: Messages = {
     bigger: "Texte plus grand",
     highContrast: (on: boolean) => `Contraste élevé${NB}: ${on ? "activé" : "désactivé"}`,
     language: "Langue",
+    display: "Affichage",
+    highContrastLabel: "Contraste élevé",
   },
 
   welcome: {
@@ -123,6 +125,8 @@ export const fr: Messages = {
     saveChanges: "Enregistrer les changements",
     saveAndContinue: "Enregistrer et continuer",
     skip: "Passer pour l'instant",
+    save: "Enregistrer",
+    notNow: "Pas maintenant",
     /** Issue 263: builder's Canadian French; flagged false until the reviewer passes it. */
     onboarding: {
       headline: "Une deuxième paire d'oreilles pour chaque appel.",
