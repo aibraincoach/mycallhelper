@@ -130,6 +130,17 @@
   /* Warm boards: soft card shadows (none in high contrast). */
   --shadow-lift: 0 1px 2px rgb(34 35 31 / 6%), 0 4px 16px rgb(34 35 31 / 6%);
   --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
+
+  /* Designer 18:51Z Granola tokens (listening screen). */
+  --color-g-page: #f7f8f3;
+  --color-g-notes: #f8f9f4;
+  --color-g-list: #f1f2ed;
+  --color-g-surface: #fcfcf7;
+  --color-g-line: #e6e7e1;
+  --color-g-ink: #13140f;
+  --color-g-muted: #4a4b46;
+  --color-g-bars: #2f7a17;
+  --shadow-g-bar: 0 4px 16px rgb(0 0 0 / 8%);
 }
 
 /* Warm boards: no paper grain in high contrast (pure black on white). */

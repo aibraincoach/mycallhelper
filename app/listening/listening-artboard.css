@@ -733,11 +733,22 @@
 
 /* Calm "No warning signs so far": a quiet tinted strip, not a boxed card. */
 .listening .status-card-ok {
-  background: var(--color-olive-wash);
+  background: var(--color-g-list);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-group);
   box-shadow: none;
   padding: var(--space-3) var(--space-4);
+}
+
+/* The Granola page colour on the listening document. */
+.listening:not([data-level="stop"]) {
+  background: var(--color-g-page);
+}
+
+@media (max-width: 499.98px) {
+  .listening:not([data-level="stop"]) .notes {
+    background: var(--color-g-notes);
+  }
 }
 
 /* "Say this" reminder: a clear white card with a confident ink edge. */
@@ -858,16 +869,31 @@
   margin: var(--space-2) var(--space-4) var(--space-3);
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   max-width: calc(100% - var(--space-4));
-  background: var(--color-surface);
-  border: 1px solid var(--color-hair);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-lift);
+  background: var(--color-g-surface);
+  border: 1px solid var(--color-g-line);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-g-bar);
+}
+
+/* Phone: the quiet bar is fixed at the bottom, 88px tall, with a top hairline. */
+@media (max-width: 499.98px) {
+  .listen-bar {
+    width: 100%;
+    max-width: none;
+    min-height: 88px;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-top: 1px solid var(--color-g-line);
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 .listen-wave {
   flex: none;
-  /* Owner 18:41Z: the quiet thumb bar shows the timer's green bars. */
-  color: var(--color-ok);
+  /* Designer 18:51Z: live bars green. */
+  color: var(--color-g-bars);
 }
 
 .listen-wave rect {
@@ -887,13 +913,13 @@
 }
 
 .listen-bar .stop-bottom {
-  min-height: var(--control-min-size);
+  min-height: 56px;
   margin: 0;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-5);
   border: none;
-  border-radius: var(--radius);
-  background: var(--color-text);
-  color: var(--color-surface);
+  border-radius: var(--radius-pill);
+  background: var(--color-g-ink);
+  color: var(--color-g-surface);
   font-family: inherit;
   font-size: calc(var(--font-body) * min(var(--text-scale), 1.25));
   font-weight: 700;
@@ -902,8 +928,8 @@
 }
 
 .listen-bar .stop-bottom:hover:not(:disabled) {
-  background: var(--color-brand-strong);
-  color: var(--color-on-brand);
+  background: var(--color-g-ink);
+  color: var(--color-g-surface);
 }
 
 .listen-bar .stop-bottom:disabled {
@@ -923,8 +949,8 @@
 }
 
 [data-contrast="high"] .listen-bar .stop-bottom {
-  background: var(--color-text);
-  color: var(--color-surface);
+  background: var(--color-g-ink);
+  color: var(--color-g-surface);
 }
 
 [data-contrast="high"] .listen-bar .stop-bottom:disabled {
