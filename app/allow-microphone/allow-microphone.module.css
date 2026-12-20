@@ -5,7 +5,8 @@
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-4));
+  box-sizing: border-box;
+  height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-6));
   overflow: hidden;
   padding: var(--space-4) 0 0;
   display: flex;
@@ -201,7 +202,7 @@
 /* Drop the illustration on short phones and at 175%+ text (designer 18:51Z). */
 @media (max-width: 599.98px) {
   .micLayout {
-    height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-4));
+    height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-6));
     padding: 0;
     gap: var(--space-3);
   }
