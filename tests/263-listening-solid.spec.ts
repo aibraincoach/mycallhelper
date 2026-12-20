@@ -159,7 +159,15 @@ test.describe("startup failures and slow network", () => {
       }
       await route.continue();
     });
-    await gotoListening(page);
+    // One navigation: the shell's SessionBootstrap and the listening start share the same page.
+    await page.addInitScript(() => {
+      try {
+        sessionStorage.setItem("mch.startIntent", String(Date.now()));
+      } catch {
+        // about:blank: no storage
+      }
+    });
+    await page.goto(`${APP}listening`);
     await expect.poll(() => mints).toBeGreaterThanOrEqual(1);
     // Wait until the microphone has opened and the start is waiting on the token mint.
     await expect.poll(() => page.evaluate(() => (window as unknown as { __fake: { gum: number } }).__fake.gum)).toBeGreaterThanOrEqual(1);
