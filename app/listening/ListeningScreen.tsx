@@ -130,6 +130,10 @@ export function ListeningScreen() {
   const router = useRouter();
   const [text, setText] = useState("");
   const [partial, setPartial] = useState("");
+  // Slice 250: the tail of the word-for-word text for the live strip (the last
+  // two finished turns; the turn still being spoken joins at render).
+  const [recent, setRecent] = useState<string[]>([]);
+  const recentRef = useRef<string[]>([]);
   const [hearing, setHearing] = useState<Hearing>("hearing");
   // Issue 197: the hearing state on screen, so a reconnect's new monitor starts from it.
   const hearingRef = useRef<Hearing>("hearing");
@@ -267,8 +271,10 @@ export function ListeningScreen() {
           if (!clean) return;
           textRef.current = textRef.current ? `${textRef.current} ${clean}` : clean;
           partialRef.current = "";
+          recentRef.current = [...recentRef.current, clean].slice(-2);
           setText(textRef.current);
           setPartial("");
+          setRecent([...recentRef.current]);
           // Write-through per piece: a reload or crash loses at most this piece.
           void writesRef.current.track(appendFullText(call.id, clean));
           // A completed line goes to the check at once (option C).
@@ -880,6 +886,9 @@ export function ListeningScreen() {
     stopped ?? "",
     wakeTip,
     hearing,
+    // Slice 250: live speech mounts and grows the strip, so it re-fits too.
+    recent.join("\n"),
+    partial,
     stopEmail.phase,
     emailFields.helperEmailedAt ?? "",
     emailFields.helperEmailFailed ?? "",
@@ -931,7 +940,12 @@ export function ListeningScreen() {
         <div className="notes-placeholder" data-testid="notes-saved-hint">
           {words.notesSaved}
         </div>
-        <NotesPanel state={levelState} fullText={shown} times={noteTimesRef.current} />
+        <NotesPanel
+          state={levelState}
+          fullText={shown}
+          times={noteTimesRef.current}
+          liveLines={partial ? [...recent, partial] : recent}
+        />
       </div>
       {/* Warm boards (issue 244): Stop listening is a plain bottom button with a small square
           mark on tall portrait layouts; otherwise (wide landscape, short screens, problem cards,

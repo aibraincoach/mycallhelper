@@ -1104,6 +1104,15 @@ main.page:has(.listening) {
   [data-text-step="4"] .listening[data-level="stop"] .notes {
     display: none;
   }
+  /* Slice 250: on phones at 175%+ the live strip is one tight line, so the
+     newest note keeps its floor and the fit never crushes the notes for the
+     strip. Full 200% type size is kept; only the line box and gap tighten. */
+  [data-text-step="3"] .listening .notes .live-strip,
+  [data-text-step="4"] .listening .notes .live-strip {
+    line-height: 1.25;
+    padding-bottom: var(--space-1);
+    max-height: calc(var(--font-body) * var(--text-scale) * 1.25 + var(--space-1));
+  }
   /* PM decision 6: at 175%+ during a warning the tabs are hidden; the floor drops their room. */
   [data-text-step="3"] .listening[data-level="careful"] .notes,
   [data-text-step="4"] .listening[data-level="careful"] .notes {
@@ -1157,6 +1166,38 @@ main.page:has(.listening) {
 
 .note-scroll[data-scrolled="true"] {
   mask-image: linear-gradient(to bottom, transparent 0, #000 0.6em);
+}
+
+/* Slice 250: the live words strip: the tail of the word-for-word text above the
+   notes. Designer ruling 18:14Z: quieter than the notes (muted, weight 400, one
+   step below body), at most 2 lines with older text clipped, no fade, and a
+   1px hairline divider. Instant jumps are set in the component. */
+.live-strip {
+  flex: none;
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  max-height: calc(var(--font-body) * var(--text-scale) * 0.95 * 1.35 * 2 + var(--space-1) + var(--space-2));
+  overflow-y: auto;
+  border-bottom: 1px solid var(--color-hair);
+  padding-bottom: var(--space-2);
+}
+
+/* Designer ruling 18:14Z: phones under 400px wide at 175%+ hide the strip; the
+   newest note always wins over the live words. */
+@media (max-width: 399.98px) {
+  [data-text-step="3"] .listening .notes .live-strip,
+  [data-text-step="4"] .listening .notes .live-strip {
+    display: none;
+  }
+}
+
+.live-line {
+  margin: 0;
+}
+
+.live-line + .live-line {
+  margin-top: var(--space-1);
 }
 
 .note-list {
