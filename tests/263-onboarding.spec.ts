@@ -12,8 +12,9 @@ import { en, isReviewed, messages, offeredLangs, REVIEWED, reviewedLangs } from 
 
 const WELCOME = "/mycallhelper/welcome";
 const HEADLINE = "A calm second pair of ears on every phone call.";
+const SUBLINE_FIRST = "Put your phone on speaker, next to this screen.";
 const SUBLINE =
-  "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.";
+  "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.";
 
 test.describe("front page (first visit)", () => {
   test.use({ returningVisitor: false });
@@ -202,7 +203,9 @@ test.describe("front page (first visit)", () => {
       await page.getByTestId("welcome-onboarding").waitFor();
       const m = await page.evaluate(() => {
         const h = document.documentElement.scrollHeight - window.innerHeight;
-        const sub = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[0] as HTMLElement;
+        const sub = document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')!;
+        const subFirst = document.querySelector<HTMLElement>('[data-testid="onboarding-subline-first"]')!;
+        const subRest = document.querySelector<HTMLElement>('[data-testid="onboarding-subline-rest"]')!;
         const pill = document.querySelector<HTMLElement>('[data-testid="welcome-try-sample"]')!;
         const link = document.querySelector('[data-testid="welcome-start-real-call"]')!.getBoundingClientRect();
         const privacy = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[1]!.getBoundingClientRect();
@@ -213,6 +216,9 @@ test.describe("front page (first visit)", () => {
         return {
           overflow: h,
           subVisible: getComputedStyle(sub).display !== "none",
+          subFirstVisible: getComputedStyle(subFirst).display !== "none",
+          subRestVisible: getComputedStyle(subRest).display !== "none",
+          subFirstText: subFirst.textContent?.trim() ?? "",
           pillFont: parseFloat(cs.fontSize),
           pillH: pill.getBoundingClientRect().height,
           pillBottom: pill.getBoundingClientRect().bottom,
@@ -229,17 +235,20 @@ test.describe("front page (first visit)", () => {
       expect(m.linkBottom).toBeLessThanOrEqual(844);
       expect(m.privacyBottom).toBeLessThanOrEqual(844);
       expect(m.titleFont).toBeLessThanOrEqual(40);
+      expect(m.subVisible, `step ${step}: value line stays visible`).toBe(true);
+      expect(m.subFirstVisible, `step ${step}: first sentence shown`).toBe(true);
+      expect(m.subFirstText).toBe(SUBLINE_FIRST);
       if (step === 0) {
-        expect(m.subVisible, "100%: value line shown").toBe(true);
+        expect(m.subRestVisible, "100%: second sentence shown").toBe(true);
         expect(m.captureHidden).toBe("false");
       } else {
-        expect(m.subVisible, "200%: value line hidden").toBe(false);
+        expect(m.subRestVisible, "200%: only first sentence shown").toBe(false);
         expect(m.pillFont).toBeLessThanOrEqual(28);
         expect(m.pillH).toBeCloseTo(64, 0);
       }
     }
 
-    // 360x780 at 200%: top bar, headline, pill, real-call link, privacy line all on screen, in order.
+    // 360x780 at 200%: top bar, headline, first sentence of value line, pill, real-call link, privacy line all on screen, in order.
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.goto(WELCOME);
@@ -253,16 +262,19 @@ test.describe("front page (first visit)", () => {
       const parts = [
         ["top-bar", document.querySelector('[data-testid="top-bar"]')],
         ["headline", document.querySelector("h1")],
+        ["subline", document.querySelector('[data-testid="onboarding-subline"]')],
         ["pill", document.querySelector('[data-testid="welcome-try-sample"]')],
         ["real-call", document.querySelector('[data-testid="welcome-start-real-call"]')],
         ["privacy", document.querySelectorAll('[data-testid="welcome-onboarding"] p')[1]],
       ] as const;
       return {
         overflow: document.documentElement.scrollHeight - window.innerHeight,
+        subText: (document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')?.innerText ?? "").trim(),
         boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
       };
     });
     expect(order.overflow, "360x780 200%: no vertical scroll").toBeLessThanOrEqual(0);
+    expect(order.subText).toBe(SUBLINE_FIRST);
     for (const b of order.boxes) {
       expect(b.bottom, `${b.name} on screen at 360x780 200%`).toBeLessThanOrEqual(780);
       expect(b.top, `${b.name} on screen at 360x780 200%`).toBeGreaterThanOrEqual(0);
@@ -353,11 +365,25 @@ test.describe("real-call link with the microphone already allowed", () => {
 });
 
 test.describe("How to use this and empty My calls", () => {
-  test("How to use this on My calls reopens the front page; the person row still opens edit mode", async ({ page }) => {
+  test("How to use this on My calls reopens the front page; empty My calls hides person button and shows three numbered steps above Start listening", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(APP);
     await waitForHydration(page);
-    await expect(page.getByTestId("helper-line")).toHaveAttribute("href", /\/mycallhelper\/welcome\?mode=edit$/);
+    // Gap (c): no round "+" / person button on empty My calls until the first call exists.
+    await expect(page.getByTestId("helper-line")).toHaveCount(0);
+    // Gap (d): three numbered steps above Start listening instead of "No calls yet…".
+    const empty = page.getByTestId("call-list-empty");
+    await expect(empty).toBeVisible();
+    await expect(empty).not.toContainText("No calls yet");
+    await expect(empty).toContainText("Put the call on speaker");
+    await expect(empty).toContainText("Read the notes as you talk");
+    await expect(empty).toContainText("Hang up on STOP");
+    const above = await page.evaluate(() => {
+      const steps = document.querySelector('[data-testid="call-list-empty"]')!.getBoundingClientRect();
+      const start = document.querySelector('[data-testid="start-card"]')!.getBoundingClientRect();
+      return steps.bottom <= start.top + 1;
+    });
+    expect(above, "three numbered steps sit above Start listening").toBe(true);
     await page.getByTestId("how-to-use").click();
     await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
     await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
@@ -368,12 +394,13 @@ test.describe("How to use this and empty My calls", () => {
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   });
 
-  test("empty My calls hides search; a saved call shows it again", async ({ page }) => {
+  test("empty My calls hides search and Your person; a saved call shows both", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(APP);
     await waitForHydration(page);
     await expect(page.getByTestId("call-list-empty")).toBeVisible();
     await expect(page.getByTestId("call-search")).toHaveCount(0);
+    await expect(page.getByTestId("helper-line")).toHaveCount(0);
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
       await db.putCall({
@@ -395,6 +422,10 @@ test.describe("How to use this and empty My calls", () => {
     await waitForHydration(page);
     await expect(page.getByTestId("call-list")).toBeVisible();
     await expect(page.getByTestId("call-search")).toBeVisible();
+    const person = page.getByTestId("helper-line");
+    await expect(person).toBeVisible();
+    await expect(person).toHaveAttribute("href", /\/mycallhelper\/welcome\?mode=edit$/);
+    await expect(person.locator('[aria-hidden="true"]')).toHaveText("Your person");
   });
 });
 
@@ -411,6 +442,7 @@ test.describe("French and Spanish behind the review flags", () => {
       "welcome.onboarding.rows.notes.line",
       "welcome.onboarding.rows.stop.title",
       "welcome.onboarding.rows.stop.line",
+      "myCalls.personButton",
     ] as const;
     for (const lang of ["fr", "es"] as const) {
       for (const key of newKeys) expect(REVIEWED[lang][key as keyof (typeof REVIEWED)["fr"]], `${lang} ${key}`).toBe(false);

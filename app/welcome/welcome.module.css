@@ -520,6 +520,12 @@
   }
 }
 
+/* At 175%+ text: show the first sentence of the value line (hide the second sentence) so
+   the front page keeps its one-screen fit at every width. */
+:global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSublineRest {
+  display: none;
+}
+
 /* At 175%+ on laptop/iPad: hide How it works and keep the hero. On iPad portrait the capture
    also drops (illustration) so the hero has the full width and fits one screen. */
 @media (min-width: 600px) {
@@ -598,10 +604,12 @@
   }
 }
 
-/* Phone at 175%+: value line hidden; pill text capped 28px, one line in a 64px pill. */
+/* Phone at 175%+: first sentence of the value line stays visible; pill text capped 28px,
+   one line in a 64px pill. */
 @media (max-width: 599.98px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
-    display: none;
+    font-size: min(calc(20px * var(--text-scale)), 26px);
+    line-height: 1.25;
   }
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton {

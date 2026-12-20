@@ -64,6 +64,42 @@
   line-height: 1;
 }
 
+/* Issue 263 gap (c): once the first call exists (or a person is saved), "Your person" sits
+   beside search and Aa as a Granola pill. */
+.personButton {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family);
+  font-size: calc(var(--font-body) * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.personButton:hover {
+  color: var(--color-ink);
+}
+
+.personButton > span[aria-hidden] {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+/* Empty My calls: clear the floating Aa button when no header actions sit next to the title. */
+.topRow:not(.topRowWithActions) {
+  padding-right: calc(44px + var(--space-2));
+}
+
 .sectionTitle {
   flex: 1 1 auto;
   min-width: 0;
@@ -78,19 +114,107 @@
   overflow-wrap: break-word;
 }
 
-/* Phones: 16px sides give the 40px title and the round buttons room on one row; at 175%+
-   the round buttons take their own row above the title so no word breaks mid-word. */
+/* Phones: when header actions are present (search / Your person), put them on their own row
+   above the title beside Aa so the title keeps full width and never wraps into Aa. At 175%+
+   the title caps at 40px. */
 @media (max-width: 499.98px) {
+  .topRowWithActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .topRowWithActions .topActions {
+    justify-content: flex-end;
+  }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .sectionTitle {
     /* Designer 19:22Z: the title caps at 40px at 175%+. */
     font-size: 40px;
   }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .topRow {
-    flex-direction: column-reverse;
-    align-items: stretch;
+}
+
+/* Issue 263 gap (d): empty My calls shows the three numbered steps above Start listening. */
+.emptySteps {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.emptyStepList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.emptyStep {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.emptyStepNum {
+  font-family: var(--font-display);
+  font-size: min(calc(28px * var(--text-scale)), 32px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--color-ink-muted);
+}
+
+.emptyStepText {
+  min-width: 0;
+}
+
+.emptyStepTitle {
+  margin: 0;
+  font-size: min(calc(var(--font-body) * var(--text-scale)), 26px);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-ink);
+}
+
+.emptyStepLine {
+  margin: 0;
+  font-size: min(calc(18px * var(--text-scale)), 20px);
+  line-height: 1.35;
+  color: var(--color-ink-muted);
+}
+
+.emptySampleRow {
+  margin: 0;
+}
+
+.emptySampleRow a {
+  color: var(--color-ink);
+}
+
+@media (max-width: 599.98px) {
+  .emptyStepList {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
   }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .topActions {
-    justify-content: flex-end;
+  .emptyStep {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .emptyStepNum {
+    flex: none;
+    min-width: 24px;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .emptyStepList {
+    gap: var(--space-2);
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .emptyStepTitle {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .emptyStepLine {
+    font-size: 18px;
+    line-height: 1.25;
   }
 }
 
@@ -486,6 +610,7 @@
 
 /* High-contrast edges for the cards and chips. */
 :global([data-contrast="high"]) .roundButton,
+:global([data-contrast="high"]) .personButton,
 :global([data-contrast="high"]) .callRow,
 :global([data-contrast="high"]) .callDayRows,
 :global([data-contrast="high"]) .dateTile,
@@ -499,6 +624,10 @@
     /* Clearance for the pinned button at every text size (it grows with --text-scale), plus the
        safe area. */
     padding-bottom: calc(112px * var(--text-scale) + var(--space-6) + env(safe-area-inset-bottom, 0px));
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .shell {
+    /* At 175%+, Start listening is capped at 28px single-line (64px pill + bottom fade). */
+    padding-bottom: calc(112px + var(--space-4) + env(safe-area-inset-bottom, 0px));
   }
   .startCard {
     position: fixed;

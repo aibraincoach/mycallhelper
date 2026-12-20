@@ -88,8 +88,19 @@ test("empty state when no calls stored", async ({ page }) => {
   });
   await page.reload();
   await waitForHydration(page);
-  await expect(page.getByTestId("call-list-empty")).toContainText("No calls yet");
+  const empty = page.getByTestId("call-list-empty");
+  await expect(empty).toBeVisible();
+  await expect(empty).not.toContainText("No calls yet");
+  await expect(empty).toContainText("Put the call on speaker");
+  await expect(empty).toContainText("Read the notes as you talk");
+  await expect(empty).toContainText("Hang up on STOP");
   await expect(page.getByTestId("start-card")).toBeVisible();
+  const above = await page.evaluate(() => {
+    const steps = document.querySelector('[data-testid="call-list-empty"]')!.getBoundingClientRect();
+    const start = document.querySelector('[data-testid="start-card"]')!.getBoundingClientRect();
+    return steps.bottom <= start.top + 1;
+  });
+  expect(above, "three numbered steps sit above Start listening").toBe(true);
 });
 // Large-print look (SPEC item 6; planner, PR 192): the search hint is a line above the box,
 // not a placeholder, and at 200% on small phones the whole of it shows: it wraps, nothing

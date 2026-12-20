@@ -504,6 +504,9 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(failed).toContainText("Check your internet, then press Try again.");
     await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+    await expect(page.getByTestId("listen-bar")).toHaveCount(0);
+    await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
+    await expect(page.getByTestId("top-connecting")).toHaveCount(0);
     const card = await page.evaluate(() => {
       const tryAgain = document.querySelector<HTMLElement>('[data-testid="connect-try-again"]')!;
       const back = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]')!;
@@ -520,7 +523,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(card.tryAgain.radius).toBe("999px");
     expect(card.back.text).toBe("Go back");
     expect(card.back.deco).toContain("underline");
-    expect(card.focused, "focus stays on Cancel").toBe("cancel-connecting");
+    expect(card.focused, "focus moves to Try again when the connecting bar clears").toBe("connect-try-again");
 
     // Try again: busy with aria-busy and "Trying again…", the card stays until it connects.
     await page.getByTestId("connect-try-again").click();
@@ -642,7 +645,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(failed.tryAgain?.in).toBe(true);
     expect(failed.tryAgain?.h).toBeGreaterThanOrEqual(56);
     expect(failed.goBack?.in).toBe(true);
-    expect(failed.cancel?.in).toBe(true);
+    expect(failed.cancel).toBeNull();
   });
 });
 

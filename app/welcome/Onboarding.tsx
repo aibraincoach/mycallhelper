@@ -68,12 +68,25 @@ export function Onboarding() {
     { key: "stop", title: o.rows.stop.title, line: o.rows.stop.line },
   ];
 
+  const splitAt = o.subline.indexOf(". ");
+  const sublineFirst = splitAt >= 0 ? o.subline.slice(0, splitAt + 1) : o.subline;
+  const sublineRest = splitAt >= 0 ? o.subline.slice(splitAt + 1) : "";
+
   return (
     <section className={styles.onboarding} data-testid="welcome-onboarding">
       <div className={styles.hero} ref={heroRef}>
         <div className={styles.intro} ref={introRef}>
           <h1 className={styles.onboardingTitle}>{o.headline}</h1>
-          <p className={styles.onboardingSubline}>{o.subline}</p>
+          <p className={styles.onboardingSubline} data-testid="onboarding-subline">
+            <span className={styles.onboardingSublineFirst} data-testid="onboarding-subline-first">
+              {sublineFirst}
+            </span>
+            {sublineRest ? (
+              <span className={styles.onboardingSublineRest} data-testid="onboarding-subline-rest">
+                {sublineRest}
+              </span>
+            ) : null}
+          </p>
           <Link
             href="/demo"
             className={styles.onboardingButton}

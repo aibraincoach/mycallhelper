@@ -400,7 +400,7 @@ export function ListeningScreen() {
       const bar = listeningBarStore.get();
       if (bar) {
         // Designer 4:02Z: the timer starts at 0:00 once connected (first connection).
-        listeningBarStore.set({ ...bar, connecting: false, ...(first ? { startedAt: Date.now() } : {}) });
+        listeningBarStore.set({ ...bar, connecting: false, connectFailed: false, ...(first ? { startedAt: Date.now() } : {}) });
       }
       if (first) {
         // The bars turn green and cross-fade into the live screen; reduced motion hides the overlay.
@@ -743,6 +743,7 @@ export function ListeningScreen() {
         saving: false,
         sampleDemo: call.demo === true,
         connecting: !showEarly,
+        connectFailed: false,
         onCancel: goBack,
       };
       setIsDemo(call.demo === true);
@@ -852,10 +853,12 @@ export function ListeningScreen() {
     };
   }, [connectPhase]);
 
-  // Designer connecting state: focus stays on Cancel while connecting.
+  // Designer connecting state: focus stays on Cancel while connecting, and moves to Try again
+  // when the failed card replaces the connecting bar.
   useEffect(() => {
-    if (!cleared || connectPhase !== "connecting") return;
-    cancelRef.current?.focus();
+    if (!cleared) return;
+    if (connectPhase === "connecting") cancelRef.current?.focus();
+    else if (connectPhase === "failed") retryButtonRef.current?.focus();
   }, [cleared, connectPhase]);
 
   // A failed Try again gives focus back to Try again when it re-enables (a disabled button
@@ -952,6 +955,8 @@ export function ListeningScreen() {
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
     const stoppedOn = !!stopped;
     const stoppedElapsedMs = stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
+    const connectingOn = connectPhase === "connecting";
+    const connectFailedOn = connectPhase === "failed";
     if (
       bar &&
       (!!bar.stopShowing !== stopShowing ||
@@ -959,11 +964,23 @@ export function ListeningScreen() {
         (bar.problemAnnouncement ?? "") !== announcement ||
         !!bar.stopped !== stoppedOn ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
-        !!bar.bottomStop !== bottomStop)
+        !!bar.bottomStop !== bottomStop ||
+        !!bar.connecting !== connectingOn ||
+        !!bar.connectFailed !== connectFailedOn)
     ) {
-      listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs, bottomStop });
+      listeningBarStore.set({
+        ...bar,
+        stopShowing,
+        problem: shownProblem,
+        problemAnnouncement: announcement,
+        stopped: stoppedOn,
+        stoppedElapsedMs,
+        bottomStop,
+        connecting: connectingOn,
+        connectFailed: connectFailedOn,
+      });
     }
-  }, [levelState.level, ready, cleared, shownProblem, announcement, stopped, bottomBar]);
+  }, [levelState.level, ready, cleared, shownProblem, announcement, stopped, bottomBar, connectPhase]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1281,8 +1298,9 @@ export function ListeningScreen() {
         </div>
       ) : null}
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
-          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). */}
-      {bottomBar && levelState.level !== "stop" ? (
+          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
+          initial connect fails so the problem card is the only message. */}
+      {bottomBar && levelState.level !== "stop" && !connectFailed ? (
         connected ? (
           <div className="listen-bar" data-testid="listen-bar">
             {calmChip ? (

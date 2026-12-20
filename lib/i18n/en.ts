@@ -138,7 +138,7 @@ export const en = {
     onboarding: {
       headline: "A calm second pair of ears on every phone call.",
       subline:
-        "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
+        "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.",
       realCall: "Or start listening on a real call",
       howTitle: "How it works",
       rows: {
@@ -164,6 +164,7 @@ export const en = {
     yourHelper: "Your helper:",
     /** Warm boards (issue 236, designer ruling): the brown person row at the top of My calls. */
     yourPerson: "Someone to call for help",
+    personButton: "Your person",
     addPerson: "Add someone to call for help",
     addPersonWhy: "I can email them when a call looks like a scam.",
     addPersonWhyNoEmail: "I'll show their name on the red screen so you can call them.",
