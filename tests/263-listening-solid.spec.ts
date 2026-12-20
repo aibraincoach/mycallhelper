@@ -408,7 +408,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     await expect(page.getByTestId("bar-status")).toHaveCount(0);
     await expect(page.getByTestId("status-ok")).toHaveCount(0);
-    await expect(page.getByTestId("hearing-line")).toHaveCount(0);
+    await expect(page.getByTestId("listen-bar")).toBeVisible();
     expect(await page.locator("body").innerText()).not.toContain("I can hear the call");
 
     const block = page.getByTestId("listen-connecting");

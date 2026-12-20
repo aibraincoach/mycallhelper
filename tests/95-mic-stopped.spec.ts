@@ -94,8 +94,8 @@ test.describe("f at calm: the card", () => {
         await expect(card.getByRole("button", { name: "Try again" })).toBeInViewport({ ratio: 1 });
         await expect(pill(page)).toHaveAttribute("data-problem", "f");
         await expect(anyCard(page)).toHaveCount(1);
-        // Designer review of PR 216: while f shows, the hearing line would be false; it hides.
-        await expect(page.getByTestId("hearing-line")).toBeHidden();
+        // While f shows there is no "No warning signs" status chip.
+        await expect(page.getByTestId("bar-status")).toHaveCount(0);
         const m = await page.evaluate(() => {
           const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
           const text = root.querySelector<HTMLElement>('[data-testid="problem-f"] .problem-text')!;
@@ -154,7 +154,7 @@ test.describe("f during Be careful and STOP: the pill, no card", () => {
         await expect(anyCard(page)).toHaveCount(0);
         await expect(page.getByTestId(`status-${level}`)).toBeAttached();
         await expect(page.getByTestId("listening")).toHaveAttribute("data-level", level);
-        await expect(page.getByTestId("hearing-line")).toBeHidden();
+        await expect(page.getByTestId("bar-status")).toHaveCount(0);
         await expect.poll(() => statusSets(page)).toEqual([F.title]);
         expect(await activeCallId(page)).toBe(id);
         await page.screenshot({ path: path.join(PROOF, `pill-f-${level}-${v.name}.png`) });
@@ -312,7 +312,7 @@ test.describe("f's Try again", () => {
             .evaluate((el) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0);
           console.log(`failed text visible ${v.name}: ${failedTextVisible}`);
           expect(failedTextVisible, "the failed text shows where it fits").toBe(true);
-          await expect(page.getByTestId("hearing-line")).toBeHidden();
+          await expect(page.getByTestId("bar-status")).toHaveCount(0);
           expect(await statusSets(page), "the title is said again once").toEqual([F.title]);
           await page.screenshot({ path: path.join(PROOF, `try-again-f-failed-${v.name}.png`) });
         }

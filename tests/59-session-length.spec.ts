@@ -165,7 +165,7 @@ test.describe("B1-B3 on the listening screen", () => {
     // The notes, the timer and the call are kept; no summary.
     await expect(page.getByTestId("note")).toHaveCount(1);
     await expect(page.getByTestId("listening-pill")).toBeVisible();
-    await expect(page.getByTestId("stop-listening")).toHaveText("Stop listening");
+    await expect(page.getByTestId("stop-listening")).toHaveText("Stop");
     await expect(page).toHaveURL(/\/listening/);
     expect(await activeCallId(page)).toBe(callId);
     // No further check request (and no audio: the source is stopped; see the transport test).

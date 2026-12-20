@@ -134,7 +134,7 @@ const SCREENS: Screen[] = [
       await openScripted(page, { helper: SARAH_PHONE });
       await say(page, SAMPLE_LINES[0]);
       await page.getByRole("button", { name: t(lang).listening.advice.saidIt }).click();
-      await page.getByRole("tab", { name: t(lang).listening.notes.tabEverything }).click();
+      await page.getByTestId("notes-chip").click();
     },
   },
   {
