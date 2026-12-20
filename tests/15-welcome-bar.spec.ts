@@ -195,7 +195,7 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
     "input: Their email",
     "input: Their phone number (optional)",
     "input: Your first name (optional)",
-    "button: Save changes",
+    "button: Save",
   ]);
   writeProofText("tab-order.txt", ["First visit:", ...first, "", "Edit mode:", ...edit].join("\n"));
 });
