@@ -1083,8 +1083,26 @@
 }
 
 .notes-chip {
-  background: var(--color-g-list);
+  /* Tap area is 44px while the visible chip stays the designer's 36px box. */
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  border: none;
+  background: transparent;
   cursor: pointer;
+}
+
+.notes-chip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  bottom: 4px;
+  z-index: -1;
+  border: 1px solid var(--color-g-line);
+  border-radius: 10px;
+  background: var(--color-g-list);
 }
 
 .notes-chip:focus-visible {
