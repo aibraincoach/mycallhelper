@@ -50,7 +50,7 @@ test.describe("helper email off", () => {
     // A name with no email saves.
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/mycallhelper\/?$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: { getHelper(): Promise<unknown> } }).__myCallHelperDb.getHelper());
     expect(saved).toMatchObject({ name: "Sarah", email: "", phone: "416-555-0123" });
@@ -59,7 +59,7 @@ test.describe("helper email off", () => {
     await waitForHydration(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who should I tell you to call?");
     await page.getByLabel("Their email (optional)").fill("not an email");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByTestId("email-error")).toHaveText("Check the email address.");
   });
 
@@ -69,7 +69,7 @@ test.describe("helper email off", () => {
     const name = page.getByLabel("Their name");
     const email = page.getByLabel("Their email (optional)");
     await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByTestId("name-error")).toHaveText("Add their name.");
     await expect(page.getByTestId("name-error")).toHaveAttribute("role", "alert");
     await expect(name).toHaveAttribute("aria-invalid", "true");
@@ -86,7 +86,7 @@ test.describe("helper email off", () => {
     await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
     // A bad email with no name: both are flagged.
     await email.fill("not an email");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByTestId("name-error")).toBeVisible();
     await expect(page.getByTestId("email-error")).toHaveText("Check the email address.");
     // Typing clears the errors.
@@ -207,7 +207,7 @@ for (const live of [true, false]) {
             await waitForHydration(page);
             const card = page.locator("section").filter({ has: page.getByLabel(/Their email/) });
             await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
-            await page.getByRole("button", { name: "Save changes" }).click();
+            await page.getByRole("button", { name: "Save" }).click();
             await page.getByRole("alert").filter({ hasText: /Add their name/ }).first().waitFor();
             // The error scrolled the page; measure from the top so the screen holds the whole card.
             await page.evaluate(() => window.scrollTo(0, 0));

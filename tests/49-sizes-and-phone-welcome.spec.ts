@@ -198,7 +198,7 @@ test.describe("Welcome front page (issue 263)", () => {
     await waitForHydration(page);
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/mycallhelper\/?$/);
     await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   });

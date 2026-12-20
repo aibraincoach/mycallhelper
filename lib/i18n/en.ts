@@ -75,6 +75,8 @@ export const en = {
     highContrast: (on: boolean) => `High contrast: ${on ? "On" : "Off"}`,
     /** Phase (b): the language row's label (each language's own name is in index.ts). */
     language: "Language",
+    display: "Display",
+    highContrastLabel: "High contrast",
   },
 
   welcome: {
@@ -130,6 +132,8 @@ export const en = {
     saveChanges: "Save changes",
     saveAndContinue: "Save and continue",
     skip: "Skip for now",
+    save: "Save",
+    notNow: "Not now",
     /** Issue 263: the first-visit front page (designer direction 18:14Z). */
     onboarding: {
       headline: "A calm second pair of ears on every phone call.",

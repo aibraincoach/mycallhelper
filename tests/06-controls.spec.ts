@@ -25,13 +25,7 @@ test("every rendered control does what its label says", async ({ page }) => {
   const wideTrigger = page.getByRole("button", { name: "Text size, contrast, and language" });
   await wideTrigger.click();
   await expect(wideTrigger).toHaveAttribute("aria-expanded", "true");
-  expect(await visibleButtonNames(page)).toEqual([
-    "Aa",
-    "Smallest text",
-    "Bigger text",
-    "High contrast: Off",
-    "Start listening",
-  ]);
+  expect(await visibleButtonNames(page)).toEqual(["Aa", "−", "+", "", "Start listening"]);
 
   // Bigger text raises the step; Smaller text becomes available.
   await page.getByRole("button", { name: "Bigger text", exact: true }).click();
@@ -47,11 +41,9 @@ test("every rendered control does what its label says", async ({ page }) => {
   // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
   const highContrast = page.getByRole("switch", { name: "High contrast", exact: true });
   await expect(highContrast).toHaveAttribute("aria-checked", "false");
-  await expect(highContrast).toHaveText("High contrast: Off");
   await highContrast.click();
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
   await expect(highContrast).toHaveAttribute("aria-checked", "true");
-  await expect(highContrast).toHaveText("High contrast: On");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 
   // Drive to the top end: the top label changes and disables.

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,31 +14,11 @@ import styles from "./welcome.module.css";
 
 // The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
 // with no name says so on the name box (welcome.nameError).
-const PHONE_QUERY = "(max-width: 499.98px)";
 /** aria-describedby from the ids that apply (hint first, then the error). */
 const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
 
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
-
-function SayThisIcon() {
-  return (
-    <svg
-      className={styles.sayThisIcon}
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 5h16v11H9l-5 4z" />
-    </svg>
-  );
-}
 
 export function WelcomeScreen() {
   const t = useT();
@@ -47,8 +28,6 @@ export function WelcomeScreen() {
   const params = useSearchParams();
   const editMode = params.get("mode") === "edit";
   const emailLive = useHelperEmailLive();
-  // Slice 32 (issue 89) and the large-print look (SPEC item 6, issue 94; designer on PR 193):
-  // at every width each example is a line between the label and its box, never a placeholder.
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
@@ -68,41 +47,32 @@ export function WelcomeScreen() {
   const emailHintId = useId();
   const phoneHintId = useId();
   const nameErrorId = useId();
-  const sayThisHeadingId = useId();
 
   const nameRef = useRef<HTMLInputElement>(null);
   const nameFieldRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
-  const actionsRef = useRef<HTMLSpanElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const dock = actionsRef.current;
     if (!dock) return;
-    const narrow = window.matchMedia(PHONE_QUERY);
     const root = document.documentElement;
     const publish = () => {
-      if (!narrow.matches) {
-        root.classList.remove("welcome-dock-active");
-        root.style.removeProperty("--welcome-dock-h");
-        return;
-      }
       root.style.setProperty("--welcome-dock-h", `${dock.getBoundingClientRect().height}px`);
       root.classList.add("welcome-dock-active");
     };
     publish();
     const observer = new ResizeObserver(publish);
     observer.observe(dock);
-    narrow.addEventListener("change", publish);
     return () => {
       observer.disconnect();
-      narrow.removeEventListener("change", publish);
       root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
     };
-  }, []);
+  }, [editMode]);
 
   useEffect(() => {
     if (!error) return;
@@ -181,171 +151,156 @@ export function WelcomeScreen() {
     finish();
   };
 
-  const onSkip = () => {
-    // Design review F14 (A-O2): during a save Skip stays enabled, so the person never sees two
-    // dead buttons, but it does nothing: the save is already on its way to the same place (My
-    // calls), and a failed save must still show its error here. No new words are needed.
-    if (busy) return;
-    finish();
-  };
-
-  // Design review F9 (H2, A-O2): while saving, Save is disabled and aria-busy, keeps its words
-  // and its box, and shows a busy bar (welcome.module.css). Success opens My calls; a failure
-  // re-enables it with SAVE_ERROR in its alert.
-  const actionButtons = editMode ? (
-    <button
-      ref={saveRef}
-      type="submit"
-      className={styles.primaryBtn}
-      disabled={!loaded || busy}
-      aria-busy={busy}
-      data-testid="welcome-save"
-    >
-      {w.saveChanges}
-    </button>
-  ) : (
-    <>
-      <button
-        ref={saveRef}
-        type="submit"
-        className={styles.primaryBtn}
-        disabled={busy}
-        aria-busy={busy}
-        data-testid="welcome-save"
-      >
-        {w.saveAndContinue}
-      </button>
-      {/* Slice 32 (#88): on a phone only "Skip for now" is pinned; on wider screens the dock
-          takes no box of its own and Skip sits beside Save as before. */}
-      <span ref={actionsRef} className={styles.skipDock}>
-        <button type="button" className={`text-button ${styles.secondaryBtn}`} onClick={onSkip}>
-          {w.skip}
-        </button>
-      </span>
-    </>
-  );
-
   return (
     <div className={styles.welcomeRoot}>
       <div className={styles.welcomeScroll}>
         {editMode ? (
-          <>
+          <div className={styles.editWrap}>
             <h1 className={styles.title}>{w.personTitle}</h1>
-            <form onSubmit={onSubmit} noValidate aria-busy={!loaded || busy} data-testid="helper-form" className={styles.editForm}>
-          <section className={styles.helperCard}>
-            {/* Warm boards (issue 239): the page title asks the question; no card heading or intro. */}
-
-            <div className={styles.field} ref={nameFieldRef}>
-              <label htmlFor={nameId}>{w.nameLabel}</label>
-              <p id={nameHintId} className={styles.hint} data-hint>
-                {HINTS.name}
-              </p>
-              <input
-                id={nameId}
-                ref={nameRef}
-                name="name"
-                type="text"
-                autoComplete="off"
-                value={fields.name}
-                disabled={!loaded}
-                aria-invalid={error?.name ? "true" : "false"}
-                aria-describedby={describedBy(nameHintId, error?.name && nameErrorId)}
-                onChange={(event) => update("name")(event.target.value)}
-              />
-              {error?.name ? (
-                <p id={nameErrorId} className={styles.fieldError} role="alert" data-testid="name-error">
-                  {w.nameError}
-                </p>
-              ) : null}
-            </div>
-
-            <div className={styles.field} ref={emailFieldRef}>
-              <label htmlFor={emailId}>{emailLive ? w.emailLabel : w.emailLabelOptional}</label>
-              <p id={emailHintId} className={styles.hint} data-hint>
-                {HINTS.email}
-              </p>
-              <input
-                id={emailId}
-                ref={emailRef}
-                name="email"
-                type="email"
-                autoComplete="off"
-                inputMode="email"
-                value={fields.email}
-                disabled={!loaded}
-                aria-invalid={error?.email ? "true" : "false"}
-                aria-describedby={describedBy(emailHintId, error?.email && errorId)}
-                onChange={(event) => update("email")(event.target.value)}
-              />
-              {error?.email ? (
-                <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
-                  {w.emailError}
-                </p>
-              ) : null}
-            </div>
-
-            <div className={styles.field}>
-              <label htmlFor={phoneId}>{w.phoneLabel}</label>
-              <p id={phoneHintId} className={styles.hint} data-hint>
-                {HINTS.phone}
-              </p>
-              <input
-                id={phoneId}
-                name="phone"
-                type="tel"
-                autoComplete="off"
-                inputMode="tel"
-                aria-describedby={describedBy(phoneHintId)}
-                value={fields.phone}
-                disabled={!loaded}
-                onChange={(event) => update("phone")(event.target.value)}
-              />
-            </div>
-
-            {emailLive ? (
-              <div className={styles.field}>
-                <label htmlFor={personNameId}>{w.personFirstNameLabel}</label>
-                <p id={personNameHintId} className={styles.hint} data-hint>
-                  {HINTS.personFirstName}
+            <p className={styles.personWhy}>{emailLive ? w.helperIntroLive : w.helperIntroOff}</p>
+            <form
+              onSubmit={onSubmit}
+              noValidate
+              aria-busy={!loaded || busy}
+              data-testid="helper-form"
+              className={styles.editForm}
+            >
+              <div className={styles.field} ref={nameFieldRef}>
+                <label htmlFor={nameId}>{w.nameLabel}</label>
+                <p id={nameHintId} className={styles.hint} data-hint>
+                  {HINTS.name}
                 </p>
                 <input
-                  id={personNameId}
-                  name="personFirstName"
+                  id={nameId}
+                  ref={nameRef}
+                  name="name"
                   type="text"
-                  autoComplete="given-name"
-                  maxLength={PERSON_FIRST_NAME_MAX}
-                  value={fields.personFirstName}
+                  autoComplete="off"
+                  value={fields.name}
                   disabled={!loaded}
-                  aria-invalid={error?.firstNameOnly ? "true" : "false"}
-                  aria-describedby={describedBy(personNameHintId, error?.firstNameOnly && personNameErrorId)}
-                  data-testid="person-first-name"
-                  onChange={(event) => update("personFirstName")(event.target.value)}
+                  aria-invalid={error?.name ? "true" : "false"}
+                  aria-describedby={describedBy(nameHintId, error?.name && nameErrorId)}
+                  onChange={(event) => update("name")(event.target.value)}
                 />
-                {error?.firstNameOnly ? (
-                  <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
-                    {w.firstNameOnlyError}
+                {error?.name ? (
+                  <p id={nameErrorId} className={styles.fieldError} role="alert" data-testid="name-error">
+                    {w.nameError}
                   </p>
                 ) : null}
               </div>
-            ) : null}
 
-            {saveFailed ? (
-              <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>
-                {w.saveError}
-              </p>
-            ) : null}
+              <div className={styles.field} ref={emailFieldRef}>
+                <label htmlFor={emailId}>{emailLive ? w.emailLabel : w.emailLabelOptional}</label>
+                <p id={emailHintId} className={styles.hint} data-hint>
+                  {HINTS.email}
+                </p>
+                <input
+                  id={emailId}
+                  ref={emailRef}
+                  name="email"
+                  type="email"
+                  autoComplete="off"
+                  inputMode="email"
+                  value={fields.email}
+                  disabled={!loaded}
+                  aria-invalid={error?.email ? "true" : "false"}
+                  aria-describedby={describedBy(emailHintId, error?.email && errorId)}
+                  onChange={(event) => update("email")(event.target.value)}
+                />
+                {error?.email ? (
+                  <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
+                    {w.emailError}
+                  </p>
+                ) : null}
+              </div>
 
-            <div
-              className={styles.welcomeActions}
-              role="group"
-              aria-label={w.actionsLabel}
-              data-testid="welcome-actions"
-            >
-              {actionButtons}
-            </div>
-          </section>
+              <div className={styles.field}>
+                <label htmlFor={phoneId}>{w.phoneLabel}</label>
+                <p id={phoneHintId} className={styles.hint} data-hint>
+                  {HINTS.phone}
+                </p>
+                <input
+                  id={phoneId}
+                  name="phone"
+                  type="tel"
+                  autoComplete="off"
+                  inputMode="tel"
+                  aria-describedby={describedBy(phoneHintId)}
+                  value={fields.phone}
+                  disabled={!loaded}
+                  onChange={(event) => update("phone")(event.target.value)}
+                />
+              </div>
+
+              {emailLive ? (
+                <div className={styles.field}>
+                  <label htmlFor={personNameId}>{w.personFirstNameLabel}</label>
+                  <p id={personNameHintId} className={styles.hint} data-hint>
+                    {HINTS.personFirstName}
+                  </p>
+                  <input
+                    id={personNameId}
+                    name="personFirstName"
+                    type="text"
+                    autoComplete="given-name"
+                    maxLength={PERSON_FIRST_NAME_MAX}
+                    value={fields.personFirstName}
+                    disabled={!loaded}
+                    aria-invalid={error?.firstNameOnly ? "true" : "false"}
+                    aria-describedby={describedBy(personNameHintId, error?.firstNameOnly && personNameErrorId)}
+                    data-testid="person-first-name"
+                    onChange={(event) => update("personFirstName")(event.target.value)}
+                  />
+                  {error?.firstNameOnly ? (
+                    <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
+                      {w.firstNameOnlyError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {saveFailed ? (
+                <p className={styles.fieldError} role="alert" data-testid="save-error" ref={saveErrorRef}>
+                  {w.saveError}
+                </p>
+              ) : null}
+
+              <div
+                className={styles.welcomeActions}
+                role="group"
+                aria-label={w.actionsLabel}
+                data-testid="welcome-actions"
+                ref={actionsRef}
+              >
+                <button
+                  ref={saveRef}
+                  type="submit"
+                  className={styles.primaryBtn}
+                  disabled={!loaded || busy}
+                  aria-busy={busy}
+                  data-testid="welcome-save"
+                >
+                  {w.save}
+                </button>
+                <Link
+                  href="/"
+                  className={styles.notNow}
+                  data-testid="welcome-not-now"
+                  onClick={(event) => {
+                    // F14: during a save "Not now" stays enabled but does nothing: the save is
+                    // already on its way to the same place, and a failed save still shows here.
+                    if (busy) {
+                      event.preventDefault();
+                      return;
+                    }
+                    markFirstVisitDone();
+                  }}
+                >
+                  {w.notNow}
+                </Link>
+              </div>
             </form>
-          </>
+          </div>
         ) : (
           <Onboarding />
         )}

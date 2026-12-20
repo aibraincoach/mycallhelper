@@ -45,12 +45,11 @@ for (const viewport of VIEWPORTS) {
 
         const expectedSmall = step.step === 0 ? "Smallest text" : "Smaller text";
         const expectedBig = step.step === 4 ? "Biggest text" : "Bigger text";
-        // The control's visible words still say which state it is in.
-        const expectedContrast = `High contrast: ${contrast === "high" ? "On" : "Off"}`;
+        // Granola Display sheet: the − / + round buttons carry the names; the row labels say
+        // what each control is, and High contrast is a switch whose state is aria-checked.
         for (const name of [expectedSmall, expectedBig]) {
           await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
         }
-        // Slice 25 (issue 104): High contrast is a switch; its state is aria-checked.
         const contrastSwitch = page.getByRole("switch", { name: "High contrast", exact: true });
         await expect(contrastSwitch).toBeVisible();
         await expect(contrastSwitch).toHaveAttribute("aria-checked", contrast === "high" ? "true" : "false");
@@ -88,12 +87,9 @@ for (const viewport of VIEWPORTS) {
           expect(metrics.trigger).toBeNull();
         }
 
-        // Exactly the three readability controls are visible, in the required order.
-        expect(metrics.controls.map((control) => control.name)).toEqual([
-          expectedSmall,
-          expectedBig,
-          expectedContrast,
-        ]);
+        // Exactly the three readability controls are visible, in the required order:
+        // − and + round buttons, then the High contrast switch (no visible text of its own).
+        expect(metrics.controls.map((control) => control.name)).toEqual(["−", "+", ""]);
 
         for (const control of metrics.controls) {
           // Every control is at least 44x44.

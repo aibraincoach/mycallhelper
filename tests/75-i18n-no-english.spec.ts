@@ -59,7 +59,7 @@ const SCREENS: Screen[] = [
       await page.goto(`${APP}welcome?mode=edit`);
       await waitForHydration(page);
       await page.locator('input[name="email"]').fill("not-an-email");
-      await page.getByRole("button", { name: t(lang).welcome.saveChanges }).click();
+      await page.getByRole("button", { name: t(lang).welcome.save }).click();
       await page.getByTestId("name-error").waitFor();
     },
   },

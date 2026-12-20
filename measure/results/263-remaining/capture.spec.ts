@@ -47,3 +47,55 @@ test.describe("263 remaining: front page", () => {
     });
   }
 });
+
+test.describe("263 remaining: person form", () => {
+  test.use({ returningVisitor: true });
+
+  for (const size of SIZES) {
+    test(`person ${size.tag}`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto(`${APP}welcome?mode=edit`);
+      await waitForHydration(page);
+      await page.getByTestId("helper-form").waitFor();
+      await shot(page, `person-${size.tag}`);
+    });
+  }
+
+  for (const size of [SIZES[0], SIZES[3]]) {
+    test(`person ${size.tag} 200%`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await seedSettings(page, { textStep: 4, contrast: "normal" });
+      await page.goto(`${APP}welcome?mode=edit`);
+      await waitForHydration(page);
+      await page.getByTestId("helper-form").waitFor();
+      await shot(page, `person-${size.tag}-200`);
+    });
+  }
+});
+
+test.describe("263 remaining: Display sheet", () => {
+  test.use({ returningVisitor: true });
+
+  for (const size of [SIZES[1], SIZES[3]]) {
+    test(`settings ${size.tag}`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto(APP);
+      await waitForHydration(page);
+      await page.getByTestId("text-size-trigger").click();
+      await page.locator('[data-testid="readability-controls"][data-open="true"]').waitFor();
+      await shot(page, `settings-${size.tag}`);
+    });
+  }
+
+  for (const size of [SIZES[0], SIZES[3]]) {
+    test(`settings ${size.tag} 200%`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await seedSettings(page, { textStep: 4, contrast: "normal" });
+      await page.goto(APP);
+      await waitForHydration(page);
+      await page.getByTestId("text-size-trigger").click();
+      await page.locator('[data-testid="readability-controls"][data-open="true"]').waitFor();
+      await shot(page, `settings-${size.tag}-200`);
+    });
+  }
+});

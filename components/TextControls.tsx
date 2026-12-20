@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./TextControls.module.css";
 import { LAST_TEXT_STEP, type Settings } from "@/lib/settings";
 import { useLangChoice, useT } from "@/lib/i18n/react";
@@ -20,7 +20,7 @@ function LanguageRow() {
   if (choices.length < 2) return null;
   return (
     <label className={styles.languageRow} htmlFor={LANG_SELECT_ID} data-testid="language-row">
-      <span className={styles.languageLabel}>{t.textControls.language}</span>
+      <span className={styles.rowLabel}>{t.textControls.language}</span>
       <select
         id={LANG_SELECT_ID}
         className={styles.languageSelect}
@@ -46,14 +46,15 @@ type TextControlsProps = {
 
 const PANEL_ID = "readability-controls";
 
-// Slice 41 step 1 (S3): one "Aa" button at every width opens a small sheet with
-// the three readability controls (same controls, same storage as before). Its
-// accessible name says what it does. Escape, or a press outside, closes it.
+// Slice 41 step 1 (S3), Granola 18:51Z–02:55Z: one "Aa" button at every width opens the
+// Display sheet: text size (− / + round 44px buttons), high contrast switch, language.
+// Escape, or a press outside, closes it.
 export function TextControls({ settings, onChange }: TextControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const textSizeLabelId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -98,44 +99,64 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
 
       <div
         id={PANEL_ID}
-        className={styles.group}
+        className={styles.sheet}
         data-open={open ? "true" : "false"}
         data-testid="readability-controls"
       >
-        <button
-          type="button"
-          className={styles.control}
-          disabled={atSmallest}
-          onClick={() => onChange({ ...settings, textStep: Math.max(0, settings.textStep - 1) })}
-        >
-          {atSmallest ? t.textControls.smallest : t.textControls.smaller}
-        </button>
-        <button
-          type="button"
-          className={styles.control}
-          disabled={atLargest}
-          onClick={() =>
-            onChange({ ...settings, textStep: Math.min(LAST_TEXT_STEP, settings.textStep + 1) })
-          }
-        >
-          {atLargest ? t.textControls.biggest : t.textControls.bigger}
-        </button>
-        <button
-          type="button"
-          className={styles.control}
-          // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
-          role="switch"
-          aria-checked={settings.contrast === "high"}
-          aria-label="High contrast"
-          onClick={() =>
-            onChange({
-              ...settings,
-              contrast: settings.contrast === "high" ? "normal" : "high",
-            })
-          }
-        >
-          {t.textControls.highContrast(settings.contrast === "high")}
-        </button>
+        <span className={styles.grab} aria-hidden="true" />
+        <p className={styles.sheetTitle}>{t.textControls.display}</p>
+
+        <div className={styles.row}>
+          <span className={styles.rowLabel} id={textSizeLabelId}>
+            {t.textControls.textSize}
+          </span>
+          <div className={styles.stepButtons} role="group" aria-labelledby={textSizeLabelId}>
+            <button
+              type="button"
+              className={styles.round}
+              disabled={atSmallest}
+              aria-label={atSmallest ? t.textControls.smallest : t.textControls.smaller}
+              onClick={() => onChange({ ...settings, textStep: Math.max(0, settings.textStep - 1) })}
+            >
+              <span aria-hidden="true">−</span>
+            </button>
+            <button
+              type="button"
+              className={styles.round}
+              disabled={atLargest}
+              aria-label={atLargest ? t.textControls.biggest : t.textControls.bigger}
+              onClick={() =>
+                onChange({ ...settings, textStep: Math.min(LAST_TEXT_STEP, settings.textStep + 1) })
+              }
+            >
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+        </div>
+
+        <div className={styles.row}>
+          <span className={styles.rowLabel}>{t.textControls.highContrastLabel}</span>
+          <button
+            type="button"
+            className={styles.switch}
+            // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
+            role="switch"
+            aria-checked={settings.contrast === "high"}
+            aria-label={t.textControls.highContrastLabel}
+            data-testid="high-contrast-switch"
+            onClick={() =>
+              onChange({
+                ...settings,
+                contrast: settings.contrast === "high" ? "normal" : "high",
+              })
+            }
+          >
+            <span className={styles.switchTrack} aria-hidden="true">
+              <span className={styles.switchThumb} />
+            </span>
+          </button>
+        </div>
+
         <LanguageRow />
       </div>
     </div>

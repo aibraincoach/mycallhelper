@@ -128,7 +128,7 @@ for (const screen of SCREENS) {
     await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
 
     const save = page.getByTestId("welcome-save");
-    await expect(save).toHaveText("Save changes");
+    await expect(save).toHaveText("Save");
     await expect(save).toBeEnabled();
     await expect(save).toHaveAttribute("aria-busy", "false");
     await page.getByLabel("Their name").fill("Sarah");
@@ -152,7 +152,7 @@ for (const screen of SCREENS) {
       expect.soft(s.busy, `${at} aria-busy`).toBe("true");
       expect.soft(s.formBusy, `${at} form aria-busy`).toBe("true");
       // Same words (F9: no label change).
-      expect.soft(s.text, `${at} words`).toBe("Save changes");
+      expect.soft(s.text, `${at} words`).toBe("Save");
     }
 
     // The busy mark shows (after its 200ms wait) and moves.
@@ -200,7 +200,7 @@ test("F9: a failed save re-enables Save with the existing error, keeps its box, 
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(save).toBeEnabled();
   await expect(save).toHaveAttribute("aria-busy", "false");
-  await expect(save).toHaveText("Save changes");
+  await expect(save).toHaveText("Save");
   await expect(page.getByTestId("helper-form")).toHaveAttribute("aria-busy", "false");
   await expect(save).toBeFocused();
   await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
@@ -217,7 +217,7 @@ test("F9: edit mode's Save changes is busy the same way", async ({ page }) => {
   await page.goto(EDIT);
   await waitForHydration(page);
   const save = page.getByTestId("welcome-save");
-  await expect(save).toHaveText("Save changes");
+  await expect(save).toHaveText("Save");
   await expect(save).toBeEnabled();
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
@@ -227,7 +227,7 @@ test("F9: edit mode's Save changes is busy the same way", async ({ page }) => {
   for (const s of samples) {
     expect.soft(s.disabled && s.busy === "true" && s.formBusy === "true", "busy").toBe(true);
     expect.soft(Math.abs(s.w - before.w) < 0.5 && Math.abs(s.h - before.h) < 0.5, "same size").toBe(true);
-    expect.soft(s.text).toBe("Save changes");
+    expect.soft(s.text).toBe("Save");
   }
   await releaseGate(page);
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
@@ -252,35 +252,32 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
 });
 
-// Large-print look: Skip is a box, so its label must fit inside it. At 320x568 and 200% "Skip for
-// now" with its old arrow spilled 14px past both edges of the 288px dock button (high contrast).
-// The arrow is gone (SPEC item 4); under 360px at 150-200% the label may still wrap between words.
+// Granola person form: "Not now" is an underlined ink link under the pinned Save pill.
+// At 320x568 and 200% its label stays inside the screen and it keeps a 44px target.
 for (const contrast of ["normal", "high"] as const) {
-  test(`Skip's label stays inside its box at 320x568, 200%, ${contrast} contrast`, async ({ page }) => {
+  test(`Not now stays inside the screen at 320x568, 200%, ${contrast} contrast`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await seedSettings(page, { textStep: 4, contrast });
-    await page.goto(WELCOME);
+    await page.goto(EDIT);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
-    const skip = page.getByRole("button", { name: "Skip for now" });
-    await expect(skip).toBeVisible();
-    const m = await skip.evaluate((el) => {
+    const notNow = page.getByTestId("welcome-not-now");
+    await expect(notNow).toBeVisible();
+    await expect(notNow).toHaveText("Not now");
+    const m = await notNow.evaluate((el) => {
       const box = el.getBoundingClientRect();
-      const cs = getComputedStyle(el);
-      const left = box.left + parseFloat(cs.borderLeftWidth);
-      const right = box.right - parseFloat(cs.borderRightWidth);
       const range = document.createRange();
       range.selectNodeContents(el);
-      const parts = [...Array.from(range.getClientRects()), ...Array.from(el.querySelectorAll("svg")).map((s) => s.getBoundingClientRect())];
+      const parts = Array.from(range.getClientRects());
       return {
         spill: el.scrollWidth - el.clientWidth,
-        outside: parts.filter((r) => r.width > 0 && (r.left < left - 0.5 || r.right > right + 0.5)).length,
+        outside: parts.filter((r) => r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5)).length,
         height: Math.round(box.height),
         inViewport: box.left >= 0 && box.right <= window.innerWidth,
       };
     });
-    expect(m.spill, "no overflow inside Skip").toBeLessThanOrEqual(0);
-    expect(m.outside, "every piece of the label and arrow is inside Skip's edges").toBe(0);
+    expect(m.spill, "no overflow inside Not now").toBeLessThanOrEqual(0);
+    expect(m.outside, "the label is inside its box").toBe(0);
     expect(m.inViewport).toBe(true);
     expect(m.height).toBeGreaterThanOrEqual(44);
   });
