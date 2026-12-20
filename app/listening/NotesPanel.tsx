@@ -40,7 +40,17 @@ export function NotesPanel({ state, fullText, times }: Props) {
 
   const follow = () => {
     const el = listRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    // Designer ruling 18:14Z: when the newest note is taller than the panel
+    // (320x500 at 200%), show it from its FIRST line — the older notes above give way —
+    // instead of scrolling to its end. Shorter notes still stick to the newest line.
+    const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
+    const last = all[all.length - 1];
+    if (last && last.offsetHeight > el.clientHeight) {
+      el.scrollTop += last.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
   };
 
   // New content: keep the newest line in view while following.
