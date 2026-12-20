@@ -178,8 +178,6 @@ function StoppedCard({ stopped }: { stopped: Extract<NonNullable<ListeningProble
 }
 
 function Calm({
-  showReminder,
-  onSaidIt,
   problem,
   quiet,
 }: {
@@ -188,75 +186,22 @@ function Calm({
   problem: ListeningProblem;
   quiet: boolean;
 }) {
-  const askTitleId = useId();
-  const a = useT().listening.advice;
-  const f = useT().format;
   const q = useT().listening.quietCard;
+  // Designer 18:51Z: the calm screen has no green status card and no "Hang up if..." block;
+  // only a problem or the quiet card takes this slot. The reminder lives under the header.
+  if (!problem && !quiet) return null;
   return (
-    <>
-      <div className="status-block" data-status-block>
-        {problem?.kind === "stopped" ? <StoppedCard stopped={problem} /> : problem ? <ProblemCard problem={problem} /> : null}
-        {!problem && showReminder ? (
-          // #16 (PM decision D4): calm only; hidden when the level rises; back
-          // after a false alarm unless "I said it" was pressed.
-          <div className="reminder" data-testid="recording-reminder">
-            <p className="reminder-line">
-              <span className="reminder-long">
-                {a.sayThis}
-                {f.quote(a.recordingLine)}
-              </span>
-              <span className="reminder-short">{f.quote(a.recordingLineShort)}</span>
-            </p>
-            <button type="button" className="text-button reminder-button" onClick={onSaidIt}>
-              <ActionIcon name="check" />
-              {a.saidIt}
-            </button>
-          </div>
-        ) : null}
-        {!problem && quiet ? (
-          // Slice 57 (issue 178, designer ruling): the problem card's neutral look; no green,
-          // no amber, no tick while the app can't hear the call.
-          <div className="problem-card status-quiet" data-testid="status-quiet">
-            <h2 className="problem-title">{q.title}</h2>
-            <p className="status-quiet-text">
-              <span className="status-quiet-fix">{q.fix}</span> <span className="status-quiet-why">{q.why}</span>
-            </p>
-          </div>
-        ) : null}
-        {problem || quiet ? null : (
-        <div className="status-card status-card-ok" data-testid="status-ok">
-          {/* Slice 25 (issue 104): each warning card's title is a heading, so heading
-              navigation reaches the warning; same words, no visible change. */}
-          <h2 className="status-title status-title-row">
-            <CheckMark />
-            <span>
-              <span className="wording-long">{a.calm.title.long}</span>
-              <span className="wording-short">{a.calm.title.short}</span>
-            </span>
-          </h2>
-          <p className="status-line calm-line">{a.calm.line}</p>
-        </div>
-        )}
-      </div>
-      {/* Slice 25 (issue 104, PM ruling 23:24Z): the card is named by the title it shows
-          (hidden on phones, where it is still the name); no new words, no visual change. */}
-      <div className="reference-card" tabIndex={0} role="group" aria-labelledby={askTitleId} data-testid="reference-card">
-        <p className="reference-phone">
-          <b>{a.reference.phone.bold}</b>
-          {a.reference.phone.after}
-        </p>
-        <div className="reference-wide">
-          <p className="ask-title" id={askTitleId}>
-            {a.reference.title}
+    <div className="status-block" data-status-block>
+      {problem?.kind === "stopped" ? <StoppedCard stopped={problem} /> : problem ? <ProblemCard problem={problem} /> : null}
+      {!problem && quiet ? (
+        <div className="problem-card status-quiet" data-testid="status-quiet">
+          <h2 className="problem-title">{q.title}</h2>
+          <p className="status-quiet-text">
+            <span className="status-quiet-fix">{q.fix}</span> <span className="status-quiet-why">{q.why}</span>
           </p>
-          <ul className="ask-list">
-            {a.reference.list.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
         </div>
-      </div>
-    </>
+      ) : null}
+    </div>
   );
 }
 
@@ -314,6 +259,8 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
   const t = useT();
   const s = t.listening.advice.stop;
   const e = t.helperEmail;
+  const f = t.format;
+  const reason = state.reasons[0];
   return (
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
       <h2 className="stop-head">
@@ -324,6 +271,17 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
         <span className="wording-long">{s.hangUp.long}</span>
         <span className="wording-short">{s.hangUp.short}</span>
       </p>
+      {reason?.quote ? (
+        <div className="stop-quote" data-testid="stop-quote">
+          <span className="stop-quote-label">{s.theySaidLabel}</span>
+          <p className="stop-quote-text">{f.quote(reason.quote)}</p>
+        </div>
+      ) : null}
+      {reason?.why ? (
+        <p className="stop-why" data-testid="stop-why">
+          {reason.why}
+        </p>
+      ) : null}
       <p className="stop-line stop-codes">
         <span className="wording-long">{s.codes.long}</span>
         <span className="wording-short">{s.codes.short}</span>
@@ -332,12 +290,12 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
         {saving ? s.saving : s.hungUp}
       </button>
       {!personSet ? (
-        <p className="stop-call" data-testid="stop-call-trust">
+        <p className="stop-call stop-call-block" data-testid="stop-call-trust">
           {s.callSomeone}
         </p>
       ) : null}
       {helper?.phone ? (
-        <p className="stop-call" data-testid="stop-call">
+        <a className="stop-call stop-call-link" href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`} data-testid="stop-call">
           <span className="wording-long">
             {s.call.long}
             <HelperName name={helper.name} />
@@ -349,7 +307,7 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
             {t.format.colon}
           </span>{" "}
           <span className="nowrap">{helper.phone}</span>
-        </p>
+        </a>
       ) : null}
       {stopEmail.phase === "sending" ? (
         <p className="stop-email-pending" data-testid="stop-email-status">
@@ -371,7 +329,6 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
           {e.stopFailed(stopEmail.helperName)}
         </p>
       ) : null}
-      {state.reasons[0]?.why ? <p className="stop-why">{s.why(state.reasons[0].why)}</p> : null}
       {/* Slice 63 (issue 119, the designer's PR 159 wording): the last STOP step on the smallest
           phones shows "False alarm"; the button's name stays "This is a false alarm". */}
       <button

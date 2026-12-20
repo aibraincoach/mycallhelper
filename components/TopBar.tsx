@@ -122,6 +122,85 @@ type TopBarProps = {
   variant?: TopBarVariant;
 };
 
+
+/**
+ * The live timer pill: the waveform/alert mark, the state word (problem/stopped/sample) and
+ * the time ("0:13"). Rendered in the bottom bar while listening and in the top bar when the
+ * bottom bar is not shown (short screens, STOP).
+ */
+export function ListeningPill() {
+  const t = useT();
+  const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!listening) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [listening]);
+  if (!listening) return null;
+  // Slice 37 Part B: while stopped the time is frozen at the moment listening stopped.
+  const stopped = listening.stopped === true;
+  const elapsed = stopped ? (listening.stoppedElapsedMs ?? 0) : now - listening.startedAt;
+  // Slice 47 (issue 149, designer ruling on 91): a problem wins over the sample look.
+  const problem = listening.problem ?? null;
+  const sample = listening.sampleDemo === true && !problem;
+  const pillLabel = stopped
+    ? spokenStoppedElapsed(elapsed, t)
+    : problem
+      ? spokenProblemElapsed(elapsed, t)
+      : sample
+        ? spokenSampleElapsed(elapsed, t)
+        : spokenElapsed(elapsed, t);
+  const pillClass = stopped
+    ? `${styles.pill} ${styles.pillProblem} ${styles.pillStopped}`
+    : problem
+      ? `${styles.pill} ${styles.pillProblem}`
+      : `${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`;
+  return (
+    <>
+      <span
+        className={pillClass}
+        role="timer"
+        aria-label={pillLabel}
+        data-testid="listening-pill"
+        data-sample-demo={sample ? "true" : undefined}
+        data-problem={problem ?? undefined}
+        data-stopped={stopped ? "true" : undefined}
+      >
+        {stopped ? <PauseMark /> : problem ? <AlertMark /> : <SoundWaveMark animated />}
+        {stopped ? (
+          <span className={styles.pillWord} aria-hidden="true">
+            {t.topBar.stoppedWord}
+          </span>
+        ) : problem ? (
+          <span className={styles.pillWord} aria-hidden="true">
+            {t.topBar.problemWord}
+          </span>
+        ) : sample ? (
+          <>
+            <span className={styles.pillSampleLong} aria-hidden="true">
+              {t.topBar.sampleLong}
+            </span>
+            <span className={styles.pillSampleShort} aria-hidden="true">
+              {t.topBar.sampleShort}
+            </span>
+          </>
+        ) : (
+          <span className={styles.pillWord} aria-hidden="true">
+            {t.topBar.listeningWord}
+          </span>
+        )}
+        <span aria-hidden="true">{formatElapsed(elapsed)}</span>
+      </span>
+      {/* Slice 47: always mounted, so a problem during Be careful or STOP (no card then) is
+          announced once; empty otherwise. */}
+      <p className="visually-hidden" role="status" data-testid="listening-problem-status">
+        {listening.problemAnnouncement ?? ""}
+      </p>
+    </>
+  );
+}
+
 export function TopBar({ variant }: TopBarProps = {}) {
   const t = useT();
   const pathname = usePathname();
@@ -162,83 +241,20 @@ export function TopBar({ variant }: TopBarProps = {}) {
     void setStoredSettings(next).catch(() => {});
   }, []);
 
-  // While listening (packet §3/§4.4): the listening pill on the left, no
-  // "My calls" button (nobody leaves a call by accident), and "Stop
-  // listening" before the readability controls.
+  // While listening (packet §3/§4.4): no "My calls" button (nobody leaves a call by
+  // accident), and "Stop listening" before the readability controls on short screens.
   const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!listening) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [listening]);
 
   if (listening) {
-    // Slice 37 Part B: while stopped the time is frozen at the moment listening stopped.
-    const stopped = listening.stopped === true;
-    const elapsed = stopped ? (listening.stoppedElapsedMs ?? 0) : now - listening.startedAt;
-    // Slice 47 (issue 149, designer ruling on 91): a problem wins over the sample look.
     const problem = listening.problem ?? null;
-    const sample = listening.sampleDemo === true && !problem;
-    const pillLabel = stopped
-      ? spokenStoppedElapsed(elapsed, t)
-      : problem
-        ? spokenProblemElapsed(elapsed, t)
-        : sample
-          ? spokenSampleElapsed(elapsed, t)
-          : spokenElapsed(elapsed, t);
-    const pillClass = stopped
-      ? `${styles.pill} ${styles.pillProblem} ${styles.pillStopped}`
-      : problem
-        ? `${styles.pill} ${styles.pillProblem}`
-        : `${styles.pill}${sample ? ` ${styles.pillSample}` : ""}`;
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined} data-problem={problem ?? undefined}>
         <div className={styles.left}>
-          <span
-            className={pillClass}
-            role="timer"
-            aria-label={pillLabel}
-            data-testid="listening-pill"
-            data-sample-demo={sample ? "true" : undefined}
-            data-problem={problem ?? undefined}
-            data-stopped={stopped ? "true" : undefined}
-          >
-            {stopped ? <PauseMark /> : problem ? <AlertMark /> : <SoundWaveMark animated />}
-            {stopped ? (
-              <span className={styles.pillWord} aria-hidden="true">
-                {t.topBar.stoppedWord}
-              </span>
-            ) : problem ? (
-              <span className={styles.pillWord} aria-hidden="true">
-                {t.topBar.problemWord}
-              </span>
-            ) : sample ? (
-              <>
-                <span className={styles.pillSampleLong} aria-hidden="true">
-                  {t.topBar.sampleLong}
-                </span>
-                <span className={styles.pillSampleShort} aria-hidden="true">
-                  {t.topBar.sampleShort}
-                </span>
-              </>
-            ) : (
-              <span className={styles.pillWord} aria-hidden="true">
-                {t.topBar.listeningWord}
-              </span>
-            )}
-            <span aria-hidden="true">{formatElapsed(elapsed)}</span>
-          </span>
-          {/* Slice 47: always mounted, so a problem during Be careful or STOP (no card then) is
-              announced once; empty otherwise. */}
-          <p className="visually-hidden" role="status" data-testid="listening-problem-status">
-            {listening.problemAnnouncement ?? ""}
-          </p>
+          {/* The pill lives in the bottom bar while listening; the top bar carries it only
+              when the bottom bar is not shown (short screens, or STOP). */}
+          {listening.stopShowing || !listening.bottomStop ? <ListeningPill /> : null}
         </div>
         <div className={styles.right}>
-          {/* Warm boards (issue 243): Stop listening lives at the bottom of the listening screen;
-              while a problem card is up it is in the bar instead, so the card keeps its room at
-              the smallest sizes. */}
           {!listening.stopShowing && !listening.bottomStop ? (
             <button
               type="button"

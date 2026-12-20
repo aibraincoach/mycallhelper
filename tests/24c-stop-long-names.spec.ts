@@ -114,28 +114,27 @@ for (const who of NAMES)
         });
       }
 
-// Issue 118 (designer): the Notes pills carry the app's own focus ring (.button:focus-visible).
-test("Notes pills show the app's focus ring from the keyboard", async ({ page }) => {
+// Designer 18:51Z / 2:56: the Notes chip in the header carries the app's own focus ring.
+test("the Notes chip shows the app's focus ring from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: { name: "Sarah", email: "helper@example.com", phone: PHONE } });
   await say(page, SAMPLE_LINES[0]);
-  for (const name of ["Notes", "Everything said"]) {
-    const pill = page.getByRole("tab", { name });
-    await pill.focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    await expect(pill).toBeFocused();
-    const ring = await pill.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { have: { width: cs.outlineWidth, style: cs.outlineStyle, offset: cs.outlineOffset }, visible: el.matches(":focus-visible") };
-    });
-    expect(ring.visible, name).toBe(true);
-    expect(ring.have.style, name).toBe("solid");
-    expect(ring.have.width, name).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--focus-ring-width").trim()));
-    expect(ring.have.offset, name).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--focus-ring-offset").trim()));
-  }
+  const chip = page.getByTestId("notes-chip");
+  await expect(chip).toBeVisible();
+  await chip.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(chip).toBeFocused();
+  const ring = await chip.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { have: { width: cs.outlineWidth, style: cs.outlineStyle, offset: cs.outlineOffset }, visible: el.matches(":focus-visible") };
+  });
+  expect(ring.visible).toBe(true);
+  expect(ring.have.style).toBe("solid");
+  expect(ring.have.width).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--focus-ring-width").trim()));
+  expect(ring.have.offset).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--focus-ring-offset").trim()));
 });
 
 // The last step (designer 00:39Z), on a screen small enough to need it: the call

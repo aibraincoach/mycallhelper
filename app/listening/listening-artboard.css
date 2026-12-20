@@ -635,3 +635,947 @@
 }
 
 
+
+/* ---- Granola-style listening document -----------------------------------------------
+   One calm notepad that fills itself in: the call's title and time top left, the words
+   and notes flowing line by line as the main content, generous whitespace and few boxes
+   or borders. Advice stays a clear card when there is something to say; STOP keeps its
+   red panel. All safety wording and the live drop orders are unchanged. */
+
+/* The document column: paper, centred, generous sides, no boxes around the notes. */
+.listening:not([data-level="stop"]) .hearing-line {
+  align-self: center;
+  width: 100%;
+  padding: var(--space-3) var(--space-4) 0;
+  border-bottom: none;
+  background: transparent;
+}
+
+.listening:not([data-level="stop"]) .listening-body {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  padding: var(--space-2) var(--space-4) 0;
+  gap: var(--space-4);
+}
+
+@media (max-width: 499.98px) {
+  .listening:not([data-level="stop"]) .hearing-line {
+    padding: var(--space-2) var(--space-4) 0;
+  }
+  .listening:not([data-level="stop"]) .listening-body {
+    padding: var(--space-2) var(--space-4) 0;
+    gap: var(--space-3);
+  }
+}
+
+/* Wide screens: the same single document column (laptop and iPad landscape). */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 700px) {
+  .listening:not([data-level="stop"]) .hearing-line {
+    max-width: 760px;
+    padding: var(--space-3) var(--space-5) 0;
+  }
+  .listening:not([data-level="stop"]) .listening-body {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: var(--space-2) var(--space-5) 0;
+  }
+  .listening:not([data-level="stop"]) .advice {
+    flex: none;
+    border-right: none;
+    padding: 0;
+    background: transparent;
+  }
+  .listening:not([data-level="stop"]) .notes {
+    flex: 1 1 0;
+    min-height: calc(
+      var(--control-min-size) + var(--space-2) * 2 + var(--space-2) +
+        var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-4) * 2 +
+        var(--color-border-width) * 2
+    );
+  }
+}
+
+/* Short landscape screens keep the two-column layout so the newest note keeps its room. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 699px) {
+  .listening:not([data-level="stop"]) .listening-body {
+    flex-direction: row;
+    align-items: stretch;
+    max-width: none;
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    gap: var(--space-5);
+  }
+  .listening:not([data-level="stop"]) .advice {
+    flex: 0 0 40%;
+    border-right: 1px solid var(--color-hair);
+    padding: var(--space-5);
+    background: var(--color-surface);
+  }
+  [data-text-step="3"] .listening:not([data-level="stop"]) .advice,
+  [data-text-step="4"] .listening:not([data-level="stop"]) .advice {
+    flex-basis: 60%;
+  }
+  .listening:not([data-level="stop"]) .notes {
+    min-height: 0;
+  }
+}
+
+/* Advice in the document: no box of its own in calm; the cards inside it carry the colour. */
+.listening:not([data-level="stop"]) .advice {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  gap: var(--space-3);
+}
+
+/* Calm "No warning signs so far": a quiet tinted strip, not a boxed card. */
+.listening .status-card-ok {
+  background: var(--color-g-list);
+  border: none;
+  border-radius: var(--radius-group);
+  box-shadow: none;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* The Granola page colour on the listening document. */
+.listening:not([data-level="stop"]) {
+  background: var(--color-g-page);
+}
+
+@media (max-width: 499.98px) {
+  .listening:not([data-level="stop"]) .notes {
+    background: var(--color-g-notes);
+  }
+}
+
+/* "Say this" reminder: a clear white card with a confident ink edge. */
+.listening .reminder {
+  border: max(2px, var(--rule-control)) solid var(--color-text);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-4);
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Notes as document lines: no box, no border, no shadow. */
+.listening:not([data-level="stop"]) .notes {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: var(--space-3);
+}
+
+@media (max-width: 499.98px) {
+  .listening:not([data-level="stop"]) .notes {
+    padding: 0;
+  }
+}
+
+/* Tabs: plain text tabs with an olive underline, not a segmented pill box. */
+.notes-switch {
+  background: transparent;
+  padding: 0;
+  gap: var(--space-4);
+  border-radius: 0;
+}
+
+.tab-pill {
+  flex: 0 0 auto;
+  padding: 0 var(--space-1);
+  min-height: var(--control-min-size);
+  border-radius: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-muted);
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 3px solid transparent;
+}
+
+.tab-pill-active {
+  color: var(--color-text);
+  background: transparent;
+  box-shadow: none;
+  border-bottom-color: var(--color-brand);
+}
+
+.tab-pill-active::after {
+  display: none;
+}
+
+.note-list {
+  gap: var(--space-1);
+}
+
+.note {
+  padding: var(--space-1) var(--space-2);
+}
+
+/* Empty state: a clean illustration and one quiet line. */
+.notes-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.notes-empty-text {
+  margin: 0;
+}
+
+.notes-empty-art {
+  flex: none;
+}
+
+.art-sheet {
+  fill: var(--color-surface);
+  stroke: var(--color-control-border);
+  stroke-width: 2;
+}
+
+.art-ink {
+  fill: var(--color-brand);
+}
+
+.art-line {
+  fill: var(--color-border-soft);
+}
+
+.art-wave-bg {
+  fill: var(--color-listening-wash);
+}
+
+.art-wave {
+  fill: var(--color-listening);
+}
+
+/* One small floating bar at the bottom: live waveform and Stop listening. */
+.listen-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  align-self: center;
+  margin: var(--space-2) var(--space-4) var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  max-width: calc(100% - var(--space-4));
+  background: var(--color-g-surface);
+  border: 1px solid var(--color-g-line);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-g-bar);
+}
+
+/* Phone: the quiet bar is fixed at the bottom, 88px tall, with a top hairline. */
+@media (max-width: 499.98px) {
+  .listen-bar {
+    width: 100%;
+    max-width: none;
+    min-height: 88px;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-top: 1px solid var(--color-g-line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.listen-wave {
+  flex: none;
+  /* Designer 18:51Z: live bars green. */
+  color: var(--color-g-bars);
+}
+
+.listen-wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: listen-wave 1.2s ease-in-out infinite;
+}
+
+.listen-wave rect:nth-child(2) { animation-delay: 0.15s; }
+.listen-wave rect:nth-child(3) { animation-delay: 0.3s; }
+.listen-wave rect:nth-child(4) { animation-delay: 0.45s; }
+.listen-wave rect:nth-child(5) { animation-delay: 0.6s; }
+
+@keyframes listen-wave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.55); }
+}
+
+.listen-bar .stop-bottom {
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-g-ink);
+  color: var(--color-g-surface);
+  font-family: inherit;
+  font-size: calc(var(--font-body) * min(var(--text-scale), 1.25));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.listen-bar .stop-bottom:hover:not(:disabled) {
+  background: var(--color-g-ink);
+  color: var(--color-g-surface);
+}
+
+.listen-bar .stop-bottom:disabled {
+  background: var(--color-muted);
+  color: var(--color-on-brand);
+  cursor: progress;
+}
+
+.listen-bar .stop-bottom:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+[data-contrast="high"] .listen-bar {
+  border: 3px solid var(--color-border);
+  box-shadow: none;
+}
+
+[data-contrast="high"] .listen-bar .stop-bottom {
+  background: var(--color-g-ink);
+  color: var(--color-g-surface);
+}
+
+[data-contrast="high"] .listen-bar .stop-bottom:disabled {
+  background: var(--color-surface);
+  color: var(--color-muted);
+  border: 3px solid var(--color-border);
+}
+
+/* Stacked STOP: the red panel is the whole screen; the paper status line steps aside. */
+@media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
+  .listening[data-level="stop"] .hearing-line {
+    display: none;
+  }
+}
+
+/* ---- STOP: the whole screen, on every layout -------------------------------------
+   Stop red, white, no animation. The red panel fills the screen; no notes beside it. */
+.listening[data-level="stop"] {
+  background: var(--color-stop);
+}
+
+.listening[data-level="stop"] .listening-body {
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+}
+
+.listening[data-level="stop"] .advice.advice-stop {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-right: none;
+  border-radius: 0;
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-stop);
+  color: var(--color-stop-text);
+}
+
+.listening[data-level="stop"] .notes,
+.listening[data-level="stop"] .notes-placeholder {
+  display: none !important;
+}
+
+.listening[data-level="stop"] .hearing-line {
+  display: none;
+}
+
+/* Brown-wash "Call <name>" block inside the red panel: ink text, 14:1 on the wash. */
+.advice-stop .stop-call {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-people-wash);
+  color: var(--color-text);
+}
+
+[data-contrast="high"] .advice-stop .stop-call {
+  border: 3px solid var(--color-border);
+}
+
+/* Owner 18:54Z: only the notes/words area scrolls inside itself; it fades at its bottom edge
+   where the bottom bar sits, and at the top edge once scrolled. */
+.listening .note-scroll {
+  mask-image: linear-gradient(to bottom, var(--color-text) 0, var(--color-text) calc(100% - 1.5em), transparent 100%);
+}
+
+.listening .note-scroll[data-scrolled="true"] {
+  mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) 0.6em, var(--color-text) calc(100% - 1.5em), transparent 100%);
+}
+
+/* ---- Designer 18:51Z / 2:53 Granola listening screen ------------------------------- */
+
+.listen-head {
+  flex: none;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 499.98px) {
+  .listen-head {
+    padding: var(--space-2) var(--space-4) 0;
+  }
+}
+
+.listen-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-g-ink);
+  text-align: left;
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .listen-title {
+    font-size: 40px;
+  }
+}
+
+.listen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.date-chip,
+.notes-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-g-line);
+  border-radius: 10px;
+  background: var(--color-g-surface);
+  color: var(--color-g-ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.notes-chip {
+  /* Tap area is 44px while the visible chip stays the designer's 36px box. */
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.notes-chip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  bottom: 4px;
+  z-index: -1;
+  border: 1px solid var(--color-g-line);
+  border-radius: 10px;
+  background: var(--color-g-list);
+}
+
+.notes-chip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* "Say this first": one the list tint box under the chips, radius 12, with an "I said it" link. */
+.listening .reminder.say-first {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  border-radius: 12px;
+  background: var(--color-g-list);
+  color: var(--color-g-ink);
+  gap: var(--space-2) var(--space-4);
+}
+
+.say-first .reminder-line {
+  flex: 1 1 240px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.say-first .reminder-button {
+  min-height: var(--control-min-size);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-g-ink);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.say-first .reminder-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* On small screens the header steps aside so the cards and notes keep their room. */
+@media (max-height: 600px) {
+  .listen-head {
+    display: none;
+  }
+}
+
+.listening[data-level="stop"] .listen-head {
+  display: none;
+}
+
+/* Notes: plain lines on the page, 20px ink, muted 16px tabular time, only newest bold. */
+.listening .note {
+  font-size: calc(20px * var(--text-scale));
+  color: var(--color-g-ink);
+  font-weight: 400;
+  padding: var(--space-1) var(--space-2);
+}
+
+.listening .note:last-child,
+.listening .note-newest {
+  color: var(--color-g-ink);
+  font-weight: 700;
+}
+
+.listening .note-hot {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.listening .note-time {
+  font-size: 16px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  margin-right: var(--space-2);
+}
+
+.listening .full-text {
+  font-size: calc(20px * var(--text-scale));
+  color: var(--color-g-ink);
+}
+
+/* "SAID JUST NOW": live words above the bottom bar, the list tint, muted 18px, at most 2 lines. */
+.listen-live {
+  flex: none;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-g-list);
+  border-radius: 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+@media (max-width: 499.98px) {
+  .listen-live {
+    max-width: none;
+    border-radius: 0;
+  }
+}
+
+.live-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.listen-live .live-strip {
+  max-height: calc(18px * 1.35 * 2 + var(--space-2));
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-hair);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+.listen-live .live-line {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+/* Under 400px wide at 175%+, the live words step aside so the newest note keeps its room. */
+@media (max-width: 399.98px) {
+  [data-text-step="3"] .listening .listen-live,
+  [data-text-step="4"] .listening .listen-live {
+    display: none;
+  }
+}
+
+.listening[data-level="stop"] .listen-live {
+  display: none;
+}
+
+/* Bottom bar: status chip, timer with green bars, black pill Stop. */
+.listen-bar {
+  justify-content: space-between;
+  gap: var(--space-4);
+  background: var(--color-g-surface);
+}
+
+@media (min-width: 500px) {
+  .listen-bar {
+    justify-content: center;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  }
+}
+
+.listen-timer {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ok);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* STOP: the caller quote and the reason under "Hang up the phone now.", with a white left rule. */
+.advice-stop .stop-quote {
+  margin: 0;
+  font-weight: 700;
+}
+
+.advice-stop .stop-quote b {
+  font-weight: 700;
+}
+
+.advice-stop .stop-why {
+  display: block;
+  margin: 0;
+  padding-left: var(--space-2);
+  border-left: 4px solid var(--color-stop-text);
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  line-height: 1.35;
+}
+
+.listening.drop-why .stop-quote,
+.listening.drop-why .stop-why {
+  display: none;
+}
+
+/* The helper call line is a full-width 60px tel: button matching "I hung up". */
+.advice-stop .stop-call-link,
+.advice-stop .stop-call-block {
+  align-self: stretch;
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-people-wash);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.advice-stop .stop-call-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-stop-text);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Phone bottom bar: keep the status chip, timer and Stop on one 360px line. */
+@media (max-width: 499.98px) {
+  .listen-bar {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+  .listen-bar .stop-bottom {
+    padding: var(--space-2) var(--space-3);
+  }
+  .bar-status {
+    font-size: 16px;
+  }
+}
+
+/* ---- Designer 2:56 review ------------------------------------------------------------ */
+
+/* 1. Notes fill the space between the header and the live strip; newest note at the bottom;
+      top fade 64px and bottom fade 16px. Only the notes scroll inside. */
+.listening .note-scroll {
+  justify-content: flex-end;
+  mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) 64px, var(--color-text) calc(100% - 16px), transparent 100%);
+}
+
+.listening .note-scroll[data-scrolled="true"] {
+  mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) 64px, var(--color-text) calc(100% - 16px), transparent 100%);
+}
+
+/* 2. Live words: top hairline, label, muted 18px, at most 2 lines. */
+.listen-live {
+  border-top: 1px solid var(--color-g-line);
+  border-radius: 0;
+  gap: var(--space-1);
+}
+
+.live-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-g-muted);
+}
+
+.listen-live .live-strip {
+  border-bottom: none;
+  color: var(--color-g-muted);
+}
+
+.listen-live .live-line {
+  color: var(--color-g-muted);
+}
+
+/* 3. Timer: Atkinson with tabular numbers. */
+.pill {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5. Status chip in the bottom bar. */
+.bar-status {
+  color: var(--color-ok);
+}
+
+/* 6. Hang up rule: one line under the title on phones; the 4-item list on iPad/laptop. */
+.hangup-rule {
+  display: none;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--color-g-ink);
+}
+
+.ref-card {
+  display: block;
+  flex: none;
+  overflow: visible;
+  padding: 0;
+  border-top: none;
+  margin: 0;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.3;
+  color: var(--color-g-ink);
+}
+
+.ref-card .ask-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.ref-card .ask-list {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.ref-card .ask-list li {
+  margin: 0 0 var(--space-1);
+}
+
+@media (max-width: 499.98px) {
+  .hangup-rule {
+    display: block;
+  }
+  .ref-card {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .listen-title,
+  .listen-chips,
+  .hangup-rule,
+  .ref-card {
+    display: none;
+  }
+  .listen-head {
+    display: flex;
+  }
+}
+
+/* 7. STOP quote card: white 12% wash, label "THEY SAID", quoted words; tel button white 56px pill. */
+.advice-stop .stop-quote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-stop-wash);
+}
+
+.advice-stop .stop-quote-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.advice-stop .stop-quote-text {
+  margin: 0;
+  font-weight: 700;
+}
+
+.advice-stop .stop-call-link {
+  min-height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--color-stop-text);
+  color: var(--color-g-ink);
+}
+
+/* Notes floor for the Granola layout: one newest line plus the note's padding (no tab rows). */
+.listening .notes {
+  min-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2);
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .listening:not([data-level="stop"]) .notes {
+    min-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2);
+  }
+}
+
+.listening .status-quiet {
+  padding: var(--space-2) var(--space-3);
+}
+
+.ref-card {
+  line-height: 1.2;
+}
+
+.ref-card .ask-list li {
+  margin: 0;
+}
+
+.listening .status-quiet {
+  padding: var(--space-2) var(--space-3);
+}
+
+.listening .status-quiet .status-quiet-text {
+  line-height: 1.25;
+}
+
+.listening .status-quiet {
+  padding: var(--space-1) var(--space-3);
+}
+
+.listening .status-quiet .status-quiet-text {
+  line-height: 1.15;
+}
+
+.listening .status-quiet {
+  padding: 0 var(--space-3);
+}
+
+.listening .status-quiet .status-quiet-text {
+  line-height: 1.2;
+}
+
+.listening .status-quiet {
+  padding: var(--space-2) var(--space-3);
+}
+
+.listening .status-quiet .status-quiet-text {
+  line-height: 1.25;
+}
+
+.listening .status-quiet .status-quiet-why {
+  font-size: 0.85em;
+}
+
+/* The helper tel button: long names and the nowrap number wrap inside the full-width block. */
+.advice-stop .stop-call-link,
+.advice-stop .stop-call-block {
+  display: block;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+
+/* Keep the tight STOP padding on the smallest phones (our STOP rule above is later in the cascade). */
+@media (max-width: 359px) and (max-height: 520px) {
+  [data-text-step="3"] .listening[data-level="stop"] .advice.advice-stop,
+  [data-text-step="4"] .listening[data-level="stop"] .advice.advice-stop {
+    padding-block: var(--space-2);
+  }
+}
+
+/* Smallest phones at 175-200%: the tel button keeps its full width with tight padding so the
+   long name and number wrap on fewer lines. */
+@media (max-width: 359px) and (max-height: 520px) {
+  [data-text-step="3"] .listening[data-level="stop"] .advice-stop .stop-call-link,
+  [data-text-step="4"] .listening[data-level="stop"] .advice-stop .stop-call-link,
+  [data-text-step="3"] .listening[data-level="stop"] .advice-stop .stop-call-block,
+  [data-text-step="4"] .listening[data-level="stop"] .advice-stop .stop-call-block {
+    padding: var(--space-1);
+  }
+}
+
+/* Smallest phones at 150-200%: tight STOP padding and tel button padding so the five
+   never-dropped STOP lines fit (including high contrast's 3px edges). */
+@media (max-width: 359px) and (max-height: 568px) {
+  [data-text-step="2"] .listening[data-level="stop"] .advice.advice-stop,
+  [data-text-step="3"] .listening[data-level="stop"] .advice.advice-stop,
+  [data-text-step="4"] .listening[data-level="stop"] .advice.advice-stop {
+    padding-block: var(--space-2);
+  }
+  [data-text-step="2"] .listening[data-level="stop"] .advice-stop .stop-call-link,
+  [data-text-step="3"] .listening[data-level="stop"] .advice-stop .stop-call-link,
+  [data-text-step="4"] .listening[data-level="stop"] .advice-stop .stop-call-link,
+  [data-text-step="2"] .listening[data-level="stop"] .advice-stop .stop-call-block,
+  [data-text-step="3"] .listening[data-level="stop"] .advice-stop .stop-call-block,
+  [data-text-step="4"] .listening[data-level="stop"] .advice-stop .stop-call-block {
+    padding: var(--space-1);
+  }
+}
+
+/* The document body never spills under the live strip or the bottom bar. */
+.listening-body {
+  overflow: hidden;
+}

@@ -290,6 +290,10 @@ export const es: Messages = {
 
   listening: {
     heading: "Escuchando su llamada",
+    callInProgress: "Llamada en curso",
+    sampleTitle: "Llamada de ejemplo: la compañía telefónica",
+    stopButton: "Parar",
+    hangUpRule: "Cuelgue si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o su pantalla.",
     quietCard: {
       title: "No puedo oír la llamada",
       fix: "Suba el volumen del altavoz o acerque el teléfono.",
@@ -313,6 +317,7 @@ export const es: Messages = {
       recordingLine: "Le informo que esta llamada se está grabando.",
       recordingLineShort: "Esta llamada se está grabando.",
       sayThis: "Diga esto: ",
+      sayThisFirst: "Diga primero: ",
       saidIt: "Ya lo dije",
       calm: {
         title: { long: "Sin señales de alerta por ahora", short: "Sin señales de alerta" },
@@ -350,6 +355,8 @@ export const es: Messages = {
         saving: "Guardando…",
         call: { long: "Luego llame a ", short: "Llame a " },
         callSomeone: "Llame a alguien de confianza.",
+        theyAsked: "Le pidieron: ",
+        theySaidLabel: "DIJERON",
         why: (why: string) => `Por qué: ${why}`,
         falseAlarm: "Es una falsa alarma",
         falseAlarmShort: "Falsa alarma",
@@ -358,6 +365,9 @@ export const es: Messages = {
     notes: {
       label: "Notas",
       title: "Notas",
+      chipNotes: "Notas ▾",
+      chipEverything: "Todo lo dicho ▾",
+      saidJustNow: "DICHO AHORA",
       tabNotes: "Notas",
       tabEverything: "Todo lo dicho",
       everythingLabel: "Todo lo que se dijo",

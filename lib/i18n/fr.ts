@@ -295,6 +295,10 @@ export const fr: Messages = {
 
   listening: {
     heading: "Écoute de votre appel",
+    callInProgress: "Appel en cours",
+    sampleTitle: "Appel d'exemple : la compagnie de téléphone",
+    stopButton: "Arrêter",
+    hangUpRule: "Raccrochez si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou votre écran.",
     quietCard: {
       title: "Je n'entends pas l'appel",
       fix: "Montez le volume du haut-parleur ou rapprochez le téléphone.",
@@ -318,6 +322,7 @@ export const fr: Messages = {
       recordingLine: "Sachez que cet appel est enregistré.",
       recordingLineShort: "Cet appel est enregistré.",
       sayThis: `Dites ceci${NB}: `,
+      sayThisFirst: `Dites d'abord${NB}: `,
       saidIt: "Je l'ai dit",
       calm: {
         title: { long: "Aucun signe d'alerte pour l'instant", short: "Aucun signe d'alerte" },
@@ -355,6 +360,8 @@ export const fr: Messages = {
         saving: "Sauvegarde en cours…",
         call: { long: "Puis appelez ", short: "Appelez " },
         callSomeone: "Appelez une personne de confiance.",
+        theyAsked: `On vous a demandé${NB}: `,
+        theySaidLabel: "ILS ONT DIT",
         why: (why: string) => `Pourquoi${NB}: ${why}`,
         falseAlarm: "C'est une fausse alerte",
         falseAlarmShort: "Fausse alerte",
@@ -363,6 +370,9 @@ export const fr: Messages = {
     notes: {
       label: "Notes",
       title: "Notes",
+      chipNotes: "Notes ▾",
+      chipEverything: "Tous les mots ▾",
+      saidJustNow: "DIT À L'INSTANT",
       tabNotes: "Notes",
       tabEverything: "Tous les mots",
       everythingLabel: "Tout ce qui a été dit",

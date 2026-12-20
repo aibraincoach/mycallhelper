@@ -32,7 +32,7 @@ test("§4.3 copy; the service failing to start -> 'Something went wrong on our s
   await expect(page.getByTestId("problem-d").getByRole("heading")).toHaveText("Something went wrong on our side");
   // The top bar is the listening bar: the pill and "Stop listening", no "My calls".
   await expect(page.getByTestId("listening-pill")).toBeVisible();
-  await expect(page.getByTestId("stop-listening")).toHaveText("Stop listening");
+  await expect(page.getByTestId("stop-listening")).toHaveText("Stop");
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
   // The timer keeps running (§4.8).
   const t1 = await page.getByTestId("listening-pill").innerText();

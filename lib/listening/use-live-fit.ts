@@ -30,6 +30,9 @@ export function clippedSideways(el: Element): boolean {
  */
 export function overflows(root: HTMLElement, noteLines = 1): boolean {
   if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return true;
+  // The document body (advice + notes) must fit between the header and the live strip.
+  const body = root.querySelector<HTMLElement>("[data-listening-body]");
+  if (body && (body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1)) return true;
   const advice = root.querySelector<HTMLElement>("[data-advice]");
   if (advice && advice.scrollHeight > advice.clientHeight + 1) return true;
   // Slice 26 (designer): nothing inside the advice may scroll inside itself either.

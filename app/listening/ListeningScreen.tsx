@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
@@ -25,9 +25,13 @@ import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display"
 import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
-import { messages, type Lang } from "@/lib/i18n";
+import { localeOf, messages, type Lang } from "@/lib/i18n";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
+import { ListeningPill } from "@/components/TopBar";
+import { dayHeading } from "@/lib/calls/group-by-day";
+import { formatClockTime } from "@/lib/time/clock";
+import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import "./listening-artboard.css";
 
 // The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
@@ -160,23 +164,23 @@ export function ListeningScreen() {
   const emailLive = useHelperEmailLive();
   const [emailFields, setEmailFields] = useState<{ helperEmailedAt?: string; helperEmailFailed?: boolean }>({});
   const [saidIt, setSaidIt] = useState(false);
+  const [view, setView] = useState<"notes" | "all">("notes");
+  const [isDemo, setIsDemo] = useState(false);
+  const liveRef = useRef<HTMLDivElement | null>(null);
+  const phoneBig = usePhoneBigText();
   const [saving, setSaving] = useState(false);
   // Slice 37 Part B: the open session's start (null while none is open), why listening stopped
   // itself, and "Start again" in progress.
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
-  /** Issue 244: tall portrait layout (not wide landscape, at least 701px tall) — bottom Stop. */
-  const [tallPortrait, setTallPortrait] = useState(false);
+  /** The floating bottom bar (waveform + Stop) on screens tall enough for it; short
+      screens keep Stop in the top bar so problem cards and notes never lose their room. */
+  const [bottomBar, setBottomBar] = useState(false);
   useEffect(() => {
-    const wide = window.matchMedia("(min-width: 1000px) and (min-aspect-ratio: 1/1)");
-    const update = () => setTallPortrait(!wide.matches && window.innerHeight >= 701);
+    const update = () => setBottomBar(window.innerHeight >= 701);
     update();
-    wide.addEventListener("change", update);
     window.addEventListener("resize", update);
-    return () => {
-      wide.removeEventListener("change", update);
-      window.removeEventListener("resize", update);
-    };
+    return () => window.removeEventListener("resize", update);
   }, []);
   const [restarting, setRestarting] = useState(false);
   const restartingRef = useRef(false);
@@ -606,6 +610,7 @@ export function ListeningScreen() {
         saving: false,
         sampleDemo: call.demo === true,
       });
+      setIsDemo(call.demo === true);
       setReady(true);
       await connect();
     })();
@@ -751,8 +756,9 @@ export function ListeningScreen() {
   useEffect(() => {
     const bar = listeningBarStore.get();
     const stopShowing = levelState.level === "stop";
-    const problemNow = (!!shownProblem || !!stopped) && levelState.level === "ok";
-    const bottomStop = tallPortrait && !problemNow && !stopShowing;
+    // One small floating bar at the bottom carries Stop on tall screens; short screens keep
+    // Stop in the top bar (never two buttons).
+    const bottomStop = bottomBar && !stopShowing;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
     const stoppedOn = !!stopped;
@@ -768,7 +774,7 @@ export function ListeningScreen() {
     ) {
       listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs, bottomStop });
     }
-  }, [levelState.level, ready, shownProblem, announcement, stopped, tallPortrait]);
+  }, [levelState.level, ready, shownProblem, announcement, stopped, bottomBar]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -812,7 +818,6 @@ export function ListeningScreen() {
   // Be careful or STOP it is not drawn: the warning keeps its place (designer ruling).
   // Slice 37 Part B: "stopped" takes the same slot, and outranks a problem.
   const problemShowing = (!!shownProblem || !!stopped) && levelState.level === "ok";
-  const bottomStop = tallPortrait && !problemShowing && levelState.level !== "stop";
   const showReminder = levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing;
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
@@ -897,8 +902,21 @@ export function ListeningScreen() {
   ].join("|");
   useLiveFit(rootRef, levelState.level, fitKey);
 
+  const liveLines = partial ? [...recent, partial] : recent;
+  const effectiveView: "notes" | "all" = levelState.level !== "ok" && phoneBig ? "notes" : view;
+  useLayoutEffect(() => {
+    const el = liveRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [liveLines, effectiveView]);
+
   if (!cleared) return null;
 
+  const callStart = callRef.current?.startTime ?? new Date().toISOString();
+  const startDate = new Date(callStart);
+  const dateText = `${dayHeading(startDate, new Date(), t)}, ${formatClockTime(startDate, localeOf(t))}`;
+  const a = words.advice;
+  const f = t.format;
+  const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
   return (
     <div
       className="listening"
@@ -911,13 +929,53 @@ export function ListeningScreen() {
       data-stopped={stopped ? "on" : "off"}
       data-testid="listening"
     >
-      <h1 className="visually-hidden">{words.heading}</h1>
-      <p className="hearing-line" data-state={hearing} data-testid="hearing-line">
-        <svg className="hearing-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
-        </svg>
-        {words.hearing[hearing]}
-      </p>
+      {/* Designer 18:51Z: the Granola document header — serif title, date chip and Notes chip. */}
+      <header className="listen-head" data-testid="listen-head">
+        <h1 className="listen-title">{isDemo ? words.sampleTitle : words.callInProgress}</h1>
+        <p className="hangup-rule" data-testid="hangup-rule">
+          {words.hangUpRule}
+        </p>
+        <div className="reference-card ref-card" data-testid="reference-card" role="group" aria-label={a.reference.title}>
+          <p className="ask-title">{a.reference.title}</p>
+          <ul className="ask-list">
+            {a.reference.list.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="listen-chips">
+          <span className="date-chip" data-testid="date-chip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            {dateText}
+          </span>
+          <button
+            type="button"
+            className="notes-chip"
+            data-testid="notes-chip"
+            aria-pressed={effectiveView === "all"}
+            onClick={() => setView(effectiveView === "all" ? "notes" : "all")}
+          >
+            {effectiveView === "all" ? words.notes.chipEverything : words.notes.chipNotes}
+          </button>
+        </div>
+        {showReminder ? (
+          <div className="reminder say-first" data-testid="recording-reminder">
+            <p className="reminder-line">
+              <span className="reminder-long">
+                {a.sayThisFirst}
+                {f.quote(a.recordingLine)}
+              </span>
+              <span className="reminder-short">{f.quote(a.recordingLineShort)}</span>
+            </p>
+            <button type="button" className="text-button reminder-button" onClick={onSaidIt}>
+              {a.saidIt}
+            </button>
+          </div>
+        ) : null}
+      </header>
       {wakeTip ? (
         <p className="wake-tip" data-testid="wake-tip">
           {words.wakeTip}
@@ -930,7 +988,7 @@ export function ListeningScreen() {
           helper={helper}
           personSet={personSet}
           stopEmail={stopEmail}
-          showReminder={showReminder}
+          showReminder={false}
           quiet={quietCard}
           onSaidIt={onSaidIt}
           onHungUp={() => void endListening(true)}
@@ -944,25 +1002,50 @@ export function ListeningScreen() {
           state={levelState}
           fullText={shown}
           times={noteTimesRef.current}
-          liveLines={partial ? [...recent, partial] : recent}
+          view={effectiveView}
         />
       </div>
-      {/* Warm boards (issue 244): Stop listening is a plain bottom button with a small square
-          mark on tall portrait layouts; otherwise (wide landscape, short screens, problem cards,
-          STOP) the top bar's button is the one shown. */}
-      {bottomStop ? (
-        <button
-          type="button"
-          className="stop-bottom"
-          onClick={() => void endListening(false)}
-          disabled={saving}
-          data-testid="stop-listening"
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-            <rect x="1" y="1" width="12" height="12" rx="2" fill="currentColor" />
-          </svg>
-          {saving ? t.topBar.saving : t.topBar.stopListening}
-        </button>
+      {/* Owner: the live words stay clearly visible while listening — a quiet strip above the
+          bottom bar (designer: the list tint, muted 18px, at most 2 lines). */}
+      {effectiveView === "notes" && liveLines.length && levelState.level !== "stop" ? (
+        <div className="listen-live" data-testid="listen-live">
+          <span className="live-label" aria-hidden="true">
+            {words.notes.saidJustNow}
+          </span>
+          <div ref={liveRef} className="live-strip" role="log" aria-label={words.notes.saidJustNow} data-testid="live-strip">
+            {liveLines.map((line, i) => (
+              <p key={i} className="live-line" data-testid="live-line">
+                {line}
+              </p>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
+          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). */}
+      {bottomBar && levelState.level !== "stop" ? (
+        <div className="listen-bar" data-testid="listen-bar">
+          {calmChip ? (
+            <span className="bar-status" data-testid="bar-status">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M5 12l5 5 9-10" />
+              </svg>
+              {a.calm.title.short}
+            </span>
+          ) : null}
+          <span className="listen-timer">
+            <ListeningPill />
+          </span>
+          <button
+            type="button"
+            className="stop-bottom"
+            onClick={() => void endListening(false)}
+            disabled={saving}
+            data-testid="stop-listening"
+          >
+            {saving ? t.topBar.saving : words.stopButton}
+          </button>
+        </div>
       ) : null}
     </div>
   );

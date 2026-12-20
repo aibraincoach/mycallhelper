@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 import path from "node:path";
 import { proofPath, seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
-import { createHearingMonitor, HEARING_COPY, QUIET_AFTER_MS, QUIET_CARD, type Hearing } from "../lib/listening/hearing";
+import { createHearingMonitor, QUIET_AFTER_MS, QUIET_CARD, type Hearing } from "../lib/listening/hearing";
 import { stepsFor } from "../lib/listening/fit";
 
 // Slice 57 (issue 178): the app never shows "No warning signs" while it can't hear the call.
@@ -33,7 +33,7 @@ async function toCalm(page: P) {
   const saidIt = page.getByRole("button", { name: "I said it" });
   await expect(saidIt).toBeVisible();
   await saidIt.click();
-  await expect(page.getByTestId("status-ok")).toBeVisible();
+  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
 }
 
 /** Measure the quiet card: colours, contrast, the fit, in the page. */
@@ -256,27 +256,29 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
         expect(m.clippedSideways).toBe(0);
         expect(m.fits).toBe("true");
 
-        // Sound back: the green card returns as it is today, and the top line with it.
+        // Sound back: the quiet card goes; on tall screens the calm status chip shows.
         await setHearing(page, "hearing");
-        await expect(page.getByTestId("status-ok")).toBeVisible();
-        await expect(page.getByTestId("status-ok")).toContainText("No warning signs");
         await expect(page.getByTestId("status-quiet")).toHaveCount(0);
-        await expect(page.getByTestId("hearing-line")).toHaveText(HEARING_COPY.hearing);
-        await expect(page.getByTestId("hearing-line")).toBeVisible();
+        if (vp.height >= 701) {
+          await expect(page.getByTestId("bar-status")).toBeVisible();
+          await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
+        }
         await frames(page);
-        expect(await page.getByTestId("listening").getAttribute("data-fits"), "the calm card fits as it did before quiet").toBe(calmFits);
-        console.log(`82 ${id} calm card fits (before and after quiet): ${calmFits}`);
+        expect(await page.getByTestId("listening").getAttribute("data-fits"), "the calm screen fits as it did before quiet").toBe(calmFits);
+        console.log(`82 ${id} calm fits (before and after quiet): ${calmFits}`);
       });
     }
 });
 
-test("quiet then hearing at 390x844: 'No warning signs so far' is back", async ({ page }) => {
+test("quiet then hearing at 390x844: the 'No warning signs' status chip is back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await toCalm(page);
   await setHearing(page, "quiet");
   await expect(page.getByTestId("status-quiet")).toBeVisible();
+  await expect(page.getByTestId("bar-status")).toHaveCount(0);
   await setHearing(page, "hearing");
-  await expect(page.getByTestId("status-ok").getByText("No warning signs so far")).toBeVisible();
+  await expect(page.getByTestId("bar-status")).toBeVisible();
+  await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
 });
 
 /** The status block's markup and size, to compare with and without quiet. */
@@ -310,14 +312,10 @@ test.describe("Be careful and STOP are unchanged by quiet", () => {
         const before = await statusBlock(page);
 
         await setHearing(page, "quiet");
-        await expect(page.getByTestId("hearing-line")).toHaveAttribute("data-state", "quiet");
         await expect(page.getByTestId(testId)).toBeVisible();
         await expect(page.getByTestId("status-quiet")).toHaveCount(0);
         const after = await statusBlock(page);
         expect(after).toEqual(before);
-        // The top line keeps today's behaviour there: the amber sentence (unless the fit dropped it).
-        const drops = (await page.getByTestId("listening").getAttribute("data-drops")) ?? "";
-        if (!drops.includes("drop-hearing")) await expect(page.getByTestId("hearing-line")).toHaveText(HEARING_COPY.quiet);
       });
     }
 });
@@ -335,7 +333,6 @@ test("problem + quiet: the problem card shows, not the quiet card", async ({ pag
   await expect(problem).toBeVisible({ timeout: 10_000 });
   const before = await statusBlock(page);
   await setHearing(page, "quiet");
-  await expect(page.getByTestId("hearing-line")).toHaveAttribute("data-state", "quiet");
   await expect(problem).toBeVisible();
   await expect(page.getByTestId("status-quiet")).toHaveCount(0);
   await expect(page.getByTestId("status-ok")).toHaveCount(0);

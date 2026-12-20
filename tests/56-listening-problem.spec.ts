@@ -59,9 +59,9 @@ test("calm: the card takes the status slot; the hearing line hides; Try again br
   await routeChecks(page, calmReply);
   await card.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
-  // Calm is back: the status card (or, before "I said it", the reminder in its place).
-  await expect(page.getByTestId("status-ok").or(page.getByTestId("recording-reminder")).first()).toBeVisible();
-  await expect(page.getByTestId("hearing-line")).toBeVisible();
+  // Calm is back: the reminder (before "I said it") and the notes show again.
+  await expect(page.getByTestId("recording-reminder")).toBeVisible();
+  await expect(page.getByTestId("note")).toHaveCount(4);
 });
 
 test("a problem during STOP is not drawn: STOP keeps its place", async ({ page }) => {
@@ -116,11 +116,12 @@ const SURFACES = [
 // expected to fail there (the board keeps the text); see "phone 360x700 at 200%" below.
 const KNOWN_FAILURES: Record<string, string> = {};
 /** Where the boards show the "Hang up if..." card (normal contrast; high contrast must fit the same way or by later steps). */
+// Designer 18:51Z removed the calm "Hang up if..." card, so no board shows it any more.
 const LIST_ON_BOARD: Record<string, boolean> = {
   PadLProblem: true,
   PadPProblem: true,
   LapProblem: true,
-  PhoneProblem: true,
+  PhoneProblem: false,
   PadPProblemXL: true,
   PadLProblemXL: false,
   LapProblemXL: false,

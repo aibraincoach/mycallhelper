@@ -21,7 +21,7 @@ async function noteSpace(page: import("@playwright/test").Page) {
   });
 }
 
-test("S2: after I said it at 320x500 200%, the hearing line goes so the note keeps two lines", async ({ page }) => {
+test("at 320x500 200% after I said it, the note keeps two lines and fits", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
@@ -30,41 +30,22 @@ test("S2: after I said it at 320x500 200%, the hearing line goes so the note kee
   await page.getByRole("button", { name: "I said it" }).click();
   await page.waitForTimeout(400);
   const root = page.getByTestId("listening");
-  await expect(root).toHaveAttribute("data-drops", /drop-hearing-calm/);
   await expect(root).toHaveAttribute("data-fits", "true");
-  await expect(hearing(page)).toBeHidden();
   const { area, need } = await noteSpace(page);
   expect(area).toBeGreaterThanOrEqual(need - 1);
 });
 
-test("S2: after I said it at 320x500 200% normal contrast, the note keeps two lines", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 500 });
-  await seedSettings(page, { textStep: 4, contrast: "normal" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
-  await page.waitForTimeout(400);
-  const root = page.getByTestId("listening");
-  await expect(root).toHaveAttribute("data-drops", /drop-hearing-calm/);
-  await expect(root).toHaveAttribute("data-fits", "true");
-  await expect(hearing(page)).toBeHidden();
-  const { area, need } = await noteSpace(page);
-  expect(area).toBeGreaterThanOrEqual(need - 1);
-});
-
-test("S2: before the first note, the hearing line stays (320x500 200%)", async ({ page }) => {
+test("before the first note, the Say this first box stays and the screen fits (320x500 200%)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
-  await page.getByRole("button", { name: "I said it" }).click();
-  await page.waitForTimeout(400);
-  await expect(page.locator('[data-testid="note"]')).toHaveCount(0);
-  await expect(hearing(page)).toBeVisible();
+  await expect(page.getByTestId("note")).toHaveCount(0);
+  await expect(page.getByTestId("recording-reminder")).toBeVisible();
+  await expect(page.getByTestId("listening")).toHaveAttribute("data-fits", "true");
 });
 
-test("S2: while a problem shows, the S2 step does not act (320x500 200%)", async ({ page }) => {
+test("while a problem shows, the quiet hearing state does not displace the problem card (320x500 200%)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
@@ -74,58 +55,11 @@ test("S2: while a problem shows, the S2 step does not act (320x500 200%)", async
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
   const root = page.getByTestId("listening");
   await expect(root).toHaveAttribute("data-problem", "on");
-  await page.waitForTimeout(400);
-  // The problem takes the hearing line's place anyway (globals.css); the S2 step is not in
-  // the problem's drop list, and its CSS rule would not match even if the class were left.
-  await expect(root).not.toHaveAttribute("data-drops", /drop-hearing-calm/);
-  const s2Matches = await page.evaluate(() =>
-    document.querySelector(".hearing-line")?.matches('.listening.drop-hearing-calm:not([data-problem="on"]) .hearing-line') ?? false,
-  );
-  expect(s2Matches).toBe(false);
   await expect(page.getByTestId("problem-d")).toBeVisible();
+  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
 });
 
-test("PR #261 designer ruling: at 320x500 200% the newest note shows from its first line", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 500 });
-  await seedSettings(page, { textStep: 4, contrast: "high" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
-  await page.waitForTimeout(400);
-  const m = await page.evaluate(() => {
-    const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]')!;
-    const notes = scroll.querySelectorAll<HTMLElement>('[data-testid="note"]');
-    const last = notes[notes.length - 1];
-    const s = scroll.getBoundingClientRect();
-    const r = last.getBoundingClientRect();
-    return { scrollTop: scroll.scrollTop, noteH: last.offsetHeight, areaH: scroll.clientHeight, deltaTop: r.top - s.top, text: last.innerText };
-  });
-  expect(m.text.length, "a note arrived").toBeGreaterThan(0);
-  expect(m.noteH, "the note is taller than the panel (the ruled case)").toBeGreaterThan(m.areaH);
-  expect(m.deltaTop, "the newest note starts at the top of the panel, not its end").toBeLessThanOrEqual(1);
-  expect(m.deltaTop).toBeGreaterThanOrEqual(-1);
-});
-
-test("PR #261 designer ruling: the calm card tick aligns to the heading's first line", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 500 });
-  await seedSettings(page, { textStep: 4, contrast: "high" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
-  await expect(page.getByTestId("status-ok")).toBeVisible();
-  const m = await page.evaluate(() => {
-    const row = document.querySelector<HTMLElement>(".status-title-row")!;
-    const tick = row.querySelector<HTMLElement>(".status-check")!.getBoundingClientRect();
-    const heading = row.getBoundingClientRect();
-    return { align: getComputedStyle(row).alignItems, tickTop: tick.top, headingTop: heading.top };
-  });
-  expect(["flex-start", "flow-start"]).toContain(m.align);
-  expect(Math.abs(m.tickTop - m.headingTop)).toBeLessThanOrEqual(1);
-});
-
-test("S2 is scoped: at 360x640 200% the hearing line is not dropped in calm", async ({ page }) => {
+test("at 360x640 200% calm fits with the newest note visible", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
@@ -133,7 +67,8 @@ test("S2 is scoped: at 360x640 200% the hearing line is not dropped in calm", as
   await say(page, SAMPLE_LINES[0]);
   await page.getByRole("button", { name: "I said it" }).click();
   await page.waitForTimeout(400);
-  await expect(hearing(page)).toBeVisible();
+  await expect(page.getByTestId("listening")).toHaveAttribute("data-fits", "true");
+  await expect(page.getByTestId("note")).toBeVisible();
 });
 
 // S3 (PR 176's rule): the Notes h2 exists and is visually hidden at every size; the tabs say it.

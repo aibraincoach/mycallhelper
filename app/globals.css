@@ -162,6 +162,17 @@
   --shadow-lift: 0 1px 2px rgb(34 35 31 / 6%), 0 4px 16px rgb(34 35 31 / 6%);
   --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
 
+  /* Designer 18:51Z Granola tokens (listening screen). */
+  --color-g-page: #f8f9f4;
+  --color-g-notes: #f8f9f4;
+  --color-g-list: #f1f2ed;
+  --color-g-surface: #fcfcf7;
+  --color-g-line: #e6e7e1;
+  --color-g-ink: #13140f;
+  --color-g-muted: #4a4b46;
+  --color-g-bars: #2f7a17;
+  --color-stop-wash: rgb(255 255 255 / 12%);
+  --shadow-g-bar: 0 4px 16px rgb(0 0 0 / 8%);
   /* Granola remaining screens (designer 18:51Z–02:55Z): sheet, grab handle, field edge,
      window shadow. Page/list/card/ink tokens above are the shared Granola home tokens. */
   --color-sheet: #ffffff;
@@ -250,6 +261,15 @@
   --color-careful-border: #000000;
   --color-stop-tint: #ffffff;
   --color-stop-deep: #000000;
+  /* Designer 18:51Z Granola tokens in high contrast: black on white. */
+  --color-g-page: #ffffff;
+  --color-g-notes: #ffffff;
+  --color-g-list: #ffffff;
+  --color-g-surface: #ffffff;
+  --color-g-line: #000000;
+  --color-g-ink: #000000;
+  --color-g-muted: #000000;
+  --color-g-bars: #000000;
   /* Saved call screen: black on white, 3px edges. */
   --color-sc-page: #ffffff;
   --color-sc-list: #ffffff;
