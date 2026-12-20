@@ -462,6 +462,19 @@
 }
 
 
+/* Issue 255: the smallest phones (under 360px wide, up to 520px tall) at 175% and 200%.
+   Stacked STOP's 24px advice padding (below) defeats tight-stop's one-token tightening there
+   (same specificity, later in the cascade), leaving the advice 21px short of its content at
+   320x500 and 200% after every drop step. Spacing only, on these cells alone: the advice
+   padding goes one large-print token step tighter top and bottom, so the five never-dropped
+   STOP lines fit without scrolling. No text shrinks, nothing is dropped, targets unchanged. */
+@media (max-width: 359px) and (max-height: 520px) {
+  [data-text-step="3"] .listening[data-level="stop"] .advice.advice-stop,
+  [data-text-step="4"] .listening[data-level="stop"] .advice.advice-stop {
+    padding-block: var(--space-2);
+  }
+}
+
 /* Warm boards (issue 239, designer): on stacked layouts STOP fills the whole screen in red
    below the bar (not a red box with blank paper below). */
 @media not ((min-width: 1000px) and (min-aspect-ratio: 1/1)) {
