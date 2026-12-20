@@ -471,6 +471,7 @@
   }
   :is([data-text-step="3"], [data-text-step="4"]) .listening.drop-hearing-calm:not([data-problem="on"]):not([data-quiet-card="on"]):has([data-testid="note"]) .notes-head {
     padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
   }
 }
 

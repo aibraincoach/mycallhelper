@@ -37,6 +37,22 @@ test("S2: after I said it at 320x500 200%, the hearing line goes so the note kee
   expect(area).toBeGreaterThanOrEqual(need - 1);
 });
 
+test("S2: after I said it at 320x500 200% normal contrast, the note keeps two lines", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.getByRole("button", { name: "I said it" }).click();
+  await page.waitForTimeout(400);
+  const root = page.getByTestId("listening");
+  await expect(root).toHaveAttribute("data-drops", /drop-hearing-calm/);
+  await expect(root).toHaveAttribute("data-fits", "true");
+  await expect(hearing(page)).toBeHidden();
+  const { area, need } = await noteSpace(page);
+  expect(area).toBeGreaterThanOrEqual(need - 1);
+});
+
 test("S2: before the first note, the hearing line stays (320x500 200%)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
