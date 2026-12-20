@@ -327,7 +327,9 @@
     padding: 0;
   }
   [data-text-step="3"] .listening.shrink-notes .notes .note-scroll,
-  [data-text-step="4"] .listening.shrink-notes .notes .note-scroll {
+  [data-text-step="4"] .listening.shrink-notes .notes .note-scroll,
+  [data-text-step="3"] .listening.shrink-notes .notes .live-strip,
+  [data-text-step="4"] .listening.shrink-notes .notes .live-strip {
     display: none;
   }
   /* The reminder's sides tighten a little when Notes shrink (high contrast's 3px edge leaves

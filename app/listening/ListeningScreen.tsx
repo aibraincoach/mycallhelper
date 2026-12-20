@@ -873,6 +873,9 @@ export function ListeningScreen() {
     stopped ?? "",
     wakeTip,
     hearing,
+    // Slice 250: live speech mounts and grows the strip, so it re-fits too.
+    recent.join("\n"),
+    partial,
     stopEmail.phase,
     emailFields.helperEmailedAt ?? "",
     emailFields.helperEmailFailed ?? "",

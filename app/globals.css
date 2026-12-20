@@ -1095,6 +1095,12 @@ main.page:has(.listening) {
   [data-text-step="4"] .listening[data-level="stop"] .notes {
     display: none;
   }
+  /* Slice 250: on phones at 175%+ the live strip is one line, so the newest
+     note keeps its floor and the fit never crushes the notes for the strip. */
+  [data-text-step="3"] .listening .notes .live-strip,
+  [data-text-step="4"] .listening .notes .live-strip {
+    max-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2));
+  }
   /* PM decision 6: at 175%+ during a warning the tabs are hidden; the floor drops their room. */
   [data-text-step="3"] .listening[data-level="careful"] .notes,
   [data-text-step="4"] .listening[data-level="careful"] .notes {

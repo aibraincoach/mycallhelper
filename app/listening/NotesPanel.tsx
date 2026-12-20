@@ -132,7 +132,7 @@ export function NotesPanel({ state, fullText, times, liveLines = [] }: Props) {
           </button>
         </div>
       </div>
-      {liveLines.length ? (
+      {view === "notes" && liveLines.length ? (
         <div ref={liveRef} className="live-strip" role="log" aria-label={words.tabEverything} data-testid="live-strip">
           {liveLines.map((line, i) => (
             <p key={i} className="live-line" data-testid="live-line">
