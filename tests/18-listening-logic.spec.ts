@@ -8,7 +8,7 @@ import { PROBLEMS } from "../lib/listening/problems";
 test.describe("hearing line (packet §4.4)", () => {
   test("copy is the packet's, verbatim", () => {
     expect(HEARING_COPY.hearing).toBe("I can hear the call.");
-    expect(HEARING_COPY.quiet).toBe("I can't hear the call. Turn up your phone's speaker or move the phone closer.");
+    expect(HEARING_COPY.quiet).toBe("I can't hear the call yet. Could you turn up your phone's speaker or move the phone closer?");
   });
 
   test(`turns quiet after exactly ${QUIET_AFTER_MS} ms without sound, and back on sound`, () => {
@@ -49,10 +49,10 @@ test.describe("listening pill", () => {
 });
 
 test("problem screens: packet §4.8 copy, verbatim", () => {
-  expect(PROBLEMS.a.title).toBe("I can't use the microphone");
-  expect(PROBLEMS.b.title).toBe("I can't find a microphone");
+  expect(PROBLEMS.a.title).toBe("I'm sorry — I can't use the microphone.");
+  expect(PROBLEMS.b.title).toBe("I'm sorry — I can't find a microphone.");
   expect(PROBLEMS.c.title).toBe("I've lost the internet connection");
   expect(PROBLEMS.d.title).toBe("Something went wrong on our side");
   expect(PROBLEMS.d.text).toBe(PROBLEMS.c.text); // "Same text as c."
-  expect(PROBLEMS.e).toEqual({ title: "This browser can't listen", text: "Open this page in Chrome, Edge, or Safari.", tryAgain: false });
+  expect(PROBLEMS.e).toEqual({ title: "This browser can't listen", text: "Could you open this page in Chrome, Edge, or Safari?", tryAgain: false });
 });

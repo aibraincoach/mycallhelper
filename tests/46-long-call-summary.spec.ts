@@ -9,7 +9,7 @@ import { MAX_SUMMARY_TEXT_CHARS, handleSummaryRequest } from "../lib/server/scam
 // No paid calls: the model is stubbed (node) or the route is refused (browser).
 
 const SUMMARY_GAP_LINE = "[Part of the call is not shown here.]";
-const NOTHING_HEARD = "I didn't hear anything on this call.";
+const NOTHING_HEARD = "I didn't hear anything on this call. If you were speaking with someone, please try again with the phone closer.";
 const BASE = "http://127.0.0.1:3110";
 const words = (n: number, seed = "w") => Array.from({ length: n }, (_, i) => `${seed}${i % 101}`).join(" ");
 

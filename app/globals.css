@@ -538,8 +538,11 @@ h1 {
 
 /* Slice 249: on phones the saved-call screen keeps 16px page sides (space-4, the 4/8 scale),
    so cards, headings and to-do rows have room instead of sitting inside 32px margins. */
+/* Slice 252: the courteous call-not-found copy is longer; on phones the 16px page sides
+   keep the 200% board on one screen (360x780) without shrinking any text. */
 @media (max-width: 499.98px) {
-  .page:has([data-testid="call-summary"]) {
+  .page:has([data-testid="call-summary"]),
+  .page:has([data-testid="call-not-found"]) {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
   }

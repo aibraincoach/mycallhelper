@@ -189,7 +189,7 @@ test.describe("saved call laptop", () => {
       size: 24,
       color: "rgb(179, 38, 30)",
     });
-    expect(m.body.text).toBe("This call sounded like a scam. You hung up. Well done.");
+    expect(m.body.text).toBe("This call sounded like a scam. You hung up. Well done — thank you for trusting me with this call.");
     expect(m.body.size).toBeCloseTo(18, 0);
     expect(m.body.color).toBe("rgb(19, 20, 15)");
     expect(m.tabs.bg).toBe("rgb(236, 237, 231)");

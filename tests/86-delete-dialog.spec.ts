@@ -126,7 +126,7 @@ for (const size of SIZES)
         expect(m.right, "right inside the screen").toBeLessThanOrEqual(m.vw);
         expect(Math.abs(m.cx - m.vw / 2), "centred across").toBeLessThanOrEqual(2);
         expect(Math.abs(m.cy - m.vh / 2), "centred down").toBeLessThanOrEqual(2);
-        expect(m.labelledBy, "named by the existing sentence").toBe("Delete this call? You can't undo this.");
+        expect(m.labelledBy, "named by the existing sentence").toBe("Delete this call? This can't be undone, so please be sure.");
         // The backdrop exists and is a tint, not transparent.
         expect(m.backdrop).not.toBe("rgba(0, 0, 0, 0)");
         expect(m.backdrop).not.toBe("transparent");

@@ -241,7 +241,7 @@ test.describe("F6: the delete dialog", () => {
     await expect(dialog).toBeVisible();
     expect(await dialog.evaluate((d) => d.matches(":modal"))).toBe(true);
     await expect(page.getByTestId("delete-keep")).toBeFocused();
-    await expect(page.getByRole("dialog", { name: "Delete this call? You can't undo this." })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Delete this call? This can't be undone, so please be sure." })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(page.getByTestId("call-more")).toBeFocused();

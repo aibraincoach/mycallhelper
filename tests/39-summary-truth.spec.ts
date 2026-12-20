@@ -11,8 +11,8 @@ import { openScripted, routeChecks, SARAH, say, type ReplyFor } from "./listenin
 // records the fix. Captures go to SUMMARY_TRUTH_DIR (default proof/summary-truth/after).
 
 const OUT = process.env.SUMMARY_TRUTH_DIR ?? path.join(__dirname, "..", "proof", "summary-truth", "after");
-const BANK = "If you gave out any information, call your bank using the number on your card.";
-const FA_HEADING = "You said this warning was a false alarm.";
+const BANK = "If you shared any information, please call your bank on the number on your card.";
+const FA_HEADING = "You said this warning was a false alarm. Thank you for letting me know.";
 
 const TEXT =
   "Hi, this is Kevin from the phone company. Your account will be cut off today. Read me the code we just texted you.";

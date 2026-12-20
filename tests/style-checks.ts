@@ -26,7 +26,7 @@ const CAPITALS_ALLOWED = [
 ];
 
 /** Lists that the serial-comma check would misread: a comma before a clause, not a list. */
-const NOT_A_LIST = [/, hang up and call back/, /, say you'll call/, /^.+\?\s/];
+const NOT_A_LIST = [/, (?:please )?hang up and call back/, /, say you'll call/, /^.+\?\s/];
 
 function stripAllowed(text: string): string {
   let t = text;

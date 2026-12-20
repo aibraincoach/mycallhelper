@@ -244,7 +244,7 @@ export const es: Messages = {
   myCalls: {
     startListening: "Empezar a escuchar",
     onCallTip:
-      "¿Está en una llamada? Active el altavoz de su teléfono, póngalo junto a esta pantalla y presione Empezar a escuchar.",
+      "¿Está en una llamada? Por favor active el altavoz de su teléfono, póngalo junto a esta pantalla y presione Empezar a escuchar.",
     yourHelper: "Su persona de confianza:",
     /** Warm boards (issue 236): builder's Spanish; flagged false until the reviewer passes it. */
     yourPerson: "Alguien a quien llamar si necesita ayuda",
@@ -302,42 +302,42 @@ export const es: Messages = {
     pageTitle: "Cuando algo sale mal",
     tryAgain: "Intentar de nuevo",
     tryingAgain: "Reintentando…",
-    retryFailed: "No volvió a funcionar. Presione Intentar de nuevo.",
+    retryFailed: "No volvió a funcionar — lo siento. Por favor presione Intentar de nuevo.",
     a: {
-      title: "No puedo usar el micrófono",
-      text: "Su navegador está bloqueando el micrófono. Presione el pequeño ícono a la izquierda de la dirección web, elija Permitir para el micrófono y luego presione Intentar de nuevo.",
+      title: "Lo siento — no puedo usar el micrófono.",
+      text: "Su navegador está bloqueando el micrófono. Por favor presione el pequeño ícono a la izquierda de la dirección web, elija Permitir para el micrófono y luego presione Intentar de nuevo.",
       rich: {
-        before: "Su navegador está bloqueando el micrófono. Presione el pequeño ícono a la izquierda de la dirección web, elija ",
+        before: "Su navegador está bloqueando el micrófono. Por favor presione el pequeño ícono a la izquierda de la dirección web, elija ",
         bold: "Permitir",
         after: " para el micrófono y luego presione Intentar de nuevo.",
       },
     },
     b: {
-      title: "No encuentro un micrófono",
-      text: "Esta computadora no parece tener micrófono. Una laptop o una tableta suele tener uno integrado.",
+      title: "Lo siento — no encuentro ningún micrófono.",
+      text: "Esta computadora no parece tener micrófono. Una laptop o una tableta suele tener uno integrado — ¿podría probar con una de ellas?",
     },
     c: {
       title: "Perdí la conexión a internet",
-      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
+      text: "No puedo darle consejos en este momento — lo siento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
     },
     d: {
       title: "Algo salió mal de nuestro lado",
-      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
+      text: "No puedo darle consejos en este momento — lo siento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
     },
     e: {
       title: "Este navegador no puede escuchar",
-      text: "Abra esta página en Chrome, Edge o Safari.",
+      text: "¿Podría abrir esta página en Chrome, Edge o Safari?",
     },
     f: {
       title: "El micrófono se detuvo",
-      text: "Se detuvo cuando se bloqueó la pantalla o pasó a otra aplicación. Presione Intentar de nuevo para seguir escuchando.",
+      text: "Se detuvo cuando se bloqueó la pantalla o pasó a otra aplicación. Por favor presione Intentar de nuevo para seguir escuchando.",
     },
-    textShort: "Si tiene dudas, cuelgue y vuelva a llamar a un número de confianza.",
+    textShort: "Si tiene dudas, por favor cuelgue y vuelva a llamar a un número de confianza.",
   },
 
   callNotFound: {
-    title: "No encuentro esta llamada",
-    text: "Las llamadas se guardan solo en el dispositivo que las escuchó.",
+    title: "Lo siento — no encuentro esta llamada.",
+    text: "Las llamadas se guardan solo en el dispositivo que las escuchó, así que es posible que esta esté en otra pantalla.",
     goToMyCalls: "Ir a Mis llamadas",
   },
 
@@ -356,17 +356,17 @@ export const es: Messages = {
 
   summary: {
     writing: "Escribiendo su resumen…",
-    failed: "No pude escribir un resumen de esta llamada. Todo lo que se dijo está guardado.",
+    failed: "No pude escribir un resumen de esta llamada — lo siento. Todo lo que se dijo está guardado.",
     showEverythingSaid: "Mostrar todo lo que se dijo",
-    nothingHeard: "No escuché nada en esta llamada.",
+    nothingHeard: "No escuché nada en esta llamada. Si estaba hablando con alguien, por favor inténtelo de nuevo con el teléfono más cerca.",
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
       careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
-      stop: { heading: "Alerta de estafa", body: "Esta llamada parecía una estafa.", hungUpExtra: "Colgó. ¡Bien hecho!" },
+      stop: { heading: "Alerta de estafa", body: "Esta llamada parecía una estafa.", hungUpExtra: "Colgó. ¡Bien hecho! Gracias por confiarme esta llamada." },
     },
     hungUpMeta: "Colgó",
-    falseAlarmHeading: "Usted indicó que esta advertencia era una falsa alarma.",
-    bankTodo: "Si dio algún dato, llame a su banco al número que aparece en su tarjeta.",
+    falseAlarmHeading: "Usted indicó que esta advertencia era una falsa alarma. Gracias por avisarme.",
+    bankTodo: "Si compartió alguna información, por favor llame a su banco al número que aparece en su tarjeta.",
     callNameLabel: "Nombre de la llamada",
     changeName: "Cambiar el nombre",
     more: "Más",
@@ -379,11 +379,11 @@ export const es: Messages = {
     warningsTitle: "Señales de alerta que escuché",
     todoTitle: "Qué hacer ahora",
     deleteCall: "Eliminar esta llamada",
-    deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer.",
+    deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer, así que por favor asegúrese.",
     deleteConfirm: "Eliminar",
     deleteKeep: "Conservarla",
     cancelRename: "Cancelar",
-    renameFailed: "No se pudo guardar el nuevo nombre. Inténtelo de nuevo.",
+    renameFailed: "No se pudo guardar el nuevo nombre — lo siento. Por favor inténtelo de nuevo.",
     yourHelper: "su persona de confianza",
   },
 
@@ -433,18 +433,18 @@ export const es: Messages = {
       why: "No puedo buscar señales de alerta hasta poder oírla.",
     },
     sessionStopped: {
-      title: "Dejé de escuchar",
+      title: "Dejé de escuchar por ahora",
       startAgain: "Empezar de nuevo",
-      max: "Escucho durante 45 minutos seguidos. Presione Empezar de nuevo para seguir. Si tiene dudas sobre esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
-      quiet: "No escuché ninguna llamada durante 10 minutos. Presione Empezar de nuevo cuando esté en una llamada.",
+      max: "Escucho durante 45 minutos seguidos. Por favor presione Empezar de nuevo para seguir. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
+      quiet: "No escuché ninguna llamada durante 10 minutos. Cuando esté en una llamada, por favor presione Empezar de nuevo.",
     },
     hearing: {
       hearing: "Escucho la llamada.",
-      quiet: "No escucho la llamada. Suba el volumen del altavoz o acerque el teléfono.",
+      quiet: "Todavía no escucho la llamada. ¿Podría subir el volumen del altavoz o acercar el teléfono?",
     },
     wakeTip: "Consejo: mantenga esta pantalla encendida para que pueda seguir escuchando.",
     notesSaved: "Sus notas están guardadas. Léalas después de la llamada.",
-    falseAlarmNote: "Usted indicó que esta advertencia era una falsa alarma.",
+    falseAlarmNote: "Usted indicó que esta advertencia era una falsa alarma. Gracias por avisarme.",
     advice: {
       label: "Consejos",
       recordingLine: "Le informo que esta llamada se está grabando.",
@@ -457,12 +457,12 @@ export const es: Messages = {
         line: "Estoy escuchando. Hable como siempre.",
       },
       reference: {
-        label: "Cuelgue si alguien le pide:",
+        label: "Por favor cuelgue si alguien le pide:",
         phone: {
-          bold: "Cuelgue",
+          bold: "Por favor cuelgue",
           after: " si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o ver su pantalla.",
         },
-        title: "Cuelgue si alguien le pide:",
+        title: "Por favor cuelgue si alguien le pide:",
         list: [
           "Un código enviado a su teléfono",
           "Su contraseña, PIN o número de tarjeta",

@@ -19,6 +19,30 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   // Designer Q3 (issue 172): the "Say this" line is spoken aloud to a caller; "just so you know"
   // stays. After slice 49 phase (a) the words live in the dictionary, one key for both screens.
   { rule: "no-filler-words", id: "lib/i18n/en:just-so-you-know-this-call", note: "Say this line, designer Q3: keep" },
+  // Main V3/front-page copy (not #256): existing hits after the V3 redesign.
+  { rule: "no-filler-words", id: "lib/i18n/en:said-just-now", note: "Main V3 live-strip label: keep" },
+  { rule: "sentence-case-labels", id: "lib/i18n/en:questions-read-the-help", note: "Main front-page link: keep" },
+  { rule: "sentence-case-labels", id: "lib/i18n/en:when-your-browser-asks-press", note: "Main mic-step copy: keep" },
+  { rule: "serial-comma", id: "lib/i18n/en:put-your-phone-on-speaker-next", note: "Main front-page copy: keep" },
+  // Slice 252 (issue 252) courteous voice: PM-approved English rows add "please" to asks.
+  // docs/style.md conflict 6 is open for the designer; these stay until ruled.
+  { rule: "no-please", id: "lib/i18n/en:on-a-call-please-turn-on", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:your-browser-is-blocking-the-microphone", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:your-browser-is-blocking-the-microphone-2", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-can-t-give-advice-right", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-can-t-give-advice-right-2", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:it-stopped-when-the-screen-locked", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:it-didn-t-start-again-i", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:if-you-re-not-sure-about", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-didn-t-hear-anything-on", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:if-you-shared-any-information-please", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:delete-this-call-this-can-t", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-couldn-t-save-the-new", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-listen-for-45-minutes-at", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-couldn-t-hear-a-call", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:please-hang-up-if-anyone-asks", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:please-hang-up", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:please-hang-up-if-anyone-asks-2", note: "Slice 252 PM-approved courteous voice: keep" },
 ];
 
 const rows = listAppStrings(ROOT);

@@ -41,7 +41,7 @@ test.describe("B1: 45 minutes", () => {
 });
 
 test.describe("B2: 10 quiet minutes (the PM may strike this)", () => {
-  test("10 minutes of 'I can't hear the call' without a break ends the session", () => {
+  test("10 minutes of 'I can\u2019t hear the call yet' without a break ends the session", () => {
     expect(QUIET_STOP_MS).toBe(10 * MIN);
     expect(QUIET_STOP_ON, "PM decision 04:18Z: B2 kept (switchable)").toBe(true);
     const limit = createSessionLimit(0);
@@ -115,8 +115,8 @@ test.describe("B4: what the server asks OpenAI for", () => {
 
 const OUT = path.join(__dirname, "..", "proof", "session-stopped");
 const MAX_TEXT =
-  "I listen for 45 minutes at a time. Press Start again to keep going. If you're not sure about this call, hang up and call back on a number you trust.";
-const QUIET_TEXT = "I couldn't hear a call for 10 minutes. Press Start again when you're on a call.";
+  "I listen for 45 minutes at a time. Please press Start again to keep going. If you're not sure about this call, please hang up and call back on a number you trust.";
+const QUIET_TEXT = "I couldn't hear a call for 10 minutes. When you're on a call, please press Start again.";
 
 const calmReply: ReplyFor = () => ({ level: "ok", notes: SAMPLE_NOTES.slice(0, 1) });
 const growingReply: ReplyFor = (text) => ({
@@ -156,7 +156,7 @@ test.describe("B1-B3 on the listening screen", () => {
     const card = page.getByTestId("session-stopped");
     await expect(card).toBeVisible({ timeout: 5_000 });
     await expect(card).toHaveAttribute("data-reason", "max");
-    await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
     await expect(card.locator(".problem-text")).toHaveText(MAX_TEXT);
     await expect(card.getByRole("button")).toHaveText(["Start again"]);
     await expect(page.getByText("Something went wrong on our side")).toHaveCount(0);
@@ -219,7 +219,7 @@ test.describe("B1-B3 on the listening screen", () => {
     const card = page.getByTestId("session-stopped");
     await expect(card).toBeVisible({ timeout: 5_000 });
     await expect(card).toHaveAttribute("data-reason", "quiet");
-    await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
     await expect(card.locator(".problem-text")).toHaveText(QUIET_TEXT);
     expect(await scriptOpen(page)).toBe(false);
     await expect(page.getByTestId("note")).toHaveCount(1);
@@ -241,7 +241,7 @@ test.describe("B1-B3 on the listening screen", () => {
     const card = page.getByTestId("session-stopped");
     await expect(card).toBeVisible({ timeout: 5_000 });
     await expect(card).toHaveAttribute("data-reason", "closed");
-    await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText("I've stopped listening for now");
     await expect(card.locator(".problem-text")).toHaveText(MAX_TEXT);
     await card.getByRole("button", { name: "Start again" }).click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
