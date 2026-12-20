@@ -11,6 +11,7 @@ import { sessionFetch } from "@/lib/session/client";
 import type { Lang } from "@/lib/i18n";
 import { startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
 import { createHearingMonitor, type Hearing } from "./hearing";
+import { cleanCompletedTranscript, collapseLeadingRepeat } from "./transcript-clean";
 import type { ProblemKind } from "./audio-source";
 
 export const SECRET_ROUTE = "/mycallhelper/api/transcription/secret";
@@ -116,6 +117,8 @@ export async function startListening(
   // Commits this session sent, and how many the server has answered (committed or refused as empty).
   let commitsSent = 0;
   let commitsAcked = 0;
+  // The last completed turn as shown, for removing a repeated word across a commit boundary.
+  let lastCompleted = "";
   // Issue 144: the transport as a small state machine. A drop ("disconnected",
   // or the browser going offline) waits CONNECTION_GRACE_MS before c shows; if
   // the connection comes back first, nothing shows. A c that did show clears
@@ -233,7 +236,17 @@ export async function startListening(
         } else if (data.type === "conversation.item.input_audio_transcription.completed" && !completed.has(data.item_id)) {
           completed.add(data.item_id);
           delete partial[data.item_id];
-          callbacks.onCompleted(data.item_id, data.transcript ?? "");
+          const cleaned = collapseLeadingRepeat(
+            lastCompleted,
+            cleanCompletedTranscript(data.transcript ?? "", options.lang ?? "en"),
+          );
+          if (!cleaned) {
+            // Only a hallucinated character (or a repeated boundary word): show nothing for it.
+            callbacks.onPartial(data.item_id, "");
+            return;
+          }
+          lastCompleted = cleaned;
+          callbacks.onCompleted(data.item_id, cleaned);
         }
       },
     });

@@ -25,7 +25,8 @@ test("past a cut, early notes stay on screen and in the saved call; no request o
   const notes = page.getByTestId("note-list").locator("li");
   await expect(notes.first()).toContainText("Segment starting at line 1.");
   await expect(notes.last()).not.toContainText("line 1.");
-  const shown = await notes.allTextContents();
+  // Issue 242: each note shows its time ("0:42") before the text; the saved note has the text only.
+  const shown = (await notes.allTextContents()).map((text) => text.replace(/^\d+(?::\d{2}){1,2}\s*/, ""));
   await page.getByTestId("note-scroll").evaluate((el) => (el.scrollTop = 0));
   await page.screenshot({ path: "proof/long-call-check/after-past-a-cut.png" });
 

@@ -81,8 +81,8 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
   expect(call).toMatchObject({ id, verdict: "ok", falseAlarm: false, title: "Saved call", hungUp: false });
   expect(call.length).toBeGreaterThanOrEqual(0);
   expect(Object.keys(call).sort()).toEqual(
-    // Issue 148 (slice 42): lastActiveAt, the resume cut-off.
-    ["about", "demo", "falseAlarm", "fullText", "hungUp", "id", "lastActiveAt", "length", "notes", "reasons", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
+    // Issue 148 (slice 42): lastActiveAt, the resume cut-off. Slice 49: lang, the call's language.
+    ["about", "demo", "falseAlarm", "fullText", "hungUp", "id", "lang", "lastActiveAt", "length", "notes", "reasons", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
   );
 });
 

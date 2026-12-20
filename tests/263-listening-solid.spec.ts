@@ -3,6 +3,12 @@ import { expect, test } from "./fixtures";
 import { APP } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
 import {
+  cleanCompletedTranscript,
+  collapseLeadingRepeat,
+  collapseRepeatedWordSentence,
+  dropStrayTrailingChar,
+} from "../lib/listening/transcript-clean";
+import {
   hear,
   installFakeCall,
   openRealListening,
@@ -77,10 +83,14 @@ async function holdSaves(page: Page) {
 }
 const releaseSaves = (page: Page) => page.evaluate(() => (window as unknown as { __releaseSave: () => void }).__releaseSave());
 
-async function startListeningPage(page: Page): Promise<void> {
+async function gotoListening(page: Page): Promise<void> {
   await page.goto(APP);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
+}
+
+async function startListeningPage(page: Page): Promise<void> {
+  await gotoListening(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
 }
 
@@ -113,8 +123,11 @@ test.describe("startup failures and slow network", () => {
       }
       await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" });
     });
-    await startListeningPage(page);
-    await expect(page.getByTestId("problem-d")).toHaveCount(0);
+    await gotoListening(page);
+    await expect.poll(() => offers).toBe(1);
+    // Not connected yet: nothing claims to listen.
+    await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+    await expect(page.getByTestId("hearing-line")).toHaveCount(0);
     await page.clock.fastForward(16_000);
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
     const list = await pcs(page);
@@ -126,6 +139,42 @@ test.describe("startup failures and slow network", () => {
     await waitConnected(page, 2);
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
     expect(offers).toBe(2);
+  });
+
+  test("a session token mint that never answers times out with problem d; Try again connects", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.clock.install();
+    await installFakeCall(page);
+    await routeFakeCall(page, growingReply);
+    let holding = true;
+    let releaseAll: (() => void) | null = null;
+    const gate = new Promise<void>((r) => (releaseAll = r));
+    let mints = 0;
+    await page.route("**/mycallhelper/api/session", async (route) => {
+      mints += 1;
+      if (holding) {
+        await gate;
+        await route.continue().catch(() => {});
+        return;
+      }
+      await route.continue();
+    });
+    await gotoListening(page);
+    await expect.poll(() => mints).toBeGreaterThanOrEqual(1);
+    // Wait until the microphone has opened and the start is waiting on the token mint.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __fake: { gum: number } }).__fake.gum)).toBeGreaterThanOrEqual(1);
+    await page.waitForTimeout(300);
+    expect(mints, "the shell prefetch and the start share one token mint").toBe(1);
+    await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+    await page.clock.fastForward(11_000);
+    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
+    holding = false;
+    releaseAll?.();
+
+    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await waitConnected(page, 1);
+    await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
+    expect(mints).toBeGreaterThanOrEqual(2);
   });
 
   test("a secret route that never answers times out with problem d; Try again mints a secret and connects", async ({ page }) => {
@@ -144,8 +193,9 @@ test.describe("startup failures and slow network", () => {
       }
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "retry-secret" }) });
     });
-    await startListeningPage(page);
-    await expect(page.getByTestId("problem-d")).toHaveCount(0);
+    await gotoListening(page);
+    await expect.poll(() => secrets).toBe(1);
+    await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     expect(await pcs(page)).toHaveLength(0);
     await page.clock.fastForward(16_000);
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
@@ -307,6 +357,85 @@ test.describe("microphone stopped", () => {
       return fake.tracks.map((t) => t.readyState);
     });
     expect(state.at(-1), "the new microphone is stopped after the failed retry").toBe("ended");
+  });
+});
+
+test.describe("show listening only once connected", () => {
+  test("a real call shows the listening screen and pill only once the session is connected", async ({ page }) => {
+    await installFakeCall(page);
+    await routeFakeCall(page, growingReply);
+    let releaseSdp: (() => void) | null = null;
+    let offers = 0;
+    await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+      offers += 1;
+      await new Promise<void>((r) => (releaseSdp = r));
+      await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" }).catch(() => {});
+    });
+    await gotoListening(page);
+    await expect.poll(() => offers).toBe(1);
+    // The handshake is still running: nothing says "Listening" or "I can hear the call.".
+    await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+    await expect(page.getByTestId("listening")).toHaveCount(0);
+    await expect(page.getByTestId("hearing-line")).toHaveCount(0);
+    releaseSdp?.();
+    await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("listening")).toBeVisible();
+    await expect(page.getByTestId("hearing-line")).toBeVisible();
+    await waitConnected(page, 1);
+  });
+});
+
+test.describe("transcript cleanup (live-proof artifacts)", () => {
+  test("drops a lone non-Latin character hallucinated on trailing silence, keeps real words", () => {
+    expect(dropStrayTrailingChar("And we will have this sorted out in no time at all. 哦")).toBe(
+      "And we will have this sorted out in no time at all.",
+    );
+    expect(dropStrayTrailingChar("哦")).toBe("");
+    expect(dropStrayTrailingChar("J'ai à dire. y")).toBe("J'ai à dire. y");
+    expect(cleanCompletedTranscript("no time at all. 哦", "en")).toBe("no time at all.");
+  });
+
+  test("collapses a lowercase one-word sentence repeated at a boundary, leaves real repeats", () => {
+    expect(collapseRepeatedWordSentence("so I can fix it. it.")).toBe("so I can fix it.");
+    expect(collapseRepeatedWordSentence("No. No.")).toBe("No. No.");
+    expect(collapseRepeatedWordSentence("Tuesday at ten thirty. Tuesday at ten thirty.")).toBe(
+      "Tuesday at ten thirty. Tuesday at ten thirty.",
+    );
+    expect(collapseRepeatedWordSentence("Hello. it. it.")).toBe("Hello. it. it.");
+    expect(collapseLeadingRepeat("so I can fix it.", "it. We've texted you.")).toBe("We've texted you.");
+    expect(collapseLeadingRepeat("so I can fix it.", "it.")).toBe("");
+    expect(collapseLeadingRepeat("No.", "No. thanks")).toBe("No. thanks");
+    expect(collapseLeadingRepeat("so I can fix it.", "We've texted you.")).toBe("We've texted you.");
+  });
+
+  test("the listening path cleans both artifacts before the text is shown and saved", async ({ page }) => {
+    await installFakeCall(page);
+    await routeFakeCall(page, growingReply);
+    await openRealListening(page);
+    const emit = (item_id: string, transcript: string) =>
+      page.evaluate(
+        ({ item_id, transcript }) => {
+          const pc = (window as unknown as { __fake: { pcs: FakePc[] } }).__fake.pcs.at(-1)!;
+          pc.emit({ type: "input_audio_buffer.committed", item_id });
+          pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript });
+        },
+        { item_id, transcript },
+      );
+    await emit("c1", "I just need you to install AnyDesk so I can fix it. it.");
+    await expect(page.getByTestId("full-text")).toHaveText("I just need you to install AnyDesk so I can fix it.");
+    await emit("c2", "it. We've texted you a code.");
+    await expect(page.getByTestId("full-text")).toHaveText(
+      "I just need you to install AnyDesk so I can fix it. We've texted you a code.",
+    );
+    await emit("c3", "You need to do this in the next ten minutes. 哦");
+    await expect(page.getByTestId("full-text")).toHaveText(
+      "I just need you to install AnyDesk so I can fix it. We've texted you a code. You need to do this in the next ten minutes.",
+    );
+    await emit("c4", "哦");
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId("full-text")).toHaveText(
+      "I just need you to install AnyDesk so I can fix it. We've texted you a code. You need to do this in the next ten minutes.",
+    );
   });
 });
 

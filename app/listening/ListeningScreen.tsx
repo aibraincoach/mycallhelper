@@ -574,8 +574,12 @@ export function ListeningScreen() {
         source.stop();
         return;
       }
-      // Issue 197: the source is open; only now does the listening screen show.
-      setCleared(true);
+      // The scripted source and the sample call show at once; a real call (and a dev fixture)
+      // shows the listening screen and pill only once the session is connected (or failed with
+      // a problem), so nothing says "I can hear the call." or "Listening" while the WebRTC
+      // handshake is still running and the first words would not reach the service.
+      const showEarly = scriptedRef.current || demoSample;
+      if (showEarly) setCleared(true);
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
       sourceRef.current = source;
@@ -616,15 +620,21 @@ export function ListeningScreen() {
         helperEmailedAt: call.helperEmailedAt,
         helperEmailFailed: call.helperEmailFailed,
       });
-      listeningBarStore.set({
+      const bar = {
         startedAt: Date.parse(call.startTime),
         onStop: () => stopListeningRef.current(),
         saving: false,
         sampleDemo: call.demo === true,
-      });
+      };
       setIsDemo(call.demo === true);
+      if (showEarly) listeningBarStore.set(bar);
       setReady(true);
       await connect();
+      if (cancelled) return;
+      if (!showEarly) {
+        listeningBarStore.set(bar);
+        setCleared(true);
+      }
     })();
     return () => {
       cancelled = true;
@@ -803,7 +813,7 @@ export function ListeningScreen() {
     ) {
       listeningBarStore.set({ ...bar, stopShowing, problem: shownProblem, problemAnnouncement: announcement, stopped: stoppedOn, stoppedElapsedMs, bottomStop });
     }
-  }, [levelState.level, ready, shownProblem, announcement, stopped, bottomBar]);
+  }, [levelState.level, ready, cleared, shownProblem, announcement, stopped, bottomBar]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;

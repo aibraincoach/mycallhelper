@@ -7,17 +7,27 @@ export const SESSION_FETCH_TIMEOUT_MS = 10_000;
 let token: string | null = null;
 let expiresAt = 0;
 let renewTimer: ReturnType<typeof setInterval> | undefined;
+let minting: Promise<void> | null = null;
 
 async function fetchSession(): Promise<void> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), SESSION_FETCH_TIMEOUT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error("timed out"));
+    }, SESSION_FETCH_TIMEOUT_MS);
+  });
   let response: Response;
   try {
-    response = await fetch(SESSION_ROUTE, { credentials: "same-origin", signal: controller.signal });
+    response = await Promise.race([
+      fetch(SESSION_ROUTE, { credentials: "same-origin", signal: controller.signal }),
+      timeout,
+    ]);
   } catch (error) {
     throw new Error(`session: ${(error as Error)?.message ?? "network error"}`);
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
   if (!response.ok) throw new Error(`session: HTTP ${response.status}`);
   const data = (await response.json()) as { token?: unknown; expiresAt?: unknown };
@@ -31,7 +41,13 @@ async function fetchSession(): Promise<void> {
 /** Mint or refresh the browser session token (deploy gate #2). */
 export async function ensureSession(): Promise<string> {
   if (token && Date.now() < expiresAt - SKEW_MS) return token;
-  await fetchSession();
+  // One mint at a time: the shell's prefetch and the first paid route share the request.
+  if (!minting) {
+    minting = fetchSession().finally(() => {
+      minting = null;
+    });
+  }
+  await minting;
   if (!renewTimer && typeof window !== "undefined") {
     renewTimer = setInterval(() => {
       void ensureSession().catch(() => {

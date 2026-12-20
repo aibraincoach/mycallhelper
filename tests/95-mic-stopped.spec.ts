@@ -265,15 +265,17 @@ test.describe("f's Try again", () => {
         );
         expect(during.length, "sampled every 100 ms through the wait").toBeGreaterThanOrEqual(18);
         // The first sample is just before the press; from the next one on the button is busy.
-        for (const s of during.slice(1)) {
+        for (const [i, s] of during.slice(1).entries()) {
           expect(s.card, "f's card stays while busy").toBe(true);
           expect(s.pill, "the pill keeps f while busy").toBe("f");
           expect(s.disabled, "disabled while busy").toBe(true);
           expect(s.busy, "aria-busy while busy").toBe("true");
           expect(s.label, "busy words (designer review of PR 216)").toBe("Trying again…");
           // Reviewer block: the busy button uses the base's disabled treatment (white box, dashed edge).
-          expect(s.bg, "busy button is the white surface, not the ink fill").toBe(s.surface);
+          // The press changes the background over the 90 ms colour transition, so the exact surface
+          // is checked once settled (the edge style switches at once).
           expect(s.border, "busy button has the dashed disabled edge").toBe("dashed");
+          if (i >= 2) expect(s.bg, "busy button is the white surface, not the ink fill").toBe(s.surface);
         }
         expect(await activeCallId(page), "the same call").toBe(id);
         await expect(page.getByTestId("note")).toHaveCount(1);
