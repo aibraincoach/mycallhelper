@@ -258,11 +258,10 @@ export function TopBar({ variant }: TopBarProps = {}) {
 
   // Granola home (issue 263, designer 18:51Z): no brand bar on My calls; only the round Aa
   // button floats top-right beside the screen's own round buttons.
-  const onWelcome = pathname === "/welcome";
   const onMyCalls = pathname === "/";
   return (
     <header
-      className={onWelcome ? `${styles.bar} ${styles.barWelcome}` : onMyCalls ? `${styles.bar} ${styles.barMyCalls}` : styles.bar}
+      className={onMyCalls ? `${styles.bar} ${styles.barMyCalls}` : styles.bar}
       data-testid="top-bar"
       data-hydrated={hydrated ? "true" : undefined}
     >
