@@ -69,7 +69,7 @@ export function verdictCopy(call: ShownCall, t: Messages = en): VerdictCopy {
 }
 
 /**
- * "What to do next" (#75): the bank to-do first on a Scam warning, then at most
+ * "What to do now" (#75): the bank to-do first on a Scam warning, then at most
  * three generated items, without repeating the bank sentence. Derived when
  * shown, so failed summaries and calls saved before this fix get it too.
  */

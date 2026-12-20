@@ -1,11 +1,20 @@
-/* Call summary — ported from design/canvas/Summary.dc.html (slice 14 wave 7). */
+/* Saved call screen — Granola "finished notes" editor (designer exact values, 18:51Z):
+   one calm document on the pale page: serif title, a chip row (date, verdict, Read
+   aloud, Email), the green "You hung up. Well done." chip, then bold 20px headings with
+   plain bullets. No cards, no shadows. Tokens live in app/globals.css (--color-sc-*). */
 
 .summary {
   width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  font-family: var(--font-family);
+  font-size: calc(var(--sc-body) * var(--text-scale));
+  line-height: 1.5;
+  color: var(--color-sc-ink);
   /* Body uses overflow-wrap: anywhere; summary copy wraps at word boundaries only. */
   overflow-wrap: normal;
   word-break: normal;
@@ -16,15 +25,15 @@
 }
 
 .failed {
-  padding: var(--space-3) var(--space-4);
-  /* Issue 204: the large-print control edge (2px, 3px in high contrast). */
-  border: var(--rule-control) solid var(--color-panel-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  padding: var(--space-4);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-card);
+  background: var(--color-sc-card);
+  color: var(--color-sc-ink);
   margin: 0;
 }
 
-/* #77 R4 (design/failed-summary/optC.js): the sentence, then the button that opens the words. */
+/* #77 R4: the sentence, then the button that opens the words. */
 .failedCard {
   display: flex;
   flex-direction: column;
@@ -36,51 +45,57 @@
   margin: 0;
 }
 
+/* Primary button: black pill, white text, radius 999, 56px tall. */
 .failedShow {
   min-height: var(--button-primary-min-height);
   max-width: 100%;
   padding: var(--button-primary-padding);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   box-sizing: border-box;
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-sc-ink);
+  color: var(--color-sc-on-ink);
   font: inherit;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
 
-/* The app's button focus ring (.button:focus-visible in globals.css). */
 .failedShow:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
 
+.titleRow .chipButton {
+  flex: none;
+}
+
 .titleRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-4);
 }
 
+/* Serif title: Literata, weight 400, left-aligned. */
 .title {
+  flex: 1 1 auto;
   font-family: var(--font-display);
-  /* Large-print SPEC, Everywhere item 1: titles are 800 with -0.01em tracking. */
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-tracking);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-align: left;
   margin: 0;
   font-size: var(--font-title-summary);
-  line-height: 1.1;
+  line-height: 1.15;
   min-width: 0;
+  color: var(--color-sc-ink);
   /* Slice 34 (issue 125): a word wider than the screen wraps instead of
      running off it. Words that fit are never broken. */
   overflow-wrap: break-word;
 }
 
-/* Designer on PR 184: below 400px the title is at most 40px, so "company" no longer breaks
-   mid-word at 320px and 200%. Words that fit are never broken or hyphenated; break-word stays
-   only as the last resort for one word wider than the screen (slice 34, issue 125). */
+/* Below 400px the title is at most 40px, so "company" no longer breaks mid-word at
+   320px and 200%. Words that fit are never broken or hyphenated. */
 @media (max-width: 399.98px) {
   .title {
     font-size: min(var(--font-title-summary), 40px);
@@ -91,27 +106,23 @@
 .titleInput {
   font: inherit;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
   width: min(100%, 28rem);
   padding: var(--space-2) var(--space-3);
-  /* Large-print SPEC item 6: inputs are white with a 2px ink edge (3px in high contrast). */
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-chip);
+  background: var(--color-sc-card);
+  color: var(--color-sc-ink);
 }
 
-/* Issue 204: a name that couldn't be saved gets the 3px stop edge, as globals.css's
-   .field input[aria-invalid="true"]. */
 .titleInput[aria-invalid="true"] {
   border-width: 3px;
   border-color: var(--color-stop);
 }
 
-/* Slice 59 (issue 180): the name editor takes the whole row: the box, then Save changes and
-   Cancel, then the error line. At a narrow screen and big text the buttons wrap to two rows;
-   the words never shrink or break mid-word. */
+/* Issue 180: the name editor takes the whole row: the box, then Save changes and
+   Cancel, then the error line. */
 .titleEdit {
   flex-basis: 100%;
   min-width: 0;
@@ -126,8 +137,6 @@
   box-sizing: border-box;
 }
 
-/* Issue 180 (designer, PR 187): on a phone the box wraps and grows to show the whole name, in
-   the title's own size. Its height is set from its text, so it never scrolls. */
 .titleEdit .titleTextarea {
   display: block;
   width: 100%;
@@ -139,8 +148,6 @@
   hyphens: none;
 }
 
-/* Below 400px the box's words must fit its width at 200%: the same cap the large-print Summary
-   gives the title (PR 184). Words are never broken mid-word at these sizes. */
 @media (max-width: 399.98px) {
   .titleEdit .titleTextarea {
     font-size: min(var(--font-title-summary), 40px);
@@ -164,120 +171,226 @@
   cursor: progress;
 }
 
-/* An empty name: Save changes can't be used. The base's disabled look (.text-button and
-   .control): muted ink on white (7:1 or more), a dashed edge, never opacity (PR 174 rule).
-   The busy state keeps the primary look. */
-.titleAction:disabled:not([aria-busy="true"]) {
-  color: var(--color-muted);
-  background: var(--color-surface);
-  border-color: var(--color-control-border);
+/* Primary is the black pill; secondary is a quiet outlined pill. */
+.summary :global(.button-primary) {
+  background: var(--color-sc-ink);
+  border-color: var(--color-sc-ink);
+  color: var(--color-sc-on-ink);
+  border-radius: var(--radius-pill);
+  min-height: var(--button-primary-min-height);
+}
+
+.summary :global(.button-secondary) {
+  background: var(--color-sc-card);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-sc-ink);
+  min-height: var(--button-primary-min-height);
+}
+
+/* An empty name: Save changes can't be used (muted ink, dashed edge, never opacity). */
+.summary .titleAction:disabled:not([aria-busy="true"]) {
+  color: var(--color-sc-muted);
+  background: var(--color-sc-card);
+  border-color: var(--color-sc-border);
   border-style: dashed;
   cursor: not-allowed;
 }
 
-/* A failed save, in the same form as Welcome's save error. */
 .titleError {
   margin: 0;
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-sc-ink);
   padding-left: var(--space-3);
   border-left: var(--space-1) solid var(--color-stop);
 }
 
-/* Slice 52 F12: a failed to-do tick or delete, in the same form as Welcome's save error. */
 .saveError {
   flex-basis: 100%;
   margin: 0;
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-sc-ink);
   padding-left: var(--space-3);
   border-left: var(--space-1) solid var(--color-stop);
 }
 
-.changeName {
-  flex-shrink: 0;
-  /* The large-print box with its 3px high-contrast edge was 2px wider than a 320px screen at
-     200% (tests/58); the label wraps inside the box instead, as Read aloud and Email do. */
-  max-width: 100%;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
+/* ---- The chip row (date, verdict, Read aloud, Email Sarah, Rename) ------- */
+
+.verdictCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 
-.facts {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.86);
-  color: var(--color-muted);
-}
-
-.toolbar {
+.chipRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  max-width: 100%;
 }
 
-.emailHelper {
-  color: var(--color-people);
-}
-
-.readAloud,
-.emailHelper {
-  /* Slice 41 step 1: plain text buttons (globals .text-button). Slice 34 (issue 128): on a
-     narrow screen at big text the label wraps inside the button instead of pushing it off. */
+/* A chip: 36px tall, radius 10, a 1px hairline edge, an icon and 16px text. */
+.chip,
+.chipFace {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 52px;
+  min-height: var(--sc-chip-height);
   max-width: 100%;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  padding: 0 var(--space-3);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-chip);
+  background: var(--color-sc-card);
+  color: var(--color-sc-ink);
+  font-family: var(--font-family);
+  font-size: calc(var(--sc-chip-text) * var(--text-scale));
+  font-weight: 600;
   line-height: 1.2;
-  text-align: center;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
 }
 
-/* Slice 52 F5: the status region around the email button or its sent line; it lays out as before. */
+.chipIcon {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+
+/* Status colours keep their meaning: red only for STOP, amber only for Be careful,
+   green only for No warning signs / done. */
+.verdictChip[data-verdict="stop"] {
+  color: var(--color-sc-stop-text);
+  background: var(--color-sc-stop-tint);
+}
+
+.verdictChip[data-verdict="careful"] {
+  color: var(--color-careful-text);
+  background: var(--color-sc-card);
+}
+
+.verdictChip[data-verdict="ok"] {
+  color: var(--color-ok-strong-text);
+  background: var(--color-ok-tint);
+}
+
+/* Interactive chips keep a 44px target around the 36px chip face. */
+.chipButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipButton:hover:not(:disabled) .chipFace {
+  background: var(--color-sc-list);
+}
+
+.chipButton:disabled {
+  cursor: not-allowed;
+}
+
+.chipButton:disabled .chipFace {
+  color: var(--color-sc-muted);
+  border-style: dashed;
+}
+
+.chipButton[aria-busy="true"] {
+  cursor: progress;
+}
+
 .emailArea {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
   max-width: 100%;
 }
 
-/* While sending, the button is disabled: globals .text-button:disabled gives muted ink (7:1 or
-   more) and a dashed edge. No opacity here, which took the text under 7:1 (PR 151 review). */
-
-/* Large-print SPEC, Summary: the emailed line is ink, tick included. */
-.toolbar .emailedInk {
-  color: var(--color-text);
-  font-weight: 700;
-}
-
-/* Large-print SPEC, Summary "Tabs as in Notes": the selected tab is an ink fill with white
-   text, the other is white with a 2px ink edge (3px in high contrast). Square, no tray. */
-.tabs {
-  /* Warm boards: a segmented control on the olive wash; the selected tab is a white pill. */
-  display: flex;
-  gap: 0;
-  padding: var(--space-1);
-  border-radius: var(--radius-group);
-  background: var(--color-tint);
-  align-self: stretch;
-  width: 100%;
+.summary .emailedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--sc-chip-height);
   max-width: 100%;
-  flex-wrap: wrap;
+  padding: 0 var(--space-3);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-chip);
+  background: var(--color-ok-tint);
+  color: var(--color-ok-strong-text);
+  font-size: calc(var(--sc-chip-text) * var(--text-scale));
+  font-weight: 700;
   box-sizing: border-box;
 }
 
-.tab {
-  min-height: 44px;
-  min-width: 0;
-  flex: 1 1 auto;
+/* "You hung up. Well done.": the first thing in the body, as a green chip. */
+.greenChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
   max-width: 100%;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-control);
-  border: none;
+  min-height: var(--sc-chip-height);
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-chip);
+  background: var(--color-ok-tint);
+  color: var(--color-ok-strong-text);
+  font-size: calc(var(--sc-chip-text) * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  box-sizing: border-box;
+}
+
+.greenChip svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+
+.verdictBody {
+  margin: 0;
+  font-size: calc(var(--sc-body) * var(--text-scale));
+  line-height: 1.5;
+  color: var(--color-sc-ink);
+}
+
+/* ---- Tabs: quiet outlined chips, the selected one in ink ---------------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.tab {
+  min-height: var(--control-min-size);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 var(--space-4);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-chip);
   background: transparent;
   font: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
-  font-weight: 700;
-  color: var(--color-muted);
+  font-family: var(--font-family);
+  font-size: calc(var(--sc-chip-text) * var(--text-scale));
+  font-weight: 600;
+  color: var(--color-sc-muted);
   cursor: pointer;
   white-space: normal;
   text-align: center;
@@ -286,115 +399,13 @@
 }
 
 .tabActive {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-lift);
-}
-
-/* Large-print SPEC, Summary: the verdict card is white with a 3px edge in the status colour
-   and a 12px left edge (as Listening's calm card), square. The title and words are ink; only
-   the icon is coloured. */
-.verdictCard {
-  /* Warm boards: a white rounded card with a soft shadow; the status colour is in the icon
-     and the heading. */
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-card);
-  border: none;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lift);
-}
-
-.verdictCard[data-verdict="stop"] .verdictHeading {
-  color: var(--color-stop);
-}
-
-.verdictCard[data-verdict="careful"] .verdictHeading {
-  color: var(--color-careful-text);
-}
-
-.verdictCard[data-verdict="ok"] .verdictHeading {
-  color: var(--color-ok-strong-text);
-}
-
-/* Planner polish (PR 184): the STOP icon is inline before the heading's first word, on its
-   first line, sized to the heading (no separate centred column).
-   Slice 249: the heading is a two-column flex row (icon, then the words), so when a long
-   heading wraps on a phone at 200% its second line lines up with the first word, never
-   under the icon. */
-.verdictIcon {
-  display: block;
-  flex: none;
-  width: 1.2em;
-  height: 1.2em;
-  margin-right: 0;
-}
-
-.verdictText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.verdictHeading {
-  /* Designer 07:41Z: status words are Atkinson 700, never serif. */
-  display: flex;
-  align-items: flex-start;
-  gap: 0.3em;
-  font-family: var(--font-family);
+  background: var(--color-sc-ink);
+  border-color: var(--color-sc-ink);
+  color: var(--color-sc-on-ink);
   font-weight: 700;
-  margin: 0;
-  /* Slice 34 (issue 128): "warning." is wider than the card's text column at 320px and 200%. */
-  overflow-wrap: break-word;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
-  font-weight: 800;
-  line-height: 1.2;
 }
 
-/* Slice 249: on phones the card keeps 16px side padding (the 4/8 scale's space-4), so a
-   wrapped verdict heading has room beside the icon instead of sitting against it. */
-@media (max-width: 499.98px) {
-  .verdictCard {
-    padding: var(--space-4);
-  }
-}
-
-/* Issue 79: the brand sheet keeps calm green and careful amber out of text. The colour is in
-   the card's edge and the icon; the heading is ink. */
-.verdictHeading,
-.verdictBody,
-.hungUp {
-  color: var(--color-text);
-}
-
-/* High contrast (#92, packet section 3): white cards with the black edge (tokens: "as today").
-   The 3px edge and the 12px left edge stay, so the card keeps its large-print shape. */
-:global([data-contrast="high"]) .verdictCard {
-  border: 3px solid var(--color-border);
-  box-shadow: none;
-  background: var(--color-surface);
-}
-
-:global([data-contrast="high"]) .verdictCard .verdictHeading {
-  color: var(--color-text);
-}
-
-/* Slice 29 (C6): every control on the summary, and in its delete dialog, has the app's ring. */
-.summary :is(a, button, input, textarea, select, [tabindex]):focus-visible,
-.deleteDialog :is(a, button):focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.verdictBody,
-.hungUp {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.86);
-  line-height: 1.4;
-}
+/* ---- The document sections: bold 20px headings, plain bullets, no cards -- */
 
 .section {
   display: flex;
@@ -403,15 +414,15 @@
 }
 
 .section h2 {
-  /* Warm boards: the section headings are small olive uppercase labels. */
   margin: 0;
   font-family: var(--font-family);
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-size: calc(var(--sc-heading) * var(--text-scale));
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-brand);
-  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-sc-ink);
+  line-height: 1.3;
+  text-align: left;
 }
 
 .section ul {
@@ -419,9 +430,10 @@
   padding-left: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  gap: var(--space-2);
+  font-size: calc(var(--sc-body) * var(--text-scale));
   line-height: 1.5;
+  color: var(--color-sc-ink);
 }
 
 .warningsList li {
@@ -432,56 +444,37 @@
   font-style: italic;
 }
 
-/* Two classes so this beats `.section ul` (0,1,1) on padding and gap. */
+/* To-dos: plain list rows with a checkbox, no card or shadow. */
 .section .todoList {
   list-style: none;
-  /* Slice 249: the card's inner inset matches the verdict card (24px, 16px on phones), so
-     the checkbox column lines up with the verdict icon and the text never touches the edge. */
-  padding: 0 var(--space-5);
+  padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  background: var(--color-surface);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-lift);
+  gap: var(--space-2);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-@media (max-width: 499.98px) {
-  .section .todoList {
-    padding: 0 var(--space-4);
-  }
-}
-
-.todoList li + li {
-  border-top: 1px solid var(--color-rule);
-}
-
-/* Planner polish (PR 184): a long to-do's box lines up with its FIRST line, not the middle. */
 .todoList li {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: 48px;
 }
 
 .todoList label {
-  /* Slice 34 (issue 128): the label may shrink to the row, so its sentence wraps. */
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: var(--control-min-size);
-  /* Slice 249: 12px above the first row and below the last row (space-3), so the first
-     checkbox and the last line sit inside the card, not against its edges. */
-  padding: var(--space-3) 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  padding: var(--space-1) 0;
+  font-size: calc(var(--sc-body) * var(--text-scale));
   cursor: pointer;
 }
 
-/* Slice 34 (issue 128): the sentence may shrink to the row; only a word wider than the row
-   ("information," at 320px and 200%) breaks. */
 .todoText {
   flex: 1 1 auto;
   min-width: 0;
@@ -489,16 +482,11 @@
 }
 
 .todoList input[type="checkbox"] {
-  /* Slice 249: the box scales with the label's text size — 28px at 100%, up to 40px at
-     200% (clamp keeps 100% unchanged and the box readable beside 42px text). */
-  --todo-box: clamp(28px, 1em, 40px);
+  --todo-box: clamp(24px, 1em, 40px);
   width: var(--todo-box);
   height: var(--todo-box);
   flex-shrink: 0;
-  accent-color: var(--color-brand);
-  /* Slice 249: the box takes the label's font, so 1lh is the label's line height and the
-     box is truly centred on the first line at every text size (it rode 4px above the
-     text at 200% when the box kept the browser's 13px font). */
+  accent-color: var(--color-sc-ink);
   font: inherit;
   margin: max(0px, calc((1lh - var(--todo-box)) / 2)) 0 0;
 }
@@ -506,30 +494,44 @@
 .fullText {
   margin: 0;
   white-space: pre-wrap;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.95);
+  font-size: calc(var(--sc-body) * var(--text-scale));
   line-height: 1.5;
   overflow-wrap: break-word;
   word-break: normal;
+  color: var(--color-sc-ink);
 }
 
 .footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
   padding-top: var(--space-4);
-  /* Large-print SPEC item 10: a decorative divider is 1px --color-rule (black in high contrast). */
-  border-top: var(--rule-row) solid var(--color-rule);
+  border-top: var(--sc-border-width) solid var(--color-sc-border);
 }
 
-.deleteCall {
+.summary :global(.text-button) {
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-chip);
+  background: var(--color-sc-card);
+  color: var(--color-sc-ink);
+  font-family: var(--font-family);
+}
+
+.summary :global(.text-button):hover:not(:disabled) {
+  background: var(--color-sc-list);
+}
+
+.summary :global(.text-button):disabled {
+  color: var(--color-sc-muted);
+  border-style: dashed;
+}
+
+.summary .deleteCall {
   color: var(--color-stop);
   min-height: 52px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
 }
 
-/* Slice 249: on phones at 175% and 200% the Delete label stops growing at 150% (the same
-   rule as the Welcome bar's controls and the STOP word), so "Delete this call" stays on one
-   line inside its button at 360px and 320px. */
 @media (max-width: 499.98px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .deleteCall {
     font-size: calc(var(--font-body) * 1.5 * 0.82);
@@ -539,17 +541,13 @@
 .deleteDialog {
   margin: var(--space-4) 0;
   padding: var(--space-4);
-  /* Large-print SPEC item 3: square dialog with an ink edge (2px, 3px in high contrast). */
-  border: var(--rule-control) solid var(--color-panel-border);
-  color: var(--color-text);
-  border-radius: var(--radius);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-card);
+  color: var(--color-sc-ink);
   max-width: 22rem;
-  background: var(--color-surface);
+  background: var(--color-sc-card);
 }
 
-/* Slice 58 (issue 179, slice 52 F6): opened with showModal(), the dialog sits centred over the page
-   at any text size. It grows to fit both buttons and scrolls inside itself only if it is truly
-   taller than the screen (designer ruling, PR 181). */
 .deleteDialog:modal {
   margin: auto;
   max-width: min(22rem, calc(100% - 2 * var(--space-4)));
@@ -558,19 +556,15 @@
   box-sizing: border-box;
 }
 
-/* The sentence: no browser margin inside the card, and the app's ink (a top-layer dialog would
-   otherwise take the browser's default text colour). */
 .deleteDialog p {
   margin: 0;
-  color: var(--color-text);
+  color: var(--color-sc-ink);
 }
 
-/* The page behind is dimmed with an ink tint (a token, no new colour). */
 .deleteDialog::backdrop {
-  background: color-mix(in srgb, var(--color-text) 50%, transparent);
+  background: color-mix(in srgb, var(--color-sc-ink) 50%, transparent);
 }
 
-/* Deleting: the same words and size; the button just can't be pressed twice. */
 .deleteCall:disabled {
   cursor: progress;
 }
@@ -582,13 +576,11 @@
   margin-top: var(--space-3);
 }
 
-/* "Keep it" (first, PR 181): the large-print secondary (globals .text-button: white,
-   --rule-control ink edge, square, ink 700 text), the same 52px height as "Delete". */
 .deleteKeep {
   min-height: 52px;
 }
 
-/* Issue 93: "I can't find this call" (board: design/fixes/critique-90-92-93/missing-*). */
+/* Issue 93: "I can't find this call". */
 .notFound {
   display: flex;
   flex-direction: column;
@@ -610,13 +602,27 @@
   font-size: calc(var(--font-body) * var(--text-scale));
 }
 
+/* Slice 29 (C6): every control on the summary, and in its delete dialog, has the app's ring. */
+.summary :is(a, button, input, textarea, select, [tabindex]):focus-visible,
+.deleteDialog :is(a, button):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
 
-/* Designer ruling 16:35Z on PR 183: under 400px at 175%+, fr/es section headings take the
+/* High contrast: chips and tabs take the 3px black edge and the ink selected tab stays
+   black on white (tokens flip in globals.css). */
+:global([data-contrast="high"]) .tabActive {
+  background: var(--color-sc-ink);
+  color: var(--color-sc-on-ink);
+  border-color: var(--color-sc-ink);
+}
+
+/* Designer ruling 16:35Z: under 400px at 175%+, fr/es section headings take the
    Summary title's 40px cap and words never break inside themselves. */
 @media (max-width: 399px) {
   :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .section h2,
   :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .section h2 {
-    font-size: min(calc(var(--font-body) * var(--text-scale) * 1.09), 40px);
+    font-size: min(calc(var(--sc-heading) * var(--text-scale)), 40px);
     overflow-wrap: normal;
     hyphens: none;
   }
@@ -634,154 +640,14 @@
     flex-basis: 100%;
     flex-direction: column;
     gap: var(--space-1);
-    font-size: min(calc(var(--font-body) * var(--text-scale) * 0.95), 40px);
+    font-size: min(calc(var(--sc-body) * var(--text-scale)), 40px);
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .todoText {
     overflow-wrap: normal;
     word-break: normal;
     hyphens: none;
   }
-  /* Slice 249: on its own line the box needs no first-line centring offset. */
   :global(:is([data-text-step="3"], [data-text-step="4"])) .todoList input[type="checkbox"] {
     margin-top: 0;
   }
-}
-
-
-/* Reviewer 05:56Z: high-contrast segmented tabs — active solid black with white text, the
-   inactive tab a 3px black edge, no wash tray. */
-:global([data-contrast="high"]) .tabs {
-  background: transparent;
-  padding: 0;
-  gap: var(--space-2);
-}
-
-:global([data-contrast="high"]) .tab {
-  border: 3px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-:global([data-contrast="high"]) .tabActive {
-  background: var(--color-border);
-  color: var(--color-surface);
-  border-color: var(--color-border);
-  box-shadow: none;
-}
-
-
-/* Designer 07:41Z: summary actions are borderless text buttons with icons in one row
-   (min-height 48px, ink, weight 600); Email Sarah is brown with a brown icon. */
-.toolbar {
-  gap: var(--space-4);
-}
-
-.toolbar :is(button, .text-button) {
-  border: none;
-  background: transparent;
-  border-radius: 0;
-  padding: var(--space-2) 0;
-  min-height: 48px;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.toolbar :is(button, .text-button):hover:not(:disabled) {
-  background: transparent;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-
-.toolbar .emailHelper {
-  color: var(--color-people);
-}
-
-.toolbar :is(button, .text-button):disabled {
-  border: none;
-  color: var(--color-muted);
-}
-
-/* When the actions do not fit (phones at 175% and up): plain rows separated by hairlines. */
-@media (max-width: 499.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar :is(button, .text-button),
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar .emailArea {
-    width: 100%;
-    justify-content: flex-start;
-    border-bottom: 1px solid var(--color-hair);
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .toolbar .emailArea :is(button, .text-button) {
-    border-bottom: none;
-  }
-}
-
-
-/* Warm boards (issue 240): the summary reveals with a short rise (staggered), and the active
-   tab grows an underline. Reduced motion zeroes both. */
-@keyframes summary-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.verdictCard,
-.tabs,
-.toolbar,
-.section,
-.footer {
-  animation: summary-rise var(--dur-3) var(--ease-out) both;
-}
-
-.tabs {
-  animation-delay: 60ms;
-}
-
-.toolbar {
-  animation-delay: 120ms;
-}
-
-.section {
-  animation-delay: 180ms;
-}
-
-.footer {
-  animation-delay: 240ms;
-}
-
-.tab {
-  position: relative;
-  transition:
-    background-color var(--dur-2) var(--ease-in-out),
-    color var(--dur-2) var(--ease-in-out);
-}
-
-@keyframes tab-underline {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.tabActive::after {
-  content: "";
-  position: absolute;
-  left: 30%;
-  right: 30%;
-  bottom: 4px;
-  height: 2px;
-  background: currentColor;
-  transform-origin: left center;
-  animation: tab-underline var(--dur-2) var(--ease-out) both;
 }

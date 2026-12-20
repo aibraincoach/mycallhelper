@@ -74,7 +74,7 @@ async function capture(page: Page, name: string) {
 }
 
 const todoSection = (page: Page) =>
-  page.locator("section", { has: page.getByRole("heading", { name: "What to do next" }) });
+  page.locator("section", { has: page.getByRole("heading", { name: "What to do now" }) });
 const todoItems = (page: Page) => todoSection(page).getByRole("listitem");
 const warningSection = (page: Page) =>
   page.locator("section", { has: page.getByRole("heading", { name: "Warning signs I heard" }) });
