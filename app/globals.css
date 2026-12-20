@@ -161,6 +161,16 @@
   /* Warm boards: soft card shadows (none in high contrast). */
   --shadow-lift: 0 1px 2px rgb(34 35 31 / 6%), 0 4px 16px rgb(34 35 31 / 6%);
   --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
+
+  /* Granola remaining screens (designer 18:51Z–02:55Z): sheet, grab handle, field edge,
+     window shadow. Page/list/card/ink tokens above are the shared Granola home tokens. */
+  --color-sheet: #ffffff;
+  --color-grab: #d9dad4;
+  --color-field-border: #c9cac4;
+  --radius-g: 16px;
+  --radius-g-sheet: 20px;
+  --rule-field: 1px;
+  --shadow-g-window: 0 8px 48px rgb(0 0 0 / 15%);
 }
 
 /* Warm boards: no paper grain in high contrast (pure black on white). */
@@ -252,6 +262,12 @@
   --color-sc-stop-tint: #ffffff;
   --color-sc-stop-text: #a00000;
   --sc-border-width: 3px;
+  /* Granola remaining screens in high contrast: black on white, no shadow. */
+  --color-sheet: #ffffff;
+  --color-grab: #000000;
+  --color-field-border: #000000;
+  --rule-field: 2px;
+  --shadow-g-window: none;
 }
 
 /* Issue 234 D6: press feedback is colour-only (background, text, edge), 90 ms. No transform,
@@ -325,7 +341,7 @@ a.button:active {
 }
 
 html {
-  background: var(--color-bg);
+  background: var(--color-page);
   color: var(--color-text);
   /* The top bar is sticky on every screen: anything scrolled or focused into
      view lands below it, not under it (keyboard users, Shift+Tab). */
@@ -335,11 +351,9 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  /* Warm boards: subtle paper grain (2-3% opacity) behind the content; the washes and
-     high contrast cover it. A data URI, so no extra request and no basePath issue. */
-  background-color: var(--color-bg);
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22/%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.35%200%200%200%200%20.28%200%200%200%200%20.18%200%200%200%20.07%200%22/%3E%3C/filter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url%28%23n%29%22/%3E%3C/svg%3E");
-  background-repeat: repeat;
+  /* Granola: flat page colour, no paper grain. */
+  background-color: var(--color-page);
+  background-image: none;
   color: var(--color-text);
   font-family: var(--font-family);
   font-size: calc(var(--font-body) * var(--text-scale));
@@ -430,7 +444,7 @@ main.page:has([data-testid="call-summary"]) {
 
 /* Links are ink with a 2px underline, 3px below the text. */
 :where(a) {
-  color: var(--color-link);
+  color: var(--color-ink);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
@@ -442,7 +456,7 @@ main.page:has([data-testid="call-summary"]) {
   align-items: center;
   min-height: var(--control-min-size);
   min-width: var(--control-min-size);
-  color: var(--color-link);
+  color: var(--color-ink);
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -596,13 +610,14 @@ html.welcome-dock-active {
   cursor: pointer;
 }
 
-/* Primary: ink fill, white 700 text, square, at least 56px tall, 16px 28px padding. */
+/* Primary: black pill, white 700 text, 999px radius, at least 56px tall, 16px 28px padding. */
 .button-primary {
   min-height: var(--button-primary-min-height);
   padding: var(--button-primary-padding);
-  color: var(--color-on-brand);
-  background: var(--color-brand);
-  border: var(--rule-control) solid var(--color-brand);
+  color: var(--color-sheet);
+  background: var(--color-ink);
+  border: var(--rule-control) solid var(--color-ink);
+  border-radius: var(--radius-pill);
 }
 
 /* Secondary: white box with an ink edge (2px, 3px in high contrast), ink 700 text. */

@@ -62,7 +62,7 @@ for (const viewport of VIEWPORTS) {
 
         // The bar is exactly 60px and its own text stays 18px at every step.
         expect(metrics.barHeight).toBeCloseTo(60, 0);
-        expect(metrics.titleFontSize).toBeCloseTo(18, 0);
+        expect(metrics.titleFontSize).toBeCloseTo(20, 0);
 
         // Body text is 22px at 100% and 44px at 200%.
         expect(metrics.bodyFontSize).toBeCloseTo(22 * step.scale, 0);

@@ -216,5 +216,5 @@ export async function midWordBreaks(page: Page): Promise<string[]> {
  * mismatch — a test artifact, not an app bug. Capture after this.
  */
 export async function waitForHydration(page: Page): Promise<void> {
-  await page.locator('[data-testid="top-bar-title"], [data-testid="top-bar-my-calls"]').first().waitFor();
+  await page.locator('[data-testid="top-bar"][data-hydrated="true"]').waitFor();
 }

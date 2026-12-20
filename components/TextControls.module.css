@@ -17,18 +17,18 @@
   min-height: var(--control-min-size);
   padding: 0;
   font-family: var(--font-family);
-  font-size: var(--bar-font-size);
-  font-weight: var(--bar-font-weight);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: var(--radius-control);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink);
+  background: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  border-radius: 10px;
   cursor: pointer;
 }
 
 .triggerAa {
-  font-size: var(--bar-font-size);
-  font-weight: var(--bar-font-weight);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 /* The sheet: hidden until the button opens it. */
