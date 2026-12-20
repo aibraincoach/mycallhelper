@@ -320,13 +320,16 @@
 }
 
 /* Planner polish (PR 184): the STOP icon is inline before the heading's first word, on its
-   first line, sized to the heading (no separate centred column). */
+   first line, sized to the heading (no separate centred column).
+   Slice 249: the heading is a two-column flex row (icon, then the words), so when a long
+   heading wraps on a phone at 200% its second line lines up with the first word, never
+   under the icon. */
 .verdictIcon {
-  display: inline-block;
+  display: block;
+  flex: none;
   width: 1.2em;
   height: 1.2em;
-  margin-right: 0.3em;
-  vertical-align: -0.22em;
+  margin-right: 0;
 }
 
 .verdictText {
@@ -338,6 +341,9 @@
 
 .verdictHeading {
   /* Designer 07:41Z: status words are Atkinson 700, never serif. */
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3em;
   font-family: var(--font-family);
   font-weight: 700;
   margin: 0;
@@ -346,6 +352,14 @@
   font-size: calc(var(--font-body) * var(--text-scale) * 1.09);
   font-weight: 800;
   line-height: 1.2;
+}
+
+/* Slice 249: on phones the card keeps 16px side padding (the 4/8 scale's space-4), so a
+   wrapped verdict heading has room beside the icon instead of sitting against it. */
+@media (max-width: 499.98px) {
+  .verdictCard {
+    padding: var(--space-4);
+  }
 }
 
 /* Issue 79: the brand sheet keeps calm green and careful amber out of text. The colour is in
@@ -467,7 +481,10 @@
   height: 28px;
   flex-shrink: 0;
   accent-color: var(--color-brand);
-  /* Centre the 28px box on the first line of the sentence (1lh is the label's line). */
+  /* Slice 249: the box takes the label's font, so 1lh is the label's line height and the
+     28px box is truly centred on the first line at every text size (it rode 4px above the
+     text at 200% when the box kept the browser's 13px font). */
+  font: inherit;
   margin: max(0px, calc((1lh - 28px) / 2)) 0 0;
 }
 
@@ -493,6 +510,15 @@
   color: var(--color-stop);
   min-height: 52px;
   font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+}
+
+/* Slice 249: on phones at 175% and 200% the Delete label stops growing at 150% (the same
+   rule as the Welcome bar's controls and the STOP word), so "Delete this call" stays on one
+   line inside its button at 360px and 320px. */
+@media (max-width: 499.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .deleteCall {
+    font-size: calc(var(--font-body) * 1.5 * 0.82);
+  }
 }
 
 .deleteDialog {
@@ -599,6 +625,10 @@
     overflow-wrap: normal;
     word-break: normal;
     hyphens: none;
+  }
+  /* Slice 249: on its own line the box needs no first-line centring offset. */
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .todoList input[type="checkbox"] {
+    margin-top: 0;
   }
 }
 

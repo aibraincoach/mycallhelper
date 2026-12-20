@@ -5,7 +5,8 @@
 import { chromium } from "@playwright/test";
 
 const BASE = process.env.MCH_BASE ?? "http://127.0.0.1:3261";
-const OUT = `${process.cwd()}/measure/results/249`;
+// Slice 249 step 2: MCH_OUT=.../after writes the after-fix set; default is the before set.
+const OUT = process.env.MCH_OUT ?? `${process.cwd()}/measure/results/249`;
 
 const CALL = {
   id: "249-saved-call",
