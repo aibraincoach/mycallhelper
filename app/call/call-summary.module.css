@@ -432,7 +432,8 @@
   font-style: italic;
 }
 
-.todoList {
+/* Two classes so this beats `.section ul` (0,1,1) on padding and gap. */
+.section .todoList {
   list-style: none;
   /* Slice 249: the card's inner inset matches the verdict card (24px, 16px on phones), so
      the checkbox column lines up with the verdict icon and the text never touches the edge. */
@@ -447,7 +448,7 @@
 }
 
 @media (max-width: 499.98px) {
-  .todoList {
+  .section .todoList {
     padding: 0 var(--space-4);
   }
 }
@@ -488,15 +489,18 @@
 }
 
 .todoList input[type="checkbox"] {
-  width: 28px;
-  height: 28px;
+  /* Slice 249: the box scales with the label's text size — 28px at 100%, up to 40px at
+     200% (clamp keeps 100% unchanged and the box readable beside 42px text). */
+  --todo-box: clamp(28px, 1em, 40px);
+  width: var(--todo-box);
+  height: var(--todo-box);
   flex-shrink: 0;
   accent-color: var(--color-brand);
   /* Slice 249: the box takes the label's font, so 1lh is the label's line height and the
-     28px box is truly centred on the first line at every text size (it rode 4px above the
+     box is truly centred on the first line at every text size (it rode 4px above the
      text at 200% when the box kept the browser's 13px font). */
   font: inherit;
-  margin: max(0px, calc((1lh - 28px) / 2)) 0 0;
+  margin: max(0px, calc((1lh - var(--todo-box)) / 2)) 0 0;
 }
 
 .fullText {
