@@ -41,6 +41,7 @@ export function Onboarding() {
         <div className={styles.intro}>
           <h1 className={styles.onboardingTitle}>{o.headline}</h1>
           <p className={styles.onboardingSubline}>{o.subline}</p>
+          <p className={`${styles.onboardingSubline} ${styles.onboardingSublineShort}`}>{o.sublineShort}</p>
           <Link
             href="/demo"
             className={styles.onboardingButton}

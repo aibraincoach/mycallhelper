@@ -9,6 +9,7 @@ const OUT = process.env.CAPTURE_DIR ?? path.join(__dirname, "after");
 
 const SIZES = [
   { tag: "phone-360x780", width: 360, height: 780 },
+  { tag: "phone-390x844", width: 390, height: 844 },
   { tag: "ipad-820x1180", width: 820, height: 1180 },
   { tag: "laptop-1280x800", width: 1280, height: 800 },
 ] as const;

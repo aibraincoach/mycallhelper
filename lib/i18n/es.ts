@@ -123,6 +123,7 @@ export const es: Messages = {
       headline: "Un segundo par de oídos para cada llamada.",
       subline:
         "Ponga la llamada en altavoz. My Call Helper anota lo que se dice y le dice que cuelgue si parece una estafa.",
+      sublineShort: "Ponga el altavoz. Anoto y aviso si parece una estafa.",
       realCall: "O empiece a escuchar una llamada real",
       howTitle: "Cómo funciona",
       rows: {

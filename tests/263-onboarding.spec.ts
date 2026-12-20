@@ -41,27 +41,28 @@ test.describe("front page (first visit)", () => {
     await expect(page.locator("form, input")).toHaveCount(0);
 
     // One real Listening capture in a window frame (16px radius, soft window shadow), no
-    // illustration. On a phone the capture sits under the intro column.
+    // illustration. One-screen rule: on a phone the capture drops (illustration) so the hero
+    // and rows fit; on iPad/laptop it shows in the right column (stacked under below 900px).
     await expect(page.locator("main img")).toHaveCount(1);
     await expect(page.locator("main img").nth(0)).toHaveAttribute(
       "src",
       /\/mycallhelper\/brand\/onboarding-listening\.png$/,
     );
+    await expect(page.getByTestId("onboarding-capture")).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 800 });
     const capture = page.getByTestId("onboarding-capture");
     await expect(capture).toBeVisible();
     const captureStyle = await capture.evaluate((el) => {
       const cs = getComputedStyle(el);
-      return { shadow: cs.boxShadow, radius: cs.borderTopLeftRadius, w: el.getBoundingClientRect().width };
+      const intro = document.querySelector('[data-testid="welcome-onboarding"] > div > div')!.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return { shadow: cs.boxShadow, radius: cs.borderTopLeftRadius, w: r.width, right: r.left >= intro.right };
     });
     expect(captureStyle.shadow).not.toBe("none");
     expect(captureStyle.radius).toBe("16px");
     expect(captureStyle.w).toBeGreaterThanOrEqual(240);
-    const stacked = await page.evaluate(() => {
-      const intro = document.querySelector('[data-testid="welcome-onboarding"] > div > div')!.getBoundingClientRect();
-      const win = document.querySelector('[data-testid="onboarding-capture"]')!.getBoundingClientRect();
-      return win.top >= intro.bottom - 1;
-    });
-    expect(stacked, "capture stacks under the intro on a phone").toBe(true);
+    expect(captureStyle.right, "capture is the right column on laptop").toBe(true);
+    await page.setViewportSize({ width: 390, height: 780 });
 
     // Three plain rows with serif numerals, no cards and no icons, in order.
     const rows = [
@@ -150,6 +151,64 @@ test.describe("front page (first visit)", () => {
     const text = (await page.locator("main").innerText()).toLowerCase();
     for (const banned of [" ai ", "transcript", "session", "analysis", "sync"]) {
       expect(` ${text} `).not.toContain(banned);
+    }
+  });
+
+  test("one-screen rule: fits 390x844 and 200% text without scrolling; shorter wording/dropped illustration", async ({
+    page,
+  }) => {
+    for (const step of [0, 4] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await page.goto(WELCOME);
+      await waitForHydration(page);
+      await page.getByTestId("welcome-onboarding").waitFor();
+      const m = await page.evaluate(() => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        const how = document.querySelector('[data-testid="onboarding-row-speaker"]')!.getBoundingClientRect();
+        const long = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[0] as HTMLElement;
+        const short = document.querySelectorAll('[data-testid="welcome-onboarding"] p')[1] as HTMLElement;
+        const pill = document.querySelector('[data-testid="welcome-try-sample"]')!.getBoundingClientRect();
+        const link = document.querySelector('[data-testid="welcome-start-real-call"]')!.getBoundingClientRect();
+        const offenders = Array.from(document.querySelectorAll<HTMLElement>("body *"))
+          .filter((el) => el.getClientRects().length && el.getBoundingClientRect().bottom > window.innerHeight + 0.5)
+          .map((el) => `${el.tagName}.${typeof el.className === "string" ? el.className : ""}@${Math.round(el.getBoundingClientRect().top)}-${Math.round(el.getBoundingClientRect().bottom)}`);
+        return {
+          overflow: h,
+          offenders,
+          howVisible: how.height > 0 && how.bottom <= window.innerHeight + 0.5,
+          longVisible: getComputedStyle(long).display !== "none",
+          shortVisible: getComputedStyle(short).display !== "none",
+          pillIn: pill.bottom <= window.innerHeight + 0.5,
+          linkIn: link.bottom <= window.innerHeight + 0.5,
+        };
+      });
+      expect(m.overflow, `step ${step}: no vertical scroll; ${JSON.stringify(m.offenders)}`).toBeLessThanOrEqual(0);
+      expect(m.pillIn, `step ${step}: main pill on screen`).toBe(true);
+      expect(m.linkIn, `step ${step}: real-call link on screen`).toBe(true);
+      if (step === 0) {
+        expect(m.howVisible, "100%: How it works on the one screen").toBe(true);
+        expect(m.longVisible).toBe(true);
+        expect(m.shortVisible).toBe(false);
+      } else {
+        expect(m.howVisible, "200%: rows drop").toBe(false);
+        expect(m.longVisible).toBe(false);
+        expect(m.shortVisible, "200%: short value line").toBe(true);
+      }
+    }
+    for (const size of [
+      { w: 820, h: 1180 },
+      { w: 1280, h: 800 },
+    ] as const) {
+      for (const step of [0, 4] as const) {
+        await page.setViewportSize({ width: size.w, height: size.h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(WELCOME);
+        await waitForHydration(page);
+        await page.getByTestId("welcome-onboarding").waitFor();
+        const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        expect(overflow, `${size.w}x${size.h} step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
+      }
     }
   });
 
@@ -262,6 +321,7 @@ test.describe("French and Spanish behind the review flags", () => {
     const newKeys = [
       "welcome.onboarding.headline",
       "welcome.onboarding.subline",
+      "welcome.onboarding.sublineShort",
       "welcome.onboarding.realCall",
       "welcome.onboarding.howTitle",
       "welcome.onboarding.rows.speaker.title",
@@ -277,7 +337,7 @@ test.describe("French and Spanish behind the review flags", () => {
     }
     expect(offeredLangs()).toEqual(reviewedLangs());
     expect(offeredLangs()).toEqual(["en"]);
-    expect(Object.keys(en.welcome.onboarding)).toEqual(["headline", "subline", "realCall", "howTitle", "rows"]);
+    expect(Object.keys(en.welcome.onboarding)).toEqual(["headline", "subline", "sublineShort", "realCall", "howTitle", "rows"]);
   });
 
   for (const lang of ["fr", "es"] as const) {
