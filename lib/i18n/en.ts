@@ -317,6 +317,9 @@ export const en = {
     },
     /** Issue 282: at 175%+ text the privacy box links to Help -> "Is it recorded?". */
     morePrivacy: "More about privacy",
+    /** Mic step (board Missing-C frame 10): the muted line and the underlined "Block" link. */
+    quietNote: "Nothing is recorded. The words are written down, and the notes stay on this device.",
+    blockedLink: "I pressed Block by mistake",
   },
 
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */

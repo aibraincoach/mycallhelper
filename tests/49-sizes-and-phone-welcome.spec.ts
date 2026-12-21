@@ -175,8 +175,10 @@ test.describe("sizes (Issue 87, 94)", () => {
         const sizes = await controlSizes(page);
         expect(sizes.map((c) => c.name)).toContain("Allow the microphone");
         for (const c of sizes) {
-          if (c.name === "More about privacy" && step === 4) {
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
+          if (c.name === "I pressed Block by mistake") {
+            // Mic step frame 10 (planner ruling): the secondary link under the button is
+            // 16px * text scale (16px at 100%, 32px at 200%), like welcome's help link.
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(16 * scale - 0.1);
             continue;
           }
           expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);

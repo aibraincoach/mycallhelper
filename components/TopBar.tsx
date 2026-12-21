@@ -329,6 +329,32 @@ export function TopBar({ variant }: TopBarProps = {}) {
     );
   }
 
+  // Mic step (board Missing-C frame 10): round back button, "Step 1 of 2", then Help and Aa.
+  if (pathname === "/allow-microphone") {
+    return (
+      <header className={styles.bar} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined}>
+        <div className={styles.left}>
+          <Link href="/" className={styles.roundBack} aria-label={t.help.backLabel} data-testid="top-bar-my-calls">
+            <span className={styles.roundBackFace} aria-hidden="true">
+              ‹
+            </span>
+          </Link>
+          <span className={styles.title} data-testid="top-bar-step-title">
+            {t.allowMicrophone.step}
+          </span>
+        </div>
+        <div className={styles.right}>
+          <Link href="/help" className={styles.helpButton} aria-label={t.help.label} data-testid="top-bar-help">
+            <span className={styles.helpCircle} aria-hidden="true">
+              ?
+            </span>
+          </Link>
+          <TextControls settings={settings} onChange={update} />
+        </div>
+      </header>
+    );
+  }
+
   // V3 sample call start: round back button, "Sample call" title, Help and Aa.
   if (pathname === "/demo") {
     return (

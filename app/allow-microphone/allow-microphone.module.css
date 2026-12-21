@@ -1,18 +1,19 @@
-/* Allow microphone — ported from design/canvas/Mic.dc.html (slice 14 wave 2). */
+/* Mic step — board Missing-C frame 10: Literata title, lead line, a grey sample of the
+   browser's microphone prompt, a muted privacy line, the olive "Allow the microphone" button
+   at the bottom with the underlined "I pressed Block by mistake" link under it. */
 
-/* Granola mic step (issue 263, designer 18:51Z): fits one viewport, button pinned on phones. */
 .micLayout {
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
   box-sizing: border-box;
-  height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-6));
-  overflow: hidden;
-  padding: var(--space-4) 0 0;
+  height: calc(100dvh - var(--bar-height));
+  padding: var(--space-4) var(--space-4) 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-4);
+  overflow: hidden;
 }
 
 .micScroll {
@@ -25,99 +26,153 @@
   gap: var(--space-4);
 }
 
-.actionBar {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.micLayout h1 {
+.title {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: -0.01em;
-  font-size: var(--font-title-mic);
-  line-height: 1.1;
+  letter-spacing: -0.015em;
+  font-size: calc(32px * var(--text-scale));
+  line-height: 1.15;
+  color: var(--color-ink);
+  /* No mid-word breaks: the title wraps at spaces only. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 .lead {
   margin: 0;
-  /* Warm boards (issue 239): body size, so "microphone." fits a 360px phone at 200% with no
-     mid-word break. */
   font-size: calc(var(--font-body) * var(--text-scale));
   line-height: 1.45;
+  color: var(--color-ink);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
-.browserCard {
-  width: min(100%, 440px);
-  border-radius: var(--radius);
-  background: var(--color-sheet);
-  border: 1px solid var(--color-card-border);
-  box-shadow: var(--shadow-dialog);
+/* Grey sample of the browser's microphone prompt (never a real prompt). */
+.promptSample {
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
   padding: var(--space-4);
+  border-radius: 16px;
+  background: var(--color-list-bg);
+}
+
+.promptCard {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: 12px;
+  background: var(--color-sheet);
+  border: 1px solid var(--color-card-border);
 }
 
-.browserCardSite {
+.promptAsk {
   margin: 0;
-  /* Issue 212: at 360x780 200% the site name is 297px wide in a 254px card, so it broke
-     mid-word. Cap this drawing's size at 7.5vw so the whole name fits the card. */
-  font-size: min(calc(var(--font-body) * var(--text-scale) * 0.82), 7.5vw);
+  font-size: calc(var(--font-body) * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-ink);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
-.browserCardRow {
+.promptActions {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-}
-
-.browserCardActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.browserBlock {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
+.promptBlock,
+.promptAllow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 8px;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.promptBlock {
   border: 1px solid var(--color-panel-border);
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
+  background: var(--color-sheet);
+  color: var(--color-ink);
 }
 
-.browserAllow {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
+.promptAllow {
+  border: none;
   background: var(--color-mic-allow);
   color: var(--color-on-brand);
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.77);
-  font-weight: 600;
-  outline: 4px solid var(--color-mic-focus);
 }
 
-.caption {
+.quietNote {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.73);
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
+  line-height: 1.4;
   color: var(--color-ink-muted);
+}
+
+.actionBar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .continue {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   min-height: 56px;
-  padding: var(--space-2) var(--space-5);
+  padding: var(--space-2) var(--space-4);
   border-radius: 999px;
   border: none;
   background: var(--color-brand);
   color: var(--color-on-brand);
   font-size: calc(var(--font-body) * var(--text-scale));
   font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.continue:disabled {
+  /* PR 174 review S2: no opacity. White, muted ink and a dashed edge, drawn inside. */
+  background: var(--color-sheet);
+  color: var(--color-ink-muted);
+  outline: var(--rule-control) dashed var(--color-field-border);
+  outline-offset: calc(-1 * var(--rule-control));
+  cursor: not-allowed;
+}
+
+.continue:focus-visible,
+.blockedLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.blockedLink {
+  align-self: center;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: calc(16px * var(--text-scale));
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -128,218 +183,36 @@
   color: var(--color-ink);
 }
 
-.continue:disabled {
-  /* PR 174 review S2: no opacity (0.6-0.7 took the text under 7:1). The base's disabled
-     treatment: white, muted ink text (11.37:1, 3a3a3a on white; black in high contrast) and a
-     dashed ink edge, drawn inside so the button keeps its size. */
-  background: var(--color-sheet);
-  color: var(--color-ink-muted);
-  outline: var(--rule-control) dashed var(--color-field-border);
-  outline-offset: calc(-1 * var(--rule-control));
-  cursor: not-allowed;
-}
-
-.continue:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-/* Designer follow-up: the privacy note is the plain grey list colour, not a blue box. */
-.privacyNote {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--color-list-bg);
-  color: var(--color-ink);
-}
-
-.privacyIcon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  min-height: 24px;
-}
-
-.privacyList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: calc(var(--font-body) * var(--text-scale));
-}
-
-/* Issue 282: at 175%+ only the two short privacy lines show, plus the Help link. */
-.privacyMoreItem {
-  display: none;
-}
-
-.privacyMore {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-min-size);
-  font-size: 16px;
-  line-height: 1.3;
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-
-.privacyMore:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
-}
-
-:global(:is([data-text-step="3"], [data-text-step="4"])) .privacyExtra {
-  display: none;
-}
-
-:global(:is([data-text-step="3"], [data-text-step="4"])) .privacyMoreItem {
-  display: list-item;
-}
-
-.storagePhone {
-  display: none;
-}
-
-@media (max-width: 499.98px) {
-  .storageWide {
-    display: none;
-  }
-  .storagePhone {
-    display: list-item;
-  }
-}
-
-
-[data-contrast="high"] .privacyNote {
-  border: var(--rule-control) solid var(--color-border);
-}
-
-/* Warm boards (issue 239): scene illustration, Step 1 of 2 label, Literata title, olive button. */
-.scene {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  max-height: 140px;
-  height: auto;
-  margin: 0 auto;
-}
-
-/* Drop the illustration on short phones and at 175%+ text (designer 18:51Z). */
-@media (max-width: 599.98px) {
-  .micLayout {
-    height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-6));
-    padding: 0;
-    gap: var(--space-3);
-  }
-  .micScroll {
-    gap: var(--space-3);
-  }
-  .scene {
-    max-height: 110px;
-  }
-  .privacyNote {
-    padding: var(--space-3);
-  }
-  .privacyList {
-    font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-    gap: var(--space-1);
-  }
-  .actionBar {
-    padding-top: var(--space-3);
-  }
-  .actionBar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 5;
-    padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(to bottom, transparent 0, var(--color-page) 35%);
-  }
-  .micScroll {
-    padding-bottom: calc(120px * var(--text-scale) + var(--space-5));
-  }
-  /* Issue 282: at 175%+ the page flows (box then button below it, not pinned) so the button
-     never covers the box; when both don't fit, the page scrolls. */
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .micLayout {
-    height: auto;
-    min-height: calc(100dvh - var(--bar-height) - var(--space-4) - var(--space-6));
-    overflow: visible;
-    padding-bottom: var(--space-3);
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .micScroll {
-    flex: none;
-    overflow: visible;
-    padding-bottom: 0;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .actionBar {
-    position: static;
-    padding: var(--space-3) 0 0;
-    background: none;
-  }
-}
-
-@media (max-width: 599.98px) and (max-height: 699.98px) {
-  .scene {
-    display: none;
-  }
-}
-
-@media (max-width: 599.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .scene {
-    display: none;
-  }
-}
-
-.step {
-  margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-family);
-  font-weight: 800;
-  letter-spacing: var(--heading-tracking);
-  line-height: 1.08;
-}
-
-.continue {
-  width: min(100%, 440px);
-}
-
-
-/* Warm boards (issue 239): on the narrowest phones at 175-200% the lead is capped at 40px so
-   "microphone." never breaks mid-word (same pattern as the app's title caps). */
 @media (max-width: 399.98px) {
-  /* Designer 07:41Z: under 400px the title is capped at 40px like the other titles. */
-  .micLayout h1 {
-    font-size: min(var(--font-title-mic), 40px);
+  /* Under 400px the title is capped at 40px like the other titles; the lead and the prompt
+     sample cap so no word breaks mid-word at 200%. */
+  .title {
+    font-size: min(calc(32px * var(--text-scale)), 40px);
   }
   .lead {
     font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
   }
-  /* "Allow the microphone" wraps to two lines at 200%; with tighter sides (8px) the 44px
-     bold word "microphone" (241px) fits the button's content box, so the label stays at body
-     size. */
-  .continue {
-    padding-left: var(--space-2);
-    padding-right: var(--space-2);
-  }
 }
 
-/* Narrowest phones at 175-200%: "microphone." fits the line without a mid-word break. */
 @media (max-width: 359.98px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .lead {
     font-size: min(calc(var(--font-body) * var(--text-scale)), 34px);
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .promptAsk {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 30px);
+  }
+}
+
+/* 175%+ text on phones: the page flows (content then the button below it, not pinned) so
+   nothing is clipped; the page scrolls when it doesn't fit. */
+@media (max-width: 599.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .micLayout {
+    height: auto;
+    min-height: calc(100dvh - var(--bar-height));
+    overflow: visible;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .micScroll {
+    flex: none;
+    overflow: visible;
   }
 }
