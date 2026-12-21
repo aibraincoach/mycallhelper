@@ -304,7 +304,8 @@ test.describe("V3 item 3: Be careful is the calm card, never full-screen amber",
       expect(m.bodyBg).toBe("rgb(255, 255, 255)");
       expect(m.card).toEqual({ bg: "rgb(253, 243, 220)", edgeColor: "rgb(178, 107, 0)", edgeWidth: "6px", radius: "16px" });
       expect(m.title.family).toContain("atkinson");
-      expect(m.title).toMatchObject({ size: "30px", lineHeight: "36px", weight: "800", color: "rgb(107, 65, 0)" });
+      const wide = view.width >= 700;
+      expect(m.title).toMatchObject({ size: wide ? "36px" : "30px", lineHeight: wide ? "43.2px" : "36px", weight: "800", color: "rgb(107, 65, 0)" });
       expect(m.quote.text).toBe('They said: “it will be cut off today”');
       expect(m.why).toEqual({ text: "Real companies don't rush you like this.", color: "rgb(74, 75, 70)" });
       expect(m.todo).toEqual({
