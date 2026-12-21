@@ -114,7 +114,7 @@ There is still only one place for readability.
 
 My Call Helper is a web page for older adults. While they're on a phone call, it listens through the computer's or tablet's microphone. It writes simple notes, warns them if the call sounds like a scam, and keeps a list of past calls they can find again.
 
-- **Where it lives:** `antiscamtools.tech/mycallhelper`, served through a rewrite in the hub repo [aibraincoach/antiscamtools](https://github.com/aibraincoach/antiscamtools). There is no separate domain.
+- **Where it lives:** `mycallhelper.vercel.app/mycallhelper`, hosted directly on Vercel.
 - **Device:** a second device next to the phone: an iPad (primary), a laptop or PC, or a second phone. See section 0.
 - **How it hears the call:** the phone call happens on a separate phone with the speaker on, sitting next to the laptop or tablet. It can't listen to a call on the same device it runs on.
 - **Who it's for:** people with poor eyesight and low confidence with technology. Every screen works at 200% text size.
