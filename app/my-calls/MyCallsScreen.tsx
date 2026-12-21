@@ -191,7 +191,6 @@ export function MyCallsScreen() {
           {startButton}
         </section>
       ) : null}
-      {/* Designer 19:22Z: "How to use this" scrolls at the end of the list; only the list scrolls. */}
       <div className={styles.scrollArea} data-testid="call-list">
         {!loading && hasCalls ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
         {!loading && !hasCalls ? (
@@ -202,11 +201,6 @@ export function MyCallsScreen() {
             </Link>
           </p>
         ) : null}
-        <footer className={styles.footer}>
-          <Link href="/help" className="text-link" data-testid="how-to-use">
-            {m.howToUse}
-          </Link>
-        </footer>
       </div>
     </div>
   );

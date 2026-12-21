@@ -392,7 +392,7 @@ test.describe("real-call link with the microphone already allowed", () => {
 test.describe("How to use this and empty My calls", () => {
   // Issue 282: "How to use this" links to /help, which lands with issue 283; allow its 404 for now.
   test.use({ allowedConsoleErrors: [/404/] });
-  test("How to use this on My calls opens Help; empty My calls hides person button and shows three numbered steps", async ({ page }) => {
+  test("Help opens from the top bar; How to use this is gone; empty My calls hides person button and shows three numbered steps", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(APP);
     await waitForHydration(page);
@@ -438,7 +438,6 @@ test.describe("How to use this and empty My calls", () => {
       const title = document.querySelector<HTMLElement>('[data-testid="empty-step-speaker"] p')!;
       const line = document.querySelectorAll<HTMLElement>('[data-testid="empty-step-speaker"] p')[1]!;
       const sample = document.querySelector<HTMLElement>('[data-testid="try-sample-call"]')!;
-      const how = document.querySelector<HTMLElement>('[data-testid="how-to-use"]')!;
       const start = document.querySelector<HTMLElement>('[data-testid="start-card"]')!.getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollHeight - window.innerHeight,
@@ -446,8 +445,6 @@ test.describe("How to use this and empty My calls", () => {
         titlePx: parseFloat(getComputedStyle(title).fontSize),
         linePx: parseFloat(getComputedStyle(line).fontSize),
         samplePx: parseFloat(getComputedStyle(sample).fontSize),
-        howPx: parseFloat(getComputedStyle(how).fontSize),
-        howBottom: how.getBoundingClientRect().bottom,
         startTop: start.top,
       };
     });
@@ -456,15 +453,14 @@ test.describe("How to use this and empty My calls", () => {
     expect(at200.titlePx, "step title scales up at 200%").toBeGreaterThan(at100.titlePx);
     expect(at200.linePx, "step line scales up at 200%").toBeGreaterThan(at100.linePx);
     expect(at200.samplePx, "Try a sample call caps at 28px").toBeLessThanOrEqual(28);
-    expect(at200.howPx, "How to use this caps at 28px").toBeLessThanOrEqual(28);
-    expect(at200.howBottom, "links stay clear above Start listening").toBeLessThanOrEqual(at200.startTop + 1);
 
     await page.setViewportSize({ width: 1180, height: 820 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await page.reload();
     await waitForHydration(page);
-    // Issue 282: "How to use this" now links to Help (/help), not the front page.
-    await page.getByTestId("how-to-use").click();
+    // Issue 282 item 6: how-to link removed from My calls; Help opens from the top bar.
+    await expect(page.getByTestId("how-to-use")).toHaveCount(0);
+    await page.getByTestId("top-bar-help").click();
     await expect(page).toHaveURL(/\/help$/);
     await expect(page.getByTestId("help-screen")).toBeVisible();
     // Returning visitor: the top bar's My calls button goes back.

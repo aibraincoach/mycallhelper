@@ -323,9 +323,10 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
 
-  // 2. Issue 282: "How to use this" moves to Help (/help), with My calls in the top bar
-  //    because the first visit is done. The top-bar "My calls" button returns.
-  await page.getByTestId("how-to-use").click();
+  // 2. Issue 282 item 6: the how-to link moved to Help; the top-bar "?" opens Help, and the
+  //    top-bar "My calls" button returns.
+  await expect(page.getByTestId("how-to-use")).toHaveCount(0);
+  await page.getByTestId("top-bar-help").click();
   await expect(page).toHaveURL(/\/help$/);
   await expect(page.getByTestId("help-screen")).toBeVisible();
   await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
@@ -516,7 +517,7 @@ test.describe("P8: every rendered button and link does what its label says", () 
   await expect(page.getByTestId("helper-line")).toHaveCount(0);
   const links = (await page.locator("main a").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
   expect(links).toContain("Try a sample call");
-  expect(links).toContain("How to use this");
+  expect(links).not.toContain("How to use this");
   await page.getByRole("link", { name: "Try a sample call" }).click();
   exercised.push("Try a sample call -> listening demo");
   await expect(page).toHaveURL(/\/listening/);
@@ -533,8 +534,9 @@ test.describe("P8: every rendered button and link does what its label says", () 
   exercised.push("Top bar My calls -> My calls");
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
 
-  await page.getByRole("link", { name: "How to use this" }).click();
-  exercised.push("How to use this -> Help (/help)");
+  await expect(page.getByTestId("how-to-use")).toHaveCount(0);
+  await page.getByTestId("top-bar-help").click();
+  exercised.push("Top bar Help -> Help (/help)");
   await expect(page).toHaveURL(/\/help$/);
   await expect(page.getByTestId("help-screen")).toBeVisible();
   await page.getByTestId("top-bar-my-calls").click();

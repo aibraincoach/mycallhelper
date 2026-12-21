@@ -132,7 +132,6 @@ test.describe("My calls laptop (item 6)", () => {
       const start = shell.querySelector("button[class*='startButton']")!;
       const scs = getComputedStyle(start);
       const person = document.querySelector('[data-testid="helper-line"]')!;
-      const how = document.querySelector('[data-testid="how-to-use"]')!;
       const firstGroup = document.querySelector('[data-testid="call-day-group"]')!;
       const list = document.querySelector('[data-testid="call-list"]') as HTMLElement;
       return {
@@ -148,7 +147,7 @@ test.describe("My calls laptop (item 6)", () => {
         },
         topH: topRow.height,
         listGap: firstGroup.getBoundingClientRect().top - topRow.bottom,
-        howHref: how.getAttribute("href"),
+        howCount: document.querySelectorAll('[data-testid="how-to-use"]').length,
         scrollArea: { overflowY: getComputedStyle(list).overflowY, mask: getComputedStyle(list).maskImage || getComputedStyle(list).webkitMaskImage },
         shellOverflow: getComputedStyle(shell).overflow,
         aside: document.querySelectorAll("aside").length,
@@ -169,7 +168,7 @@ test.describe("My calls laptop (item 6)", () => {
     expect(m.start.radius).toBe("999px");
     expect(m.start.text).toBe("Start listening");
     expect(m.listGap).toBeCloseTo(24, 0);
-    expect(m.howHref).toBe("/help");
+    expect(m.howCount).toBe(0);
     expect(m.scrollArea.overflowY).toBe("auto");
     expect(m.scrollArea.mask).toContain("linear-gradient");
     expect(m.shellOverflow).toBe("hidden");
