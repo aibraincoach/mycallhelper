@@ -87,9 +87,9 @@ for (const viewport of VIEWPORTS) {
           expect(metrics.trigger).toBeNull();
         }
 
-        // Exactly the three readability controls are visible, in the required order:
-        // − and + round buttons, then the High contrast switch (no visible text of its own).
-        expect(metrics.controls.map((control) => control.name)).toEqual(["−", "+", ""]);
+        // Exactly the readability controls are visible, in the required order: the item 8
+        // round × close, then − and + round buttons, then the High contrast switch.
+        expect(metrics.controls.map((control) => control.name)).toEqual(["×", "−", "+", ""]);
 
         for (const control of metrics.controls) {
           // Every control is at least 44x44.

@@ -212,16 +212,23 @@ export function V4ListeningPill() {
   if (!listening) return null;
   const stopped = listening.stopped === true;
   return (
-    <span
-      className="v4-pill"
-      data-testid="listening-pill"
-      data-sample-demo={listening.sampleDemo === true ? "true" : undefined}
-      data-problem={listening.problem ?? undefined}
-      data-stopped={stopped ? "true" : undefined}
-    >
-      <span className="v4-pill-dot" aria-hidden="true" />
-      <span>{stopped ? t.listening.v4.stopped : t.listening.listening}</span>
-    </span>
+    <>
+      <span
+        className="v4-pill"
+        data-testid="listening-pill"
+        data-sample-demo={listening.sampleDemo === true ? "true" : undefined}
+        data-problem={listening.problem ?? undefined}
+        data-stopped={stopped ? "true" : undefined}
+      >
+        <span className="v4-pill-dot" aria-hidden="true" />
+        <span>{stopped ? t.listening.v4.stopped : t.listening.listening}</span>
+      </span>
+      {/* Always mounted while listening, so a problem that starts during Be careful or STOP
+          (no card then) is announced once; empty otherwise (same rule as the V3 pill). */}
+      <p className="visually-hidden" role="status" data-testid="listening-problem-status">
+        {listening.problemAnnouncement ?? ""}
+      </p>
+    </>
   );
 }
 

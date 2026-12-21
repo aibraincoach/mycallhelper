@@ -5,10 +5,11 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SAR
 import { PROBLEMS } from "../lib/listening/problems";
 import { createCheckClient } from "../lib/listening/check-client";
 
-// Slice 47 (issue 149, designer ruling on 91): a listening problem during Be careful or STOP
-// shows in the Listening pill (white, ink edge, "!" mark, "Problem · 04:12"), never as a card:
-// the warning keeps the screen. The card waits for calm. Plus the "Try again" acceptance (review
-// 52 F1/F2): the button goes busy, and the problem stays on screen until the retry really works.
+// Slice 47 (issue 149), re-targeted to the V4 pill for main-green: a listening problem during
+// Be careful or STOP shows in the Listening pill (data-problem; still dot + the word
+// "Listening", no svg waveform, no animation), never as a card: the warning keeps the screen.
+// The card waits for calm. Plus the "Try again" acceptance: the button goes busy, and the
+// problem stays on screen until the retry really works.
 
 test.use({ allowedConsoleErrors: [/503|Service Unavailable/] });
 
@@ -24,10 +25,9 @@ const CONTRASTS = ["normal", "high"] as const;
 type Rect = { x: number; y: number; w: number; h: number };
 type Measure = {
   pill: Rect;
-  timeW: number;
   pillText: string;
-  pillLabel: string;
   dataProblem: string | null;
+  hasSvg: boolean;
   warning: Rect[];
   fits: string;
   overflowX: number;
@@ -61,19 +61,16 @@ async function measure(page: Page, level: "careful" | "stop"): Promise<Measure> 
       return { x: r.x, y: r.y, w: r.width, h: r.height };
     };
     const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!;
-    const spans = pill.querySelectorAll<HTMLElement>(":scope > span");
-    const time = spans[spans.length - 1];
     const status = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`)!;
     const warning = [status, ...status.querySelectorAll("button"), ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]')].map(rect);
     const cs = getComputedStyle(pill);
     const bar = document.querySelector<HTMLElement>('[data-testid="top-bar"]')!;
-    const icon = pill.querySelector("svg")!;
+    const icon = pill.querySelector("svg");
     return {
       pill: rect(pill),
-      timeW: time.getBoundingClientRect().width,
       pillText: pill.innerText.replace(/\s+/g, " ").trim(),
-      pillLabel: pill.getAttribute("aria-label") ?? "",
       dataProblem: pill.getAttribute("data-problem"),
+      hasSvg: !!icon,
       warning,
       fits: document.querySelector<HTMLElement>('[data-testid="listening"]')!.dataset.fits ?? "",
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
@@ -86,7 +83,7 @@ async function measure(page: Page, level: "careful" | "stop"): Promise<Measure> 
         radius: cs.borderTopLeftRadius,
         barBg: getComputedStyle(bar).backgroundColor,
       },
-      iconAnimations: icon.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+      iconAnimations: icon ? icon.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length : 0,
     };
   }, level);
 }
@@ -189,24 +186,26 @@ test.describe("the pill during a warning", () => {
 
               expect(m.cards, `${id}: no problem card during ${level}`).toBe(0);
               expect(m.dataProblem, id).toBe(kind);
-              expect(m.pillLabel, id).toMatch(/^Problem, /);
-              if (v.phone) expect(m.pillText, `${id}: icon and time only`).toMatch(/^\d?\d:\d\d$/);
-              else expect(m.pillText, id).toMatch(/^Problem · \d?\d:\d\d$/);
-              // Look: the warm surface (white in high contrast), an ink edge (2px; 3px in high
-              // contrast), square.
-              expect(rgb(m.style.bg), id).toEqual([255, 255, 255]);
-              expect(m.style.borderW, id).toBe(c === "high" ? "3px" : "2px");
-              expect(m.style.border, id).toBe(m.style.color);
-              expect(m.style.radius, id).toBe("0px");
-              if (c === "high") expect(rgb(m.style.color), id).toEqual([0, 0, 0]);
+              // V4 pill: still dot + the word "Listening" during a problem; no svg, no animation.
+              expect(m.pillText, `${id}: V4 pill word`).toBe("Listening");
+              expect(m.hasSvg, `${id}: V4 pill has no svg waveform`).toBe(false);
+              expect(m.iconAnimations, `${id}: nothing moves in the pill`).toBe(0);
+              // Look: olive-wash pill (white with a 2px black edge in high contrast), pill radius.
+              expect(rgb(m.style.bg), id).toEqual(c === "high" ? [255, 255, 255] : [238, 241, 228]);
+              expect(m.style.borderW, id).toBe(c === "high" ? "2px" : "0px");
+              expect(m.style.radius, id).toBe("999px");
+              if (c === "high") {
+                expect(rgb(m.style.color), id).toEqual([0, 0, 0]);
+                expect(m.style.border, id).toBe(m.style.color);
+                expect(contrast(m.style.border, m.style.barBg), `${id}: edge against the bar`).toBeGreaterThanOrEqual(3);
+              } else {
+                expect(rgb(m.style.color), id).toEqual([59, 69, 18]);
+              }
               expect(contrast(m.style.color, m.style.bg), `${id}: text`).toBeGreaterThanOrEqual(7);
-              expect(contrast(m.style.border, m.style.barBg), `${id}: edge against the bar`).toBeGreaterThanOrEqual(3);
-              expect(m.iconAnimations, `${id}: the "!" never moves`).toBe(0);
-              // Size: the bar does not move. The time's own width changes second to second, so
-              // it is taken out of the comparison.
+              // Size: the pill does not move when the problem starts.
               expect(Math.abs(m.pill.h - b.pill.h), `${id}: pill height`).toBeLessThanOrEqual(1);
               expect(Math.abs(m.pill.y - b.pill.y), `${id}: pill top`).toBeLessThanOrEqual(1);
-              if (v.phone) expect(Math.abs(m.pill.w - m.timeW - (b.pill.w - b.timeW)), `${id}: pill width`).toBeLessThanOrEqual(1);
+              expect(Math.abs(m.pill.w - b.pill.w), `${id}: pill width`).toBeLessThanOrEqual(1);
               expect(m.pill.h, `${id}: target`).toBeGreaterThanOrEqual(44);
               // The warning is untouched.
               expect(m.overflowX, `${id}: no sideways scroll`).toBe(0);
@@ -232,14 +231,14 @@ test("calm + d (control): the card shows, the pill shows the problem, the bar sa
   await expect(page.getByTestId("problem-d")).toBeVisible();
   await expect(page.getByTestId("problem-d").getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
-  await expect(page.getByTestId("listening-pill")).toHaveAttribute("aria-label", /^Problem, /);
+  await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
   await page.waitForTimeout(1_500);
   expect(await statusSets(page), "the card shows the title at calm; the bar does not announce").toEqual([]);
   // Try again on a session problem: the session opens again (the scripted one at once), then it clears.
   await page.getByTestId("listening-try-again").click();
   await expect(page.getByTestId("problem-d")).toHaveCount(0);
   await expect(page.getByTestId("listening-pill")).not.toHaveAttribute("data-problem", /./);
-  await expect(page.getByTestId("listening-pill")).toHaveAttribute("aria-label", /^Listening, /);
+  await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
 });
 
 test("STOP + d, then False alarm: back to calm, the card appears with Try again", async ({ page }) => {
@@ -372,7 +371,7 @@ for (const outcome of ["ok", "fail"] as const) {
       expect(firstClear, "it cleared").toBeGreaterThan(-1);
       expect(samples[firstClear].t, "cleared after the reply, not on the press").toBeGreaterThanOrEqual(releasedAt);
       expect(samples.slice(firstClear).every((s) => !s.card && s.pill === null), "and stays clear").toBe(true);
-      await expect(page.getByTestId("listening-pill")).toHaveAttribute("aria-label", /^Listening, /);
+      await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
       expect(await statusSets(page), "nothing announced on press or success").toEqual([]);
     } else {
       // Failure: no flash to calm at any sample; the button is back with focus; the title is said again once.

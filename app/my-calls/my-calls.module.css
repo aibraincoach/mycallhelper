@@ -166,6 +166,13 @@
   overflow-y: auto;
 }
 
+/* The steps list scrolls when it overflows, so Chrome makes it a Tab stop: name it (aria-label
+   "How it works") and give it the app's focus ring. */
+.emptySteps:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .emptyStepList {
   margin: 0;
   padding: 0;

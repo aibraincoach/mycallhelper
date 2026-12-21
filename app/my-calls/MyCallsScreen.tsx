@@ -170,7 +170,7 @@ export function MyCallsScreen() {
         </div>
       )}
       {!loading && !hasCalls ? (
-        <section className={styles.emptySteps} data-testid="call-list-empty">
+        <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
           <ol className={styles.emptyStepList}>
             {emptySteps.map((step, index) => (
               <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
