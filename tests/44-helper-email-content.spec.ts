@@ -18,7 +18,9 @@ test("STOP: the posted email carries the STOP outcome and the in-call reasons", 
   for (const line of SAMPLE_LINES) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => posted.length, { timeout: 10_000 }).toBe(1);
-  const whyOnScreen = (await page.locator(".stop-why").textContent())?.replace(/^Why: /, "") ?? "";
+  // V4 STOP card: the why line starts with the model's reason and adds the board's
+  // "Your notes are still below." sentence.
+  const whyOnScreen = (await page.getByTestId("stop-why").textContent()) ?? "";
   const body = posted[0] as { call: { verdict: "ok" | "careful" | "stop"; reasons: { quote: string; why: string }[]; startTime: string }; timeZone?: string; helper: { name: string } };
   // Compose the email exactly as the server would.
   const composed = composeHelperEmail({
@@ -35,7 +37,7 @@ test("STOP: the posted email carries the STOP outcome and the in-call reasons", 
     fs.writeFileSync(`${PROOF}/stop-why-on-screen.txt`, `${whyOnScreen}\n`);
   }
   expect(body.call.verdict).toBe("stop");
-  expect(body.call.reasons[0]?.why).toBe(whyOnScreen);
+  expect(whyOnScreen.startsWith(body.call.reasons[0]?.why ?? "\u0000"), "the posted reason is the why shown on the card").toBe(true);
   expect(typeof body.timeZone).toBe("string");
   expect(composed.subject).not.toContain("Sarah");
 });

@@ -107,7 +107,8 @@ test.describe("saved call Everything said", () => {
     expect(style.timeWidth).toBe(40);
     expect(style.timeFamily).toContain("literata");
     expect(style.timeWeight).toBe("500");
-    expect(style.timeSize).toBe("14px");
+    // Item 10: row times are 15px or more.
+    expect(style.timeSize).toBe("15px");
     expect(style.timeColor).toBe("rgb(74, 75, 70)");
     expect(style.timeVariant).toBe("tabular-nums");
     expect(style.timeAlign).toBe("right");
@@ -207,7 +208,7 @@ test.describe("saved call Everything said", () => {
   });
 });
 
-test("a scripted call of 6 turns: 6 saved rows with 6 times, last two in the live strip, rows in the live Everything said view", async ({
+test("a scripted call of 6 turns: 6 saved rows with 6 times, rows in the saved Everything said view", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
@@ -232,16 +233,9 @@ test("a scripted call of 6 turns: 6 saved rows with 6 times, last two in the liv
       .poll(async () => (await page.getByTestId("full-text").getByTestId("transcript-text").allTextContents()).length)
       .toBe(i + 1);
   }
-  // The live strip shows the last two segments as two rows in the same style.
-  const stripRows = page.getByTestId("live-strip").getByTestId("transcript-row");
-  await expect(stripRows).toHaveCount(2);
-  expect(await page.getByTestId("live-strip").getByTestId("transcript-text").allInnerTexts()).toEqual([
-    lines[4],
-    lines[5],
-  ]);
-
-  // V3 item 2: the Notes chip is gone during a call; the same rows still exist in the
-  // word-for-word list (hidden on the live screen) and the visible strip shows the last two.
+  // V4 removed the live word strip (V4Phone board): the notes are the live content, and the
+  // word-for-word rows live in the hidden full-text list during the call, then on the saved
+  // call's Everything said tab (checked below).
   await expect(page.getByTestId("notes-chip")).toHaveCount(0);
   const liveAll = page.getByTestId("full-text");
   await expect(liveAll).toBeHidden();

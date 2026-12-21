@@ -10,7 +10,9 @@ async function overflow(page: Page): Promise<number> {
 }
 
 test.describe("problem / error states", () => {
-  test("Granola card: white, 1px ink edge, radius 16, serif 24 title, 18px body, black pill Try again", async ({ page }) => {
+  // Item 9 (board Missing-D frames 14a-14e): white card with a 2px ink edge; Try again is the
+  // full-width olive pill BELOW the card, with the underlined "Go to My calls" link under it.
+  test("Granola card: white, 2px ink edge, radius 16, serif 24 title, 18px body, olive Try again below + Go to My calls", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${APP}problem?kind=a`);
     await waitForHydration(page);
@@ -20,14 +22,23 @@ test.describe("problem / error states", () => {
       const title = card.querySelector("h2")!;
       const tcs = getComputedStyle(title);
       const body = card.querySelector("p")!;
-      const btn = card.querySelector("button")!;
+      const btn = document.querySelector<HTMLElement>('[data-testid="problem-try-again"]')!;
       const bcs = getComputedStyle(btn);
+      const link = document.querySelector<HTMLElement>('[data-testid="problem-go-to-my-calls"]')!;
+      const cr = card.getBoundingClientRect();
+      const br = btn.getBoundingClientRect();
+      const lr = link.getBoundingClientRect();
       return {
         card: {
           bg: cs.backgroundColor,
           border: `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`,
           radius: cs.borderTopLeftRadius,
           shadow: cs.boxShadow,
+          btnBelow: br.top >= cr.bottom - 0.5,
+          btnFullWidth: Math.abs(br.width - cr.width) <= 1.5,
+          linkBelowBtn: lr.top >= br.bottom - 0.5,
+          linkText: link.textContent?.trim(),
+          linkDecoration: getComputedStyle(link).textDecorationLine,
         },
         title: { family: tcs.fontFamily.toLowerCase(), weight: tcs.fontWeight, size: parseFloat(tcs.fontSize) },
         body: { family: getComputedStyle(body).fontFamily.toLowerCase(), size: parseFloat(getComputedStyle(body).fontSize) },
@@ -41,7 +52,7 @@ test.describe("problem / error states", () => {
       };
     });
     expect(m.card.bg).toBe("rgb(255, 255, 255)");
-    expect(m.card.border).toBe("1px solid rgb(19, 20, 15)");
+    expect(m.card.border).toBe("2px solid rgb(19, 20, 15)");
     expect(m.card.radius).toBe("16px");
     expect(m.card.shadow).toBe("none");
     expect(m.title.family).toContain("literata");
@@ -49,7 +60,12 @@ test.describe("problem / error states", () => {
     expect(m.title.size).toBeCloseTo(24, 0);
     expect(m.body.family).toContain("atkinson");
     expect(m.body.size).toBeCloseTo(18, 0);
-    expect(m.button.bg).toBe("rgb(19, 20, 15)");
+    expect(m.button.bg, "olive Try again").toBe("rgb(70, 82, 26)");
+    expect(m.card.btnBelow, "Try again sits below the card").toBe(true);
+    expect(m.card.btnFullWidth, "Try again is full width").toBe(true);
+    expect(m.card.linkBelowBtn, "Go to My calls sits under Try again").toBe(true);
+    expect(m.card.linkText).toBe("Go to My calls");
+    expect(m.card.linkDecoration).toContain("underline");
     expect(m.button.color).toBe("rgb(255, 255, 255)");
     expect(m.button.radius).toBe("999px");
     expect(m.button.h).toBeGreaterThanOrEqual(56);
@@ -82,7 +98,7 @@ test.describe("problem / error states", () => {
 test.describe("404 / not found", () => {
   test.use({ allowedConsoleErrors: [/404/] });
 
-  test("Granola 404: full top bar, serif 36 'I can't find this page.', black pill, olive band below the fold", async ({ page }) => {
+  test("Granola 404: full top bar, serif 36 'I can't find this page.', olive pill, olive band below the fold", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const res = await page.goto(`${APP}this-page-does-not-exist`);
     expect(res?.status()).toBe(404);
@@ -155,7 +171,8 @@ test.describe("404 / not found", () => {
     expect(m.size).toBeCloseTo(36, 0);
     expect(m.titleTop).toBeCloseTo(120, 0);
     expect(m.pillGap).toBeCloseTo(24, 0);
-    expect(m.bg).toBe("rgb(19, 20, 15)");
+    // V3 olive primaries: the Go to My calls pill is the brand olive with white text.
+    expect(m.bg).toBe("rgb(70, 82, 26)");
     expect(m.color).toBe("rgb(255, 255, 255)");
     expect(m.radius).toBe("999px");
     expect(m.h).toBeGreaterThanOrEqual(56);

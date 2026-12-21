@@ -47,7 +47,11 @@ async function ratios(page: import("@playwright/test").Page, selector: string) {
       }
       return "rgb(255, 255, 255)";
     };
-    return [...document.querySelectorAll(sel)].map((el) => {
+    // Status WORDS only: the empty status-dot span carries no text and is skipped; visible
+    // aria-hidden text (the DEC/17 date tile) is still contrast-checked.
+    return [...document.querySelectorAll(sel)]
+      .filter((el) => (el.textContent ?? "").trim().length > 0)
+      .map((el) => {
       const cs = getComputedStyle(el);
       const a = lum(rgb(cs.color));
       const b = lum(rgb(bgOf(el)));
@@ -88,6 +92,9 @@ test("high contrast: the search box and the four person-form boxes have a 2 px b
     page.locator(sel).evaluateAll((els) => els.map((e) => `${getComputedStyle(e).borderTopWidth} ${getComputedStyle(e).borderTopColor}`));
   await page.goto(MY_CALLS);
   await page.getByTestId("my-calls-screen").waitFor();
+  // The My calls search box opens from the round search button.
+  await page.getByTestId("search-button").click();
+  await page.getByTestId("call-search-input").waitFor();
   expect(await edge('[data-testid="my-calls-screen"] input')).toEqual(["2px rgb(0, 0, 0)"]);
   await page.goto(`${APP}welcome?mode=edit`);
   // Slice 53 (PR 175) adds the first-name box: four boxes.
