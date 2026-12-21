@@ -222,6 +222,9 @@ export function ListeningScreen() {
   // V4-5: after I hung up or Stop the screen shows the after-call card and countdown.
   const [afterCall, setAfterCall] = useState<(AfterCallUi & { url: string }) | null>(null);
   const saveDoneRef = useRef<Promise<void> | null>(null);
+  // Double-tap guard (N11): a second tap of a double tap on I hung up lands where Stay here
+  // appears; Stay here ignores taps for 600ms after the after-call card shows.
+  const afterShownAtRef = useRef(0);
   // Slice 37 Part B: the open session's start (null while none is open), why listening stopped
   // itself, and "Start again" in progress.
   const [sessionStart, setSessionStart] = useState<number | null>(null);
@@ -631,6 +634,7 @@ export function ListeningScreen() {
           setLevelState((prev) => ({ ...prev, ownNotes: [...prev.ownNotes, { after: prev.notes.length, text: note }] }));
         }
         setSaving(false);
+        afterShownAtRef.current = Date.now();
         setAfterCall({ url: `/call?id=${encodeURIComponent(call.id)}&writing=1`, hungUp, warning, count: 5, held: false, opening: false });
       }
       saveDoneRef.current = endCall({
@@ -1442,9 +1446,10 @@ export function ListeningScreen() {
         connected ? (
           afterCall ? (
             /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
-            <div className="listen-bar v4-after-bar" data-testid="listen-bar">
+            <div key="after-bar" className="listen-bar v4-after-bar" data-testid="listen-bar">
               {afterCall.held || afterCall.opening ? (
                 <button
+                  key="after-see"
                   type="button"
                   className="v4-bar-primary"
                   onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
@@ -1456,14 +1461,20 @@ export function ListeningScreen() {
               ) : (
                 <>
                   <button
+                    key="after-stay"
                     type="button"
                     className="v4-bar-outline"
-                    onClick={() => setAfterCall((a) => (a ? { ...a, held: true } : a))}
+                    onClick={() => {
+                      // N11: ignore the second tap of a double tap on I hung up (600ms window).
+                      if (Date.now() - afterShownAtRef.current < 600) return;
+                      setAfterCall((a) => (a ? { ...a, held: true } : a));
+                    }}
                     data-testid="after-stay"
                   >
                     {t.listening.v4.after.stayHere}
                   </button>
                   <button
+                    key="after-open"
                     type="button"
                     className="v4-bar-primary"
                     onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
@@ -1477,8 +1488,9 @@ export function ListeningScreen() {
           ) : stopChip ? (
             /* V4-4: on STOP the bottom bar swaps Stop for I hung up (olive) and Call <name>
                (outline), half width each; with no trusted person set I hung up goes full width. */
-            <div className="listen-bar v4-stop-bar" data-testid="listen-bar">
+            <div key="stop-bar" className="listen-bar v4-stop-bar" data-testid="listen-bar">
               <button
+                key="i-hung-up"
                 type="button"
                 className="v4-bar-primary"
                 onClick={() => void endListening(true)}
