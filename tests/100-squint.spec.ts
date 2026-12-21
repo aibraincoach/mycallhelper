@@ -35,11 +35,15 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 //                  saidJustNow 0.0451 (2.17x), bottomBar 0.0535 (1.83x); notes 0.0382
 //    - phone-200:  newest 0.1419 vs olderNote 0.0570 (2.49x), hangupRule 0.0532 (2.67x),
 //                  bottomBar 0.0539 (2.63x); notes 0.0716
-// 4) Be careful: 2/3 PASS + 1 expected test.fail() (black Stop pill exempt; 1.2x kept strict):
-//    - laptop-100: careful 0.0831 vs notes 0.0604 (1.38x), topbar 0.0039 (21.3x), bottomBar 0.0423 (1.96x) PASS
-//    - phone-100:  careful 0.0970 vs notes 0.0528 (1.84x), topbar 0.0232 (4.18x), bottomBar 0.0481 (2.02x) PASS
-//    - phone-200:  careful 0.1178 vs topbar 0.0232 (5.08x), bottomBar 0.0452 (2.61x), notes 0.1577 (0.75x FAIL -> test.fail())
-//    Notes restraint (< 0.3) passes all 3 cells (0.0604, 0.0528, 0.1577).
+// 4) Be careful: PASS 3/3 (black Stop pill exempt; 1.2x kept strict). #317: the notes rival
+//    is clipped above the fixed bottom bar (notesAboveBarRect), so the exempt black Stop pill
+//    and the bar are never measured as "notes":
+//    - laptop-100: careful 0.0660 vs notes 0.0417 (1.58x), topbar 0.0141 (4.68x), bottomBar 0.0306 (2.16x)
+//    - phone-100:  careful 0.0783 vs notes 0.0473 (1.66x), topbar 0.0372 (2.10x), bottomBar 0.0513 (1.53x)
+//    - phone-200:  careful 0.1207 vs notes 0.0212 (5.69x; the notes panel starts 2px above the bar), topbar 0.0548 (2.20x), bottomBar 0.0652 (1.85x)
+//    Notes restraint (< 0.3) passes all 3 cells. Before #317, phone-200 measured the unclipped
+//    notes rect (0.1599: mostly the bottom bar with the black Stop pill) and looked like a
+//    design finding (0.75x); the real notes above the bar are quiet.
 // 5) Listening STOP: PASS 3/3 (black Stop pill exempt — bottomBar = status chip + timer)
 //    - laptop-100: hungup 0.4428 vs callSarah 0.1114 (3.97x), falseAlarm 0.0393 (11.3x),
 //                  notes 0.0418 (10.6x), pill 0.0364 (12.2x), bottomBar 0.0451 (9.82x); stopCard 0.0937 vs notes 0.0418 (2.24x)
@@ -185,6 +189,21 @@ function unionRect(rects: Array<Rect | null>): Rect | null {
   const x1 = Math.max(...present.map((r) => r.x + r.w));
   const y1 = Math.max(...present.map((r) => r.y + r.h));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Clip a region's bottom edge to sit above a bar. Pure; null in -> null out. */
+function clipAbove(rect: Rect | null, bar: Rect | null): Rect | null {
+  if (!rect) return null;
+  if (!bar) return rect;
+  const h = Math.min(rect.y + rect.h, bar.y) - rect.y;
+  return h > 0 ? { ...rect, h } : null;
+}
+
+/** The notes panel above the fixed bottom bar. At 200% the panel runs under the bar;
+ *  without clipping, the bar's controls (including the exempt black Stop pill) are
+ *  measured as "notes". */
+async function notesAboveBarRect(page: Page): Promise<Rect | null> {
+  return clipAbove(await testIdRect(page, "notes"), await testIdRect(page, "listen-bar"));
 }
 
 /** Bottom-bar rival with the black Stop pill excluded: status chip + timer. */
@@ -414,7 +433,7 @@ for (const cell of CELLS) {
       tipCard: tipRect,
       olderNote: await selectorRect(page, ".note:not(.note-newest)"),
       bottomBar: await bottomBarNoStopRect(page),
-      notes: await testIdRect(page, "notes"),
+      notes: await notesAboveBarRect(page),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CALM_TIP_${cell.name}`, JSON.stringify(roundWeights(tipW)));
@@ -431,7 +450,7 @@ for (const cell of CELLS) {
       olderNote: await selectorRect(page, ".note:not(.note-newest)"),
       tipCard: await testIdRect(page, "tip-card"),
       bottomBar: await bottomBarNoStopRect(page),
-      notes: await testIdRect(page, "notes"),
+      notes: await notesAboveBarRect(page),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CALM_${cell.name}`, JSON.stringify(roundWeights(w)));
@@ -444,18 +463,16 @@ for (const cell of CELLS) {
 
 for (const cell of CELLS) {
   test(`squint careful ${cell.name}: amber card leads rivals by ${RATIO}x, notes under ${NOTES_MAX}`, async ({ page }) => {
-    if (cell.name === "phone-200") {
-      // Planner ruling (2026-12-21): real design finding on phone-200 — zoomed notes (0.1577)
-      // out-shout the pale amber Be careful card (0.1178, 0.75x < 1.2x). Kept at 1.2x with
-      // test.fail() so the test flips automatically once the design adds visual weight.
-      test.fail(true, "Design finding: phone-200 zoomed notes (0.1577) beat pale amber Be careful card (0.1178, 0.75x < 1.2x)");
-    }
+    // #317: the notes rival is clipped above the fixed bottom bar (notesAboveBarRect). Before
+    // this, phone-200 measured the panel where it runs under the bar, so the exempt black Stop
+    // pill scored as "notes" (0.1599 vs the real notes above the bar 0.030-0.080) and the amber
+    // card (0.1207) looked quieter than the notes; it already beats them by >=1.5x.
     await openListeningCareful(page, cell);
     const png = await page.screenshot();
     const targetRect = await testIdRect(page, "status-careful");
     const w = await loudness(page, png, {
       careful: targetRect,
-      notes: await testIdRect(page, "notes"),
+      notes: await notesAboveBarRect(page),
       topbar: await testIdRect(page, "top-bar"),
       bottomBar: await bottomBarNoStopRect(page),
     });
@@ -481,7 +498,7 @@ for (const cell of CELLS) {
       hungup: await testIdRect(page, "i-hung-up"),
       callSarah: await testIdRect(page, "stop-call"),
       falseAlarm: await testIdRect(page, "false-alarm"),
-      notes: await testIdRect(page, "notes"),
+      notes: await notesAboveBarRect(page),
       pill: await testIdRect(page, "listening-pill"),
       bottomBar: await testIdRect(page, "listen-bar"),
     });
@@ -513,7 +530,7 @@ for (const cell of CELLS) {
       open: targetRect,
       stay: await testIdRect(page, "after-stay"),
       after: await testIdRect(page, "after-card"),
-      notes: await testIdRect(page, "notes"),
+      notes: await notesAboveBarRect(page),
       pill: await testIdRect(page, "listening-pill"),
     });
     // eslint-disable-next-line no-console
@@ -594,6 +611,29 @@ test("squint sabotage calm: solid red notes panel fails restraint", async ({ pag
   expect(w.notes, `red-notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
 });
 
+// Negative control for #317: with the notes rival clipped above the bar, a genuinely loud
+// notes panel above the bar still fails the amber card's 1.2x lead (the measurement is not
+// blind to real notes weight). Phone-100 is the cell where the notes panel shows a real
+// area above the bar at 100%; at phone-200 the notes start 2px above the bar (the panel is
+// below the fold), so the clipped rival there is an honest sliver, not a loud panel.
+test("squint sabotage careful phone-100: a loud notes panel still beats the amber card", async ({ page }) => {
+  await openListeningCareful(page, CELLS[1]);
+  await page.addStyleTag({
+    content:
+      '[data-testid="notes"], [data-testid="notes"] * { background: #000000 !important; color: #ffffff !important; font-weight: 900 !important; }',
+  });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const notes = await notesAboveBarRect(page);
+  expect(notes, "notes must be visible above the bottom bar").not.toBeNull();
+  expect(notes!.h, "the clipped notes region is a real visible area, not a sliver").toBeGreaterThanOrEqual(100);
+  const w = await loudness(page, await page.screenshot(), {
+    careful: await testIdRect(page, "status-careful"),
+    notes,
+  });
+  expect(w.notes, `loud notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
+  expect(w.careful).toBeLessThanOrEqual(w.notes * RATIO);
+});
+
 // ---- Sabotage pairs (hide + white-on-white camouflage) per target -----------
 
 const CAMO_CSS = (sel: string) =>
@@ -672,7 +712,7 @@ test("squint sabotage careful: hide and white-on-white camouflage amber card fai
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const camo = await loudness(page, await page.screenshot(), {
     careful: await testIdRect(page, "status-careful"),
-    notes: await testIdRect(page, "notes"),
+    notes: await notesAboveBarRect(page),
   });
   expect(camo.careful, `careful camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.notes * RATIO);
 
