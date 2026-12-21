@@ -1841,206 +1841,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* ---- V3 design (designer hit list item 1): STOP is a calm card, not a red screen --------
-   Page stays white; the Listening pill, bottom bar and notes stay. Card, line and edge use
-   the STOP card tokens; radius 16. "Hang up now." Literata 40/56, the STOP word becomes the
-   small "scam" label. No full-screen colour. High contrast keeps its own rules. */
-html:not([data-contrast="high"]) .listening[data-level="stop"] {
-  background: var(--color-page);
-}
-html:not([data-contrast="high"]) .listening[data-level="stop"] .listening-body {
-  flex-direction: column;
-  align-items: stretch;
-  padding: var(--space-4);
-  gap: var(--space-4);
-}
-html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
-  flex: none;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  min-height: 0;
-  padding: var(--space-5);
-  background: var(--color-stop-card-bg);
-  color: var(--color-ink);
-  border: 1px solid var(--color-stop-card-line);
-  border-left: 6px solid var(--color-stop-card-edge);
-  border-radius: 16px;
-}
-@media (min-width: 700px) {
-  html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
-    padding: var(--space-6);
-  }
-}
-html:not([data-contrast="high"]) .listening[data-level="stop"] .notes {
-  display: flex !important;
-  flex: 1 1 0;
-  min-height: 0;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
-html:not([data-contrast="high"]) .listening[data-level="stop"] .notes-placeholder {
-  display: none !important;
-}
-html:not([data-contrast="high"]) .listening[data-level="stop"] .hearing-line {
-  display: revert;
-}
-html:not([data-contrast="high"]) .advice-stop .stop-block {
-  gap: var(--space-2);
-}
-html:not([data-contrast="high"]) .advice-stop .stop-line:not(.stop-codes) {
-  order: -2;
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 40px;
-  line-height: 1.1;
-  color: var(--color-ink);
-}
-@media (min-width: 700px) {
-  html:not([data-contrast="high"]) .advice-stop .stop-line:not(.stop-codes) {
-    font-size: 56px;
-  }
-}
-html:not([data-contrast="high"]) .advice-stop .stop-head {
-  order: -1;
-  margin: 0;
-  gap: var(--space-2);
-  align-items: center;
-}
-html:not([data-contrast="high"]) .advice-stop .stop-octagon {
-  width: 24px;
-  height: 24px;
-  color: var(--color-stop-card-edge);
-}
-html:not([data-contrast="high"]) .advice-stop .stop-octagon path:last-child {
-  stroke: var(--color-stop-card-bg);
-}
-html:not([data-contrast="high"]) .advice-stop .stop-word {
-  font-family: var(--font-family);
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.2;
-  color: var(--color-stop-card-word);
-}
-@media (min-width: 700px) {
-  html:not([data-contrast="high"]) .advice-stop .stop-word {
-    font-size: 24px;
-  }
-}
-html:not([data-contrast="high"]) .advice-stop :is(.stop-quote, .stop-quote-label, .stop-quote-text) {
-  color: var(--color-ink);
-}
-html:not([data-contrast="high"]) .advice-stop .stop-quote {
-  display: none;
-}
-html:not([data-contrast="high"]) .advice-stop :is(.stop-why, .stop-codes, p, span) {
-  color: inherit;
-}
-html:not([data-contrast="high"]) .advice-stop .stop-why {
-  color: var(--color-ink-muted);
-  font-size: 19px;
-  line-height: 1.35;
-}
-@media (min-width: 700px) {
-  html:not([data-contrast="high"]) .advice-stop .stop-why {
-    font-size: 21px;
-  }
-}
-html:not([data-contrast="high"]) .advice-stop .stop-codes {
-  font-size: 22px;
-  line-height: 1.3;
-}
-html:not([data-contrast="high"]) .advice-stop .stop-button {
-  width: 100%;
-  min-height: 64px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  font-size: 22px;
-  line-height: 1.2;
-}
-@media (min-width: 700px) {
-  html:not([data-contrast="high"]) .advice-stop .stop-button {
-    align-self: flex-start;
-    width: 320px;
-  }
-}
-html:not([data-contrast="high"]) .advice-stop .stop-button:hover:not(:disabled) {
-  background: var(--color-brand-strong);
-}
-html:not([data-contrast="high"]) .advice-stop :is(.stop-call-link, .stop-call-block) {
-  min-height: 56px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-pill);
-  background: var(--color-page);
-  border: 1.5px solid var(--color-ink);
-  color: var(--color-ink);
-  font-size: 22px;
-  line-height: 1.2;
-}
-html:not([data-contrast="high"]) .advice-stop :is(.stop-false, .stop-email-pending, .stop-email-failed),
-html:not([data-contrast="high"]) .advice-stop span[data-testid="stop-email-status"] {
-  color: var(--color-ink-muted);
-  font-size: 16px;
-}
-html:not([data-contrast="high"]) .advice-stop .stop-false {
-  text-decoration: underline;
-}
-html:not([data-contrast="high"]) .advice-stop .stop-head .stop-word {
-  color: var(--color-stop-card-word);
-}
-html:not([data-contrast="high"]) .advice-stop .stop-call-link {
-  flex-wrap: wrap;
-  column-gap: 0.3em;
-  text-align: center;
-  padding-block: var(--space-2);
-}
-
-
-/* Narrow and short screens: keep the calm STOP card and one note line on screen. */
-@media (max-height: 600px) {
-  html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
-    padding: 16px;
-  }
-  html:not([data-contrast="high"]) .advice-stop .stop-line:not(.stop-codes) {
-    font-size: 40px;
-  }
-  html:not([data-contrast="high"]) .advice-stop .stop-word {
-    font-size: 21px;
-  }
-  html:not([data-contrast="high"]) .advice-stop .stop-why {
-    font-size: 19px;
-  }
-}
-
-@media (max-width: 359px) {
-  html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
-    padding-inline: 8px;
-  }
-  html:not([data-contrast="high"]) .advice-stop .stop-octagon {
-    display: none;
-  }
-}
-@media (max-width: 359px) and (max-height: 520px) {
-  html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
-    padding: 8px;
-  }
-  html:not([data-contrast="high"]) .listening[data-level="stop"] .listening-body {
-    padding: 8px var(--space-4);
-    gap: var(--space-2);
-  }
-  html:not([data-contrast="high"]) .listening[data-level="stop"] .notes {
-    padding: var(--space-2) var(--space-3);
-  }
-}
-
 /* ---- V3 design (designer hit list item 3): Be careful is the calm card pattern ----------
    Page stays white; the card alone is pale amber with a 6px edge and radius 16.
    "Be careful" Atkinson 800 30/36 in the deep amber heading colour, then the quote, the
@@ -2252,17 +2052,19 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-warn {
   position: relative;
-  height: 272px;
+  min-height: 272px;
   box-sizing: border-box;
+  display: flex;
 }
 .listening .v4-card {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 272px;
   box-sizing: border-box;
   border-radius: 16px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 .listening .v4-tip {
   padding: var(--v4-card-pad);
@@ -2473,87 +2275,39 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   background: var(--color-page);
 }
 
-/* V4: the title and notes stay in place during STOP too (no full-screen red, header kept,
-   notes visible under the card). Main's V3 STOP card box is kept exactly until V4-4 replaces
-   it (the box moves from the advice wrapper onto the stop block so it sits inside the fixed
-   warning slot); the V3 card is taller than 272px, so in STOP the slot grows to hold it. */
+/* V4-4: the title and notes stay in place during STOP too (no full-screen red, header kept,
+   notes visible under the red card). The V3 advice-stop wrapper is made transparent so the
+   V4 red card in the fixed warning slot is the STOP card. */
 .listening[data-level="stop"] {
   background: var(--color-page);
 }
 .listening[data-level="stop"] .listen-head {
   display: flex;
 }
-.listening[data-level="stop"] .listening-body,
-html:not([data-contrast="high"]) .listening[data-level="stop"] .listening-body {
+.listening[data-level="stop"] .listening-body {
   padding: 16px 16px 0;
   gap: 0;
 }
-html:not([data-contrast="high"]) .listening[data-level="stop"] .listening-body {
-  padding: 16px 16px 0;
-  gap: 0;
-}
-.listening[data-level="stop"] .v4-warn {
-  height: auto;
-}
-.listening[data-level="stop"] .advice.advice-stop,
-html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
+.listening[data-level="stop"] .advice.advice-stop {
   flex: none;
   min-height: 0;
   margin-top: var(--v4-warn-mt);
   padding: 0 !important;
   border: none !important;
   background: transparent !important;
+  color: var(--color-v4-ink);
 }
-.listening[data-level="stop"] .stop-block {
-  box-sizing: border-box;
-  padding: var(--space-5) var(--space-4);
-  border-radius: 16px;
-  background: var(--color-stop);
-  color: var(--color-stop-text);
-  border: 3px solid var(--color-stop);
+.listening[data-level="stop"] .listening-body {
+  overflow-y: auto;
 }
-html:not([data-contrast="high"]) .listening[data-level="stop"] .stop-block {
-  background: var(--color-stop-card-bg);
-  color: var(--color-ink);
-  border: 1px solid var(--color-stop-card-line);
-  border-left: 6px solid var(--color-stop-card-edge);
-}
-@media (min-width: 700px) {
-  html:not([data-contrast="high"]) .listening[data-level="stop"] .stop-block {
-    padding: var(--space-6);
-  }
+[data-text-step="2"] .listening .listening-body {
+  overflow-y: auto;
 }
 .listening[data-level="stop"] .notes {
   display: flex !important;
 }
 .listening[data-level="stop"] .notes-placeholder {
   display: none;
-}
-
-/* High contrast: the tip card keeps an edge so it reads as a card on the white page. */
-[data-contrast="high"] .listening .v4-tip {
-  border: 3px solid var(--color-v4-line);
-}
-
-
-/* Phone at 175%+: the tip's second line is reassurance, not safety; it steps aside so the
-   card and the first note fit above the bottom bar. The note time stacks above its line so
-   it never collides with the words. */
-@media (max-width: 499.98px) {
-  [data-text-step="3"] .listening .v4-tip-calm,
-  [data-text-step="4"] .listening .v4-tip-calm {
-    display: none;
-  }
-}
-[data-text-step="3"] .listening .note,
-[data-text-step="4"] .listening .note {
-  flex-direction: column;
-  gap: 4px;
-}
-[data-text-step="3"] .listening .note-time,
-[data-text-step="4"] .listening .note-time {
-  width: auto;
-  padding-top: 0;
 }
 
 /* ==== V4-2 Be careful (issue 318) ====================================================
@@ -2677,21 +2431,184 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listening .advice,
 .listening .notes,
 .listening .stop-block {
-  transition: none !important;
-  animation-name: none !important;
+  transition: none;
+  animation-name: none;
 }
 .listening .v4-card.v4-in,
 .listening .note.v4-in {
-  animation: v4-fade 0.6s ease-out both !important;
+  animation: v4-fade 0.6s ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
   .listening .v4-card.v4-in,
   .listening .note.v4-in {
-    animation: none !important;
+    animation: none;
   }
 }
 /* The warning triangle scales with the heading at 200% (planner note on V4-2). */
 .listening .v4-careful-head svg {
   width: 1em;
   height: 1em;
+}
+
+
+/* ==== V4-4 STOP (issue 318) ==========================================================
+   Solid red card in the warning space, white text: STOP big + Hang up now., the lighter
+   THEY SAID box with the quote, the why and "Your notes are still below." The notes stay
+   visible under the card; the causing line gets the red STOP tag. Bottom bar: I hung up
+   (olive) + Call <name> (outline). Top bar: 1 soft buzz. One vibrate(200) on entering STOP. */
+.listening .v4-stop {
+  padding: var(--v4-stop-pad);
+  gap: var(--v4-stop-gap);
+  background: var(--color-v4-red);
+  color: var(--color-page);
+}
+.listening .v4-stop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--v4-stop-head-gap);
+  margin: 0;
+  font-weight: 700;
+}
+.listening .v4-stop-word {
+  font-size: calc(46px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1;
+}
+.listening .v4-stop-hangup {
+  font-size: calc(23px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+}
+.listening .v4-stop-quote {
+  background: var(--color-v4-red-light);
+  border-radius: 12px;
+  padding: var(--v4-stop-quote-pad);
+}
+.listening .v4-stop-quote-label {
+  display: block;
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.listening .v4-stop-quote-text {
+  margin-top: var(--v4-time-pt);
+  margin-bottom: 0;
+  font-size: calc(19px * var(--text-scale));
+  line-height: 1.3;
+  font-weight: 700;
+}
+.listening .v4-stop-why {
+  margin: 0;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+}
+.listening .v4-stop-call,
+.listening .v4-stop-email {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.35;
+}
+.listening .v4-stop-email svg {
+  color: var(--color-page);
+}
+.listening .v4-stop-false {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-page);
+  text-decoration: underline;
+  font-family: inherit;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 400;
+  cursor: pointer;
+}
+.listening .v4-stop-bar {
+  gap: var(--v4-bar-gap);
+}
+.listening .v4-bar-primary,
+.listening .v4-bar-outline {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.listening .v4-bar-primary {
+  border: none;
+  background: var(--color-v4-olive);
+  color: var(--color-page);
+}
+.listening .v4-bar-primary:disabled {
+  background: var(--color-v4-muted);
+  color: var(--color-page);
+}
+.listening .v4-bar-outline {
+  border: 2px solid var(--color-v4-ink);
+  background: var(--color-page);
+  color: var(--color-v4-ink);
+}
+.listening .v4-buzz {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--v4-buzz-gap);
+  color: var(--color-v4-red);
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(14px * min(var(--text-scale), 1.25));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.listening .v4-buzz svg {
+  flex: none;
+}
+.listening .v4-note-tag-stop {
+  color: var(--color-page);
+  background: var(--color-v4-red);
+  border: 1px solid var(--color-v4-red);
+}
+
+/* V4-4: the emailed line inside the red card is small white text, normal and HC. */
+.listening .v4-stop [data-testid="stop-email-status"] {
+  font-size: calc(15px * var(--text-scale));
+  color: var(--color-page);
+}
+
+/* V4: the connecting bar's Cancel keeps the olive primary (the Stop pill's black is for Stop). */
+.listening .listen-bar .connect-cancel {
+  background: var(--color-v4-olive);
+  color: var(--color-page);
+}
+
+
+/* V4-4: the STOP why line has no V3 left rule or padding inside the red card. */
+.listening .v4-stop-why {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+/* V4-4: the STOP bar buttons and the false-alarm link carry the app's own focus ring. */
+.listening .v4-bar-primary:focus-visible,
+.listening .v4-bar-outline:focus-visible,
+.listening .v4-stop-false:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
 }

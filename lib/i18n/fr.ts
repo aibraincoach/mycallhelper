@@ -441,6 +441,11 @@ export const fr: Messages = {
       metaCall: (date: string) => date,
       stopped: "Écoute arrêtée",
       sampleTitle: "Appel de « la compagnie téléphonique »",
+      stop: {
+        word: "ARRÊT",
+        buzz: "1 vibration légère",
+        notesBelow: "Vos notes sont toujours ci-dessous.",
+      },
     },
     quietCard: {
       title: "Je n'entends pas l'appel",

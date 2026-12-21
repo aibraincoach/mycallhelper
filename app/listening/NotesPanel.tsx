@@ -29,6 +29,7 @@ type Props = {
 export function NotesPanel({ state, segments, quotes, voicesNote, times, view }: Props) {
   const words = useT().listening.notes;
   const carefulLabel = useT().listening.advice.careful.title;
+  const stopLabel = useT().listening.v4.stop.word;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const [following, setFollowing] = useState(true);
@@ -139,6 +140,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
             <ul className="note-list" data-testid="note-list">
               {notes.map((n, i) => {
                 const hotNote = state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight;
+                const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;
                 const newest = !hotNote && state.level === "ok" && i === notes.length - 1;
                 const cls = ["note", "v4-in", hotNote ? "note-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
                 const at = n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
@@ -159,6 +161,11 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
                     {hotNote ? (
                       <span className="v4-note-tag v4-note-tag-careful" data-testid="note-tag-careful">
                         {carefulLabel}
+                      </span>
+                    ) : null}
+                    {stopNote ? (
+                      <span className="v4-note-tag v4-note-tag-stop" data-testid="note-tag-stop">
+                        {stopLabel}
                       </span>
                     ) : null}
                   </span>

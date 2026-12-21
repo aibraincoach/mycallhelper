@@ -63,34 +63,7 @@ type Props = {
   saving: boolean;
 };
 
-function CheckMark() {
-  return (
-    <svg className="status-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
-      <path d="M5 12l5 5 9-10" />
-    </svg>
-  );
-}
-
-function Octagon() {
-  return (
-    <svg className="stop-octagon" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="currentColor" />
-      <path d="M7.5 12h9" style={{ stroke: "var(--color-stop-mark)" }} strokeWidth="2.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 /** Slice 36 (#86, design/fixes/careful.py): the warning triangle before "Be careful". */
-function CarefulIcon() {
-  return (
-    <svg className="careful-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2.5l10.5 18.5H1.5z" style={{ fill: "var(--color-careful-heading)" }} />
-      <path d="M12 9.5v5" style={{ stroke: "var(--color-careful-card)" }} strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-careful-card)" }} />
-    </svg>
-  );
-}
-
 function AlertIcon() {
   return (
     <svg className="problem-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
@@ -269,95 +242,72 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet">) {
+function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
   const t = useT();
   const s = t.listening.advice.stop;
+  const v = t.listening.v4.stop;
   const e = t.helperEmail;
   const f = t.format;
   const reason = state.reasons[0];
   return (
     <div className="v4-warn" data-testid="warning-space">
-    <div className="status-block stop-block v4-in" data-status-block data-testid="status-stop">
-      <h2 className="stop-head">
-        <Octagon />
-        <span className="stop-word">{s.word}</span>
-      </h2>
-      <p className="stop-line">
-        <span className="wording-long">{s.hangUp.long}</span>
-        <span className="wording-short">{s.hangUp.short}</span>
-      </p>
-      {reason?.quote ? (
-        <div className="stop-quote" data-testid="stop-quote">
-          <span className="stop-quote-label">{s.theySaidLabel}</span>
-          <p className="stop-quote-text">{f.quote(reason.quote)}</p>
-        </div>
-      ) : null}
-      {reason?.why ? (
-        <p className="stop-why" data-testid="stop-why">
-          {reason.why}
-        </p>
-      ) : null}
-      <p className="stop-line stop-codes">
-        <span className="wording-long">{s.codes.long}</span>
-        <span className="wording-short">{s.codes.short}</span>
-      </p>
-      <button type="button" className="stop-button" onClick={onHungUp} disabled={saving} data-testid="i-hung-up">
-        {saving ? s.saving : s.hungUp}
-      </button>
-      {!personSet ? (
-        <p className="stop-call stop-call-block" data-testid="stop-call-trust">
-          {s.callSomeone}
-        </p>
-      ) : null}
-      {helper?.phone ? (
-        <a className="stop-call stop-call-link" href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`} data-testid="stop-call">
-          <span className="wording-long">
-            {s.call.long}
-            <HelperName name={helper.name} />
-            {t.format.colon}
+      {/* V4-4: solid red card in the warning space, white text: STOP + Hang up now., the
+          lighter THEY SAID box with the quote, the why and "Your notes are still below." */}
+      <div className="v4-card v4-stop v4-in" data-status-block data-testid="status-stop">
+        <h2 className="v4-stop-head">
+          <span className="v4-stop-word stop-word">{v.word}</span>
+          <span className="v4-stop-hangup stop-line">
+            <span className="wording-long">{s.hangUp.long}</span>
+            <span className="wording-short">{s.hangUp.short}</span>
           </span>
-          <span className="wording-short">
-            {s.call.short}
-            <HelperName name={helper.name} />
-            {t.format.colon}
-          </span>{" "}
-          <span className="nowrap">{helper.phone}</span>
-        </a>
-      ) : null}
-      {stopEmail.phase === "sending" ? (
-        <p className="stop-email-pending" data-testid="stop-email-status">
-          {e.emailing(stopEmail.helperName)}
+        </h2>
+        {reason?.quote ? (
+          <div className="v4-stop-quote" data-testid="stop-quote">
+            <span className="v4-stop-quote-label">{s.theySaidLabel}</span>
+            <p className="v4-stop-quote-text">{f.quote(reason.quote)}</p>
+          </div>
+        ) : null}
+        <p className="v4-stop-why stop-why" data-testid="stop-why">
+          {reason?.why ? `${reason.why} ${v.notesBelow}` : `${s.codes.long} ${v.notesBelow}`}
         </p>
-      ) : null}
-      {stopEmail.phase === "sent" ? (
-        <HelperEmailStatus testId="stop-email-status">
-          {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt, t)}
-        </HelperEmailStatus>
-      ) : null}
-      {stopEmail.phase === "call" ? (
-        <p className="stop-email-failed" data-testid="stop-call-helper">
-          {e.pleaseCall(stopEmail.helperName)}
-        </p>
-      ) : null}
-      {stopEmail.phase === "failed" ? (
-        <p className="stop-email-failed" data-testid="stop-email-status">
-          {e.stopFailed(stopEmail.helperName)}
-        </p>
-      ) : null}
-      {/* Slice 63 (issue 119, the designer's PR 159 wording): the last STOP step on the smallest
-          phones shows "False alarm"; the button's name stays "This is a false alarm". */}
-      <button
-        type="button"
-        className="stop-false"
-        onClick={onFalseAlarm}
-        disabled={saving}
-        data-testid="false-alarm"
-        aria-label={s.falseAlarm}
-      >
-        <span className="false-alarm-long">{s.falseAlarm}</span>
-        <span className="false-alarm-short">{s.falseAlarmShort}</span>
-      </button>
-    </div>
+        {!personSet ? (
+          <p className="v4-stop-call" data-testid="stop-call-trust">
+            {s.callSomeone}
+          </p>
+        ) : null}
+        {stopEmail.phase === "sending" ? (
+          <p className="v4-stop-email" data-testid="stop-email-status">
+            {e.emailing(stopEmail.helperName)}
+          </p>
+        ) : null}
+        {stopEmail.phase === "sent" ? (
+          <HelperEmailStatus testId="stop-email-status">
+            {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt, t)}
+          </HelperEmailStatus>
+        ) : null}
+        {stopEmail.phase === "call" ? (
+          <p className="v4-stop-email" data-testid="stop-call-helper">
+            {e.pleaseCall(stopEmail.helperName)}
+          </p>
+        ) : null}
+        {stopEmail.phase === "failed" ? (
+          <p className="v4-stop-email" data-testid="stop-email-status">
+            {e.stopFailed(stopEmail.helperName)}
+          </p>
+        ) : null}
+        {/* G5 default: the false alarm stays as a white underlined text link under the card. */}
+        <button
+          type="button"
+          className="v4-stop-false stop-false"
+          onClick={onFalseAlarm}
+          disabled={saving}
+          data-testid="false-alarm"
+          aria-label={s.falseAlarm}
+        >
+          <span className="false-alarm-long">{s.falseAlarm}</span>
+          <span className="false-alarm-short">{s.falseAlarmShort}</span>
+        </button>
+      </div>
     </div>
   );
 }
