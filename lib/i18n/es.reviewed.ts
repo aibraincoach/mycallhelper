@@ -335,6 +335,7 @@ export const esReviewed: ReviewedFlags = {
   "listening.sessionStopped.title": false,
   "listening.sessionStopped.startAgain": true,
   "listening.sessionStopped.max": false,
+  "listening.sessionStopped.trust": false,
   "listening.sessionStopped.quiet": false,
   "listening.hearing.hearing": true,
   "listening.hearing.quiet": false,

@@ -470,7 +470,8 @@ export const fr: Messages = {
     sessionStopped: {
       title: "J'ai arrêté d'écouter pour l'instant",
       startAgain: "Recommencer",
-      max: "J'écoute pendant 45 minutes à la fois. Veuillez appuyer sur Recommencer pour continuer. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
+      max: "J'écoute pendant 45 minutes à la fois. Veuillez appuyer sur Recommencer pour continuer.",
+      trust: "Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
       quiet: `Je n'ai pas entendu d'appel pendant 10 minutes. Quand vous êtes en appel, veuillez appuyer sur Recommencer.`,
     },
     hearing: {

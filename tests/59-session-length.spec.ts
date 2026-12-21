@@ -114,8 +114,7 @@ test.describe("B4: what the server asks OpenAI for", () => {
 // The listening screen (B1-B3), on the scripted source with the page's clock.
 
 const OUT = path.join(__dirname, "..", "proof", "session-stopped");
-const MAX_TEXT =
-  "I listen for 45 minutes at a time. Please press Start again to keep going. If you're not sure about this call, please hang up and call back on a number you trust.";
+const MAX_TEXT = "I listen for 45 minutes at a time. Please press Start again to keep going.";
 const QUIET_TEXT = "I couldn't hear a call for 10 minutes. When you're on a call, please press Start again.";
 
 const calmReply: ReplyFor = () => ({ level: "ok", notes: SAMPLE_NOTES.slice(0, 1) });

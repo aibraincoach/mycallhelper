@@ -141,6 +141,8 @@ function StoppedCard({ stopped }: { stopped: Extract<NonNullable<ListeningProble
     <div className="problem-card" data-testid="session-stopped" data-reason={stopped.reason}>
       <h2 className="problem-title">{t.title}</h2>
       <p className="problem-text">{stopped.reason === "quiet" ? t.quiet : t.max}</p>
+      {/* Item 9 (board Missing-D frame 15): the "If you're not sure..." line is muted and smaller. */}
+      {stopped.reason !== "quiet" ? <p className="problem-trust">{t.trust}</p> : null}
       <button
         type="button"
         className="button button-primary problem-try-again"
