@@ -85,7 +85,7 @@
 }
 
 .subtitleWelcome {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-ink-muted);
   line-height: 1.2;
   white-space: nowrap;
@@ -506,6 +506,6 @@
   }
   .bar:not(.barMyCalls):not(.barListening) .back {
     padding: var(--space-1) var(--space-2);
-    font-size: 14px;
+    font-size: 15px;
   }
 }
