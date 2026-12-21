@@ -63,7 +63,7 @@
   padding: var(--space-3) var(--space-5);
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
+  background: var(--color-brand);
   color: var(--color-sheet);
   font: inherit;
   font-size: calc(var(--font-body) * min(var(--text-scale), 1.5));

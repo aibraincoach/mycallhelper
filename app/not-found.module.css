@@ -36,7 +36,7 @@
   max-width: 100%;
   padding: var(--button-primary-padding);
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
+  background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;
   font-size: min(calc(18px * var(--text-scale)), 24px);
@@ -169,7 +169,7 @@
   max-width: 100%;
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
+  background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;
   font-size: min(calc(18px * var(--text-scale)), 24px);

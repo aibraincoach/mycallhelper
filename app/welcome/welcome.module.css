@@ -144,7 +144,7 @@
   padding: var(--button-primary-padding);
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
+  background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;
   font-size: calc(var(--font-body) * var(--text-scale));
@@ -191,7 +191,7 @@
   position: relative;
   overflow: hidden;
   opacity: 1;
-  background: var(--color-ink);
+  background: var(--color-brand);
   color: var(--color-sheet);
   outline: none;
   cursor: progress;
