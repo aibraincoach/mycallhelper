@@ -129,13 +129,13 @@ const SCREENS: Screen[] = [
     },
   },
   {
-    name: "listening calm (said it, everything said)",
+    name: "listening calm (said it)",
     run: async (page, lang) => {
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: SARAH_PHONE });
       await say(page, SAMPLE_LINES[0]);
       await page.getByRole("button", { name: t(lang).listening.advice.saidIt }).click();
-      await page.getByTestId("notes-chip").click();
+      await page.getByTestId("note").first().waitFor();
     },
   },
   {

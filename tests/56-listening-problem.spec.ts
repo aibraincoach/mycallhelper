@@ -115,16 +115,16 @@ const SURFACES = [
 // "Try again" stays reachable; the matrix cells pass. Only "the card matches the board" is still
 // expected to fail there (the board keeps the text); see "phone 360x700 at 200%" below.
 const KNOWN_FAILURES: Record<string, string> = {};
-/** Where the boards show the "Hang up if..." card (normal contrast; high contrast must fit the same way or by later steps). */
-// Designer 18:51Z removed the calm "Hang up if..." card, so no board shows it any more.
+/** V3 item 2: the one 17px hang-up line stays under the title on every size; the old
+    "Hang up if..." list card is gone. `.hangup-rule` is that one line. */
 const LIST_ON_BOARD: Record<string, boolean> = {
   PadLProblem: true,
   PadPProblem: true,
   LapProblem: true,
-  PhoneProblem: false,
+  PhoneProblem: true,
   PadPProblemXL: true,
   PadLProblemXL: false,
-  LapProblemXL: false,
+  LapProblemXL: true,
   PhoneProblemXL: false,
 };
 
@@ -182,7 +182,7 @@ test.describe("problem matrix", () => {
           expect(m.tryAgainIn, '"Try again" is inside the screen').toBe(true);
           expect(m.fits).toBe("true");
           expect(m.hearing, '"I can hear the call." is hidden').toBe(false);
-          if (contrast === "normal") expect(m.list, "the list is where the board shows it").toBe(LIST_ON_BOARD[board]);
+          if (contrast === "normal") expect(m.list, "the one hang-up line stays on screen (V3 item 2)").toBe(LIST_ON_BOARD[board]);
           if (board === "PhoneProblemXL") expect(m.notes, "Notes give way on the phone at 200% (designer ruling)").toBe(false);
           if (board === "PhoneProblem" || board === "PadLProblem") expect(m.notes).toBe(true);
         });

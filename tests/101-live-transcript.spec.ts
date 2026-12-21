@@ -65,14 +65,15 @@ test.describe("live transcript strip", () => {
     expect(stuck.atBottom).toBe(true);
   });
 
-  test("the Everything said chip shows the words once, with no strip", async ({ page }) => {
+  test("V3: no date or Notes chip during a call; the live strip shows the words once", async ({ page }) => {
     await say(page, SAMPLE_LINES[0]);
     await sayPartial(page, "Still speaking right now");
     await expect(page.getByTestId("live-strip")).toBeVisible({ timeout: 10_000 });
-    await page.getByTestId("notes-chip").click();
-    await expect(page.getByTestId("full-text")).toBeVisible();
-    await expect(page.getByTestId("live-strip")).toHaveCount(0);
-    await expect(page.getByTestId("full-text")).toContainText("Still speaking right now");
+    await expect(page.getByTestId("date-chip")).toHaveCount(0);
+    await expect(page.getByTestId("notes-chip")).toHaveCount(0);
+    await expect(page.getByTestId("live-strip")).toContainText("Still speaking right now");
+    // The word-for-word rows are still there for the saved call, but hidden on the live screen.
+    await expect(page.getByTestId("full-text")).toBeHidden();
   });
 
   test("issue 281: the strip is two transcript rows in the exact row style, 1px top hairline", async ({ page }) => {
