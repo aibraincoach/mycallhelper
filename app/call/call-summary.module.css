@@ -77,7 +77,96 @@
   gap: var(--space-4);
 }
 
-/* Serif title: Literata, weight 400, left-aligned. */
+/* Issue 282: the round "⋯" More button and its menu (Rename, Read aloud, Email, Delete). */
+.moreWrap {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+
+.moreButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.moreFace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: 50%;
+  background: var(--color-sc-card);
+  color: var(--color-sc-ink);
+  font-family: var(--font-family);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - var(--space-4) * 2));
+  padding: var(--space-1) 0;
+  background: var(--color-sc-card);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sc-menu);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--control-min-size);
+  padding: 0 var(--space-4);
+  border: none;
+  background: transparent;
+  color: var(--color-sc-ink);
+  font-family: var(--font-family);
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.menuItem:hover:not(:disabled) {
+  background: var(--color-sc-list);
+}
+
+.menuItem:disabled {
+  color: var(--color-sc-muted);
+  cursor: not-allowed;
+}
+
+.menuRule {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--color-sc-border);
+}
+
+.menuDanger {
+  color: var(--color-sc-delete);
+}
+
+/* Serif title (issue 282): Literata 400, 40px on laptop and 30px on phones. */
 .title {
   flex: 1 1 auto;
   font-family: var(--font-display);
@@ -85,7 +174,7 @@
   letter-spacing: -0.01em;
   text-align: left;
   margin: 0;
-  font-size: var(--font-title-summary);
+  font-size: calc(40px * var(--text-scale));
   line-height: 1.15;
   min-width: 0;
   color: var(--color-sc-ink);
@@ -94,11 +183,17 @@
   overflow-wrap: break-word;
 }
 
+@media (max-width: 499.98px) {
+  .title {
+    font-size: calc(30px * var(--text-scale));
+  }
+}
+
 /* Below 400px the title is at most 40px, so "company" no longer breaks mid-word at
    320px and 200%. Words that fit are never broken or hyphenated. */
 @media (max-width: 399.98px) {
   .title {
-    font-size: min(var(--font-title-summary), 40px);
+    font-size: min(calc(30px * var(--text-scale)), 40px);
     hyphens: none;
   }
 }
@@ -107,7 +202,7 @@
   font: inherit;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: calc(var(--font-body) * var(--text-scale) * 1.5);
+  font-size: calc(40px * var(--text-scale));
   width: min(100%, 28rem);
   padding: var(--space-2) var(--space-3);
   border: var(--sc-border-width) solid var(--color-sc-border);
@@ -140,7 +235,7 @@
 .titleEdit .titleTextarea {
   display: block;
   width: 100%;
-  font-size: var(--font-title-summary);
+  font-size: calc(40px * var(--text-scale));
   line-height: 1.2;
   resize: none;
   overflow: hidden;
@@ -148,9 +243,17 @@
   hyphens: none;
 }
 
-@media (max-width: 399.98px) {
+@media (max-width: 499.98px) {
+  .titleInput,
   .titleEdit .titleTextarea {
-    font-size: min(var(--font-title-summary), 40px);
+    font-size: calc(30px * var(--text-scale));
+  }
+}
+
+@media (max-width: 399.98px) {
+  .titleInput,
+  .titleEdit .titleTextarea {
+    font-size: min(calc(30px * var(--text-scale)), 40px);
   }
 }
 
@@ -229,10 +332,13 @@
 
 .chipRow {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-2);
   max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
 }
 
 /* Times on chips (date facts, emailed at) are tabular figures. */
@@ -240,25 +346,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A chip: 36px tall, radius 10, a 1px hairline edge, an icon and 16px text. */
+/* A chip (issue 282): 36px tall, radius 999, a 1px card edge, an icon and 14px text. */
 .chip,
 .chipFace {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-height: var(--sc-chip-height);
   max-width: 100%;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border: var(--sc-border-width) solid var(--color-sc-border);
-  border-radius: var(--sc-radius-chip);
+  border-radius: var(--radius-pill);
   background: var(--color-sc-card);
   color: var(--color-sc-ink);
   font-family: var(--font-family);
-  font-size: calc(var(--sc-chip-text) * var(--text-scale));
+  font-size: calc(14px * var(--text-scale));
   font-weight: 600;
   line-height: 1.2;
   box-sizing: border-box;
-  overflow-wrap: break-word;
+  white-space: nowrap;
 }
 
 .chipIcon {
@@ -308,6 +415,17 @@
   cursor: not-allowed;
 }
 
+/* Issue 282: on phones Read aloud lives in the More menu only. */
+.readAloudChip {
+  display: inline-flex;
+}
+
+@media (max-width: 499.98px) {
+  .readAloudChip {
+    display: none;
+  }
+}
+
 .chipButton:disabled .chipFace {
   color: var(--color-sc-muted);
   border-style: dashed;
@@ -324,48 +442,40 @@
   max-width: 100%;
 }
 
+/* Issue 282: "Emailed to ..." and "You hung up..." are one muted 15px line under the chips. */
+.mutedStatus {
+  margin: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-family);
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-sc-muted);
+}
+
 .summary .emailedChip {
   font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--sc-chip-height);
   max-width: 100%;
-  padding: 0 var(--space-3);
-  border: var(--sc-border-width) solid var(--color-sc-border);
-  border-radius: var(--sc-radius-chip);
-  background: var(--color-ok-tint);
-  color: var(--color-ok-strong-text);
-  font-size: calc(var(--sc-chip-text) * var(--text-scale));
-  font-weight: 700;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-sc-muted);
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
   box-sizing: border-box;
 }
 
-/* "You hung up. Well done.": the first thing in the body, as a green chip. */
-.greenChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: fit-content;
-  max-width: 100%;
-  min-height: var(--sc-chip-height);
-  margin: 0;
-  padding: 0 var(--space-3);
-  border: var(--sc-border-width) solid var(--color-sc-border);
-  border-radius: var(--sc-radius-chip);
-  background: var(--color-ok-tint);
-  color: var(--color-ok-strong-text);
-  font-size: calc(var(--sc-chip-text) * var(--text-scale));
-  font-weight: 700;
-  line-height: 1.2;
-  box-sizing: border-box;
-}
-
-.greenChip svg {
-  width: 1.1em;
-  height: 1.1em;
-  flex: none;
+.summary .emailedChip svg {
+  display: none;
 }
 
 .verdictBody {
@@ -377,12 +487,17 @@
 
 /* ---- Tabs: quiet outlined chips, the selected one in ink ---------------- */
 
+/* Issue 282: a segmented control: soft track, padding 4, radius 999; active white pill. */
 .tabs {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 0;
   align-self: flex-start;
   max-width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-sc-tab-track);
+  box-sizing: border-box;
 }
 
 .tab {
@@ -390,13 +505,13 @@
   min-width: 0;
   max-width: 100%;
   padding: 0 var(--space-4);
-  border: var(--sc-border-width) solid var(--color-sc-border);
-  border-radius: var(--sc-radius-chip);
+  border: none;
+  border-radius: var(--radius-pill);
   background: transparent;
   font: inherit;
   font-family: var(--font-family);
-  font-size: calc(var(--sc-chip-text) * var(--text-scale));
-  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 700;
   color: var(--color-sc-muted);
   cursor: pointer;
   white-space: normal;
@@ -406,13 +521,12 @@
 }
 
 .tabActive {
-  background: var(--color-sc-ink);
-  border-color: var(--color-sc-ink);
-  color: var(--color-sc-on-ink);
-  font-weight: 700;
+  background: var(--color-sheet);
+  color: var(--color-sc-ink);
+  box-shadow: var(--shadow-sc-tab);
 }
 
-/* ---- The document sections: bold 20px headings, plain bullets, no cards -- */
+/* ---- The document sections (issue 282): Literata 500 22px headings, 17px/1.5 bullets -- */
 
 .section {
   display: flex;
@@ -422,15 +536,16 @@
 
 .section h2 {
   margin: 0;
-  font-family: var(--font-family);
-  font-size: calc(var(--sc-heading) * var(--text-scale));
-  font-weight: 700;
-  letter-spacing: 0;
+  font-family: var(--font-display);
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 500;
+  letter-spacing: -0.01em;
   text-transform: none;
   color: var(--color-sc-ink);
-  line-height: 1.3;
+  line-height: 1.2;
   text-align: left;
 }
+
 
 .section ul {
   margin: 0;
@@ -438,7 +553,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: calc(var(--sc-body) * var(--text-scale));
+  font-size: calc(17px * var(--text-scale));
   line-height: 1.5;
   color: var(--color-sc-ink);
 }
@@ -478,7 +593,8 @@
   gap: var(--space-3);
   min-height: var(--control-min-size);
   padding: var(--space-1) 0;
-  font-size: calc(var(--sc-body) * var(--text-scale));
+  font-size: calc(17px * var(--text-scale));
+  line-height: 1.5;
   cursor: pointer;
 }
 
@@ -616,8 +732,11 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* High contrast: chips and tabs take the 3px black edge and the ink selected tab stays
+/* High contrast: the segmented track gets the 3px black edge and the ink selected tab stays
    black on white (tokens flip in globals.css). */
+:global([data-contrast="high"]) .tabs {
+  border: var(--sc-border-width) solid var(--color-sc-border);
+}
 :global([data-contrast="high"]) .tabActive {
   background: var(--color-sc-ink);
   color: var(--color-sc-on-ink);
@@ -629,7 +748,7 @@
 @media (max-width: 399px) {
   :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .section h2,
   :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .section h2 {
-    font-size: min(calc(var(--sc-heading) * var(--text-scale)), 40px);
+    font-size: min(calc(22px * var(--text-scale)), 40px);
     overflow-wrap: normal;
     hyphens: none;
   }

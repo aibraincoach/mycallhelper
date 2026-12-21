@@ -75,7 +75,7 @@ const SCREENS: Screen[] = [
       await page.getByTestId("call-list").waitFor();
     },
   },
-  { name: "my calls (no helper, search with no match)", run: async (page, lang) => { await seed(page, { calls: [seededCalls(lang).ok] }); await page.goto(APP); await waitForHydration(page); await page.getByTestId("call-search-input").fill("zebra"); await page.getByTestId("call-search-no-results").waitFor(); } },
+  { name: "my calls (no helper, search with no match)", run: async (page, lang) => { await seed(page, { calls: [seededCalls(lang).ok] }); await page.goto(APP); await waitForHydration(page); await page.getByTestId("search-button").click(); await page.getByTestId("call-search-input").fill("zebra"); await page.getByTestId("call-search-no-results").waitFor(); } },
   {
     name: "the Aa sheet with the Language row",
     width: 390,
@@ -112,6 +112,7 @@ const SCREENS: Screen[] = [
       await waitForHydration(page);
       await page.getByRole("tab", { name: t(lang).summary.tabEverything }).click();
       await page.getByTestId("saved-full-text").waitFor();
+      await page.getByTestId("call-more").click();
       await page.getByTestId("delete-call").click();
       await page.getByTestId("delete-dialog").waitFor();
     },

@@ -82,7 +82,7 @@ test.describe("problem / error states", () => {
 test.describe("404 / not found", () => {
   test.use({ allowedConsoleErrors: [/404/] });
 
-  test("Granola centred column: serif 32 'I can't find this page.', black pill Go to My calls", async ({ page }) => {
+  test("Granola 404: full top bar, serif 36 'I can't find this page.', black pill, olive band below the fold", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const res = await page.goto(`${APP}this-page-does-not-exist`);
     expect(res?.status()).toBe(404);
@@ -91,46 +91,138 @@ test.describe("404 / not found", () => {
     await expect(box.getByRole("heading", { level: 1 })).toHaveText("I can't find this page.");
     const go = box.getByRole("link", { name: "Go to My calls" });
     await expect(go).toHaveAttribute("href", "/mycallhelper");
+    // Issue 282: the full top bar stays on the 404.
+    await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
+    await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
     const m = await page.evaluate(() => {
       const wrap = document.querySelector('[data-testid="not-found"]')!;
       const title = wrap.querySelector("h1")!;
       const cs = getComputedStyle(title);
       const btn = wrap.querySelector("a")!;
       const bcs = getComputedStyle(btn);
+      const band = document.querySelector('[data-testid="not-found-band"]')!;
+      const bandCs = getComputedStyle(band);
+      const card = band.firstElementChild as HTMLElement;
+      const cardCs = getComputedStyle(card);
+      const bandTitle = card.querySelector("p")!;
+      const bandBtn = card.querySelector("a")!;
       const r = wrap.getBoundingClientRect();
+      const tr = title.getBoundingClientRect();
+      const br = btn.getBoundingClientRect();
       return {
-        align: getComputedStyle(wrap).alignItems,
+        align: getComputedStyle(wrap.firstElementChild!).alignItems,
         family: cs.fontFamily.toLowerCase(),
         weight: cs.fontWeight,
         size: parseFloat(cs.fontSize),
+        titleTop: tr.top,
+        pillGap: br.top - tr.bottom,
         bg: bcs.backgroundColor,
         color: bcs.color,
         radius: bcs.borderTopLeftRadius,
-        h: btn.getBoundingClientRect().height,
+        h: br.height,
         centered: Math.abs(r.left + r.width / 2 - window.innerWidth / 2) < 2,
+        band: {
+          bg: bandCs.backgroundColor,
+          radius: bandCs.borderTopLeftRadius,
+          margin: bandCs.margin,
+          top: band.getBoundingClientRect().top,
+          belowFold: band.getBoundingClientRect().top > window.innerHeight,
+        },
+        card: {
+          bg: cardCs.backgroundColor,
+          radius: cardCs.borderTopLeftRadius,
+          padding: cardCs.padding,
+        },
+        bandTitle: {
+          family: getComputedStyle(bandTitle).fontFamily.toLowerCase(),
+          size: parseFloat(getComputedStyle(bandTitle).fontSize),
+          text: bandTitle.textContent?.trim(),
+        },
+        bandBtn: {
+          bg: getComputedStyle(bandBtn).backgroundColor,
+          color: getComputedStyle(bandBtn).color,
+          radius: getComputedStyle(bandBtn).borderTopLeftRadius,
+          text: bandBtn.textContent?.trim(),
+          href: bandBtn.getAttribute("href"),
+        },
+        scrollH: document.documentElement.scrollHeight,
+        innerH: window.innerHeight,
       };
     });
     expect(m.align).toBe("center");
     expect(m.family).toContain("literata");
     expect(m.weight).toBe("400");
-    expect(m.size).toBeCloseTo(32, 0);
+    expect(m.size).toBeCloseTo(36, 0);
+    expect(m.titleTop).toBeCloseTo(120, 0);
+    expect(m.pillGap).toBeCloseTo(24, 0);
     expect(m.bg).toBe("rgb(19, 20, 15)");
     expect(m.color).toBe("rgb(255, 255, 255)");
     expect(m.radius).toBe("999px");
     expect(m.h).toBeGreaterThanOrEqual(56);
     expect(m.centered).toBe(true);
+    expect(m.band.bg).toBe("rgb(201, 214, 91)");
+    expect(m.band.radius).toBe("24px");
+    expect(m.band.margin).toBe("64px 40px");
+    expect(m.band.belowFold, "band starts below the fold on 390x844").toBe(true);
+    expect(m.scrollH, "404 is the one page allowed to scroll").toBeGreaterThan(m.innerH);
+    expect(m.card.bg).toBe("rgb(255, 255, 255)");
+    expect(m.card.radius).toBe("16px");
+    expect(m.card.padding).toBe("40px");
+    expect(m.bandTitle.family).toContain("literata");
+    expect(m.bandTitle.size).toBeCloseTo(40, 0);
+    expect(m.bandTitle.text).toBe("Hear how it works in one minute.");
+    expect(m.bandBtn.bg).toBe("rgb(70, 82, 26)");
+    expect(m.bandBtn.color).toBe("rgb(255, 255, 255)");
+    expect(m.bandBtn.radius).toBe("999px");
+    expect(m.bandBtn.text).toBe("Try a sample call");
+    expect(m.bandBtn.href).toBe("/mycallhelper/demo");
     await go.click();
     await expect(page).toHaveURL(/\/mycallhelper\/?$/);
   });
 
+  test("laptop 404: Literata 56 title and the band below the fold", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${APP}no-such-page-here`);
+    await waitForHydration(page);
+    const m = await page.evaluate(() => {
+      const title = document.querySelector('[data-testid="not-found"] h1')!;
+      const band = document.querySelector('[data-testid="not-found-band"]')!;
+      return {
+        size: parseFloat(getComputedStyle(title).fontSize),
+        top: title.getBoundingClientRect().top,
+        bandTop: band.getBoundingClientRect().top,
+        bandW: band.getBoundingClientRect().width,
+        innerH: window.innerHeight,
+        innerW: window.innerWidth,
+        scrollX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(m.size).toBeCloseTo(56, 0);
+    expect(m.top).toBeCloseTo(120, 0);
+    expect(m.bandTop).toBeGreaterThan(m.innerH);
+    expect(m.bandW).toBeCloseTo(m.innerW - 80, 0);
+    expect(m.scrollX).toBe(0);
+  });
+
   for (const step of [0, 4] as const) {
-    test(`one screen: 404 390x844 ${step === 0 ? "100" : "200"}%`, async ({ page }) => {
+    test(`404 390x844 ${step === 0 ? "100" : "200"}%: band below the fold, the page scrolls`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await page.goto(`${APP}no-such-page-here`);
       await waitForHydration(page);
       await expect(page.getByTestId("not-found")).toBeVisible();
-      expect(await overflow(page), "no vertical scroll").toBeLessThanOrEqual(0);
+      const m = await page.evaluate(() => {
+        const band = document.querySelector('[data-testid="not-found-band"]')!;
+        return {
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
+          bandTop: band.getBoundingClientRect().top,
+          innerH: window.innerHeight,
+          scrollX: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(m.overflow, "404 scrolls").toBeGreaterThan(0);
+      expect(m.bandTop, "band starts below the fold").toBeGreaterThan(m.innerH);
+      expect(m.scrollX, "no sideways scroll").toBe(0);
     });
   }
 });

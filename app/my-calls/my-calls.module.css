@@ -15,21 +15,47 @@
   gap: var(--space-4);
 }
 
+@media (min-width: 500px) {
+  .shell {
+    /* Issue 282: the list starts 24px under the title row on laptop. */
+    gap: var(--space-5);
+  }
+}
+
 .topRow {
   flex: none;
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
 .topActions {
-  flex: none;
+  flex: 0 1 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-1);
   /* Room for the floating round "?" Help and Aa buttons (44px + 8px + 44px + 8px gap) at top right. */
   margin-right: calc(96px + var(--space-2));
+}
+
+/* Issue 282: on laptop Start listening is the black pill in the title row. */
+.startInline {
+  flex: none;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.startInline .startButton {
+  width: auto;
+  max-width: 100%;
+  min-height: var(--button-primary-min-height);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  font-size: calc(var(--font-body) * var(--text-scale));
 }
 
 .roundButton {
@@ -408,14 +434,14 @@
   flex-direction: column;
 }
 
-/* "Today" label: muted 16px, not uppercase. */
+/* "Today" label (issue 282): 15px 700 muted ink, 20px above the sheet. */
 .callDayHeading {
-  margin: var(--space-5) 0 var(--space-2);
+  margin: var(--space-5) 0 calc(var(--space-4) + var(--space-1));
   padding: 0;
   border: none;
   font-family: var(--font-family);
-  font-size: calc(var(--font-body) * var(--text-scale) * 16 / 22);
-  font-weight: 600;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
   color: var(--color-ink-muted);
@@ -425,25 +451,33 @@
   margin-top: 0;
 }
 
+/* Issue 282: each day group is one sheet (card colour, 1px card edge, radius 16), rows split by
+   a 1px hairline. */
 .callDayRows {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0;
+  background: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-group);
 }
 
-/* Phone: each call is its own white card with a date tile. */
+.callDayRows > li + li {
+  border-top: var(--rule-row) solid var(--color-row-hairline);
+}
+
 .callRow {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: 44px;
-  padding: var(--space-3);
-  border: 1px solid var(--color-card-border);
-  border-radius: var(--radius-group);
-  background: var(--color-card);
+  padding: calc(var(--space-3) + 2px) var(--space-4);
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: var(--color-ink);
   text-decoration: none;
 }
@@ -497,7 +531,7 @@
 
 .callRowTitle {
   font-family: var(--font-family);
-  font-size: calc(var(--font-body) * var(--text-scale) * 18 / 22);
+  font-size: calc(17px * var(--text-scale));
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: break-word;
@@ -505,60 +539,40 @@
 
 .callRowMeta {
   font-family: var(--font-family);
-  font-size: calc(var(--font-body) * var(--text-scale) * 16 / 22);
+  font-size: calc(15px * var(--text-scale));
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink-muted);
 }
 
-/* Chip: 36px tall, radius 10, 1px card border, icon + 16px verdict text. */
-.pill svg {
-  flex-shrink: 0;
-}
-
-.pill {
+/* Issue 282: status is an 8px dot plus a word in its colour, 14px 700, no chip box. */
+.status {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  min-height: 36px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-card-border);
-  border-radius: 10px;
-  background: transparent;
-  font-size: calc(var(--font-body) * var(--text-scale) * 16 / 22);
+  gap: var(--space-2);
+  font-size: calc(14px * var(--text-scale));
   font-weight: 700;
   line-height: 1.25;
 }
 
-.pillOk {
+.statusDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.statusOk {
   color: var(--color-ok-strong-text);
 }
 
-.pillCareful {
+.statusCareful {
   color: var(--color-careful-text);
 }
 
-.pillStop {
+.statusStop {
   color: var(--color-stop);
-}
-
-/* Wide (laptop/iPad): one white card per day with hairlines between rows. */
-@media (min-width: 700px) {
-  .callDayRows {
-    gap: 0;
-    background: var(--color-card);
-    border: 1px solid var(--color-card-border);
-    border-radius: var(--radius-group);
-  }
-  .callDayRows > li + li {
-    border-top: var(--rule-row) solid var(--color-card-border);
-  }
-  .callRow {
-    border: none;
-    border-radius: 0;
-    padding: var(--space-3) var(--space-4);
-    background: transparent;
-  }
 }
 
 .footer {
@@ -575,6 +589,21 @@
   gap: var(--space-2);
   /* Clear the floating round "?" and Aa buttons at the top right. */
   padding-right: calc(96px + var(--space-2));
+}
+
+@media (min-width: 500px) {
+  .searchHeader {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .searchHeader .callSearch {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .searchHeader .searchCancel {
+    flex: none;
+  }
 }
 
 .searchCancel {
@@ -620,8 +649,7 @@
 :global([data-contrast="high"]) .personButton,
 :global([data-contrast="high"]) .callRow,
 :global([data-contrast="high"]) .callDayRows,
-:global([data-contrast="high"]) .dateTile,
-:global([data-contrast="high"]) .pill {
+:global([data-contrast="high"]) .dateTile {
   border-color: var(--color-border);
 }
 

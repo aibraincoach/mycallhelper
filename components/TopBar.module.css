@@ -91,6 +91,40 @@
   white-space: nowrap;
 }
 
+/* Issue 282: the saved call's round back button: a 44px hit target around a 40px circle. */
+.roundBack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  text-decoration: none;
+}
+
+.roundBackFace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-card-border);
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-family: var(--font-family);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.roundBack:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: 50%;
+}
+
 /* "My calls" button on every screen except My calls (packet §3). */
 .back {
   display: inline-flex;

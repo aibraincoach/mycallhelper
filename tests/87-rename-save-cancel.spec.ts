@@ -47,6 +47,7 @@ async function openCall(page: Page): Promise<void> {
 async function startRename(page: Page): Promise<void> {
   await seed(page);
   await openCall(page);
+  await page.getByTestId("call-more").click();
   await page.getByTestId("change-name").click();
   await expect(page.getByTestId("call-title-input")).toBeFocused();
 }
@@ -126,7 +127,7 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     await page.getByTestId("call-title-save").click();
     await expect(page.getByTestId("call-title")).toHaveText("Bank call about my card");
     await expect(page.getByTestId("call-title-input")).toHaveCount(0);
-    await expect.poll(() => activeTestId(page)).toBe("change-name");
+    await expect.poll(() => activeTestId(page)).toBe("call-more");
     const announce = page.getByTestId("call-title-announce");
     await expect(announce).toHaveAttribute("role", "status");
     // No new words: the region reads the title and nothing else.
@@ -141,7 +142,7 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     await page.getByTestId("call-title-input").fill("Pharmacy refill");
     await page.getByTestId("call-title-input").press("Enter");
     await expect(page.getByTestId("call-title")).toHaveText("Pharmacy refill");
-    await expect.poll(() => activeTestId(page)).toBe("change-name");
+    await expect.poll(() => activeTestId(page)).toBe("call-more");
     expect(await storedTitle(page)).toBe("Pharmacy refill");
   });
 
@@ -151,7 +152,7 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     await page.getByTestId("call-title-input").press("Escape");
     await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
     await expect(page.getByTestId("call-title-input")).toHaveCount(0);
-    await expect.poll(() => activeTestId(page)).toBe("change-name");
+    await expect.poll(() => activeTestId(page)).toBe("call-more");
     expect(await storedTitle(page)).toBe(CALL.title);
   });
 
@@ -161,7 +162,7 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     await page.getByTestId("call-title-cancel").click();
     await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
     await expect(page.getByTestId("call-title-input")).toHaveCount(0);
-    await expect.poll(() => activeTestId(page)).toBe("change-name");
+    await expect.poll(() => activeTestId(page)).toBe("call-more");
     expect(await storedTitle(page)).toBe(CALL.title);
   });
 
@@ -191,7 +192,7 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     await expect(page.getByTestId("call-title-save")).toBeDisabled();
     await input.press("Enter");
     await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
-    await expect.poll(() => activeTestId(page)).toBe("change-name");
+    await expect.poll(() => activeTestId(page)).toBe("call-more");
     expect(await storedTitle(page)).toBe(CALL.title);
   });
 
@@ -232,7 +233,7 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     }
     await page.evaluate(() => (window as unknown as { __releaseSave: () => void }).__releaseSave());
     await expect(page.getByTestId("call-title")).toHaveText("Held save");
-    await expect.poll(() => activeTestId(page)).toBe("change-name");
+    await expect.poll(() => activeTestId(page)).toBe("call-more");
   });
 
   test("a failed save keeps the box with the typed name and the error line; a retry works", async ({ page }) => {
@@ -388,6 +389,7 @@ for (const c of PHONE_CASES)
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     if (c.width < 400) expect(long.font).toBeCloseTo(Math.min(titleFont, 40), 0);
     else expect(Math.abs(long.font - titleFont)).toBeLessThanOrEqual(0.5);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("change-name").click();
     await input.fill(LONG_NAME);
     fs.mkdirSync(RENAME_PROOF, { recursive: true });

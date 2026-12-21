@@ -54,6 +54,7 @@ test.describe("slice 09b proof captures", () => {
     }, STOP_CALL);
     await page.goto(`${APP}call?id=${STOP_CALL.id}`);
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await page.screenshot({ path: `${PROOF_ROOT}/after-delete-dialog-1180x820-100-normal.png`, fullPage: true });
   });

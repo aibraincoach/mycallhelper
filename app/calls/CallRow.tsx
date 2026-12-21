@@ -7,14 +7,13 @@ import { formatRowMeta } from "@/lib/calls/format-row";
 import { verdictLabel } from "@/lib/calls/label";
 import { listTitle } from "@/lib/calls/list-line";
 import { shownVerdict } from "@/lib/summary/display";
-import { OkGlyph, StopGlyph } from "@/app/my-calls/icons";
 import styles from "@/app/my-calls/my-calls.module.css";
 import { useT } from "@/lib/i18n/react";
 
-const PILL: Record<string, string> = {
-  "verdict-ok": styles.pillOk,
-  "verdict-careful": styles.pillCareful,
-  "verdict-stop": styles.pillStop,
+const STATUS: Record<string, string> = {
+  "verdict-ok": styles.statusOk,
+  "verdict-careful": styles.statusCareful,
+  "verdict-stop": styles.statusStop,
 };
 
 export function CallRow({ call, now, showDay = true }: { call: CallRecord & { about?: string[] }; now?: Date; showDay?: boolean }) {
@@ -22,7 +21,7 @@ export function CallRow({ call, now, showDay = true }: { call: CallRecord & { ab
   const t = useT();
   const shown = shownVerdict(call);
   const label = verdictLabel(shown, t);
-  const pill = PILL[label.className] ?? styles.pillOk;
+  const status = STATUS[label.className] ?? styles.statusOk;
   const date = new Date(call.startTime);
   const month = date.toLocaleDateString(localeOf(t) || "en-US", { month: "short" }).replace(".", "").toUpperCase();
   const day = date.getDate();
@@ -35,8 +34,8 @@ export function CallRow({ call, now, showDay = true }: { call: CallRecord & { ab
       <span className={styles.callRowBody}>
         <span className={styles.callRowTitle}>{listTitle(call, t)}</span>
         <span className={styles.callRowMeta}>{formatRowMeta(call.startTime, call.length, now, t, !showDay)}</span>
-        <span className={`${styles.pill} ${pill}`} data-verdict={shown} data-testid="call-row-label">
-          {shown === "stop" ? <StopGlyph /> : shown === "ok" ? <OkGlyph /> : <span aria-hidden>⚠</span>}
+        <span className={`${styles.status} ${status}`} data-verdict={shown} data-testid="call-row-label">
+          <span className={styles.statusDot} aria-hidden="true" />
           {label.text}
         </span>
       </span>

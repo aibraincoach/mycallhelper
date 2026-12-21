@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
@@ -61,10 +62,16 @@ export function AllowMicrophoneScreen() {
             <MicIcon />
           </span>
           <ul className={styles.privacyList}>
-            <li>{a.privacy.listen}</li>
+            <li className={styles.privacyExtra}>{a.privacy.listen}</li>
             <li>{a.privacy.keep}</li>
             <li>{a.privacy.notes}</li>
-            <li>{a.privacy.internet}</li>
+            <li className={styles.privacyExtra}>{a.privacy.internet}</li>
+            {/* Issue 282: at 175%+ the box keeps only the two short lines and this link. */}
+            <li className={styles.privacyMoreItem}>
+              <Link href="/help#recorded" className={styles.privacyMore} data-testid="mic-more-privacy">
+                {a.morePrivacy}
+              </Link>
+            </li>
           </ul>
         </div>
         <Link href="/help#recorded" className={styles.morePrivacy} data-testid="mic-more-privacy">

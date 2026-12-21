@@ -55,38 +55,6 @@ type Tab = "summary" | "full";
 /** Main's phone width (globals.css and Welcome use the same query). */
 const PHONE_QUERY = "(max-width: 499.98px)";
 
-function CalendarIcon() {
-  return (
-    <svg className={styles.chipIcon} aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </svg>
-  );
-}
-
-function VerdictChipIcon({ verdict }: { verdict: "ok" | "careful" | "stop" }) {
-  return (
-    <svg className={styles.chipIcon} aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-      {verdict === "stop" ? (
-        <>
-          <path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" />
-          <path d="M8 12h8" />
-        </>
-      ) : verdict === "careful" ? (
-        <>
-          <path d="M12 3 2 21h20z" />
-          <path d="M12 10v5M12 18h.01" />
-        </>
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m8 12 3 3 5-6" />
-        </>
-      )}
-    </svg>
-  );
-}
-
 export function CallScreen() {
   const t = useT();
   const s = t.summary;
@@ -111,6 +79,7 @@ export function CallScreen() {
   const [titleDraft, setTitleDraft] = useState("");
   const [reading, setReading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const summaryStarted = useRef(false);
   const stopReadingRef = useRef<(() => void) | null>(null);
   const fullTabRef = useRef<HTMLButtonElement>(null);
@@ -143,7 +112,9 @@ export function CallScreen() {
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, [editingTitle, titleIsPhone, titleDraft]);
-  const changeNameRef = useRef<HTMLButtonElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const firstMenuItemRef = useRef<HTMLButtonElement>(null);
   // Slice 52 F13: the title takes focus when the summary replaces "Writing your summary…".
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Slice 52 F5: focus goes to the sent line, or back to the Email button after a failure.
@@ -160,8 +131,7 @@ export function CallScreen() {
   const deleteTextId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Slice 25 (issue 104) and slice 52 F6: the delete confirm takes focus on "Keep it"; Escape or
-  // "Keep it" closes it and focus goes back to "Delete this call". Same refs as slice 25.
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  // "Keep it" closes it and focus goes back to the More button that opened the menu (issue 282).
   const keepRef = useRef<HTMLButtonElement>(null);
   const deleteConfirmRef = useRef<HTMLButtonElement>(null);
   // Slice 52: an element that should take focus once it is on screen (after the render that mounts it).
@@ -179,12 +149,32 @@ export function CallScreen() {
     if (dialog && !dialog.open) dialog.showModal();
     keepRef.current?.focus();
   }, [showDeleteConfirm]);
+  // Issue 282: the "⋯" menu takes focus on its first item; Escape or a press outside closes it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    firstMenuItemRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const fromInside = menuRef.current?.contains(document.activeElement) ?? false;
+      setMenuOpen(false);
+      if (fromInside) moreRef.current?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [menuOpen]);
   const closeDeleteConfirm = () => {
     if (deleting) return;
     dialogRef.current?.close();
     setShowDeleteConfirm(false);
     setDeleteError(false);
-    focusNext.current = deleteRef;
+    focusNext.current = moreRef;
   };
   // F13: when the summary replaces "Writing your summary…", focus goes to its title.
   const shownWritingRef = useRef(false);
@@ -247,11 +237,20 @@ export function CallScreen() {
     })();
   }, [call, id, refresh, router, writingParam]);
 
-  // Issue 180: leave the name editor; focus goes back to "Change name".
+  // Issue 180: leave the name editor; focus goes back to the More button (issue 282).
   const endTitleEdit = () => {
     setEditingTitle(false);
     setTitleError(false);
-    focusNext.current = changeNameRef;
+    focusNext.current = moreRef;
+  };
+
+  // Issue 282: Rename opens the name editor from the More menu.
+  const startRename = () => {
+    setMenuOpen(false);
+    setTitleDraft(call?.title || t.myCalls.untitled);
+    setTitleError(false);
+    setTitleAnnounce("");
+    setEditingTitle(true);
   };
 
   // Cancel or Escape: the old name stays. Ignored while a save is running.
@@ -321,7 +320,7 @@ export function CallScreen() {
       // call" if the dialog has closed meanwhile (PR 181).
       setDeleting(false);
       setDeleteError(true);
-      focusNext.current = dialogRef.current?.open ? deleteConfirmRef : deleteRef;
+      focusNext.current = dialogRef.current?.open ? deleteConfirmRef : moreRef;
       return;
     }
     // F6: replace, so Back never lands on the deleted call.
@@ -366,7 +365,9 @@ export function CallScreen() {
     } finally {
       emailSendingRef.current = false;
       setEmailSending(false);
-      // F5: the button that had focus goes away when sent; focus the sent line, or the button again.
+      // Issue 282: on success the menu closes and the muted emailed line takes focus; on a
+      // failure the menu stays open with the button's failure words.
+      if (sent) setMenuOpen(false);
       focusNext.current = sent ? emailSentRef : emailButtonRef;
     }
   };
@@ -534,23 +535,80 @@ export function CallScreen() {
           </h1>
         )}
           {!editingTitle ? (
-            <button
-              type="button"
-              ref={changeNameRef}
-              className={styles.chipButton}
-              data-testid="change-name"
-              onClick={() => {
-                setTitleDraft(call.title || t.myCalls.untitled);
-                setTitleError(false);
-                setTitleAnnounce("");
-                setEditingTitle(true);
-              }}
-            >
-              <span className={styles.chipFace}>
-                <ActionIcon name="pencil" />
-                {s.changeName}
-              </span>
-            </button>
+            <div className={styles.moreWrap} ref={menuRef}>
+              <button
+                type="button"
+                ref={moreRef}
+                className={styles.moreButton}
+                data-testid="call-more"
+                aria-label={s.more}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <span className={styles.moreFace} aria-hidden="true">
+                  ⋯
+                </span>
+              </button>
+              {menuOpen ? (
+                <div className={styles.menu} role="menu" aria-label={s.more} data-testid="call-menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    ref={firstMenuItemRef}
+                    className={styles.menuItem}
+                    data-testid="change-name"
+                    onClick={startRename}
+                  >
+                    {s.changeName}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={styles.menuItem}
+                    data-testid="menu-read-aloud"
+                    onClick={() => {
+                      toggleReadAloud();
+                      setMenuOpen(false);
+                      moreRef.current?.focus();
+                    }}
+                  >
+                    {reading ? s.stopReading : s.readAloud}
+                  </button>
+                  {helperCanEmail && !summaryEmailSent && emailLive ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      ref={emailButtonRef}
+                      className={styles.menuItem}
+                      data-testid="email-helper"
+                      disabled={emailSending}
+                      aria-busy={emailSending || undefined}
+                      onClick={() => void sendSummaryEmail()}
+                    >
+                      {emailSending
+                        ? t.helperEmail.sending
+                        : showSummaryEmailRetry || emailError
+                          ? t.helperEmail.sendFailed
+                          : t.helperEmail.sendLabel(helperName)}
+                    </button>
+                  ) : null}
+                  <div className={styles.menuRule} role="separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.menuItem} ${styles.menuDanger}`}
+                    data-testid="delete-call"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setShowDeleteConfirm(true);
+                    }}
+                  >
+                    {s.deleteCall}
+                  </button>
+                </div>
+              ) : null}
+            </div>
           ) : null}
         {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
         <span className="visually-hidden" role="status" data-testid="call-title-announce">
@@ -559,56 +617,39 @@ export function CallScreen() {
       </div>
 
       <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-        <div className={styles.chipRow}>
+        <div className={styles.chipRow} data-testid="call-chips">
           <span className={styles.chip} data-testid="call-facts">
-            <CalendarIcon />
             {formatCallFacts(call.startTime, call.length, t)}
           </span>
           <span className={`${styles.chip} ${styles.verdictChip}`} data-verdict={shown}>
-            <VerdictChipIcon verdict={shown} />
             {verdict.heading}
           </span>
-          <button type="button" className={styles.chipButton} data-testid="read-aloud" onClick={() => toggleReadAloud()}>
+          <button
+            type="button"
+            className={`${styles.chipButton} ${styles.readAloudChip}`}
+            data-testid="read-aloud"
+            onClick={() => toggleReadAloud()}
+          >
             <span className={styles.chipFace}>
               <ActionIcon name="speaker" />
               {reading ? s.stopReading : s.readAloud}
             </span>
           </button>
-          {helperCanEmail && (summaryEmailSent || emailLive) ? (
-            // F5: one polite status region around the email area, so Sending, Emailed and the
-            // failure are each announced (with today's words; nothing new is said).
-            <span className={styles.emailArea} role="status" data-testid="email-helper-live">
-              {helperCanEmail && summaryEmailSent ? (
-                <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
-                  {summaryEmailedLine(helperName, summaryEmailedAt!, t)}
-                </HelperEmailStatus>
-              ) : null}
-              {helperCanEmail && !summaryEmailSent && emailLive ? (
-                <button
-                  type="button"
-                  ref={emailButtonRef}
-                  className={styles.chipButton}
-                  data-testid="email-helper"
-                  disabled={emailSending}
-                  aria-busy={emailSending || undefined}
-                  onClick={() => void sendSummaryEmail()}
-                >
-                  <span className={styles.chipFace}>
-                    <ActionIcon name="envelope" />
-                    {emailSending
-                      ? t.helperEmail.sending
-                      : showSummaryEmailRetry || emailError
-                        ? t.helperEmail.sendFailed
-                        : t.helperEmail.sendLabel(helperName)}
-                  </span>
-                </button>
-              ) : null}
-            </span>
-          ) : null}
         </div>
-        {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
-          <p className={styles.greenChip} data-testid="hung-up-well-done">
-            <ActionIcon name="check" />
+        {helperCanEmail && summaryEmailSent ? (
+          <p className={styles.mutedStatus}>
+            {/* F5: one polite status region for the emailed line. */}
+            <span className={styles.emailArea} role="status" data-testid="email-helper-live">
+              <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
+                {summaryEmailedLine(helperName, summaryEmailedAt!, t)}
+              </HelperEmailStatus>
+            </span>
+            {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
+              <span data-testid="hung-up-well-done">{verdict.hungUpExtra}</span>
+            ) : null}
+          </p>
+        ) : shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
+          <p className={styles.mutedStatus} data-testid="hung-up-well-done">
             {verdict.hungUpExtra}
           </p>
         ) : null}
@@ -693,19 +734,6 @@ export function CallScreen() {
         </>
       )}
 
-      <div className={styles.footer} data-testid="call-actions">
-        <button
-          type="button"
-          className={`text-button text-button-danger ${styles.deleteCall}`}
-          data-testid="delete-call"
-          ref={deleteRef}
-          onClick={() => setShowDeleteConfirm(true)}
-        >
-          <ActionIcon name="trash" />
-          {s.deleteCall}
-        </button>
-      </div>
-
       {showDeleteConfirm ? (
         <dialog
           ref={dialogRef}
@@ -713,7 +741,7 @@ export function CallScreen() {
           data-testid="delete-dialog"
           aria-labelledby={deleteTextId}
           onCancel={(e) => {
-            // F6: Escape is "Keep it" (and focus goes back to "Delete this call").
+            // F6: Escape is "Keep it" (and focus goes back to the More button).
             e.preventDefault();
             closeDeleteConfirm();
           }}
@@ -721,7 +749,7 @@ export function CallScreen() {
             // If the browser closes it anyway (a repeated Escape can't be held), keep the page in
             // step, even mid-delete (the delete still finishes and goes to My calls).
             setShowDeleteConfirm(false);
-            focusNext.current = deleteRef;
+            focusNext.current = moreRef;
           }}
         >
           <p id={deleteTextId}>{s.deleteConfirmText}</p>

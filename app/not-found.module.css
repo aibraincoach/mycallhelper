@@ -1,6 +1,138 @@
-/* Granola 404 / call-not-found (designer 18:51Z–02:55Z, one-screen 2:56Z):
-   centred column, serif 32px title, black pill "Go to My calls". Fits one screen. */
+/* Granola 404 (issue 282): full top bar kept; serif message 120px from the top, centred,
+   black pill 24px below; the olive band sits below the fold and the page scrolls. */
 
+.nfPage {
+  width: 100%;
+  min-width: 0;
+}
+
+.nfHero {
+  min-height: calc(100dvh - var(--bar-height));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-5);
+  padding-top: calc(120px - var(--bar-height));
+  box-sizing: border-box;
+}
+
+.nfTitle {
+  margin: 0;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  font-size: calc(56px * var(--text-scale));
+  color: var(--color-ink);
+}
+
+.nfButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-primary-min-height);
+  max-width: 100%;
+  padding: var(--button-primary-padding);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-sheet);
+  font-family: inherit;
+  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.nfButton:focus-visible,
+.nfBandButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The band: olive-green, radius 24, margin 64px 40px; a white card inside with 40px padding. */
+.nfBand {
+  margin: calc(var(--space-6) * 2) calc(var(--space-6) + var(--space-2));
+  padding: var(--space-5);
+  border-radius: var(--radius-404-band);
+  background: var(--color-404-band);
+  box-sizing: border-box;
+}
+
+.nfBandCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: calc(var(--space-6) + var(--space-2));
+  border-radius: var(--sc-radius-card);
+  background: var(--color-404-card);
+  box-sizing: border-box;
+}
+
+.nfBandTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  font-size: calc(40px * var(--text-scale));
+  color: var(--color-ink);
+}
+
+.nfBandButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-primary-min-height);
+  max-width: 100%;
+  padding: var(--button-primary-padding);
+  border-radius: var(--radius-pill);
+  background: var(--color-404-olive);
+  color: var(--color-on-brand);
+  font-family: inherit;
+  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+@media (max-width: 499.98px) {
+  .nfTitle {
+    font-size: calc(36px * var(--text-scale));
+  }
+}
+
+/* Narrowest phones: keep the band card's copy readable without a mid-word break. */
+@media (max-width: 399.98px) {
+  .nfBandTitle {
+    font-size: min(calc(40px * var(--text-scale)), 40px);
+  }
+}
+
+@media (max-width: 359.98px) {
+  .nfBand {
+    margin-left: var(--space-4);
+    margin-right: var(--space-4);
+    padding: var(--space-3);
+  }
+  .nfBandCard {
+    padding: var(--space-5);
+  }
+}
+
+:global([data-contrast="high"]) .nfBand {
+  border: var(--sc-border-width) solid var(--color-border);
+}
+
+:global([data-contrast="high"]) .nfBandCard {
+  border: var(--sc-border-width) solid var(--color-border);
+}
+
+/* Issue 93: "I can't find this call" (CallNotFound) keeps its own centred one-screen card. */
 .wrap {
   display: flex;
   flex-direction: column;

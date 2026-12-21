@@ -2,17 +2,29 @@
 
 import Link from "next/link";
 import { useT } from "@/lib/i18n/react";
+import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import styles from "./not-found.module.css";
 
-/** Granola 404: a centred column with the serif title and the black pill back to My calls. */
+/** Granola 404 (issue 282): the serif message and black pill in a full-height hero, with the
+    olive "Try a sample call" band below the fold; this is the one page allowed to scroll. */
 export function NotFound() {
   const t = useT();
   return (
-    <div className={styles.wrap} data-testid="not-found">
-      <h1 className={styles.title}>{t.notFound.title}</h1>
-      <Link href="/" className={styles.button}>
-        {t.callNotFound.goToMyCalls}
-      </Link>
+    <div className={styles.nfPage} data-testid="not-found">
+      <section className={styles.nfHero}>
+        <h1 className={styles.nfTitle}>{t.notFound.title}</h1>
+        <Link href="/" className={styles.nfButton}>
+          {t.callNotFound.goToMyCalls}
+        </Link>
+      </section>
+      <section className={styles.nfBand} data-testid="not-found-band">
+        <div className={styles.nfBandCard}>
+          <p className={styles.nfBandTitle}>{t.notFound.bandTitle}</p>
+          <Link href="/demo" className={styles.nfBandButton} data-testid="not-found-sample" onClick={() => primeDemoAudio()}>
+            {t.myCalls.trySample}
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

@@ -213,6 +213,16 @@
   --color-step-2-bg: #e6f0e1;
   --color-step-3-bg: #f8e1de;
 
+  /* Issue 282 saved-call, My calls and 404 designer values. */
+  --color-sc-tab-track: #ecede7;
+  --shadow-sc-tab: 0 1px 2px rgb(0 0 0 / 8%);
+  --color-sc-delete: #b3261e;
+  --shadow-sc-menu: 0 4px 16px rgb(0 0 0 / 12%);
+  --color-row-hairline: #eeefe9;
+  --color-404-band: #c9d65b;
+  --color-404-olive: #46521a;
+  --color-404-card: #ffffff;
+  --radius-404-band: 24px;
   /* Issue 283 Help area: subtle row divider and active question fill. */
   --color-help-rule: #eeefe9;
   --color-help-active: #ecede7;
@@ -330,6 +340,15 @@
   --color-field-border: #000000;
   --rule-field: 2px;
   --shadow-g-window: none;
+  /* Issue 282 tokens in high contrast. */
+  --color-sc-tab-track: #ffffff;
+  --shadow-sc-tab: none;
+  --color-sc-delete: #a00000;
+  --shadow-sc-menu: none;
+  --color-row-hairline: #000000;
+  --color-404-band: #ffffff;
+  --color-404-olive: #000000;
+  --color-404-card: #ffffff;
 }
 
 /* Issue 234 D6: press feedback is colour-only (background, text, edge), 90 ms. No transform,
@@ -497,6 +516,14 @@ main.page:has([data-testid="call-summary"]) {
 
 .page-content:has([data-testid="problem-page"]) {
   max-width: 860px;
+}
+
+/* Issue 282: the 404 page spans the page (the band has its own 40px side margins and scrolls). */
+.page:has([data-testid="not-found"]) {
+  padding: 0 0 var(--space-6);
+}
+.page-content:has([data-testid="not-found"]) {
+  max-width: none;
 }
 
 .helper-line {
