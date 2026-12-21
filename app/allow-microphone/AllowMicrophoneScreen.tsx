@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
