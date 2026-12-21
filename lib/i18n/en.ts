@@ -491,4 +491,52 @@ export const en = {
     removedEmailAddress: "[email address removed]",
     removedNumber: "[number removed]",
   },
+
+  /** Issue 283 / 279: Help area with clickable questions (designer exact words, Q1-Q6; Q7 held for owner). */
+  help: {
+    label: "Help",
+    title: "Questions",
+    heading: "HELP",
+    frontLink: "Questions? Read the help",
+    moreAboutPrivacy: "More about privacy",
+    moreHelp: "More help",
+    stillStuck: "Still stuck? Ask your person, or try a sample call to see how it works.",
+    addMyPerson: "Add my person",
+    backLabel: "Back",
+    items: {
+      start: {
+        q: "How do I start?",
+        p1: "Put your phone on speaker and set it next to this screen.",
+        p2: { before: "Press ", bold1: "Start listening", mid: ". When your browser asks, press ", bold2: "Allow", after: "." },
+        p3: "Talk as usual. I write down what's said.",
+      },
+      stop: {
+        q: "What does STOP mean?",
+        p1: "STOP means the call sounds like a scam. Hang up right away.",
+        p2: "Don't give a code, a password, a card number, gift cards, or control of your screen.",
+        p3: "Then call someone you trust, using a number you already know.",
+      },
+      recorded: {
+        q: "Is it recorded?",
+        p1: "No. I don't keep the recording.",
+        p2: "I only listen while this page is open.",
+        p3: "What I hear is sent over the internet so I can write notes. The notes stay on this device.",
+      },
+      person: {
+        q: "How do I add my person?",
+        p1: { before: "Go to ", bold1: "My calls", mid: " and press ", bold2: "Your person", after: " at the top." },
+        p2: { before: "Type their name and email, then press ", bold: "Save", after: "." },
+        p3: "If a call sounds like a scam, I email them so they can check on you.",
+      },
+      cost: {
+        q: "Does it cost anything?",
+        p1: "No. It's free, and there's no sign-in.",
+      },
+      cantHear: {
+        q: "What if it can't hear the call?",
+        p1: "Turn up your phone's speaker, or move the phone closer to this screen.",
+        p2: "I can't check for warning signs until I can hear the call.",
+      },
+    },
+  },
 } as const;

@@ -420,6 +420,27 @@
   color: var(--color-ink-muted);
 }
 
+/* Issue 283: underlined 16px link to /help directly under the privacy line. */
+.onboardingHelpLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  padding: 0;
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: min(calc(16px * var(--text-scale)), 26px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.onboardingHelpLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ink);
+  outline-offset: var(--focus-ring-offset);
+}
+
 /* ---- Painted hillside scene & whole product pieces ---------------------- */
 
 .scenePanel {
@@ -838,15 +859,18 @@
 /* At 175%+ on laptop/iPad: hide How it works and tighten vertical gaps so 1280x800 200%
    fits one screen with 0px scroll; on tablet portrait hide the picture panel too. */
 @media (min-width: 600px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboarding {
+    padding-top: var(--space-3);
+  }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .how {
     display: none;
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
-    margin: var(--space-3) 0 var(--space-4);
+    margin: var(--space-2) 0 var(--space-3);
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingRealCall,
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
   }
 }
 
@@ -945,6 +969,14 @@
     margin-top: var(--space-3);
   }
 
+  .onboardingHelpLink {
+    order: 7;
+    align-self: center;
+    text-align: center;
+    font-size: 14px;
+    min-height: var(--control-min-size);
+  }
+
   .how {
     display: none;
   }
@@ -1012,5 +1044,12 @@
     font-size: calc(16px * var(--text-scale));
     line-height: 1.2;
     margin-top: var(--space-3);
+  }
+
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingHelpLink {
+    align-self: flex-start;
+    text-align: left;
+    font-size: 20px;
+    min-height: var(--control-min-size);
   }
 }

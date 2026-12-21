@@ -360,3 +360,110 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* Issue 283: 40px round "?" Help button left of Aa (inside a 44px touch target), on every
+   screen except Listening and STOP; and phone /help top bar ("‹" + "Help" in Literata 20px). */
+.helpButton,
+.helpBackButton {
+  flex: none;
+  width: var(--control-min-size);
+  height: var(--control-min-size);
+  min-width: var(--control-min-size);
+  min-height: var(--control-min-size);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.helpCircle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--color-card-border);
+  background: var(--color-card);
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.helpButton:focus-visible,
+.helpBackButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: 50%;
+}
+
+:global([data-contrast="high"]) .helpCircle {
+  border-color: var(--color-border);
+}
+
+.helpMobileLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.helpBarTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+
+.brandWideOnly,
+.backWideOnly {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .helpMobileLeft {
+    display: none;
+  }
+  .brandWideOnly {
+    display: flex;
+  }
+  .backWideOnly {
+    display: inline-flex;
+  }
+}
+
+/* Narrow phones (360px) when My calls + ? + Aa sit in the top bar: keep the wordmark
+   and all three 44px controls unclipped on one row. */
+@media (max-width: 419.98px) {
+  .bar:not(.barMyCalls):not(.barListening) {
+    padding: 0 var(--space-2);
+    gap: var(--space-1);
+  }
+  .bar:not(.barMyCalls):not(.barListening) .brand {
+    gap: var(--space-1);
+  }
+  .bar:not(.barMyCalls):not(.barListening) .wordmarkMark {
+    width: 20px;
+    height: 20px;
+  }
+  .bar:not(.barMyCalls):not(.barListening) .title {
+    font-size: 16px;
+  }
+  .bar:not(.barMyCalls):not(.barListening) .right {
+    gap: var(--space-1);
+  }
+  .bar:not(.barMyCalls):not(.barListening) .back {
+    padding: var(--space-1) var(--space-2);
+    font-size: 14px;
+  }
+}

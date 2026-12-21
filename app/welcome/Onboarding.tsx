@@ -141,6 +141,9 @@ export function Onboarding() {
           <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
             {t.welcome.hero.privacy}
           </p>
+          <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link">
+            {t.help.frontLink}
+          </Link>
         </div>
 
         {/* Issue 278: full-bleed painted hillside scene holding whole product pieces (never cropped). */}

@@ -34,7 +34,7 @@ test.describe("front page (first visit)", () => {
     const button = page.getByTestId("welcome-try-sample");
     await expect(button).toHaveText("Try a sample call");
     await expect(button).toHaveAttribute("href", /\/mycallhelper\/demo$/);
-    await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
+    await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
     await expect(page.locator("main button")).toHaveText(["Or start listening on a real call"]);
     await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
     await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
@@ -454,9 +454,8 @@ test.describe("How to use this and empty My calls", () => {
     await page.reload();
     await waitForHydration(page);
     await page.getByTestId("how-to-use").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-    await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HEADLINE);
+    await expect(page).toHaveURL(/\/mycallhelper\/help$/);
+    await expect(page.getByTestId("help-screen")).toBeVisible();
     // Returning visitor: the top bar's My calls button goes back.
     await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
     await page.getByTestId("top-bar-my-calls").click();
