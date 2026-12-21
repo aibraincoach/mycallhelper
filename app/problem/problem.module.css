@@ -65,6 +65,8 @@
 
 .tryAgain {
   display: inline-flex;
+  align-self: stretch;
+  width: 100%;
   align-items: center;
   justify-content: center;
   min-height: var(--button-primary-min-height);
@@ -109,4 +111,18 @@
 /* Item 9: high contrast keeps the 3px edge. */
 :global([data-contrast="high"]) .card {
   --problem-card-edge: 3px;
+}
+
+
+/* Item 9: the underlined "Go to My calls" text link under Try again (frames 14a-14e). */
+.goToMyCalls {
+  align-self: flex-start;
+  font-size: inherit;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.goToMyCalls:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ink);
+  outline-offset: var(--focus-ring-offset);
 }

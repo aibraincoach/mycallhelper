@@ -435,7 +435,10 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
     await page.getByTestId("start-again").click();
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
     await expect(pill).not.toHaveAttribute("data-stopped", "true");
-    await expect(pill).toContainText("Problem");
+    // V4 pill: during a problem the pill stays "Listening" (data-problem marks it); only a
+    // stopped session reads "Stopped listening".
+    await expect(pill).toHaveAttribute("data-problem", "d");
+    await expect(pill).toContainText("Listening");
     // Try again succeeds: back to Listening, never stuck on Problem or Stopped.
     await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 5_000 });

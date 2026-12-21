@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
-import { isProblemKind } from "@/lib/listening/problems";
+import { isProblemKind, problemsCopy } from "@/lib/listening/problems";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { ProblemPanel } from "./ProblemPanel";
 import { useT } from "@/lib/i18n/react";
@@ -44,7 +45,24 @@ export function ProblemScreen() {
   return (
     <div className={styles.page} data-testid="problem-page">
       <h1 className={styles.pageTitle}>{t.problems.pageTitle}</h1>
-      <ProblemPanel kind={kind} busy={busy} announce={announce.kind === kind ? announce.n : 0} onTryAgain={() => void tryAgain()} />
+      <ProblemPanel kind={kind} announce={announce.kind === kind ? announce.n : 0} />
+      {/* Item 9 (board Missing-D frames 14a-14e): Try again is full width BELOW the card,
+          with the underlined "Go to My calls" text link under it. */}
+      {problemsCopy(t)[kind].tryAgain ? (
+        <button
+          type="button"
+          className={styles.tryAgain}
+          onClick={() => void tryAgain()}
+          disabled={busy}
+          aria-busy={busy || undefined}
+          data-testid="problem-try-again"
+        >
+          {t.problems.tryAgain}
+        </button>
+      ) : null}
+      <Link href="/my-calls" className={styles.goToMyCalls} data-testid="problem-go-to-my-calls">
+        {t.problems.goToMyCalls}
+      </Link>
     </div>
   );
 }
