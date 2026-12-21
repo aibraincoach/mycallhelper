@@ -120,17 +120,17 @@ for (const vp of [
     await page.waitForTimeout(700);
     await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-stop.png`) });
 
-    // Title, warning-space top and bottom bar never move in any state. The warning space's
-    // height and the notes' top edge hold in calm and Be careful; in STOP main's V3 STOP card
-    // box is kept as it is until V4-4 replaces it, so the slot grows to hold it.
+    // V4-4: the fixed warning space is tall enough for the tallest STOP card at 100%, so
+    // NOTHING MOVES: title, warning space (y and height), notes label and bottom bar keep
+    // identical positions in calm, Be careful and STOP.
     for (const [name, m] of [["careful", careful], ["stop", stop]] as const) {
       expect(m.titleTop, `title y in ${name}`).toBe(calm.titleTop);
       expect(m.warnTop, `warning space y in ${name}`).toBe(calm.warnTop);
+      expect(m.warnHeight, `warning space height in ${name}`).toBe(calm.warnHeight);
+      expect(m.notesTop, `notes label y in ${name}`).toBe(calm.notesTop);
       expect(m.barTop, `bottom bar y in ${name}`).toBe(calm.barTop);
       expect(m.barHeight, `bottom bar height in ${name}`).toBe(calm.barHeight);
     }
-    expect(careful.warnHeight, "warning space height in careful").toBe(calm.warnHeight);
-    expect(careful.notesTop, "notes label y in careful").toBe(calm.notesTop);
   });
 }
 

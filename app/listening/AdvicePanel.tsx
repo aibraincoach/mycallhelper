@@ -267,7 +267,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props,
             <p className="v4-stop-quote-text">{f.quote(reason.quote)}</p>
           </div>
         ) : null}
-        <p className="v4-stop-why stop-why" data-testid="stop-why">
+        <p className="v4-stop-why" data-testid="stop-why">
           {reason?.why ? `${reason.why} ${v.notesBelow}` : `${s.codes.long} ${v.notesBelow}`}
         </p>
         {!personSet ? (

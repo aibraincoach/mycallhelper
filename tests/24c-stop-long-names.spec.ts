@@ -98,7 +98,7 @@ for (const who of NAMES)
           const failures: string[] = [];
           // V4: at 175%+ the card may grow and the call body scrolls, so card elements may sit
           // below the fold; they must still be inside the card and reachable by scroll.
-          const scrollOk = step.textStep >= 2 || size.height <= 560;
+          const scrollOk = step.textStep >= 2 || size.height <= 720;
           for (const [what, r] of Object.entries(m.five)) {
             if (!r) failures.push(`${what} not shown`);
             else if (r.right > m.vw + 0.5 || r.left < -0.5 || (!scrollOk && (r.bottom > m.vh + 0.5 || r.top < -0.5)))

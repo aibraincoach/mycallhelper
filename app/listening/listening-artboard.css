@@ -2054,7 +2054,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-warn {
   position: relative;
-  min-height: 272px;
+  min-height: var(--v4-warn-h);
   box-sizing: border-box;
   display: flex;
 }
@@ -2062,7 +2062,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   position: relative;
   flex: 1 1 auto;
   width: 100%;
-  min-height: 272px;
+  min-height: var(--v4-warn-h);
   box-sizing: border-box;
   border-radius: 16px;
   display: flex;
@@ -2301,6 +2301,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening[data-level="stop"] .listening-body {
   overflow-y: auto;
+  gap: var(--space-4);
 }
 [data-text-step="2"] .listening .listening-body {
   overflow-y: auto;
@@ -2433,17 +2434,17 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listening .advice,
 .listening .notes,
 .listening .stop-block {
-  transition: none;
-  animation-name: none;
+  transition: none !important;
+  animation-name: none !important;
 }
 .listening .v4-card.v4-in,
 .listening .note.v4-in {
-  animation: v4-fade 0.6s ease-out both;
+  animation: v4-fade 0.6s ease-out both !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .listening .v4-card.v4-in,
   .listening .note.v4-in {
-    animation: none;
+    animation: none !important;
   }
 }
 /* The warning triangle scales with the heading at 200% (planner note on V4-2). */
@@ -2540,12 +2541,11 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   align-items: center;
   justify-content: center;
   min-height: 56px;
-  padding: 0 var(--space-4);
-  border-radius: 999px;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
   min-width: 0;
   padding: 0 var(--space-3);
-  font-size: 18px;
+  border-radius: 999px;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(18px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
@@ -2610,25 +2610,61 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 
 /* V4-4: the STOP bar buttons and the false-alarm link carry the app's own focus ring. */
 .listening .v4-bar-primary:focus-visible,
-.listening .v4-bar-outline:focus-visible,
-.listening .v4-stop-false:focus-visible {
+.listening .v4-bar-outline:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+/* On the red card the focus ring is white (8.0:1 on #B3261E), not dark ink. */
+.listening .v4-stop-false:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-page);
   outline-offset: var(--focus-ring-offset);
 }
 
 
-/* V4-4: both STOP bar buttons use the same capped 18px size; the primary (I hung up) is
-   never smaller than Call, and the V3 fit-step font sizes never apply to the bar. */
-.listening .listen-bar .v4-bar-primary,
-.listening .listen-bar .v4-bar-outline,
-.listening .listen-bar .stop-call {
-  font-size: 18px;
-  font-weight: 700;
-}
 /* V4-4: STOP is heavy sans bold per V4Phone (not Literata), at the board's 46px scaled. */
 .listening .v4-stop-word.stop-word {
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
   font-size: calc(46px * var(--text-scale));
   font-weight: 700;
   line-height: 1;
+}
+
+/* V4-1 phone 175%+: the tip's second line is reassurance, not safety; it steps aside so the
+   card and the first note fit above the bottom bar. The note time stacks above its line so
+   it never collides with the words (kept in STOP too). */
+@media (max-width: 499.98px) {
+  [data-text-step="3"] .listening .v4-tip-calm,
+  [data-text-step="4"] .listening .v4-tip-calm {
+    display: none;
+  }
+}
+[data-text-step="3"] .listening .note,
+[data-text-step="4"] .listening .note {
+  flex-direction: column;
+  gap: 4px;
+}
+[data-text-step="3"] .listening .note-time,
+[data-text-step="4"] .listening .note-time {
+  width: auto;
+  padding-top: 0;
+}
+/* V4-4: "Hang up now." is heavy sans bold per V4Phone (not the V3 Literata stop line). */
+.listening .v4-stop-hangup.stop-line {
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(23px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* High contrast: the tip card keeps a 3px edge; the THEY SAID box gets a 2px white edge; the
+   STOP causing note gets a 3px black border like the calm and careful causing notes. */
+[data-contrast="high"] .listening .v4-tip {
+  border: 3px solid var(--color-v4-line);
+}
+[data-contrast="high"] .listening .v4-stop-quote {
+  border: 2px solid var(--color-page);
+}
+[data-contrast="high"] .listening .note-stop-hot {
+  outline: none;
+  border: 3px solid var(--color-v4-line);
 }

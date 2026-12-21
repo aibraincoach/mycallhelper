@@ -142,7 +142,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
                 const hotNote = state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight;
                 const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;
                 const newest = !hotNote && state.level === "ok" && i === notes.length - 1;
-                const cls = ["note", "v4-in", hotNote ? "note-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
+                const cls = ["note", "v4-in", hotNote ? "note-hot" : "", stopNote ? "note-stop-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
                 const at = n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
                 return (
                 <li

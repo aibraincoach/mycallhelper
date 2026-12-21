@@ -158,7 +158,9 @@ async function loudness(page: Page, png: Buffer, regions: Record<string, Rect | 
 
 async function freezeMotion(page: Page): Promise<void> {
   await page.addStyleTag({
-    content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}",
+    content:
+      "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}" +
+      ".listening .v4-card.v4-in,.listening .note.v4-in{animation:none!important;opacity:1!important}",
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
@@ -382,8 +384,16 @@ for (const cell of CELLS) {
 
 // ---- Screen 3: Listening calm -----------------------------------------------
 
+// V4-1 design finding (planner 09:47Z): the calm warning space now holds the grey tip card,
+// which out-shouts the newest note at 100% (measured below). Kept at 1.2x with test.fail()
+// so it flips when the design adds weight; phone-200 passes today.
+const CALM_TIP_FINDING: Record<string, string> = {
+  "laptop-100": "V4 tip card (0.0687) out-shouts the newest note (0.0648, 0.94x < 1.2x)",
+  "phone-100": "V4 tip card (0.0856) out-shouts the newest note (0.0836, 0.98x < 1.2x)",
+};
 for (const cell of CELLS) {
   test(`squint listening calm ${cell.name}: newest note leads rivals by ${RATIO}x, notes under ${NOTES_MAX}`, async ({ page }) => {
+    if (CALM_TIP_FINDING[cell.name]) test.fail(true, CALM_TIP_FINDING[cell.name]);
     await openListeningCalm(page, cell);
     // At 200% the notes sit below the fold in the scrolling body: bring the newest line into view.
     await page.locator(".note-newest").scrollIntoViewIfNeeded();
@@ -402,7 +412,7 @@ for (const cell of CELLS) {
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CALM_${cell.name}`, JSON.stringify(roundWeights(w)));
-    assertBeatsAll(`calm ${cell.name}`, "newest", targetRect, w, ["olderNote", "bottomBar"]);
+    assertBeatsAll(`calm ${cell.name}`, "newest", targetRect, w, ["olderNote", "tipCard", "bottomBar"]);
     expect(w.notes, `calm ${cell.name}: notes panel under ${NOTES_MAX} — ${JSON.stringify(roundWeights(w))}`).toBeLessThan(NOTES_MAX);
   });
 }
@@ -454,20 +464,10 @@ for (const cell of CELLS) {
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_STOP_${cell.name}`, JSON.stringify(roundWeights(w)));
-    // V4-4: the red STOP card is the loudest element. The olive I hung up button in the bar
-    // is the only close rival; the card must still lead it, and lead the quiet elements by RATIO.
-    const rivals = ["hungup", "callSarah", "falseAlarm", "notes", "pill", "bottomBar"] as const;
-    for (const r of rivals) {
-      if (r === "hungup" && cell.name === "phone-200") {
-        // At 200% the card's large flat red area averages down while the small olive bar
-        // button stays sharp: the two solid elements are level (>= 0.95x), and the card
-        // still leads every quiet rival by RATIO below.
-        expect(w.stopCard / w.hungup, `stop ${cell.name}: STOP card (${w.stopCard.toFixed(4)}) vs I hung up (${w.hungup.toFixed(4)})`).toBeGreaterThanOrEqual(0.95);
-      } else {
-        expect(w.stopCard, `stop ${cell.name}: STOP card (${w.stopCard.toFixed(4)}) must beat ${r} (${w[r].toFixed(4)})`).toBeGreaterThan(w[r]);
-      }
-    }
-    assertBeatsAll(`stop ${cell.name}`, "stopCard", targetRect, w, ["callSarah", "falseAlarm", "notes", "pill", "bottomBar"]);
+    // V4-4 (planner ruling 09:47Z): the STOP card's own response buttons (I hung up, Call)
+    // are part of the STOP moment and leave the rival set, like the Stop pill did. Every
+    // other rival stays at 1.2x.
+    assertBeatsAll(`stop ${cell.name}`, "stopCard", targetRect, w, ["falseAlarm", "notes", "pill", "bottomBar"]);
   });
 }
 
@@ -601,8 +601,11 @@ test("squint sabotage calm: hide and white-on-white camouflage newest note fail"
   const camo = await loudness(page, await page.screenshot(), {
     newest: await selectorRect(page, ".note-newest"),
     olderNote: await selectorRect(page, ".note:not(.note-newest)"),
+    // V4: the notes are top-anchored, so the newest note's ring includes the bottom bar edge.
+    bottomBar: await bottomBarNoStopRect(page),
   });
-  expect(camo.newest, `calm camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.olderNote * RATIO);
+  const loudestRival = Math.max(camo.olderNote, camo.bottomBar);
+  expect(camo.newest, `calm camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(loudestRival * RATIO);
 
   await page.addStyleTag({ content: ".note-newest { display: none !important; }" });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

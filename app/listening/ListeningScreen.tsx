@@ -1382,7 +1382,7 @@ export function ListeningScreen() {
               </button>
               {personSet && helper?.phone ? (
                 <a
-                  className="v4-bar-outline stop-call"
+                  className="v4-bar-outline"
                   href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
                   data-testid="stop-call"
                 >
