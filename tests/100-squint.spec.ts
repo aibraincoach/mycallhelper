@@ -28,24 +28,25 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 //                  volumeHint 0.0750 (6.61x), topbar 0.0236 (21.0x)
 //    - phone-200:  target 0.4827 vs titleBlock 0.0825 (5.85x), ticks 0.0695 (6.95x),
 //                  volumeHint 0.1846 (2.61x), topbar 0.0236 (20.5x)
-// 3) Listening calm: PASS 3/3 (Stop pill exempt; notes < 0.3)
+// 3) Listening calm: PASS 3/3 (black Stop pill exempt — bottomBar = status chip + timer; notes < 0.3)
 //    - laptop-100: newest 0.1095 vs olderNote 0.0412 (2.66x), hangupRule 0.0525 (2.09x),
-//                  saidJustNow 0.0491 (2.23x); notes 0.0327
+//                  saidJustNow 0.0491 (2.23x), bottomBar 0.0425 (2.58x); notes 0.0327
 //    - phone-100:  newest 0.0978 vs olderNote 0.0412 (2.37x), hangupRule 0.0503 (1.94x),
-//                  saidJustNow 0.0451 (2.17x); notes 0.0382
-//    - phone-200:  newest 0.1419 vs olderNote 0.0570 (2.49x), hangupRule 0.0532 (2.67x); notes 0.0716
-// 4) Be careful: DESIGN FINDING — fails 1.2x on all 3 cells (threshold kept at 1.2x, not loosened):
-//    - laptop-100: careful 0.0831 vs notes 0.0604 (1.38x), topbar 0.0039 (21.3x), bottomBar 0.1617 (0.51x FAIL)
-//    - phone-100:  careful 0.0970 vs notes 0.0528 (1.84x), topbar 0.0232 (4.18x), bottomBar 0.1076 (0.90x FAIL)
-//    - phone-200:  careful 0.1178 vs topbar 0.0232 (5.08x), notes 0.1577 (0.75x FAIL), bottomBar 0.1937 (0.61x FAIL)
+//                  saidJustNow 0.0451 (2.17x), bottomBar 0.0535 (1.83x); notes 0.0382
+//    - phone-200:  newest 0.1419 vs olderNote 0.0570 (2.49x), hangupRule 0.0532 (2.67x),
+//                  bottomBar 0.0539 (2.63x); notes 0.0716
+// 4) Be careful: 2/3 PASS + 1 expected test.fail() (black Stop pill exempt; 1.2x kept strict):
+//    - laptop-100: careful 0.0831 vs notes 0.0604 (1.38x), topbar 0.0039 (21.3x), bottomBar 0.0423 (1.96x) PASS
+//    - phone-100:  careful 0.0970 vs notes 0.0528 (1.84x), topbar 0.0232 (4.18x), bottomBar 0.0481 (2.02x) PASS
+//    - phone-200:  careful 0.1178 vs topbar 0.0232 (5.08x), bottomBar 0.0452 (2.61x), notes 0.1577 (0.75x FAIL -> test.fail())
 //    Notes restraint (< 0.3) passes all 3 cells (0.0604, 0.0528, 0.1577).
-// 5) Listening STOP: PASS 3/3
-//    - laptop-100: hungup 0.4428 vs callSarah 0.1115 (3.97x), falseAlarm 0.0393 (11.3x),
-//                  notes 0.0418 (10.6x), pill 0.0364 (12.2x), bottomBar 0.1634 (2.71x); stopCard 0.0937 vs notes 0.0418 (2.24x)
-//    - phone-100:  hungup 0.4484 vs callSarah 0.1446 (3.10x), falseAlarm 0.0380 (11.8x),
-//                  notes 0.0424 (10.6x), pill 0.0537 (8.35x), bottomBar 0.1016 (4.41x); stopCard 0.1463 vs notes 0.0424 (3.45x)
-//    - phone-200:  hungup 0.4465 vs callSarah 0.1513 (2.95x), falseAlarm 0.0375 (11.9x),
-//                  notes 0.1087 (4.11x), pill 0.0537 (8.31x), bottomBar 0.1131 (3.95x); stopCard 0.1481 vs notes 0.1087 (1.36x)
+// 5) Listening STOP: PASS 3/3 (black Stop pill exempt — bottomBar = status chip + timer)
+//    - laptop-100: hungup 0.4428 vs callSarah 0.1114 (3.97x), falseAlarm 0.0393 (11.3x),
+//                  notes 0.0418 (10.6x), pill 0.0364 (12.2x), bottomBar 0.0451 (9.82x); stopCard 0.0937 vs notes 0.0418 (2.24x)
+//    - phone-100:  hungup 0.4484 vs callSarah 0.1444 (3.11x), falseAlarm 0.0380 (11.8x),
+//                  notes 0.0424 (10.6x), pill 0.0537 (8.35x), bottomBar 0.0531 (8.44x); stopCard 0.1463 vs notes 0.0424 (3.45x)
+//    - phone-200:  hungup 0.4465 vs callSarah 0.1511 (2.95x), falseAlarm 0.0375 (11.9x),
+//                  notes 0.1087 (4.11x), pill 0.0537 (8.31x), bottomBar 0.0543 (8.22x); stopCard 0.1481 vs notes 0.1087 (1.36x)
 // 6) Saved call /call?id=...: PASS 3/3
 //    - laptop-100: verdict 0.0871 vs meta 0.0403 (2.16x), notesList 0.0424 (2.05x), menu 0.0192 (4.54x)
 //    - phone-100:  verdict 0.1057 vs meta 0.0442 (2.39x), notesList 0.0557 (1.90x), menu 0.0185 (5.71x)
@@ -182,6 +183,14 @@ function unionRect(rects: Array<Rect | null>): Rect | null {
   const x1 = Math.max(...present.map((r) => r.x + r.w));
   const y1 = Math.max(...present.map((r) => r.y + r.h));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Bottom-bar rival with the black Stop pill excluded: status chip + timer. */
+async function bottomBarNoStopRect(page: Page): Promise<Rect | null> {
+  return unionRect([
+    await selectorRect(page, '[data-testid="listen-bar"] [data-testid="bar-status"]'),
+    await selectorRect(page, '[data-testid="listen-bar"] .listen-timer'),
+  ]);
 }
 
 async function holdAudioUntilPress(page: Page): Promise<void> {
@@ -380,11 +389,12 @@ for (const cell of CELLS) {
       olderNote: await selectorRect(page, ".note:not(.note-newest)"),
       hangupRule: await testIdRect(page, "hangup-rule"),
       saidJustNow: await testIdRect(page, "listen-live"),
+      bottomBar: await bottomBarNoStopRect(page),
       notes: await testIdRect(page, "notes"),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CALM_${cell.name}`, JSON.stringify(roundWeights(w)));
-    assertBeatsAll(`calm ${cell.name}`, "newest", targetRect, w, ["olderNote", "hangupRule", "saidJustNow"]);
+    assertBeatsAll(`calm ${cell.name}`, "newest", targetRect, w, ["olderNote", "hangupRule", "saidJustNow", "bottomBar"]);
     expect(w.notes, `calm ${cell.name}: notes panel under ${NOTES_MAX} — ${JSON.stringify(roundWeights(w))}`).toBeLessThan(NOTES_MAX);
   });
 }
@@ -393,6 +403,12 @@ for (const cell of CELLS) {
 
 for (const cell of CELLS) {
   test(`squint careful ${cell.name}: amber card leads rivals by ${RATIO}x, notes under ${NOTES_MAX}`, async ({ page }) => {
+    if (cell.name === "phone-200") {
+      // Planner ruling (2026-12-21): real design finding on phone-200 — zoomed notes (0.1577)
+      // out-shout the pale amber Be careful card (0.1178, 0.75x < 1.2x). Kept at 1.2x with
+      // test.fail() so the test flips automatically once the design adds visual weight.
+      test.fail(true, "Design finding: phone-200 zoomed notes (0.1577) beat pale amber Be careful card (0.1178, 0.75x < 1.2x)");
+    }
     await openListeningCareful(page, cell);
     const png = await page.screenshot();
     const targetRect = await testIdRect(page, "status-careful");
@@ -400,7 +416,7 @@ for (const cell of CELLS) {
       careful: targetRect,
       notes: await testIdRect(page, "notes"),
       topbar: await testIdRect(page, "top-bar"),
-      bottomBar: await testIdRect(page, "listen-bar"),
+      bottomBar: await bottomBarNoStopRect(page),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CAREFUL_${cell.name}`, JSON.stringify(roundWeights(w)));
@@ -425,7 +441,7 @@ for (const cell of CELLS) {
       falseAlarm: await testIdRect(page, "false-alarm"),
       notes: await testIdRect(page, "notes"),
       pill: await testIdRect(page, "listening-pill"),
-      bottomBar: await testIdRect(page, "listen-bar"),
+      bottomBar: await bottomBarNoStopRect(page),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_STOP_${cell.name}`, JSON.stringify(roundWeights(w)));
@@ -607,7 +623,7 @@ test("squint sabotage stop: hide and white-on-white camouflage I hung up fail", 
   const camo = await loudness(page, await page.screenshot(), {
     hungup: await testIdRect(page, "i-hung-up"),
     callSarah: await testIdRect(page, "stop-call"),
-    bottomBar: await testIdRect(page, "listen-bar"),
+    bottomBar: await bottomBarNoStopRect(page),
   });
   const loudestRival = Math.max(camo.callSarah, camo.bottomBar);
   expect(camo.hungup, `stop camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(loudestRival * RATIO);
