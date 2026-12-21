@@ -480,6 +480,20 @@ export const en = {
         buzz: "1 soft buzz",
         notesBelow: "Your notes are still below.",
       },
+      after: {
+        wellDone: "You hung up. Well done.",
+        stillBelow: "Everything they said is still below.",
+        countdown: (n: number) => `Summary opening in ${n} ${n === 1 ? "second" : "seconds"}`,
+        waitTitle: "The summary will wait.",
+        waitLine: "Open it whenever you're ready.",
+        opening: "Opening your summary…",
+        openingLine: "Your notes come with it.",
+        stayHere: "Stay here",
+        openNow: "Open now",
+        seeSummary: "See the summary",
+        hungUpNote: "You hung up.",
+        stoppedTitle: "I've stopped listening.",
+      },
     },
     /** Slice 57 (issue 178): calm while the app can't hear the call. */
     quietCard: {
