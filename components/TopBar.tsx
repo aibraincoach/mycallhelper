@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import styles from "./TopBar.module.css";
 import { TextControls } from "./TextControls";
-import { setStoredSettings } from "@/lib/db";
+import { getAllCalls, setStoredSettings } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import {
   formatElapsed,
@@ -248,6 +248,22 @@ export function TopBar({ variant }: TopBarProps = {}) {
   // True once React has hydrated: tests wait on this before screenshotting (the browser's
   // caret hiding must not run on server HTML).
   const [hydrated, setHydrated] = useState(false);
+  // Mic step back button: returning people with a saved call go back to My calls; everyone
+  // else goes to the front page.
+  const [hasSavedCall, setHasSavedCall] = useState(false);
+  useEffect(() => {
+    // Only the mic step needs this; never load the saved calls on other screens.
+    if (pathname !== "/allow-microphone") return;
+    let alive = true;
+    void getAllCalls()
+      .then((calls) => {
+        if (alive) setHasSavedCall(calls.length > 0);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
   useEffect(() => {
     setHydrated(true);
   }, []);
@@ -334,7 +350,12 @@ export function TopBar({ variant }: TopBarProps = {}) {
     return (
       <header className={styles.bar} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined}>
         <div className={styles.left}>
-          <Link href="/" className={styles.roundBack} aria-label={t.help.backLabel} data-testid="top-bar-my-calls">
+          <Link
+            href={hasSavedCall ? "/my-calls" : "/"}
+            className={styles.roundBack}
+            aria-label={hasSavedCall ? t.topBar.backToMyCalls : t.help.backLabel}
+            data-testid="top-bar-my-calls"
+          >
             <span className={styles.roundBackFace} aria-hidden="true">
               ‹
             </span>
