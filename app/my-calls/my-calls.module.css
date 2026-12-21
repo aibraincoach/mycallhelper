@@ -271,7 +271,7 @@
   box-sizing: border-box;
   border: none;
   border-radius: 999px;
-  background: var(--color-ink);
+  background: var(--color-brand);
   color: var(--color-on-brand);
   /* Canvas PadLHome/PadPHome/LapHome 29 px, their XL boards 59 px (Issue 87). */
   font-size: calc(var(--font-body) * var(--text-scale) * 1.34);
@@ -282,7 +282,7 @@
 }
 
 .startButton:hover:not(:disabled) {
-  background: var(--color-ink-muted);
+  background: var(--color-brand-strong);
 }
 
 /* Canvas PhoneHome 27 px, PhoneHomeXL 54 px. */

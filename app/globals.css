@@ -80,9 +80,9 @@
      "No warning signs" verdict and sent/emailed ticks; amber for Be careful; red for STOP.
      Contrast on paper: ink 15.87:1, muted 8.55:1, olive 7.7:1, brown 8.27:1, blue 7.93:1;
      white on olive 8.46:1; ink on olive wash 15.09:1, on brown wash 14.38:1, on blue wash 15.13:1. */
-  --color-bg: #f7f4ec; /* paper */
+  --color-bg: #ffffff; /* paper */
   --color-text: #1a1a17; /* ink, 15.87:1 on paper */
-  --color-surface: #fffdf8; /* raised surfaces */
+  --color-surface: #ffffff; /* raised surfaces */
   --color-border: #1a1a17; /* every edge you can press is ink */
   --color-border-soft: #d8d2c4; /* decorative rules: 1px, never an edge you can press */
   --color-panel-border: #1a1a17;
@@ -117,7 +117,7 @@
   --color-honey: #f6e6c8;
 
   /* Granola home tokens (issue 263, designer 18:51Z): page, list, cards and ink for My calls. */
-  --color-page: #f7f8f3;
+  --color-page: #ffffff;
   --color-list-bg: #f1f2ed;
   --color-card: #fcfcf7;
   --color-card-border: #e6e7e1;
@@ -142,7 +142,7 @@
   /* Saved call screen (designer Granola values, 18:51Z): page #F7F8F3, cards #FCFCF7 with a
      1px #E6E7E1 edge, ink #13140F, muted #4A4B46 (8.25:1 on the page), live bars #2F7A17.
      The verdict chip's red is #941912 on #FBE9E7 so the text keeps 7:1 or better. */
-  --color-sc-page: #f7f8f3;
+  --color-sc-page: #ffffff;
   --color-sc-list: #f1f2ed;
   --color-sc-card: #fcfcf7;
   --color-sc-border: #e6e7e1;
@@ -173,8 +173,8 @@
   --shadow-window: 0 8px 48px rgb(34 35 31 / 14%);
 
   /* Designer 18:51Z Granola tokens (listening screen). */
-  --color-g-page: #f8f9f4;
-  --color-g-notes: #f8f9f4;
+  --color-g-page: #ffffff;
+  --color-g-notes: #ffffff;
   --color-g-list: #f1f2ed;
   --color-g-surface: #fcfcf7;
   --color-g-line: #e6e7e1;
@@ -709,8 +709,8 @@ html.welcome-dock-active {
   min-height: var(--button-primary-min-height);
   padding: var(--button-primary-padding);
   color: var(--color-sheet);
-  background: var(--color-ink);
-  border: var(--rule-control) solid var(--color-ink);
+  background: var(--color-brand);
+  border: var(--rule-control) solid var(--color-brand);
   border-radius: var(--radius-pill);
 }
 
