@@ -28,6 +28,10 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(first).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("help-a-start")).toBeVisible();
     await expect(page.getByTestId("help-cta-start")).toHaveAttribute("href", /\/demo$/);
+    // #292 item 2: the Help "Try a sample call" pill is the brand olive (#46521A).
+    expect(
+      await page.getByTestId("help-cta-start").evaluate((el) => getComputedStyle(el).backgroundColor),
+    ).toBe("rgb(70, 82, 26)");
     const phone100 = await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="help-q-"]'));
       return {
