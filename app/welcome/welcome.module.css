@@ -893,12 +893,12 @@
   }
 
   .tabletNoteWrap {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-2);
   }
 
   .tabletNote {
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-2);
   }
 
   .tabletNoteTime {
@@ -912,7 +912,7 @@
 
   .tabletStop {
     margin: var(--space-1);
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     gap: var(--space-1);
   }
 
