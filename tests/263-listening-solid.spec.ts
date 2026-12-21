@@ -369,7 +369,7 @@ test.describe("microphone stopped", () => {
     await page.getByTestId("problem-f").getByRole("button", { name: "Try again" }).click();
     await expect(page.getByTestId("problem-f")).toBeVisible();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __fake: { gum: number } }).__fake.gum)).toBe(gumBefore + 1);
-    await expect(page.getByTestId("problem-f").locator(".problem-text")).toHaveText("It didn't start again. Press Try again.", { timeout: 10_000 });
+    await expect(page.getByTestId("problem-f").locator(".problem-text")).toHaveText("It didn't start again — I'm sorry. Please press Try again.", { timeout: 10_000 });
     const state = await page.evaluate(() => {
       const fake = (window as unknown as { __fake: { tracks: MediaStreamTrack[] } }).__fake;
       return fake.tracks.map((t) => t.readyState);

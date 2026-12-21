@@ -304,7 +304,7 @@ test.describe("f's Try again", () => {
           expect(size(last.box)).toBe(size(boxBefore));
           await expect(page.getByTestId("listening-try-again")).toBeFocused();
           // Designer review of PR 216: the card says the retry failed, and the hearing line stays hidden.
-          await expect(page.getByTestId("problem-f").locator(".problem-text")).toHaveText("It didn't start again. Press Try again.");
+          await expect(page.getByTestId("problem-f").locator(".problem-text")).toHaveText("It didn't start again — I'm sorry. Please press Try again.");
           // Reviewer block: the shorter failed text re-fits and shows where there is room (not display:none).
           const failedTextVisible = await page
             .getByTestId("problem-f")
