@@ -40,7 +40,7 @@ test("P1: a first visit opens the front page; Try a sample call starts the sampl
 
   await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
+    page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }),
   ).toBeVisible();
   // No flash of My calls on the way.
   await expect(page.getByRole("heading", { name: "My calls" })).toHaveCount(0);
@@ -68,18 +68,18 @@ test("P2: the front-page copy is exact", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
 
-  // Issue 263 (designer direction 18:14Z): the front page explains the app; no carousel.
+  // Issue 278 (one-second test): literal headline, plain words, no carousel.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "A calm second pair of ears on every phone call.",
+    "I warn you when a phone call is a scam.",
   );
   const front = page.getByTestId("welcome-onboarding");
   await expect(front).toBeVisible();
   await expect(front).toContainText(
-    "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.",
+    "Put your phone on speaker next to this screen. If the caller asks for money, a code or gift cards, I show STOP.",
   );
   await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
-  await expect(page.getByTestId("onboarding-row-speaker")).toContainText("Put the call on speaker");
-  await expect(page.getByTestId("onboarding-row-notes")).toContainText("Read the notes as you talk");
+  await expect(page.getByTestId("onboarding-row-speaker")).toContainText("Phone on speaker");
+  await expect(page.getByTestId("onboarding-row-notes")).toContainText("I write the call down");
   await expect(page.getByTestId("onboarding-row-stop")).toContainText("Hang up on STOP");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["How it works"]);
   await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);

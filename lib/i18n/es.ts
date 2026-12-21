@@ -122,20 +122,21 @@ export const es: Messages = {
     skip: "Omitir por ahora",
     save: "Guardar",
     notNow: "Ahora no",
-    /** Issue 263: builder's Spanish; flagged false until the reviewer passes it. */
+    /** Issue 278: builder's Spanish; flagged false until the reviewer passes it. */
     onboarding: {
-      headline: "Un segundo par de oídos para cada llamada.",
+      headline: "Le aviso cuando una llamada es una estafa.",
       subline:
-        "Ponga su teléfono en altavoz, junto a esta pantalla. Anoto lo que se dice y le digo que cuelgue si parece una estafa.",
-      realCall: "O empiece a escuchar una llamada real",
+        "Ponga su teléfono en altavoz junto a esta pantalla. Si quien llama pide dinero, un código o tarjetas de regalo, muestro ALTO.",
+      realCall: "Empezar en una llamada real",
+      privacy: "Gratis. No se graba nada.",
       howTitle: "Cómo funciona",
       rows: {
         speaker: {
-          title: "Ponga la llamada en altavoz",
+          title: "Teléfono en altavoz",
           line: "Mantenga esta página abierta junto al teléfono.",
         },
         notes: {
-          title: "Lea las notas mientras habla",
+          title: "Anoto lo que se dice",
           line: "Palabras sencillas y grandes, escritas durante la llamada.",
         },
         stop: {
