@@ -45,6 +45,12 @@ type FakePc = {
   emit(data: unknown): void;
 };
 
+/** Issue 281: the text of the transcript rows in the listening Everything said view. */
+async function transcriptText(page: Page): Promise<string> {
+  const parts = await page.getByTestId("full-text").getByTestId("transcript-text").allTextContents();
+  return parts.map((p) => p.trim()).filter(Boolean).join(" ");
+}
+
 const pcs = (page: Page) => page.evaluate(() => {
   const fake = (window as unknown as { __fake: { pcs: FakePc[] } }).__fake;
   return fake.pcs.map((p) => ({ closed: p.closed, state: p.connectionState }));
@@ -137,7 +143,7 @@ test.describe("startup failures and slow network", () => {
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 2);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     expect(offers).toBe(2);
   });
 
@@ -183,7 +189,7 @@ test.describe("startup failures and slow network", () => {
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     expect(mints).toBeGreaterThanOrEqual(2);
   });
 
@@ -216,7 +222,7 @@ test.describe("startup failures and slow network", () => {
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     expect(secrets).toBe(2);
   });
 });
@@ -309,7 +315,7 @@ test.describe("commit boundaries and saving", () => {
       pc.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "item_late", delta: " Extra words." });
     });
     await page.waitForTimeout(400);
-    const text = ((await page.getByTestId("full-text").textContent()) ?? "").trim();
+    const text = await transcriptText(page);
     expect(text).toBe("Hello there.");
   });
 
@@ -457,7 +463,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
 
     // Connect: the title changes, the timer starts at 0:00, status + Stop appear, bars are green.
     sdp.release();
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress", { timeout: 10_000 });
+    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
     await expect(page.getByTestId("bar-status")).toBeVisible();
     await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
@@ -535,7 +541,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(failed).toBeVisible();
     sdp.release(0); // the superseded first attempt lands and closes itself
     sdp.release(1);
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress", { timeout: 10_000 });
+    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(failed).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toBeVisible();
     await waitConnected(page, 2);
@@ -586,7 +592,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(anim.name).toBe("none");
     expect(anim.opacity).toBe("1");
     sdp.release();
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress", { timeout: 10_000 });
+    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connect-leaving")).toBeHidden();
   });
 
@@ -686,18 +692,18 @@ test.describe("transcript cleanup (live-proof artifacts)", () => {
         { item_id, transcript },
       );
     await emit("c1", "I just need you to install AnyDesk so I can fix it. it.");
-    await expect(page.getByTestId("full-text")).toHaveText("I just need you to install AnyDesk so I can fix it.");
+    await expect.poll(() => transcriptText(page)).toBe("I just need you to install AnyDesk so I can fix it.");
     await emit("c2", "it. We've texted you a code.");
-    await expect(page.getByTestId("full-text")).toHaveText(
+    await expect.poll(() => transcriptText(page)).toBe(
       "I just need you to install AnyDesk so I can fix it. We've texted you a code.",
     );
     await emit("c3", "You need to do this in the next ten minutes. 哦");
-    await expect(page.getByTestId("full-text")).toHaveText(
+    await expect.poll(() => transcriptText(page)).toBe(
       "I just need you to install AnyDesk so I can fix it. We've texted you a code. You need to do this in the next ten minutes.",
     );
     await emit("c4", "哦");
     await page.waitForTimeout(300);
-    await expect(page.getByTestId("full-text")).toHaveText(
+    expect(await transcriptText(page)).toBe(
       "I just need you to install AnyDesk so I can fix it. We've texted you a code. You need to do this in the next ten minutes.",
     );
   });

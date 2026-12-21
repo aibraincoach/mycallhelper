@@ -18,6 +18,12 @@ export type CallReason = {
   why: string;
 };
 
+/** One completed turn of the call, with its seconds from the call start. */
+export type CallSegment = {
+  at: number;
+  text: string;
+};
+
 export type CallRecord = {
   id: string;
   /** ISO 8601 timestamp of when the call started. */
@@ -31,6 +37,8 @@ export type CallRecord = {
   /** Warm boards (issue 242): seconds from the call start when each note appeared; aligned with notes. */
   noteTimes?: number[];
   fullText: string;
+  /** One entry per completed turn, in order (issue 281). Older calls have none. */
+  segments?: CallSegment[];
   verdict: Verdict;
   reasons: CallReason[];
   /** Checkbox state for each "what to do next" item, keyed by item text. */
@@ -222,9 +230,10 @@ export async function appendNote(callId: string, note: string, atSeconds?: numbe
  * Append one completed piece of the word-for-word text to a call, in the
  * same single-transaction pattern as appendNote: each piece is its own
  * committed write, so an interruption loses at most the piece in flight.
- * Pieces are joined with a space.
+ * Pieces are joined with a space in `fullText` (kept for search), and each
+ * also becomes one `segments` entry at `atSeconds` from the call start.
  */
-export async function appendFullText(callId: string, text: string): Promise<void> {
+export async function appendFullText(callId: string, text: string, atSeconds = 0): Promise<void> {
   const piece = text.trim();
   if (!piece) return;
   const db = await openDb();
@@ -232,13 +241,27 @@ export async function appendFullText(callId: string, text: string): Promise<void
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
   if (existing) {
+    // An old-shape call has words but no segments yet: keep them as the first row.
+    const prior: CallSegment[] = existing.segments ?? (existing.fullText.trim() ? [{ at: 0, text: existing.fullText.trim() }] : []);
+    const at = Math.max(0, Math.round(atSeconds));
     store.put({
       ...existing,
       fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece,
+      segments: [...prior, { at, text: piece }],
       lastActiveAt: new Date().toISOString(),
     });
   }
   await txDone(tx);
+}
+
+/**
+ * The transcript rows for a call: its stored segments, or an old call's
+ * fullText as one row at 0:00 (issue 281).
+ */
+export function callSegments(call: Pick<CallRecord, "segments" | "fullText">): CallSegment[] {
+  if (call.segments && call.segments.length) return call.segments;
+  const text = (call.fullText ?? "").trim();
+  return text ? [{ at: 0, text }] : [];
 }
 
 /** Record how long the call was, in seconds (when listening stops). */

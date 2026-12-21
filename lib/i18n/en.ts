@@ -342,6 +342,8 @@ export const en = {
 
   listening: {
     heading: "Listening to your call",
+    /** Issue 282 audit item 2: the live title when the caller is not known. */
+    listening: "Listening",
     callInProgress: "Call in progress",
     /** Designer connecting state (4:02Z): shown while the session connects, before "Call in progress". */
     connecting: {
@@ -444,6 +446,7 @@ export const en = {
       tabNotes: "Notes",
       tabEverything: "Everything said",
       everythingLabel: "Everything that was said",
+      voicesNote: "I can't tell voices apart on a speakerphone, so I don't say who said what.",
       empty: "Notes appear here as people talk.",
       jumpToNewest: "Jump to newest",
     },

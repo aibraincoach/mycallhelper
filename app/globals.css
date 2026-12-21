@@ -192,6 +192,9 @@
   --radius-g-sheet: 20px;
   --rule-field: 1px;
   --shadow-g-window: 0 8px 48px rgb(0 0 0 / 15%);
+  /* Issue 281: transcript rows (saved call, live strip, live Everything said). */
+  --color-transcript-quote: #fbe3df;
+  --transcript-pause-gap: 20px;
   /* Issue 278 front-page redraw: painted hillside scene, whole product pieces, step circles. */
   --color-scene-sky-top: #f2d3a6;
   --color-scene-sky-mid: #f8e9cf;
@@ -349,6 +352,8 @@
   --color-404-band: #ffffff;
   --color-404-olive: #000000;
   --color-404-card: #ffffff;
+  /* Issue 281: transcript rows in high contrast. */
+  --color-transcript-quote: #ffffff;
 }
 
 /* Issue 234 D6: press feedback is colour-only (background, text, edge), 90 ms. No transform,
@@ -800,6 +805,85 @@ html.welcome-dock-active {
 .full-text {
   margin: 0;
   white-space: pre-wrap;
+}
+
+/* Issue 281: one row per completed turn. Time in a 40px right-aligned gutter,
+   text in a full-width list-tint box that scales with the text size. */
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.transcript-voices {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--color-g-muted);
+}
+
+.transcript-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.transcript-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.transcript-row + .transcript-row {
+  margin-top: var(--space-2);
+}
+
+.transcript-rows .transcript-row-pause {
+  margin-top: var(--transcript-pause-gap);
+}
+
+.transcript-time {
+  flex: none;
+  width: 40px;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-g-muted);
+  padding-top: calc(var(--space-2) + 2px);
+}
+
+.transcript-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: calc(var(--space-2) + 2px) calc(var(--space-3) + 2px);
+  border-radius: 12px;
+  background: var(--color-g-list);
+  color: var(--color-g-ink);
+  font-family: var(--font-family);
+  font-size: calc(17px * var(--text-scale));
+  line-height: 1.45;
+  font-weight: 400;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.transcript-row-quoted .transcript-text {
+  background: var(--color-transcript-quote);
+  font-weight: 700;
+}
+
+.full-text.transcript {
+  white-space: normal;
 }
 
 .allow-drawing {
@@ -1482,6 +1566,7 @@ main.page:has(.listening) {
 .listening.drop-codes .stop-codes,
 .listening.drop-email [data-testid="stop-email-status"],
 .listening.drop-reference .reference-card,
+.listening.drop-reference .hangup-rule,
 .listening.call-first-name .call-name-rest,
 .listening.drop-reason .reason,
 .listening.drop-careful-line .careful-line,

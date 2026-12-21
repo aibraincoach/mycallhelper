@@ -286,8 +286,8 @@ test.describe("f's Try again", () => {
           expect(samples.slice(firstClear).every((s) => !s.card && s.pill === null), "and stays clear").toBe(true);
           await expect(anyCard(page)).toHaveCount(0);
           await expect(page.getByTestId("listening")).toHaveAttribute("data-mic", "on");
-          // Back to the live screen: the title is Call in progress.
-          await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+          // Back to the live screen: the title is Listening.
+          await expect(page.locator(".listen-title")).toHaveText("Listening");
           expect(await statusSets(page), "nothing announced on press or success").toEqual([]);
           // Listening carries on: the next line becomes a note on the same call.
           await hear(page, SAMPLE_LINES[2]);

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
 import { useT } from "@/lib/i18n/react";
 import { formatNoteTime } from "@/lib/listening/top-bar-store";
+import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
 // if the person scrolls up, the panel stops following and "Jump to newest"
@@ -13,21 +14,41 @@ import { formatNoteTime } from "@/lib/listening/top-bar-store";
 
 type Props = {
   state: LevelState;
-  /** Word-for-word text so far, including the turn still being spoken. */
-  fullText: string;
+  /** Issue 281: every completed turn with its time, plus the turn still being spoken. */
+  segments: TranscriptSegment[];
+  /** Quotes from STOP or Be careful reasons; a row quoting one gets the red wash. */
+  quotes?: string[];
+  /** The plain line above the rows saying who spoke is not known. */
+  voicesNote?: string;
   /** Issue 242: seconds from the call start for each model note, aligned with its index. */
   times?: number[];
   /** Designer 18:51Z: the Notes chip in the header switches to Everything said. */
   view: "notes" | "all";
 };
 
-export function NotesPanel({ state, fullText, times, view }: Props) {
+export function NotesPanel({ state, segments, quotes, voicesNote, times, view }: Props) {
   const words = useT().listening.notes;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const [following, setFollowing] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
+
+  // Issue 261 / 282 audit: the newest note is never faded. The top fade (at most 64px)
+  // covers only the older notes above it: its height stops where the newest note starts.
+  const syncFade = () => {
+    const el = listRef.current;
+    if (!el) return;
+    const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
+    const last = all[all.length - 1];
+    if (el.scrollTop > 0 && last) {
+      const lastTop = last.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      const fade = Math.max(0, Math.min(64, Math.round(lastTop)));
+      el.style.setProperty("--note-fade", `${fade}px`);
+    } else {
+      el.style.removeProperty("--note-fade");
+    }
+  };
 
   const follow = () => {
     const el = listRef.current;
@@ -42,12 +63,15 @@ export function NotesPanel({ state, fullText, times, view }: Props) {
     } else {
       el.scrollTop = el.scrollHeight;
     }
+    syncFade();
   };
+
+  const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
 
   // New content: keep the newest line in view while following.
   useLayoutEffect(() => {
     if (followRef.current) follow();
-  }, [notes.length, fullText, view]);
+  }, [notes.length, transcriptKey, view]);
 
   // A resize or text step can move the bottom; keep following.
   useEffect(() => {
@@ -71,6 +95,7 @@ export function NotesPanel({ state, fullText, times, view }: Props) {
   const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
+    syncFade();
     setScrolled(el.scrollTop > 0);
     const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
@@ -159,10 +184,15 @@ export function NotesPanel({ state, fullText, times, view }: Props) {
             </div>
           )
         ) : null}
-        {/* Always in the page (hidden on the Notes view) so the word-for-word text keeps one home. */}
-        <p className="full-text" data-testid="full-text" hidden={view !== "all"}>
-          {fullText}
-        </p>
+        {/* Always in the page (hidden on the Notes view) so the word-for-word rows keep one home. */}
+        <TranscriptRows
+          className="full-text"
+          testId="full-text"
+          segments={segments}
+          quotes={quotes}
+          voicesNote={voicesNote}
+          hidden={view !== "all"}
+        />
       </div>
       {!following ? (
         <button type="button" className="button jump-newest" onClick={jump} data-testid="jump-newest">

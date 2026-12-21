@@ -150,7 +150,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("session-stopped")).toHaveCount(0);
     expect(await scriptOpen(page), "the session is still open at 44 minutes").toBe(true);
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
 
     await page.clock.fastForward(1 * MIN);
     const card = page.getByTestId("session-stopped");
@@ -180,7 +180,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await card.getByRole("button", { name: "Start again" }).click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
     expect(await scriptOpen(page)).toBe(true);
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     await expect(page.getByTestId("note")).toHaveCount(1);
     await say(page, SAMPLE_LINES[1]);
     await expect(page.getByTestId("note")).toHaveCount(2, { timeout: 10_000 });
@@ -224,10 +224,10 @@ test.describe("B1-B3 on the listening screen", () => {
     expect(await scriptOpen(page)).toBe(false);
     await expect(page.getByTestId("note")).toHaveCount(1);
     await page.screenshot({ path: path.join(OUT, "flow-quiet-stopped.png") });
-    // Start again: the new session starts at "Call in progress" with no quiet card and a new quiet clock.
+    // Start again: the new session starts at "Listening" with no quiet card and a new quiet clock.
     await card.getByRole("button", { name: "Start again" }).click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     await expect(page.getByTestId("status-quiet")).toHaveCount(0);
     await page.clock.fastForward(11 * MIN);
     await page.waitForTimeout(1500);

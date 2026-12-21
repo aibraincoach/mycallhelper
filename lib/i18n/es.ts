@@ -310,6 +310,7 @@ export const es: Messages = {
 
   listening: {
     heading: "Escuchando su llamada",
+    listening: "Escuchando",
     callInProgress: "Llamada en curso",
     connecting: {
       title: "Preparándose para escuchar",
@@ -403,6 +404,7 @@ export const es: Messages = {
       tabNotes: "Notas",
       tabEverything: "Todo lo dicho",
       everythingLabel: "Todo lo que se dijo",
+      voicesNote: "No puedo distinguir las voces en un altavoz, así que no digo quién dijo qué.",
       empty: "Las notas aparecerán aquí mientras hablan.",
       jumpToNewest: "Ir a la más reciente",
     },

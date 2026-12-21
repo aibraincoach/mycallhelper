@@ -6,25 +6,25 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 // anyone asks for" list stays in the header; on phones it is one line under the title. The
 // green status card is removed; the "Say this first" box and notes fill the page.
 
-const LIST = [
-  "A code sent to your phone",
-  "Your password, PIN, or card number",
-  "Gift cards, crypto, or a money transfer",
-  "To see or control your screen",
-];
 const SENTENCE = "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.";
 
-test("laptop: the full list, four items, with card number", async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 });
+test("laptop: the same one line under the title, 17px muted, with card number (issue 282)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
-  const card = page.getByTestId("reference-card");
-  await expect(card).toBeVisible();
-  await expect(card).toHaveAttribute("role", "group");
-  await expect(card.locator(".ask-title")).toHaveText("Hang up if anyone asks for:");
-  await expect(card.locator(".ask-list li")).toHaveText(LIST);
-  await expect(page.getByTestId("hangup-rule")).toBeHidden();
+  const rule = page.getByTestId("hangup-rule");
+  await expect(rule).toBeVisible();
+  expect((await rule.innerText()).replace(/\s+/g, " ").trim()).toBe(SENTENCE);
+  const style = await rule.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { size: cs.fontSize, color: cs.color };
+  });
+  expect(style.size).toBe("17px");
+  expect(style.color).toBe("rgb(74, 75, 70)");
+  // The 4-bullet list is gone on every size.
+  await expect(page.getByTestId("reference-card")).toHaveCount(0);
+  await expect(page.locator(".ask-list")).toHaveCount(0);
   await expect(page.getByTestId("status-ok")).toHaveCount(0);
 });
 
@@ -36,7 +36,7 @@ test("phone: one line under the title, with card number", async ({ page }) => {
   const rule = page.getByTestId("hangup-rule");
   await expect(rule).toBeVisible();
   expect((await rule.innerText()).replace(/\s+/g, " ").trim()).toBe(SENTENCE);
-  await expect(page.getByTestId("reference-card")).toBeHidden();
+  await expect(page.getByTestId("reference-card")).toHaveCount(0);
   await expect(page.getByTestId("recording-reminder")).toBeVisible();
   await expect(page.getByTestId("date-chip")).toBeVisible();
 });

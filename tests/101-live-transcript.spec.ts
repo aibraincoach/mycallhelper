@@ -17,23 +17,28 @@ test.describe("live transcript strip", () => {
     await page.waitForFunction(() => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript);
   });
 
-  test("partial words appear while spoken, then stay as finished lines, in order", async ({ page }) => {
+  test("partial words appear while spoken, then stay as finished rows, in order", async ({ page }) => {
     // Nothing heard yet: no strip.
     await expect(page.getByTestId("live-strip")).toHaveCount(0);
     const t0 = Date.now();
     await sayPartial(page, "Hi, this is Kevin");
-    await expect(page.getByTestId("live-line").filter({ hasText: "Hi, this is Kevin" })).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.getByTestId("live-strip").getByTestId("transcript-text").filter({ hasText: "Hi, this is Kevin" }),
+    ).toBeVisible({ timeout: 10_000 });
     // Words land within about a second or two of speech (issue #250).
     expect(Date.now() - t0).toBeLessThan(2000);
     await say(page, "Hi, this is Kevin from the phone company.");
     await sayPartial(page, "There is a problem");
     await expect(
-      page.getByTestId("live-line").filter({ hasText: "There is a problem" }),
+      page.getByTestId("live-strip").getByTestId("transcript-text").filter({ hasText: "There is a problem" }),
     ).toBeVisible({ timeout: 10_000 });
-    const lines = await page.getByTestId("live-line").allInnerTexts();
-    expect(lines.length).toBeGreaterThanOrEqual(2);
-    expect(lines[lines.length - 2]).toContain("Kevin from the phone company");
-    expect(lines[lines.length - 1]).toContain("There is a problem");
+    // Issue 281: the strip shows the last two segments as two rows, never one run-on line.
+    const rows = page.getByTestId("live-strip").getByTestId("transcript-row");
+    await expect(rows).toHaveCount(2);
+    const lines = await rows.getByTestId("transcript-text").allInnerTexts();
+    expect(lines.length).toBe(2);
+    expect(lines[0]).toContain("Kevin from the phone company");
+    expect(lines[1]).toContain("There is a problem");
   });
 
   test("the strip is the demo call's own log region", async ({ page }) => {
@@ -70,9 +75,9 @@ test.describe("live transcript strip", () => {
     await expect(page.getByTestId("full-text")).toContainText("Still speaking right now");
   });
 
-  test("designer 2:56: strip is muted, weight 400, 2 lines max, 1px top hairline", async ({ page }) => {
-    await say(page, SAMPLE_LINES[0]);
-    await say(page, SAMPLE_LINES[1]);
+  test("issue 281: the strip is two transcript rows in the exact row style, 1px top hairline", async ({ page }) => {
+    await say(page, "Hello, this is Kevin.");
+    await say(page, "I have a question about my bill.");
     await sayPartial(
       page,
       "As a loyal customer you get a fifty dollar credit and I need you to confirm your full name and home address so I can update the account right now today",
@@ -80,27 +85,44 @@ test.describe("live transcript strip", () => {
     const strip = page.getByTestId("live-strip");
     await expect(strip).toBeVisible({ timeout: 10_000 });
     const m = await strip.evaluate((el) => {
-      const cs = getComputedStyle(el);
       const outer = getComputedStyle(el.parentElement!);
-      const line = el.querySelector<HTMLElement>('[data-testid="live-line"]')!;
-      const lh = parseFloat(getComputedStyle(line).lineHeight);
+      const rows = [...el.querySelectorAll<HTMLElement>('[data-testid="transcript-row"]')];
+      const text = el.querySelector<HTMLElement>('[data-testid="transcript-text"]')!;
+      const time = el.querySelector<HTMLElement>('[data-testid="transcript-time"]')!;
+      const ts = getComputedStyle(text);
+      const tm = getComputedStyle(time);
       return {
-        color: cs.color,
-        weight: cs.fontWeight,
-        fontSize: parseFloat(cs.fontSize),
+        rows: rows.length,
         borderTopWidth: outer.borderTopWidth,
         borderTopColor: outer.borderTopColor,
-        maxHeight: parseFloat(cs.maxHeight),
-        lineH: lh,
+        bg: ts.backgroundColor,
+        color: ts.color,
+        weight: ts.fontWeight,
+        fontSize: parseFloat(ts.fontSize),
+        radius: ts.borderTopLeftRadius,
+        timeFamily: tm.fontFamily.toLowerCase(),
+        timeWeight: tm.fontWeight,
+        timeSize: tm.fontSize,
+        timeColor: tm.color,
+        timeVariant: tm.fontVariantNumeric,
+        timeWidth: time.getBoundingClientRect().width,
         overflow: el.scrollHeight - el.clientHeight,
       };
     });
-    expect(m.color).toBe("rgb(74, 75, 70)");
-    expect(m.weight).toBe("400");
-    expect(m.fontSize).toBeLessThanOrEqual(22);
+    expect(m.rows).toBe(2);
     expect(m.borderTopWidth).toBe("1px");
     expect(m.borderTopColor).toBe("rgb(230, 231, 225)");
-    expect(m.maxHeight).toBeLessThanOrEqual(m.lineH * 2 + 16);
+    expect(m.bg).toBe("rgb(241, 242, 237)");
+    expect(m.color).toBe("rgb(19, 20, 15)");
+    expect(m.weight).toBe("400");
+    expect(m.fontSize).toBe(17);
+    expect(m.radius).toBe("12px");
+    expect(m.timeFamily).toContain("literata");
+    expect(m.timeWeight).toBe("500");
+    expect(m.timeSize).toBe("14px");
+    expect(m.timeColor).toBe("rgb(74, 75, 70)");
+    expect(m.timeVariant).toBe("tabular-nums");
+    expect(m.timeWidth).toBe(40);
     expect(m.overflow).toBeGreaterThan(0);
   });
 

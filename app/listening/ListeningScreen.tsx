@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { appendFullText, appendNote, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord } from "@/lib/db";
+import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
 import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
@@ -25,6 +25,7 @@ import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display"
 import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
+import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
 import { localeOf, messages, type Lang } from "@/lib/i18n";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
@@ -152,12 +153,10 @@ export function ListeningScreen() {
   const lang = resolveClientLang();
   const tRef = useRef(t);
   const router = useRouter();
-  const [text, setText] = useState("");
   const [partial, setPartial] = useState("");
-  // Slice 250: the tail of the word-for-word text for the live strip (the last
-  // two finished turns; the turn still being spoken joins at render).
-  const [recent, setRecent] = useState<string[]>([]);
-  const recentRef = useRef<string[]>([]);
+  // Issue 281: the completed turns with their seconds from the call start.
+  const [segments, setSegments] = useState<CallSegment[]>([]);
+  const segmentsRef = useRef<CallSegment[]>([]);
   const [hearing, setHearing] = useState<Hearing>("hearing");
   // Issue 197: the hearing state on screen, so a reconnect's new monitor starts from it.
   const hearingRef = useRef<Hearing>("hearing");
@@ -311,12 +310,12 @@ export function ListeningScreen() {
           if (!clean) return;
           textRef.current = textRef.current ? `${textRef.current} ${clean}` : clean;
           partialRef.current = "";
-          recentRef.current = [...recentRef.current, clean].slice(-2);
-          setText(textRef.current);
+          const atSeconds = Math.max(0, Math.round((Date.now() - Date.parse(call.startTime)) / 1000));
+          segmentsRef.current = [...segmentsRef.current, { at: atSeconds, text: clean }];
+          setSegments(segmentsRef.current);
           setPartial("");
-          setRecent([...recentRef.current]);
           // Write-through per piece: a reload or crash loses at most this piece.
-          void writesRef.current.track(appendFullText(call.id, clean));
+          void writesRef.current.track(appendFullText(call.id, clean, atSeconds));
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true);
         },
@@ -696,7 +695,8 @@ export function ListeningScreen() {
       tRef.current = messages(call.lang ?? "en");
       textRef.current = call.fullText;
       partialRef.current = "";
-      setText(call.fullText);
+      segmentsRef.current = callSegments(call);
+      setSegments(segmentsRef.current);
       setSaidIt(sessionStorage.getItem(SAID_IT_KEY(call.id)) === "1");
       notesWrittenRef.current = call.notes.length;
       noteTimesRef.current = call.noteTimes ? [...call.noteTimes] : [];
@@ -1017,7 +1017,6 @@ export function ListeningScreen() {
     setSaidIt(true);
   }, []);
 
-  const shown = [text, partial].filter(Boolean).join(" ");
   // PM 02:53Z: a dead microphone outranks the reminder. While the amber "I can't
   // hear the call" line shows, the reminder steps aside (and so never drops it).
   // Slice 31 (#91): in calm a problem takes the status slot (the reminder steps aside). During
@@ -1100,8 +1099,8 @@ export function ListeningScreen() {
     stopped ?? "",
     wakeTip,
     hearing,
-    // Slice 250: live speech mounts and grows the strip, so it re-fits too.
-    recent.join("\n"),
+    // Issue 281: live speech mounts and grows the rows, so it re-fits too.
+    segments.map((s) => `${s.at}:${s.text}`).join("\n"),
     partial,
     stopEmail.phase,
     emailFields.helperEmailedAt ?? "",
@@ -1114,12 +1113,20 @@ export function ListeningScreen() {
   ].join("|");
   useLiveFit(rootRef, levelState.level, fitKey);
 
-  const liveLines = partial ? [...recent, partial] : recent;
+  const callStartIso = callRef.current?.startTime ?? new Date().toISOString();
+  const elapsedNow = Math.max(0, Math.round((Date.now() - Date.parse(callStartIso)) / 1000));
+  const allSegments: TranscriptSegment[] = partial
+    ? [...segments, { at: elapsedNow, text: partial, live: true }]
+    : segments;
+  // The strip shows the last two segments (the turn still being spoken joins at the end).
+  const liveSegments = allSegments.slice(-2);
+  const highlightQuotes =
+    levelState.level === "careful" || levelState.level === "stop" ? levelState.reasons.map((r) => r.quote) : [];
   const effectiveView: "notes" | "all" = levelState.level !== "ok" && phoneBig ? "notes" : view;
   useLayoutEffect(() => {
     const el = liveRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [liveLines, effectiveView]);
+  }, [allSegments.length, partial, effectiveView]);
 
   if (!cleared) return null;
 
@@ -1148,23 +1155,19 @@ export function ListeningScreen() {
       data-testid="listening"
     >
       {/* Designer 18:51Z: the Granola document header — serif title, date chip and Notes chip.
-          Designer 4:02Z: while connecting the title is "Getting ready to listen" and becomes
-          "Call in progress" only once connected. */}
+          Designer 4:02Z: while connecting the title is "Getting ready to listen"; once
+          connected it is the caller when known, else "Listening" (issue 282 audit item 2). */}
       <header className="listen-head" data-testid="listen-head">
         <h1 className="listen-title">
-          {isDemo ? words.sampleTitle : connected ? words.callInProgress : words.connecting.title}
+          {isDemo
+            ? words.sampleTitle
+            : connected
+              ? callRef.current?.title?.trim() || words.listening
+              : words.connecting.title}
         </h1>
         <p className="hangup-rule" data-testid="hangup-rule">
           {words.hangUpRule}
         </p>
-        <div className="reference-card ref-card" data-testid="reference-card" role="group" aria-label={a.reference.title}>
-          <p className="ask-title">{a.reference.title}</p>
-          <ul className="ask-list">
-            {a.reference.list.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
         <div className="listen-chips">
           <span className="date-chip" data-testid="date-chip">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -1224,7 +1227,9 @@ export function ListeningScreen() {
             </div>
             <NotesPanel
               state={levelState}
-              fullText={shown}
+              segments={allSegments}
+              quotes={highlightQuotes}
+              voicesNote={words.notes.voicesNote}
               times={noteTimesRef.current}
               view={effectiveView}
             />
@@ -1281,19 +1286,15 @@ export function ListeningScreen() {
           </div>
         ) : null}
       </div>
-      {/* Owner: the live words stay clearly visible while listening — a quiet strip above the
-          bottom bar (designer: the list tint, muted 18px, at most 2 lines). */}
-      {connected && effectiveView === "notes" && liveLines.length && levelState.level !== "stop" ? (
+      {/* Owner: the live words stay clearly visible while listening — the last two
+          segments as the same rows as Everything said (issue 281). */}
+      {connected && effectiveView === "notes" && liveSegments.length && levelState.level !== "stop" ? (
         <div className="listen-live" data-testid="listen-live">
           <span className="live-label" aria-hidden="true">
             {words.notes.saidJustNow}
           </span>
           <div ref={liveRef} className="live-strip" role="log" aria-label={words.notes.saidJustNow} data-testid="live-strip">
-            {liveLines.map((line, i) => (
-              <p key={i} className="live-line" data-testid="live-line">
-                {line}
-              </p>
-            ))}
+            <TranscriptRows segments={liveSegments} quotes={highlightQuotes} />
           </div>
         </div>
       ) : null}
