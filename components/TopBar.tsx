@@ -252,6 +252,8 @@ export function TopBar({ variant }: TopBarProps = {}) {
   // else goes to the front page.
   const [hasSavedCall, setHasSavedCall] = useState(false);
   useEffect(() => {
+    // Only the mic step needs this; never load the saved calls on other screens.
+    if (pathname !== "/allow-microphone") return;
     let alive = true;
     void getAllCalls()
       .then((calls) => {
