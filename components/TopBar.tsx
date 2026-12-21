@@ -201,6 +201,24 @@ export function ListeningPill() {
   );
 }
 
+/**
+ * V4 call screen (issue 318): the top-bar pill is a still green dot and "Listening" — no
+ * sound bars, no animation, no timer (the timer lives in the bottom bar). While stopped it
+ * reads "Stopped listening" with a square mark.
+ */
+export function V4ListeningPill() {
+  const t = useT();
+  const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  if (!listening) return null;
+  const stopped = listening.stopped === true;
+  return (
+    <span className="v4-pill" data-testid="listening-pill" data-stopped={stopped ? "true" : undefined}>
+      <span className="v4-pill-dot" aria-hidden="true" />
+      <span>{stopped ? t.listening.v4.stopped : t.listening.listening}</span>
+    </span>
+  );
+}
+
 export function TopBar({ variant }: TopBarProps = {}) {
   const t = useT();
   const pathname = usePathname();
@@ -258,13 +276,13 @@ export function TopBar({ variant }: TopBarProps = {}) {
               carries it only when the bottom bar is not shown (short screens). While connecting
               the top bar carries "Connecting…" instead of a timer, and Cancel instead of Stop.
               When initial connect fails, nothing shows here so the problem card is the only message. */}
-          {!connectFailed && !listening.bottomStop ? (
+          {!connectFailed ? (
             connecting ? (
               <span className={styles.connecting} data-testid="top-connecting">
                 {t.listening.connecting.line}
               </span>
             ) : (
-              <ListeningPill />
+              <V4ListeningPill />
             )
           ) : null}
         </div>

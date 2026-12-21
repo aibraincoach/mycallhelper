@@ -427,6 +427,15 @@ export const es: Messages = {
     sampleTitle: "Llamada de ejemplo: la compañía telefónica",
     stopButton: "Parar",
     hangUpRule: "Cuelgue si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o su pantalla.",
+    /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
+    v4: {
+      watchFor: "QUÉ VIGILAR",
+      watchCalm: "Si escucho algo, se lo diré aquí mismo. Nada más en la pantalla se moverá.",
+      theySaid: "LO QUE DIJERON",
+      metaSample: (date: string) => `Llamada de ejemplo · ${date}`,
+      metaCall: (date: string) => date,
+      stopped: "Escucha detenida",
+    },
     quietCard: {
       title: "No puedo oír la llamada",
       fix: "Suba el volumen del altavoz o acerque el teléfono.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
@@ -11,7 +11,7 @@ import { startListening, type Listening } from "@/lib/listening/listen";
 import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
 import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
-import { listeningBarStore } from "@/lib/listening/top-bar-store";
+import { formatElapsed, listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, callOutcome, type LevelState } from "@/lib/listening/level";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
@@ -26,10 +26,11 @@ import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi }
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
 import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
-import { messages, type Lang } from "@/lib/i18n";
+import { localeOf, messages, type Lang } from "@/lib/i18n";
+import { dayHeading } from "@/lib/calls/group-by-day";
+import { formatClockTime } from "@/lib/time/clock";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
-import { ListeningPill } from "@/components/TopBar";
 import "./listening-artboard.css";
 
 // The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
@@ -141,6 +142,24 @@ async function openSource(
   if (demoSample) return openDemoSampleCall({ signal });
   if (fixture) return openFixture(fixture);
   return openMicrophone();
+}
+
+/** V4 call screen (issue 318): the bottom-bar timer is plain text ("0:06"), not a pill. */
+function V4Timer() {
+  const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!listening) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [listening]);
+  if (!listening) return null;
+  const elapsed = listening.stopped === true ? (listening.stoppedElapsedMs ?? 0) : now - listening.startedAt;
+  return (
+    <span className="listen-timer" data-testid="listening-timer">
+      {formatElapsed(elapsed)}
+    </span>
+  );
 }
 
 export function ListeningScreen() {
@@ -1020,8 +1039,8 @@ export function ListeningScreen() {
   const problemShowing = (!!shownProblem || !!stopped) && levelState.level === "ok";
   // Designer 4:02Z: the Say this first card shows while connecting; once starting failed, the
   // failed card takes the room (it fits 360x780 at 200% with the reminder gone).
-  const showReminder =
-    levelState.level === "ok" && !saidIt && ready && hearing !== "quiet" && !problemShowing && connectPhase !== "failed";
+  // V4 (issue 318): the tip card replaces the "Say this first" reminder; it is never shown.
+  const showReminder = false;
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
   const quietCard = levelState.level === "ok" && hearing === "quiet" && !problemShowing;
@@ -1126,6 +1145,10 @@ export function ListeningScreen() {
 
   const a = words.advice;
   const f = t.format;
+  // V4 meta line: "Sample call · Today, 10:30 AM" (sample) or "Today, 10:30 AM" (real call).
+  const metaStart = callRef.current?.startTime ? new Date(callRef.current.startTime) : new Date();
+  const metaDate = `${dayHeading(metaStart, new Date(), t)}, ${formatClockTime(metaStart, localeOf(t))}`;
+  const metaLine = isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
   const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
   const stopChip = levelState.level === "stop";
   const connected = connectPhase === "connected";
@@ -1150,7 +1173,12 @@ export function ListeningScreen() {
           hang-up line. The date and Notes chips are gone during a call (V3 hit list item 2).
           Designer 4:02Z: while connecting the title is "Getting ready to listen"; once
           connected it is the caller when known, else "Listening" (issue 282 audit item 2). */}
+      {/* V4 call screen (issue 318): meta line, then a Literata title. The hang-up rule
+          moves into the fixed warning space's calm tip card; "Say this first" is gone. */}
       <header className="listen-head" data-testid="listen-head">
+        <p className="v4-meta" data-testid="listen-meta">
+          {metaLine}
+        </p>
         <h1 className="listen-title">
           {isDemo
             ? words.sampleTitle
@@ -1158,23 +1186,6 @@ export function ListeningScreen() {
               ? callRef.current?.title?.trim() || words.listening
               : words.connecting.title}
         </h1>
-        <p className="hangup-rule" data-testid="hangup-rule">
-          {words.hangUpRule}
-        </p>
-        {showReminder ? (
-          <div className="reminder say-first" data-testid="recording-reminder">
-            <p className="reminder-line">
-              <span className="reminder-long">
-                {a.sayThisFirst}
-                {f.quote(a.recordingLine)}
-              </span>
-              <span className="reminder-short">{f.quote(a.recordingLineShort)}</span>
-            </p>
-            <button type="button" className="text-button reminder-button" onClick={onSaidIt}>
-              {a.saidIt}
-            </button>
-          </div>
-        ) : null}
       </header>
       {wakeTip ? (
         <p className="wake-tip" data-testid="wake-tip">
@@ -1200,6 +1211,7 @@ export function ListeningScreen() {
             <div className="notes-placeholder" data-testid="notes-saved-hint">
               {words.notesSaved}
             </div>
+            <p className="v4-said-label">{t.listening.v4.theySaid}</p>
             <NotesPanel
               state={levelState}
               segments={allSegments}
@@ -1263,7 +1275,7 @@ export function ListeningScreen() {
       </div>
       {/* Owner: the live words stay clearly visible while listening — the last two
           segments as the same rows as Everything said (issue 281). */}
-      {connected && liveSegments.length && levelState.level !== "stop" ? (
+      {false && connected && liveSegments.length && levelState.level !== "stop" ? (
         <div className="listen-live" data-testid="listen-live">
           <span className="live-label" aria-hidden="true">
             {words.notes.saidJustNow}
@@ -1301,9 +1313,7 @@ export function ListeningScreen() {
                 {a.careful.title}
               </span>
             ) : null}
-            <span className="listen-timer">
-              <ListeningPill />
-            </span>
+            <V4Timer />
             <button
               type="button"
               className="stop-bottom"
@@ -1311,6 +1321,7 @@ export function ListeningScreen() {
               disabled={saving}
               data-testid="stop-listening"
             >
+              <span className="v4-stop-mark" aria-hidden="true" />
               {saving ? t.topBar.saving : words.stopButton}
             </button>
           </div>

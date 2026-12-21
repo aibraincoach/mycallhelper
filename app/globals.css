@@ -13,6 +13,20 @@
 }
 
 :root {
+  /* V4 call screen (issue 318): values read from V4Phone.dc.html. */
+  --color-v4-ink: #1a1a17;
+  --color-v4-muted: #57524a;
+  --color-v4-soft: #3e3b35;
+  --color-v4-tint: #f3f2ec;
+  --color-v4-line: #e4e1d8;
+  --color-v4-olive: #4a5222;
+  --color-v4-olive-wash: #eef1e4;
+  --color-v4-olive-ink: #3b4512;
+  --color-v4-amber-wash: #fbf1dd;
+  --color-v4-amber: #a66a00;
+  --color-v4-amber-ink: #6e4400;
+  --color-v4-red: #b3261e;
+  --color-v4-pill-stopped-bg: #f0eee8;
   /* Spacing scale — exactly 4, 8, 12, 16, 24, 32 */
   --space-1: 4px;
   --space-2: 8px;

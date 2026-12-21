@@ -2147,4 +2147,347 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   [data-text-step="4"] .listening[data-problem="on"] .listening-body {
     padding-top: var(--space-1);
   }
+/* ==== V4 call screen (issue 318) =====================================================
+   One column (max-width 720, centred), fixed warning space under the title, notes under
+   "WHAT THEY SAID", fixed bottom bar. Values from V4Phone.dc.html. Every state change is
+   an opacity fade only (V4-3); nothing moves. */
+
+.listening {
+  background: var(--color-page);
+  color: var(--color-v4-ink);
+  /* V4 spacing (V4Phone.dc.html values), named so tests/96-spacing-guard sees tokens. */
+  --v4-pad-pill: 8px 14px;
+  --v4-head-pad: 2px 16px 0;
+  --v4-warn-mt: 14px;
+  --v4-card-pad: 20px;
+  --v4-said-pad: 16px 0 6px;
+  --v4-notes-pad: 0 0 10px;
+  --v4-note-gap: 10px;
+  --v4-note-pad: 2px 10px;
+  --v4-note-new-pad: 10px;
+  --v4-time-pt: 2px;
+  --v4-stop-mt: 14px auto 0;
+}
+
+/* Top-bar pill: still green dot + "Listening". */
+.v4-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: var(--v4-pad-pill);
+  border-radius: 999px;
+  background: var(--color-v4-olive-wash);
+  color: var(--color-v4-olive-ink);
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.v4-pill-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-v4-olive);
+}
+.v4-pill[data-stopped="true"] {
+  background: var(--color-v4-pill-stopped-bg);
+  color: var(--color-v4-soft);
+}
+.v4-pill[data-stopped="true"] .v4-pill-dot {
+  border-radius: 2px;
+  background: var(--color-v4-soft);
+}
+
+/* Header: meta line + Literata title. */
+.listening .listen-head {
+  flex: none;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--v4-head-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  box-sizing: border-box;
+}
+.listening .v4-meta {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--color-v4-muted);
+}
+.listening .listen-title {
+  margin: 4px 0 0;
+  font-family: Literata, Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--color-v4-ink);
+  text-align: left;
+}
+
+/* Body column. */
+.listening .listening-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* The warning space: one fixed-size card under the title (272px on the phone board). */
+.listening .advice {
+  flex: none;
+  display: block;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.listening .advice-ok,
+.listening .advice-careful {
+  margin-top: var(--v4-warn-mt);
+}
+.listening .v4-warn {
+  position: relative;
+  height: 272px;
+  box-sizing: border-box;
+}
+.listening .v4-card {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.listening .v4-tip {
+  padding: var(--v4-card-pad);
+  gap: 12px;
+  background: var(--color-v4-tint);
+  color: var(--color-v4-ink);
+}
+.listening .v4-tip-label {
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-v4-muted);
+}
+.listening .v4-tip-rule {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--color-v4-ink);
+}
+.listening .v4-tip-calm {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--color-v4-soft);
+}
+
+/* 200% text (and the largest step): the card may grow taller; at 100% it stays fixed. */
+[data-text-step="3"] .listening .v4-warn,
+[data-text-step="4"] .listening .v4-warn {
+  height: auto;
+  min-height: 272px;
+}
+[data-text-step="3"] .listening .v4-card,
+[data-text-step="4"] .listening .v4-card {
+  position: relative;
+  inset: auto;
+  min-height: 272px;
+}
+
+/* "WHAT THEY SAID" + notes. */
+.listening .v4-said-label {
+  flex: none;
+  margin: 0;
+  padding: var(--v4-said-pad);
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-v4-muted);
+}
+.listening .notes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--v4-notes-pad);
+}
+.listening .note-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) 28px);
+  mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) 28px);
+}
+.listening .note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.listening .note {
+  display: flex;
+  gap: var(--v4-note-gap);
+  padding: var(--v4-note-pad);
+  border-radius: 10px;
+  background: transparent;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--color-v4-ink);
+}
+.listening .note:last-child,
+.listening .note-newest {
+  padding: var(--v4-note-new-pad);
+  background: var(--color-v4-tint);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-v4-ink);
+}
+.listening .note-hot {
+  font-weight: 700;
+  color: var(--color-v4-ink);
+}
+.listening .note-time {
+  flex: none;
+  width: 38px;
+  margin: 0;
+  padding-top: var(--v4-time-pt);
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-v4-muted);
+}
+
+/* Bottom bar: status text, plain timer, black Stop pill. */
+.listening .listen-bar {
+  flex: none;
+  width: 100%;
+  max-width: 720px;
+  min-height: 92px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-page);
+  border: none;
+  border-top: 1px solid var(--color-v4-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.listening .bar-status {
+  flex: 1;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-v4-olive-ink);
+}
+.listening .bar-status svg {
+  display: none;
+}
+.listening .bar-status-careful {
+  color: var(--color-v4-amber-ink);
+}
+.listening .listen-timer {
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--color-v4-ink);
+  font-variant-numeric: tabular-nums;
+}
+.listening .listen-bar .stop-bottom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-v4-ink);
+  color: var(--color-page);
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.listening .listen-bar .stop-bottom:hover:not(:disabled) {
+  background: var(--color-v4-ink);
+  color: var(--color-page);
+}
+.listening .listen-bar .stop-bottom:disabled {
+  background: var(--color-v4-muted);
+  color: var(--color-page);
+}
+.listening .v4-stop-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--color-page);
+}
+
+/* V4: the title, warning space and notes stay in place during STOP too (no full-screen red,
+   header kept, notes visible under the card). */
+.listening[data-level="stop"] {
+  background: var(--color-page);
+}
+.listening[data-level="stop"] .listen-head {
+  display: flex;
+}
+.listening[data-level="stop"] .listening-body {
+  padding: 16px 16px 0;
+  gap: 0;
+}
+.listening[data-level="stop"] .advice.advice-stop {
+  flex: none;
+  min-height: 0;
+  margin-top: var(--v4-warn-mt);
+  padding: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--color-v4-ink);
+}
+.listening[data-level="stop"] .notes {
+  display: flex !important;
+}
+.listening[data-level="stop"] .notes-placeholder {
+  display: none;
+}
+html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
+  margin: var(--v4-stop-mt);
+  padding: 0;
+  max-width: none;
+  border: none;
+  background: transparent;
 }
