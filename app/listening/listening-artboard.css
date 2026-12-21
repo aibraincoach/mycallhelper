@@ -1853,7 +1853,7 @@ html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-st
   margin: 0 auto;
   min-height: 0;
   padding: var(--space-5);
-  background: var(--color-stop-card);
+  background: var(--color-stop-card-bg);
   color: var(--color-ink);
   border: 1px solid var(--color-stop-card-line);
   border-left: 6px solid var(--color-stop-card-edge);

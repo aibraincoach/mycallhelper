@@ -99,7 +99,7 @@
   --color-stop: #9e1b14;
   --color-stop-text: #ffffff;
   /* V3 STOP calm card: pale red card, soft red line, red edge, deep red label. */
-  --color-stop-card: #fbe9e7;
+  --color-stop-card-bg: #fbe9e7;
   --color-stop-card-line: #f1c9c4;
   --color-stop-card-edge: #b3261e;
   --color-stop-card-word: #8e1f18;
