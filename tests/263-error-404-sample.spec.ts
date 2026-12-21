@@ -353,7 +353,8 @@ test.describe("sample call end", () => {
 
     const chip = page.getByTestId("hung-up-well-done");
     await expect(chip).toBeVisible();
-    await expect(chip).toContainText("You hung up. Well done.");
+    await expect(chip).toContainText("You hung up");
+    await expect(page.getByTestId("verdict-card")).toContainText("You hung up. Well done.");
 
     const bar = page.getByTestId("sample-end-bar");
     await expect(bar).toBeVisible();

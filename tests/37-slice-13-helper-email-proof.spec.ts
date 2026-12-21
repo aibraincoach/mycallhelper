@@ -50,7 +50,7 @@ test.describe("slice 13 helper email proof", () => {
       await page.setViewportSize({ width: cell.width, height: cell.height });
       await page.goto(`${APP}call?id=${SUMMARY_CALL.id}`);
       await waitForHydration(page);
-      await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+      await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
       await page.screenshot({ path: `${PROOF_ROOT}/summary-emailed-${cell.tag}.png`, fullPage: true });
     }
   });

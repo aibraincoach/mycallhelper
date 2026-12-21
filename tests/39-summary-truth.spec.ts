@@ -155,9 +155,10 @@ test.describe("R2 read aloud (#76)", () => {
   test("button returns to Read aloud when speech ends, and the warning signs are read", async ({ page }) => {
     await putCall(page, record("r2-end"));
     await openSummary(page, "r2-end");
-    const read = page.getByTestId("read-aloud");
+    await page.getByTestId("call-more").click();
+    const read = page.getByTestId("menu-read-aloud");
+    await expect(read).toHaveText("Read aloud");
     await read.click();
-    await expect(read).toHaveText("Stop reading");
     const spoken = await page.evaluate(() => {
       const w = window as unknown as { __spoken: SpeechSynthesisUtterance[] };
       const u = w.__spoken[w.__spoken.length - 1];
@@ -165,6 +166,7 @@ test.describe("R2 read aloud (#76)", () => {
       return u.text;
     });
     await capture(page, "r2-after-speech-end");
+    await page.getByTestId("call-more").click();
     await expect(read).toHaveText("Read aloud");
     expect(spoken).toContain(IN_CALL_REASON.quote);
     expect(spoken).toContain(IN_CALL_REASON.why.replace(/\.$/, ""));
@@ -173,19 +175,22 @@ test.describe("R2 read aloud (#76)", () => {
   test("an error event also resets the button", async ({ page }) => {
     await putCall(page, record("r2-error"));
     await openSummary(page, "r2-error");
-    const read = page.getByTestId("read-aloud");
+    await page.getByTestId("call-more").click();
+    const read = page.getByTestId("menu-read-aloud");
     await read.click();
     await page.evaluate(() => {
       const w = window as unknown as { __spoken: SpeechSynthesisUtterance[] };
       w.__spoken[w.__spoken.length - 1].dispatchEvent(new Event("error"));
     });
+    await page.getByTestId("call-more").click();
     await expect(read).toHaveText("Read aloud");
   });
 
   test("speech stops when the person leaves the page", async ({ page }) => {
     await putCall(page, record("r2-leave"));
     await openSummary(page, "r2-leave");
-    await page.getByTestId("read-aloud").click();
+    await page.getByTestId("call-more").click();
+    await page.getByTestId("menu-read-aloud").click();
     const before = await page.evaluate(() => Number(sessionStorage.getItem("cancels") ?? "0"));
     await page.getByTestId("top-bar-my-calls").click();
     await expect(page).toHaveURL(/\/$/);

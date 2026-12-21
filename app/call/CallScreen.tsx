@@ -17,7 +17,6 @@ import {
   SUMMARY_SENDING,
   SUMMARY_SEND_LABEL,
   useHelperEmailLive,
-  summaryEmailedLine,
 } from "@/lib/helper-email/display";
 import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
 import {
@@ -31,6 +30,7 @@ import {
   setTodoChecked,
   type CallRecord,
   type HelperRecord,
+  type Verdict,
 } from "@/lib/db";
 import { TranscriptRows } from "@/components/TranscriptRows";
 import { requestSummary } from "@/lib/summary/client";
@@ -50,9 +50,33 @@ import {
 import { useT } from "@/lib/i18n/react";
 import { resolveClientLang } from "@/lib/i18n/client";
 import styles from "./call-summary.module.css";
-import { ActionIcon } from "@/components/ActionIcon";
 
 type Tab = "summary" | "full";
+
+/** The verdict card's line icon, drawn in currentColor (the verdict's heading colour). */
+function VerdictIcon({ verdict }: { verdict: Verdict }) {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {verdict === "stop" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M8 12h8" />
+        </>
+      ) : verdict === "careful" ? (
+        <>
+          <path d="M12 3.5 21 19.5H3z" />
+          <path d="M12 9.5v4.5" />
+          <path d="M12 17h.01" />
+        </>
+      ) : (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12.5 2.7 2.7L16 9.5" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /** Main's phone width (globals.css and Welcome use the same query). */
 const PHONE_QUERY = "(max-width: 499.98px)";
@@ -618,44 +642,40 @@ export function CallScreen() {
         </span>
       </div>
 
-      <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-        <div className={styles.chipRow} data-testid="call-chips">
-          <span className={styles.chip} data-testid="call-facts">
-            {formatCallFacts(call.startTime, call.length, t)}
-          </span>
-          <span className={`${styles.chip} ${styles.verdictChip}`} data-verdict={shown}>
-            {verdict.heading}
-          </span>
-          <button
-            type="button"
-            className={`${styles.chipButton} ${styles.readAloudChip}`}
-            data-testid="read-aloud"
-            onClick={() => toggleReadAloud()}
-          >
-            <span className={styles.chipFace}>
-              <ActionIcon name="speaker" />
-              {reading ? s.stopReading : s.readAloud}
-            </span>
-          </button>
-        </div>
+      {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
+      <p className={styles.metaLine} data-testid="call-facts">
+        <span>{formatCallFacts(call.startTime, call.length, t)}</span>
         {helperCanEmail && summaryEmailSent ? (
-          <p className={styles.mutedStatus}>
+          <>
+            <span aria-hidden="true">{" · "}</span>
             {/* F5: one polite status region for the emailed line. */}
             <span className={styles.emailArea} role="status" data-testid="email-helper-live">
               <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
-                {summaryEmailedLine(helperName, summaryEmailedAt!, t)}
+                {t.helperEmail.summaryEmailedTo(helperName)}
               </HelperEmailStatus>
             </span>
-            {shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
-              <span data-testid="hung-up-well-done">{verdict.hungUpExtra}</span>
-            ) : null}
-          </p>
-        ) : shown === "stop" && call.hungUp && verdict.hungUpExtra ? (
-          <p className={styles.mutedStatus} data-testid="hung-up-well-done">
-            {verdict.hungUpExtra}
-          </p>
+          </>
         ) : null}
-        <p className={styles.verdictBody}>{verdict.body}</p>
+        {call.hungUp ? (
+          <>
+            <span aria-hidden="true">{" · "}</span>
+            <span data-testid="hung-up-well-done">{t.summary.hungUpMeta}</span>
+          </>
+        ) : null}
+      </p>
+
+      <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
+        <div className={styles.verdictHead}>
+          <span className={styles.verdictIcon} aria-hidden="true">
+            <VerdictIcon verdict={shown} />
+          </span>
+          <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
+        </div>
+        <p className={styles.verdictBody}>
+          {shown === "stop" && call.hungUp && verdict.hungUpExtra
+            ? `${verdict.body} ${verdict.hungUpExtra}`
+            : verdict.body}
+        </p>
       </section>
 
       <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>

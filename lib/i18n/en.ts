@@ -294,6 +294,8 @@ export const en = {
       careful: { heading: "Be careful", body: "Some things in this call were warning signs. See below." },
       stop: { heading: "Scam warning", body: "This call sounded like a scam.", hungUpExtra: "You hung up. Well done." },
     },
+    /** Hit list item 5: the meta line's last fact when the person hung up on the call. */
+    hungUpMeta: "You hung up",
     /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, issue 85). */
     falseAlarmHeading: "You said this warning was a false alarm.",
     /** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
@@ -325,6 +327,8 @@ export const en = {
     /** While the email is off, STOP says this when the helper has no phone number. */
     pleaseCall: (name: string) => `Call ${name}.`,
     summaryEmailed: (name: string, time: string) => `Emailed to ${name} at ${time}`,
+    /** Hit list item 5: the saved call's meta line says only who it was emailed to. */
+    summaryEmailedTo: (name: string) => `Emailed to ${name}`,
     /** Packet §4.6: "I emailed Sarah at 11:36." */
     stopEmailed: (name: string, time: string) => `I emailed ${name} at ${time}.`,
     emailing: (name: string) => `Emailing ${name}…`,

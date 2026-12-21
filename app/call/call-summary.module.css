@@ -1,7 +1,7 @@
-/* Saved call screen — Granola "finished notes" editor (designer exact values, 18:51Z):
-   one calm document on the pale page: serif title, a chip row (date, verdict, Read
-   aloud, Email), the green "You hung up. Well done." chip, then bold 20px headings with
-   plain bullets. No cards, no shadows. Tokens live in app/globals.css (--color-sc-*). */
+/* Saved call screen — V3 design: one calm document on the white page: serif title, one
+   15px meta line, the verdict card (tinted, 6px left edge, 24px 800 heading, 18px body),
+   segmented tabs, then Literata headings with plain bullets. Rename and Read aloud live
+   in the ⋯ menu. Tokens live in app/globals.css (--color-sc-*, --color-verdict-*). */
 
 .summary {
   width: 100%;
@@ -64,10 +64,6 @@
 .failedShow:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
-}
-
-.titleRow .chipButton {
-  flex: none;
 }
 
 .titleRow {
@@ -163,7 +159,8 @@
 }
 
 .menuDanger {
-  color: var(--color-sc-delete);
+  /* 7:1 or better on the menu surface (8.48:1 normal, 8.42:1 high contrast). */
+  color: var(--color-sc-stop-text);
 }
 
 /* Serif title (issue 282): Literata 400, 40px on laptop and 30px on phones. */
@@ -317,151 +314,97 @@
   border-left: var(--space-1) solid var(--color-stop);
 }
 
-/* ---- The chip row (date, verdict, Read aloud, Email Sarah, Rename) ------- */
+/* ---- The meta line and verdict card (V3 hit list item 5) ---------------- */
 
-.verdictCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-
-.chipRow {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-}
-
-/* Times on chips (date facts, emailed at) are tabular figures. */
-.chip {
-  font-variant-numeric: tabular-nums;
-}
-
-/* A chip (issue 282): 36px tall, radius 999, a 1px card edge, an icon and 14px text. */
-.chip,
-.chipFace {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--sc-chip-height);
-  max-width: 100%;
-  padding: 0 var(--space-2);
-  border: var(--sc-border-width) solid var(--color-sc-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-sc-card);
-  color: var(--color-sc-ink);
-  font-family: var(--font-family);
-  font-size: calc(14px * var(--text-scale));
-  font-weight: 600;
-  line-height: 1.2;
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-.chipIcon {
-  width: 1.1em;
-  height: 1.1em;
-  flex: none;
-}
-
-/* Status colours keep their meaning: red only for STOP, amber only for Be careful,
-   green only for No warning signs / done. */
-.verdictChip[data-verdict="stop"] {
-  color: var(--color-sc-stop-text);
-  background: var(--color-sc-stop-tint);
-}
-
-.verdictChip[data-verdict="careful"] {
-  color: var(--color-careful-text);
-  background: var(--color-sc-card);
-}
-
-.verdictChip[data-verdict="ok"] {
-  color: var(--color-ok-strong-text);
-  background: var(--color-ok-tint);
-}
-
-/* Interactive chips keep a 44px target around the 36px chip face. */
-.chipButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-min-size);
-  min-width: var(--control-min-size);
-  max-width: 100%;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.chipButton:hover:not(:disabled) .chipFace {
-  background: var(--color-sc-list);
-}
-
-.chipButton:disabled {
-  cursor: not-allowed;
-}
-
-/* Issue 282: on phones Read aloud lives in the More menu only. */
-.readAloudChip {
-  display: inline-flex;
-}
-
-@media (max-width: 499.98px) {
-  .readAloudChip {
-    display: none;
-  }
-}
-
-.chipButton:disabled .chipFace {
-  color: var(--color-sc-muted);
-  border-style: dashed;
-}
-
-.chipButton[aria-busy="true"] {
-  cursor: progress;
-}
-
-.emailArea {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* Issue 282: "Emailed to ..." and "You hung up..." are one muted 15px line under the chips. */
-.mutedStatus {
+/* One 15px muted line under the title: date/time, length, emailed, hung up. */
+.metaLine {
   margin: 0;
   max-width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
   font-family: var(--font-family);
   font-size: calc(15px * var(--text-scale));
   font-weight: 400;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   color: var(--color-sc-muted);
+}
+
+/* The verdict card: a tinted rounded card with a 6px left edge, an icon and a 24px 800
+   heading, then a one-line 18px body. Stop is red, Be careful amber, No warning signs green. */
+.verdictCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border-left: var(--verdict-edge-width) solid var(--color-verdict-stop-edge);
+  border-radius: var(--sc-radius-card);
+  background: var(--color-verdict-stop-bg);
+  box-sizing: border-box;
+}
+
+.verdictCard[data-verdict="careful"] {
+  border-left-color: var(--color-verdict-careful-edge);
+  background: var(--color-verdict-careful-bg);
+}
+
+.verdictCard[data-verdict="ok"] {
+  border-left-color: var(--color-verdict-ok-edge);
+  background: var(--color-verdict-ok-bg);
+}
+
+.verdictHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  max-width: 100%;
+}
+
+.verdictIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-verdict-stop-text);
+}
+
+.verdictCard[data-verdict="careful"] .verdictIcon {
+  color: var(--color-verdict-careful-text);
+}
+
+.verdictCard[data-verdict="ok"] .verdictIcon {
+  color: var(--color-verdict-ok-text);
+}
+
+.verdictHeading {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-family);
+  font-size: calc(24px * var(--text-scale));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-verdict-stop-text);
+  overflow-wrap: break-word;
+}
+
+.verdictCard[data-verdict="careful"] .verdictHeading {
+  color: var(--color-verdict-careful-text);
+}
+
+.verdictCard[data-verdict="ok"] .verdictHeading {
+  color: var(--color-verdict-ok-text);
+}
+
+.emailArea {
+  display: inline;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .summary .emailedChip {
   font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
+  display: inline;
   max-width: 100%;
   min-height: 0;
   padding: 0;
@@ -480,8 +423,10 @@
 
 .verdictBody {
   margin: 0;
-  font-size: calc(var(--sc-body) * var(--text-scale));
-  line-height: 1.5;
+  font-family: var(--font-family);
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 400;
+  line-height: 1.45;
   color: var(--color-sc-ink);
 }
 

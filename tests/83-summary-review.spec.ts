@@ -74,7 +74,7 @@ test.describe("F5: the email result is announced and keeps focus", () => {
     await expect(emailButton).toHaveText("Sending…");
     release();
     await expect(live).toHaveAttribute("role", "status");
-    await expect(live).toContainText("Emailed to Sarah at");
+    await expect(live).toContainText("Emailed to Sarah");
     await expect(page.getByTestId("email-helper-status")).toBeFocused();
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
   });
@@ -120,14 +120,14 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     // A third press while the send is running: the button is disabled, so nothing happens.
     await button.click({ force: true });
     release();
-    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
     await expect(page.getByTestId("email-helper-status")).toBeFocused();
     await expect(button).toHaveCount(0);
     expect(posts).toBe(1);
     // The stored send keeps it at one after a reload too: the button is gone, the line stays.
     await page.reload();
     await waitForHydration(page);
-    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
     expect(posts).toBe(1);
   });
@@ -152,7 +152,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     // The email went, so the screen says so, never "Couldn't send".
-    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
     await expect(page.getByTestId("email-helper-status")).toBeFocused();
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
     // After a reload the device has no record, so Email is back; pressing it sends nothing new.
@@ -160,13 +160,13 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     await waitForHydration(page);
     await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
-    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
     expect(sends).toBe(1);
     expect(requests).toBe(2);
     // And it is stored now: another reload keeps the line, with no button and no request.
     await page.reload();
     await waitForHydration(page);
-    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
     expect(requests).toBe(2);
     expect(sends).toBe(1);
@@ -202,7 +202,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
       await expect(second.getByTestId("email-helper")).toHaveText("Couldn't send. Try again.");
       await expect(second.getByTestId("email-helper-status")).toHaveCount(0);
       release();
-      await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+      await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
       expect(sends).toBe(1);
       await second.close();
     });
