@@ -7,13 +7,13 @@ test("every rendered control does what its label says", async ({ page }) => {
   await expect(page.getByTestId("top-bar")).toBeVisible();
 
   // Issue 263 gap (c): empty My calls hides the person button until the first call exists;
-  // "Try a sample call" and "How to use this" stay available.
+  // "Try a sample call" stays available; How to use this moved to Help (#282 item 6).
   await expect(page.getByTestId("call-list-empty")).toBeVisible();
   await expect(page.getByTestId("helper-line")).toHaveCount(0);
   const links = await page.locator("a").allInnerTexts();
   const trimmed = links.map((text) => text.replace(/\s+/g, " ").trim());
   expect(trimmed).toContain("Try a sample call");
-  expect(trimmed).toContain("How to use this");
+  expect(trimmed).not.toContain("How to use this");
 
   // Slice 41 step 1 (S3): the bar has one "Aa" button at every width, then (from
   // slice 07 wave A) the start card's "Start listening". Nothing else. (Visible text;

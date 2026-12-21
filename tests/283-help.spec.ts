@@ -98,11 +98,11 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("top-bar-help")).toHaveAttribute("href", /\/help$/);
     await expect(page.getByTestId("welcome-help-link")).toHaveAttribute("href", /\/help$/);
 
-    // My calls: "?" in top bar and "How to use this" goes to /help.
+    // My calls: "?" in top bar opens Help; the old how-to link is gone (#282 item 6).
     await page.goto(APP);
     await waitForHydration(page);
     await expect(page.getByTestId("top-bar-help")).toBeVisible();
-    await expect(page.getByTestId("how-to-use")).toHaveAttribute("href", /\/help$/);
+    await expect(page.getByTestId("how-to-use")).toHaveCount(0);
 
     // Microphone step at 175%+: "More about privacy" links to /help#recorded.
     await seedSettings(page, { textStep: 4, contrast: "normal" });

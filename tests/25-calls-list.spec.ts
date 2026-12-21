@@ -167,8 +167,8 @@ for (const vp of [
       await expect(page.getByTestId("call-row")).toHaveCount(1);
     });
 
-// Designer 19:22Z: "How to use this" scrolls at the end of the list and never covers a call row.
-test("How to use this does not cover any call row (390x844 with three calls)", async ({ page }) => {
+// Issue 282 item 6: the how-to link moved to Help; My calls has no how-to link and no overlay.
+test("How to use this is gone from My calls (390x844 with three calls)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP);
   await waitForHydration(page);
@@ -184,11 +184,5 @@ test("How to use this does not cover any call row (390x844 with three calls)", a
   await page.reload();
   await waitForHydration(page);
   await expect(page.getByTestId("call-row")).toHaveCount(3);
-  const overlaps = await page.evaluate(() => {
-    const how = document.querySelector('[data-testid="how-to-use"]')!.getBoundingClientRect();
-    return [...document.querySelectorAll('[data-testid="call-row"]')]
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => how.left < r.right && r.left < how.right && how.top < r.bottom && r.top < how.bottom).length;
-  });
-  expect(overlaps).toBe(0);
+  await expect(page.getByTestId("how-to-use")).toHaveCount(0);
 });
