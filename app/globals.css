@@ -12,6 +12,15 @@
   unicode-range: U+0030-0039;
 }
 
+/* Issue 278 (9:35 revision): handwritten Caveat 600 subset for the front-page lime notepad note. */
+@font-face {
+  font-family: "Caveat Hand";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/mycallhelper/fonts/caveat-600.woff2") format("woff2");
+}
+
 :root {
   /* Spacing scale — exactly 4, 8, 12, 16, 24, 32 */
   --space-1: 4px;
@@ -212,6 +221,24 @@
   --color-step-1-bg: #eef0df;
   --color-step-2-bg: #e6f0e1;
   --color-step-3-bg: #f8e1de;
+  /* Issue 278 (9:35 revision): Granola-level art backdrop, Free chip, lime notepad, bank window & STOP phone. */
+  --color-art-gold: #f6b84b;
+  --color-art-coral: #e9714c;
+  --color-art-plum: #7a3b5a;
+  --color-art-teal: #3d8c86;
+  --color-art-lime: #c9d65b;
+  --color-art-halftone: #1b1410;
+  --color-chip-bg: #f3f5e4;
+  --color-chip-ink: #2b3210;
+  --color-pad-spine: #b5c24a;
+  --color-pad-rule: rgb(70 82 26 / 18%);
+  --color-dot-red: #ec6a5e;
+  --color-dot-yellow: #f4bf4f;
+  --color-dot-green: #61c554;
+  --color-win-newest: #fbe3df;
+  --shadow-front-pad: 0 10px 24px rgb(19 20 15 / 18%);
+  --shadow-front-win-v2: 0 30px 60px rgb(19 20 15 / 22%);
+  --shadow-front-stop-v2: 0 24px 48px rgb(19 20 15 / 30%);
 }
 
 /* Warm boards: no paper grain in high contrast (pure black on white). */
@@ -283,6 +310,13 @@
   --color-step-3-bg: #ffffff;
   --shadow-front-win: none;
   --shadow-front-stop: none;
+  --shadow-front-pad: none;
+  --shadow-front-win-v2: none;
+  --shadow-front-stop-v2: none;
+  --color-chip-bg: #ffffff;
+  --color-chip-ink: #000000;
+  --color-art-lime: #ffffff;
+  --color-win-newest: #ffffff;
   --color-list-bg: #ffffff;
   --color-card: #ffffff;
   --color-card-border: #000000;

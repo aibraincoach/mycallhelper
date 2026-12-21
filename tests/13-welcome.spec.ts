@@ -75,7 +75,7 @@ test("P2: the front-page copy is exact", async ({ page }) => {
   const front = page.getByTestId("welcome-onboarding");
   await expect(front).toBeVisible();
   await expect(front).toContainText(
-    "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.",
+    "Put the call on speaker. I write down what's said, and tell you to hang up if it sounds like a scam.",
   );
   await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
   await expect(page.getByTestId("onboarding-row-speaker")).toContainText("Put the call on speaker");

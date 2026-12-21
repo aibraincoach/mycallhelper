@@ -134,12 +134,17 @@ export const en = {
     skip: "Skip for now",
     save: "Save",
     notNow: "Not now",
-    /** Issue 263: the first-visit front page (designer direction 18:14Z). */
+    /** Issue 263 / 278 (9:35 revision): the first-visit front page. */
     onboarding: {
+      freeBadge: "Free",
+      freeLine: "No sign-in. Works in your browser.",
       headline: "A calm second pair of ears on every phone call.",
       subline:
-        "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.",
-      realCall: "Or start listening on a real call",
+        "Put the call on speaker. I write down what's said, and tell you to hang up if it sounds like a scam.",
+      sublineShort: "Put the call on speaker. I tell you to hang up if it sounds like a scam.",
+      realCall: "Start listening on a real call",
+      realCallShort: "Listen to a real call",
+      privacyShort: "Nothing is recorded.",
       howTitle: "How it works",
       rows: {
         speaker: {

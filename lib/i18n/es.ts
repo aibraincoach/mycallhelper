@@ -122,12 +122,17 @@ export const es: Messages = {
     skip: "Omitir por ahora",
     save: "Guardar",
     notNow: "Ahora no",
-    /** Issue 263: builder's Spanish; flagged false until the reviewer passes it. */
+    /** Issue 263 / 278: builder's Spanish; flagged false until the reviewer passes it. */
     onboarding: {
+      freeBadge: "Gratis",
+      freeLine: "Sin iniciar sesión. Funciona en su navegador.",
       headline: "Un segundo par de oídos para cada llamada.",
       subline:
-        "Ponga su teléfono en altavoz, junto a esta pantalla. Anoto lo que se dice y le digo que cuelgue si parece una estafa.",
-      realCall: "O empiece a escuchar una llamada real",
+        "Ponga la llamada en altavoz. Anoto lo que se dice y le digo que cuelgue si parece una estafa.",
+      sublineShort: "Ponga la llamada en altavoz. Le digo que cuelgue si parece una estafa.",
+      realCall: "Empezar a escuchar una llamada real",
+      realCallShort: "Escuchar una llamada",
+      privacyShort: "No se graba nada.",
       howTitle: "Cómo funciona",
       rows: {
         speaker: {

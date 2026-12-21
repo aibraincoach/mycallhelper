@@ -9,61 +9,63 @@ import { markStartIntent } from "@/lib/listening/start-intent";
 import { useT } from "@/lib/i18n/react";
 import styles from "./welcome.module.css";
 
-const SCENE_NOTES = [
-  { time: "0:06", text: "Dr. Patel's office calling about Thursday's visit." },
-  { time: "0:17", text: "Appointment moved to 2:30 PM at Elm Street." },
-  { time: "0:30", text: "Bring your medicine list and insurance card." },
+const BANK_NOTES = [
+  { time: "4:01", text: "Says he is calling from your bank's fraud team." },
+  { time: "4:05", text: "Claims a charge of $940 just went through." },
+  { time: "4:09", text: "Says he needs to cancel it right away." },
+  { time: "4:12", text: "Asks you to read back the 6-digit code texted to you.", newest: true },
 ] as const;
 
-function HillsideScene() {
+function ArtBackdrop() {
   return (
     <svg
-      className={styles.sceneSvg}
-      viewBox="0 0 800 600"
+      className={styles.artSvg}
+      viewBox="0 0 450 780"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
       focusable="false"
     >
       <defs>
-        <linearGradient id="front-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--color-scene-sky-top)" />
-          <stop offset="55%" stopColor="var(--color-scene-sky-mid)" />
-          <stop offset="100%" stopColor="var(--color-scene-sky-bot)" />
+        <radialGradient id="front-art-base" cx="0.3" cy="0.25" r="0.7">
+          <stop offset="0%" stopColor="var(--color-art-gold)" />
+          <stop offset="50%" stopColor="var(--color-art-coral)" />
+          <stop offset="100%" stopColor="var(--color-art-plum)" />
+        </radialGradient>
+        <radialGradient id="front-art-teal" cx="0.8" cy="0.8" r="0.65">
+          <stop offset="0%" stopColor="var(--color-art-teal)" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="var(--color-art-teal)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="front-art-lime" cx="0.75" cy="0.15" r="0.55">
+          <stop offset="0%" stopColor="var(--color-art-lime)" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="var(--color-art-lime)" stopOpacity="0" />
+        </radialGradient>
+        <pattern id="front-halftone" width="9" height="9" patternUnits="userSpaceOnUse">
+          <circle cx="4.5" cy="4.5" r="2.1" fill="var(--color-art-halftone)" />
+        </pattern>
+        <linearGradient id="front-halftone-fade" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="white" stopOpacity="0.05" />
+          <stop offset="100%" stopColor="white" stopOpacity="0.55" />
         </linearGradient>
+        <mask id="front-halftone-mask">
+          <rect width="450" height="780" fill="url(#front-halftone-fade)" />
+        </mask>
       </defs>
-      <rect width="800" height="600" fill="url(#front-sky)" />
-      <circle cx="620" cy="138" r="56" fill="var(--color-scene-sun)" opacity="0.85" />
+      <rect width="450" height="780" fill="url(#front-art-base)" />
+      <rect width="450" height="780" fill="url(#front-art-teal)" />
+      <rect width="450" height="780" fill="url(#front-art-lime)" />
       <path
-        d="M0 326 C150 284, 310 302, 470 338 C600 366, 705 322, 800 308 L800 600 L0 600 Z"
-        fill="var(--color-scene-hill-1)"
+        d="M0 540 C120 475, 290 505, 450 460 L450 780 L0 780 Z"
+        fill="var(--color-brand)"
+        opacity="0.55"
       />
-      <path
-        d="M0 388 C165 344, 335 376, 515 398 C640 412, 725 384, 800 368 L800 600 L0 600 Z"
-        fill="var(--color-scene-hill-2)"
-      />
-      <path
-        d="M0 456 C180 416, 360 448, 550 470 C670 484, 745 452, 800 440 L800 600 L0 600 Z"
-        fill="var(--color-scene-hill-3)"
-      />
-      <path
-        d="M0 526 C195 488, 415 516, 610 538 C705 548, 760 524, 800 516 L800 600 L0 600 Z"
-        fill="var(--color-scene-hill-4)"
-      />
-      <g fill="var(--color-scene-tree)" opacity="0.9">
-        <ellipse cx="92" cy="364" rx="18" ry="28" />
-        <ellipse cx="118" cy="376" rx="14" ry="22" />
-        <ellipse cx="146" cy="422" rx="16" ry="26" />
-        <ellipse cx="708" cy="382" rx="18" ry="30" />
-        <ellipse cx="742" cy="396" rx="14" ry="24" />
-        <ellipse cx="766" cy="444" rx="16" ry="26" />
-      </g>
+      <rect width="450" height="780" fill="url(#front-halftone)" mask="url(#front-halftone-mask)" opacity="0.5" />
     </svg>
   );
 }
 
 function GreenBars() {
   return (
-    <svg className={styles.winBars} viewBox="0 0 24 20" width="16" height="14" aria-hidden="true" focusable="false">
+    <svg className={styles.winBars} viewBox="0 0 24 20" width="14" height="12" aria-hidden="true" focusable="false">
       <rect x="1" y="7" width="3" height="6" rx="1.5" fill="currentColor" />
       <rect x="6" y="4" width="3" height="12" rx="1.5" fill="currentColor" />
       <rect x="11" y="1" width="3" height="18" rx="1.5" fill="currentColor" />
@@ -94,118 +96,131 @@ export function Onboarding() {
   };
 
   const rows = [
-    { key: "speaker", title: o.rows.speaker.title, line: o.rows.speaker.line, tone: styles.howCircle1 },
-    { key: "notes", title: o.rows.notes.title, line: o.rows.notes.line, tone: styles.howCircle2 },
-    { key: "stop", title: o.rows.stop.title, line: o.rows.stop.line, tone: styles.howCircle3 },
+    { key: "speaker", title: o.rows.speaker.title, tone: styles.howCircle1 },
+    { key: "notes", title: o.rows.notes.title, tone: styles.howCircle2 },
+    { key: "stop", title: o.rows.stop.title, tone: styles.howCircle3 },
   ];
 
-  const splitAt = o.subline.indexOf(". ");
-  const sublineFirst = splitAt >= 0 ? o.subline.slice(0, splitAt + 1) : o.subline;
-  const sublineRest = splitAt >= 0 ? o.subline.slice(splitAt + 1) : "";
   const callSarah = `${t.listening.advice.stop.call.short.replace(/:\s*$/, "").trim()} Sarah`;
 
   return (
     <section className={styles.onboarding} data-testid="welcome-onboarding">
       <div className={styles.hero}>
         <div className={styles.intro}>
+          <div className={styles.freeChip} data-testid="onboarding-free-chip">
+            <span className={styles.freeBadge}>{o.freeBadge}</span>
+            <span className={styles.freeLine}>{o.freeLine}</span>
+          </div>
+
           <h1 className={styles.onboardingTitle}>{o.headline}</h1>
+
           <p className={styles.onboardingSubline} data-testid="onboarding-subline">
-            <span className={styles.onboardingSublineFirst} data-testid="onboarding-subline-first">
-              {sublineFirst}
-            </span>
-            {sublineRest ? (
-              <span className={styles.onboardingSublineRest} data-testid="onboarding-subline-rest">
-                {sublineRest}
-              </span>
-            ) : null}
+            <span className={styles.sublineLong}>{o.subline}</span>
+            <span className={styles.sublineShort}>{o.sublineShort}</span>
           </p>
-          <Link
-            href="/demo"
-            className={styles.onboardingButton}
-            data-testid="welcome-try-sample"
-            onClick={() => {
-              markFirstVisitDone();
-              primeDemoAudio();
-            }}
-          >
-            {t.myCalls.trySample}
-          </Link>
-          <button
-            type="button"
-            className={styles.onboardingRealCall}
-            data-testid="welcome-start-real-call"
-            onClick={() => void startRealCall()}
-          >
-            {o.realCall}
-          </button>
+
+          <div className={styles.actions}>
+            <Link
+              href="/demo"
+              className={styles.onboardingButton}
+              data-testid="welcome-try-sample"
+              onClick={() => {
+                markFirstVisitDone();
+                primeDemoAudio();
+              }}
+            >
+              {t.myCalls.trySample}
+            </Link>
+            <button
+              type="button"
+              className={styles.onboardingRealCall}
+              data-testid="welcome-start-real-call"
+              onClick={() => void startRealCall()}
+            >
+              <span className={styles.realCallLong}>{o.realCall}</span>
+              <span className={styles.realCallShort}>{o.realCallShort}</span>
+            </button>
+          </div>
+
           <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
-            {t.welcome.hero.privacy}
+            <span className={styles.privacyLong}>{t.welcome.hero.privacy}</span>
+            <span className={styles.privacyShort}>{o.privacyShort}</span>
           </p>
+
+          <div className={styles.how}>
+            <h2 className="visually-hidden">{o.howTitle}</h2>
+            <ol className={styles.howRows}>
+              {rows.map((row, index) => (
+                <li key={row.key} className={styles.howRow} data-testid={`onboarding-row-${row.key}`}>
+                  <span className={`${styles.howNum} ${row.tone}`} aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span className={styles.howRowTitle}>{row.title}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
 
-        {/* Issue 278: full-bleed painted hillside scene holding whole product pieces (never cropped). */}
-        <div className={styles.scenePanel} data-testid="onboarding-capture" aria-hidden="true">
-          <HillsideScene />
+        {/* Issue 278 (9:35 revision): art backdrop bleeding right, lime notepad, bank-call
+            Listening window, STOP phone, and kitchen people tile. Every piece is whole. */}
+        <div className={styles.pictureStage} data-testid="onboarding-capture" aria-hidden="true">
+          <div className={styles.artBackdrop}>
+            <ArtBackdrop />
+          </div>
+
+          <div className={styles.notepad} data-testid="scene-notepad">
+            <span className={styles.notepadSpine} />
+            <p className={styles.notepadHand}>If unsure, call Sarah 555-0142</p>
+          </div>
 
           <div className={styles.sceneWindow} data-testid="scene-listening-window">
-            <div className={styles.winTop}>
-              <span className={styles.winLive}>
-                <GreenBars />
-                <span>{t.topBar.spokenListening}</span>
-              </span>
-              <span className={styles.winDate}>
+            <div className={styles.winDots}>
+              <span className={styles.dotRed} />
+              <span className={styles.dotYellow} />
+              <span className={styles.dotGreen} />
+            </div>
+            <p className={styles.winTitle}>Call from &ldquo;your bank&rdquo;</p>
+            <div className={styles.winChips}>
+              <span className={styles.winDateChip}>
                 {t.time.today} <span className={styles.winDigits}>10:30</span>
               </span>
+              <span className={styles.winLiveChip}>
+                <GreenBars />
+                <span>{t.topBar.spokenListening}</span>
+                <span className={styles.winDigits}>4:12</span>
+              </span>
             </div>
-            <p className={styles.winTitle}>Call from Dr. Patel&apos;s office</p>
-            <p className={styles.winCalm}>{t.listening.advice.calm.title.long}.</p>
             <ul className={styles.winNotes}>
-              {SCENE_NOTES.map((note) => (
-                <li key={note.time} className={styles.winNote}>
+              {BANK_NOTES.map((note) => (
+                <li
+                  key={note.time}
+                  className={`${styles.winNote} ${"newest" in note && note.newest ? styles.winNoteNewest : ""}`}
+                  data-testid={"newest" in note && note.newest ? "scene-newest-note" : undefined}
+                >
                   <span className={styles.winNoteTime}>{note.time}</span>
                   <span className={styles.winNoteText}>{note.text}</span>
                 </li>
               ))}
             </ul>
-            <div className={styles.winBar} data-testid="scene-window-bar">
-              <span className={styles.winTimer}>0:42</span>
-              <span className={styles.winStopPill}>{t.topBar.stopListening}</span>
-            </div>
           </div>
 
-          <div className={styles.scenePhone} data-testid="scene-phone">
-            <div className={styles.phoneScreen}>
-              <span className={styles.phoneDot} />
-              <span className={styles.phoneCaller}>Dr. Patel&apos;s office</span>
-              <span className={styles.phoneTime}>0:42</span>
-              <span className={styles.phoneSpeaker}>Speaker</span>
+          <div className={styles.peopleTile} data-testid="scene-people-tile">
+            <div className={styles.peopleArt}>
+              <img className={styles.peopleImg} src="/mycallhelper/brand/scene.svg" alt="" width={198} height={116} />
             </div>
+            <p className={styles.peopleCaption}>Phone on speaker, next to the screen</p>
           </div>
 
-          <div className={styles.sceneStop} data-testid="scene-stop-card">
-            <p className={styles.stopWord}>{t.listening.advice.stop.word}</p>
-            <p className={styles.stopHangUp}>{t.listening.advice.stop.hangUp.short}</p>
-            <p className={styles.stopWhy}>They asked you to buy gift cards.</p>
-            <span className={styles.stopCallPill}>{callSarah}</span>
+          <div className={styles.stopPhone} data-testid="scene-stop-card">
+            <div className={styles.stopPhoneInner}>
+              <p className={styles.stopWord}>{t.listening.advice.stop.word}</p>
+              <p className={styles.stopHangUp}>{t.listening.advice.stop.hangUp.short}</p>
+              <p className={styles.stopWhy}>He asked for the code the bank texted you.</p>
+              <span className={styles.stopCallPill}>{callSarah}</span>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className={styles.how}>
-        <h2 className="visually-hidden">{o.howTitle}</h2>
-        <ol className={styles.howRows}>
-          {rows.map((row, index) => (
-            <li key={row.key} className={styles.howRow} data-testid={`onboarding-row-${row.key}`}>
-              <span className={`${styles.howNum} ${row.tone}`} aria-hidden="true">
-                {index + 1}
-              </span>
-              <div className={styles.howText}>
-                <p className={styles.howRowTitle}>{row.title}</p>
-                <p className={styles.howRowLine}>{row.line}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
   );
