@@ -73,9 +73,6 @@ export function AllowMicrophoneScreen() {
             </li>
           </ul>
         </div>
-        <Link href="/help#recorded" className={styles.morePrivacy} data-testid="mic-more-privacy">
-          {t.help.moreAboutPrivacy}
-        </Link>
       </div>
       <div className={styles.actionBar}>
         {blocked ? (
