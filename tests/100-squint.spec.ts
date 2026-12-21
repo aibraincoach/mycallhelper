@@ -384,42 +384,58 @@ for (const cell of CELLS) {
 
 // ---- Screen 3: Listening calm -----------------------------------------------
 
-// V4-1 (planner ruling 10:00Z): under V4 the calm tip card is meant to be prominent — it
-// holds the hang-up rule — so the calm target is TWO leads, the tip card and the newest
-// note, with no order between them; each must beat every other calm rival by 1.2x.
-// Measured at the ruling: laptop-100 newest 0.0648 vs tip 0.0687; phone-100 0.0836 vs 0.0856.
-// Two cells do not hold the 1.2x rule yet (measured 10:02Z, reported to the planner):
-//  - phone-100: tip card 0.0771 vs bottom bar 0.0666 = 1.16x < 1.2x.
-//  - phone-200: at 200% the tip card and the newest note cannot both be on screen; after
-//    scrolling to the note the tip card measures 0.051 vs bottom bar 0.0878 (0.58x).
-const CALM_TWO_LEAD_FINDING: Record<string, string> = {
+// V4-1 (planner ruling 10:05Z): under V4 the calm tip card is meant to be prominent — it
+// holds the hang-up rule — so the calm targets are TWO leads, the tip card and the newest
+// note, with no order between them. Each lead is measured in its own view (the tip card
+// scrolled to the top; the newest note scrolled into view) and must beat every non-lead
+// rival (the older note and the bottom bar) by 1.2x. One cell misses: phone-100 tip card
+// 0.0771 vs bottom bar 0.0666 = 1.16x — a design finding (the grey tip card is light),
+// marked test.fail with those numbers and passed to the designer.
+const CALM_TIP_FINDING: Record<string, string> = {
   "phone-100": "tip card (0.0771) vs bottom bar (0.0666) = 1.16x < 1.2x",
-  "phone-200": "at 200% tip card and newest note cannot both be on screen: tip 0.051 vs bottom bar 0.0878",
+  "phone-200": "tip card (0.1190) vs older note (0.1115) = 1.07x < 1.2x (at 200% the older note is 36px text)",
 };
 for (const cell of CELLS) {
   test(`squint listening calm ${cell.name}: tip card and newest note both lead rivals by ${RATIO}x, notes under ${NOTES_MAX}`, async ({ page }) => {
-    if (CALM_TWO_LEAD_FINDING[cell.name]) test.fail(true, CALM_TWO_LEAD_FINDING[cell.name]);
+    if (CALM_TIP_FINDING[cell.name]) test.fail(true, CALM_TIP_FINDING[cell.name]);
     await openListeningCalm(page, cell);
-    // At 200% the notes sit below the fold in the scrolling body: bring the newest line into view.
+    const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // View A: the top of the call, the tip card in the warning space.
+    await page.evaluate(() => {
+      const body = document.querySelector<HTMLElement>("[data-listening-body]");
+      if (body) body.scrollTop = 0;
+      const scroller = document.querySelector<HTMLElement>('[data-testid="note-scroll"]');
+      if (scroller) scroller.scrollTop = 0;
+    });
+    await frame();
+    const tipPng = await page.screenshot();
+    const tipRect = await testIdRect(page, "tip-card");
+    const tipW = await loudness(page, tipPng, {
+      tipCard: tipRect,
+      olderNote: await selectorRect(page, ".note:not(.note-newest)"),
+      bottomBar: await bottomBarNoStopRect(page),
+      notes: await testIdRect(page, "notes"),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_CALM_TIP_${cell.name}`, JSON.stringify(roundWeights(tipW)));
+    assertBeatsAll(`calm ${cell.name} tip card`, "tipCard", tipRect, tipW, ["olderNote", "bottomBar"]);
+    expect(tipW.notes, `calm ${cell.name}: notes panel under ${NOTES_MAX} — ${JSON.stringify(roundWeights(tipW))}`).toBeLessThan(NOTES_MAX);
+
+    // View B: the newest note scrolled into view (at 200% it sits below the fold).
     await page.locator(".note-newest").scrollIntoViewIfNeeded();
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await frame();
     const png = await page.screenshot();
     const targetRect = await selectorRect(page, ".note-newest");
-    // V4-1: the calm warning space holds the grey tip card; the newest note is bold on its
-    // #F3F2EC tint. The newest note leads the older notes and the bottom bar; the tip card
-    // is a soft grey surface, not a rival for the eye.
-    const tipRect = await testIdRect(page, "tip-card");
     const w = await loudness(page, png, {
       newest: targetRect,
       olderNote: await selectorRect(page, ".note:not(.note-newest)"),
-      tipCard: tipRect,
+      tipCard: await testIdRect(page, "tip-card"),
       bottomBar: await bottomBarNoStopRect(page),
       notes: await testIdRect(page, "notes"),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CALM_${cell.name}`, JSON.stringify(roundWeights(w)));
-    assertBeatsAll(`calm ${cell.name}`, "newest", targetRect, w, ["olderNote", "bottomBar"]);
-    assertBeatsAll(`calm ${cell.name}`, "tipCard", tipRect, w, ["olderNote", "bottomBar"]);
+    assertBeatsAll(`calm ${cell.name} newest note`, "newest", targetRect, w, ["olderNote", "bottomBar"]);
     expect(w.notes, `calm ${cell.name}: notes panel under ${NOTES_MAX} — ${JSON.stringify(roundWeights(w))}`).toBeLessThan(NOTES_MAX);
   });
 }

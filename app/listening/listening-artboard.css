@@ -2614,7 +2614,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
-/* On the red card the focus ring is white (8.0:1 on #B3261E), not dark ink. */
+/* On the red card the focus ring is white (8.0:1 on the STOP red), not dark ink. */
 .listening .v4-stop-false:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-page);
   outline-offset: var(--focus-ring-offset);
