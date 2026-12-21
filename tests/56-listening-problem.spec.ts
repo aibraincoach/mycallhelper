@@ -46,7 +46,7 @@ test("calm: the card takes the status slot; the hearing line hides; Try again br
   const card = page.getByTestId("problem-d");
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card.getByRole("heading")).toHaveText("Something went wrong on our side");
-  await expect(card).toContainText("I can't give advice right now — I'm sorry. If you're not sure about this call, please hang up and call back on a number you trust.");
+  await expect(card).toContainText("I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.");
   await expect(page.getByTestId("advice").getByTestId("problem-d")).toBeVisible();
   await expect(page.getByTestId("status-ok")).toHaveCount(0);
   await expect(page.getByTestId("recording-reminder")).toHaveCount(0);

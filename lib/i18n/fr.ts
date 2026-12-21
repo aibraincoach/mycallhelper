@@ -323,11 +323,11 @@ export const fr: Messages = {
     },
     c: {
       title: "J'ai perdu la connexion Internet",
-      text: "Je ne peux pas vous conseiller pour le moment — je suis désolé. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
+      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
     },
     d: {
       title: "Un problème est survenu de notre côté",
-      text: "Je ne peux pas vous conseiller pour le moment — je suis désolé. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
+      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
     },
     e: {
       title: "Ce navigateur ne peut pas écouter",
@@ -462,12 +462,12 @@ export const fr: Messages = {
         line: "J'écoute. Parlez comme d'habitude.",
       },
       reference: {
-        label: `Raccrochez si on vous demande${NB}:`,
+        label: `Veuillez raccrocher si on vous demande${NB}:`,
         phone: {
-          bold: "Raccrochez",
+          bold: "Veuillez raccrocher",
           after: " si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou de voir votre écran.",
         },
-        title: `Raccrochez si on vous demande${NB}:`,
+        title: `Veuillez raccrocher si on vous demande${NB}:`,
         list: [
           "Un code envoyé par texto",
           "Votre mot de passe, NIP ou numéro de carte",

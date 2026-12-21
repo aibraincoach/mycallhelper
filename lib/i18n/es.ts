@@ -318,11 +318,11 @@ export const es: Messages = {
     },
     c: {
       title: "Perdí la conexión a internet",
-      text: "No puedo darle consejos en este momento — lo siento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
+      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
     },
     d: {
       title: "Algo salió mal de nuestro lado",
-      text: "No puedo darle consejos en este momento — lo siento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
+      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
     },
     e: {
       title: "Este navegador no puede escuchar",

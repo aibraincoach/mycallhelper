@@ -339,11 +339,11 @@ export const en = {
     },
     c: {
       title: "I've lost the internet connection",
-      text: "I can't give advice right now — I'm sorry. If you're not sure about this call, please hang up and call back on a number you trust.",
+      text: "I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.",
     },
     d: {
       title: "Something went wrong on our side",
-      text: "I can't give advice right now — I'm sorry. If you're not sure about this call, please hang up and call back on a number you trust.",
+      text: "I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.",
     },
     e: {
       title: "This browser can't listen",
