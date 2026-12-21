@@ -9,6 +9,7 @@ import { searchCalls } from "@/lib/calls/search";
 import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
+import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { GreenWaveIcon } from "./icons";
@@ -97,12 +98,21 @@ export function MyCallsScreen() {
   const loading = helper === undefined || calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
+  const showPerson = !loading && (hasCalls || !!helper);
   const why = emailLive ? m.addPersonWhy : m.addPersonWhyNoEmail;
+  const oRows = t.welcome.onboarding.rows;
+  const emptySteps = [
+    { key: "speaker", title: oRows.speaker.title, line: oRows.speaker.line },
+    { key: "notes", title: oRows.notes.title, line: oRows.notes.line },
+    { key: "stop", title: oRows.stop.title, line: oRows.stop.line },
+  ];
 
   return (
     <div className={styles.shell} data-testid="my-calls-screen">
-      {/* Granola home: serif title top-left, round search and person buttons top-right (Aa
-          floats beside them), then the one main action, then the date-grouped call list. */}
+      {/* Granola home: serif title top-left, search and "Your person" top-right (Aa floats
+          beside them). On empty My calls, the person button stays hidden until the first call
+          exists (unless a person was already saved), and the three numbered steps sit above
+          Start listening. */}
       {isPhone && searchOpen ? (
         <div className={styles.searchHeader} data-testid="search-open">
           <CallSearch value={search} onChange={setSearch} />
@@ -118,45 +128,62 @@ export function MyCallsScreen() {
           </button>
         </div>
       ) : (
-        <div className={styles.topRow}>
+        <div className={`${styles.topRow} ${showPerson || hasCalls ? styles.topRowWithActions : ""}`}>
           <h1 className={styles.sectionTitle}>{m.title}</h1>
-          <div className={styles.topActions}>
-            {hasCalls ? (
-              <button
-                type="button"
-                className={styles.roundButton}
-                data-testid="search-button"
-                onClick={() => {
-                  if (isPhone) setSearchOpen(true);
-                  else document.getElementById("call-search-input")?.focus();
-                }}
-              >
-                <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-                  <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
-                  <path d="M13 13l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                <span className="visually-hidden">{m.searchLabel}</span>
-              </button>
-            ) : null}
-            <Link
-              href="/welcome?mode=edit"
-              className={styles.roundButton}
-              data-testid="helper-line"
-              aria-busy={loading}
-              data-loading={loading ? "true" : "false"}
-              data-has-person={helper ? "true" : "false"}
-            >
-              {loading ? null : (
-                <>
-                  <span aria-hidden="true">{helper ? [...helper.name.trim()][0]?.toUpperCase() ?? "" : "+"}</span>
-                  <span className="visually-hidden">{helper ? `${m.yourPerson} ${helper.name}` : `${m.addPerson} ${why}`}</span>
-                </>
-              )}
-            </Link>
-          </div>
+          {showPerson || hasCalls ? (
+            <div className={styles.topActions}>
+              {hasCalls ? (
+                <button
+                  type="button"
+                  className={styles.roundButton}
+                  data-testid="search-button"
+                  onClick={() => {
+                    if (isPhone) setSearchOpen(true);
+                    else document.getElementById("call-search-input")?.focus();
+                  }}
+                >
+                  <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+                    <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <path d="M13 13l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                  <span className="visually-hidden">{m.searchLabel}</span>
+                </button>
+              ) : null}
+              {showPerson ? (
+                <Link
+                  href="/welcome?mode=edit"
+                  className={styles.personButton}
+                  data-testid="helper-line"
+                  data-has-person={helper ? "true" : "false"}
+                >
+                  <span aria-hidden="true">{m.personButton}</span>
+                  <span className="visually-hidden">
+                    {helper ? ` — ${m.yourPerson} ${helper.name}` : ` — ${m.addPerson} ${why}`}
+                  </span>
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       )}
       {!isPhone && hasCalls ? <CallSearch value={search} onChange={setSearch} /> : null}
+      {!loading && !hasCalls ? (
+        <section className={styles.emptySteps} data-testid="call-list-empty">
+          <ol className={styles.emptyStepList}>
+            {emptySteps.map((step, index) => (
+              <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
+                <span className={styles.emptyStepNum} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <div className={styles.emptyStepText}>
+                  <p className={styles.emptyStepTitle}>{step.title}</p>
+                  <p className={styles.emptyStepLine}>{step.line}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
       <section className={styles.startCard} data-testid="start-card">
         <button type="button" className={styles.startButton} onClick={() => void startListening()}>
           <GreenWaveIcon className={styles.waveIcon} />
@@ -166,7 +193,15 @@ export function MyCallsScreen() {
       </section>
       {/* Designer 19:22Z: "How to use this" scrolls at the end of the list; only the list scrolls. */}
       <div className={styles.scrollArea} data-testid="call-list">
-        {!loading ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
+        {!loading && hasCalls ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
+        {!loading && !hasCalls ? (
+          <p className={styles.emptySampleRow}>
+            {/* #80: create the sample's audio inside the press (needed on Safari). */}
+            <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => primeDemoAudio()}>
+              {m.trySample}
+            </Link>
+          </p>
+        ) : null}
         <footer className={styles.footer}>
           <Link href="/welcome" className="text-link" data-testid="how-to-use">
             {m.howToUse}

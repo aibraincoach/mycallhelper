@@ -6,13 +6,12 @@ test("every rendered control does what its label says", async ({ page }) => {
   await page.goto(APP);
   await expect(page.getByTestId("top-bar")).toBeVisible();
 
-  // From slice 03, My calls has exactly two links with no helper set: "Add a
-  // helper" and "How to use this". Both are exercised in 13-welcome.spec.ts.
-  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call for help");
+  // Issue 263 gap (c): empty My calls hides the person button until the first call exists;
+  // "Try a sample call" and "How to use this" stay available.
+  await expect(page.getByTestId("call-list-empty")).toBeVisible();
+  await expect(page.getByTestId("helper-line")).toHaveCount(0);
   const links = await page.locator("a").allInnerTexts();
-  // Warm boards (issue 236): the brown "Someone to call for help" row ("+ Add someone to call for help") is the first link.
   const trimmed = links.map((text) => text.replace(/\s+/g, " ").trim());
-  expect(trimmed.some((t) => t.includes("Add someone to call for help"))).toBe(true);
   expect(trimmed).toContain("Try a sample call");
   expect(trimmed).toContain("How to use this");
 

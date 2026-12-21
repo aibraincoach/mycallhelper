@@ -39,7 +39,8 @@ test("§4.3 copy; the service failing to start -> the connecting failed card, no
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
   await expect(page.getByTestId("listening-pill")).toHaveCount(0);
   await expect(page.getByTestId("stop-listening")).toHaveCount(0);
-  await expect(page.getByTestId("cancel-connecting")).toBeVisible();
+  await expect(page.getByTestId("listen-bar")).toHaveCount(0);
+  await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
   await expect(page.getByText("I can hear the call")).toHaveCount(0);
   await page.screenshot({ path: proofPath("problem-d-while-listening.png"), fullPage: true });
 });

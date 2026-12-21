@@ -126,7 +126,7 @@ export const es: Messages = {
     onboarding: {
       headline: "Un segundo par de oídos para cada llamada.",
       subline:
-        "Ponga la llamada en altavoz. My Call Helper anota lo que se dice y le dice que cuelgue si parece una estafa.",
+        "Ponga su teléfono en altavoz, junto a esta pantalla. Anoto lo que se dice y le digo que cuelgue si parece una estafa.",
       realCall: "O empiece a escuchar una llamada real",
       howTitle: "Cómo funciona",
       rows: {
@@ -153,6 +153,7 @@ export const es: Messages = {
     yourHelper: "Su persona de confianza:",
     /** Warm boards (issue 236): builder's Spanish; flagged false until the reviewer passes it. */
     yourPerson: "Alguien a quien llamar si necesita ayuda",
+    personButton: "Su persona",
     addPerson: "Agregar a alguien a quien llamar",
     addPersonWhy: "Puedo enviarle un correo si una llamada parece una estafa.",
     addPersonWhyNoEmail: "Mostraré su nombre en la pantalla roja para que puedas llamarle.",

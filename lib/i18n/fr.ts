@@ -131,7 +131,7 @@ export const fr: Messages = {
     onboarding: {
       headline: "Une deuxième paire d'oreilles pour chaque appel.",
       subline:
-        "Mettez l'appel sur le haut-parleur. My Call Helper note ce qui se dit et vous dit de raccrocher si ça ressemble à une fraude.",
+        "Mettez votre téléphone sur le haut-parleur, à côté de cet écran. Je note ce qui se dit et je vous dis de raccrocher si ça ressemble à une fraude.",
       realCall: "Ou commencez l'écoute sur un vrai appel",
       howTitle: "Comment ça marche",
       rows: {
@@ -158,6 +158,7 @@ export const fr: Messages = {
     yourHelper: `Votre personne-ressource${NB}:`,
     /** Warm boards (issue 236): builder's French; flagged false until the reviewer passes it. */
     yourPerson: "Quelqu'un à appeler au besoin",
+    personButton: "Votre proche",
     addPerson: "Ajouter quelqu'un à appeler au besoin",
     addPersonWhy: "Je peux lui envoyer un courriel si un appel semble frauduleux.",
     addPersonWhyNoEmail: "J'afficherai son nom sur l'écran rouge pour que vous puissiez l'appeler.",

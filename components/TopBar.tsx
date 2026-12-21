@@ -248,13 +248,15 @@ export function TopBar({ variant }: TopBarProps = {}) {
   if (listening) {
     const problem = listening.problem ?? null;
     const connecting = listening.connecting === true;
+    const connectFailed = listening.connectFailed === true;
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined} data-problem={problem ?? undefined}>
         <div className={styles.left}>
           {/* The pill lives in the bottom bar while listening; the top bar carries it only
               when the bottom bar is not shown (short screens, or STOP). While connecting the
-              top bar carries "Connecting…" instead of a timer, and Cancel instead of Stop. */}
-          {listening.stopShowing || !listening.bottomStop ? (
+              top bar carries "Connecting…" instead of a timer, and Cancel instead of Stop.
+              When initial connect fails, nothing shows here so the problem card is the only message. */}
+          {!connectFailed && (listening.stopShowing || !listening.bottomStop) ? (
             connecting ? (
               <span className={styles.connecting} data-testid="top-connecting">
                 {t.listening.connecting.line}
@@ -265,7 +267,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
           ) : null}
         </div>
         <div className={styles.right}>
-          {connecting && !listening.bottomStop ? (
+          {connectFailed ? null : connecting && !listening.bottomStop ? (
             <button
               type="button"
               className={styles.stop}

@@ -103,6 +103,7 @@ export const esReviewed: ReviewedFlags = {
   "myCalls.onCallTip": true,
   "myCalls.yourHelper": true,
   "myCalls.yourPerson": false,
+  "myCalls.personButton": false,
   "myCalls.addPerson": false,
   "myCalls.addPersonWhy": false,
   "myCalls.addPersonWhyNoEmail": false,

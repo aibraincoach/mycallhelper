@@ -75,7 +75,7 @@ test("P2: the front-page copy is exact", async ({ page }) => {
   const front = page.getByTestId("welcome-onboarding");
   await expect(front).toBeVisible();
   await expect(front).toContainText(
-    "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
+    "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.",
   );
   await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
   await expect(page.getByTestId("onboarding-row-speaker")).toContainText("Put the call on speaker");
@@ -221,7 +221,8 @@ test("P4: Try a sample call stores no helper and marks the first visit done", as
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
   expect(await getHelper(page)).toBeUndefined();
   await page.goto(APP);
-  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call for help");
+  // Issue 263 gap (c): no person button on empty My calls when no helper or call exists.
+  await expect(page.getByTestId("helper-line")).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p4-try-sample-stores-no-helper.png"), fullPage: true });
 });
@@ -269,6 +270,24 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await page.goto(APP);
   await finishFirstVisit(page);
   await setHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
+  // Issue 263 gap (c): "Your person" stays shown once a call exists, even after clearing the helper.
+  await page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.putCall({
+      id: "p6-call",
+      startTime: new Date().toISOString(),
+      length: 60,
+      title: "Bank check",
+      about: ["Confirmed balance."],
+      notes: [],
+      fullText: "Confirmed balance.",
+      verdict: "ok",
+      reasons: [],
+      todoStates: {},
+      falseAlarm: false,
+      hungUp: false,
+    });
+  });
 
   const openFrom = async (testId: string) => {
     await page.goto(APP);
@@ -484,9 +503,9 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   await expect(page.getByTestId("call-list-empty")).toBeVisible();
 
-  // My calls with no person: person row, sample demo link, footer link.
+  // Empty My calls with no calls/person: hides person button; shows sample demo link and footer link.
+  await expect(page.getByTestId("helper-line")).toHaveCount(0);
   const links = (await page.locator("main a").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
-  expect(links.some((t) => t.includes("Add someone to call for help"))).toBe(true);
   expect(links).toContain("Try a sample call");
   expect(links).toContain("How to use this");
   await page.getByRole("link", { name: "Try a sample call" }).click();
@@ -496,6 +515,8 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await page.goto(APP);
   exercised.push("My calls reload after sample demo entry");
 
+  // Once the first call exists, "Your person" appears and opens Welcome edit mode.
+  await expect(page.getByTestId("helper-line")).toContainText("Your person");
   await page.getByTestId("helper-line").click();
   exercised.push("Add someone to call for help -> Welcome edit mode");
   await expect(page).toHaveURL(/mode=edit$/);
