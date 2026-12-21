@@ -240,6 +240,12 @@ export function ListeningScreen() {
   const noteTimesRef = useRef<number[]>([]);
   // Issue 146: the outcome last written to the call record (written as the level changes).
   const outcomeWrittenRef = useRef("");
+  // V4-3 (issue 318): one change at a time, at least 3 s apart. A warning goes before the
+  // line that came with it; the newest line follows 3 s later.
+  const shownRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
+  const pendingRef = useRef<Array<{ kind: "level" | "notes"; next: LevelState }>>([]);
+  const lastChangeAtRef = useRef(0);
+  const queueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scriptedRef = useRef(false);
   const helperRecordRef = useRef<HelperRecord | null>(null);
   const [personSet, setPersonSet] = useState(false);
@@ -790,7 +796,33 @@ export function ListeningScreen() {
       {
       onLevel: (next) => {
         levelRef.current = next;
-        setLevelState(next);
+        // V4-3: queue the visible change so warnings and new lines never land together.
+        const shown = shownRef.current;
+        const warningChanged =
+          next.level !== shown.level || JSON.stringify(next.reasons) !== JSON.stringify(shown.reasons);
+        const notesAdded = next.notes.length > shown.notes.length;
+        if (warningChanged) {
+          const withOldNotes = notesAdded ? { ...next, notes: next.notes.slice(0, shown.notes.length) } : next;
+          pendingRef.current.push({ kind: "level", next: withOldNotes });
+        }
+        if (notesAdded) pendingRef.current.push({ kind: "notes", next });
+        const pump = () => {
+          queueTimerRef.current = null;
+          const head = pendingRef.current[0];
+          if (!head) return;
+          const now = Date.now();
+          const wait = lastChangeAtRef.current === 0 ? 0 : lastChangeAtRef.current + 3000 - now;
+          if (wait > 0) {
+            queueTimerRef.current = setTimeout(pump, wait);
+            return;
+          }
+          pendingRef.current.shift();
+          shownRef.current = head.next;
+          setLevelState(head.next);
+          lastChangeAtRef.current = Date.now();
+          if (pendingRef.current.length) queueTimerRef.current = setTimeout(pump, 3000);
+        };
+        if (pendingRef.current.length && queueTimerRef.current === null) pump();
         // Each new note is written through as it appears (appendNote).
         const call = callRef.current;
         if (call) {
@@ -834,6 +866,9 @@ export function ListeningScreen() {
     checkRef.current = client;
     if (textRef.current.trim()) client.updateText(runningText(), true);
     return () => {
+      if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
+      queueTimerRef.current = null;
+      pendingRef.current = [];
       client.stop();
       checkRef.current = null;
     };

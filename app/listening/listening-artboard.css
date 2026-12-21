@@ -2657,3 +2657,41 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   outline: none;
   border: 3px solid var(--color-v4-line);
 }
+
+/* ==== V4-3 motion rules (issue 318) ==================================================
+   Every change on the call screen is an opacity fade of 0.6 s. No slide, zoom, bounce,
+   shake or flash: existing keyframes and transitions that move things on the call screen
+   are turned off here. Under prefers-reduced-motion: reduce nothing fades; things appear. */
+@keyframes v4-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.listening .v4-card,
+.listening .note,
+.listening .note-newest,
+.listening .v4-note-tag,
+.listening .v4-pill,
+.listening .listen-head,
+.listening .listen-bar,
+.listening .listen-live,
+.listening .advice,
+.listening .notes,
+.listening .stop-block {
+  transition: none !important;
+  animation-name: none !important;
+}
+.listening .v4-card.v4-in,
+.listening .note.v4-in {
+  animation: v4-fade 0.6s ease-out both !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .listening .v4-card.v4-in,
+  .listening .note.v4-in {
+    animation: none !important;
+  }
+}
+/* The warning triangle scales with the heading at 200% (planner note on V4-2). */
+.listening .v4-careful-head svg {
+  width: 1em;
+  height: 1em;
+}
