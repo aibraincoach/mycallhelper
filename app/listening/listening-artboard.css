@@ -1964,6 +1964,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex: none;
+  white-space: nowrap;
   height: 44px;
   box-sizing: border-box;
   padding: var(--v4-pad-pill);
@@ -2565,18 +2567,19 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   background: var(--color-page);
   color: var(--color-v4-ink);
 }
-.listening .v4-buzz {
+.v4-buzz {
   display: inline-flex;
   align-items: center;
   gap: var(--v4-buzz-gap);
+  flex: none;
   color: var(--color-v4-red);
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: calc(14px * min(var(--text-scale), 1.25));
+  font-size: calc(16px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
 }
-.listening .v4-buzz svg {
+.v4-buzz svg {
   flex: none;
 }
 .listening .v4-note-tag-stop {
@@ -2611,4 +2614,21 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listening .v4-stop-false:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
+}
+
+
+/* V4-4: both STOP bar buttons use the same capped 18px size; the primary (I hung up) is
+   never smaller than Call, and the V3 fit-step font sizes never apply to the bar. */
+.listening .listen-bar .v4-bar-primary,
+.listening .listen-bar .v4-bar-outline,
+.listening .listen-bar .stop-call {
+  font-size: 18px;
+  font-weight: 700;
+}
+/* V4-4: STOP is heavy sans bold per V4Phone (not Literata), at the board's 46px scaled. */
+.listening .v4-stop-word.stop-word {
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(46px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1;
 }
