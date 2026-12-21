@@ -20,7 +20,7 @@ const env = process.env as Record<string, string | undefined>;
 const KEYS = ["OPENAI_API_KEY", "NEXUS_API_KEY", "SESSION_SECRET"] as const;
 
 function paidRequest(path: string, body: string): Request {
-  return new Request(`${MCH_TEST_BASE}/mycallhelper/api/${path}`, {
+  return new Request(`${MCH_TEST_BASE}/api/${path}`, {
     method: "POST",
     headers: {
       host: MCH_TEST_HOST_HEADER,
@@ -35,8 +35,8 @@ function paidRequest(path: string, body: string): Request {
 test.describe("on the test server", () => {
   test("the guard is installed for this run", async ({ request }) => {
     // Any request makes sure the server has started (register() runs before routes).
-    const res = await request.get(`${MCH_TEST_BASE}/mycallhelper/api/session`, {
-      headers: { referer: `${MCH_TEST_BASE}/mycallhelper/` },
+    const res = await request.get(`${MCH_TEST_BASE}/api/session`, {
+      headers: { referer: `${MCH_TEST_BASE}/` },
     });
     expect(res.ok()).toBeTruthy();
     const runId = process.env.MCH_TEST_RUN_ID;
@@ -45,11 +45,11 @@ test.describe("on the test server", () => {
   });
 
   test("a valid check reaches no provider: the server has no keys", async ({ request }) => {
-    const session = await request.get(`${MCH_TEST_BASE}/mycallhelper/api/session`, {
-      headers: { referer: `${MCH_TEST_BASE}/mycallhelper/` },
+    const session = await request.get(`${MCH_TEST_BASE}/api/session`, {
+      headers: { referer: `${MCH_TEST_BASE}/` },
     });
     const { token } = (await session.json()) as { token: string };
-    const res = await request.post(`${MCH_TEST_BASE}/mycallhelper/api/check`, {
+    const res = await request.post(`${MCH_TEST_BASE}/api/check`, {
       headers: { origin: MCH_TEST_BASE, host: MCH_TEST_HOST_HEADER, [SESSION_HEADER]: token },
       data: { text: "Hello, this is your bank.", lastLevel: "ok", seq: 1 },
     });

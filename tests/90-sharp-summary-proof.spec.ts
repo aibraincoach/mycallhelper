@@ -129,7 +129,7 @@ for (const size of SIZES)
         await seedSettings(page, { textStep: step, contrast });
         await page.clock.install({ time: NOW });
         // Writing state: the summary request is held, so "Writing your summary…" stays up.
-        await page.route("**/mycallhelper/api/summary", () => new Promise(() => {}));
+        await page.route("**/api/summary", () => new Promise(() => {}));
         await page.goto(APP);
         await waitForHydration(page);
         await page.evaluate(async (calls) => {

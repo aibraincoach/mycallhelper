@@ -163,7 +163,7 @@ const SCREENS: Screen[] = [
     run: async (page) => {
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: SARAH_PHONE });
-      await page.route("**/mycallhelper/api/helper-email", (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"ok":false}' }));
+      await page.route("**/api/helper-email", (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"ok":false}' }));
       for (const line of SAMPLE_LINES) await say(page, line);
       await page.waitForSelector('[data-testid="listening"][data-level="stop"]');
       await page.waitForTimeout(1000);

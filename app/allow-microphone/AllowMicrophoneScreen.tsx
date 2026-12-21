@@ -48,7 +48,7 @@ export function AllowMicrophoneScreen() {
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
       <div className={styles.micScroll}>
         {/* Granola match: the illustration is dropped on short phones and at large text. */}
-        <img className={styles.scene} src="/mycallhelper/brand/scene.svg" alt="" width={360} height={240} />
+        <img className={styles.scene} src="/brand/scene.svg" alt="" width={360} height={240} />
         <h1 className={styles.title}>{a.title}</h1>
         <p className={styles.lead}>
           {a.lead.before}

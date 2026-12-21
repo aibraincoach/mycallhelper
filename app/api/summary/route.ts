@@ -1,7 +1,7 @@
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
 import { handleSummaryRequest, SUMMARY_MAX_BODY_BYTES } from "@/lib/server/scam-check/summary-route";
 
-// POST /mycallhelper/api/summary — after-call summary (#22, slice 08).
+// POST /api/summary — after-call summary (#22, slice 08).
 // Deploy gate (#2): session token, rate limits, same-origin (slice 10).
 export const dynamic = "force-dynamic";
 // Worst case is 45 s (15 s Nexus, then 30 s Astra, slice 50), so the limit is set here

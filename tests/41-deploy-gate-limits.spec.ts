@@ -27,7 +27,7 @@ test.beforeEach(() => {
 });
 
 function mintRequest(ip: string, headers: Record<string, string> = {}) {
-  return new Request(`${BASE}/mycallhelper/api/session`, { headers: { host: HOST, "x-forwarded-for": ip, ...headers } });
+  return new Request(`${BASE}/api/session`, { headers: { host: HOST, "x-forwarded-for": ip, ...headers } });
 }
 
 /** A body sent as a stream: no Content-Length header. `pulled.bytes` counts what the server read. */
@@ -46,7 +46,7 @@ function streamed(text: string, pulled = { bytes: 0 }): ReadableStream<Uint8Arra
 }
 
 function paidRequest(path: string, body: string | ReadableStream<Uint8Array>, ip = freshIp(), tokenAt = Date.now()) {
-  return new Request(`${BASE}/mycallhelper/api/${path}`, {
+  return new Request(`${BASE}/api/${path}`, {
     method: "POST",
     headers: {
       host: HOST,
@@ -113,7 +113,7 @@ test.describe("hole 1: minting", () => {
   test("real browsers still mint: same-origin fetch metadata, a trusted Origin, or a same-site Referer", async () => {
     expect((await mintRoute(mintRequest(freshIp(), { "sec-fetch-site": "same-origin" }))).status).toBe(200);
     expect((await mintRoute(mintRequest(freshIp(), { origin: "https://www.antiscamtools.tech" }))).status).toBe(200);
-    expect((await mintRoute(mintRequest(freshIp(), { referer: `${BASE}/mycallhelper/` }))).status).toBe(200);
+    expect((await mintRoute(mintRequest(freshIp(), { referer: `${BASE}/` }))).status).toBe(200);
     expect((await mintRoute(mintRequest(freshIp(), { "sec-fetch-site": "cross-site" }))).status).toBe(403);
     expect((await mintRoute(mintRequest(freshIp(), { origin: "https://evil.example" }))).status).toBe(403);
     expect((await mintRoute(mintRequest(freshIp(), { referer: "https://evil.example/" }))).status).toBe(403);

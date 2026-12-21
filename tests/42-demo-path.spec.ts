@@ -103,11 +103,11 @@ test.describe("levels on the sample path (scripted, no paid calls)", () => {
   test("Be careful, then STOP; I hung up opens the summary; listed as Sample call; no helper email", async ({ page }) => {
     let emailPosts = 0;
     await routeChecks(page, sampleReply);
-    await page.route("**/mycallhelper/api/helper-email", (r) => {
+    await page.route("**/api/helper-email", (r) => {
       emailPosts += 1;
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
     });
-    await page.route("**/mycallhelper/api/summary", (r) =>
+    await page.route("**/api/summary", (r) =>
       r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, title: "Sample call", about: ["Kevin called."], verdict: "stop", reasons: [], todo: [] }) }),
     );
     await page.goto(APP);

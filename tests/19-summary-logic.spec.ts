@@ -56,13 +56,13 @@ test.describe("summary route", () => {
   };
 
   test("validation: method, same-origin, body size, fields", async () => {
-    expect((await handleSummaryRequest(new Request("http://localhost:3100/mycallhelper/api/summary"), deps)).status).toBe(
+    expect((await handleSummaryRequest(new Request("http://localhost:3100/api/summary"), deps)).status).toBe(
       405,
     );
     expect(
       (
         await handleSummaryRequest(
-          new Request("http://localhost:3100/mycallhelper/api/summary", {
+          new Request("http://localhost:3100/api/summary", {
             method: "POST",
             headers: { origin: "http://evil.test", host: "localhost:3100" },
             body: JSON.stringify({ text: "hi" }),
@@ -75,7 +75,7 @@ test.describe("summary route", () => {
     expect(
       (
         await handleSummaryRequest(
-          new Request("http://localhost:3100/mycallhelper/api/summary", {
+          new Request("http://localhost:3100/api/summary", {
             method: "POST",
             headers: { origin: "http://localhost:3100", host: "localhost:3100" },
             body: JSON.stringify({ text: big }),
@@ -88,7 +88,7 @@ test.describe("summary route", () => {
 
   test("trusted hub Origin when Host is Vercel proxy (not 403)", async () => {
     const res = await handleSummaryRequest(
-      new Request("http://localhost:3100/mycallhelper/api/summary", {
+      new Request("http://localhost:3100/api/summary", {
         method: "POST",
         headers: {
           origin: "https://www.antiscamtools.tech",
@@ -105,7 +105,7 @@ test.describe("summary route", () => {
   test("stubbed success returns contract fields", async () => {
     const logs: SummaryLogEntry[] = [];
     const response = await handleSummaryRequest(
-      new Request("http://localhost:3100/mycallhelper/api/summary", {
+      new Request("http://localhost:3100/api/summary", {
         method: "POST",
         headers: { origin: "http://localhost:3100", host: "localhost:3100" },
         body: JSON.stringify({ text: "Caller said your code is 1234." }),
@@ -123,7 +123,7 @@ test.describe("summary route", () => {
 
   test("stubbed failure → 503", async () => {
     const response = await handleSummaryRequest(
-      new Request("http://localhost:3100/mycallhelper/api/summary", {
+      new Request("http://localhost:3100/api/summary", {
         method: "POST",
         headers: { origin: "http://localhost:3100", host: "localhost:3100" },
         body: JSON.stringify({ text: "hello" }),

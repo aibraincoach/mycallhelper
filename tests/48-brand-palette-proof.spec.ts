@@ -33,7 +33,7 @@ const reply: ReplyFor = (t) => {
   return { level: "ok", notes: NOTES.slice(0, 1) };
 };
 const noEmail = (p: import("@playwright/test").Page) =>
-  p.route("**/mycallhelper/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
+  p.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
 
 const day = (d: number, h: number, m: number) => new Date(Date.UTC(2026, 11, 17 - d, h + 5, m)).toISOString();
 const CALLS = [

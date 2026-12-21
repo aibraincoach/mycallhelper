@@ -10,7 +10,7 @@ import { en, isReviewed, messages, offeredLangs, REVIEWED, reviewedLangs } from 
 // How to use this on My calls reopens it. Empty My calls hides search. New fr/es strings stay
 // behind REVIEWED=false flags.
 
-const WELCOME = "/mycallhelper/welcome";
+const WELCOME = "/welcome";
 const HEADLINE = "I warn you when a phone call is a scam.";
 const SUBLINE_FIRST = "Put your phone on speaker next to this screen.";
 const SUBLINE =
@@ -36,7 +36,7 @@ test.describe("front page (first visit)", () => {
     // Olive primary pill + ink outline secondary pill; no Free chip, no carousel, no form.
     const button = page.getByTestId("welcome-try-sample");
     await expect(button).toHaveText("Try a sample call");
-    await expect(button).toHaveAttribute("href", /\/mycallhelper\/demo$/);
+    await expect(button).toHaveAttribute("href", /\/demo$/);
     await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
     const realCall = page.getByTestId("welcome-start-real-call");
     await expect(realCall).toHaveText(REAL_CALL);
@@ -336,7 +336,7 @@ test.describe("front page (first visit)", () => {
     await page.goto(WELCOME);
     await waitForHydration(page);
     await page.getByTestId("welcome-try-sample").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/(demo|listening)/);
+    await expect(page).toHaveURL(/\/(demo|listening)/);
     expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
     const helper = await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: { getHelper(): Promise<unknown> } }).__myCallHelperDb;
@@ -352,7 +352,7 @@ test.describe("front page (first visit)", () => {
     await page.goto(WELCOME);
     await waitForHydration(page);
     await page.getByTestId("welcome-start-real-call").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/allow-microphone$/);
+    await expect(page).toHaveURL(/\/allow-microphone$/);
     expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
   });
 
@@ -384,7 +384,7 @@ test.describe("real-call link with the microphone already allowed", () => {
     await page.goto(WELCOME);
     await waitForHydration(page);
     await page.getByTestId("welcome-start-real-call").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/listening$/);
+    await expect(page).toHaveURL(/\/listening$/);
     expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
   });
 });
@@ -465,7 +465,7 @@ test.describe("How to use this and empty My calls", () => {
     await waitForHydration(page);
     // Issue 282: "How to use this" now links to Help (/help), not the front page.
     await page.getByTestId("how-to-use").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/help$/);
+    await expect(page).toHaveURL(/\/help$/);
     await expect(page.getByTestId("help-screen")).toBeVisible();
     // Returning visitor: the top bar's My calls button goes back.
     await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
@@ -502,7 +502,7 @@ test.describe("How to use this and empty My calls", () => {
     await expect(page.getByTestId("call-list")).toBeVisible();
     const person = page.getByTestId("helper-line");
     await expect(person).toBeVisible();
-    await expect(person).toHaveAttribute("href", /\/mycallhelper\/welcome\?mode=edit$/);
+    await expect(person).toHaveAttribute("href", /\/welcome\?mode=edit$/);
     await expect(person.locator('[aria-hidden="true"]')).toHaveText("Your person");
     // Issue 282: search opens in place from the round button.
     await expect(page.getByTestId("call-search")).toHaveCount(0);

@@ -65,7 +65,7 @@ test.describe("R3 helper name: emoji and 5,000 characters", () => {
       call: { startTime: new Date().toISOString(), verdict: "stop", reasons: [] },
     });
     const req = (b: object) =>
-      new Request(`${MCH_TEST_BASE}/mycallhelper/api/helper-email`, {
+      new Request(`${MCH_TEST_BASE}/api/helper-email`, {
         method: "POST",
         headers: { host: MCH_TEST_HOST_HEADER, origin: MCH_TEST_BASE, "content-type": "application/json" },
         body: JSON.stringify(b),

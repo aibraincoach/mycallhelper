@@ -95,7 +95,7 @@ function request(callId: string) {
       reasons: [{ quote: "gift cards", why: "Scam pattern." }],
     },
   };
-  return new Request(`${MCH_TEST_BASE}/mycallhelper/api/helper-email`, {
+  return new Request(`${MCH_TEST_BASE}/api/helper-email`, {
     method: "POST",
     headers: {
       host: MCH_TEST_HOST_HEADER,

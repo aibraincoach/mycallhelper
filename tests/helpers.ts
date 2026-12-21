@@ -3,8 +3,8 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import type { Settings } from "../lib/settings";
 
-/** The app is served under basePath /mycallhelper. */
-export const APP = "/mycallhelper/";
+/** The app is served at the site root. */
+export const APP = "/";
 
 /** Evidence goes to PROOF_DIR when set, otherwise a gitignored folder in the repo. */
 export const PROOF_DIR = process.env.PROOF_DIR

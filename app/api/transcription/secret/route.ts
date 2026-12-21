@@ -13,7 +13,7 @@ async function requestedLang(request: Request): Promise<TranscriptionLang> {
   }
 }
 
-// POST /mycallhelper/api/transcription/secret
+// POST /api/transcription/secret
 // Mints a short-lived client secret for one live transcription session (#20),
 // so the browser connects to OpenAI over WebRTC without ever holding the API
 // key. Returns ONLY the secret's value: nothing else from the key or the

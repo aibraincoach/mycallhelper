@@ -192,7 +192,7 @@ test.describe("B1-B3 on the listening screen", () => {
     await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
 
     // The top bar's "Stop listening" still ends the call and goes to the summary.
-    await page.route("**/mycallhelper/api/summary", (r) =>
+    await page.route("**/api/summary", (r) =>
       r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, title: "A call", about: ["A test call"], verdict: "ok", reasons: [], todo: [] }) }),
     );
     await page.getByTestId("stop-listening").click();

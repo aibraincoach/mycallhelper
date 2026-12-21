@@ -5,7 +5,7 @@
 
 import { AudioSourceError, type AudioSource } from "./audio-source";
 
-export const DEMO_SAMPLE_WAV_PATH = "/mycallhelper/demo/sample-call.wav";
+export const DEMO_SAMPLE_WAV_PATH = "/demo/sample-call.wav";
 
 /**
  * #80: how long the sample's audio may take to start once the WAV is ready.

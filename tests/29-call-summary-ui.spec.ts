@@ -96,7 +96,7 @@ test.describe("call summary UI §4.7", () => {
     await page.getByTestId("delete-call").click();
     await expect(page.getByTestId("delete-dialog")).toBeVisible();
     await page.getByTestId("delete-confirm").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     const count = await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       return (await db.getAllCalls()).length;

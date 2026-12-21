@@ -24,7 +24,7 @@ const validBody = {
 
 function authedRequest(body: object, origin = MCH_TEST_BASE) {
   const token = mintSessionToken(Date.now(), SECRET).token;
-  return new Request(`${MCH_TEST_BASE}/mycallhelper/api/helper-email`, {
+  return new Request(`${MCH_TEST_BASE}/api/helper-email`, {
     method: "POST",
     headers: {
       host: MCH_TEST_HOST_HEADER,
@@ -198,7 +198,7 @@ test("cross-origin gate refuses helper_email", () => {
 
 test("trusted hub Origin passes helper_email gate when Host is Vercel proxy", () => {
   const token = mintSessionToken(Date.now(), SECRET).token;
-  const req = new Request(`${MCH_TEST_BASE}/mycallhelper/api/helper-email`, {
+  const req = new Request(`${MCH_TEST_BASE}/api/helper-email`, {
     method: "POST",
     headers: {
       host: "mycallhelper.vercel.app",

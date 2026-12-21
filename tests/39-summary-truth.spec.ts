@@ -46,7 +46,7 @@ async function putCall(page: Page, call: Record<string, unknown>) {
 }
 
 async function stubSummary(page: Page, body: Record<string, unknown> | "fail") {
-  await page.route("**/mycallhelper/api/summary", (route) =>
+  await page.route("**/api/summary", (route) =>
     body === "fail"
       ? route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ ok: false }) })
       : route.fulfill({
@@ -188,7 +188,7 @@ test.describe("R2 read aloud (#76)", () => {
     await page.getByTestId("read-aloud").click();
     const before = await page.evaluate(() => Number(sessionStorage.getItem("cancels") ?? "0"));
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     const after = await page.evaluate(() => Number(sessionStorage.getItem("cancels") ?? "0"));
     expect(after).toBeGreaterThan(before);
   });

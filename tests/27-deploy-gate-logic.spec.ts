@@ -16,7 +16,7 @@ test.describe("deploy gate helpers", () => {
   });
 
   test("sameOrigin allows hub Origin when Host is Vercel (rewrite proxy)", () => {
-    const req = new Request("https://mycallhelper.vercel.app/mycallhelper/api/transcription/secret", {
+    const req = new Request("https://mycallhelper.vercel.app/api/transcription/secret", {
       method: "POST",
       headers: {
         origin: "https://www.antiscamtools.tech",
@@ -27,7 +27,7 @@ test.describe("deploy gate helpers", () => {
   });
 
   test("sameOrigin rejects untrusted cross-origin", () => {
-    const req = new Request("https://mycallhelper.vercel.app/mycallhelper/api/transcription/secret", {
+    const req = new Request("https://mycallhelper.vercel.app/api/transcription/secret", {
       method: "POST",
       headers: {
         origin: "https://evil.example",
@@ -38,7 +38,7 @@ test.describe("deploy gate helpers", () => {
   });
 
   test("sameOrigin without Origin header still allows non-cross-site fetches", () => {
-    const req = new Request("http://127.0.0.1:3100/mycallhelper/api/transcription/secret", {
+    const req = new Request("x", {
       method: "POST",
       headers: { host: "127.0.0.1:3100", "sec-fetch-site": "same-origin" },
     });

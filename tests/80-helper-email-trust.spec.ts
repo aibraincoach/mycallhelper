@@ -307,7 +307,7 @@ test.describe("route: Resend mocked", () => {
       timeZone: ZONE,
       ...extra,
     };
-    const req = new Request("http://localhost/mycallhelper/api/helper-email", {
+    const req = new Request("http://localhost/api/helper-email", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -354,8 +354,8 @@ test.describe("route: Resend mocked", () => {
 });
 
 test.describe("Welcome: the person's first name", () => {
-  const WELCOME = "/mycallhelper/welcome";
-  const EDIT = "/mycallhelper/welcome?mode=edit";
+  const WELCOME = "/welcome";
+  const EDIT = "/welcome?mode=edit";
 
   test("saves, reloads in edit mode, and is sent with the STOP email", async ({ page }) => {
     await page.goto(`${WELCOME}?mode=edit`);
@@ -364,7 +364,7 @@ test.describe("Welcome: the person's first name", () => {
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByLabel("Your first name (optional)").fill("  Margaret ");
     await page.getByRole("button", { name: "Save" }).click();
-    await page.waitForURL(/\/mycallhelper\/?$/);
+    await page.waitForURL(/\/$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
 
@@ -375,7 +375,7 @@ test.describe("Welcome: the person's first name", () => {
 
     const posted: Array<Record<string, any>> = [];
     await routeChecks(page, sampleReply);
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       posted.push(route.request().postDataJSON());
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
     });
@@ -409,7 +409,7 @@ test.describe("Welcome: the person's first name", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByRole("button", { name: "Save" }).click();
-    await page.waitForURL(/\/mycallhelper\/?$/);
+    await page.waitForURL(/\/$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
   });
@@ -417,7 +417,7 @@ test.describe("Welcome: the person's first name", () => {
   test("with no first name nothing extra is stored or sent", async ({ page }) => {
     const posted: Array<Record<string, any>> = [];
     await routeChecks(page, sampleReply);
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       posted.push(route.request().postDataJSON());
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
     });
@@ -429,7 +429,7 @@ test.describe("Welcome: the person's first name", () => {
 
   test("the summary email sends the summary title and the first name", async ({ page }) => {
     const posted: Array<Record<string, any>> = [];
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       posted.push(route.request().postDataJSON());
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
     });

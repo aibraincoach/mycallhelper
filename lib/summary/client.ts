@@ -2,7 +2,7 @@ import type { CallReason, Verdict } from "@/lib/db";
 import { sessionFetch } from "@/lib/session/client";
 import { summaryText } from "./summary-text";
 
-export const SUMMARY_ROUTE = "/mycallhelper/api/summary";
+export const SUMMARY_ROUTE = "/api/summary";
 
 export type SummaryApiSuccess = {
   ok: true;

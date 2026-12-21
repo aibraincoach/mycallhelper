@@ -14,7 +14,7 @@ import { createHearingMonitor, type Hearing } from "./hearing";
 import { cleanCompletedTranscript, collapseLeadingRepeat } from "./transcript-clean";
 import type { ProblemKind } from "./audio-source";
 
-export const SECRET_ROUTE = "/mycallhelper/api/transcription/secret";
+export const SECRET_ROUTE = "/api/transcription/secret";
 
 export type ListenCallbacks = {
   /** A finished piece of the word-for-word text (one committed turn). */

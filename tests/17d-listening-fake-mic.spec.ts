@@ -48,7 +48,7 @@ test("§4.3 copy; the service failing to start -> the connecting failed card, no
 test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page }) => {
   // The scripted source connects at once (no paid call); the call record can hold saved text.
   await noPaidCalls(page, "fail");
-  await page.route("**/mycallhelper/api/summary", async (route) => {
+  await page.route("**/api/summary", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",

@@ -7,8 +7,8 @@ import { midWordBreaks, proofPath, waitForHydration, writeProofText } from "./he
 // and brown numerals; the person form lives on Welcome edit mode.
 test.use({ returningVisitor: false });
 
-const WELCOME = "/mycallhelper/welcome";
-const EDIT = "/mycallhelper/welcome?mode=edit";
+const WELCOME = "/welcome";
+const EDIT = "/welcome?mode=edit";
 
 async function seed(page: Page, step: number, contrast: "normal" | "high", returning: boolean) {
   await page.addInitScript(

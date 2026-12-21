@@ -21,7 +21,7 @@ const FILLED_CALL = {
 test.describe("helper email UI (slice 13)", () => {
   test("summary: send shows Emailed to Sarah at time", async ({ page }) => {
     let posted = 0;
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       posted += 1;
       await route.fulfill({
         status: 200,
@@ -51,7 +51,7 @@ test.describe("helper email UI (slice 13)", () => {
   test.describe("summary route failure", () => {
     test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
     test("shows Try again", async ({ page }) => {
-      await page.route("**/mycallhelper/api/helper-email", async (route) => {
+      await page.route("**/api/helper-email", async (route) => {
         await route.fulfill({
           status: 503,
           contentType: "application/json",
@@ -98,7 +98,7 @@ test.describe("helper email UI (slice 13)", () => {
 
   test("demo call does not POST on summary", async ({ page }) => {
     let posted = 0;
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       posted += 1;
       await route.fulfill({ status: 200, body: "{}" });
     });
@@ -120,7 +120,7 @@ test.describe("helper email UI (slice 13)", () => {
   test("STOP auto-send shows I emailed Sarah at time", async ({ page }) => {
     let posted = 0;
     await routeChecks(page, sampleReply);
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       posted += 1;
       await route.fulfill({
         status: 200,

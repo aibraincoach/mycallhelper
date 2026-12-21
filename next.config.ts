@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 import { langPreviewFlag } from "./lib/i18n/preview";
 
 const nextConfig: NextConfig = {
-  basePath: "/mycallhelper",
+  // Legacy /mycallhelper/... redirects are handled in middleware (including
+  // /mycallhelper/ -> /), so Next must not strip the trailing slash first.
+  skipTrailingSlashRedirect: true,
   // There is a stray lockfile in the home directory; pin the tracing root to
   // this project so the build does not guess.
   outputFileTracingRoot: process.cwd(),

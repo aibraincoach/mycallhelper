@@ -5,9 +5,9 @@ import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration, writePro
 // Slice 32 (Issue 87, 94, 88, 89). Sizes come from the signed canvas boards in
 // design/canvas/ and the phone Welcome fix boards in design/fixes/ (welcome.py).
 
-const WELCOME = "/mycallhelper/welcome";
-const EDIT = "/mycallhelper/welcome?mode=edit";
-const MIC = "/mycallhelper/allow-microphone";
+const WELCOME = "/welcome";
+const EDIT = "/welcome?mode=edit";
+const MIC = "/allow-microphone";
 const BODY = 22;
 
 // Canvas Start listening: PhoneHome 27 / PhoneHomeXL 54; PadLHome, PadPHome,
@@ -226,7 +226,7 @@ test.describe("Welcome front page (issue 263)", () => {
     await page.goto(WELCOME);
     await waitForHydration(page);
     await page.getByTestId("welcome-try-sample").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/(demo|listening)/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/(demo|listening)/, { timeout: 15_000 });
     expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
 
     await page.goto(EDIT);
@@ -234,7 +234,7 @@ test.describe("Welcome front page (issue 263)", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   });
 

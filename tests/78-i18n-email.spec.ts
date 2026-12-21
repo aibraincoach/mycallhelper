@@ -122,7 +122,7 @@ test("the live flags: a French call's email is English while email.* is unreview
 const SECRET = "playwright-test-session-secret";
 function authedRequest(body: object) {
   const token = mintSessionToken(Date.now(), SECRET).token;
-  return new Request(`${MCH_TEST_BASE}/mycallhelper/api/helper-email`, {
+  return new Request(`${MCH_TEST_BASE}/api/helper-email`, {
     method: "POST",
     headers: { host: MCH_TEST_HOST_HEADER, origin: MCH_TEST_BASE, "content-type": "application/json", [SESSION_HEADER]: token },
     body: JSON.stringify(body),

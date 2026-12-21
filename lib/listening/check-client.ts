@@ -30,7 +30,7 @@ import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
 import { startAfterReply, startForSend } from "./check-segment";
 import { applyReply, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
 
-export const CHECK_ROUTE = "/mycallhelper/api/check";
+export const CHECK_ROUTE = "/api/check";
 /** How often the trigger is evaluated while idle (the interval itself is 2.5 s). */
 export const TICK_MS = 250;
 /** Issue 147: a completed line supersedes a check in flight this long. */

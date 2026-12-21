@@ -169,7 +169,7 @@ test.describe("My calls laptop (item 6)", () => {
     expect(m.start.radius).toBe("999px");
     expect(m.start.text).toBe("Start listening");
     expect(m.listGap).toBeCloseTo(24, 0);
-    expect(m.howHref).toBe("/mycallhelper/help");
+    expect(m.howHref).toBe("/help");
     expect(m.scrollArea.overflowY).toBe("auto");
     expect(m.scrollArea.mask).toContain("linear-gradient");
     expect(m.shellOverflow).toBe("hidden");

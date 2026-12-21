@@ -31,7 +31,7 @@ export default defineConfig({
         // #82: many page loads from one IP; see playwright.config.ts.
         MCH_MINT_LIMIT: process.env.MCH_MINT_LIMIT ?? "100000",
       },
-      url: `http://${HOST}:${PORT}/mycallhelper`,
+      url: `http://${HOST}:${PORT}/`,
       reuseExistingServer: false,
       timeout: 180_000,
     },

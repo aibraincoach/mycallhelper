@@ -45,7 +45,7 @@ test.beforeEach(() => {
 });
 
 function paidRequest(path: string, body: string, at: number): Request {
-  return new Request(`${BASE}/mycallhelper/api/${path}`, {
+  return new Request(`${BASE}/api/${path}`, {
     method: "POST",
     headers: {
       host: HOST,
@@ -264,7 +264,7 @@ test.describe("check_astra", () => {
       return nexusOk({ text: "", lastLevel: "ok" });
     };
     const req = (seq: number) =>
-      new Request(`${BASE}/mycallhelper/api/check`, {
+      new Request(`${BASE}/api/check`, {
         method: "POST",
         headers: { host: HOST, origin: BASE, "content-type": "application/json" },
         body: JSON.stringify({ text: "Hello, this is the bank.", lastLevel: "ok", seq }),
@@ -418,7 +418,7 @@ test.describe("what a visitor sees", () => {
 
   test("summary ceiling: the existing failed-summary card with the saved words", async ({ page }) => {
     const busy = await atCeiling("summary");
-    await page.route("**/mycallhelper/api/summary", (r) => r.fulfill({ status: busy.status, contentType: "application/json", body: busy.body }));
+    await page.route("**/api/summary", (r) => r.fulfill({ status: busy.status, contentType: "application/json", body: busy.body }));
     const words = "Hi, this is Kevin from the phone company. Read me the code we just texted you.";
     await page.goto(APP);
     await waitForHydration(page);

@@ -71,7 +71,7 @@ test.describe("allow microphone at 175-200%", () => {
           "More about privacy",
         ]);
         expect(m.link.text).toBe("More about privacy");
-        expect(m.link.href).toBe("/mycallhelper/help#recorded");
+        expect(m.link.href).toBe("/help#recorded");
         expect(m.link.fontSize).toBeCloseTo(16, 0);
         expect(m.link.decoration ?? m.link.decoration).toContain("underline");
         expect(m.link.h).toBeGreaterThanOrEqual(44);

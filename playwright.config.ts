@@ -45,7 +45,7 @@ export default defineConfig({
       // 10 minutes) is tested directly in tests/41-deploy-gate-limits.spec.ts.
       MCH_MINT_LIMIT: process.env.MCH_MINT_LIMIT ?? "100000",
     },
-    url: `http://${HOST}:${PORT}/mycallhelper`,
+    url: `http://${HOST}:${PORT}/`,
     // Never adopt a server we did not start: a foreign service answering on the
     // port would otherwise be treated as "ready".
     reuseExistingServer: false,
