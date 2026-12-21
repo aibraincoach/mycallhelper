@@ -104,12 +104,14 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("top-bar-help")).toBeVisible();
     await expect(page.getByTestId("how-to-use")).toHaveCount(0);
 
-    // Microphone step at 175%+: "More about privacy" links to /help#recorded.
+    // Microphone step (Missing-C frame 10): the "?" stays in the top bar; the old "More about
+    // privacy" link is gone (the muted privacy line and "I pressed Block by mistake" replace it).
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.goto("/allow-microphone");
     await waitForHydration(page);
-    await expect(page.getByTestId("mic-more-privacy")).toBeVisible();
-    await expect(page.getByTestId("mic-more-privacy")).toHaveAttribute("href", /\/help#recorded$/);
+    await expect(page.getByTestId("top-bar-help")).toHaveAttribute("href", /\/help$/);
+    await expect(page.getByTestId("mic-more-privacy")).toHaveCount(0);
+    await expect(page.getByTestId("allow-quiet-note")).toBeVisible();
 
     // Listening & STOP: no "?" button in top bar; quiet card shows "More help" -> /help#cant-hear.
     await seedSettings(page, { textStep: 0, contrast: "normal" });

@@ -114,20 +114,23 @@ test.describe("person form (Welcome edit mode)", () => {
 test.describe("allow microphone (Granola follow-up)", () => {
   test.use({ returningVisitor: true });
 
-  test("the privacy note is the plain grey list colour, not a blue box", async ({ page }) => {
+  test("mic step (Missing-C frame 10): grey prompt sample, muted privacy line, olive button, Block link", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${APP}allow-microphone`);
     await waitForHydration(page);
-    const note = page.getByTestId("allow-privacy-note");
-    await expect(note).toBeVisible();
-    const m = await note.evaluate((el) => {
+    const sample = page.getByTestId("allow-prompt-sample");
+    await expect(sample).toBeVisible();
+    const m = await sample.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const item = el.querySelector("li")!;
-      return { bg: cs.backgroundColor, color: cs.color, itemColor: getComputedStyle(item).color };
+      const card = el.firstElementChild!;
+      return { bg: cs.backgroundColor, cardBg: getComputedStyle(card).backgroundColor };
     });
-    expect(m.bg).toBe("rgb(241, 242, 237)");
-    expect(m.color).toBe("rgb(19, 20, 15)");
-    expect(m.itemColor).toBe("rgb(19, 20, 15)");
+    expect(m.bg, "grey sample box").toBe("rgb(241, 242, 237)");
+    expect(m.cardBg, "white inner prompt card").toBe("rgb(255, 255, 255)");
+    const note = page.getByTestId("allow-quiet-note");
+    await expect(note).toHaveText("Nothing is recorded. The words are written down, and the notes stay on this device.");
+    expect(await note.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(74, 75, 70)");
+    await expect(page.getByTestId("allow-blocked-link")).toHaveText("I pressed Block by mistake");
   });
 });
 

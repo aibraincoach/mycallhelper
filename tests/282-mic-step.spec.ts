@@ -1,24 +1,65 @@
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration } from "./helpers";
 
-// Issue 282 item 9: at 175-200% the microphone step's privacy box keeps only the two short
-// lines plus a 16px underlined "More about privacy" link to Help -> "Is it recorded?", and the
-// Allow button sits below the box, not pinned, so it never covers the box.
+// Mic step (board Missing-C frame 10): top bar with round back, "Step 1 of 2", ? and Aa;
+// Literata title "Let me hear the call."; the lead line with bold Allow; a grey sample of the
+// browser prompt (Use your microphone? Block / Allow); the muted privacy line; the olive
+// "Allow the microphone" button at the bottom with the underlined "I pressed Block by mistake"
+// link under it. No mid-word breaks at 175-200% on phones, including 320x568 200%.
 
-test.describe("allow microphone at 175-200%", () => {
-  test("100%: four privacy lines, no Help link, the button stays pinned on phones", async ({ page }) => {
+test.describe("mic step", () => {
+  test("390x844 100%: top bar, title, prompt sample, muted line, button and Block link", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await page.goto(`${APP}allow-microphone`);
     await waitForHydration(page);
-    const box = page.getByTestId("allow-privacy-note");
-    await expect(box.locator("li").filter({ hasText: "I only listen while this page is open." })).toBeVisible();
-    await expect(box.locator("li").filter({ hasText: "What I hear is sent over the internet" })).toBeVisible();
-    await expect(page.getByTestId("mic-more-privacy")).toBeHidden();
-    const pos = await page
-      .getByTestId("allow-continue")
-      .evaluate((el) => getComputedStyle(el.parentElement!).position);
-    expect(pos).toBe("fixed");
+    await page.evaluate(() => document.fonts.ready);
+    // Top bar: round back, Step 1 of 2, ? and Aa.
+    await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
+    await expect(page.getByTestId("top-bar-step-title")).toHaveText("Step 1 of 2");
+    await expect(page.getByTestId("top-bar-help")).toBeVisible();
+    await expect(page.getByTestId("text-size-trigger")).toBeVisible();
+    const title = page.locator("h1");
+    await expect(title).toHaveText("Let me hear the call.");
+    expect(await title.evaluate((el) => getComputedStyle(el).fontFamily.toLowerCase())).toContain("literata");
+    await expect(page.getByTestId("allow-microphone-screen").locator("p").first()).toContainText("Your browser will ask to use the microphone. Press Allow.");
+    // Grey sample of the browser prompt.
+    const sample = page.getByTestId("allow-prompt-sample");
+    await expect(sample).toBeVisible();
+    await expect(sample).toContainText("Use your microphone?");
+    await expect(sample).toContainText("Block");
+    await expect(sample).toContainText("Allow");
+    // Muted privacy line.
+    const note = page.getByTestId("allow-quiet-note");
+    await expect(note).toHaveText("Nothing is recorded. The words are written down, and the notes stay on this device.");
+    // Button and underlined link.
+    const btn = page.getByTestId("allow-continue");
+    await expect(btn).toHaveText("Allow the microphone");
+    expect(await btn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(70, 82, 26)");
+    const link = page.getByTestId("allow-blocked-link");
+    await expect(link).toHaveText("I pressed Block by mistake");
+    expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
+    // Pinned to the bottom on the phone at 100%: the button sits near the bottom edge.
+    const box = (await btn.boundingBox())!;
+    expect(box.y + box.height).toBeGreaterThan(700);
+    await page.screenshot({ path: proofPath("micstep/phone-mic-step.png") });
+    // The link shows the blocked help and turns the button into Try again.
+    await link.click();
+    await expect(page.getByTestId("allow-blocked")).toContainText("The microphone is blocked.");
+    await expect(btn).toHaveText("Try again");
+  });
+
+  test("1440x900: the same content in a centred column", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator("h1")).toHaveText("Let me hear the call.");
+    await expect(page.getByTestId("allow-prompt-sample")).toBeVisible();
+    await expect(page.getByTestId("allow-quiet-note")).toBeVisible();
+    await expect(page.getByTestId("allow-continue")).toBeVisible();
+    await page.screenshot({ path: proofPath("micstep/laptop-mic-step.png") });
   });
 
   for (const vp of [
@@ -28,60 +69,41 @@ test.describe("allow microphone at 175-200%", () => {
   ])
     for (const step of [3, 4] as const) {
       const pct = step === 3 ? 175 : 200;
-      test(`${vp.width}x${vp.height} ${pct}%: short privacy box + Help link, button below it, no overlap`, async ({ page }) => {
+      test(`${vp.width}x${vp.height} ${pct}%: no mid-word breaks, nothing clipped, button below the content`, async ({ page }) => {
         await page.setViewportSize(vp);
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(`${APP}allow-microphone`);
         await waitForHydration(page);
         await page.evaluate(() => document.fonts.ready);
         const m = await page.evaluate(() => {
-          const box = document.querySelector('[data-testid="allow-privacy-note"]')!;
-          const items = [...box.querySelectorAll("li")].filter((li) => getComputedStyle(li).display !== "none");
-          const link = document.querySelector<HTMLAnchorElement>('[data-testid="mic-more-privacy"]')!;
           const btn = document.querySelector('[data-testid="allow-continue"]')!;
-          const bar = btn.parentElement!;
-          const br = box.getBoundingClientRect();
-          const lr = link.getBoundingClientRect();
-          const tr = btn.getBoundingClientRect();
-          const brBar = bar.getBoundingClientRect();
-          const lcs = getComputedStyle(link);
+          const note = document.querySelector('[data-testid="allow-quiet-note"]')!;
+          const sample = document.querySelector('[data-testid="allow-prompt-sample"]')!;
+          const title = document.querySelector("h1")!;
+          const br = btn.getBoundingClientRect();
+          const nr = note.getBoundingClientRect();
+          const sr = sample.getBoundingClientRect();
+          const tr = title.getBoundingClientRect();
           return {
-            visible: items.map((li) => (li.textContent ?? "").trim()),
-            link: {
-              text: link.textContent?.trim(),
-              href: link.getAttribute("href"),
-              fontSize: parseFloat(lcs.fontSize),
-              decoration: lcs.textDecorationLine,
-              h: lr.height,
-              w: lr.width,
-            },
-            boxBottom: br.bottom,
-            barTop: brBar.top,
-            btnTop: tr.top,
-            btnBottom: tr.bottom,
-            barPosition: getComputedStyle(bar).position,
-            overlap: tr.top < br.bottom - 0.5 && tr.bottom > br.top + 0.5 && tr.left < br.right && tr.right > br.left,
+            overlapSample: br.top < sr.bottom - 0.5 && br.bottom > sr.top + 0.5,
+            overlapNote: br.top < nr.bottom - 0.5 && br.bottom > nr.top + 0.5,
+            titleIn: tr.top >= -0.5 && tr.left >= -0.5 && tr.right <= window.innerWidth + 0.5,
+            btnIn: br.left >= -0.5 && br.right <= window.innerWidth + 0.5,
             scrollX: document.documentElement.scrollWidth - window.innerWidth,
-            scrollH: document.documentElement.scrollHeight - window.innerHeight,
+            btnTop: br.top,
+            noteBottom: nr.bottom,
           };
         });
-        expect(m.visible).toEqual([
-          "I don't keep the recording.",
-          "Notes stay on this phone.",
-          "More about privacy",
-        ]);
-        expect(m.link.text).toBe("More about privacy");
-        expect(m.link.href).toBe("/help#recorded");
-        expect(m.link.fontSize).toBeCloseTo(16, 0);
-        expect(m.link.decoration ?? m.link.decoration).toContain("underline");
-        expect(m.link.h).toBeGreaterThanOrEqual(44);
-        expect(m.link.w).toBeGreaterThanOrEqual(44);
-        expect(m.barPosition, "the button is not pinned at 175%+").toBe("static");
-        expect(m.overlap, "the button does not cover the privacy box").toBe(false);
-        expect(m.barTop, "the button sits below the box").toBeGreaterThanOrEqual(m.boxBottom - 0.5);
-        expect(m.btnTop).toBeGreaterThanOrEqual(m.boxBottom - 0.5);
+        expect(m.overlapSample, "the button does not cover the prompt sample").toBe(false);
+        expect(m.overlapNote, "the button does not cover the muted line").toBe(false);
+        expect(m.titleIn, "the title is inside the screen width").toBe(true);
+        expect(m.btnIn, "the button is inside the screen width").toBe(true);
         expect(m.scrollX, "no sideways scroll").toBe(0);
+        expect(m.btnTop, "the button sits below the content").toBeGreaterThanOrEqual(m.noteBottom - 0.5);
         expect(await midWordBreaks(page), "no mid-word breaks").toEqual([]);
+        if (vp.width === 320 && step === 4) {
+          await page.screenshot({ path: proofPath("micstep/phone-320x568-200.png") });
+        }
       });
     }
 });

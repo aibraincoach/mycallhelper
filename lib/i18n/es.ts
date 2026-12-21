@@ -297,6 +297,8 @@ export const es: Messages = {
       internet: "Lo que oigo se envía por Internet para poder escribir las notas.",
     },
     morePrivacy: "Más información sobre la privacidad",
+    quietNote: "No se graba nada. Las palabras se escriben y las notas se quedan en este dispositivo.",
+    blockedLink: "Pulsé Bloquear por error",
   },
 
   problems: {
