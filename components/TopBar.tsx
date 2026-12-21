@@ -308,7 +308,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
           <Link
             href="/"
             className={styles.roundBack}
-            aria-label={t.topBar.backToMyCalls}
+            aria-label={t.help.backLabel}
             data-testid="top-bar-my-calls"
           >
             <span className={styles.roundBackFace} aria-hidden="true">
