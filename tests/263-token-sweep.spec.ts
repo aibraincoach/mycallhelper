@@ -26,6 +26,8 @@ async function oldColours(page: Page): Promise<string[]> {
     const out = new Set<string>();
     const props = ["color", "backgroundColor", "borderTopColor", "borderLeftColor", "borderBottomColor", "outlineColor"];
     for (const el of Array.from(document.querySelectorAll("*"))) {
+      // Issue 282: the 404 band's "Try a sample call" pill is intentionally olive (#46521A).
+      if (el.closest('[data-testid="not-found-sample"]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       const cs = getComputedStyle(el);
@@ -88,6 +90,7 @@ test.describe("Granola token sweep", () => {
     await page.goto(`${APP}call?id=sweep-saved`);
     await waitForHydration(page);
     await scan("saved call");
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await page.getByTestId("delete-dialog").waitFor();
     await scan("delete dialog");

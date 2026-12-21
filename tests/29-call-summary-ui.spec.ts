@@ -51,6 +51,7 @@ test.describe("call summary UI §4.7", () => {
   test("change name saves on Enter", async ({ page }) => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("change-name").click();
     await page.getByTestId("call-title-input").fill("Pharmacy refill");
     await page.getByTestId("call-title-input").press("Enter");
@@ -84,12 +85,14 @@ test.describe("call summary UI §4.7", () => {
   test("email button visible when helper has email", async ({ page }) => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await expect(page.getByTestId("email-helper")).toHaveText("Email Sarah");
   });
 
   test("delete confirm removes call from list", async ({ page }) => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await expect(page.getByTestId("delete-dialog")).toBeVisible();
     await page.getByTestId("delete-confirm").click();

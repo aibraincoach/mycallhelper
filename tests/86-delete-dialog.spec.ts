@@ -41,6 +41,7 @@ async function openSummary(page: Page, settings: { textStep: number; contrast: "
 }
 
 async function openDialog(page: Page) {
+  await page.getByTestId("call-more").click();
   await page.getByTestId("delete-call").click();
   const dialog = page.getByTestId("delete-dialog");
   await expect(dialog).toBeVisible();
@@ -183,7 +184,7 @@ test("Escape closes the dialog and focus goes back to Delete this call", async (
   await openDialog(page);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("delete-dialog")).toHaveCount(0);
-  await expect.poll(() => focusedTestId(page)).toBe("delete-call");
+  await expect.poll(() => focusedTestId(page)).toBe("call-more");
   // It opens again after an Escape.
   await openDialog(page);
   expect(await focusedTestId(page)).toBe("delete-keep");
@@ -195,7 +196,7 @@ test("Keep it closes the dialog and focus goes back to Delete this call", async 
   await openDialog(page);
   await page.getByTestId("delete-keep").click();
   await expect(page.getByTestId("delete-dialog")).toHaveCount(0);
-  await expect.poll(() => focusedTestId(page)).toBe("delete-call");
+  await expect.poll(() => focusedTestId(page)).toBe("call-more");
 });
 
 test("Tab stays inside the open dialog", async ({ page }) => {

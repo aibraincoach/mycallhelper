@@ -129,7 +129,8 @@ for (const contrast of ["normal", "high"] as const) {
       await page.getByTestId("verdict-card").waitFor();
       await tabThrough(`summary ${c.verdict}`);
     }
-    // The delete dialog's two buttons.
+    // The delete dialog's two buttons (issue 282: Delete is in the More menu).
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await page.getByTestId("delete-dialog").waitFor();
     for (const b of await page.getByTestId("delete-dialog").getByRole("button").all()) {

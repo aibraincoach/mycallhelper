@@ -388,7 +388,9 @@ test.describe("real-call link with the microphone already allowed", () => {
 });
 
 test.describe("How to use this and empty My calls", () => {
-  test("How to use this on My calls reopens the front page; empty My calls hides person button and shows three numbered steps above Start listening", async ({ page }) => {
+  // Issue 282: "How to use this" links to /help, which lands with issue 283; allow its 404 for now.
+  test.use({ allowedConsoleErrors: [/404/] });
+  test("How to use this on My calls opens Help; empty My calls hides person button and shows three numbered steps", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(APP);
     await waitForHydration(page);
@@ -401,12 +403,15 @@ test.describe("How to use this and empty My calls", () => {
     await expect(empty).toContainText("Put the call on speaker");
     await expect(empty).toContainText("Read the notes as you talk");
     await expect(empty).toContainText("Hang up on STOP");
-    const above = await page.evaluate(() => {
+    // Issue 282: on laptop Start listening is the title-row pill, above the steps.
+    const titleRowFirst = await page.evaluate(() => {
       const steps = document.querySelector('[data-testid="call-list-empty"]')!.getBoundingClientRect();
       const start = document.querySelector('[data-testid="start-card"]')!.getBoundingClientRect();
-      return steps.bottom <= start.top + 1;
+      const title = document.querySelector('[data-testid="my-calls-screen"] h1')!;
+      return { startInTitle: title.parentElement!.contains(document.querySelector('[data-testid="start-card"]')!), below: start.bottom <= steps.top + 1 };
     });
-    expect(above, "three numbered steps sit above Start listening").toBe(true);
+    expect(titleRowFirst.startInTitle, "Start listening is in the title row on laptop").toBe(true);
+    expect(titleRowFirst.below, "the empty steps sit below the title row").toBe(true);
     // Designer fix on PR #277: empty My calls steps scale up with --text-scale, links cap at 28px,
     // and 360x780 at 200% stays on one screen with all steps + links + Start listening visible.
     await page.setViewportSize({ width: 360, height: 780 });
@@ -417,8 +422,11 @@ test.describe("How to use this and empty My calls", () => {
     const at100 = await page.evaluate(() => {
       const title = document.querySelector<HTMLElement>('[data-testid="empty-step-speaker"] p')!;
       const line = document.querySelectorAll<HTMLElement>('[data-testid="empty-step-speaker"] p')[1]!;
-      return { titlePx: parseFloat(getComputedStyle(title).fontSize), linePx: parseFloat(getComputedStyle(line).fontSize) };
+      const steps = document.querySelector('[data-testid="call-list-empty"]')!.getBoundingClientRect();
+      const start = document.querySelector('[data-testid="start-card"]')!.getBoundingClientRect();
+      return { titlePx: parseFloat(getComputedStyle(title).fontSize), linePx: parseFloat(getComputedStyle(line).fontSize), stepsAboveStart: steps.bottom <= start.top + 1 };
     });
+    expect(at100.stepsAboveStart, "on phone the three steps sit above the pinned Start listening").toBe(true);
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.reload();
     await waitForHydration(page);
@@ -453,10 +461,9 @@ test.describe("How to use this and empty My calls", () => {
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await page.reload();
     await waitForHydration(page);
+    // Issue 282: "How to use this" now links to Help (/help), not the front page.
     await page.getByTestId("how-to-use").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-    await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HEADLINE);
+    await expect(page).toHaveURL(/\/mycallhelper\/help$/);
     // Returning visitor: the top bar's My calls button goes back.
     await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
     await page.getByTestId("top-bar-my-calls").click();
@@ -490,11 +497,14 @@ test.describe("How to use this and empty My calls", () => {
     await page.reload();
     await waitForHydration(page);
     await expect(page.getByTestId("call-list")).toBeVisible();
-    await expect(page.getByTestId("call-search")).toBeVisible();
     const person = page.getByTestId("helper-line");
     await expect(person).toBeVisible();
     await expect(person).toHaveAttribute("href", /\/mycallhelper\/welcome\?mode=edit$/);
     await expect(person.locator('[aria-hidden="true"]')).toHaveText("Your person");
+    // Issue 282: search opens in place from the round button.
+    await expect(page.getByTestId("call-search")).toHaveCount(0);
+    await page.getByTestId("search-button").click();
+    await expect(page.getByTestId("call-search")).toBeVisible();
   });
 });
 

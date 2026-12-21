@@ -38,6 +38,7 @@ test.describe("helper email UI (slice 13)", () => {
     }, FILLED_CALL);
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
     expect(posted).toBe(1);
@@ -66,6 +67,7 @@ test.describe("helper email UI (slice 13)", () => {
       }, FILLED_CALL);
       await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
       await waitForHydration(page);
+      await page.getByTestId("call-more").click();
       await page.getByTestId("email-helper").click();
       await expect(page.getByTestId("email-helper")).toHaveText("Couldn't send. Try again.");
       await expect(page.getByTestId("email-helper-status")).toHaveCount(0);
@@ -87,6 +89,7 @@ test.describe("helper email UI (slice 13)", () => {
     );
     await page.goto(`${APP}call?id=old-unsent`);
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await expect(page.getByTestId("email-helper")).toHaveText("Email Sarah");
     await page.goto(`${APP}call?id=old-sent`);
     await waitForHydration(page);
@@ -109,6 +112,7 @@ test.describe("helper email UI (slice 13)", () => {
     }, demo);
     await page.goto(`${APP}call?id=${demo.id}`);
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     expect(posted).toBe(0);
   });

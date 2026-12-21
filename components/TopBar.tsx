@@ -294,6 +294,33 @@ export function TopBar({ variant }: TopBarProps = {}) {
     );
   }
 
+  // Issue 282: the saved call screen keeps the bar height, with a round back button left and Aa right.
+  if (pathname === "/call") {
+    return (
+      <header
+        className={styles.bar}
+        data-testid="top-bar"
+        data-hydrated={hydrated ? "true" : undefined}
+      >
+        <div className={styles.left}>
+          <Link
+            href="/"
+            className={styles.roundBack}
+            aria-label={t.topBar.backToMyCalls}
+            data-testid="top-bar-my-calls"
+          >
+            <span className={styles.roundBackFace} aria-hidden="true">
+              ‹
+            </span>
+          </Link>
+        </div>
+        <div className={styles.right}>
+          <TextControls settings={settings} onChange={update} />
+        </div>
+      </header>
+    );
+  }
+
   // Granola home (issue 263, designer 18:51Z): no brand bar on My calls; only the round Aa
   // button floats top-right beside the screen's own round buttons.
   const onMyCalls = pathname === "/";

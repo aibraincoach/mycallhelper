@@ -264,6 +264,9 @@ test("K3 the delete confirm: focus moves in, Escape and Keep it return focus", a
   await seedHelperAndCall(page, true);
   await page.goto(`${APP}call?id=${CALL.id}`);
   await expect(page.getByTestId("verdict-card")).toBeVisible({ timeout: 15_000 });
+  // Issue 282: Delete this call lives in the More menu; focus returns to the More button.
+  const more = page.getByRole("button", { name: "More" });
+  await more.click();
   const del = page.getByRole("button", { name: "Delete this call" });
   await del.focus();
   await page.keyboard.press("Enter");
@@ -272,12 +275,14 @@ test("K3 the delete confirm: focus moves in, Escape and Keep it return focus", a
   await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await expect(del).toBeFocused();
+  await expect(more).toBeFocused();
+  await more.click();
+  await del.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog).toHaveCount(0);
-  await expect(del).toBeFocused();
+  await expect(more).toBeFocused();
 });
 
 // K1 on STOP: "I hung up" before "This is a false alarm" (by name: slice 39's short form keeps it).

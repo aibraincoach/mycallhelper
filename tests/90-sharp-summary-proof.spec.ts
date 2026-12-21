@@ -148,6 +148,7 @@ for (const size of SIZES)
         // The delete dialog, over the Be careful summary.
         await page.goto(`${APP}call?id=careful`);
         await waitForHydration(page);
+        await page.getByTestId("call-more").click();
         await page.getByTestId("delete-call").click();
         await expect(page.getByTestId("delete-keep")).toBeVisible();
         await checkAndShoot(page, "delete-dialog", path.join(OUT, `delete-dialog-${tag}.png`), false);

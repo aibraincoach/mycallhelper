@@ -58,6 +58,7 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
   expect(rowTimeStyle.family, "call row time is Atkinson").toContain("atkinson");
   expect(rowTimeStyle.family, "call row time is not mono").not.toContain("mono");
   expect(rowTimeStyle.variant, "call row time has tabular figures").toBe("tabular-nums");
+  await page.getByTestId("search-button").click();
   await page.getByTestId("call-search-input").fill("Thursday");
   await expect(page.getByTestId("call-row")).toHaveCount(1);
   await page.getByTestId("call-search-clear").click();
@@ -80,6 +81,8 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
 });
 
 test("empty state when no calls stored", async ({ page }) => {
+  // Phone width: Start listening is pinned at the bottom, below the three steps.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP);
   await waitForHydration(page);
   await page.evaluate(async () => {
@@ -102,15 +105,14 @@ test("empty state when no calls stored", async ({ page }) => {
   });
   expect(above, "three numbered steps sit above Start listening").toBe(true);
 });
-// Large-print look (SPEC item 6; planner, PR 192): the search hint is a line above the box,
-// not a placeholder, and at 200% on small phones the whole of it shows: it wraps, nothing
-// is cut off or hidden behind an ellipsis.
+// Issue 282: the "Find a call / For example, doctor" block is gone. Search opens in place from
+// the round button; the input is named for screen readers and scales at 200% without overflow.
 for (const vp of [
   { width: 320, height: 568 },
   { width: 360, height: 700 },
 ])
   for (const contrast of ["normal", "high"] as const)
-    test(`search hint shows whole at ${vp.width}x${vp.height} 200% ${contrast}`, async ({ page }) => {
+    test(`search opens in place at ${vp.width}x${vp.height} 200% ${contrast}: no hint block, input fits`, async ({ page }) => {
       await seedSettings(page, { textStep: 4, contrast });
       await page.setViewportSize(vp);
       await page.goto(APP);
@@ -135,39 +137,34 @@ for (const vp of [
       });
       await page.reload();
       await waitForHydration(page);
-      // Designer 19:22Z: on phones the round header button opens the search box.
-      if ((await page.getByTestId("call-search-input").count()) === 0) await page.getByTestId("search-button").click();
+      await expect(page.getByTestId("call-search")).toHaveCount(0);
+      await page.getByTestId("search-button").click();
       const input = page.getByTestId("call-search-input");
+      await expect(input).toBeVisible();
       await expect(input).not.toHaveAttribute("placeholder");
-      await expect(input).toHaveAttribute("aria-describedby", "call-search-hint");
-      const hint = page.getByTestId("call-search-hint");
-      await expect(hint).toHaveText("For example, doctor");
-      await expect(hint).toBeVisible();
-      const box = await hint.evaluate((el) => {
+      await expect(input).toHaveAttribute("aria-label", "Find a call");
+      await expect(page.getByTestId("call-search-hint")).toHaveCount(0);
+      await expect(page.locator('label[for="call-search-input"]')).toHaveCount(0);
+      const box = await input.evaluate((el) => {
         const cs = getComputedStyle(el);
         const r = el.getBoundingClientRect();
         return {
-          scrollWidth: el.scrollWidth,
-          clientWidth: el.clientWidth,
-          scrollHeight: el.scrollHeight,
-          clientHeight: el.clientHeight,
-          textOverflow: cs.textOverflow,
-          whiteSpace: cs.whiteSpace,
           left: r.left,
           right: r.right,
+          height: r.height,
           viewport: document.documentElement.clientWidth,
           fontSize: parseFloat(cs.fontSize),
           bodySize: parseFloat(getComputedStyle(document.body).fontSize),
+          scrollX: document.documentElement.scrollWidth - window.innerWidth,
         };
       });
-      expect(box.scrollWidth, "hint wider than its box").toBeLessThanOrEqual(box.clientWidth);
-      expect(box.scrollHeight, "hint taller than its box").toBeLessThanOrEqual(box.clientHeight);
-      expect(box.textOverflow).not.toBe("ellipsis");
-      expect(box.whiteSpace).not.toBe("nowrap");
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(box.viewport);
-      // Never shrunk: the hint is body size at 200%.
-      expect(box.fontSize).toBeGreaterThanOrEqual(box.bodySize);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.fontSize, "search input scales with the text").toBeGreaterThanOrEqual(box.bodySize);
+      expect(box.scrollX, "no sideways scroll").toBeLessThanOrEqual(0);
+      await input.fill("Patel");
+      await expect(page.getByTestId("call-row")).toHaveCount(1);
     });
 
 // Designer 19:22Z: "How to use this" scrolls at the end of the list and never covers a call row.

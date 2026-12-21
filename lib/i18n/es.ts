@@ -41,6 +41,7 @@ export const es: Messages = {
     appName: "My Call Helper",
     site: "mycallhelper.vercel.app",
     myCalls: "Mis llamadas",
+    backToMyCalls: "Volver a Mis llamadas",
     listeningWord: "Escuchando · ",
     sampleLong: "Llamada de ejemplo · ",
     sampleShort: "Ejemplo · ",
@@ -200,6 +201,7 @@ export const es: Messages = {
       notes: "Las notas se quedan en este teléfono.",
       internet: "Lo que oigo se envía por Internet para poder escribir las notas.",
     },
+    morePrivacy: "Más información sobre la privacidad",
   },
 
   problems: {
@@ -247,6 +249,7 @@ export const es: Messages = {
 
   notFound: {
     title: "No encuentro esta página.",
+    bandTitle: "Vea cómo funciona en un minuto.",
   },
 
   sampleEnd: {
@@ -269,6 +272,7 @@ export const es: Messages = {
     bankTodo: "Si dio algún dato, llame a su banco al número que aparece en su tarjeta.",
     callNameLabel: "Nombre de la llamada",
     changeName: "Cambiar el nombre",
+    more: "Más",
     readAloud: "Leer en voz alta",
     stopReading: "Dejar de leer",
     tabsLabel: "Qué mostrar",

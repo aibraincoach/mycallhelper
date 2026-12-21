@@ -66,11 +66,14 @@ test.describe("F5: the email result is announced and keeps focus", () => {
     await seed(page, CALL, true);
     await openCall(page);
     const live = page.getByTestId("email-helper-live");
-    await expect(live).toHaveAttribute("role", "status");
-    await expect(live).toHaveText("Email Sarah");
-    await page.getByTestId("email-helper").click();
-    await expect(live).toHaveText("Sending…");
+    // Issue 282: Email Sarah is a menu item; the emailed line is the status region under the chips.
+    await page.getByTestId("call-more").click();
+    const emailButton = page.getByTestId("email-helper");
+    await expect(emailButton).toHaveText("Email Sarah");
+    await emailButton.click();
+    await expect(emailButton).toHaveText("Sending…");
     release();
+    await expect(live).toHaveAttribute("role", "status");
     await expect(live).toContainText("Emailed to Sarah at");
     await expect(page.getByTestId("email-helper-status")).toBeFocused();
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
@@ -84,9 +87,11 @@ test.describe("F5: the email result is announced and keeps focus", () => {
       });
       await seed(page, CALL, true);
       await openCall(page);
+      await page.getByTestId("call-more").click();
       await page.getByTestId("email-helper").click();
-      await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again.");
+      await expect(page.getByTestId("email-helper")).toHaveText("Couldn't send. Try again.");
       await expect(page.getByTestId("email-helper")).toBeFocused();
+      await expect(page.getByTestId("email-helper-live")).toHaveCount(0);
     });
   });
 });
@@ -103,6 +108,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     });
     await seed(page, CALL, true);
     await openCall(page);
+    await page.getByTestId("call-more").click();
     const button = page.getByTestId("email-helper");
     // Two presses in the same moment, before React can render the busy button.
     await button.evaluate((b: HTMLButtonElement) => {
@@ -143,6 +149,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     await seed(page, CALL, true);
     await openCall(page);
     await failWrites(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     // The email went, so the screen says so, never "Couldn't send".
     await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
@@ -151,6 +158,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     // After a reload the device has no record, so Email is back; pressing it sends nothing new.
     await page.reload();
     await waitForHydration(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
     expect(sends).toBe(1);
@@ -186,10 +194,12 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
       await openCall(page);
       const second = await context.newPage();
       await openCall(second);
+      await page.getByTestId("call-more").click();
+      await second.getByTestId("call-more").click();
       await page.getByTestId("email-helper").click();
       await expect(page.getByTestId("email-helper")).toHaveText("Sending…");
       await second.getByTestId("email-helper").click();
-      await expect(second.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again.");
+      await expect(second.getByTestId("email-helper")).toHaveText("Couldn't send. Try again.");
       await expect(second.getByTestId("email-helper-status")).toHaveCount(0);
       release();
       await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
@@ -209,9 +219,10 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
       await seed(page, CALL, true);
       await openCall(page);
       await failWrites(page);
+      await page.getByTestId("call-more").click();
       const button = page.getByTestId("email-helper");
       await button.click();
-      await expect(page.getByTestId("email-helper-live")).toHaveText("Couldn't send. Try again.");
+      await expect(button).toHaveText("Couldn't send. Try again.");
       await expect(button).toBeEnabled();
       await expect(button).toBeFocused();
       await expect(page.getByTestId("email-helper-status")).toHaveCount(0);
@@ -224,6 +235,7 @@ test.describe("F6: the delete dialog", () => {
   test("opens modal with focus on Keep it; Escape and Keep it return focus to the trigger", async ({ page }) => {
     await seed(page);
     await openCall(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     const dialog = page.getByTestId("delete-dialog");
     await expect(dialog).toBeVisible();
@@ -232,13 +244,14 @@ test.describe("F6: the delete dialog", () => {
     await expect(page.getByRole("dialog", { name: "Delete this call? You can't undo this." })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByTestId("delete-call")).toBeFocused();
+    await expect(page.getByTestId("call-more")).toBeFocused();
 
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await expect(page.getByTestId("delete-keep")).toBeFocused();
     await page.getByTestId("delete-keep").click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByTestId("delete-call")).toBeFocused();
+    await expect(page.getByTestId("call-more")).toBeFocused();
     await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
   });
 
@@ -246,6 +259,7 @@ test.describe("F6: the delete dialog", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await seed(page);
     await openCall(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     const box = (await page.getByTestId("delete-dialog").boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -257,6 +271,7 @@ test.describe("F6: the delete dialog", () => {
   test("Delete goes to My calls, and Back doesn't return to the deleted call", async ({ page }) => {
     await seed(page);
     await openCall(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await page.getByTestId("delete-confirm").click();
     await expect(page).toHaveURL(/\/mycallhelper\/?$/);
@@ -270,6 +285,7 @@ test.describe("F12: failed writes on the Summary", () => {
   test("a failed delete keeps the dialog open with the error", async ({ page }) => {
     await seed(page);
     await openCall(page);
+    await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await failWrites(page);
     await page.getByTestId("delete-confirm").click();

@@ -135,7 +135,8 @@ test.describe("R4 failed summary card", () => {
       await expect(page.getByText(DESIGNER_CALL.slice(0, 40))).toHaveCount(0);
       await expect(page.getByText("saved below")).toHaveCount(0);
       const m = await page.evaluate(() => {
-        const d = [...document.querySelectorAll("button,a")].find((x) => /Delete this call/.test(x.textContent ?? ""))!;
+        // Issue 282: Delete lives in the More menu; the More button stays near the top.
+        const d = document.querySelector('[data-testid="call-more"]')!;
         const b = document.querySelector('[data-testid="show-everything-said"]')!.getBoundingClientRect();
         return {
           page: document.documentElement.scrollHeight,
@@ -146,7 +147,7 @@ test.describe("R4 failed summary card", () => {
       });
       expect(m.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
       expect(m.button.h).toBeGreaterThanOrEqual(56);
-      expect(m.page, "the page stays short: Delete is not buried").toBeLessThan(3_000);
+      expect(m.page, "the page stays short: the More menu is not buried").toBeLessThan(3_000);
       fs.writeFileSync(`proof/failed-summary/after-${name}.json`, JSON.stringify(m));
       await page.screenshot({ path: `proof/failed-summary/after-${name}.png`, fullPage: true });
 

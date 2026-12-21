@@ -48,6 +48,8 @@ export const en = {
     appName: "My Call Helper",
     site: "mycallhelper.vercel.app",
     myCalls: "My calls",
+    /** Issue 282: the round back button on the saved call screen. */
+    backToMyCalls: "Back to My calls",
     /** The pill words; the space after the dot is part of them. */
     listeningWord: "Listening · ",
     sampleLong: "Sample call · ",
@@ -214,6 +216,8 @@ export const en = {
       notes: "Notes stay on this phone.",
       internet: "What I hear is sent over the internet so I can write notes.",
     },
+    /** Issue 282: at 175%+ text the privacy box links to Help -> "Is it recorded?". */
+    morePrivacy: "More about privacy",
   },
 
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */
@@ -267,6 +271,8 @@ export const en = {
 
   notFound: {
     title: "I can't find this page.",
+    /** Issue 282: the band below the 404 message. */
+    bandTitle: "Hear how it works in one minute.",
   },
 
   sampleEnd: {
@@ -293,6 +299,8 @@ export const en = {
     bankTodo: "If you gave out any information, call your bank using the number on your card.",
     callNameLabel: "Call name",
     changeName: "Rename",
+    /** Issue 282: the "⋯" menu button on the saved call screen. */
+    more: "More",
     readAloud: "Read aloud",
     stopReading: "Stop reading",
     tabsLabel: "What to show",

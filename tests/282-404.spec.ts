@@ -1,0 +1,126 @@
+import { expect, test } from "./fixtures";
+import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+
+// Issue 282 item 8: the 404 keeps the full top bar, puts "I can't find this page." in Literata
+// 400 56px (36px phones) 120px from the top with the black pill 24px below, and the olive band
+// below the fold; 404 is the one page allowed to scroll.
+
+test.describe("404 band", () => {
+  test.use({ allowedConsoleErrors: [/404/] });
+
+  test("phone 390x844: full top bar, 36px title at 120px, pill 24px below, band below the fold", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${APP}missing-page`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
+    await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
+    const m = await page.evaluate(() => {
+      const title = document.querySelector('[data-testid="not-found"] h1')!;
+      const pill = document.querySelector('[data-testid="not-found"] a')!;
+      const band = document.querySelector('[data-testid="not-found-band"]')!;
+      const card = band.firstElementChild as HTMLElement;
+      const bandTitle = card.querySelector("p")!;
+      const bandPill = card.querySelector("a")!;
+      const tcs = getComputedStyle(title);
+      const bcs = getComputedStyle(band);
+      const ccs = getComputedStyle(card);
+      const pcs = getComputedStyle(bandPill);
+      return {
+        title: {
+          family: tcs.fontFamily.toLowerCase(),
+          weight: tcs.fontWeight,
+          size: parseFloat(tcs.fontSize),
+          top: title.getBoundingClientRect().top,
+        },
+        pill: {
+          gap: pill.getBoundingClientRect().top - title.getBoundingClientRect().bottom,
+          bg: getComputedStyle(pill).backgroundColor,
+          radius: getComputedStyle(pill).borderTopLeftRadius,
+        },
+        band: {
+          bg: bcs.backgroundColor,
+          radius: bcs.borderTopLeftRadius,
+          margin: bcs.margin,
+          top: band.getBoundingClientRect().top,
+        },
+        card: { bg: ccs.backgroundColor, radius: ccs.borderTopLeftRadius, padding: ccs.padding },
+        bandTitle: {
+          family: getComputedStyle(bandTitle).fontFamily.toLowerCase(),
+          size: parseFloat(getComputedStyle(bandTitle).fontSize),
+          text: bandTitle.textContent?.trim(),
+        },
+        bandPill: {
+          bg: pcs.backgroundColor,
+          radius: pcs.borderTopLeftRadius,
+          text: bandPill.textContent?.trim(),
+          href: bandPill.getAttribute("href"),
+        },
+        innerH: window.innerHeight,
+        scrollH: document.documentElement.scrollHeight,
+      };
+    });
+    expect(m.title.family).toContain("literata");
+    expect(m.title.weight).toBe("400");
+    expect(m.title.size).toBeCloseTo(36, 0);
+    expect(m.title.top).toBeCloseTo(120, 0);
+    expect(m.pill.gap).toBeCloseTo(24, 0);
+    expect(m.pill.bg).toBe("rgb(19, 20, 15)");
+    expect(m.pill.radius).toBe("999px");
+    expect(m.band.bg).toBe("rgb(201, 214, 91)");
+    expect(m.band.radius).toBe("24px");
+    expect(m.band.margin).toBe("64px 40px");
+    expect(m.band.top, "band starts below the fold").toBeGreaterThan(m.innerH);
+    expect(m.scrollH, "the page scrolls to the band").toBeGreaterThan(m.innerH);
+    expect(m.card.bg).toBe("rgb(255, 255, 255)");
+    expect(m.card.radius).toBe("16px");
+    expect(m.card.padding).toBe("40px");
+    expect(m.bandTitle.family).toContain("literata");
+    expect(m.bandTitle.size).toBeCloseTo(40, 0);
+    expect(m.bandTitle.text).toBe("Hear how it works in one minute.");
+    expect(m.bandPill.bg).toBe("rgb(70, 82, 26)");
+    expect(m.bandPill.radius).toBe("999px");
+    expect(m.bandPill.text).toBe("Try a sample call");
+    expect(m.bandPill.href).toBe("/mycallhelper/demo");
+  });
+
+  test("laptop 1280x800: 56px title, band margin 64px 40px", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${APP}missing-page`);
+    await waitForHydration(page);
+    const m = await page.evaluate(() => {
+      const title = document.querySelector('[data-testid="not-found"] h1')!;
+      const band = document.querySelector('[data-testid="not-found-band"]')!;
+      return {
+        size: parseFloat(getComputedStyle(title).fontSize),
+        top: title.getBoundingClientRect().top,
+        bandW: band.getBoundingClientRect().width,
+        bandTop: band.getBoundingClientRect().top,
+        innerW: window.innerWidth,
+        innerH: window.innerHeight,
+        scrollX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(m.size).toBeCloseTo(56, 0);
+    expect(m.top).toBeCloseTo(120, 0);
+    expect(m.bandW).toBeCloseTo(m.innerW - 80, 0);
+    expect(m.bandTop).toBeGreaterThan(m.innerH);
+    expect(m.scrollX).toBe(0);
+  });
+
+  test("320x568 200%: scrolls down without sideways scroll or mid-word breaks", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.goto(`${APP}missing-page`);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    const m = await page.evaluate(() => ({
+      scrollX: document.documentElement.scrollWidth - window.innerWidth,
+      scrollH: document.documentElement.scrollHeight - window.innerHeight,
+      band: document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect().top,
+    }));
+    expect(m.scrollX).toBe(0);
+    expect(m.scrollH).toBeGreaterThan(0);
+    expect(m.band).toBeGreaterThan(568);
+    expect(await midWordBreaks(page)).toEqual([]);
+  });
+});

@@ -12,11 +12,6 @@ export function CallSearch({ value, onChange }: Props) {
   const m = useT().myCalls;
   return (
     <div className={styles.callSearch} data-testid="call-search">
-      <label htmlFor="call-search-input">{m.searchLabel}</label>
-      {/* Large-print look (SPEC item 6): the hint sits above the box, not as a placeholder. */}
-      <p id="call-search-hint" className={styles.callSearchHint} data-testid="call-search-hint">
-        {m.searchHint}
-      </p>
       <div className={styles.callSearchRow}>
         <div className={styles.searchBox}>
           {/* Warm boards (issue 240): the magnifier sits inside the search box. */}
@@ -25,11 +20,11 @@ export function CallSearch({ value, onChange }: Props) {
             <path d="M13 13l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
           <input
-          id="call-search-input"
-          type="search"
-          value={value}
-          aria-describedby="call-search-hint"
-          onChange={(e) => onChange(e.target.value)}
+            id="call-search-input"
+            type="search"
+            value={value}
+            aria-label={m.searchLabel}
+            onChange={(e) => onChange(e.target.value)}
             data-testid="call-search-input"
           />
         </div>

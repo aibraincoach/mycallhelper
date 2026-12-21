@@ -62,8 +62,9 @@ test.describe("sizes (Issue 87, 94)", () => {
         const start = page.getByRole("button", { name: "Start listening" });
         await expect(start).toBeVisible();
         const startPx = await start.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        // Designer 19:22Z: on phones at 175%+ the Start listening pill stays one line, text capped at 28px.
-        const wantStart = s.width < 500 && step === 4 ? 28 : s.start[step === 0 ? 0 : 1];
+        // Issue 282: on laptop/iPad Start listening is the title-row pill at body size (22px,
+        // 44px at 200%); on phones it keeps the canvas size (capped at 28px at 175%+).
+        const wantStart = s.width < 500 ? (step === 4 ? 28 : 27) : step === 0 ? 22 : 44;
         expect(Math.abs(startPx - wantStart), `Start listening ${startPx}px`).toBeLessThanOrEqual(1);
         const sizes = await controlSizes(page);
         const names = sizes.map((c) => c.name);
@@ -101,7 +102,18 @@ test.describe("sizes (Issue 87, 94)", () => {
         await waitForHydration(page);
         await expect(page.getByTestId("call-row")).toBeVisible();
         const withCall = await controlSizes(page);
-        expect(withCall.map((c) => c.name)).toContain("Find a call");
+        // Issue 282: search opens in place from the round button; the label/hint block is gone.
+        const searchButton = page.getByTestId("search-button");
+        await expect(searchButton).toBeVisible();
+        await expect(searchButton).toHaveAccessibleName("Find a call");
+        await searchButton.click();
+        const searchInput = page.getByTestId("call-search-input");
+        await expect(searchInput).toBeVisible();
+        const inputPx = await searchInput.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(inputPx, `search input ${inputPx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        await expect(page.getByTestId("call-search-hint")).toHaveCount(0);
+        // Close search again so the title row (and "Your person") is back.
+        await page.getByRole("button", { name: "Cancel" }).click();
         for (const c of withCall) {
           if (c.name === "Start listening" && s.width < 500 && step === 4) continue;
           if ((c.name === "Try a sample call" || c.name === "How to use this") && step === 4) {
