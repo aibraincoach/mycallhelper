@@ -251,6 +251,44 @@ for (const surface of SURFACES)
           // V4: on STOP the bottom bar swaps Stop for I hung up + Call <name>, so no Stop pill.
           const wantStops = state.name === "stop" ? 0 : 1;
           if (m.visibleStops !== wantStops) failures.push(`${m.visibleStops} Stop listening buttons visible (want ${wantStops})`);
+          // Planner 17:02Z: the bottom-bar status word ("No warning signs", "Be careful") is
+          // safety info: its box must sit fully inside the bar, fully visible (wrapped to two
+          // lines is fine, clipped is not) and never overlap the timer or the Stop pill.
+          const overlap = (a: { l: number; t: number; r: number; b: number }, c: { l: number; t: number; r: number; b: number }) =>
+            Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t));
+          const barGeo = await page.evaluate(() => {
+            const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+            if (!bar || getComputedStyle(bar).display === "none") return null;
+            const b = bar.getBoundingClientRect();
+            const st = bar.querySelector<HTMLElement>('[data-testid="bar-status"]');
+            const timer = bar.querySelector<HTMLElement>('[data-testid="listening-timer"]');
+            const stop = bar.querySelector<HTMLElement>('[data-testid="stop-listening"]');
+            const r = (el: HTMLElement) => { const x = el.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom }; };
+            return {
+              bar: r(bar),
+              status: st && st.getBoundingClientRect().width > 0 ? {
+                box: r(st),
+                text: (st.innerText ?? "").trim(),
+                clipX: st.scrollWidth - st.clientWidth,
+                clipY: st.scrollHeight - st.clientHeight,
+                timer: timer && timer.getBoundingClientRect().width > 0 ? r(timer) : null,
+                stop: stop && stop.getBoundingClientRect().width > 0 ? r(stop) : null,
+              } : null,
+            };
+          });
+          if (barGeo) {
+            const b = barGeo.bar;
+            if (b.l < -0.5 || b.r > m.screen.cw + 0.5) failures.push(`bottom bar sticks out of the screen (${Math.round(b.l)}..${Math.round(b.r)} in ${m.screen.cw})`);
+            const st = barGeo.status;
+            if (st) {
+              const box = st.box;
+              if (box.l < b.l - 0.5 || box.r > b.r + 0.5 || box.t < b.t - 0.5 || box.b > b.b + 0.5)
+                failures.push(`bar status "${st.text}" outside the bar`);
+              if (st.clipX > 1 || st.clipY > 1) failures.push(`bar status "${st.text}" clipped (${st.clipX}x${st.clipY})`);
+              if (st.timer && overlap(box, st.timer) > 0.5) failures.push(`bar status "${st.text}" overlaps the timer`);
+              if (st.stop && overlap(box, st.stop) > 0.5) failures.push(`bar status "${st.text}" overlaps Stop`);
+            }
+          }
           if (!scrollOk && m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);
           if (m.smallTargets.length) failures.push(`targets under 44x44: ${m.smallTargets.join("; ")}`);

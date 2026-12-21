@@ -2906,15 +2906,28 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 /* The bottom bar at 150-200% on phones: tighter sides and gap so the status text, timer and
    Stop pill never overflow the 360px screen (the bar was 371px wide at 150%). */
 @media (max-width: 499.98px) {
-  .listening .listen-bar {
+  [data-text-step="2"] .listening .listen-bar,
+  [data-text-step="3"] .listening .listen-bar,
+  [data-text-step="4"] .listening .listen-bar {
     padding: 16px var(--space-3);
     gap: var(--space-2);
   }
-  .listening .listen-bar .stop-bottom {
+  [data-text-step="2"] .listening .listen-bar .stop-bottom,
+  [data-text-step="3"] .listening .listen-bar .stop-bottom,
+  [data-text-step="4"] .listening .listen-bar .stop-bottom {
     padding: 0 var(--space-4);
   }
-  .listening .bar-status {
+  /* The status word ("Be careful", "No warning signs") is safety info: it may wrap to two
+     lines at 150-200%, never clip or run under the timer or Stop. */
+  [data-text-step="2"] .listening .bar-status,
+  [data-text-step="3"] .listening .bar-status,
+  [data-text-step="4"] .listening .bar-status {
     min-width: 0;
-    white-space: nowrap;
+    white-space: normal;
+  }
+  [data-text-step="2"] .listening .listen-timer,
+  [data-text-step="3"] .listening .listen-timer,
+  [data-text-step="4"] .listening .listen-timer {
+    flex: none;
   }
 }
