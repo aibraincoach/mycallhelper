@@ -616,9 +616,13 @@ test("squint sabotage careful: hide and white-on-white camouflage amber card fai
   expect(hidden.careful).toBeLessThan(0);
 });
 
-test("squint sabotage stop: hide and white-on-white camouflage I hung up fail", async ({ page }) => {
+test("squint sabotage stop: hide and card-colour camouflage I hung up fail", async ({ page }) => {
   await openListeningStop(page, CELLS[0]);
-  await page.addStyleTag({ content: CAMO_CSS('[data-testid="i-hung-up"]') });
+  // Camouflage into the STOP card's own background (#fbe9e7): invisible to the eye.
+  await page.addStyleTag({
+    content:
+      '[data-testid="i-hung-up"], [data-testid="i-hung-up"] * { background: var(--color-stop-card-bg) !important; color: var(--color-stop-card-bg) !important; border-color: var(--color-stop-card-bg) !important; box-shadow: none !important; }',
+  });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const camo = await loudness(page, await page.screenshot(), {
     hungup: await testIdRect(page, "i-hung-up"),
