@@ -96,7 +96,8 @@ test.describe("My calls phone (item 5)", () => {
     expect(m.title.weight).toBe("700");
     expect(m.meta.size).toBeCloseTo(15, 0);
     expect(m.meta.color).toBe("rgb(74, 75, 70)");
-    expect(m.status.size).toBeCloseTo(14, 0);
+    // Item 10: status line is 15px or more.
+    expect(m.status.size).toBeCloseTo(15, 0);
     expect(m.status.weight).toBe("700");
     expect(m.status.border).toBe("0px");
     expect(m.status.radius).toBe("0px");
@@ -131,6 +132,11 @@ test.describe("My calls laptop (item 6)", () => {
       const face = searchBtn.getBoundingClientRect();
       const start = shell.querySelector("button[class*='startButton']")!;
       const scs = getComputedStyle(start);
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--color-brand)";
+      document.body.append(probe);
+      const brand = getComputedStyle(probe).backgroundColor;
+      probe.remove();
       const person = document.querySelector('[data-testid="helper-line"]')!;
       const firstGroup = document.querySelector('[data-testid="call-day-group"]')!;
       const list = document.querySelector('[data-testid="call-list"]') as HTMLElement;
@@ -139,6 +145,7 @@ test.describe("My calls laptop (item 6)", () => {
         title: { family: tcs.fontFamily.toLowerCase(), size: parseFloat(tcs.fontSize) },
         search: { w: face.width, h: face.height, radius: getComputedStyle(searchBtn).borderTopLeftRadius, inTop: title.parentElement!.contains(searchBtn) },
         person: { inTop: title.parentElement!.contains(person), text: person.querySelector('[aria-hidden="true"]')?.textContent },
+        brand,
         start: {
           inTop: title.parentElement!.contains(start),
           bg: scs.backgroundColor,
@@ -164,7 +171,8 @@ test.describe("My calls laptop (item 6)", () => {
     expect(m.person.inTop).toBe(true);
     expect(m.person.text).toBe("Your person");
     expect(m.start.inTop).toBe(true);
-    expect(m.start.bg).toBe("rgb(19, 20, 15)");
+    // Missing-C frame 7: Start listening is the olive brand pill (compared to the token).
+    expect(m.start.bg).toBe(m.brand);
     expect(m.start.radius).toBe("999px");
     expect(m.start.text).toBe("Start listening");
     expect(m.listGap).toBeCloseTo(24, 0);

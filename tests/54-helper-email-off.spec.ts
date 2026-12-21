@@ -106,7 +106,9 @@ test.describe("helper email off", () => {
       }),
     );
     await toStop(page, { ...SARAH, email: "delivered@resend.dev" });
-    await expect(page.getByTestId("stop-call")).toContainText("416-555-0123");
+    // V4-4 STOP bar: Call Sarah (first name only; the number is not drawn on the card).
+    await expect(page.getByTestId("stop-call")).toHaveText("Call Sarah");
+    await expect(page.getByTestId("stop-call")).toHaveAttribute("href", "tel:4165550123");
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("stop-email-status")).toHaveCount(0);
     await expect(page.getByTestId("stop-call-helper")).toHaveCount(0);
