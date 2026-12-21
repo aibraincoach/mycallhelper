@@ -52,6 +52,7 @@ test("Stay here stops the countdown: nothing navigates for 30s; See the summary 
   await toStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+  await page.waitForTimeout(700); // past the 600ms double-tap guard on Stay here
   await page.getByTestId("after-stay").click();
   await expect(page.getByTestId("after-card")).toContainText("The summary will wait.");
   await expect(page.getByTestId("after-card")).toContainText("Open it whenever you're ready.");
@@ -98,6 +99,7 @@ for (const vp of [
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
     await page.waitForTimeout(700);
     await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-after-counting.png`) });
+    await page.waitForTimeout(700); // past the 600ms double-tap guard on Stay here
     await page.getByTestId("after-stay").click();
     await page.waitForTimeout(700);
     await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-after-held.png`) });
@@ -224,3 +226,19 @@ for (const vp of [
     await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-100-high-after-2.png`) });
   });
 }
+
+
+// N11 (double tap on I hung up): the second tap lands where Stay here appears; the 600ms
+// guard ignores it so the summary still opens on the countdown. A real pointer double tap.
+test("double tap on I hung up (40ms apart): not held, navigates to the summary within 7s", async ({ page }) => {
+  await toStop(page);
+  const box = (await page.getByTestId("i-hung-up").boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(40);
+  await page.mouse.click(x, y);
+  await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByTestId("after-held")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/call\?id=.*&writing=1/, { timeout: 7_000 });
+});
