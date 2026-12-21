@@ -94,6 +94,11 @@
   --color-careful-note: #f6e6c8; /* honey: the note that set off Be careful (ink text on it) */
   --color-stop: #9e1b14;
   --color-stop-text: #ffffff;
+  /* V3 calm STOP card (designer hit list item 1). */
+  --color-stop-calm-bg: #fbe9e7;
+  --color-stop-calm-border: #f1c9c4;
+  --color-stop-calm-edge: #b3261e;
+  --color-stop-calm-text: #8e1f18;
 
   /* Brand: olive. Primary buttons (white text), links, selected states and the focus ring. */
   --color-brand: #46521a;

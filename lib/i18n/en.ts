@@ -420,8 +420,8 @@ export const en = {
         },
       },
       stop: {
-        word: "STOP",
-        hangUp: { long: "Hang up the phone now.", short: "Hang up now." },
+        word: "This sounds like a scam.",
+        hangUp: { long: "Hang up now.", short: "Hang up now." },
         codes: { long: "Don't share any codes. Don't install anything.", short: "Don't share any codes." },
         hungUp: "I hung up",
         saving: "Saving…",
@@ -431,7 +431,7 @@ export const en = {
         callSomeone: "Call someone you trust.",
         theyAsked: "They asked: ",
         theySaidLabel: "THEY SAID",
-        why: (why: string) => `Why: ${why}`,
+        why: (why: string) => why,
         falseAlarm: "This is a false alarm",
         /** Slice 63 (issue 119): the short form on the smallest phones; the button name stays the long one. */
         falseAlarmShort: "False alarm",

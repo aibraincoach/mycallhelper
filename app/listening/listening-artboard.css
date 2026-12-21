@@ -1455,6 +1455,14 @@
   color: var(--color-ok);
 }
 
+.bar-status-stop {
+  color: var(--color-stop-calm-edge);
+}
+
+[data-contrast="high"] .bar-status-stop {
+  color: var(--color-stop);
+}
+
 /* 6. Hang up rule: one line under the title on every size (issue 282): 17px muted. */
 .hangup-rule {
   display: block;
@@ -1838,9 +1846,10 @@
 }
 
 /* ---- V3 design (designer hit list item 1): STOP is a calm card, not a red screen --------
-   Page stays white; the Listening pill, bottom bar and notes stay. Card #FBE9E7, 1px #F1C9C4,
-   6px #B3261E left edge, radius 16. "Hang up now." Literata 40/56, the STOP word becomes the
-   small "scam" label. No full-screen colour. High contrast keeps its own rules. */
+   Page stays white; the Listening pill, bottom bar and notes stay. Card: calm rose fill,
+   1px soft rose edge, 6px red left edge, radius 16. "Hang up now." Literata 40/56, the
+   warning label Atkinson 700 21/24, the reason 19/21. No full-screen colour. High contrast
+   keeps its own rules. */
 html:not([data-contrast="high"]) .listening[data-level="stop"] {
   background: var(--color-page);
 }
@@ -1857,10 +1866,10 @@ html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-st
   margin: 0 auto;
   min-height: 0;
   padding: 20px;
-  background: #fbe9e7;
+  background: var(--color-stop-calm-bg);
   color: var(--color-ink);
-  border: 1px solid #f1c9c4;
-  border-left: 6px solid #b3261e;
+  border: 1px solid var(--color-stop-calm-border);
+  border-left: 6px solid var(--color-stop-calm-edge);
   border-radius: 16px;
 }
 @media (min-width: 700px) {
@@ -1870,6 +1879,8 @@ html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-st
 }
 html:not([data-contrast="high"]) .listening[data-level="stop"] .notes {
   display: flex !important;
+  flex: 1 1 0;
+  min-height: 0;
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
@@ -1881,7 +1892,7 @@ html:not([data-contrast="high"]) .listening[data-level="stop"] .hearing-line {
   display: revert;
 }
 html:not([data-contrast="high"]) .advice-stop .stop-block {
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 html:not([data-contrast="high"]) .advice-stop .stop-line:not(.stop-codes) {
   order: -2;
@@ -1906,6 +1917,10 @@ html:not([data-contrast="high"]) .advice-stop .stop-head {
 html:not([data-contrast="high"]) .advice-stop .stop-octagon {
   width: 24px;
   height: 24px;
+  color: var(--color-stop-calm-edge);
+}
+html:not([data-contrast="high"]) .advice-stop .stop-octagon path:last-child {
+  stroke: var(--color-stop-calm-bg);
 }
 html:not([data-contrast="high"]) .advice-stop .stop-word {
   font-family: var(--font-family);
@@ -1913,7 +1928,7 @@ html:not([data-contrast="high"]) .advice-stop .stop-word {
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.2;
-  color: #8e1f18;
+  color: var(--color-stop-calm-text);
 }
 @media (min-width: 700px) {
   html:not([data-contrast="high"]) .advice-stop .stop-word {
@@ -1924,8 +1939,7 @@ html:not([data-contrast="high"]) .advice-stop :is(.stop-quote, .stop-quote-label
   color: var(--color-ink);
 }
 html:not([data-contrast="high"]) .advice-stop .stop-quote {
-  background: #ffffff;
-  border: 1px solid #f1c9c4;
+  display: none;
 }
 html:not([data-contrast="high"]) .advice-stop :is(.stop-why, .stop-codes, p, span) {
   color: inherit;
@@ -1933,13 +1947,26 @@ html:not([data-contrast="high"]) .advice-stop :is(.stop-why, .stop-codes, p, spa
 html:not([data-contrast="high"]) .advice-stop .stop-why {
   color: var(--color-ink-muted);
   font-size: 19px;
+  line-height: 1.35;
+}
+@media (min-width: 700px) {
+  html:not([data-contrast="high"]) .advice-stop .stop-why {
+    font-size: 21px;
+  }
+}
+html:not([data-contrast="high"]) .advice-stop .stop-codes {
+  font-size: 22px;
+  line-height: 1.3;
 }
 html:not([data-contrast="high"]) .advice-stop .stop-button {
+  width: 100%;
   min-height: 64px;
   border-radius: var(--radius-pill);
   border: none;
   background: var(--color-brand);
   color: var(--color-on-brand);
+  font-size: 22px;
+  line-height: 1.2;
 }
 @media (min-width: 700px) {
   html:not([data-contrast="high"]) .advice-stop .stop-button {
@@ -1957,11 +1984,14 @@ html:not([data-contrast="high"]) .advice-stop :is(.stop-call-link, .stop-call-bl
   justify-content: center;
   padding: 0 var(--space-5);
   border-radius: var(--radius-pill);
-  background: #ffffff;
+  background: var(--color-sheet);
   border: 1.5px solid var(--color-ink);
   color: var(--color-ink);
+  font-size: 22px;
+  line-height: 1.2;
 }
-html:not([data-contrast="high"]) .advice-stop :is(.stop-false, .stop-email-pending, .stop-email-failed) {
+html:not([data-contrast="high"]) .advice-stop :is(.stop-false, .stop-email-pending, .stop-email-failed),
+html:not([data-contrast="high"]) .advice-stop span[data-testid="stop-email-status"] {
   color: var(--color-ink-muted);
   font-size: 16px;
 }
@@ -1969,7 +1999,7 @@ html:not([data-contrast="high"]) .advice-stop .stop-false {
   text-decoration: underline;
 }
 html:not([data-contrast="high"]) .advice-stop .stop-head .stop-word {
-  color: #8e1f18;
+  color: var(--color-stop-calm-text);
 }
 html:not([data-contrast="high"]) .advice-stop .stop-call-link {
   flex-wrap: wrap;
@@ -1977,6 +2007,41 @@ html:not([data-contrast="high"]) .advice-stop .stop-call-link {
   text-align: center;
   padding-block: var(--space-2);
 }
-html:not([data-contrast="high"]) .advice-stop .stop-call-link > * {
-  white-space: nowrap;
+
+
+/* Narrow and short screens: keep the calm STOP card and one note line on screen. */
+@media (max-height: 600px) {
+  html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
+    padding: 16px;
+  }
+  html:not([data-contrast="high"]) .advice-stop .stop-line:not(.stop-codes) {
+    font-size: 40px;
+  }
+  html:not([data-contrast="high"]) .advice-stop .stop-word {
+    font-size: 21px;
+  }
+  html:not([data-contrast="high"]) .advice-stop .stop-why {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 359px) {
+  html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
+    padding-inline: 8px;
+  }
+  html:not([data-contrast="high"]) .advice-stop .stop-octagon {
+    display: none;
+  }
+}
+@media (max-width: 359px) and (max-height: 520px) {
+  html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
+    padding: 8px;
+  }
+  html:not([data-contrast="high"]) .listening[data-level="stop"] .listening-body {
+    padding: 8px var(--space-4);
+    gap: var(--space-2);
+  }
+  html:not([data-contrast="high"]) .listening[data-level="stop"] .notes {
+    padding: var(--space-2) var(--space-3);
+  }
 }

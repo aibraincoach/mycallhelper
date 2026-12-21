@@ -30,7 +30,7 @@ test("the inventory finds the app's words, with unique ids", () => {
   expect(rows.length).toBeGreaterThan(100);
   expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
   const texts = rows.map((r) => r.text);
-  for (const t of ["Start listening", "I hung up", "This is a false alarm", "Hang up the phone now."]) expect(texts).toContain(t);
+  for (const t of ["Start listening", "I hung up", "This is a false alarm", "Hang up now."]) expect(texts).toContain(t);
   // Code is not copy: class names, imports and storage keys stay out.
   expect(texts.some((t) => /module\.css|^use client$|mch\.settings/.test(t))).toBe(false);
   expect(toTsv(rows).split("\n")[0]).toBe("id\tfile:line\tsurface\ttext");

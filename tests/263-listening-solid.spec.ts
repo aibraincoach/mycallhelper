@@ -454,8 +454,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(m.hint).toEqual({ text: "This takes a few seconds.", size: "18px", color: "rgb(74, 75, 70)" });
     expect(m.label).toEqual({ text: "Connecting…", size: "16px", weight: "700", color: "rgb(74, 75, 70)" });
     expect(m.cancel.text).toBe("Cancel");
-    expect(m.cancel.bg).toBe("rgb(19, 20, 15)");
-    expect(m.cancel.color).toBe("rgb(252, 252, 247)");
+    expect(m.cancel.bg).toBe("rgb(70, 82, 26)");
+    expect(m.cancel.color).toBe("rgb(255, 255, 255)");
     expect(m.cancel.h).toBeGreaterThanOrEqual(56);
     expect(m.focused).toBe("cancel-connecting");
     expect(m.timer).toBe(false);
@@ -525,7 +525,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     });
     expect(card.tryAgain.text).toBe("Try again");
     expect(card.tryAgain.h).toBeGreaterThanOrEqual(56);
-    expect(card.tryAgain.bg).toBe("rgb(19, 20, 15)");
+    expect(card.tryAgain.bg).toBe("rgb(70, 82, 26)");
     expect(card.tryAgain.radius).toBe("999px");
     expect(card.back.text).toBe("Go back");
     expect(card.back.deco).toContain("underline");
