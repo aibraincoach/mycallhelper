@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 
 // Issue 234 D6: the motion tokens (90 ms press, 160 ms micro, 240 ms reveal) and the
 // reduced-motion base. Under prefers-reduced-motion: reduce every computed animation and
@@ -13,7 +13,7 @@ function seconds(value: string): number[] {
 }
 
 test("the motion tokens are the agreed values and a button uses the 90 ms press", async ({ page }) => {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   const v = await page.evaluate(() => {
     const cs = getComputedStyle(document.documentElement);
@@ -42,7 +42,7 @@ test("the motion tokens are the agreed values and a button uses the 90 ms press"
 });
 
 test("pressing a boxed button scales it to .98; text buttons stay still", async ({ page }) => {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   // Start listening is a boxed button; Skip-like text buttons are not scaled.
   const start = page.getByRole("button", { name: "Start listening" });
@@ -60,7 +60,7 @@ test("pressing a boxed button scales it to .98; text buttons stay still", async 
 
 test("under reduced motion every computed duration is ~0 and colour-only feedback stays", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   const v = await page.evaluate(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>("button, a, [data-testid='listening-pill']"));

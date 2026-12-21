@@ -170,7 +170,7 @@ for (const screen of SCREENS) {
     expect(await gateWrites(page)).toBe(1);
 
     await releaseGate(page);
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
     await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   });
 }
@@ -230,7 +230,7 @@ test("F9: edit mode's Save changes is busy the same way", async ({ page }) => {
     expect.soft(s.text).toBe("Save");
   }
   await releaseGate(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
 });
 
 test("F9 (H4): under reduced motion the busy mark is still and shown at once", async ({ page }) => {
@@ -249,7 +249,7 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
   expect(bar.opacity).toBe("1");
   expect(bar.content).not.toBe("none");
   await releaseGate(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
 });
 
 // Granola person form: "Not now" is an underlined ink link under the pinned Save pill.

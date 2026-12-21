@@ -28,6 +28,34 @@ test.describe("bare domain", () => {
     await page.getByTestId("welcome-try-sample").click();
     await expect(page).toHaveURL(/\/(demo|listening)/);
   });
+
+  test("a first-time visitor at /my-calls bounces to the front page at /", async ({ page, baseURL }) => {
+    const origin = new URL(baseURL ?? "http://127.0.0.1:3100").origin;
+    await page.goto(`${origin}/my-calls`);
+    await waitForHydration(page);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }),
+    ).toBeVisible();
+  });
+});
+
+// A returning visitor at "/" still sees the front page and can reach My calls from the top bar.
+test.describe("returning visitor at the root", () => {
+  test("stays at / and shows the front page with a My calls button to /my-calls", async ({ page, baseURL }) => {
+    const origin = new URL(baseURL ?? "http://127.0.0.1:3100").origin;
+    await page.goto(`${origin}/`);
+    await waitForHydration(page);
+    expect(new URL(page.url()).pathname).toBe("/");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toHaveCount(0);
+    await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
+    await page.getByTestId("top-bar-my-calls").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+    await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
+  });
 });
 
 // Old /mycallhelper/... links permanently redirect (308) to the same path at the root.
@@ -35,6 +63,7 @@ test.describe("legacy /mycallhelper paths redirect", () => {
   const cases: Array<[string, string]> = [
     ["/mycallhelper", "/"],
     ["/mycallhelper/", "/"],
+    ["/mycallhelper/my-calls", "/my-calls"],
     ["/mycallhelper/welcome", "/welcome"],
     ["/mycallhelper/welcome?mode=edit", "/welcome?mode=edit"],
     ["/mycallhelper/listening?demoSample=1", "/listening?demoSample=1"],

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP } from "./helpers";
+import { APP, MY_CALLS } from "./helpers";
 
 test("call summary screen after a stubbed summary request", async ({ page }) => {
   // Issue 168: hold the stubbed summary until the writing line has been seen; answered at once,
@@ -24,7 +24,7 @@ test("call summary screen after a stubbed summary request", async ({ page }) => 
     });
   });
 
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
     await db.putCall({
@@ -63,7 +63,7 @@ for (const lang of ["fr", "es", "en"] as const) {
         body: JSON.stringify({ ok: true, title: "T", about: ["A"], verdict: "ok", reasons: [], todo: [] }),
       });
     });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       await db.putCall({

@@ -5,6 +5,8 @@ import type { Settings } from "../lib/settings";
 
 /** The app is served at the site root. */
 export const APP = "/";
+/** My calls has its own route; "/" is always the front page. */
+export const MY_CALLS = "/my-calls";
 
 /** Evidence goes to PROOF_DIR when set, otherwise a gitignored folder in the repo. */
 export const PROOF_DIR = process.env.PROOF_DIR

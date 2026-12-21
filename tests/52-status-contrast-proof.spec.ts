@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say } from "./listening-script";
 
 // Slice 29 (#79, #92): the summary in each verdict and My calls, iPad landscape and phone,
@@ -42,7 +42,7 @@ test.describe("status contrast proof", () => {
             await noEmail(page);
             await page.addInitScript(() => localStorage.setItem("mch.firstVisitDone", "1"));
             await seedSettings(page, { textStep: step, contrast });
-            await page.goto(APP);
+            await page.goto(MY_CALLS);
             await waitForHydration(page);
             await page.evaluate(async ({ calls, helper }) => {
               const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void>; putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -78,7 +78,7 @@ test.describe("status contrast proof: token side effects (high contrast)", () =>
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: path.join(OUT, `listening-calm-${size.id}-hc.png`) });
       await page.getByTestId("top-bar").screenshot({ path: path.join(OUT, `top-bar-listening-${size.id}-hc.png`) });
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       await page.getByTestId("top-bar").screenshot({ path: path.join(OUT, `top-bar-my-calls-${size.id}-hc.png`) });
     });

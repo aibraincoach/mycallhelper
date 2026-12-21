@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 
 // Large-print look, My calls (design/sharp/SPEC.md): before (origin/main) and after
 // captures of the empty list, a list with a calm, a Be careful and a STOP call across two
@@ -127,7 +127,7 @@ for (const vp of VIEWPORTS)
         await seedSettings(page, { textStep: step.textStep, contrast });
         await page.clock.install({ time: NOW });
         await page.setViewportSize(vp);
-        await page.goto(APP);
+        await page.goto(MY_CALLS);
         await waitForHydration(page);
         const metrics: Record<string, unknown> = {};
         const shot = async (state: string) => {

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say, type ReplyFor } from "./listening-script";
 import { callSegments } from "../lib/db";
 
@@ -18,7 +18,7 @@ test("callSegments: stored segments win; an old call is one row at 0:00; empty i
 });
 
 async function seedCall(page: import("@playwright/test").Page, call: Record<string, unknown>) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (c) => {
     const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -240,26 +240,17 @@ test("a scripted call of 6 turns: 6 saved rows with 6 times, last two in the liv
     lines[5],
   ]);
 
-  // The live Everything said view uses the same rows, oldest first, newest at the bottom.
-  await page.getByTestId("notes-chip").click();
+  // V3 item 2: the Notes chip is gone during a call; the same rows still exist in the
+  // word-for-word list (hidden on the live screen) and the visible strip shows the last two.
+  await expect(page.getByTestId("notes-chip")).toHaveCount(0);
   const liveAll = page.getByTestId("full-text");
-  await expect(liveAll).toBeVisible();
+  await expect(liveAll).toBeHidden();
   await expect(liveAll.getByTestId("transcript-row")).toHaveCount(6);
   expect(await liveAll.getByTestId("transcript-text").allInnerTexts()).toEqual(lines);
   const times = await liveAll.getByTestId("transcript-time").allInnerTexts();
   expect(times).toHaveLength(6);
   for (const t of times) expect(t).toMatch(/^\d{1,2}:\d{2}$/);
   expect(times[0]).toBe("0:00");
-  const order = await liveAll.evaluate((el) => {
-    const rows = [...el.querySelectorAll<HTMLElement>('[data-testid="transcript-row"]')];
-    return {
-      lastBottom: rows[rows.length - 1].getBoundingClientRect().bottom,
-      scrollBottom: el.closest<HTMLElement>('[data-testid="note-scroll"]')!.getBoundingClientRect().bottom,
-      mask: getComputedStyle(el.closest<HTMLElement>('[data-testid="note-scroll"]')!).maskImage,
-    };
-  });
-  expect(order.lastBottom).toBeLessThanOrEqual(order.scrollBottom + 1);
-  expect(order.mask).toContain("64px");
 
   // Stop listening: the saved call keeps the same 6 rows with 6 times, and the record keeps
   // one segment per turn in order.

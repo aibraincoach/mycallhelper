@@ -178,14 +178,15 @@ for (const surface of SURFACES)
       // matrix "said" state); the squint target is the status card + notes.
       await expect(page.getByTestId("recording-reminder")).toBeVisible({ timeout: 10_000 });
       await page.getByRole("button", { name: "I said it" }).click();
-      await expect(page.getByTestId("status-ok")).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+      // V3 calm has no status card: the notes are the calm content on the white page.
+      await expect(page.getByTestId("status-ok")).toHaveCount(0);
+      await expect(page.getByTestId("note")).toBeVisible({ timeout: 10_000 });
       await freezeMotion(page);
       const png = await page.screenshot();
       const w = await loudness(page, png, {
-        status: await regionRect(page, "status-ok"),
         notes: await regionRect(page, "notes"),
       });
-      expect(w.status).toBeGreaterThanOrEqual(0);
       // Restraint, not order (see the finding above): on a calm screen nothing
       // may shout. Legit calm notes peak at 0.095; NOTES_MAX sits mid-gap to
       // the sabotage panels (0.69+), which must fail.
@@ -262,7 +263,8 @@ test("squint sabotage calm: jet-black notes panel fails restraint", async ({ pag
   await openScripted(page, { helper: SARAH });
   await say(page, SAMPLE_LINES[0]);
   await page.getByRole("button", { name: "I said it" }).click();
-  await expect(page.getByTestId("status-ok")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  await expect(page.getByTestId("note")).toBeVisible({ timeout: 10_000 });
   await freezeMotion(page);
   // A solid black panel with white text screams to the human eye; the old
   // saturation-times-luminance metric scored it ~0.002 (a false pass). The
@@ -285,7 +287,8 @@ test("squint sabotage calm: solid red notes panel fails restraint", async ({ pag
   await openScripted(page, { helper: SARAH });
   await say(page, SAMPLE_LINES[0]);
   await page.getByRole("button", { name: "I said it" }).click();
-  await expect(page.getByTestId("status-ok")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  await expect(page.getByTestId("note")).toBeVisible({ timeout: 10_000 });
   await freezeMotion(page);
   await page.addStyleTag({
     content:

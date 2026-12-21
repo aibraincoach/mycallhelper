@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Slice 28 (#60): the app wears the signed brand. Replaces the two "#71 changed
 // nothing" tests (38-color-token-values, 38-color-token-parity), whose job is done.
@@ -37,7 +37,7 @@ test("every brand token has its value in the app, at normal and high contrast", 
   const failures: string[] = [];
   for (const [contrast, want] of [["normal", NORMAL], ["high", HIGH]] as const) {
     await seedSettings(page, { textStep: 0, contrast });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await expect(page.locator("html")).toHaveAttribute("data-contrast", contrast);
     const got = await page.evaluate(async (want) => {
@@ -116,7 +116,7 @@ test("every palette pair meets its contrast need with the app's own colours", as
   const failures: string[] = [];
   for (const contrast of ["normal", "high"] as const) {
     await seedSettings(page, { textStep: 0, contrast });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     const ratios = await page.evaluate(
       ({ rows, token }) => {

@@ -62,15 +62,16 @@ for (const b of BOARDS) {
       };
     });
     fs.writeFileSync(path.join(OUT, `${b.name}.json`), JSON.stringify(m));
-    // Large-print look (PR 176): the designer accepted one step fewer than the board on
-    // PhoneCarefulXL (it fits without the short what-to-do).
-    const level = b.name === "PhoneCarefulXL" ? 2 : LEVELS[b.name.replace("Careful", "Listen")];
-    expect(m.drops, `${b.name} uses the board's drop level ${level}`).toEqual(ORDER.slice(0, level));
-    // The white box, the icon and the highlighted note, as drawn.
+    // V3 card (hit list item 3): the taller 30px heading and 19px to-do change the fit on the
+    // XL boards: LapCarefulXL now fits with no drops, PhoneCarefulXL needs the short to-do.
+    const V3_LEVELS: Record<string, number> = { LapCarefulXL: 0, PhoneCarefulXL: 3 };
+    const level = V3_LEVELS[b.name] ?? LEVELS[b.name.replace("Careful", "Listen")];
+    expect(m.drops, `${b.name} uses the drop level ${level}`).toEqual(ORDER.slice(0, level));
+    // The quote and the icon, as drawn.
     if (level < 1) await expect(page.getByTestId("reason")).toContainText("They said: “It'll be cut off today.”");
     await expect(page.locator(".careful-icon")).toHaveAttribute("aria-hidden", "true");
     const hot = page.locator(".note-hot");
-    await expect(hot).toHaveText("Says my account will be cut off today");
+    await expect(hot).toContainText("Says my account will be cut off today");
     await expect(hot).toHaveCSS("font-weight", "700");
   });
 }

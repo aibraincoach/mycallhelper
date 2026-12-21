@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 
 // Slice 16 Part B (#80): a browser that keeps audio suspended until the person
 // presses something, as the owner's Chrome did on a direct /demo link. Whether
@@ -70,7 +70,7 @@ test("a pasted sample link (no press yet) shows the start screen, never the micr
 
 test("in-app 'Try a sample call' starts the sample with no start screen", async ({ page }) => {
   await blockPaid(page);
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.getByTestId("try-sample-call").click({ timeout: 60_000 });
   await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true", { timeout: 15_000 });

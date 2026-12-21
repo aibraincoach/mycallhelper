@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 // Slice 25 (issue 104): keyboard use and screen-reader names, as tests.
@@ -149,7 +149,7 @@ const CALL = {
 };
 
 async function seedHelperAndCall(page: Page, withCall: boolean) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await page.evaluate(
     async ({ helper, call, withCall }) => {
       const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void>; putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -188,8 +188,8 @@ type Screen = { key: string; open: (page: Page) => Promise<void> };
 const SCREENS: Screen[] = [
   { key: "welcome-first", open: async (page) => { await page.goto(`${APP}welcome`); await waitForHydration(page); } },
   { key: "welcome-edit", open: async (page) => { await seedHelperAndCall(page, false); await page.goto(`${APP}welcome?mode=edit`); await waitForHydration(page); } },
-  { key: "my-calls-empty", open: async (page) => { await seedHelperAndCall(page, false); await page.goto(APP); await waitForHydration(page); } },
-  { key: "my-calls", open: async (page) => { await seedHelperAndCall(page, true); await page.goto(APP); await waitForHydration(page); } },
+  { key: "my-calls-empty", open: async (page) => { await seedHelperAndCall(page, false); await page.goto(MY_CALLS); await waitForHydration(page); } },
+  { key: "my-calls", open: async (page) => { await seedHelperAndCall(page, true); await page.goto(MY_CALLS); await waitForHydration(page); } },
   { key: "allow-microphone", open: async (page) => { await seedHelperAndCall(page, false); await page.goto(`${APP}allow-microphone`); await waitForHydration(page); } },
   { key: "summary", open: async (page) => { await seedHelperAndCall(page, true); await page.goto(`${APP}call?id=${CALL.id}`); await waitForHydration(page); await expect(page.getByTestId("verdict-card")).toBeVisible({ timeout: 15_000 }); } },
   // The demo page shows nothing while it tries to start the sample; the start screen follows.
@@ -238,7 +238,7 @@ for (const contrast of ["normal", "high"] as const)
 // Escape closes it and focus returns to "Aa".
 test("K3 the Aa sheet: Enter opens, named controls, Escape returns focus to Aa", async ({ page }) => {
   await page.setViewportSize({ width: W, height: H });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   const aa = page.getByRole("button", { name: "Text size, contrast, and language" });
   await aa.focus();

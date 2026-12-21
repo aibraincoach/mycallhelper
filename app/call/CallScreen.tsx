@@ -326,7 +326,7 @@ export function CallScreen() {
       return;
     }
     // F6: replace, so Back never lands on the deleted call.
-    router.replace("/");
+    router.replace("/my-calls");
   };
 
   const toggleTodo = async (callId: string, item: string, checked: boolean) => {

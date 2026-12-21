@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, proofPath, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, proofPath, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW, FAKE_UI_DENY, noPaidCalls } from "./no-paid-calls";
 
 // Slice 07 wave A, offline half (no paid API; see no-paid-calls.ts). Real
@@ -10,7 +10,7 @@ test.use({ launchOptions: { args: [FAKE_UI_ALLOW] } }); // no fake device
 
 test("no audio device -> 'I can't find a microphone', Try again", async ({ page }) => {
   await noPaidCalls(page);
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
   await page.getByRole("button", { name: "Allow the microphone" }).click();

@@ -1,9 +1,9 @@
 import { expect, test } from "./fixtures";
-import { APP, proofPath, visibleButtonNames } from "./helpers";
+import { APP, MY_CALLS, proofPath, visibleButtonNames } from "./helpers";
 
 test("every rendered control does what its label says", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await expect(page.getByTestId("top-bar")).toBeVisible();
 
   // Issue 263 gap (c): empty My calls hides the person button until the first call exists;
@@ -89,7 +89,7 @@ for (const size of [
 ]) {
   test(`Escape inside the Aa sheet returns focus to Aa (${size.id})`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     const trigger = page.getByRole("button", { name: "Text size, contrast, and language" });
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -106,7 +106,7 @@ for (const size of [
 for (const contrast of ["normal", "high"] as const) {
   test(`disabled "Smallest text" keeps 7:1 at step 0 (${contrast})`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     if (contrast === "high") {
       await page.getByRole("button", { name: "Text size, contrast, and language" }).click();
       await page.getByRole("switch", { name: "High contrast", exact: true }).click();

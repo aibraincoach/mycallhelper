@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 const PROOF_ROOT =
   process.env.DESIGN_PORT_WAVE7_PROOF_DIR ??
@@ -69,7 +69,7 @@ const CALLS = {
 test.describe("design port wave 7 summary proof", () => {
   for (const [verdict, call] of Object.entries(CALLS)) {
     test(`summary UI — ${verdict} at 1280 and 360`, async ({ page }) => {
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       await page.evaluate(async (record) => {
         const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

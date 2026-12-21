@@ -38,5 +38,7 @@ test("phone: one line under the title, with card number", async ({ page }) => {
   expect((await rule.innerText()).replace(/\s+/g, " ").trim()).toBe(SENTENCE);
   await expect(page.getByTestId("reference-card")).toHaveCount(0);
   await expect(page.getByTestId("recording-reminder")).toBeVisible();
-  await expect(page.getByTestId("date-chip")).toBeVisible();
+  // V3 item 2: the date chip and Notes chip are gone during a call.
+  await expect(page.getByTestId("date-chip")).toHaveCount(0);
+  await expect(page.getByTestId("notes-chip")).toHaveCount(0);
 });
