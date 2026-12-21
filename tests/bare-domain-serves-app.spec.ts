@@ -15,16 +15,16 @@ test.describe("bare domain", () => {
     expect(raw.status()).toBe(200);
     expect(raw.headers()["location"]).toBeUndefined();
     // Server HTML contains the front-page headline (crawlers and link previews).
-    expect(await raw.text()).toContain("I warn you when a phone call is a scam.");
+    expect(await raw.text()).toContain("A calm second pair of ears on every phone call.");
 
     const res = await page.goto(`${origin}/`);
     expect(res?.status()).toBe(200);
     expect(new URL(page.url()).pathname).toBe("/");
     await waitForHydration(page);
     await expect(
-      page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }),
+      page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
     ).toBeVisible();
-    await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
+    await expect(page.getByTestId("front-page")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toHaveCount(0);
 
     await page.getByTestId("welcome-try-sample").click();
@@ -37,7 +37,7 @@ test.describe("bare domain", () => {
     await waitForHydration(page);
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }),
+      page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
     ).toBeVisible();
   });
 });
@@ -50,7 +50,7 @@ test.describe("returning visitor at the root", () => {
     await waitForHydration(page);
     expect(new URL(page.url()).pathname).toBe("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }),
+      page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toHaveCount(0);
     await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();

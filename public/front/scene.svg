@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" role="img" aria-label="A kitchen table: a tablet showing notes, a phone on speaker, a cup, glasses and a family photo by a window"><filter id="hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>
+<g filter="url(#hand)" stroke="#1A1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M18 196 C10 120 30 40 120 26 C210 12 320 20 340 90 C356 150 344 190 336 196 Z" fill="#F6E6C8" stroke="none"/>
+ <!-- window -->
+ <rect x="214" y="38" width="96" height="92" rx="6" fill="#E8F0F5"/>
+ <path d="M262 38v92M214 84h96" />
+ <path d="M226 126c0-14 8-22 16-22s14 8 14 22" fill="#EEF0DF"/>
+ <path d="M240 104c-6-14-2-26 6-30M246 104c4-12 12-18 20-18M242 104c-10-8-20-8-26-4" stroke="#46521A" stroke-width="3" fill="none"/>
+ <path d="M246 74c6 2 10 8 9 14-6-1-10-6-9-14zM266 86c4 6 2 12-4 15-2-6 0-12 4-15zM216 100c6-2 12 0 15 5-6 2-12 0-15-5z" fill="#46521A" stroke="none"/>
+ <path d="M206 134h112" stroke="#5E4329" stroke-width="3"/>
+ <!-- family photo -->
+ <rect x="60" y="50" width="72" height="58" rx="4" fill="#FFFDF8" transform="rotate(-3 96 79)"/>
+ <g transform="rotate(-3 96 79)" stroke-width="1.8"><circle cx="84" cy="72" r="8" fill="#F1E8DC"/><path d="M70 100c2-10 8-14 14-14s12 4 14 14" fill="#5E4329" stroke="none"/><circle cx="108" cy="75" r="6.5" fill="#F1E8DC"/><path d="M98 100c1-8 5-11 10-11s9 3 10 11" fill="#46521A" stroke="none"/></g>
+ <!-- table -->
+ <path d="M10 170 C120 164 250 164 352 170" stroke-width="2.6"/>
+ <path d="M24 171 C120 167 250 167 340 171 L334 214 C250 210 120 210 30 214 Z" fill="#FFFDF8" stroke="none"/>
+ <path d="M60 171v40M300 171v40" stroke="#5E4329" stroke-width="3"/>
+ <!-- tablet with notes -->
+ <path d="M150 166 L162 96 C163 92 166 90 170 90 L232 92 C236 92 238 95 237 99 L226 166" fill="#FFFDF8"/>
+ <path d="M172 106h44M170 116h52M168 126h40M166 136h50" stroke="#524F47" stroke-width="2"/>
+ <path d="M168 146h46" stroke="#1A1A17" stroke-width="3"/>
+ <circle cx="214" cy="105" r="6" fill="#E8F2EA" stroke="#1A5229" stroke-width="1.6"/><path d="M211 105l2 2 4-4" stroke="#1A5229" stroke-width="1.6"/>
+ <!-- phone on table with speaker arcs -->
+ <rect x="86" y="154" width="46" height="13" rx="4" fill="#1A1A17" transform="rotate(-4 109 160)"/>
+ <path d="M96 144c4-5 10-7 16-6M90 136c8-9 20-12 30-9M102 150c2-2 5-3 8-3" stroke="#284F68" stroke-width="2.4" fill="none"/>
+ <!-- tea cup -->
+ <path d="M262 146h34c0 14-6 22-17 22s-17-8-17-22z" fill="#F1E8DC"/>
+ <path d="M296 150c8 0 9 10 0 11" fill="none"/>
+ <path d="M258 168h42" />
+ <path d="M272 138c-4-6 4-8 0-14M284 138c-4-6 4-8 0-14" stroke="#524F47" stroke-width="1.8" fill="none"/>
+ <!-- glasses -->
+ <circle cx="42" cy="160" r="8" fill="none"/><circle cx="62" cy="161" r="8" fill="none"/><path d="M50 160h4"/>
+</g>
+</svg>

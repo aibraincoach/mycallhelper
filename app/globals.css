@@ -224,6 +224,14 @@
   --color-step-1-bg: #eef0df;
   --color-step-2-bg: #e6f0e1;
   --color-step-3-bg: #f8e1de;
+  /* Front page at / (antiscamtools.tech overview carried over word for word, 2026-12-21):
+     the old page's paper, surface, Free tag and mock-window values. */
+  --color-front-paper: #f7f4ec;
+  --color-front-surface: #fffdf8;
+  --color-front-free: #b2c248;
+  --color-front-ok: #1a5229;
+  --color-front-stop-rim: #ffffff;
+  --shadow-front-hub: 0 8px 48px rgb(26 26 23 / 14%);
 
   /* Issue 282 saved-call, My calls and 404 designer values. */
   --color-sc-tab-track: #ecede7;
@@ -325,6 +333,11 @@
   --color-win-newest: #ffffff;
   --shadow-front-win: none;
   --shadow-front-stop: none;
+  --color-front-paper: #ffffff;
+  --color-front-surface: #ffffff;
+  --color-front-free: #ffffff;
+  --color-front-ok: #000000;
+  --shadow-front-hub: none;
   --color-help-rule: #000000;
   --color-help-active: #ffffff;
   --color-list-bg: #ffffff;

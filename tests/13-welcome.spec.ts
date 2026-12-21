@@ -42,7 +42,7 @@ test("P1: a first visit opens the front page; Try a sample call starts the sampl
   expect(first?.status()).toBe(200);
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }),
+    page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
   ).toBeVisible();
   // No flash of My calls on the way.
   await expect(page.getByRole("heading", { name: "My calls" })).toHaveCount(0);
@@ -229,7 +229,7 @@ test("P4: Try a sample call stores no helper and marks the first visit done", as
   await page.screenshot({ path: proofPath("p4-try-sample-stores-no-helper.png"), fullPage: true });
 });
 
-test("P5: first visit is one screen with one main action and no blocking step", async ({ page }) => {
+test("P5: the first visit has Try a sample call first and no blocking step", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   const presses: string[] = [];
 
@@ -241,7 +241,9 @@ test("P5: first visit is one screen with one main action and no blocking step", 
   await expect(start).toBeEnabled();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
-  await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
+  // Owner order 2026-12-21: / is the product overview, so the first two links are its hero buttons.
+  await expect(page.locator("main a").nth(0)).toHaveText("Try a sample call");
+  await expect(page.locator("main a").nth(1)).toHaveText("Open My Call Helper");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-01-welcome-no-blocking-step.png"), fullPage: true });
 
