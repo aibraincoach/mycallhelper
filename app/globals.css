@@ -204,6 +204,7 @@
   --color-scene-hill-4: #5a6b35;
   --color-scene-tree: #46521a;
   --color-win-rule: #eeefe9;
+  --color-win-newest: #fbe3df;
   --color-phone-body: #1d1e1a;
   --color-phone-screen: #2b2c27;
   --color-stop-card: #b3261e;
@@ -281,6 +282,7 @@
   --color-step-1-bg: #ffffff;
   --color-step-2-bg: #ffffff;
   --color-step-3-bg: #ffffff;
+  --color-win-newest: #ffffff;
   --shadow-front-win: none;
   --shadow-front-stop: none;
   --color-list-bg: #ffffff;

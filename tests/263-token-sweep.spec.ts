@@ -28,10 +28,13 @@ async function oldColours(page: Page): Promise<string[]> {
     for (const el of Array.from(document.querySelectorAll("*"))) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
+      // Issue 278: the front-page primary pill intentionally uses olive #46521A.
+      const isFrontPrimaryPill = el.getAttribute("data-testid") === "welcome-try-sample";
       const cs = getComputedStyle(el);
       for (const p of props) {
         const v = (cs as unknown as Record<string, string>)[p] ?? "";
         for (const k of Object.keys(old)) {
+          if (isFrontPrimaryPill && k === "70, 82, 26" && p === "backgroundColor") continue;
           if (v.includes(k)) {
             const cls = typeof el.className === "string" ? el.className.split(" ")[0] : "";
             out.add(`${old[k]} on ${el.tagName.toLowerCase()}${cls ? `.${cls}` : ""} (${p})`);

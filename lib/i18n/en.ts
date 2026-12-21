@@ -134,20 +134,21 @@ export const en = {
     skip: "Skip for now",
     save: "Save",
     notNow: "Not now",
-    /** Issue 263: the first-visit front page (designer direction 18:14Z). */
+    /** Issue 278 (one-second test): literal headline, olive + outline pills, one STOP tablet screen. */
     onboarding: {
-      headline: "A calm second pair of ears on every phone call.",
+      headline: "I warn you when a phone call is a scam.",
       subline:
-        "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.",
-      realCall: "Or start listening on a real call",
+        "Put your phone on speaker next to this screen. If the caller asks for money, a code or gift cards, I show STOP.",
+      realCall: "Start on a real call",
+      privacy: "Free. Nothing is recorded.",
       howTitle: "How it works",
       rows: {
         speaker: {
-          title: "Put the call on speaker",
+          title: "Phone on speaker",
           line: "Keep this page open next to the phone.",
         },
         notes: {
-          title: "Read the notes as you talk",
+          title: "I write the call down",
           line: "Big, plain words, written as the call goes.",
         },
         stop: {

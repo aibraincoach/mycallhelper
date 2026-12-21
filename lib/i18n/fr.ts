@@ -127,20 +127,21 @@ export const fr: Messages = {
     skip: "Passer pour l'instant",
     save: "Enregistrer",
     notNow: "Pas maintenant",
-    /** Issue 263: builder's Canadian French; flagged false until the reviewer passes it. */
+    /** Issue 278: builder's Canadian French; flagged false until the reviewer passes it. */
     onboarding: {
-      headline: "Une deuxième paire d'oreilles pour chaque appel.",
+      headline: "Je vous préviens quand un appel est une fraude.",
       subline:
-        "Mettez votre téléphone sur le haut-parleur, à côté de cet écran. Je note ce qui se dit et je vous dis de raccrocher si ça ressemble à une fraude.",
-      realCall: "Ou commencez l'écoute sur un vrai appel",
+        "Mettez votre téléphone sur le haut-parleur à côté de cet écran. Si l'appelant demande de l'argent, un code ou des cartes-cadeaux, j'affiche ARRÊT.",
+      realCall: "Commencer sur un vrai appel",
+      privacy: "Gratuit. Rien n'est enregistré.",
       howTitle: "Comment ça marche",
       rows: {
         speaker: {
-          title: "Mettez l'appel sur le haut-parleur",
+          title: "Téléphone sur haut-parleur",
           line: "Gardez cette page ouverte à côté du téléphone.",
         },
         notes: {
-          title: "Lisez les notes pendant l'appel",
+          title: "Je note l'appel par écrit",
           line: "Des mots simples et gros, écrits pendant l'appel.",
         },
         stop: {
