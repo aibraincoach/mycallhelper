@@ -70,6 +70,7 @@ export const fr: Messages = {
     language: "Langue",
     display: "Affichage",
     highContrastLabel: "Contraste élevé",
+    close: "Fermer",
   },
 
   welcome: {

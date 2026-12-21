@@ -67,6 +67,7 @@ export const es: Messages = {
     language: "Idioma",
     display: "Pantalla",
     highContrastLabel: "Alto contraste",
+    close: "Cerrar",
   },
 
   welcome: {
