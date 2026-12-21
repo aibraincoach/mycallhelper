@@ -1,63 +1,73 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { seedSettings } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
-// Slice 247 (#247): the squint test. An older user with poor eyesight must see
-// the most important thing first. Capture a screen, blur it (the squint), and
-// measure which region is loudest, then compare with the packet §0 rule 3 eye
-// flow: status first, then what to do with "I hung up", then the notes. On a
-// warning screen STOP and "I hung up" are loudest.
+// Issue #306 (V3 squint test): an older user with poor eyesight must see the
+// single most important thing on each screen first. Capture a screen, blur it
+// (8px squint), and measure each region's local contrast against a 24px ring
+// around it (loudness()). Every screen's target must be present, visible, at
+// least 40x200 CSS px when it is a button, and beat every visible rival by
+// > 1.2x. Restraint caps (NOTES_MAX = 0.3) hold on calm and Be careful.
 //
-// Free and deterministic: the blur and the loudness measure run in code (an
-// in-page canvas + pixel math). No paid calls, no image-model dependency.
-// Same scripted source and stubbed /api/check as the matrix (24), same
-// surfaces and text sizes (full heights only; the emphasis order is the same
-// at visible heights).
+// Free and deterministic: blur and pixel math run in an in-page canvas with
+// stubbed /api/check and seeded IndexedDB. No paid calls.
 //
-// Slice 247 finding (2026-12-20, reported to PM, no app/ change): on the
-// calm screen the strict packet order (status panel louder than notes) does
-// NOT hold on the current design, re-measured with the perceptual metric
-// below (local contrast against the immediate surround, achromatic-safe).
-// The calm card is a neutral surface card by designer intent
-// (listening-artboard.css: green is reserved for the summary verdict), while
-// the notes carry dark ink — so status beats notes on only 5 of 14 cells
-// (ipad-landscape, laptop, phone-390-100; elsewhere notes lead by up to
-// ~1.4x, e.g. phone-390-200 notes 0.095 vs status 0.067). The calm cells
-// below therefore guard restraint (nothing shouts while calm) instead of the
-// strict order; if the designer restores status prominence, put the order
-// assertion back. Same story on Be careful: the yellow card beats the top
-// bar on all 14 cells but beats the notes on only 11 of 14 (ipad-portrait-100,
-// phone-100/150 lead notes by ~1.1x), so careful guards card-over-chrome plus
-// notes restraint. The warning order holds with wide margins on every
-// surface: "I hung up" (olive on the calm card, 0.50+) beats notes (<=0.30),
-// "False alarm" (<=0.13) and the bar pill (<=0.20); status-stop (0.15+)
-// beats "False alarm" on all 14 cells. (V3 calm STOP card, designer hit list item 1.)
+// Measured values on V3 main (1240221, 2026-12-21, BLUR_PX=8, RING_PX=24):
+// 1) Front page /: PASS 3/3
+//    - laptop-100: samplePill 0.4939 vs realCall 0.0447 (11.0x), topbar 0.0147 (33.6x),
+//                  steps 0.0798 (6.2x), stopPicture 0.0966 (5.1x); headline 0.1011 vs subline 0.0658 (1.54x)
+//    - phone-100:  samplePill 0.4984 vs realCall 0.1563 (3.19x), topbar 0.0374 (13.3x),
+//                  stopPicture 0.1071 (4.65x); headline 0.0999 vs subline 0.0452 (2.21x)
+//    - phone-200:  samplePill 0.4866 vs realCall 0.1113 (4.37x), topbar 0.0337 (14.4x);
+//                  headline 0.1001 vs subline 0.0562 (1.78x)
+// 2) /demo: PASS 3/3
+//    - laptop-100: target 0.4989 vs titleBlock 0.0620 (8.05x), ticks 0.0581 (8.59x),
+//                  volumeHint 0.0775 (6.44x), topbar 0.0099 (50.4x)
+//    - phone-100:  target 0.4956 vs titleBlock 0.0678 (7.31x), ticks 0.0568 (8.73x),
+//                  volumeHint 0.0750 (6.61x), topbar 0.0236 (21.0x)
+//    - phone-200:  target 0.4827 vs titleBlock 0.0825 (5.85x), ticks 0.0695 (6.95x),
+//                  volumeHint 0.1846 (2.61x), topbar 0.0236 (20.5x)
+// 3) Listening calm: PASS 3/3 (black Stop pill exempt — bottomBar = status chip + timer; notes < 0.3)
+//    - laptop-100: newest 0.1095 vs olderNote 0.0412 (2.66x), hangupRule 0.0525 (2.09x),
+//                  saidJustNow 0.0491 (2.23x), bottomBar 0.0425 (2.58x); notes 0.0327
+//    - phone-100:  newest 0.0978 vs olderNote 0.0412 (2.37x), hangupRule 0.0503 (1.94x),
+//                  saidJustNow 0.0451 (2.17x), bottomBar 0.0535 (1.83x); notes 0.0382
+//    - phone-200:  newest 0.1419 vs olderNote 0.0570 (2.49x), hangupRule 0.0532 (2.67x),
+//                  bottomBar 0.0539 (2.63x); notes 0.0716
+// 4) Be careful: 2/3 PASS + 1 expected test.fail() (black Stop pill exempt; 1.2x kept strict):
+//    - laptop-100: careful 0.0831 vs notes 0.0604 (1.38x), topbar 0.0039 (21.3x), bottomBar 0.0423 (1.96x) PASS
+//    - phone-100:  careful 0.0970 vs notes 0.0528 (1.84x), topbar 0.0232 (4.18x), bottomBar 0.0481 (2.02x) PASS
+//    - phone-200:  careful 0.1178 vs topbar 0.0232 (5.08x), bottomBar 0.0452 (2.61x), notes 0.1577 (0.75x FAIL -> test.fail())
+//    Notes restraint (< 0.3) passes all 3 cells (0.0604, 0.0528, 0.1577).
+// 5) Listening STOP: PASS 3/3 (black Stop pill exempt — bottomBar = status chip + timer)
+//    - laptop-100: hungup 0.4428 vs callSarah 0.1114 (3.97x), falseAlarm 0.0393 (11.3x),
+//                  notes 0.0418 (10.6x), pill 0.0364 (12.2x), bottomBar 0.0451 (9.82x); stopCard 0.0937 vs notes 0.0418 (2.24x)
+//    - phone-100:  hungup 0.4484 vs callSarah 0.1444 (3.11x), falseAlarm 0.0380 (11.8x),
+//                  notes 0.0424 (10.6x), pill 0.0537 (8.35x), bottomBar 0.0531 (8.44x); stopCard 0.1463 vs notes 0.0424 (3.45x)
+//    - phone-200:  hungup 0.4465 vs callSarah 0.1511 (2.95x), falseAlarm 0.0375 (11.9x),
+//                  notes 0.1087 (4.11x), pill 0.0537 (8.31x), bottomBar 0.0543 (8.22x); stopCard 0.1481 vs notes 0.1087 (1.36x)
+// 6) Saved call /call?id=...: PASS 3/3
+//    - laptop-100: verdict 0.0871 vs meta 0.0403 (2.16x), notesList 0.0424 (2.05x), menu 0.0192 (4.54x)
+//    - phone-100:  verdict 0.1057 vs meta 0.0442 (2.39x), notesList 0.0557 (1.90x), menu 0.0185 (5.71x)
+//    - phone-200:  verdict 0.1034 vs meta 0.0669 (1.55x), menu 0.0200 (5.17x)
 
-const SURFACES = [
-  { name: "ipad-landscape", width: 1180, height: 820 },
-  { name: "ipad-portrait", width: 820, height: 1180 },
-  { name: "laptop", width: 1366, height: 768 },
-  { name: "phone", width: 360, height: 780 },
-  { name: "phone-390", width: 390, height: 664 },
-] as const;
-const STEPS = [
-  { pct: 100, textStep: 0, phoneOnly: false },
-  { pct: 150, textStep: 2, phoneOnly: true },
-  { pct: 175, textStep: 3, phoneOnly: true },
-  { pct: 200, textStep: 4, phoneOnly: false },
+const CELLS = [
+  { name: "laptop-100", width: 1366, height: 768, textStep: 0 },
+  { name: "phone-100", width: 390, height: 844, textStep: 0 },
+  { name: "phone-200", width: 390, height: 844, textStep: 4 },
 ] as const;
 
 /** Squint radius in screenshot pixels: detail gone, blobs remain. */
 const BLUR_PX = 8;
 
-/**
- * Notes restraint ceiling. Calibrated 2026-12-20 with the perceptual metric:
- * legit calm notes peak at 0.095 (phone-390-200) and legit careful notes at
- * 0.137 (phone-390-200), while sabotage panels score 0.69 (red) and 0.84
- * (black) — 0.3 sits in the middle of that gap (geometric middle ~0.31), so
- * both a shouting regression and the sabotage panels fail with ~2x margins.
- */
+/** Local surround ring width in CSS pixels (scaled to screenshot pixels). */
+const RING_PX = 24;
+
+/** Minimum prominence ratio: target loudness must beat every rival by > 1.2x. */
+const RATIO = 1.2;
+
+/** Notes restraint ceiling on calm and Be careful screens. */
 const NOTES_MAX = 0.3;
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -70,13 +80,11 @@ type Rect = { x: number; y: number; w: number; h: number };
  * minus the bbox itself) and average the per-pixel perceptual distance from
  * that surround mean: half RGB Euclidean distance, half luminance distance.
  * Local contrast — not saturation times global-background distance — so
- * achromatic ink counts: a jet-black panel on a white page, a white button
- * on the calm STOP card, and a red panel on white all score loud, while pale
- * cards on a pale page stay quiet. Returns the mean distance per region
- * (0..1); -1 for a missing region.
+ * achromatic ink counts: a jet-black panel on a white page, an olive button
+ * on a pale card, and a red panel on white all score loud, while pale cards
+ * on a pale page stay quiet. Returns the mean distance per region (0..1);
+ * -1 for a missing region.
  */
-const RING_PX = 24;
-
 async function loudness(page: Page, png: Buffer, regions: Record<string, Rect | null>): Promise<Record<string, number>> {
   const vw = page.viewportSize()!.width;
   return page.evaluate(
@@ -155,195 +163,499 @@ async function freezeMotion(page: Page): Promise<void> {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
-async function regionRect(page: Page, testId: string): Promise<Rect | null> {
-  const box = await page.getByTestId(testId).first().boundingBox().catch(() => null);
+async function selectorRect(page: Page, selector: string): Promise<Rect | null> {
+  const box = await page.locator(selector).first().boundingBox().catch(() => null);
   if (!box || box.width <= 0 || box.height <= 0) return null;
   const vp = page.viewportSize()!;
-  if (box.y >= vp.height || box.x >= vp.width) return null;
+  if (box.y >= vp.height || box.x >= vp.width || box.y + box.height <= 0 || box.x + box.width <= 0) return null;
   return { x: box.x, y: box.y, w: box.width, h: box.height };
 }
 
-for (const surface of SURFACES)
-  for (const step of STEPS) {
-    if (step.phoneOnly && !surface.name.startsWith("phone")) continue;
-    const id = `${surface.name}-${step.pct}`;
+async function testIdRect(page: Page, testId: string): Promise<Rect | null> {
+  return selectorRect(page, `[data-testid="${testId}"]`);
+}
 
-    test(`squint listening calm ${id}: notes stay quiet`, async ({ page }) => {
-      await page.setViewportSize({ width: surface.width, height: surface.height });
-      await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
-      await routeChecks(page, sampleReply);
-      await openScripted(page, { helper: SARAH });
-      await say(page, SAMPLE_LINES[0]);
-      // The "Say this" reminder covers the status card until dismissed (the
-      // matrix "said" state); the squint target is the status card + notes.
-      await expect(page.getByTestId("recording-reminder")).toBeVisible({ timeout: 10_000 });
-      await page.getByRole("button", { name: "I said it" }).click();
-      await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
-      // V3 calm has no status card: the notes are the calm content on the white page.
-      await expect(page.getByTestId("status-ok")).toHaveCount(0);
-      await expect(page.getByTestId("note")).toBeVisible({ timeout: 10_000 });
-      await freezeMotion(page);
-      const png = await page.screenshot();
-      const w = await loudness(page, png, {
-        notes: await regionRect(page, "notes"),
-      });
-      // Restraint, not order (see the finding above): on a calm screen nothing
-      // may shout. Legit calm notes peak at 0.095; NOTES_MAX sits mid-gap to
-      // the sabotage panels (0.69+), which must fail.
-      expect(w.notes, `calm ${id} weights ${JSON.stringify(w)}`).toBeLessThan(NOTES_MAX);
-    });
+function unionRect(rects: Array<Rect | null>): Rect | null {
+  const present = rects.filter((r): r is Rect => r !== null);
+  if (!present.length) return null;
+  const x0 = Math.min(...present.map((r) => r.x));
+  const y0 = Math.min(...present.map((r) => r.y));
+  const x1 = Math.max(...present.map((r) => r.x + r.w));
+  const y1 = Math.max(...present.map((r) => r.y + r.h));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
 
-    test(`squint warning careful ${id}: warning card leads chrome, notes stay quiet`, async ({ page }) => {
-      await page.setViewportSize({ width: surface.width, height: surface.height });
-      await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
-      await routeChecks(page, sampleReply);
-      await openScripted(page, { helper: SARAH });
-      await say(page, SAMPLE_LINES[1]);
-      await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
-      await freezeMotion(page);
-      const png = await page.screenshot();
-      const w = await loudness(page, png, {
-        status: await regionRect(page, "status-careful"),
-        notes: await regionRect(page, "notes"),
-        topbar: await regionRect(page, "top-bar"),
-      });
-      expect(w.status).toBeGreaterThanOrEqual(0);
-      // The yellow card must stand out from the top chrome on every surface
-      // (observed 0.058+ vs bar 0.037-); notes restraint as on calm (observed
-      // careful notes peak 0.137 < NOTES_MAX).
-      expect(w.status, `careful ${id} weights ${JSON.stringify(w)}`).toBeGreaterThan(w.topbar);
-      expect(w.notes, `careful ${id} weights ${JSON.stringify(w)}`).toBeLessThan(NOTES_MAX);
-    });
+/** Bottom-bar rival with the black Stop pill excluded: status chip + timer. */
+async function bottomBarNoStopRect(page: Page): Promise<Rect | null> {
+  return unionRect([
+    await selectorRect(page, '[data-testid="listen-bar"] [data-testid="bar-status"]'),
+    await selectorRect(page, '[data-testid="listen-bar"] .listen-timer'),
+  ]);
+}
 
-    test(`squint warning stop ${id}: STOP and hung-up lead false-alarm and bar`, async ({ page }) => {
-      await page.setViewportSize({ width: surface.width, height: surface.height });
-      await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
-      await routeChecks(page, sampleReply);
-      await openScripted(page, { helper: SARAH });
-      for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
-      await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-      await freezeMotion(page);
-      const png = await page.screenshot();
-      const hungupRect = await regionRect(page, "i-hung-up");
-      const w = await loudness(page, png, {
-        status: await regionRect(page, "status-stop"),
-        hungup: hungupRect,
-        falsealarm: await regionRect(page, "false-alarm"),
-        pill: await regionRect(page, "listening-pill"),
-        notes: await regionRect(page, "notes"),
-      });
-      // "I hung up" must exist at a tappable size: hiding it (null/-1) or
-      // shrinking it fails here before any ordering is consulted. Observed
-      // buttons are 328+ x 64+ CSS px.
-      expect(hungupRect, `stop ${id} hung-up missing`).not.toBeNull();
-      expect(hungupRect!.h, `stop ${id} hung-up height`).toBeGreaterThanOrEqual(40);
-      expect(hungupRect!.w, `stop ${id} hung-up width`).toBeGreaterThanOrEqual(200);
-      expect(w.hungup).toBeGreaterThanOrEqual(0);
-      // The olive button on the calm card is the loudest thing on the page
-      // (0.50+); camouflaging it to the card colour drops it to ~0.03, below both
-      // the quiet false-alarm link and the bar pill, so either regression fails.
-      expect(w.hungup, `stop ${id} weights ${JSON.stringify(w)}`).toBeGreaterThan(w.falsealarm);
-      expect(w.hungup, `stop ${id} weights ${JSON.stringify(w)}`).toBeGreaterThan(w.pill);
-      // The STOP block itself must out-shout the quiet false-alarm link
-      // (observed status 0.15+ vs false-alarm 0.13- on all 14 cells).
-      expect(w.status, `stop ${id} weights ${JSON.stringify(w)}`).toBeGreaterThan(w.falsealarm);
-      // Where the notes stay visible (wide surfaces), "I hung up" still leads
-      // them (0.52+ vs highlighted notes <=0.30). Phones replace the notes
-      // with "Your notes are saved" (notes === -1) while STOP shows.
-      if (w.notes >= 0) {
-        expect(w.hungup, `stop ${id} weights ${JSON.stringify(w)}`).toBeGreaterThan(w.notes);
+async function holdAudioUntilPress(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const Orig = window.AudioContext;
+    let pressed = false;
+    window.addEventListener("click", (e) => {
+      if (e.isTrusted) pressed = true;
+    }, true);
+    window.AudioContext = class extends Orig {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        if (!pressed) void super.suspend();
       }
-    });
-  }
+      get state(): AudioContextState {
+        return pressed ? super.state : "suspended";
+      }
+      resume(): Promise<void> {
+        return pressed ? super.resume() : new Promise(() => {});
+      }
+    } as typeof AudioContext;
+  });
+}
 
-test("squint sabotage calm: jet-black notes panel fails restraint", async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
+function assertBeatsAll(
+  label: string,
+  targetName: string,
+  targetRect: Rect | null,
+  w: Record<string, number>,
+  rivals: string[],
+  opts?: { button?: boolean },
+) {
+  expect(targetRect, `${label}: ${targetName} missing or off-screen`).not.toBeNull();
+  if (opts?.button && targetRect) {
+    expect(targetRect.h, `${label}: ${targetName} height >= 40px`).toBeGreaterThanOrEqual(40);
+    expect(targetRect.w, `${label}: ${targetName} width >= 200px`).toBeGreaterThanOrEqual(200);
+  }
+  const tVal = w[targetName];
+  expect(tVal, `${label}: ${targetName} loudness >= 0`).toBeGreaterThanOrEqual(0);
+  for (const r of rivals) {
+    if (w[r] < 0) continue; // rival hidden/absent on this viewport
+    expect(
+      tVal,
+      `${label}: ${targetName} (${tVal.toFixed(4)}) must beat ${r} (${w[r].toFixed(4)}) by ${RATIO}x (ratio ${(tVal / Math.max(w[r], 1e-6)).toFixed(2)}x) — weights ${JSON.stringify(w)}`,
+    ).toBeGreaterThan(w[r] * RATIO);
+  }
+}
+
+function roundWeights(w: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Math.round(v * 10000) / 10000]));
+}
+
+const CALM_LINES = [
+  "Hello, this is the pharmacy calling about your prescription.",
+  "Your refill is ready to pick up anytime after two o'clock.",
+  "Just give your name at the counter when you come in.",
+];
+
+const CALM_NOTES = [
+  "Pharmacy calling about your prescription.",
+  "Refill ready after 2 o'clock.",
+  "Give your name at the counter.",
+];
+
+const SAVED_CALL = {
+  id: "squint-saved-call",
+  startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  length: 360,
+  title: "Phone company billing call",
+  about: ["Caller claimed your phone service would be cut off today.", "Asked you to read back a 6-digit code texted to your phone."],
+  notes: ["Said he was Kevin from the phone company.", "Asked for the 6-digit code."],
+  fullText: "Hi, this is Kevin from the phone company. Read me the code we just texted you.",
+  verdict: "stop" as const,
+  reasons: [{ quote: "read me the code we just texted you", why: "A real company never asks for a code texted to your phone." }],
+  todoStates: {},
+  falseAlarm: false,
+  hungUp: true,
+  helperEmailedAt: new Date(Date.now() - 55 * 60 * 1000).toISOString(),
+};
+
+async function openFrontPage(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+  await page.goto(APP);
+  await waitForHydration(page);
+  await expect(page.getByTestId("welcome-try-sample")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await freezeMotion(page);
+}
+
+async function openDemoStart(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+  await holdAudioUntilPress(page);
+  await page.goto(`${APP}demo`);
+  await waitForHydration(page);
+  await expect(page.getByTestId("demo-start-button")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await freezeMotion(page);
+}
+
+async function openListeningCalm(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+  let count = 0;
+  await routeChecks(page, () => {
+    count = Math.min(count + 1, CALM_NOTES.length);
+    return { level: "ok", notes: CALM_NOTES.slice(0, count) };
+  });
+  await openScripted(page, { helper: SARAH });
+  await say(page, CALM_LINES[0]);
+  await expect(page.getByTestId("recording-reminder")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "I said it" }).click();
+  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  await say(page, CALM_LINES[1]);
+  await say(page, CALM_LINES[2]);
+  await expect(page.getByTestId("note")).toHaveCount(3, { timeout: 10_000 });
+  await expect(page.locator(".note-newest")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await freezeMotion(page);
+}
+
+async function openListeningCareful(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
-  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
-  await expect(page.getByTestId("note")).toBeVisible({ timeout: 10_000 });
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
   await freezeMotion(page);
-  // A solid black panel with white text screams to the human eye; the old
-  // saturation-times-luminance metric scored it ~0.002 (a false pass). The
-  // perceptual metric must score it at/above NOTES_MAX so the calm cell fails.
+}
+
+async function openListeningStop(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await freezeMotion(page);
+}
+
+async function openSavedCall(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async (call) => {
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    await db.putCall(call);
+    await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
+  }, SAVED_CALL);
+  await page.goto(`${APP}call?id=${SAVED_CALL.id}`);
+  await waitForHydration(page);
+  await expect(page.getByTestId("verdict-card")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await freezeMotion(page);
+}
+
+// ---- Screen 2: /demo --------------------------------------------------------
+
+for (const cell of CELLS) {
+  test(`squint demo ${cell.name}: olive Start the practice call leads every rival by ${RATIO}x`, async ({ page }) => {
+    await openDemoStart(page, cell);
+    const png = await page.screenshot();
+    const targetRect = await testIdRect(page, "demo-start-button");
+    const titleBlock = unionRect([
+      await selectorRect(page, '[data-testid="demo-start-screen"] h1'),
+      await selectorRect(page, '[data-testid="demo-start-screen"] > p'),
+    ]);
+    const w = await loudness(page, png, {
+      target: targetRect,
+      titleBlock,
+      ticks: await selectorRect(page, '[data-testid="demo-start-screen"] ul'),
+      volumeHint: await selectorRect(page, '[data-testid="demo-start-screen"] [class*="hint"]'),
+      topbar: await testIdRect(page, "top-bar"),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_DEMO_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(`demo ${cell.name}`, "target", targetRect, w, ["titleBlock", "ticks", "volumeHint", "topbar"], { button: true });
+  });
+}
+
+// ---- Screen 3: Listening calm -----------------------------------------------
+
+for (const cell of CELLS) {
+  test(`squint listening calm ${cell.name}: newest note leads rivals by ${RATIO}x, notes under ${NOTES_MAX}`, async ({ page }) => {
+    await openListeningCalm(page, cell);
+    const png = await page.screenshot();
+    const targetRect = await selectorRect(page, ".note-newest");
+    const w = await loudness(page, png, {
+      newest: targetRect,
+      olderNote: await selectorRect(page, ".note:not(.note-newest)"),
+      hangupRule: await testIdRect(page, "hangup-rule"),
+      saidJustNow: await testIdRect(page, "listen-live"),
+      bottomBar: await bottomBarNoStopRect(page),
+      notes: await testIdRect(page, "notes"),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_CALM_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(`calm ${cell.name}`, "newest", targetRect, w, ["olderNote", "hangupRule", "saidJustNow", "bottomBar"]);
+    expect(w.notes, `calm ${cell.name}: notes panel under ${NOTES_MAX} — ${JSON.stringify(roundWeights(w))}`).toBeLessThan(NOTES_MAX);
+  });
+}
+
+// ---- Screen 4: Be careful ---------------------------------------------------
+
+for (const cell of CELLS) {
+  test(`squint careful ${cell.name}: amber card leads rivals by ${RATIO}x, notes under ${NOTES_MAX}`, async ({ page }) => {
+    if (cell.name === "phone-200") {
+      // Planner ruling (2026-12-21): real design finding on phone-200 — zoomed notes (0.1577)
+      // out-shout the pale amber Be careful card (0.1178, 0.75x < 1.2x). Kept at 1.2x with
+      // test.fail() so the test flips automatically once the design adds visual weight.
+      test.fail(true, "Design finding: phone-200 zoomed notes (0.1577) beat pale amber Be careful card (0.1178, 0.75x < 1.2x)");
+    }
+    await openListeningCareful(page, cell);
+    const png = await page.screenshot();
+    const targetRect = await testIdRect(page, "status-careful");
+    const w = await loudness(page, png, {
+      careful: targetRect,
+      notes: await testIdRect(page, "notes"),
+      topbar: await testIdRect(page, "top-bar"),
+      bottomBar: await bottomBarNoStopRect(page),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_CAREFUL_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(`careful ${cell.name}`, "careful", targetRect, w, ["notes", "topbar", "bottomBar"]);
+    if (w.notes >= 0) {
+      expect(w.notes, `careful ${cell.name}: notes under ${NOTES_MAX}`).toBeLessThan(NOTES_MAX);
+    }
+  });
+}
+
+// ---- Screen 5: Listening with STOP card -------------------------------------
+
+for (const cell of CELLS) {
+  test(`squint stop ${cell.name}: olive I hung up leads every rival by ${RATIO}x; STOP card beats notes`, async ({ page }) => {
+    await openListeningStop(page, cell);
+    const png = await page.screenshot();
+    const targetRect = await testIdRect(page, "i-hung-up");
+    const w = await loudness(page, png, {
+      hungup: targetRect,
+      stopCard: await testIdRect(page, "status-stop"),
+      callSarah: await testIdRect(page, "stop-call"),
+      falseAlarm: await testIdRect(page, "false-alarm"),
+      notes: await testIdRect(page, "notes"),
+      pill: await testIdRect(page, "listening-pill"),
+      bottomBar: await bottomBarNoStopRect(page),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_STOP_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(`stop ${cell.name}`, "hungup", targetRect, w, ["callSarah", "falseAlarm", "notes", "pill", "bottomBar"], {
+      button: true,
+    });
+    if (w.notes >= 0) {
+      expect(
+        w.stopCard,
+        `stop ${cell.name}: STOP card (${w.stopCard.toFixed(4)}) must beat notes (${w.notes.toFixed(4)}) by ${RATIO}x`,
+      ).toBeGreaterThan(w.notes * RATIO);
+    }
+  });
+}
+
+// ---- Screen 6: Saved call /call?id=... --------------------------------------
+
+for (const cell of CELLS) {
+  test(`squint saved call ${cell.name}: verdict card leads rivals by ${RATIO}x`, async ({ page }) => {
+    await openSavedCall(page, cell);
+    const png = await page.screenshot();
+    const targetRect = await testIdRect(page, "verdict-card");
+    const w = await loudness(page, png, {
+      verdict: targetRect,
+      meta: await testIdRect(page, "call-facts"),
+      notesList: await selectorRect(page, '[data-testid="call-summary"] section:not([data-testid="verdict-card"]) ul'),
+      menu: await testIdRect(page, "call-more"),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_SAVED_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(`saved ${cell.name}`, "verdict", targetRect, w, ["meta", "notesList", "menu"]);
+  });
+}
+
+// ---- Screen 1: Front page / (written after front-page STOP picture merged) --
+
+for (const cell of CELLS) {
+  test(`squint front page ${cell.name}: olive Try a sample call leads every rival by ${RATIO}x; headline beats subline`, async ({
+    page,
+  }) => {
+    await openFrontPage(page, cell);
+    const png = await page.screenshot();
+    const targetRect = await testIdRect(page, "welcome-try-sample");
+    const w = await loudness(page, png, {
+      samplePill: targetRect,
+      realCall: await testIdRect(page, "welcome-start-real-call"),
+      topbar: await testIdRect(page, "top-bar"),
+      steps: await selectorRect(page, '[data-testid="welcome-onboarding"] ol'),
+      stopPicture: await testIdRect(page, "onboarding-capture"),
+      headline: await selectorRect(page, '[data-testid="welcome-onboarding"] h1'),
+      subline: await testIdRect(page, "onboarding-subline"),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_FRONT_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(`front ${cell.name}`, "samplePill", targetRect, w, ["realCall", "topbar", "steps", "stopPicture"], {
+      button: true,
+    });
+    expect(
+      w.headline,
+      `front ${cell.name}: headline (${w.headline.toFixed(4)}) must beat subline (${w.subline.toFixed(4)}) by ${RATIO}x`,
+    ).toBeGreaterThan(w.subline * RATIO);
+  });
+}
+
+// ---- Sabotage tests: notes-panel restraint (black, red) ---------------------
+
+test("squint sabotage calm: jet-black notes panel fails restraint", async ({ page }) => {
+  await openListeningCalm(page, CELLS[0]);
   await page.addStyleTag({
     content:
       '[data-testid="notes"], [data-testid="notes"] * { background: #000000 !important; color: #ffffff !important; border-color: #000000 !important; font-weight: 900 !important; }',
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const w = await loudness(page, await page.screenshot(), { notes: await regionRect(page, "notes") });
-  // eslint-disable-next-line no-console
-  console.log("SQUINT_SABOTAGE_BLACK", JSON.stringify(w));
-  expect(w.notes, `black-notes sabotage weights ${JSON.stringify(w)}`).toBeGreaterThanOrEqual(NOTES_MAX);
+  const w = await loudness(page, await page.screenshot(), { notes: await testIdRect(page, "notes") });
+  expect(w.notes, `black-notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
 });
 
 test("squint sabotage calm: solid red notes panel fails restraint", async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
-  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
-  await expect(page.getByTestId("note")).toBeVisible({ timeout: 10_000 });
-  await freezeMotion(page);
+  await openListeningCalm(page, CELLS[0]);
   await page.addStyleTag({
-    content:
-      '[data-testid="notes"], [data-testid="notes"] * { background: #cc0000 !important; color: #ffffff !important; }',
+    content: '[data-testid="notes"], [data-testid="notes"] * { background: #cc0000 !important; color: #ffffff !important; }',
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const w = await loudness(page, await page.screenshot(), { notes: await regionRect(page, "notes") });
-  // eslint-disable-next-line no-console
-  console.log("SQUINT_SABOTAGE_RED", JSON.stringify(w));
-  expect(w.notes, `red-notes sabotage weights ${JSON.stringify(w)}`).toBeGreaterThanOrEqual(NOTES_MAX);
+  const w = await loudness(page, await page.screenshot(), { notes: await testIdRect(page, "notes") });
+  expect(w.notes, `red-notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
 });
 
-test("squint sabotage stop: hiding I-hung-up is caught", async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
-  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-  await freezeMotion(page);
+// ---- Sabotage pairs (hide + white-on-white camouflage) per target -----------
+
+const CAMO_CSS = (sel: string) =>
+  `${sel}, ${sel} * { background: #ffffff !important; color: #ffffff !important; border-color: #ffffff !important; box-shadow: none !important; fill: #ffffff !important; stroke: #ffffff !important; }`;
+
+test("squint sabotage front page: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openFrontPage(page, CELLS[0]);
+  // Camouflage: white-on-white loses to realCall rival (fails 1.2x).
+  await page.addStyleTag({ content: CAMO_CSS('[data-testid="welcome-try-sample"]') });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const camo = await loudness(page, await page.screenshot(), {
+    samplePill: await testIdRect(page, "welcome-try-sample"),
+    realCall: await testIdRect(page, "welcome-start-real-call"),
+  });
+  expect(camo.samplePill, `front camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.realCall * RATIO);
+
+  // Hide: rect disappears and loudness is -1.
+  await page.addStyleTag({ content: '[data-testid="welcome-try-sample"] { display: none !important; }' });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const hiddenRect = await testIdRect(page, "welcome-try-sample");
+  const hidden = await loudness(page, await page.screenshot(), { samplePill: hiddenRect });
+  expect(hiddenRect).toBeNull();
+  expect(hidden.samplePill).toBeLessThan(0);
+});
+
+test("squint sabotage demo: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openDemoStart(page, CELLS[0]);
+  await page.addStyleTag({ content: CAMO_CSS('[data-testid="demo-start-button"]') });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const titleBlock = unionRect([
+    await selectorRect(page, '[data-testid="demo-start-screen"] h1'),
+    await selectorRect(page, '[data-testid="demo-start-screen"] > p'),
+  ]);
+  const camo = await loudness(page, await page.screenshot(), {
+    target: await testIdRect(page, "demo-start-button"),
+    titleBlock,
+    ticks: await selectorRect(page, '[data-testid="demo-start-screen"] ul'),
+    volumeHint: await selectorRect(page, '[data-testid="demo-start-screen"] [class*="hint"]'),
+    topbar: await testIdRect(page, "top-bar"),
+  });
+  const loudestRival = Math.max(camo.titleBlock, camo.ticks, camo.volumeHint, camo.topbar);
+  expect(camo.target, `demo camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(loudestRival * RATIO);
+
+  await page.addStyleTag({ content: '[data-testid="demo-start-button"] { display: none !important; }' });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const hiddenRect = await testIdRect(page, "demo-start-button");
+  const hidden = await loudness(page, await page.screenshot(), { target: hiddenRect });
+  expect(hiddenRect).toBeNull();
+  expect(hidden.target).toBeLessThan(0);
+});
+
+test("squint sabotage calm: hide and white-on-white camouflage newest note fail", async ({ page }) => {
+  await openListeningCalm(page, CELLS[0]);
+  await page.addStyleTag({ content: CAMO_CSS(".note-newest") });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const camo = await loudness(page, await page.screenshot(), {
+    newest: await selectorRect(page, ".note-newest"),
+    olderNote: await selectorRect(page, ".note:not(.note-newest)"),
+  });
+  expect(camo.newest, `calm camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.olderNote * RATIO);
+
+  await page.addStyleTag({ content: ".note-newest { display: none !important; }" });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const hiddenRect = await selectorRect(page, ".note-newest");
+  const hidden = await loudness(page, await page.screenshot(), { newest: hiddenRect });
+  expect(hiddenRect).toBeNull();
+  expect(hidden.newest).toBeLessThan(0);
+});
+
+test("squint sabotage careful: hide and white-on-white camouflage amber card fail", async ({ page }) => {
+  await openListeningCareful(page, CELLS[0]);
+  await page.addStyleTag({ content: CAMO_CSS('[data-testid="status-careful"]') });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const camo = await loudness(page, await page.screenshot(), {
+    careful: await testIdRect(page, "status-careful"),
+    notes: await testIdRect(page, "notes"),
+  });
+  expect(camo.careful, `careful camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.notes * RATIO);
+
+  await page.addStyleTag({ content: '[data-testid="status-careful"] { display: none !important; }' });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const hiddenRect = await testIdRect(page, "status-careful");
+  const hidden = await loudness(page, await page.screenshot(), { careful: hiddenRect });
+  expect(hiddenRect).toBeNull();
+  expect(hidden.careful).toBeLessThan(0);
+});
+
+test("squint sabotage stop: hide and card-colour camouflage I hung up fail", async ({ page }) => {
+  await openListeningStop(page, CELLS[0]);
+  // Camouflage into the STOP card's own background (#fbe9e7): invisible to the eye.
+  await page.addStyleTag({
+    content:
+      '[data-testid="i-hung-up"], [data-testid="i-hung-up"] * { background: var(--color-stop-card-bg) !important; color: var(--color-stop-card-bg) !important; border-color: var(--color-stop-card-bg) !important; box-shadow: none !important; }',
+  });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const camo = await loudness(page, await page.screenshot(), {
+    hungup: await testIdRect(page, "i-hung-up"),
+    callSarah: await testIdRect(page, "stop-call"),
+    bottomBar: await bottomBarNoStopRect(page),
+  });
+  const loudestRival = Math.max(camo.callSarah, camo.bottomBar);
+  expect(camo.hungup, `stop camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(loudestRival * RATIO);
+
   await page.addStyleTag({ content: '[data-testid="i-hung-up"] { display: none !important; }' });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  // The visibility guard (rect null / hungup -1) must catch the hidden button.
-  const hungupRect = await regionRect(page, "i-hung-up");
-  const w = await loudness(page, await page.screenshot(), { hungup: hungupRect });
-  // eslint-disable-next-line no-console
-  console.log("SQUINT_SABOTAGE_HIDDEN", JSON.stringify(w));
-  expect(hungupRect, "hidden hung-up must lose its rect").toBeNull();
-  expect(w.hungup).toBeLessThan(0);
+  const hiddenRect = await testIdRect(page, "i-hung-up");
+  const hidden = await loudness(page, await page.screenshot(), { hungup: hiddenRect });
+  expect(hiddenRect).toBeNull();
+  expect(hidden.hungup).toBeLessThan(0);
 });
 
-test("squint sabotage stop: camouflaged I-hung-up loses its loudness", async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
-  await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
-  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-  await freezeMotion(page);
-  const before = await loudness(page, await page.screenshot(), {
-    hungup: await regionRect(page, "i-hung-up"),
-    falsealarm: await regionRect(page, "false-alarm"),
-  });
-  // Card-coloured button: same size, invisible to the eye on the V3 calm card.
-  // The metric must see the button drop from the loudest thing on the screen
-  // to the quiet card level (the surrounding ring still holds neighbouring text,
-  // so compare with its own real weight, not the false-alarm link's).
-  await page.addStyleTag({
-    content:
-      '[data-testid="i-hung-up"], [data-testid="i-hung-up"] * { background: #fbe9e7 !important; color: #fbe9e7 !important; border-color: #fbe9e7 !important; box-shadow: none !important; }',
-  });
+test("squint sabotage saved call: hide and white-on-white camouflage verdict card fail", async ({ page }) => {
+  await openSavedCall(page, CELLS[0]);
+  await page.addStyleTag({ content: CAMO_CSS('[data-testid="verdict-card"]') });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const after = await loudness(page, await page.screenshot(), { hungup: await regionRect(page, "i-hung-up") });
-  // eslint-disable-next-line no-console
-  console.log("SQUINT_SABOTAGE_CAMO", JSON.stringify({ before, after }));
-  expect(before.hungup, `real button leads false-alarm ${JSON.stringify(before)}`).toBeGreaterThan(before.falsealarm);
-  expect(after.hungup, `camo weights ${JSON.stringify({ before, after })}`).toBeLessThan(before.hungup * 0.25);
+  const camo = await loudness(page, await page.screenshot(), {
+    verdict: await testIdRect(page, "verdict-card"),
+    menu: await testIdRect(page, "call-more"),
+    notesList: await selectorRect(page, '[data-testid="call-summary"] section:not([data-testid="verdict-card"]) ul'),
+  });
+  const loudestRival = Math.max(camo.menu, camo.notesList);
+  expect(camo.verdict, `saved camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(loudestRival * RATIO);
+
+  await page.addStyleTag({ content: '[data-testid="verdict-card"] { display: none !important; }' });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const hiddenRect = await testIdRect(page, "verdict-card");
+  const hidden = await loudness(page, await page.screenshot(), { verdict: hiddenRect });
+  expect(hiddenRect).toBeNull();
+  expect(hidden.verdict).toBeLessThan(0);
 });
