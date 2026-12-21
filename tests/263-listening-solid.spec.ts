@@ -327,7 +327,10 @@ test.describe("commit boundaries and saving", () => {
     await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
     await holdSaves(page);
     await page.getByTestId("stop-listening").click();
-    await expect(page.getByTestId("stop-listening")).toBeDisabled();
+    // V4-5: the after-call card shows at once (the save runs in parallel) and the Stop pill
+    // is replaced by Stay here / Open now.
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("stop-listening")).toHaveCount(0);
     await page.evaluate(() => {
       const track = (window as unknown as { __fake: { tracks: MediaStreamTrack[] } }).__fake.tracks.at(-1)!;
       track.stop();

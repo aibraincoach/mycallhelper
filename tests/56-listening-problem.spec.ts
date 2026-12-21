@@ -249,7 +249,8 @@ test.describe("phone 360x700 at 200%", () => {
     });
 
     test(`the card matches the board, text shown (${contrast} contrast)`, async ({ page }) => {
-      test.fail(true, "360x700 at 200%: the app's 44px text (board 40px) leaves no room for the problem text; it gives way so Try again stays reachable; reported");
+      // Item 9 / V4: the problem text (with the hang-up guidance) stays visible at 200%; the
+      // body scrolls, so Try again stays reachable.
       await page.setViewportSize({ width: 360, height: 700 });
       await seedSettings(page, { textStep: 4, contrast });
       await toProblem(page);
