@@ -70,8 +70,13 @@ test.describe("sizes (Issue 87, 94)", () => {
         // Issue 263: with no saved calls there is nothing to search, so the search box is hidden.
         expect(names).not.toContain("Find a call");
         for (const c of sizes) {
-          // Designer 19:22Z: the Start listening pill is capped at 28px on phones at 175%+.
+          // Designer 19:22Z / PR #277: Start listening on phones and the two secondary links
+          // ("Try a sample call", "How to use this") cap at 28px at 175%+ so 360x780 200% fits.
           if (c.name === "Start listening" && s.width < 500 && step === 4) continue;
+          if ((c.name === "Try a sample call" || c.name === "How to use this") && step === 4) {
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
+            continue;
+          }
           expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         }
         // With a saved call the search box is shown at body size or more.
@@ -99,6 +104,10 @@ test.describe("sizes (Issue 87, 94)", () => {
         expect(withCall.map((c) => c.name)).toContain("Find a call");
         for (const c of withCall) {
           if (c.name === "Start listening" && s.width < 500 && step === 4) continue;
+          if ((c.name === "Try a sample call" || c.name === "How to use this") && step === 4) {
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
+            continue;
+          }
           expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         }
         const helper = page.getByTestId("helper-line");

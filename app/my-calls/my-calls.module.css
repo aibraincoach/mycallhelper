@@ -131,7 +131,9 @@
   }
 }
 
-/* Issue 263 gap (d): empty My calls shows the three numbered steps above Start listening. */
+/* Issue 263 gap (d): empty My calls shows the three numbered steps above Start listening.
+   Steps scale with --text-scale like the front-page body; at 175%+ the secondary links cap
+   at 28px so 360x780 200% stays on one screen. */
 .emptySteps {
   flex: 0 1 auto;
   min-height: 0;
@@ -156,7 +158,7 @@
 
 .emptyStepNum {
   font-family: var(--font-display);
-  font-size: min(calc(28px * var(--text-scale)), 32px);
+  font-size: min(calc(28px * var(--text-scale)), 38px);
   font-weight: 400;
   line-height: 1.1;
   color: var(--color-ink-muted);
@@ -168,16 +170,16 @@
 
 .emptyStepTitle {
   margin: 0;
-  font-size: min(calc(var(--font-body) * var(--text-scale)), 26px);
+  font-size: min(calc(var(--font-body) * var(--text-scale)), 32px);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
   color: var(--color-ink);
 }
 
 .emptyStepLine {
   margin: 0;
-  font-size: min(calc(18px * var(--text-scale)), 20px);
-  line-height: 1.35;
+  font-size: min(calc(18px * var(--text-scale)), 26px);
+  line-height: 1.25;
   color: var(--color-ink-muted);
 }
 
@@ -187,6 +189,11 @@
 
 .emptySampleRow a {
   color: var(--color-ink);
+}
+
+:global(:is([data-text-step="3"], [data-text-step="4"])) .emptySampleRow a,
+:global(:is([data-text-step="3"], [data-text-step="4"])) .footer a {
+  font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
 }
 
 @media (max-width: 599.98px) {
@@ -202,19 +209,19 @@
   .emptyStepNum {
     flex: none;
     min-width: 24px;
-    font-size: 24px;
-    line-height: 1.2;
+    font-size: min(calc(24px * var(--text-scale)), 32px);
+    line-height: 1.15;
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .emptyStepList {
     gap: var(--space-2);
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .emptyStepTitle {
-    font-size: 22px;
-    line-height: 1.2;
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 30px);
+    line-height: 1.15;
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .emptyStepLine {
-    font-size: 18px;
-    line-height: 1.25;
+    font-size: min(calc(18px * var(--text-scale)), 24px);
+    line-height: 1.2;
   }
 }
 

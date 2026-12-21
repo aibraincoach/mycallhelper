@@ -384,6 +384,52 @@ test.describe("How to use this and empty My calls", () => {
       return steps.bottom <= start.top + 1;
     });
     expect(above, "three numbered steps sit above Start listening").toBe(true);
+    // Designer fix on PR #277: empty My calls steps scale up with --text-scale, links cap at 28px,
+    // and 360x780 at 200% stays on one screen with all steps + links + Start listening visible.
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("call-list-empty")).toBeVisible();
+    const at100 = await page.evaluate(() => {
+      const title = document.querySelector<HTMLElement>('[data-testid="empty-step-speaker"] p')!;
+      const line = document.querySelectorAll<HTMLElement>('[data-testid="empty-step-speaker"] p')[1]!;
+      return { titlePx: parseFloat(getComputedStyle(title).fontSize), linePx: parseFloat(getComputedStyle(line).fontSize) };
+    });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByTestId("call-list-empty")).toBeVisible();
+    const at200 = await page.evaluate(() => {
+      const stepsEl = document.querySelector<HTMLElement>('[data-testid="call-list-empty"]')!;
+      const title = document.querySelector<HTMLElement>('[data-testid="empty-step-speaker"] p')!;
+      const line = document.querySelectorAll<HTMLElement>('[data-testid="empty-step-speaker"] p')[1]!;
+      const sample = document.querySelector<HTMLElement>('[data-testid="try-sample-call"]')!;
+      const how = document.querySelector<HTMLElement>('[data-testid="how-to-use"]')!;
+      const start = document.querySelector<HTMLElement>('[data-testid="start-card"]')!.getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollHeight - window.innerHeight,
+        stepsScroll: stepsEl.scrollHeight - stepsEl.clientHeight,
+        titlePx: parseFloat(getComputedStyle(title).fontSize),
+        linePx: parseFloat(getComputedStyle(line).fontSize),
+        samplePx: parseFloat(getComputedStyle(sample).fontSize),
+        howPx: parseFloat(getComputedStyle(how).fontSize),
+        howBottom: how.getBoundingClientRect().bottom,
+        startTop: start.top,
+      };
+    });
+    expect(at200.overflow, "360x780 200% empty My calls: no page scroll").toBeLessThanOrEqual(0);
+    expect(at200.stepsScroll, "360x780 200% empty My calls: all 3 steps fit without scrolling").toBeLessThanOrEqual(1);
+    expect(at200.titlePx, "step title scales up at 200%").toBeGreaterThan(at100.titlePx);
+    expect(at200.linePx, "step line scales up at 200%").toBeGreaterThan(at100.linePx);
+    expect(at200.samplePx, "Try a sample call caps at 28px").toBeLessThanOrEqual(28);
+    expect(at200.howPx, "How to use this caps at 28px").toBeLessThanOrEqual(28);
+    expect(at200.howBottom, "links stay clear above Start listening").toBeLessThanOrEqual(at200.startTop + 1);
+
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.reload();
+    await waitForHydration(page);
     await page.getByTestId("how-to-use").click();
     await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
     await expect(page.getByTestId("welcome-onboarding")).toBeVisible();

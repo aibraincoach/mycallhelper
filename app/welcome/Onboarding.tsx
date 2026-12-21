@@ -13,7 +13,7 @@ import styles from "./welcome.module.css";
 /** Below 600px the front page is one screen; the capture takes what is left under the privacy line. */
 const PHONE_QUERY = "(max-width: 599.98px)";
 /** The capture is hidden when less than this much room is left under the intro. */
-const CAPTURE_MIN_HEIGHT = 160;
+const CAPTURE_MIN_HEIGHT = 240;
 
 export function Onboarding() {
   const t = useT();
