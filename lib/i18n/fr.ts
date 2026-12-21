@@ -260,7 +260,9 @@ export const fr: Messages = {
 
   sampleEnd: {
     practice: "C'était un appel d'exemple.",
-    ready: "Prêt pour un vrai appel?",
+    realLine: "Lors d'un vrai appel, je fais la même chose : j'écris des notes et j'affiche ARRÊT si on vous demande un code, de l'argent ou votre écran.",
+    startReal: "Commencer un vrai appel",
+    readNotes: "Lire les notes de pratique",
     notNow: "Pas maintenant",
   },
 
@@ -308,9 +310,12 @@ export const fr: Messages = {
   },
 
   demo: {
-    title: "Appel d'exemple",
-    lede: "Ceci fait jouer un faux appel frauduleux pour vous montrer ce que je fais. Le microphone n'est pas utilisé.",
-    start: "Lancer l'appel d'exemple",
+    barTitle: "Appel d'exemple",
+    title: "Essayez d'abord un appel de pratique.",
+    lede: "Vous entendrez un faux appel frauduleux. Regardez-moi écrire des notes, puis afficher ARRÊT.",
+    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Rien n'est enregistré"],
+    start: "Commencer l'appel de pratique",
+    hint: "Montez le volume pour pouvoir l'entendre.",
   },
 
   listening: {

@@ -31,8 +31,8 @@
 }
 
 :root:not([data-contrast="high"]) {
-  --color-bg: #F7F4EC;
-  --color-surface: #FFFDF8;
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
   --color-text: #1A1A17;
   --color-muted: #4A463D;
   --color-text-muted: #4A463D;

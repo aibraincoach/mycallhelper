@@ -11,9 +11,9 @@ const SELF_START_WAIT_MS = 400;
 
 /**
  * Public entry for README / Product Hunt: starts the §9 sample through the real path.
- * #80 Part B: a browser that keeps audio suspended until a press (Chrome on a
- * direct link, Safari) gets one button. Browsers that start audio by themselves
- * go straight to the sample and never see it.
+ * A browser that keeps audio suspended until a press (Chrome on a direct link, Safari)
+ * gets the V3 practice-call start screen. Browsers that start audio by themselves go
+ * straight to the sample and never see it.
  */
 export default function DemoEntryPage() {
   const d = useT().demo;
@@ -52,6 +52,16 @@ export default function DemoEntryPage() {
     <div className={styles.screen} data-testid="demo-start-screen">
       <h1 className={styles.title}>{d.title}</h1>
       <p className={styles.lede}>{d.lede}</p>
+      <ul className={styles.ticks}>
+        {d.ticks.map((tick) => (
+          <li key={tick} className={styles.tick}>
+            <svg className={styles.check} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <path d="M5 12.5l4.5 4.5L19 7" />
+            </svg>
+            <span>{tick}</span>
+          </li>
+        ))}
+      </ul>
       <div className={styles.pin}>
         <button
           type="button"
@@ -67,6 +77,7 @@ export default function DemoEntryPage() {
           </svg>
           <span>{d.start}</span>
         </button>
+        <p className={styles.hint}>{d.hint}</p>
       </div>
     </div>
   );
