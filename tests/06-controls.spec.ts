@@ -24,7 +24,8 @@ test("every rendered control does what its label says", async ({ page }) => {
   const wideTrigger = page.getByRole("button", { name: "Text size, contrast, and language" });
   await wideTrigger.click();
   await expect(wideTrigger).toHaveAttribute("aria-expanded", "true");
-  expect(await visibleButtonNames(page)).toEqual(["Aa", "−", "+", "", "Start listening"]);
+  // Item 8: the Display sheet has its round × close button too.
+  expect(await visibleButtonNames(page)).toEqual(["Aa", "×", "−", "+", "", "Start listening"]);
 
   // Bigger text raises the step; Smaller text becomes available.
   await page.getByRole("button", { name: "Bigger text", exact: true }).click();

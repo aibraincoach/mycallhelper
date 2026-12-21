@@ -147,7 +147,9 @@ test.describe("Display sheet (Aa)", () => {
       const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
       const cs = getComputedStyle(el);
       const title = el.querySelector("p")!;
-      const rows = Array.from(el.children).filter((c) => c.tagName === "DIV" || c.tagName === "LABEL") as HTMLElement[];
+      const rows = (Array.from(el.children) as HTMLElement[]).filter(
+        (c) => (c.tagName === "DIV" || c.tagName === "LABEL") && !(c.className || "").includes("sheetHead"),
+      );
       const round = Array.from(el.querySelectorAll<HTMLElement>("[class*='round']"));
       const sw = el.querySelector<HTMLElement>('[role="switch"]')!;
       const grab = el.querySelector<HTMLElement>("[class*='grab']")!;
@@ -197,7 +199,8 @@ test.describe("Display sheet (Aa)", () => {
     expect(m.overflow, "sheet fits one screen, no scroll").toBeLessThanOrEqual(0);
   });
 
-  test("laptop: 360px popover", async ({ page }) => {
+  test("laptop: centred dialog, max-width 480, radius 16, dimmed page", async ({ page }) => {
+    // Item 8 (board Missing-C frame 9): the same content as a centred dialog on laptop.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(MY_CALLS);
     await waitForHydration(page);
@@ -207,19 +210,29 @@ test.describe("Display sheet (Aa)", () => {
       const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
       const grab = el.querySelector<HTMLElement>("[class*='grab']")!;
+      const backdrop = document.querySelector<HTMLElement>('[data-testid="display-backdrop"]')!;
+      const sb = getComputedStyle(backdrop);
       return {
         width: Math.round(r.width),
         bg: cs.backgroundColor,
         radius: cs.borderTopLeftRadius,
         grabDisplay: getComputedStyle(grab).display,
         inView: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight,
+        centreX: Math.abs(r.left + r.width / 2 - window.innerWidth / 2),
+        centreY: Math.abs(r.top + r.height / 2 - window.innerHeight / 2),
+        backdropDisplay: sb.display,
+        backdropBg: sb.backgroundColor,
       };
     });
-    expect(m.width).toBe(360);
+    expect(m.width).toBe(480);
     expect(m.bg).toBe("rgb(255, 255, 255)");
-    expect(m.radius).toBe("20px");
+    expect(m.radius).toBe("16px");
     expect(m.grabDisplay).toBe("none");
     expect(m.inView).toBe(true);
+    expect(m.centreX).toBeLessThanOrEqual(1);
+    expect(m.centreY).toBeLessThanOrEqual(1);
+    expect(m.backdropDisplay).not.toBe("none");
+    expect(m.backdropBg).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   test("phone 200%: the sheet's own words scale and a dim backdrop sits behind it", async ({ page }) => {

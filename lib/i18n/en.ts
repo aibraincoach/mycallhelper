@@ -79,6 +79,9 @@ export const en = {
     language: "Language",
     display: "Display",
     highContrastLabel: "High contrast",
+    /** Item 8: the Display sheet's round close button and the muted text-size value. */
+    close: "Close",
+    sizeNames: ["Smallest", "Smaller", "Standard", "Bigger", "Biggest"],
   },
 
   welcome: {

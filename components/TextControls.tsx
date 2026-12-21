@@ -17,6 +17,8 @@ function LanguageRow() {
   const t = useT();
   const { lang, offered, setLang } = useLangChoice();
   const choices: Lang[] = offered.includes(lang) ? [...offered] : [...offered, lang];
+  // Item 8 (planner): fr/es stay un-offered until reviewed (issue 308); with English only the row
+  // is hidden (no dead "English ›").
   if (choices.length < 2) return null;
   return (
     <label className={styles.languageRow} htmlFor={LANG_SELECT_ID} data-testid="language-row">
@@ -53,12 +55,35 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const textSizeLabelId = useId();
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      // Item 8: while open, Tab stays inside the dialog (focus trap).
+      if (event.key === "Tab") {
+        const sheet = sheetRef.current;
+        if (!sheet) return;
+        const focusables = Array.from(
+          sheet.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'),
+        ).filter((el) => el.getClientRects().length > 0);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey) {
+          if (active === first || !sheet.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !sheet.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+        return;
+      }
       if (event.key !== "Escape") return;
       // Escape from inside the sheet puts focus back on "Aa", so it doesn't land on a
       // hidden control or on the page (PR 151 review). A press outside leaves focus alone.
@@ -108,16 +133,39 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
 
       <div
         id={PANEL_ID}
+        ref={sheetRef}
         className={styles.sheet}
         data-open={open ? "true" : "false"}
         data-testid="readability-controls"
+        role="dialog"
+        aria-modal={open ? "true" : undefined}
+        aria-label={t.textControls.display}
       >
         <span className={styles.grab} aria-hidden="true" />
-        <p className={styles.sheetTitle}>{t.textControls.display}</p>
+        <div className={styles.sheetHead}>
+          <p className={styles.sheetTitle}>{t.textControls.display}</p>
+          <button
+            type="button"
+            className={styles.close}
+            aria-label={t.textControls.close}
+            data-testid="display-close"
+            onClick={() => {
+              setOpen(false);
+              triggerRef.current?.focus();
+            }}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
 
         <div className={styles.row}>
-          <span className={styles.rowLabel} id={textSizeLabelId}>
-            {t.textControls.textSize}
+          <span className={styles.rowLabelCol}>
+            <span className={styles.rowLabel} id={textSizeLabelId}>
+              {t.textControls.textSize}
+            </span>
+            <span className={styles.rowValue} data-testid="text-size-value">
+              {t.textControls.sizeNames[settings.textStep]}
+            </span>
           </span>
           <div className={styles.stepButtons} role="group" aria-labelledby={textSizeLabelId}>
             <button
