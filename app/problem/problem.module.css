@@ -117,6 +117,9 @@
 /* Item 9: the underlined "Go to My calls" text link under Try again (frames 14a-14e). */
 .goToMyCalls {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: inherit;
   color: var(--color-ink);
   text-decoration: underline;

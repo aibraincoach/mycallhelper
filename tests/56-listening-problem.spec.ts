@@ -159,7 +159,8 @@ test.describe("problem matrix", () => {
               tryAgainIn: inScreen(".problem-try-again"),
               // V4: the problem card sits in the warning space; its text still carries the
               // hang-up guidance; notes stay visible below it.
-              guidance: /hang up and call back/i.test(card.textContent ?? ""),
+              // innerText: only VISIBLE text counts (a display:none guidance line is not guidance).
+              guidance: /hang up and call back/i.test(card.innerText ?? ""),
               notes: shown("[data-notes]"),
               card: {
                 bg: cardCs.backgroundColor,

@@ -515,7 +515,14 @@ test.describe("connecting state (designer 4:02Z)", () => {
       const r = tryAgain.getBoundingClientRect();
       return {
         tryAgain: { text: tryAgain.textContent, h: r.height, bg: getComputedStyle(tryAgain).backgroundColor, radius: getComputedStyle(tryAgain).borderRadius },
-        back: { text: back.textContent, deco: getComputedStyle(back).textDecorationLine },
+        back: {
+          text: back.textContent,
+          // Item 9 (board Missing-D frame 12): Go back is an outline pill, not an underlined link.
+          deco: getComputedStyle(back).textDecorationLine,
+          border: getComputedStyle(back).borderTopWidth,
+          radius: getComputedStyle(back).borderRadius,
+          bg: getComputedStyle(back).backgroundColor,
+        },
         focused: document.activeElement?.getAttribute("data-testid"),
       };
     });
@@ -524,7 +531,10 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(card.tryAgain.bg).toBe("rgb(70, 82, 26)");
     expect(card.tryAgain.radius).toBe("999px");
     expect(card.back.text).toBe("Go back");
-    expect(card.back.deco).toContain("underline");
+    expect(card.back.deco).toBe("none");
+    expect(card.back.border).toBe("2px");
+    expect(card.back.radius).toBe("999px");
+    expect(card.back.bg).toBe("rgb(255, 255, 255)");
     expect(card.focused, "focus moves to Try again when the connecting bar clears").toBe("connect-try-again");
 
     // Try again: busy with aria-busy and "Trying again…", the card stays until it connects.

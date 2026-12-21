@@ -139,7 +139,9 @@ function StoppedCard({ stopped }: { stopped: Extract<NonNullable<ListeningProble
   const t = useT().listening.sessionStopped;
   return (
     <div className="problem-card" data-testid="session-stopped" data-reason={stopped.reason}>
-      <h2 className="problem-title">{t.title}</h2>
+      <h2 className="problem-title">
+        <span>{t.title}</span>
+      </h2>
       <p className="problem-text">{stopped.reason === "quiet" ? t.quiet : t.max}</p>
       {/* Item 9 (board Missing-D frame 15): the "If you're not sure..." line is muted and smaller. */}
       {stopped.reason !== "quiet" ? <p className="problem-trust">{t.trust}</p> : null}
@@ -176,9 +178,13 @@ function Calm({
       {problem?.kind === "stopped" ? <StoppedCard stopped={problem} /> : problem ? <ProblemCard problem={problem} /> : null}
       {!problem && quiet ? (
         <div className="problem-card status-quiet" data-testid="status-quiet">
-          <h2 className="problem-title">{q.title}</h2>
+          <h2 className="problem-title">
+            <span>{q.title}</span>
+          </h2>
+          {/* Item 9 (frame 13): the "I can't check for warning signs..." line is its own muted line. */}
           <p className="status-quiet-text">
-            <span className="status-quiet-fix">{q.fix}</span> <span className="status-quiet-why">{q.why}</span>
+            <span className="status-quiet-fix">{q.fix}</span>
+            <span className="status-quiet-why">{q.why}</span>
           </p>
           <Link href="/help#cant-hear" className="quiet-more-help" data-testid="quiet-more-help">
             {t.help.moreHelp}

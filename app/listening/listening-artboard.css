@@ -2807,3 +2807,71 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 [data-text-step="4"] .listening .notes {
   display: flex !important;
 }
+
+
+/* Item 9 (board Missing-D frame 12): couldn't start — the card holds only the title and text;
+   Try again is full width below it and Go back is an outline pill under that. */
+.listen-connect-failed-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.listen-connect-failed-wrap .listen-connect-failed {
+  width: 100%;
+}
+.listen-connect-failed-wrap .connect-try-again {
+  width: 100%;
+  min-height: 56px;
+}
+.listen-connect-failed-wrap .connect-go-back {
+  width: 100%;
+  min-height: 56px;
+  border: 2px solid var(--color-g-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+  color: var(--color-g-ink);
+  text-decoration: none;
+}
+[data-contrast="high"] .listen-connect-failed-wrap .connect-go-back {
+  border-width: 3px;
+}
+.listen-connect-failed-wrap .connect-go-back:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Item 9 (frame 14f): Try again spans the in-call problem card like Start again does. */
+.listening .problem-card .problem-try-again {
+  align-self: stretch;
+}
+
+/* Item 9 (frame 15): the stopped card's title is the board's Literata regular; the other
+   in-call titles stay heavy sans. */
+.listening [data-testid="session-stopped"] .problem-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* Item 9 (frame 13): the quiet card's second sentence is its own muted line. */
+.listening .status-quiet-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+.listening .status-quiet-why {
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  line-height: 1.35;
+  color: var(--color-ink-muted);
+}
+
+
+/* Item 9 (review): at 175%+ the V4 call body scrolls, so safety guidance never drops: the
+   problem text (and the stopped card's text) stays visible like the STOP why line. */
+[data-text-step="3"] .listening .problem-text,
+[data-text-step="4"] .listening .problem-text {
+  display: block !important;
+}
