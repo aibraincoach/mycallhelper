@@ -317,9 +317,9 @@ async function sample(page: Page, t0: number): Promise<Sample> {
       h: r?.height ?? 0,
       x: r?.x ?? 0,
       y: r?.y ?? 0,
-      // "Listening" is back: the status card or reminder, or the hearing line shown.
+      // "Listening" is back: the V4 calm tip card, or the old status card / reminder / hearing line.
       listening:
-        !!document.querySelector('[data-testid="status-ok"], [data-testid="recording-reminder"]') ||
+        !!document.querySelector('[data-testid="status-ok"], [data-testid="recording-reminder"], [data-testid="tip-card"]') ||
         (!!hearingLine && getComputedStyle(hearingLine).display !== "none"),
       problemD: !!document.querySelector('[data-testid="problem-d"], [data-testid="problem-c"]'),
     };
@@ -503,10 +503,12 @@ test.describe("stopped card matrix", () => {
             const title = card.querySelector<HTMLElement>(".problem-title")!;
             const br = button.getBoundingClientRect();
             const hearingLine = root.querySelector<HTMLElement>(".hearing-line");
+            const body = root.querySelector<HTMLElement>("[data-listening-body]")!;
             return {
               pageScroll: document.documentElement.scrollHeight - window.innerHeight,
               screen: { ch: root.clientHeight, sh: root.scrollHeight, cw: root.clientWidth, sw: root.scrollWidth },
               advice: { ch: advice.clientHeight, sh: advice.scrollHeight },
+              body: { ch: body.clientHeight, sh: body.scrollHeight, oy: getComputedStyle(body).overflowY },
               titleIn: inScreen(title),
               buttonIn: inScreen(button),
               button: { w: br.width, h: br.height },
@@ -529,15 +531,47 @@ test.describe("stopped card matrix", () => {
           console.log(`${id} | drops: ${m.drops || "none"} | fits ${m.fits} | text shown ${m.textShown} | button ${m.button.w}x${m.button.h} | contrast ${JSON.stringify(ratios)}`);
 
           expect(m.pageScroll, "the page does not scroll").toBeLessThanOrEqual(1);
-          expect(m.screen.sh, "nothing cut off").toBeLessThanOrEqual(m.screen.ch + 1);
           expect(m.screen.sw).toBeLessThanOrEqual(m.screen.cw + 1);
-          expect(m.advice.sh, "the advice does not scroll").toBeLessThanOrEqual(m.advice.ch + 1);
-          expect(m.titleIn, "the title is inside the screen").toBe(true);
-          expect(m.buttonIn, '"Start again" is inside the screen').toBe(true);
-          expect(m.onTop, "nothing covers Start again").toBe(true);
           expect(m.button.h).toBeGreaterThanOrEqual(44);
           expect(m.button.w).toBeGreaterThanOrEqual(44);
-          expect(m.fits).toBe("true");
+          if (!xl) {
+            expect(m.screen.sh, "nothing cut off").toBeLessThanOrEqual(m.screen.ch + 1);
+            expect(m.advice.sh, "the advice does not scroll").toBeLessThanOrEqual(m.advice.ch + 1);
+            expect(m.titleIn, "the title is inside the screen").toBe(true);
+            expect(m.buttonIn, '"Start again" is inside the screen').toBe(true);
+            expect(m.onTop, "nothing covers Start again").toBe(true);
+            expect(m.fits).toBe("true");
+          } else {
+            // V4: at 200% the call body scrolls under the fixed header and bar, so data-fits is
+            // false and the card grows; the title and Start again are reachable by scroll and
+            // Start again is never behind the bottom bar.
+            expect(m.body.oy, "the call body scrolls at 200%").toMatch(/auto|scroll/);
+            await page.evaluate(() => {
+              const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
+              body.scrollTop = 0;
+            });
+            const titleIn = await page.evaluate(() => {
+              const r = document.querySelector<HTMLElement>('[data-testid="session-stopped"] .problem-title')!.getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= window.innerHeight + 0.5;
+            });
+            expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
+            const btn = page.getByTestId("session-stopped").getByRole("button", { name: "Start again" });
+            await btn.scrollIntoViewIfNeeded();
+            const b = await page.evaluate(() => {
+              const el = document.querySelector<HTMLElement>('[data-testid="session-stopped"] button')!;
+              const r = el.getBoundingClientRect();
+              const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+              const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+              return {
+                inScreen: r.top >= 0 && r.bottom <= window.innerHeight + 0.5,
+                aboveBar: r.bottom <= barTop + 0.5,
+                onTop: el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)),
+              };
+            });
+            expect(b.inScreen, '"Start again" is reachable by scroll').toBe(true);
+            expect(b.aboveBar, '"Start again" is never hidden behind the bottom bar').toBe(true);
+            expect(b.onTop, "nothing covers Start again").toBe(true);
+          }
           expect(m.hearing, '"I can hear the call." is hidden').toBe(false);
           expect(ratios.title).toBeGreaterThanOrEqual(7);
           if (m.textShown) expect(ratios.text).toBeGreaterThanOrEqual(7);

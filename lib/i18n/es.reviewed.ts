@@ -233,6 +233,7 @@ export const esReviewed: ReviewedFlags = {
   "problems.f.title": true,
   "problems.f.text": false,
   "problems.textShort": false,
+  "problems.goToMyCalls": false,
   "callNotFound.title": false,
   "callNotFound.text": false,
   "callNotFound.goToMyCalls": true,

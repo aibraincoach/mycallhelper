@@ -2798,4 +2798,12 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 [data-contrast="high"] .listening .v4-after {
   border: 3px solid var(--color-v4-line);
+  border: 3px solid var(--color-v4-line);
+}
+
+/* Item 9 / V4: at 175%+ the call body scrolls, so the notes stay visible below the problem
+   card instead of being dropped by the old fit step (they are reachable by scroll). */
+[data-text-step="3"] .listening .notes,
+[data-text-step="4"] .listening .notes {
+  display: flex !important;
 }

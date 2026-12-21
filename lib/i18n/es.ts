@@ -333,6 +333,7 @@ export const es: Messages = {
       text: "Se detuvo cuando se bloqueó la pantalla o pasó a otra aplicación. Por favor presione Intentar de nuevo para seguir escuchando.",
     },
     textShort: "Si tiene dudas, por favor cuelgue y vuelva a llamar a un número de confianza.",
+    goToMyCalls: "Ir a Mis llamadas",
   },
 
   callNotFound: {

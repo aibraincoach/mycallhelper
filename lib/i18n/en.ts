@@ -358,6 +358,7 @@ export const en = {
      * keeps only the second sentence of their text, verbatim.
      */
     textShort: "If you're not sure about this call, please hang up and call back on a number you trust.",
+    goToMyCalls: "Go to My calls",
   },
 
   callNotFound: {
