@@ -474,6 +474,7 @@ export const en = {
       metaSample: (date: string) => `Sample call · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Stopped listening",
+      sampleTitle: "Call from \"the phone company\"",
     },
     /** Slice 57 (issue 178): calm while the app can't hear the call. */
     quietCard: {

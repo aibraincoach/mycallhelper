@@ -2147,6 +2147,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   [data-text-step="4"] .listening[data-problem="on"] .listening-body {
     padding-top: var(--space-1);
   }
+}
+
 /* ==== V4 call screen (issue 318) =====================================================
    One column (max-width 720, centred), fixed warning space under the title, notes under
    "WHAT THEY SAID", fixed bottom bar. Values from V4Phone.dc.html. Every state change is
@@ -2155,18 +2157,6 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening {
   background: var(--color-page);
   color: var(--color-v4-ink);
-  /* V4 spacing (V4Phone.dc.html values), named so tests/96-spacing-guard sees tokens. */
-  --v4-pad-pill: 8px 14px;
-  --v4-head-pad: 2px 16px 0;
-  --v4-warn-mt: 14px;
-  --v4-card-pad: 20px;
-  --v4-said-pad: 16px 0 6px;
-  --v4-notes-pad: 0 0 10px;
-  --v4-note-gap: 10px;
-  --v4-note-pad: 2px 10px;
-  --v4-note-new-pad: 10px;
-  --v4-time-pt: 2px;
-  --v4-stop-mt: 14px auto 0;
 }
 
 /* Top-bar pill: still green dot + "Listening". */
@@ -2174,16 +2164,20 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  height: 44px;
+  box-sizing: border-box;
   padding: var(--v4-pad-pill);
   border-radius: 999px;
   background: var(--color-v4-olive-wash);
   color: var(--color-v4-olive-ink);
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 16px;
+  font-size: calc(16px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
 }
 .v4-pill-dot {
+  display: block;
+  flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -2213,7 +2207,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening .v4-meta {
   margin: 0;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   line-height: 1.3;
   color: var(--color-v4-muted);
 }
@@ -2221,7 +2215,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   margin: 4px 0 0;
   font-family: Literata, Georgia, serif;
   font-weight: 400;
-  font-size: 26px;
+  font-size: calc(26px * var(--text-scale));
   line-height: 1.2;
   letter-spacing: 0;
   color: var(--color-v4-ink);
@@ -2278,7 +2272,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-tip-label {
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--color-v4-muted);
@@ -2286,23 +2280,36 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening .v4-tip-rule {
   margin: 0;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 19px;
+  font-size: calc(19px * var(--text-scale));
   line-height: 1.4;
   color: var(--color-v4-ink);
 }
 .listening .v4-tip-calm {
   margin: 0;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   line-height: 1.4;
   color: var(--color-v4-soft);
 }
 
-/* 200% text (and the largest step): the card may grow taller; at 100% it stays fixed. */
+/* 200% text (and the largest step): the card may grow taller; at 100% it stays fixed.
+   The body scrolls under the fixed header and bottom bar so nothing is cut off. */
 [data-text-step="3"] .listening .v4-warn,
 [data-text-step="4"] .listening .v4-warn {
   height: auto;
   min-height: 272px;
+}
+[data-text-step="3"] .listening .listening-body,
+[data-text-step="4"] .listening .listening-body {
+  overflow-y: auto;
+}
+[data-text-step="3"] .listening .notes,
+[data-text-step="4"] .listening .notes {
+  flex: none;
+}
+[data-text-step="3"] .listening .note-scroll,
+[data-text-step="4"] .listening .note-scroll {
+  overflow: visible;
 }
 [data-text-step="3"] .listening .v4-card,
 [data-text-step="4"] .listening .v4-card {
@@ -2317,7 +2324,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   margin: 0;
   padding: var(--v4-said-pad);
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--color-v4-muted);
@@ -2337,6 +2344,9 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+}
+/* The top fade only when the list is scrolled up (notes start at the top in V4). */
+.listening .note-scroll[data-scrolled="true"] {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) 28px);
   mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) 28px);
 }
@@ -2344,10 +2354,9 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   list-style: none;
   margin: 0;
   padding: 0;
-  min-height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
 }
 .listening .note {
@@ -2357,7 +2366,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   border-radius: 10px;
   background: transparent;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   line-height: 1.35;
   font-weight: 400;
   color: var(--color-v4-ink);
@@ -2366,9 +2375,11 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening .note-newest {
   padding: var(--v4-note-new-pad);
   background: var(--color-v4-tint);
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   font-weight: 700;
   color: var(--color-v4-ink);
+  /* V4 motion: the notes never slide or fade in (V4-3 adds the one opacity fade). */
+  animation: none;
 }
 .listening .note-hot {
   font-weight: 700;
@@ -2380,7 +2391,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   margin: 0;
   padding-top: var(--v4-time-pt);
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--color-v4-muted);
@@ -2407,9 +2418,12 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening .bar-status {
   flex: 1;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 16px;
+  font-size: calc(16px * min(var(--text-scale), 1.25));
   font-weight: 700;
   color: var(--color-v4-olive-ink);
+}
+.listening .bar-status-stop {
+  color: var(--color-v4-red);
 }
 .listening .bar-status svg {
   display: none;
@@ -2419,7 +2433,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .listen-timer {
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 19px;
+  font-size: calc(19px * min(var(--text-scale), 1.25));
   font-weight: 400;
   color: var(--color-v4-ink);
   font-variant-numeric: tabular-nums;
@@ -2437,7 +2451,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   background: var(--color-v4-ink);
   color: var(--color-page);
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: 18px;
+  font-size: calc(18px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -2457,26 +2471,55 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   background: var(--color-page);
 }
 
-/* V4: the title, warning space and notes stay in place during STOP too (no full-screen red,
-   header kept, notes visible under the card). */
+/* V4: the title and notes stay in place during STOP too (no full-screen red, header kept,
+   notes visible under the card). Main's V3 STOP card box is kept exactly until V4-4 replaces
+   it (the box moves from the advice wrapper onto the stop block so it sits inside the fixed
+   warning slot); the V3 card is taller than 272px, so in STOP the slot grows to hold it. */
 .listening[data-level="stop"] {
   background: var(--color-page);
 }
 .listening[data-level="stop"] .listen-head {
   display: flex;
 }
-.listening[data-level="stop"] .listening-body {
+.listening[data-level="stop"] .listening-body,
+html:not([data-contrast="high"]) .listening[data-level="stop"] .listening-body {
   padding: 16px 16px 0;
   gap: 0;
 }
-.listening[data-level="stop"] .advice.advice-stop {
+html:not([data-contrast="high"]) .listening[data-level="stop"] .listening-body {
+  padding: 16px 16px 0;
+  gap: 0;
+}
+.listening[data-level="stop"] .v4-warn {
+  height: auto;
+}
+.listening[data-level="stop"] .advice.advice-stop,
+html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
   flex: none;
   min-height: 0;
   margin-top: var(--v4-warn-mt);
   padding: 0 !important;
-  border-radius: 0;
+  border: none !important;
   background: transparent !important;
-  color: var(--color-v4-ink);
+}
+.listening[data-level="stop"] .stop-block {
+  box-sizing: border-box;
+  padding: var(--space-5) var(--space-4);
+  border-radius: 16px;
+  background: var(--color-stop);
+  color: var(--color-stop-text);
+  border: 3px solid var(--color-stop);
+}
+html:not([data-contrast="high"]) .listening[data-level="stop"] .stop-block {
+  background: var(--color-stop-card-bg);
+  color: var(--color-ink);
+  border: 1px solid var(--color-stop-card-line);
+  border-left: 6px solid var(--color-stop-card-edge);
+}
+@media (min-width: 700px) {
+  html:not([data-contrast="high"]) .listening[data-level="stop"] .stop-block {
+    padding: var(--space-6);
+  }
 }
 .listening[data-level="stop"] .notes {
   display: flex !important;
@@ -2484,10 +2527,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening[data-level="stop"] .notes-placeholder {
   display: none;
 }
-html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
-  margin: var(--v4-stop-mt);
-  padding: 0;
-  max-width: none;
-  border: none;
-  background: transparent;
+
+/* High contrast: the tip card keeps an edge so it reads as a card on the white page. */
+[data-contrast="high"] .listening .v4-tip {
+  border: 3px solid var(--color-v4-line);
 }

@@ -158,6 +158,14 @@
   border-bottom: none;
 }
 
+/* V4 call screen: on wide screens the pill and Aa line up with the 720px column. */
+@media (min-width: 753px) {
+  .barListening {
+    padding-left: calc((100vw - 720px) / 2 + 16px);
+    padding-right: calc((100vw - 720px) / 2 + 16px);
+  }
+}
+
 /* The call's title, top left, beside the live time. Sans (Atkinson), never a serif. */
 .listeningTitle {
   /* Designer 18:51Z: serif title (Literata 400), left-aligned. The bar stays 60px tall. */

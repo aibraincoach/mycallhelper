@@ -1141,14 +1141,19 @@ export function ListeningScreen() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [allSegments.length, partial]);
 
+  // V4 meta line: "Sample call · Today, 10:30 AM" (sample) or "Today, 10:30 AM" (real call).
+  // Computed on the client only (SSR is UTC; the person's local time would mismatch).
+  const [metaDate, setMetaDate] = useState<string | null>(null);
+  const metaStartIso = callRef.current?.startTime ?? "";
+  useEffect(() => {
+    const start = metaStartIso ? new Date(metaStartIso) : new Date();
+    setMetaDate(`${dayHeading(start, new Date(), t)}, ${formatClockTime(start, localeOf(t))}`);
+  }, [metaStartIso, t]);
   if (!cleared) return null;
 
   const a = words.advice;
   const f = t.format;
-  // V4 meta line: "Sample call · Today, 10:30 AM" (sample) or "Today, 10:30 AM" (real call).
-  const metaStart = callRef.current?.startTime ? new Date(callRef.current.startTime) : new Date();
-  const metaDate = `${dayHeading(metaStart, new Date(), t)}, ${formatClockTime(metaStart, localeOf(t))}`;
-  const metaLine = isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
+  const metaLine = metaDate === null ? null : isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
   const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
   const stopChip = levelState.level === "stop";
   const connected = connectPhase === "connected";
@@ -1176,12 +1181,14 @@ export function ListeningScreen() {
       {/* V4 call screen (issue 318): meta line, then a Literata title. The hang-up rule
           moves into the fixed warning space's calm tip card; "Say this first" is gone. */}
       <header className="listen-head" data-testid="listen-head">
-        <p className="v4-meta" data-testid="listen-meta">
-          {metaLine}
-        </p>
+        {metaLine !== null ? (
+          <p className="v4-meta" data-testid="listen-meta">
+            {metaLine}
+          </p>
+        ) : null}
         <h1 className="listen-title">
           {isDemo
-            ? words.sampleTitle
+            ? t.listening.v4.sampleTitle
             : connected
               ? callRef.current?.title?.trim() || words.listening
               : words.connecting.title}

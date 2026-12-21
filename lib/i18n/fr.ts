@@ -440,6 +440,7 @@ export const fr: Messages = {
       metaSample: (date: string) => `Appel d'exemple · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Écoute arrêtée",
+      sampleTitle: "Appel de « la compagnie téléphonique »",
     },
     quietCard: {
       title: "Je n'entends pas l'appel",

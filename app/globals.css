@@ -27,6 +27,18 @@
   --color-v4-amber-ink: #6e4400;
   --color-v4-red: #b3261e;
   --color-v4-pill-stopped-bg: #f0eee8;
+  /* V4 call screen spacing (V4Phone.dc.html values), named so tests/96-spacing-guard sees tokens. */
+  --v4-pad-pill: 8px 14px;
+  --v4-head-pad: 2px 16px 0;
+  --v4-warn-mt: 14px;
+  --v4-card-pad: 20px;
+  --v4-said-pad: 16px 0 6px;
+  --v4-notes-pad: 0 0 10px;
+  --v4-note-gap: 10px;
+  --v4-note-pad: 2px 10px;
+  --v4-note-new-pad: 10px;
+  --v4-time-pt: 2px;
+  --v4-stop-mt: 14px auto 0;
   /* Spacing scale — exactly 4, 8, 12, 16, 24, 32 */
   --space-1: 4px;
   --space-2: 8px;
@@ -298,6 +310,20 @@
 
 /* High contrast — black on white, thicker outlines. Works with every text step. */
 [data-contrast="high"] {
+  /* V4 call screen in high contrast: black on white, red stays red. */
+  --color-v4-ink: #000000;
+  --color-v4-muted: #000000;
+  --color-v4-soft: #000000;
+  --color-v4-tint: #ffffff;
+  --color-v4-line: #000000;
+  --color-v4-olive: #000000;
+  --color-v4-olive-wash: #ffffff;
+  --color-v4-olive-ink: #000000;
+  --color-v4-amber-wash: #ffffff;
+  --color-v4-amber: #000000;
+  --color-v4-amber-ink: #000000;
+  --color-v4-red: #a00000;
+  --color-v4-pill-stopped-bg: #ffffff;
   --color-bg: #ffffff;
   --color-text: #000000;
   --color-muted: #000000;

@@ -212,7 +212,13 @@ export function V4ListeningPill() {
   if (!listening) return null;
   const stopped = listening.stopped === true;
   return (
-    <span className="v4-pill" data-testid="listening-pill" data-stopped={stopped ? "true" : undefined}>
+    <span
+      className="v4-pill"
+      data-testid="listening-pill"
+      data-sample-demo={listening.sampleDemo === true ? "true" : undefined}
+      data-problem={listening.problem ?? undefined}
+      data-stopped={stopped ? "true" : undefined}
+    >
       <span className="v4-pill-dot" aria-hidden="true" />
       <span>{stopped ? t.listening.v4.stopped : t.listening.listening}</span>
     </span>
