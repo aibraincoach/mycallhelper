@@ -36,11 +36,11 @@ const STEPS = [
 const KNOWN_FAILURES: Record<string, string> = {};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
-  // V3 calm: the Granola document has no status card; the Say this first box is the calm block.
-  { name: "calm", lines: 1, testId: "recording-reminder" },
+  // V4 calm: the fixed warning space holds the grey tip card; the note is below it.
+  { name: "calm", lines: 1, testId: "tip-card" },
   { name: "careful", lines: 2, testId: "status-careful" },
   { name: "stop", lines: 5, testId: "status-stop" },
-  // V3 calm after "I said it": the reminder is gone and the note is the visible calm content.
+  // V4: a calm note (the old "after I said it" state; the reminder is gone in V4).
   { name: "said", lines: 1, testId: "note" },
 ] as const;
 
@@ -59,6 +59,8 @@ type Measure = {
   /** Issue 244: how many Stop listening buttons are visible (one, or none on STOP). */
   visibleStops: number;
   levelColours: { stopBg: string; stopRootBg: string } | null;
+  stopCardBg: string | null;
+  buzzShown: boolean;
   /** Slice 26: where Notes sit against Advice (wide STOP: beside it). */
   layout: { adviceTop: number; adviceRight: number; notesTop: number; notesLeft: number; notesShown: boolean };
   /** Slice 26 (R5): the reminder's colours against the surface and text tokens. */
@@ -83,11 +85,7 @@ for (const surface of SURFACES)
           await routeChecks(page, sampleReply);
           await openScripted(page, { helper: SARAH });
           for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
-          if (state.name === "said") {
-            await expect(page.getByTestId("recording-reminder")).toBeVisible({ timeout: 10_000 });
-            await page.getByRole("button", { name: "I said it" }).click();
-            await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
-          }
+          // V4: "Say this first" / "I said it" is gone; the note is the calm content.
           await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
           if (state.name !== "stop") await expect(page.getByTestId("note")).toHaveCount(state.name === "careful" ? 2 : 1);
           // Let the live fit settle (it re-runs on the next frame after changes).
@@ -157,6 +155,8 @@ for (const surface of SURFACES)
               newestNote,
               visibleStops,
               levelColours: advice.classList.contains("advice-stop") ? { stopBg: getComputedStyle(advice).backgroundColor, stopRootBg: getComputedStyle(root).backgroundColor } : null,
+              stopCardBg: (() => { const c = root.querySelector<HTMLElement>('[data-testid="status-stop"]'); return c ? getComputedStyle(c).backgroundColor : null; })(),
+              buzzShown: !!root.ownerDocument.querySelector('[data-testid="buzz-indicator"]'),
               layout: (() => {
                 const a = advice.getBoundingClientRect();
                 const n = root.querySelector<HTMLElement>("[data-notes]");
@@ -232,8 +232,8 @@ for (const surface of SURFACES)
           }
           const em = m.fixed.email;
           if (state.name === "stop" && em) {
-            // V3 calm card: 16px muted (#4A4B46). High contrast keeps the old light 18px line.
-            const wantEmail = contrast === "high" ? { color: em.white, font: "18px" } : { color: "rgb(74, 75, 70)", font: "16px" };
+            // V4 red card: the emailed line is small white text on the red card (15px), normal and HC.
+            const wantEmail = { color: "rgb(255, 255, 255)", font: "15px" };
             if (em.color !== wantEmail.color) failures.push(`STOP emailed line is ${em.color}, expected ${wantEmail.color}`);
             if (em.font !== wantEmail.font) failures.push(`STOP emailed line is ${em.font}, expected ${wantEmail.font}`);
             // Designer 00:39Z: a long name may wrap it to two lines, never more.
@@ -243,36 +243,18 @@ for (const surface of SURFACES)
           if (m.docOverflowX > 0) failures.push(`page scrolls sideways by ${m.docOverflowX}px`);
           // V3: during STOP the bottom bar stays where it shows (the card's I hung up is the
           // main way out); short screens keep the top bar's Stop hidden.
-          const wantStops = state.name === "stop" ? (m.barShown ? 1 : 0) : 1;
+          // V4: on STOP the bottom bar swaps Stop for I hung up + Call <name>, so no Stop pill.
+          const wantStops = state.name === "stop" ? 0 : 1;
           if (m.visibleStops !== wantStops) failures.push(`${m.visibleStops} Stop listening buttons visible (want ${wantStops})`);
           if (m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);
           if (m.smallTargets.length) failures.push(`targets under 44x44: ${m.smallTargets.join("; ")}`);
           if (m.newestNote && m.newestNote.visible < m.newestNote.lineHeight + 8 - 1) failures.push(`newest note line not fully visible (${m.newestNote.visible}px of the note box; the line is ${m.newestNote.lineHeight}px plus 8px padding)`);
-          if (state.name === "calm") {
-            const reminder = page.getByTestId("recording-reminder");
-            if (!(await reminder.isVisible())) failures.push("#16 reminder not visible in calm");
-            const card = page.getByTestId("status-ok");
-            // Slice 26, decision B (designer): the reminder takes the card's place on every screen and height.
-            if (await card.isVisible()) failures.push("status card still shown beside the reminder");
-            const r = m.reminder;
-            if (!r) failures.push("reminder not measured");
-            // Designer 18:51Z: "Say this first" is one #F1F2ED box with an "I said it" link: ink
-            // text at 7:1 or more, a 44px target, with the app's focus ring.
-            else if (
-              r.bg !== r.list ||
-              (r.borderW !== "0px" && r.border !== r.line) ||
-              r.text !== r.ink ||
-              r.buttonText !== r.ink ||
-              r.buttonContrast < 7 ||
-              r.buttonHeight < 44 ||
-              !/^(solid|auto) [1-9]/.test(r.buttonRing)
-            )
-              failures.push(`reminder: not the #F1F2ED Say this first box with an ink I said it link (7:1, 44px, focus ring): ${JSON.stringify(r)}`);
-          }
-          if (state.name === "said") {
-            if (await page.getByTestId("recording-reminder").count()) failures.push("Say this first box still shown after I said it");
-            if (m.barShown && !(await page.getByTestId("bar-status").isVisible())) failures.push("status chip did not show after I said it");
+          if (state.name === "calm" || state.name === "said") {
+            // V4-1: the calm warning space holds the grey tip card; the "Say this first" box is gone.
+            if (!(await page.getByTestId("tip-card").isVisible())) failures.push("calm tip card not visible");
+            if (await page.getByTestId("recording-reminder").count()) failures.push("Say this first box still shown (removed in V4)");
+            if (m.barShown && !(await page.getByTestId("bar-status").isVisible())) failures.push("bottom bar status missing in calm");
           }
           // Designer 18:51Z: the calm reference card is removed; the newest note keeps two lines.
           if (surface.name.startsWith("phone") && (state.name === "calm" || state.name === "said")) {
@@ -282,35 +264,21 @@ for (const surface of SURFACES)
             if (await page.getByTestId("reference-card").count()) failures.push(`calm reference card shown (removed by designer 18:51Z)`);
           }
           if (state.name === "stop") {
+            // V4-4: solid red card in the warning space; notes stay visible under it.
             for (const [what, loc] of [
-              ["warning label", page.locator(".stop-word")],
-              ["Hang up", page.locator(".stop-line").first()],
+              ["STOP word", page.locator(".v4-stop-word")],
+              ["Hang up now.", page.locator(".v4-stop-hangup")],
               ["I hung up", page.getByTestId("i-hung-up")],
-              ["helper number", page.getByText("416-555-0123")],
+              ["Call helper", page.getByTestId("stop-call")],
               ["This is a false alarm", page.getByTestId("false-alarm")],
             ] as const) {
-              if (!(await loc.isVisible())) failures.push(`never-dropped line missing: ${what}`);
+              if (!(await loc.first().isVisible())) failures.push(`never-dropped line missing: ${what}`);
             }
-            if (contrast === "high") {
-              const expected = "rgb(160, 0, 0)";
-              if (m.levelColours?.stopBg !== expected) failures.push(`high-contrast STOP colour ${m.levelColours?.stopBg ?? m.levelColours?.stopBg}, expected ${expected}`);
-              if (m.levelColours?.stopRootBg !== expected) failures.push(`high-contrast STOP whole-screen colour ${m.levelColours?.stopRootBg}, expected ${expected}`);
-              if (m.layout.notesShown) failures.push("Notes shown during high-contrast STOP (old red screen keeps its rules)");
-            } else {
-              // V3 calm card on the white page: #FBE9E7 card, notes visible under it.
-              if (m.levelColours?.stopBg !== "rgb(251, 233, 231)") failures.push(`calm STOP card colour ${m.levelColours?.stopBg}, expected rgb(251, 233, 231)`);
-              if (m.levelColours?.stopRootBg !== "rgb(255, 255, 255)") failures.push(`calm STOP page colour ${m.levelColours?.stopRootBg}, expected white`);
-              if (!m.layout.notesShown) failures.push("Notes hidden during calm STOP (notes stay visible under the card)");
-              if (m.barShown) {
-                const status = page.getByTestId("bar-status");
-                if (!(await status.isVisible())) failures.push("bottom bar status missing during calm STOP");
-                else {
-                  const st = await status.evaluate((el) => ({ text: (el.textContent ?? "").trim(), color: getComputedStyle(el).color }));
-                  if (!st.text.includes("Scam warning")) failures.push(`calm STOP bottom bar status is "${st.text}", expected Scam warning`);
-                  if (st.color !== "rgb(179, 38, 30)") failures.push(`calm STOP bottom bar status colour ${st.color}, expected rgb(179, 38, 30)`);
-                }
-              }
-            }
+            const wantCard = contrast === "high" ? "rgb(160, 0, 0)" : "rgb(179, 38, 30)";
+            if (m.stopCardBg !== wantCard) failures.push(`STOP card colour ${m.stopCardBg}, expected ${wantCard}`);
+            if (m.levelColours?.stopRootBg !== "rgb(255, 255, 255)") failures.push(`STOP page colour ${m.levelColours?.stopRootBg}, expected white (no full-screen red)`);
+            if (!m.layout.notesShown) failures.push("Notes hidden during STOP (notes stay visible under the card)");
+            if (m.barShown && !m.buzzShown) failures.push("1 soft buzz indicator missing in STOP");
             if (await page.locator('[data-testid="top-bar"] [data-testid="stop-listening"]').count()) failures.push(`"Stop listening" still in the top bar during STOP`);
           }
           writeProofText(

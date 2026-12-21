@@ -475,6 +475,11 @@ export const en = {
       metaCall: (date: string) => date,
       stopped: "Stopped listening",
       sampleTitle: "Call from \"the phone company\"",
+      stop: {
+        word: "STOP",
+        buzz: "1 soft buzz",
+        notesBelow: "Your notes are still below.",
+      },
     },
     /** Slice 57 (issue 178): calm while the app can't hear the call. */
     quietCard: {

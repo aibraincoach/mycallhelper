@@ -16,6 +16,7 @@ import { INITIAL_LEVEL_STATE, callOutcome, type LevelState } from "@/lib/listeni
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
+import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
 import type { SessionEnd } from "@/lib/listening/session-limit";
@@ -1204,6 +1205,20 @@ export function ListeningScreen() {
     const start = metaStartIso ? new Date(metaStartIso) : new Date();
     setMetaDate(`${dayHeading(start, new Date(), t)}, ${formatClockTime(start, localeOf(t))}`);
   }, [metaStartIso, t]);
+  // V4-4 (issue 318): one soft buzz on entering STOP, where supported (Android). iPhone has
+  // no vibrate API; that is accepted (G10). Guarded so StrictMode's double effect buzzes once.
+  const buzzedRef = useRef(false);
+  useEffect(() => {
+    if (levelState.level === "stop") {
+      if (!buzzedRef.current) {
+        buzzedRef.current = true;
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(200);
+      }
+    } else {
+      buzzedRef.current = false;
+    }
+  }, [levelState.level]);
+
   if (!cleared) return null;
 
   const a = words.advice;
@@ -1350,8 +1365,33 @@ export function ListeningScreen() {
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
           pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
           initial connect fails so the problem card is the only message. */}
-      {bottomBar && !connectFailed ? (
+      {(bottomBar || (connected && stopChip)) && !connectFailed ? (
         connected ? (
+          stopChip ? (
+            /* V4-4: on STOP the bottom bar swaps Stop for I hung up (olive) and Call <name>
+               (outline), half width each; with no trusted person set I hung up goes full width. */
+            <div className="listen-bar v4-stop-bar" data-testid="listen-bar">
+              <button
+                type="button"
+                className="v4-bar-primary"
+                onClick={() => void endListening(true)}
+                disabled={saving}
+                data-testid="i-hung-up"
+              >
+                {saving ? a.stop.saving : a.stop.hungUp}
+              </button>
+              {personSet && helper?.phone ? (
+                <a
+                  className="v4-bar-outline"
+                  href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
+                  data-testid="stop-call"
+                >
+                  {a.stop.call.short}
+                  {splitFirstName(helper.name).first}
+                </a>
+              ) : null}
+            </div>
+          ) : (
           <div className="listen-bar" data-testid="listen-bar">
             {calmChip ? (
               <span className="bar-status" data-testid="bar-status">
@@ -1387,6 +1427,7 @@ export function ListeningScreen() {
               {saving ? t.topBar.saving : words.stopButton}
             </button>
           </div>
+          )
         ) : (
           /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, black Cancel pill
              in the Stop button's place; no timer yet. */

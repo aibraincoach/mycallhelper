@@ -408,9 +408,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     // The same shell; nothing claims to hear the call yet.
     await expect(page.getByTestId("listening")).toBeVisible();
     await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
-    await expect(page.getByTestId("recording-reminder")).toBeVisible();
-    await expect(page.getByTestId("recording-reminder")).toContainText("Say this first:");
-    await expect(page.getByTestId("recording-reminder")).toContainText("Just so you know, this call is being recorded.");
+    // V4: "Say this first" is gone; the V4 pill shows "Listening" only once connected.
+    await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     await expect(page.getByTestId("bar-status")).toHaveCount(0);
     await expect(page.getByTestId("status-ok")).toHaveCount(0);
@@ -454,7 +453,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(m.hint).toEqual({ text: "This takes a few seconds.", size: "18px", color: "rgb(74, 75, 70)" });
     expect(m.label).toEqual({ text: "Connecting…", size: "16px", weight: "700", color: "rgb(74, 75, 70)" });
     expect(m.cancel.text).toBe("Cancel");
-    expect(m.cancel.bg).toBe("rgb(70, 82, 26)");
+    expect(m.cancel.bg, "V4 olive").toBe("rgb(74, 82, 34)");
     expect(m.cancel.color).toBe("rgb(255, 255, 255)");
     expect(m.cancel.h).toBeGreaterThanOrEqual(56);
     expect(m.focused).toBe("cancel-connecting");
@@ -469,16 +468,13 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
     const pill = page.getByTestId("listening-pill");
     await expect(pill).toBeVisible();
-    await expect(pill).toHaveText(/0:0[0-1]$/);
-    await expect(pill).toHaveAttribute("aria-label", /^Listening, 0 seconds$/);
+    await expect(pill).toHaveText("Listening");
+    await expect(page.getByTestId("listening-timer")).toHaveText(/0:0[0-1]$/);
     const after = await page.evaluate(() => {
-      const pill = document.querySelector('[data-testid="listening-pill"]')!;
-      const svg = pill.querySelector("svg")!;
       const stop = document.querySelector<HTMLElement>('[data-testid="stop-listening"]')!;
       const r = stop.getBoundingClientRect();
-      return { barColor: getComputedStyle(svg).color, box: [r.x, r.y, r.width, r.height], text: stop.textContent };
+      return { box: [r.x, r.y, r.width, r.height], text: stop.textContent };
     });
-    expect(after.barColor, "the live bars are green").toBe("rgb(47, 122, 23)");
     expect(after.text).toBe("Stop");
     // Cancel sits in the Stop pill's place: same height, same right edge and vertical position
     // (the width follows the label; "Cancel" is wider than "Stop").

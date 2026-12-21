@@ -314,6 +314,15 @@ export function TopBar({ variant }: TopBarProps = {}) {
               {listening.saving ? t.topBar.saving : t.topBar.stopListening}
             </button>
           ) : null}
+          {listening.stopShowing ? (
+            <span className="v4-buzz" data-testid="buzz-indicator">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+                <rect x="8" y="4" width="8" height="16" rx="2" />
+                <path d="M4 9v6M20 9v6" />
+              </svg>
+              {t.listening.v4.stop.buzz}
+            </span>
+          ) : null}
           <TextControls settings={settings} onChange={update} />
         </div>
       </header>

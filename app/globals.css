@@ -26,6 +26,7 @@
   --color-v4-amber: #a66a00;
   --color-v4-amber-ink: #6e4400;
   --color-v4-red: #b3261e;
+  --color-v4-red-light: #c9473f;
   --color-v4-pill-stopped-bg: #f0eee8;
   /* V4 call screen spacing (V4Phone.dc.html values), named so tests/96-spacing-guard sees tokens. */
   --v4-pad-pill: 8px 14px;
@@ -40,6 +41,13 @@
   --v4-time-pt: 2px;
   --v4-stop-mt: 14px auto 0;
   --v4-bar-h: 92px;
+  --v4-warn-h: 344px;
+  --v4-stop-pad: 18px 20px;
+  --v4-stop-head-gap: 14px;
+  --v4-stop-gap: 10px;
+  --v4-stop-quote-pad: 12px 14px;
+  --v4-buzz-gap: 6px;
+  --v4-bar-gap: 10px;
   --v4-careful-pad: 18px 20px;
   --v4-careful-head-gap: 10px;
   --v4-tag-pad: 2px 10px;
@@ -327,6 +335,7 @@
   --color-v4-amber: #000000;
   --color-v4-amber-ink: #000000;
   --color-v4-red: #a00000;
+  --color-v4-red-light: #a00000;
   --color-v4-pill-stopped-bg: #ffffff;
   --color-bg: #ffffff;
   --color-text: #000000;

@@ -43,6 +43,11 @@ for (const vp of [
 ]) {
   test(`V4-1 fixed layout holds in calm, Be careful and STOP at ${vp.width}x${vp.height}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __vibrates: number[] };
+      w.__vibrates = [];
+      Object.defineProperty(navigator, "vibrate", { value: (ms: number) => { w.__vibrates.push(ms); return true; }, configurable: true });
+    });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: SARAH });
@@ -90,23 +95,42 @@ for (const vp of [
     const careful = await measure(page);
     await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-careful.png`) });
 
-    // STOP.
+    // STOP: solid red card in the same space, white text; notes visible under it; the
+    // causing line gets the red STOP tag; one soft buzz; I hung up + Call Sarah in the bar.
     for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
     await page.getByTestId("status-stop").waitFor();
+    const stopCard = page.getByTestId("status-stop");
+    await expect(stopCard).toContainText("STOP");
+    await expect(stopCard).toContainText("Hang up now.");
+    await expect(stopCard).toContainText("THEY SAID");
+    await expect(stopCard).toContainText("Read me the code we just texted you");
+    await expect(stopCard).toContainText("Your notes are still below.");
+    expect(await stopCard.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(179, 38, 30)");
+    expect(await stopCard.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    await expect(page.getByTestId("note")).toHaveCount(5);
+    const stopTag = page.getByTestId("note-tag-stop");
+    await expect(stopTag).toHaveCount(1);
+    await expect(stopTag).toHaveText("STOP");
+    await expect(stopTag.locator("xpath=ancestor::li")).toContainText("Asks me to read him the code he texted.");
+    await expect(page.getByTestId("buzz-indicator")).toHaveText("1 soft buzz");
+    await expect(page.getByTestId("i-hung-up")).toBeVisible();
+    await expect(page.getByTestId("stop-call")).toHaveText("Call Sarah");
+    expect(await page.evaluate(() => (window as unknown as { __vibrates: number[] }).__vibrates)).toEqual([200]);
     const stop = await measure(page);
+    await page.waitForTimeout(700);
     await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-stop.png`) });
 
-    // Title, warning-space top and bottom bar never move in any state. The warning space's
-    // height and the notes' top edge hold in calm and Be careful; in STOP main's V3 STOP card
-    // box is kept as it is until V4-4 replaces it, so the slot grows to hold it.
+    // V4-4: the fixed warning space is tall enough for the tallest STOP card at 100%, so
+    // NOTHING MOVES: title, warning space (y and height), notes label and bottom bar keep
+    // identical positions in calm, Be careful and STOP.
     for (const [name, m] of [["careful", careful], ["stop", stop]] as const) {
       expect(m.titleTop, `title y in ${name}`).toBe(calm.titleTop);
       expect(m.warnTop, `warning space y in ${name}`).toBe(calm.warnTop);
+      expect(m.warnHeight, `warning space height in ${name}`).toBe(calm.warnHeight);
+      expect(m.notesTop, `notes label y in ${name}`).toBe(calm.notesTop);
       expect(m.barTop, `bottom bar y in ${name}`).toBe(calm.barTop);
       expect(m.barHeight, `bottom bar height in ${name}`).toBe(calm.barHeight);
     }
-    expect(careful.warnHeight, "warning space height in careful").toBe(calm.warnHeight);
-    expect(careful.notesTop, "notes label y in careful").toBe(calm.notesTop);
   });
 }
 
@@ -129,12 +153,15 @@ for (const vp of [
         await page.getByTestId("tip-card").waitFor();
         await say(page, SAMPLE_LINES[0]);
         await expect(page.getByTestId("note")).toHaveCount(1);
+        await page.waitForTimeout(700);
         await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-${step.name}-${contrast}-calm.png`) });
         await say(page, SAMPLE_LINES[1]);
         await page.getByTestId("status-careful").waitFor();
+        await page.waitForTimeout(700);
         await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-${step.name}-${contrast}-careful.png`) });
         for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
         await page.getByTestId("status-stop").waitFor();
+        await page.waitForTimeout(700);
         await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-${step.name}-${contrast}-stop.png`) });
       });
     }
