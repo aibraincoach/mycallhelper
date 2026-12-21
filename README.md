@@ -8,7 +8,7 @@ Put a phone call on speakerphone and My Call Helper:
 - **Warns about scams** as they happen — a pinned **STOP** when the conversation hits a known scam pattern, plus **what to do now**.
 - **Keeps call history**, so past calls and their notes can be reviewed later.
 
-Part of [Anti-Scam Tools](https://antiscamtools.tech).
+Part of Anti-Scam Tools.
 
 The product spec (screens, copy, behavior, and data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
 
@@ -62,17 +62,16 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 **Live app**
 
-- [https://www.antiscamtools.tech/mycallhelper](https://www.antiscamtools.tech/mycallhelper) (hub)
-- [https://mycallhelper.vercel.app/mycallhelper](https://mycallhelper.vercel.app/mycallhelper) (Vercel)
+- [https://mycallhelper.vercel.app/mycallhelper](https://mycallhelper.vercel.app/mycallhelper)
 
 **Sample call (no microphone needed)**
 
-- [https://www.antiscamtools.tech/mycallhelper/demo](https://www.antiscamtools.tech/mycallhelper/demo): the packet §9 sample call (a fictional phone-company scam) through the real listening, check and summary path.
+- [https://mycallhelper.vercel.app/mycallhelper/demo](https://mycallhelper.vercel.app/mycallhelper/demo): the packet §9 sample call (a fictional phone-company scam) through the real listening, check and summary path.
 
 **How to try it**
 
-1. Open the [sample call](https://www.antiscamtools.tech/mycallhelper/demo) (press **Start the sample call** if asked). Watch the notes, then **Be careful**, then **STOP**. Press **I hung up** to see the call summary.
-2. Open the [live app](https://www.antiscamtools.tech/mycallhelper). The first page explains how it works: press **Try a sample call** to see the demo, or **Or start listening on a real call** and allow the microphone. To add your person later, use the row at the top of **My calls** (optional).
+1. Open the [sample call](https://mycallhelper.vercel.app/mycallhelper/demo) (press **Start the sample call** if asked). Watch the notes, then **Be careful**, then **STOP**. Press **I hung up** to see the call summary.
+2. Open the [live app](https://mycallhelper.vercel.app/mycallhelper). The first page explains how it works: press **Try a sample call** to see the demo, or **Or start listening on a real call** and allow the microphone. To add your person later, use the row at the top of **My calls** (optional).
 3. On **My calls**, press **Start listening** and allow the microphone, then put a real call on speakerphone. Calls stay in the browser (**IndexedDB**).
 
 ## Built in the buildathon

@@ -39,7 +39,7 @@ export const es: Messages = {
 
   topBar: {
     appName: "My Call Helper",
-    site: "antiscamtools.tech",
+    site: "mycallhelper.vercel.app",
     myCalls: "Mis llamadas",
     listeningWord: "Escuchando · ",
     sampleLong: "Llamada de ejemplo · ",
@@ -187,7 +187,7 @@ export const es: Messages = {
       after: ".",
     },
     note: "Solo escucho mientras esta página está abierta. Lo que oigo se envía por internet para escribir las notas; no guardo la grabación.",
-    drawingSite: "antiscamtools.tech quiere",
+    drawingSite: "mycallhelper.vercel.app quiere",
     drawingAsk: "Usar su micrófono",
     drawingBlock: "Bloquear",
     drawingAllow: "Permitir",

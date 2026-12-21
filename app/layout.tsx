@@ -29,7 +29,7 @@ const literata = localFont({
 
 export const metadata: Metadata = {
   // Shared-link previews resolve their absolute URLs (og:image) against the public site.
-  metadataBase: new URL("https://www.antiscamtools.tech"),
+  metadataBase: new URL("https://mycallhelper.vercel.app"),
   // Slice 25 (issue 104): each screen's title names it ("My calls · My Call Helper").
   title: { default: en.meta.title, template: `%s · ${en.meta.title}` },
   description: en.meta.description,

@@ -46,7 +46,7 @@ export const en = {
 
   topBar: {
     appName: "My Call Helper",
-    site: "antiscamtools.tech",
+    site: "mycallhelper.vercel.app",
     myCalls: "My calls",
     /** The pill words; the space after the dot is part of them. */
     listeningWord: "Listening · ",
@@ -201,7 +201,7 @@ export const en = {
       after: ".",
     },
     note: "I only listen while this page is open. What I hear is sent over the internet so I can write notes; I don't keep the recording.",
-    drawingSite: "antiscamtools.tech wants to",
+    drawingSite: "mycallhelper.vercel.app wants to",
     drawingAsk: "Use your microphone",
     drawingBlock: "Block",
     drawingAllow: "Allow",
