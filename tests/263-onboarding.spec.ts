@@ -55,6 +55,10 @@ test.describe("front page (first visit)", () => {
     await expect(page.getByTestId("scene-stop-card")).toBeVisible();
     const phoneScene = await page.evaluate(() => {
       const bodyBg = getComputedStyle(document.body).backgroundColor;
+      const realBtn = document.querySelector<HTMLElement>('[data-testid="welcome-start-real-call"]')!.getBoundingClientRect();
+      const privacy = document.querySelector<HTMLElement>('[data-testid="onboarding-privacy"]')!;
+      const privacyRect = privacy.getBoundingClientRect();
+      const stageRect = document.querySelector<HTMLElement>('[data-testid="onboarding-capture"]')!.getBoundingClientRect();
       const win = document.querySelector<HTMLElement>('[data-testid="scene-listening-window"]')!.getBoundingClientRect();
       const newest = document.querySelector<HTMLElement>('[data-testid="scene-newest-note"]')!.getBoundingClientRect();
       const stop = document.querySelector<HTMLElement>('[data-testid="scene-stop-card"]')!.getBoundingClientRect();
@@ -65,6 +69,8 @@ test.describe("front page (first visit)", () => {
         stop.top < newest.bottom - 1;
       return {
         bodyBg,
+        privacyText: privacy.innerText.trim(),
+        privacyBetweenPillsAndStage: privacyRect.top >= realBtn.bottom - 1 && stageRect.top >= privacyRect.bottom - 1,
         winW: win.width,
         winH: win.height,
         stopBottom: stop.bottom,
@@ -74,6 +80,8 @@ test.describe("front page (first visit)", () => {
       };
     });
     expect(phoneScene.bodyBg, "white #FFFFFF front page").toBe("rgb(255, 255, 255)");
+    expect(phoneScene.privacyText, "phone 100% shows Nothing is recorded.").toBe(PRIVACY_SHORT);
+    expect(phoneScene.privacyBetweenPillsAndStage, "phone 100% privacy sits under pills and above picture").toBe(true);
     expect(phoneScene.overflow, "390x844 phone: 0px scroll").toBeLessThanOrEqual(0);
     expect(phoneScene.winW).toBeGreaterThan(150);
     expect(phoneScene.stopBottom).toBeLessThanOrEqual(844 + 1);
@@ -114,6 +122,8 @@ test.describe("front page (first visit)", () => {
           noteCount: document.querySelectorAll('[data-testid="scene-listening-window"] li').length,
           rowTops: rows.map((r) => Math.round(r.getBoundingClientRect().top)),
           padVisible: pad.width > 60 && pad.height > 200,
+          padHandPx: parseFloat(getComputedStyle(document.querySelector('[data-testid="scene-notepad"] p')!).fontSize),
+          peopleClearOfPad: people.left >= pad.right + 16,
           peopleVisible: people.width > 120 && people.bottom <= window.innerHeight + 1,
           stopVisible: stop.width > 120 && stop.bottom <= window.innerHeight + 1,
           newestOverlapsStop,
@@ -122,10 +132,14 @@ test.describe("front page (first visit)", () => {
       expect(wide.overflow, `${vp.width}x${vp.height}: fits one screen`).toBeLessThanOrEqual(0);
       expect(wide.sideOverflow, `${vp.width}x${vp.height}: no horizontal scroll`).toBeLessThanOrEqual(0);
       expect(wide.right, `${vp.width}x${vp.height}: Listening window is right of intro`).toBe(true);
-      if (vp.width === 1440) expect(wide.h1Size, "1440x900 H1 is 76px").toBeCloseTo(76, 0);
+      if (vp.width === 1440) {
+        expect(wide.h1Size, "1440x900 H1 is 76px").toBeCloseTo(76, 0);
+        expect(wide.padHandPx, "1440x900 notepad handwriting is 18px").toBeGreaterThanOrEqual(18);
+      }
       expect(wide.noteCount, `${vp.width}x${vp.height}: 4 bank-call notes`).toBe(4);
       expect(new Set(wide.rowTops).size, "three step items in one row").toBe(1);
       expect(wide.padVisible, `${vp.width}x${vp.height}: lime notepad visible`).toBe(true);
+      expect(wide.peopleClearOfPad, `${vp.width}x${vp.height}: kitchen tile clear of notepad`).toBe(true);
       expect(wide.peopleVisible, `${vp.width}x${vp.height}: kitchen people tile visible`).toBe(true);
       expect(wide.stopVisible, `${vp.width}x${vp.height}: STOP phone visible`).toBe(true);
       expect(wide.newestOverlapsStop, `${vp.width}x${vp.height}: STOP phone does not overlap newest note`).toBe(false);

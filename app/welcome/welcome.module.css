@@ -609,12 +609,12 @@
   height: 100%;
 }
 
-/* Lime notepad: left 792 (=32 in 680px stage), top 190 (=126), 130x650. */
+/* Lime notepad: left 24, width 134 (right edge 158), top 126, height 650. */
 .notepad {
   position: absolute;
-  left: 32px;
+  left: 24px;
   top: 126px;
-  width: 130px;
+  width: 134px;
   height: 650px;
   border-radius: 6px 14px 14px 6px;
   background-color: var(--color-art-lime);
@@ -641,13 +641,13 @@
 
 .notepadHand {
   margin: var(--space-4) 0 0;
-  max-width: 68px;
+  max-width: 78px;
   font-family: "Caveat Hand", cursive;
-  font-size: 16.5px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 1.18;
+  line-height: 1.15;
   color: var(--color-chip-ink);
-  transform: rotate(-2.5deg);
+  transform: rotate(-2deg);
 }
 
 /* Bank-call Listening window: left 880 (=120), top 118 (=54), width 450. */
@@ -783,10 +783,10 @@
   color: var(--color-ink);
 }
 
-/* People tile: left 900 (=140), top 600 (=536), width 210. */
+/* People tile: clear of the notepad by >=24px (notepad ends at 158; tile starts at 186, ends at 396, 40px clear of STOP phone at 436). */
 .peopleTile {
   position: absolute;
-  left: 140px;
+  left: 186px;
   top: 536px;
   width: 210px;
   padding: calc(var(--space-1) + 2px);
@@ -1046,12 +1046,28 @@
     font-size: 18px;
   }
 
-  .onboardingPrivacy,
+  .onboardingPrivacy {
+    display: block;
+    margin: var(--space-3) 0 0;
+    font-size: 14px;
+    line-height: 1.3;
+    text-align: center;
+    align-self: center;
+  }
+
+  .privacyLong {
+    display: none;
+  }
+
+  .privacyShort {
+    display: inline;
+  }
+
   .how {
     display: none;
   }
 
-  /* Picture panel fills remaining height (100dvh - 482 at 844), bleeds to edges. */
+  /* Picture panel fills remaining height below "Nothing is recorded.", bleeds to edges. */
   .pictureStage {
     position: relative;
     top: auto;
@@ -1060,7 +1076,7 @@
     width: auto;
     height: auto;
     min-height: 0;
-    margin: calc(var(--space-4) + 2px) calc(-1 * var(--space-4)) 0;
+    margin: var(--space-3) calc(-1 * var(--space-4)) 0;
     transform: none;
     overflow: hidden;
   }
@@ -1089,9 +1105,9 @@
 
   .sceneWindow {
     left: 30px;
-    top: 10px;
+    top: 8px;
     width: 450px;
-    transform: scale(0.56);
+    transform: scale(0.53);
     transform-origin: top left;
   }
 
@@ -1103,9 +1119,9 @@
     left: auto;
     top: auto;
     right: 10px;
-    bottom: 10px;
+    bottom: 8px;
     width: 200px;
-    transform: scale(0.55);
+    transform: scale(0.52);
     transform-origin: bottom right;
   }
 }
@@ -1184,6 +1200,8 @@
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
     display: block;
+    align-self: flex-start;
+    text-align: left;
     margin-top: var(--space-4);
     font-size: min(calc(16px * var(--text-scale)), 24px);
     line-height: 1.25;
