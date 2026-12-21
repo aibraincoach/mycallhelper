@@ -36,12 +36,12 @@ const STEPS = [
 const KNOWN_FAILURES: Record<string, string> = {};
 const CONTRASTS = ["normal", "high"] as const;
 const STATES = [
-  // Calm: the status card may be replaced by the #16 reminder on phones at 175%+ (PM option 1).
-  { name: "calm", lines: 1, testId: "advice" },
+  // V3 calm: the Granola document has no status card; the Say this first box is the calm block.
+  { name: "calm", lines: 1, testId: "recording-reminder" },
   { name: "careful", lines: 2, testId: "status-careful" },
   { name: "stop", lines: 5, testId: "status-stop" },
-  // Slice 26 (#113): calm after "I said it" (the reminder gone, the status card back).
-  { name: "said", lines: 1, testId: "status-ok" },
+  // V3 calm after "I said it": the reminder is gone and the note is the visible calm content.
+  { name: "said", lines: 1, testId: "note" },
 ] as const;
 
 type Measure = {
@@ -209,7 +209,7 @@ for (const surface of SURFACES)
                   buttonText,
                   list: probe("--color-g-list"),
                   line: probe("--color-g-line"),
-                  ink: probe("--color-text"),
+                  ink: probe("--color-g-ink"),
                   buttonContrast: (hi + 0.05) / (lo + 0.05),
                   buttonHeight,
                   buttonRing: ring,

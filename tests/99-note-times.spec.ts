@@ -27,7 +27,6 @@ test("note timestamps: notes show mm:ss and the call record keeps them", async (
     return {
       noteTime: read('[data-testid="note-time"]'),
       pill: read('[data-testid="listening-pill"]'),
-      dateChip: read('[data-testid="date-chip"]'),
     };
   });
   // Issue 278: note times and timers use Literata 500 tabular-nums; body digits use Inter Digits + Atkinson.
@@ -38,10 +37,8 @@ test("note timestamps: notes show mm:ss and the call record keeps them", async (
     expect(style.family, `${name}: not a mono face`).not.toContain("mono");
     expect(style.variant, `${name}: tabular figures`).toBe("tabular-nums");
   }
-  expect(listeningTimes.dateChip.family, "dateChip: Inter Digits + Atkinson").toContain("inter digits");
-  expect(listeningTimes.dateChip.family, "dateChip: Atkinson").toContain("atkinson");
-  expect(listeningTimes.dateChip.family, "dateChip: not a mono face").not.toContain("mono");
-  expect(listeningTimes.dateChip.variant, "dateChip: tabular figures").toBe("tabular-nums");
+  // V3 item 2: the date chip is gone during a call.
+  await expect(page.getByTestId("date-chip")).toHaveCount(0);
 
   await say(page, SAMPLE_LINES[1]);
   await expect(page.getByTestId("note")).toHaveCount(2);

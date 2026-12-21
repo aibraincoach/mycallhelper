@@ -114,20 +114,21 @@ for (const who of NAMES)
         });
       }
 
-// Designer 18:51Z / 2:56: the Notes chip in the header carries the app's own focus ring.
-test("the Notes chip shows the app's focus ring from the keyboard", async ({ page }) => {
+// V3 item 2 removed the Notes chip; the header's Say this first button carries the app's
+// own focus ring from the keyboard.
+test("the Say this first button shows the app's focus ring from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: { name: "Sarah", email: "helper@example.com", phone: PHONE } });
   await say(page, SAMPLE_LINES[0]);
-  const chip = page.getByTestId("notes-chip");
-  await expect(chip).toBeVisible();
-  await chip.focus();
+  const button = page.getByRole("button", { name: "I said it" });
+  await expect(button).toBeVisible();
+  await button.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  await expect(chip).toBeFocused();
-  const ring = await chip.evaluate((el) => {
+  await expect(button).toBeFocused();
+  const ring = await button.evaluate((el) => {
     const cs = getComputedStyle(el);
     return { have: { width: cs.outlineWidth, style: cs.outlineStyle, offset: cs.outlineOffset }, visible: el.matches(":focus-visible") };
   });

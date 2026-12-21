@@ -26,13 +26,10 @@ import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi }
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
 import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
-import { localeOf, messages, type Lang } from "@/lib/i18n";
+import { messages, type Lang } from "@/lib/i18n";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
 import { ListeningPill } from "@/components/TopBar";
-import { dayHeading } from "@/lib/calls/group-by-day";
-import { formatClockTime } from "@/lib/time/clock";
-import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import "./listening-artboard.css";
 
 // The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
@@ -183,7 +180,6 @@ export function ListeningScreen() {
   const emailLive = useHelperEmailLive();
   const [emailFields, setEmailFields] = useState<{ helperEmailedAt?: string; helperEmailFailed?: boolean }>({});
   const [saidIt, setSaidIt] = useState(false);
-  const [view, setView] = useState<"notes" | "all">("notes");
   const [isDemo, setIsDemo] = useState(false);
   // Designer connecting state (4:02Z). "connected" at first so the scripted source and the
   // sample call (which resolve at once) never flash it; a real call sets "connecting" as soon
@@ -202,7 +198,6 @@ export function ListeningScreen() {
   const connectRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justConnectedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const liveRef = useRef<HTMLDivElement | null>(null);
-  const phoneBig = usePhoneBigText();
   const [saving, setSaving] = useState(false);
   // Slice 37 Part B: the open session's start (null while none is open), why listening stopped
   // itself, and "Start again" in progress.
@@ -1122,17 +1117,13 @@ export function ListeningScreen() {
   const liveSegments = allSegments.slice(-2);
   const highlightQuotes =
     levelState.level === "careful" || levelState.level === "stop" ? levelState.reasons.map((r) => r.quote) : [];
-  const effectiveView: "notes" | "all" = levelState.level !== "ok" && phoneBig ? "notes" : view;
   useLayoutEffect(() => {
     const el = liveRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [allSegments.length, partial, effectiveView]);
+  }, [allSegments.length, partial]);
 
   if (!cleared) return null;
 
-  const callStart = callRef.current?.startTime ?? new Date().toISOString();
-  const startDate = new Date(callStart);
-  const dateText = `${dayHeading(startDate, new Date(), t)}, ${formatClockTime(startDate, localeOf(t))}`;
   const a = words.advice;
   const f = t.format;
   const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
@@ -1154,7 +1145,8 @@ export function ListeningScreen() {
       data-just-connected={justConnected ? "true" : undefined}
       data-testid="listening"
     >
-      {/* Designer 18:51Z: the Granola document header — serif title, date chip and Notes chip.
+      {/* Designer 18:51Z / V3: the Granola document header — serif title and one 17px
+          hang-up line. The date and Notes chips are gone during a call (V3 hit list item 2).
           Designer 4:02Z: while connecting the title is "Getting ready to listen"; once
           connected it is the caller when known, else "Listening" (issue 282 audit item 2). */}
       <header className="listen-head" data-testid="listen-head">
@@ -1168,24 +1160,6 @@ export function ListeningScreen() {
         <p className="hangup-rule" data-testid="hangup-rule">
           {words.hangUpRule}
         </p>
-        <div className="listen-chips">
-          <span className="date-chip" data-testid="date-chip">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-              <rect x="3" y="5" width="18" height="16" rx="3" />
-              <path d="M3 10h18M8 3v4M16 3v4" />
-            </svg>
-            {dateText}
-          </span>
-          <button
-            type="button"
-            className="notes-chip"
-            data-testid="notes-chip"
-            aria-pressed={effectiveView === "all"}
-            onClick={() => setView(effectiveView === "all" ? "notes" : "all")}
-          >
-            {effectiveView === "all" ? words.notes.chipEverything : words.notes.chipNotes}
-          </button>
-        </div>
         {showReminder ? (
           <div className="reminder say-first" data-testid="recording-reminder">
             <p className="reminder-line">
@@ -1231,7 +1205,7 @@ export function ListeningScreen() {
               quotes={highlightQuotes}
               voicesNote={words.notes.voicesNote}
               times={noteTimesRef.current}
-              view={effectiveView}
+              view="notes"
             />
           </>
         ) : (
@@ -1288,7 +1262,7 @@ export function ListeningScreen() {
       </div>
       {/* Owner: the live words stay clearly visible while listening — the last two
           segments as the same rows as Everything said (issue 281). */}
-      {connected && effectiveView === "notes" && liveSegments.length && levelState.level !== "stop" ? (
+      {connected && liveSegments.length && levelState.level !== "stop" ? (
         <div className="listen-live" data-testid="listen-live">
           <span className="live-label" aria-hidden="true">
             {words.notes.saidJustNow}
@@ -1310,6 +1284,15 @@ export function ListeningScreen() {
                   <path d="M5 12l5 5 9-10" />
                 </svg>
                 {a.calm.title.short}
+              </span>
+            ) : levelState.level === "careful" ? (
+              <span className="bar-status bar-status-careful" data-testid="bar-status">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 2.5l10.5 18.5H1.5z" fill="currentColor" />
+                  <path d="M12 9.5v5" style={{ stroke: "var(--color-careful-card)" }} strokeWidth="2.6" strokeLinecap="round" />
+                  <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-careful-card)" }} />
+                </svg>
+                {a.careful.title}
               </span>
             ) : null}
             <span className="listen-timer">
