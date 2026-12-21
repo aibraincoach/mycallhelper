@@ -47,6 +47,13 @@ async function layoutGap(page: import("@playwright/test").Page) {
       scrollHeight: scroll.scrollHeight,
       clientHeight: scroll.clientHeight,
       noteTop: note ? note.getBoundingClientRect().top - scroll.getBoundingClientRect().top : null,
+      noteStyle: note
+        ? {
+            size: getComputedStyle(note).fontSize,
+            weight: getComputedStyle(note).fontWeight,
+            color: getComputedStyle(note).color,
+          }
+        : null,
       noteBottom: note ? note.getBoundingClientRect().bottom : null,
       scrollBottom: scroll.getBoundingClientRect().bottom,
       head: head.getBoundingClientRect().toJSON(),
@@ -71,8 +78,9 @@ test.describe("issue 282 item 2: Listening phone 390x844", () => {
     // The single note sits at the top of the note area, not pushed to the bottom.
     expect(m.noteTop).toBeLessThanOrEqual(12);
     expect(m.noteBottom!).toBeLessThan(m.scrollBottom - 50);
-    // The 64px top fade mask is still there.
-    expect(m.mask).toContain("64px");
+    // The newest note is the hero and is never faded: no mask at the top with no older notes.
+    expect(m.noteStyle).toEqual({ size: "21px", weight: "700", color: "rgb(19, 20, 15)" });
+    expect(m.mask).toBe("none");
   });
 
   test("once the notes reach the Said just now strip, the newest stays in view by scrolling to the bottom", async ({ page }) => {
@@ -89,6 +97,14 @@ test.describe("issue 282 item 2: Listening phone 390x844", () => {
     expect(m.scrollTop + m.clientHeight).toBeGreaterThanOrEqual(m.scrollHeight - 4);
     const last = await page.getByTestId("note").last().boundingBox();
     expect(last!.y + last!.height).toBeLessThanOrEqual(m.scrollBottom + 1);
+    // Once older notes are above, only the top edge fades (64px); the newest stays the hero.
+    expect(m.mask).toContain("64px");
+    expect(m.noteStyle).toEqual({ size: "21px", weight: "700", color: "rgb(19, 20, 15)" });
+    const older = await page.getByTestId("note").first().evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { size: cs.fontSize, weight: cs.fontWeight, color: cs.color };
+    });
+    expect(older).toEqual({ size: "18px", weight: "400", color: "rgb(74, 75, 70)" });
   });
 });
 
@@ -119,7 +135,15 @@ test.describe("issue 282 item 3: Listening laptop 1440x900", () => {
       const stripText = stripRows[0]?.querySelector<HTMLElement>('[data-testid="transcript-text"]');
       const stripTime = stripRows[0]?.querySelector<HTMLElement>('[data-testid="transcript-time"]');
       const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+      const label = document.querySelector<HTMLElement>(".live-label");
       return {
+        titleText: document.querySelector<HTMLElement>(".listen-title")!.innerText.trim(),
+        labelSize: label ? getComputedStyle(label).fontSize : null,
+        noteStyle: {
+          size: getComputedStyle(note).fontSize,
+          weight: getComputedStyle(note).fontWeight,
+          color: getComputedStyle(note).color,
+        },
         vw: window.innerWidth,
         vh: window.innerHeight,
         headWidth: head.width,
@@ -143,6 +167,11 @@ test.describe("issue 282 item 3: Listening laptop 1440x900", () => {
         pageScroll: document.documentElement.scrollHeight - window.innerHeight,
       };
     });
+    // Issue 282 audit item 2: the live title is "Listening" when the caller is not known.
+    expect(m.titleText).toBe("Listening");
+    // Hero note: Atkinson 700 24px ink on laptop; the Said just now label is 15px.
+    expect(m.noteStyle).toEqual({ size: "24px", weight: "700", color: "rgb(19, 20, 15)" });
+    expect(m.labelSize).toBe("15px");
     expect(m.headWidth).toBeLessThanOrEqual(720.5);
     expect(Math.abs(m.headCenter - m.vw / 2)).toBeLessThanOrEqual(2);
     expect(m.bodyWidth).toBeLessThanOrEqual(720.5);

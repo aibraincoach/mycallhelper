@@ -310,6 +310,7 @@ export const es: Messages = {
 
   listening: {
     heading: "Escuchando su llamada",
+    listening: "Escuchando",
     callInProgress: "Llamada en curso",
     connecting: {
       title: "Preparándose para escuchar",

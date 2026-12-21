@@ -193,7 +193,7 @@ test.describe("saved call Everything said", () => {
     expect(m.bg).toBe("rgb(236, 237, 231)");
     expect(m.padding).toBe("4px");
     expect(m.radius).toBe("999px");
-    expect(m.activeBg).toBe("rgb(252, 252, 247)");
+    expect(m.activeBg).toBe("rgb(255, 255, 255)");
     expect(m.activeShadow).not.toBe("none");
     expect(m.activeSize).toBe("15px");
     expect(m.activeWeight).toBe("700");

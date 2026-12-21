@@ -215,6 +215,7 @@ export const esReviewed: ReviewedFlags = {
   "demo.lede": true,
   "demo.start": true,
   "listening.heading": true,
+  "listening.listening": false,
   "listening.callInProgress": false,
   "listening.connecting.title": false,
   "listening.connecting.line": false,

@@ -315,6 +315,7 @@ export const fr: Messages = {
 
   listening: {
     heading: "Écoute de votre appel",
+    listening: "Écoute",
     callInProgress: "Appel en cours",
     connecting: {
       title: "Je me prépare à écouter",

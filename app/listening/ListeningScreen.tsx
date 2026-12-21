@@ -1155,11 +1155,15 @@ export function ListeningScreen() {
       data-testid="listening"
     >
       {/* Designer 18:51Z: the Granola document header — serif title, date chip and Notes chip.
-          Designer 4:02Z: while connecting the title is "Getting ready to listen" and becomes
-          "Call in progress" only once connected. */}
+          Designer 4:02Z: while connecting the title is "Getting ready to listen"; once
+          connected it is the caller when known, else "Listening" (issue 282 audit item 2). */}
       <header className="listen-head" data-testid="listen-head">
         <h1 className="listen-title">
-          {isDemo ? words.sampleTitle : connected ? words.callInProgress : words.connecting.title}
+          {isDemo
+            ? words.sampleTitle
+            : connected
+              ? callRef.current?.title?.trim() || words.listening
+              : words.connecting.title}
         </h1>
         <p className="hangup-rule" data-testid="hangup-rule">
           {words.hangUpRule}

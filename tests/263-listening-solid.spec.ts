@@ -143,7 +143,7 @@ test.describe("startup failures and slow network", () => {
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 2);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     expect(offers).toBe(2);
   });
 
@@ -189,7 +189,7 @@ test.describe("startup failures and slow network", () => {
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     expect(mints).toBeGreaterThanOrEqual(2);
   });
 
@@ -222,7 +222,7 @@ test.describe("startup failures and slow network", () => {
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);
     await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0, { timeout: 10_000 });
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress");
+    await expect(page.locator(".listen-title")).toHaveText("Listening");
     expect(secrets).toBe(2);
   });
 });
@@ -463,7 +463,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
 
     // Connect: the title changes, the timer starts at 0:00, status + Stop appear, bars are green.
     sdp.release();
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress", { timeout: 10_000 });
+    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
     await expect(page.getByTestId("bar-status")).toBeVisible();
     await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
@@ -541,7 +541,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(failed).toBeVisible();
     sdp.release(0); // the superseded first attempt lands and closes itself
     sdp.release(1);
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress", { timeout: 10_000 });
+    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(failed).toHaveCount(0);
     await expect(page.getByTestId("listening-pill")).toBeVisible();
     await waitConnected(page, 2);
@@ -592,7 +592,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(anim.name).toBe("none");
     expect(anim.opacity).toBe("1");
     sdp.release();
-    await expect(page.locator(".listen-title")).toHaveText("Call in progress", { timeout: 10_000 });
+    await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connect-leaving")).toBeHidden();
   });
 

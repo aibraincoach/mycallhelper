@@ -34,6 +34,22 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
 
+  // Issue 261 / 282 audit: the newest note is never faded. The top fade (at most 64px)
+  // covers only the older notes above it: its height stops where the newest note starts.
+  const syncFade = () => {
+    const el = listRef.current;
+    if (!el) return;
+    const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
+    const last = all[all.length - 1];
+    if (el.scrollTop > 0 && last) {
+      const lastTop = last.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      const fade = Math.max(0, Math.min(64, Math.round(lastTop)));
+      el.style.setProperty("--note-fade", `${fade}px`);
+    } else {
+      el.style.removeProperty("--note-fade");
+    }
+  };
+
   const follow = () => {
     const el = listRef.current;
     if (!el) return;
@@ -47,6 +63,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
     } else {
       el.scrollTop = el.scrollHeight;
     }
+    syncFade();
   };
 
   const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
@@ -78,6 +95,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
   const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
+    syncFade();
     setScrolled(el.scrollTop > 0);
     const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
