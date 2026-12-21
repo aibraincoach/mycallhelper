@@ -71,7 +71,6 @@ export const fr: Messages = {
     display: "Affichage",
     highContrastLabel: "Contraste élevé",
     close: "Fermer",
-    sizeNames: ["Le plus petit", "Plus petit", "Standard", "Plus grand", "Le plus grand"],
   },
 
   welcome: {

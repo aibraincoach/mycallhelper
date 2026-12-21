@@ -184,14 +184,14 @@ test.describe("Display sheet (Aa)", () => {
     expect(m.title.weight).toBe("400");
     expect(m.rows.length).toBeGreaterThanOrEqual(2);
     for (const row of m.rows) {
-      expect(row.h).toBeGreaterThanOrEqual(56);
+      expect(row.h).toBeGreaterThanOrEqual(72);
       expect(row.border).toBe("1px");
       expect(row.borderColor).toBe("rgb(230, 231, 225)");
     }
     expect(m.rounds.map((b) => b.text)).toEqual(["−", "+"]);
     for (const b of m.rounds) {
-      expect(b.w).toBe(44);
-      expect(b.h).toBe(44);
+      expect(b.w).toBe(52);
+      expect(b.h).toBe(52);
       expect(b.radius).toBe("999px");
     }
     expect(m.switch.checked).toBe("false");

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "./TextControls.module.css";
-import { LAST_TEXT_STEP, type Settings } from "@/lib/settings";
+import { LAST_TEXT_STEP, TEXT_STEP_PERCENT, type Settings } from "@/lib/settings";
 import { useLangChoice, useT } from "@/lib/i18n/react";
 import { isLang, LANG_NAMES, type Lang } from "@/lib/i18n";
 
@@ -85,11 +85,10 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         return;
       }
       if (event.key !== "Escape") return;
-      // Escape from inside the sheet puts focus back on "Aa", so it doesn't land on a
-      // hidden control or on the page (PR 151 review). A press outside leaves focus alone.
-      const fromInside = rootRef.current?.contains(document.activeElement) ?? false;
+      // Item 8 review: the sheet is a modal dialog; Escape always returns focus to "Aa"
+      // (even when the focused − / + button disabled itself and focus fell to the page).
       setOpen(false);
-      if (fromInside) triggerRef.current?.focus();
+      triggerRef.current?.focus();
     };
     const onPointerDown = (event: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
@@ -164,7 +163,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
               {t.textControls.textSize}
             </span>
             <span className={styles.rowValue} data-testid="text-size-value">
-              {t.textControls.sizeNames[settings.textStep]}
+              {TEXT_STEP_PERCENT[settings.textStep]}%
             </span>
           </span>
           <div className={styles.stepButtons} role="group" aria-labelledby={textSizeLabelId}>

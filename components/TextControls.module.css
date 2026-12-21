@@ -126,7 +126,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  min-height: 56px;
+  min-height: 72px;
   padding: 0 var(--space-5);
   border-top: 1px solid var(--color-card-border);
 }
@@ -166,8 +166,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(44px + (var(--text-scale) - 1) * 12px);
-  height: calc(44px + (var(--text-scale) - 1) * 12px);
+  width: calc(52px + (var(--text-scale) - 1) * 12px);
+  height: calc(52px + (var(--text-scale) - 1) * 12px);
   padding: 0;
   border: 1px solid var(--color-card-border);
   border-radius: var(--radius-pill);
@@ -285,7 +285,7 @@
     max-width: none;
     max-height: calc(100dvh - var(--bar-height) - var(--space-2));
     overflow-y: auto;
-    padding: var(--space-2) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    padding: var(--space-2) 0 calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
     border: none;
     border-top: 1px solid var(--color-card-border);
     border-radius: var(--radius-g-sheet) var(--radius-g-sheet) 0 0;

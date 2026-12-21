@@ -22,9 +22,9 @@ for (const vp of [
     await expect(sheet).toContainText("Display");
     await expect(page.getByTestId("display-close")).toBeVisible();
     await expect(sheet).toContainText("Text size");
-    await expect(page.getByTestId("text-size-value")).toHaveText("Smallest");
+    await expect(page.getByTestId("text-size-value")).toHaveText("100%");
     await page.getByRole("button", { name: "Bigger text" }).click();
-    await expect(page.getByTestId("text-size-value")).toHaveText("Smaller");
+    await expect(page.getByTestId("text-size-value")).toHaveText("125%");
     await expect(sheet).toContainText("High contrast");
     await expect(page.getByTestId("high-contrast-switch")).toBeVisible();
     // Item 8 (planner): fr/es un-offered until reviewed (#308); English only -> no dead row.
@@ -60,9 +60,8 @@ for (const vp of [
     }
     // Back to the default step for the proof shot ("Smallest").
     await page.getByRole("button", { name: "Smaller text" }).click();
-    await expect(page.getByTestId("text-size-value")).toHaveText("Smallest");
-    // The − button is now disabled (focus would drop to the page); keep focus inside for Esc.
-    await page.getByTestId("display-close").focus();
+    await expect(page.getByTestId("text-size-value")).toHaveText("100%");
+    // The − button is now disabled and focus fell to the page; Esc must still return focus to Aa.
     await page.waitForTimeout(200);
     await page.screenshot({ path: proofPath(`item8/${vp.name}-display.png`) });
     // Esc closes it and focus returns to Aa.

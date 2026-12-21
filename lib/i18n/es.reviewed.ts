@@ -47,7 +47,6 @@ export const esReviewed: ReviewedFlags = {
   "textControls.display": false,
   "textControls.highContrastLabel": false,
   "textControls.close": false,
-  "textControls.sizeNames": false,
   "welcome.personTitle": true,
   "welcome.hero.eyebrow": true,
   "welcome.hero.title": true,
