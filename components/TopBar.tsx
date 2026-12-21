@@ -215,10 +215,11 @@ export function TopBar({ variant }: TopBarProps = {}) {
     setFirstVisitDone(isFirstVisitDone());
   }, [pathname]);
 
-  // The front page lives at "/" and My calls at "/my-calls"; both use the home bar.
+  // My calls lives at "/my-calls"; "/" is the front page. Returning visitors see the
+  // "My calls" button on the front page; first-time visitors do not.
   const resolved: TopBarVariant | null =
     variant ??
-    (pathname === "/" || pathname === "/my-calls" ? "home" : firstVisitDone === null ? null : firstVisitDone ? "back" : "home");
+    (pathname === "/my-calls" ? "home" : firstVisitDone === null ? null : firstVisitDone ? "back" : "home");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   // True once React has hydrated: tests wait on this before screenshotting (the browser's
   // caret hiding must not run on server HTML).

@@ -90,7 +90,7 @@ test.describe("404 / not found", () => {
     const box = page.getByTestId("not-found");
     await expect(box.getByRole("heading", { level: 1 })).toHaveText("I can't find this page.");
     const go = box.getByRole("link", { name: "Go to My calls" });
-    await expect(go).toHaveAttribute("href", "/");
+    await expect(go).toHaveAttribute("href", "/my-calls");
     // Issue 282: the full top bar stays on the 404.
     await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
     await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");

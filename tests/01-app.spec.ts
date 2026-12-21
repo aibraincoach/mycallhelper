@@ -10,8 +10,13 @@ test("the root is the front page and My calls lives at /my-calls", async ({ page
   await expect(page.getByTestId("top-bar")).toBeVisible();
   await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
   // A returning visitor still sees the front page at "/" (no first-visit branch).
+  await expect(page).toHaveTitle("Welcome · My Call Helper");
   await expect(page.getByTestId("welcome-try-sample")).toBeVisible();
   await expect(page.getByRole("heading", { name: "My calls" })).toHaveCount(0);
+  // A returning visitor on the front page can reach My calls from the top bar.
+  await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
+  await page.getByTestId("top-bar-my-calls").click();
+  await expect(page).toHaveURL(/\/my-calls$/);
 
   // The root is the app itself, not a 404 or a redirect.
   const root = await page.request.get("/", { maxRedirects: 0 });

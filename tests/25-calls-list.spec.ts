@@ -94,8 +94,8 @@ test("empty state when no calls stored", async ({ page }) => {
   const empty = page.getByTestId("call-list-empty");
   await expect(empty).toBeVisible();
   await expect(empty).not.toContainText("No calls yet");
-  await expect(empty).toContainText("Put the call on speaker");
-  await expect(empty).toContainText("Read the notes as you talk");
+  await expect(empty).toContainText("Phone on speaker");
+  await expect(empty).toContainText("I write the call down");
   await expect(empty).toContainText("Hang up on STOP");
   await expect(page.getByTestId("start-card")).toBeVisible();
   const above = await page.evaluate(() => {

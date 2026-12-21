@@ -9,7 +9,7 @@ async function expectNotFound(page: import("@playwright/test").Page) {
   await expect(box.getByRole("heading", { level: 1 })).toHaveText("I can't find this call");
   await expect(box.getByText("Calls are saved only on the device that heard them.")).toBeVisible();
   const go = box.getByRole("link", { name: "Go to My calls" });
-  await expect(go).toHaveAttribute("href", "/");
+  await expect(go).toHaveAttribute("href", "/my-calls");
   await expect(page.getByText("Call not found.")).toHaveCount(0);
   return go;
 }

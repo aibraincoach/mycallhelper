@@ -372,7 +372,7 @@ const SURFACES = [
 const SCREENS = [
   { name: "welcome", path: WELCOME, returning: false },
   { name: "welcome-edit", path: EDIT, returning: true },
-  { name: "my-calls", path: APP, returning: true },
+  { name: "my-calls", path: MY_CALLS, returning: true },
 ];
 
 for (const screen of SCREENS) {
