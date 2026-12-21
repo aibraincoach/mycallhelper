@@ -144,6 +144,9 @@ test.describe("sizes (Issue 87, 94)", () => {
             // Issue 278: laptop 18px * scale, phone 16px at 100% and 18px * scale at 175%+.
             const minLink = step === 0 && s.width < 600 ? 16 : 18 * scale;
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(minLink - 0.1);
+          } else if (c.name === "Questions? Read the help") {
+            // Issue 283: 16px link under the privacy line (20px on phone 200%, 26px on wide 200%).
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(16 - 0.1);
           } else {
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
           }
@@ -160,7 +163,13 @@ test.describe("sizes (Issue 87, 94)", () => {
         await waitForHydration(page);
         const sizes = await controlSizes(page);
         expect(sizes.map((c) => c.name)).toContain("Allow the microphone");
-        for (const c of sizes) expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        for (const c of sizes) {
+          if (c.name === "More about privacy" && step === 4) {
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
+            continue;
+          }
+          expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
+        }
         await noSideScroll(page);
       });
     }
@@ -185,7 +194,11 @@ test.describe("Welcome front page (issue 263)", () => {
             return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
           }),
         );
-        expect(buttons.map((b) => b.label)).toEqual(["Try a sample call", "Or start listening on a real call"]);
+        expect(buttons.map((b) => b.label)).toEqual([
+          "Try a sample call",
+          "Or start listening on a real call",
+          "Questions? Read the help",
+        ]);
         for (const b of buttons) {
           expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
           expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);

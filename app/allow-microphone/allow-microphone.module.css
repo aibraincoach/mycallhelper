@@ -289,6 +289,28 @@
   }
 }
 
+/* Issue 283: at 175%+ text, show "More about privacy" linking to /help#recorded. */
+.morePrivacy {
+  display: none;
+  align-items: center;
+  min-height: var(--control-min-size);
+  color: var(--color-ink);
+  font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.morePrivacy:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+:global(:is([data-text-step="3"], [data-text-step="4"])) .morePrivacy {
+  display: inline-flex;
+}
+
 /* Narrowest phones at 175-200%: "microphone." fits the line without a mid-word break. */
 @media (max-width: 359.98px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .lead {

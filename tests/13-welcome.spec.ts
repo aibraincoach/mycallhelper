@@ -77,7 +77,7 @@ test("P2: the front-page copy is exact", async ({ page }) => {
   await expect(front).toContainText(
     "Put your phone on speaker, next to this screen. I write down what's said and tell you to hang up if it sounds like a scam.",
   );
-  await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
+  await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
   await expect(page.getByTestId("onboarding-row-speaker")).toContainText("Put the call on speaker");
   await expect(page.getByTestId("onboarding-row-notes")).toContainText("Read the notes as you talk");
   await expect(page.getByTestId("onboarding-row-stop")).toContainText("Hang up on STOP");
@@ -238,7 +238,7 @@ test("P5: first visit is one screen with one main action and no blocking step", 
   await expect(start).toBeEnabled();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
-  await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
+  await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-01-welcome-no-blocking-step.png"), fullPage: true });
 
@@ -316,13 +316,11 @@ test("P6: edit mode from each My calls link: prefilled, My calls in the top bar,
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
 
-  // 2. "How to use this" reopens the front page (issue 263), with My calls in the top
+  // 2. "How to use this" opens the Help area (issue 283), with My calls in the top
   //    bar because the first visit is done. The top-bar "My calls" button returns.
   await page.getByTestId("how-to-use").click();
-  await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." })).toBeVisible();
-  await expect(page.getByLabel("Their name")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/mycallhelper\/help$/);
+  await expect(page.getByTestId("help-screen")).toBeVisible();
   await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page).toHaveURL(/\/mycallhelper\/?$/);
@@ -492,7 +490,7 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   // "My calls" button yet (it would only bounce back here).
   await page.goto(WELCOME);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
-  await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
+  await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
   await expect(page.getByTestId("welcome-try-sample")).toBeVisible();
 
   await page.getByTestId("welcome-try-sample").click();
@@ -525,9 +523,9 @@ test("P8: every rendered button and link does what its label says", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
 
   await page.getByRole("link", { name: "How to use this" }).click();
-  exercised.push("How to use this -> front page");
-  await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
+  exercised.push("How to use this -> Help");
+  await expect(page).toHaveURL(/\/mycallhelper\/help$/);
+  await expect(page.getByTestId("help-screen")).toBeVisible();
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
 

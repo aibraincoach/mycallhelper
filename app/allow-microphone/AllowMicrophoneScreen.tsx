@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
@@ -66,6 +67,9 @@ export function AllowMicrophoneScreen() {
             <li>{a.privacy.internet}</li>
           </ul>
         </div>
+        <Link href="/help#recorded" className={styles.morePrivacy} data-testid="mic-more-privacy">
+          {t.help.moreAboutPrivacy}
+        </Link>
       </div>
       <div className={styles.actionBar}>
         {blocked ? (

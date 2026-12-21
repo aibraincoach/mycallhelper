@@ -203,7 +203,7 @@ export function MyCallsScreen() {
           </p>
         ) : null}
         <footer className={styles.footer}>
-          <Link href="/welcome" className="text-link" data-testid="how-to-use">
+          <Link href="/help" className="text-link" data-testid="how-to-use">
             {m.howToUse}
           </Link>
         </footer>
