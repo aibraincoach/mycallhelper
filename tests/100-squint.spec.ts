@@ -271,10 +271,12 @@ const SAVED_CALL = {
   helperEmailedAt: new Date(Date.now() - 55 * 60 * 1000).toISOString(),
 };
 
+// Owner order 2026-12-21: / became the product overview; the one-screen start this squint test
+// measures (headline, Start on a real call, steps, STOP picture) is now at /welcome.
 async function openFrontPage(page: Page, cell: (typeof CELLS)[number]) {
   await page.setViewportSize({ width: cell.width, height: cell.height });
   await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
-  await page.goto(APP);
+  await page.goto(`${APP}welcome`);
   await waitForHydration(page);
   await expect(page.getByTestId("welcome-try-sample")).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => document.fonts.ready);
