@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { composeHelperEmail, defang, formatEmailTime, HELPER_EMAIL_WORDS } from "../lib/server/helper-email/compose";
 import { DEFAULT_HELPER_EMAIL_FROM } from "../lib/server/helper-email/enabled";
@@ -447,7 +447,7 @@ test.describe("Welcome: the person's first name", () => {
       falseAlarm: false,
       hungUp: true,
     };
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (c) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

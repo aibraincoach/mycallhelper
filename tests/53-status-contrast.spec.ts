@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { SARAH } from "./listening-script";
 
 // Slice 29 (#79, #92). C4: every status word on the summary and the calls list is 7:1 or
@@ -19,7 +19,7 @@ async function seed(page: import("@playwright/test").Page, contrast: "normal" | 
   await page.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
   await page.addInitScript(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await seedSettings(page, { textStep: 0, contrast });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async ({ calls, helper }) => {
     const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void>; putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -70,7 +70,7 @@ for (const contrast of ["normal", "high"] as const) {
       await page.getByTestId("verdict-card").waitFor();
       for (const r of await ratios(page, '[data-testid="verdict-card"] :is(h2, h3, p)')) rows.push({ where: `summary ${c.verdict}`, ...r });
     }
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.getByTestId("my-calls-screen").waitFor();
     await expect(page.locator('[data-testid="my-calls-screen"] a[href*="call?id="]')).toHaveCount(3);
     for (const r of await ratios(page, '[data-testid="my-calls-screen"] a[href*="call?id="] span')) rows.push({ where: "My calls row", ...r });
@@ -86,7 +86,7 @@ test("high contrast: the search box and the four person-form boxes have a 2 px b
   await seed(page, "high");
   const edge = (sel: string) =>
     page.locator(sel).evaluateAll((els) => els.map((e) => `${getComputedStyle(e).borderTopWidth} ${getComputedStyle(e).borderTopColor}`));
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await page.getByTestId("my-calls-screen").waitFor();
   expect(await edge('[data-testid="my-calls-screen"] input')).toEqual(["2px rgb(0, 0, 0)"]);
   await page.goto(`${APP}welcome?mode=edit`);
@@ -127,7 +127,7 @@ for (const contrast of ["normal", "high"] as const) {
         if (!f.ok) bad.push(`${where}: "${f.name}" ring ${f.ring}`);
       }
     };
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.getByTestId("my-calls-screen").waitFor();
     await tabThrough("My calls");
     for (const c of CALLS) {

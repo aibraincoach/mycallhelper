@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 
 // Issue 263 token sweep: no route shows the old warm-paper palette (cream surfaces, olive
 // fills, brown/honey washes, old ink/muted) — Granola tokens everywhere. Checks computed
@@ -63,7 +63,7 @@ test.describe("Granola token sweep", () => {
     await page.goto(`${APP}welcome?mode=edit`);
     await waitForHydration(page);
     await scan("welcome edit");
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await scan("my calls");
     await page.getByTestId("text-size-trigger").click();
@@ -82,7 +82,7 @@ test.describe("Granola token sweep", () => {
     await page.goto(`${APP}no-such-page`);
     await waitForHydration(page);
     await scan("404");
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: { putCall(call: unknown): Promise<void> } }).__myCallHelperDb;

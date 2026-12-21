@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 const FILLED_CALL = {
@@ -29,7 +29,7 @@ test.describe("helper email UI (slice 13)", () => {
         body: JSON.stringify({ ok: true, id: "test" }),
       });
     });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (call) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -58,7 +58,7 @@ test.describe("helper email UI (slice 13)", () => {
           body: JSON.stringify({ ok: false, error: "disabled" }),
         });
       });
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       await page.evaluate(async (call) => {
         const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -76,7 +76,7 @@ test.describe("helper email UI (slice 13)", () => {
 
   test("a call from 3 days ago still offers Email to Sarah (packet 4.7); a sent one says so", async ({ page }) => {
     const old = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(
       async ([call, startTime]) => {
@@ -103,7 +103,7 @@ test.describe("helper email UI (slice 13)", () => {
       await route.fulfill({ status: 200, body: "{}" });
     });
     const demo = { ...FILLED_CALL, id: "demo-email", demo: true };
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (call) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -112,6 +112,7 @@ test.describe("helper email UI (slice 13)", () => {
     }, demo);
     await page.goto(`${APP}call?id=${demo.id}`);
     await waitForHydration(page);
+    await page.getByTestId("sample-end-read-notes").click();
     await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     expect(posted).toBe(0);

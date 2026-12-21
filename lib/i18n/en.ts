@@ -278,7 +278,9 @@ export const en = {
 
   sampleEnd: {
     practice: "That was a practice call.",
-    ready: "Ready for a real call?",
+    realLine: "On a real call, I do the same: I write notes, and I show STOP if they ask for a code, money or your screen.",
+    startReal: "Start on a real call",
+    readNotes: "Read the practice notes",
     notNow: "Not now",
   },
 
@@ -339,9 +341,12 @@ export const en = {
   },
 
   demo: {
-    title: "Sample call",
-    lede: "This plays a made-up scam call so you can see what I do. It doesn't use your microphone.",
-    start: "Start the sample call",
+    barTitle: "Sample call",
+    title: "Try a practice call first.",
+    lede: "You'll hear a made-up scam call. Watch me write notes, then show STOP.",
+    ticks: ["About one minute", "It doesn't use your microphone", "Nothing is saved"],
+    start: "Start the practice call",
+    hint: "Turn your volume up so you can hear it.",
   },
 
   listening: {

@@ -1024,14 +1024,10 @@
   border: 3px solid var(--color-border);
 }
 
-/* Owner 18:54Z: only the notes/words area scrolls inside itself; it fades at its bottom edge
-   where the bottom bar sits, and at the top edge once scrolled. */
+/* V3 item 2: only older notes fade, and only at the top edge once the list is scrolled.
+   The newest note is never faded, and nothing fades at the bottom edge. */
 .listening .note-scroll {
-  mask-image: linear-gradient(to bottom, var(--color-text) 0, var(--color-text) calc(100% - 1.5em), transparent 100%);
-}
-
-.listening .note-scroll[data-scrolled="true"] {
-  mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) 0.6em, var(--color-text) calc(100% - 1.5em), transparent 100%);
+  mask-image: none;
 }
 
 /* ---- Designer 18:51Z / 2:53 Granola listening screen ------------------------------- */
@@ -1838,8 +1834,8 @@
 }
 
 /* ---- V3 design (designer hit list item 1): STOP is a calm card, not a red screen --------
-   Page stays white; the Listening pill, bottom bar and notes stay. Card #FBE9E7, 1px #F1C9C4,
-   6px #B3261E left edge, radius 16. "Hang up now." Literata 40/56, the STOP word becomes the
+   Page stays white; the Listening pill, bottom bar and notes stay. Card, line and edge use
+   the STOP card tokens; radius 16. "Hang up now." Literata 40/56, the STOP word becomes the
    small "scam" label. No full-screen colour. High contrast keeps its own rules. */
 html:not([data-contrast="high"]) .listening[data-level="stop"] {
   background: var(--color-page);
@@ -1856,16 +1852,16 @@ html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-st
   max-width: 720px;
   margin: 0 auto;
   min-height: 0;
-  padding: 20px;
-  background: #fbe9e7;
+  padding: var(--space-5);
+  background: var(--color-stop-card-bg);
   color: var(--color-ink);
-  border: 1px solid #f1c9c4;
-  border-left: 6px solid #b3261e;
+  border: 1px solid var(--color-stop-card-line);
+  border-left: 6px solid var(--color-stop-card-edge);
   border-radius: 16px;
 }
 @media (min-width: 700px) {
   html:not([data-contrast="high"]) .listening[data-level="stop"] .advice.advice-stop {
-    padding: 28px;
+    padding: var(--space-6);
   }
 }
 html:not([data-contrast="high"]) .listening[data-level="stop"] .notes {
@@ -1913,7 +1909,7 @@ html:not([data-contrast="high"]) .advice-stop .stop-word {
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.2;
-  color: #8e1f18;
+  color: var(--color-stop-card-word);
 }
 @media (min-width: 700px) {
   html:not([data-contrast="high"]) .advice-stop .stop-word {
@@ -1924,8 +1920,8 @@ html:not([data-contrast="high"]) .advice-stop :is(.stop-quote, .stop-quote-label
   color: var(--color-ink);
 }
 html:not([data-contrast="high"]) .advice-stop .stop-quote {
-  background: #ffffff;
-  border: 1px solid #f1c9c4;
+  background: var(--color-page);
+  border: 1px solid var(--color-stop-card-line);
 }
 html:not([data-contrast="high"]) .advice-stop :is(.stop-why, .stop-codes, p, span) {
   color: inherit;
@@ -1957,7 +1953,7 @@ html:not([data-contrast="high"]) .advice-stop :is(.stop-call-link, .stop-call-bl
   justify-content: center;
   padding: 0 var(--space-5);
   border-radius: var(--radius-pill);
-  background: #ffffff;
+  background: var(--color-page);
   border: 1.5px solid var(--color-ink);
   color: var(--color-ink);
 }
@@ -1969,7 +1965,7 @@ html:not([data-contrast="high"]) .advice-stop .stop-false {
   text-decoration: underline;
 }
 html:not([data-contrast="high"]) .advice-stop .stop-head .stop-word {
-  color: #8e1f18;
+  color: var(--color-stop-card-word);
 }
 html:not([data-contrast="high"]) .advice-stop .stop-call-link {
   flex-wrap: wrap;
@@ -1979,4 +1975,75 @@ html:not([data-contrast="high"]) .advice-stop .stop-call-link {
 }
 html:not([data-contrast="high"]) .advice-stop .stop-call-link > * {
   white-space: nowrap;
+}
+
+/* ---- V3 design (designer hit list item 3): Be careful is the calm card pattern ----------
+   Page stays white; the card alone is pale amber with a 6px edge and radius 16.
+   "Be careful" Atkinson 800 30/36 in the deep amber heading colour, then the quote, the
+   why and the to-do in bold 19px. Never full-screen amber. High contrast keeps its rules. */
+html:not([data-contrast="high"]) .listening[data-level="careful"] {
+  background: var(--color-page);
+}
+html:not([data-contrast="high"]) .listening .status-card-careful {
+  background: var(--color-careful-card);
+  color: var(--color-ink);
+  border: none;
+  border-left: 6px solid var(--color-careful-edge);
+  border-radius: 16px;
+  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2);
+}
+@media (max-width: 499.98px) {
+  html:not([data-contrast="high"]) .listening .status-card-careful {
+    padding: var(--space-4);
+  }
+}
+html:not([data-contrast="high"]) .listening .status-card-careful .careful-title {
+  font-family: var(--font-family);
+  font-size: calc(30px * var(--text-scale));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--color-careful-heading);
+  gap: var(--space-2);
+}
+@media (min-width: 700px) {
+  html:not([data-contrast="high"]) .listening .status-card-careful .careful-title {
+    font-size: calc(36px * var(--text-scale));
+  }
+}
+html:not([data-contrast="high"]) .listening .status-card-careful .reason {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: var(--color-ink);
+  gap: var(--space-2);
+  line-height: 1.4;
+}
+html:not([data-contrast="high"]) .listening .status-card-careful .reason-item {
+  gap: var(--space-1);
+}
+html:not([data-contrast="high"]) .listening .status-card-careful .reason-quote {
+  font-size: calc(19px * var(--text-scale));
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+html:not([data-contrast="high"]) .listening .status-card-careful .reason-quote b {
+  font-weight: 700;
+}
+html:not([data-contrast="high"]) .listening .status-card-careful .reason-why {
+  font-size: calc(19px * var(--text-scale));
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+}
+html:not([data-contrast="high"]) .listening .status-card-careful .what-to-do {
+  font-size: calc(19px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+html:not([data-contrast="high"]) .listening .bar-status-careful {
+  color: var(--color-careful-heading);
 }

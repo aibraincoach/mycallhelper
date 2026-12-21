@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, proofPath, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, proofPath, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW, FAKE_UI_DENY, noPaidCalls } from "./no-paid-calls";
 
 // Slice 07 wave A, offline half (no paid API; see no-paid-calls.ts). Real
@@ -10,7 +10,7 @@ test.describe("start card (packet §4.2)", () => {
   test("My calls laptop: Start listening sits in the title row; the On-a-call paragraph is gone", async ({ page }) => {
     await noPaidCalls(page);
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     const card = page.getByTestId("start-card");
     await expect(card.getByRole("button", { name: "Start listening" })).toBeVisible();
@@ -33,7 +33,7 @@ test.describe("§4.8 e: a browser that can't listen", () => {
       // @ts-expect-error — simulate a browser without WebRTC
       delete window.RTCPeerConnection;
     });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByRole("button", { name: "Start listening" }).click();
     await expect(page).toHaveURL(/\/problem\?kind=e$/);

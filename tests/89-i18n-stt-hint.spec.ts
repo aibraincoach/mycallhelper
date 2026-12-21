@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP } from "./helpers";
+import { APP, MY_CALLS } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 import { POST as secretRoute } from "../app/api/transcription/secret/route";
 import { resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
@@ -27,7 +27,7 @@ for (const lang of ["fr", "es", "en"] as const) {
     });
     // Slice 51 (issue 166): a cold /listening never opens the mic without a press. Give it
     // the start intent a press leaves, then open the listening screen in the preview language.
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening?lang=${lang}`);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible();

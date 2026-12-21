@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { summarySpeechText } from "../lib/call/read-aloud";
 
 const FILLED_CALL = {
@@ -39,7 +39,7 @@ test.describe("call summary UI §4.7", () => {
       // ends, so the stub must really be in place.
       Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
     });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (call) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -100,7 +100,7 @@ test.describe("call summary UI §4.7", () => {
     await page.getByTestId("delete-call").click();
     await expect(page.getByTestId("delete-dialog")).toBeVisible();
     await page.getByTestId("delete-confirm").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
     const count = await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       return (await db.getAllCalls()).length;

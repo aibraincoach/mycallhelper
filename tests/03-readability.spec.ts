@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, overlaps, proofPath, readBarMetrics, seedSettings } from "./helpers";
+import { APP, MY_CALLS, overlaps, proofPath, readBarMetrics, seedSettings } from "./helpers";
 
 // Slice 41 step 1 (S3): one "Aa" button at every width opens the three controls.
 const VIEWPORTS = [
@@ -29,7 +29,7 @@ for (const viewport of VIEWPORTS) {
       }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await seedSettings(page, { textStep: step.step, contrast });
-        await page.goto(APP);
+        await page.goto(MY_CALLS);
 
         await expect(page.getByTestId("top-bar")).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-text-step", String(step.step));

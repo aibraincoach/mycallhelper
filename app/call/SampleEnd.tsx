@@ -1,49 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { useT } from "@/lib/i18n/react";
 import styles from "./sample-end.module.css";
 
-/** The practice-call strip at the top of a sample call's saved screen. */
-export function SampleEndStrip() {
-  const t = useT();
+/**
+ * V3 sample call end: green tick, Literata 40/56 "That was a practice call.", one line on
+ * what happens on a real call, olive "Start on a real call", outline "Read the practice
+ * notes" and the "Not now" link.
+ */
+export function PracticeEnd({
+  onStartReal,
+  onReadNotes,
+}: {
+  onStartReal: () => void;
+  onReadNotes: () => void;
+}) {
+  const t = useT().sampleEnd;
   return (
-    <p className={styles.strip} data-testid="sample-end-strip">
-      {t.sampleEnd.practice}
-    </p>
-  );
-}
-
-/** Pinned bottom block: "Ready for a real call?", black pill Start listening, Not now link. */
-export function SampleEndBar({ onStartListening }: { onStartListening: () => void }) {
-  const t = useT();
-  const barRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const root = document.documentElement;
-    const publish = () => root.style.setProperty("--sample-end-h", `${bar.getBoundingClientRect().height}px`);
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty("--sample-end-h");
-    };
-  }, []);
-
-  return (
-    <div className={styles.bar} data-testid="sample-end-bar" ref={barRef}>
-      <div className={styles.barInner}>
-        <p className={styles.ready}>{t.sampleEnd.ready}</p>
-        <button type="button" className={styles.start} data-testid="sample-end-start" onClick={onStartListening}>
-          {t.myCalls.startListening}
+    <div className={styles.practiceEnd} data-testid="sample-end">
+      <span className={styles.tick} aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7" />
+        </svg>
+      </span>
+      <h1 className={styles.title}>{t.practice}</h1>
+      <p className={styles.line}>{t.realLine}</p>
+      <div className={styles.actions}>
+        <button type="button" className={styles.start} data-testid="sample-end-start" onClick={onStartReal}>
+          {t.startReal}
         </button>
-        <Link href="/" className={styles.notNow} data-testid="sample-end-not-now" onClick={() => markFirstVisitDone()}>
-          {t.sampleEnd.notNow}
+        <button type="button" className={styles.readNotes} data-testid="sample-end-read-notes" onClick={onReadNotes}>
+          {t.readNotes}
+        </button>
+        <Link href="/my-calls" className={styles.notNow} data-testid="sample-end-not-now" onClick={() => markFirstVisitDone()}>
+          {t.notNow}
         </Link>
       </div>
     </div>

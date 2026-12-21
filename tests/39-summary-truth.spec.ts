@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say, type ReplyFor } from "./listening-script";
 
 // Slice 19 (#75, #76, #78, #85): the summary tells the truth.
@@ -37,7 +37,7 @@ function record(id: string, over: Record<string, unknown> = {}) {
 }
 
 async function putCall(page: Page, call: Record<string, unknown>) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (c) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -193,7 +193,7 @@ test.describe("R2 read aloud (#76)", () => {
     await page.getByTestId("menu-read-aloud").click();
     const before = await page.evaluate(() => Number(sessionStorage.getItem("cancels") ?? "0"));
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
     const after = await page.evaluate(() => Number(sessionStorage.getItem("cancels") ?? "0"));
     expect(after).toBeGreaterThan(before);
   });

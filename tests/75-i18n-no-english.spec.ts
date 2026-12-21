@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { previewLang, SARAH_PHONE, seed, seededCalls } from "./i18n-helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 import { en, messages, type Lang } from "../lib/i18n";
@@ -64,23 +64,23 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "welcome (edit)", run: async (page) => { await seed(page, { helper: SARAH_PHONE }); await page.goto(`${APP}welcome?mode=edit`); await waitForHydration(page); } },
-  { name: "my calls (empty)", run: async (page) => { await page.goto(APP); await waitForHydration(page); await page.getByTestId("call-list-empty").waitFor(); } },
+  { name: "my calls (empty)", run: async (page) => { await page.goto(MY_CALLS); await waitForHydration(page); await page.getByTestId("call-list-empty").waitFor(); } },
   {
     name: "my calls (calls)",
     run: async (page, lang) => {
       const c = seededCalls(lang);
       await seed(page, { helper: SARAH_PHONE, calls: [c.stop, c.careful, c.ok, c.falseAlarm, c.failed] });
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       await page.getByTestId("call-list").waitFor();
     },
   },
-  { name: "my calls (no helper, search with no match)", run: async (page, lang) => { await seed(page, { calls: [seededCalls(lang).ok] }); await page.goto(APP); await waitForHydration(page); await page.getByTestId("search-button").click(); await page.getByTestId("call-search-input").fill("zebra"); await page.getByTestId("call-search-no-results").waitFor(); } },
+  { name: "my calls (no helper, search with no match)", run: async (page, lang) => { await seed(page, { calls: [seededCalls(lang).ok] }); await page.goto(MY_CALLS); await waitForHydration(page); await page.getByTestId("search-button").click(); await page.getByTestId("call-search-input").fill("zebra"); await page.getByTestId("call-search-no-results").waitFor(); } },
   {
     name: "the Aa sheet with the Language row",
     width: 390,
     run: async (page) => {
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       await page.getByTestId("text-size-trigger").click();
       await page.locator('[data-testid="readability-controls"][data-open="true"]').waitFor();
@@ -129,13 +129,13 @@ const SCREENS: Screen[] = [
     },
   },
   {
-    name: "listening calm (said it, everything said)",
+    name: "listening calm (said it)",
     run: async (page, lang) => {
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: SARAH_PHONE });
       await say(page, SAMPLE_LINES[0]);
       await page.getByRole("button", { name: t(lang).listening.advice.saidIt }).click();
-      await page.getByTestId("notes-chip").click();
+      await page.getByTestId("note").first().waitFor();
     },
   },
   {
@@ -226,7 +226,7 @@ for (const lang of ["fr", "es"] as const) {
 
   test(`${lang}: the font has the accented letters (no fallback font)`, async ({ page }) => {
     await previewLang(page, lang);
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     const result = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -254,7 +254,7 @@ for (const lang of ["fr", "es"] as const) {
 }
 
 test("en: <html lang> stays en and no Language-row text leaks into English screens", async ({ page }) => {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("en");
   await expect(page.getByText(messages("fr").myCalls.title, { exact: true })).toHaveCount(0);

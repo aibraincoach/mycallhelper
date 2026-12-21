@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 263 remaining screens: the designer's exact Granola values and the one-screen rule
 // (designer 2:56Z): person, Display sheet, problem, 404, demo start and sample end fit one
@@ -138,7 +138,7 @@ test.describe("Display sheet (Aa)", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("text-size-trigger").click();
     const sheet = page.getByTestId("readability-controls");
@@ -199,7 +199,7 @@ test.describe("Display sheet (Aa)", () => {
 
   test("laptop: 360px popover", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("text-size-trigger").click();
     const m = await page.evaluate(() => {
@@ -225,7 +225,7 @@ test.describe("Display sheet (Aa)", () => {
   test("phone 200%: the sheet's own words scale and a dim backdrop sits behind it", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("text-size-trigger").click();
     const sheet = page.getByTestId("readability-controls");
@@ -274,7 +274,7 @@ test.describe("Display sheet (Aa)", () => {
       ] as const) {
         await page.setViewportSize({ width: size.w, height: size.h });
         await seedSettings(page, { textStep: step, contrast: "normal" });
-        await page.goto(APP);
+        await page.goto(MY_CALLS);
         await waitForHydration(page);
         await page.getByTestId("text-size-trigger").click();
         const m = await page.evaluate(() => {

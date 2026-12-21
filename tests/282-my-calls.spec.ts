@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 282 items 5 and 6: My calls phone day sheets with dot statuses, and the laptop centred
 // column with the title-row actions, in-place search, no Find-a-call/on-call blocks, and Help link.
@@ -8,7 +8,7 @@ import { APP, seedSettings, waitForHydration } from "./helpers";
 const base = { notes: [], reasons: [], todoStates: {}, falseAlarm: false, about: [] as string[], fullText: "" };
 
 async function seedCalls(page: Page, count = 3) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(
     async ({ count }) => {

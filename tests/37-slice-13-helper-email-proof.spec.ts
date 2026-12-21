@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 const PROOF_ROOT =
@@ -38,7 +38,7 @@ test.describe("slice 13 helper email proof", () => {
   });
 
   test("summary emailed status vs artboard", async ({ page }) => {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (call) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

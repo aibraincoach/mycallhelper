@@ -6,8 +6,7 @@ import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { CallNotFound } from "./CallNotFound";
-import { SampleEndBar, SampleEndStrip } from "./SampleEnd";
-import sampleEndStyles from "./sample-end.module.css";
+import { PracticeEnd } from "./SampleEnd";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -100,6 +99,10 @@ export function CallScreen() {
   // Issue 204: when the email went, if this device couldn't store it (the email still went).
   const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
+  const [showPracticeNotes, setShowPracticeNotes] = useState(false);
+  useEffect(() => {
+    setShowPracticeNotes(false);
+  }, [id]);
   const [writing, setWriting] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
@@ -350,7 +353,7 @@ export function CallScreen() {
       return;
     }
     // F6: replace, so Back never lands on the deleted call.
-    router.replace("/");
+    router.replace("/my-calls");
   };
 
   const toggleTodo = async (callId: string, item: string, checked: boolean) => {
@@ -443,6 +446,17 @@ export function CallScreen() {
     );
   }
 
+  // V3 sample call end: the practice-call screen comes first; "Read the practice notes"
+  // opens the saved notes/summary underneath.
+  if (call.demo && !showPracticeNotes) {
+    return (
+      <PracticeEnd
+        onStartReal={() => void startRealCall()}
+        onReadNotes={() => setShowPracticeNotes(true)}
+      />
+    );
+  }
+
   const showFailureBanner = call.summaryFailed || (!call.title && call.fullText.length > 0);
   const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
@@ -458,11 +472,10 @@ export function CallScreen() {
 
   return (
     <div
-      className={`${styles.summary}${call.demo ? ` ${sampleEndStyles.summaryDemo}` : ""}`}
+      className={styles.summary}
       data-testid="call-summary"
       data-demo={call.demo ? "true" : undefined}
     >
-      {call.demo ? <SampleEndStrip /> : null}
       {showFailureBanner ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
@@ -810,7 +823,6 @@ export function CallScreen() {
         </dialog>
       ) : null}
 
-      {call.demo ? <SampleEndBar onStartListening={() => void startRealCall()} /> : null}
     </div>
   );
 }

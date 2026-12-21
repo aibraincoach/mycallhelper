@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import { HomeScreen } from "./HomeScreen";
+import { WelcomeScreen } from "@/app/welcome/WelcomeScreen";
 
-// Slice 25 (issue 104): the page title names the screen.
-// The root page is outside the layout's title template, so its full title is spelled out.
-export const metadata: Metadata = { title: { absolute: "My calls · My Call Helper" } };
+// The root address is always the front page. My calls lives at /my-calls.
+export const metadata: Metadata = { title: { absolute: "Welcome · My Call Helper" } };
 
-export default function HomePage() {
-  return <HomeScreen />;
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const params = await searchParams;
+  return <WelcomeScreen editMode={params?.mode === "edit"} />;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
 import { en, isReviewed, messages, offeredLangs, REVIEWED, reviewedLangs } from "../lib/i18n";
 
@@ -343,7 +343,7 @@ test.describe("front page (first visit)", () => {
       return db.getHelper();
     });
     expect(helper).toBeUndefined();
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   });
 
@@ -394,7 +394,7 @@ test.describe("How to use this and empty My calls", () => {
   test.use({ allowedConsoleErrors: [/404/] });
   test("Help opens from the top bar; How to use this is gone; empty My calls hides person button and shows three numbered steps", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     // Gap (c): no round "+" / person button on empty My calls until the first call exists.
     await expect(page.getByTestId("helper-line")).toHaveCount(0);
@@ -471,7 +471,7 @@ test.describe("How to use this and empty My calls", () => {
 
   test("empty My calls hides search and Your person; a saved call shows both", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await expect(page.getByTestId("call-list-empty")).toBeVisible();
     await expect(page.getByTestId("call-search")).toHaveCount(0);

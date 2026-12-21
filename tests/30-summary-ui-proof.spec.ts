@@ -1,5 +1,5 @@
 import { test } from "./fixtures";
-import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 const PROOF_ROOT = process.env.SLICE_09B_PROOF_DIR ?? proofPath("slice-09b");
 
@@ -27,7 +27,7 @@ const STOP_CALL = {
 
 test.describe("slice 09b proof captures", () => {
   test("after: §4.7 summary UI with actions", async ({ page }) => {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (call) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -46,7 +46,7 @@ test.describe("slice 09b proof captures", () => {
   test("after: delete confirm dialog", async ({ page }) => {
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (call) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

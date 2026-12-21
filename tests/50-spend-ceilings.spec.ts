@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { POST as secretRoute } from "../app/api/transcription/secret/route";
@@ -339,7 +339,7 @@ test.describe("what a visitor sees", () => {
 
   test("session ceiling, Start listening: the connecting failed card", async ({ page }) => {
     await refuseSessions(page);
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByRole("button", { name: "Start listening" }).click();
     await page.getByRole("button", { name: "Allow the microphone" }).click();
@@ -351,7 +351,7 @@ test.describe("what a visitor sees", () => {
 
   test("session ceiling, the sample call: the existing problem page", async ({ page }) => {
     await refuseSessions(page);
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click({ timeout: 60_000 });
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
@@ -420,7 +420,7 @@ test.describe("what a visitor sees", () => {
     const busy = await atCeiling("summary");
     await page.route("**/api/summary", (r) => r.fulfill({ status: busy.status, contentType: "application/json", body: busy.body }));
     const words = "Hi, this is Kevin from the phone company. Read me the code we just texted you.";
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (fullText) => {
       const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;

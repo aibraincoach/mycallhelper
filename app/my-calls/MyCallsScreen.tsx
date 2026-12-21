@@ -47,7 +47,7 @@ export function MyCallsScreen() {
       setGate("home");
     } else {
       setGate("welcome");
-      router.replace("/welcome");
+      router.replace("/");
     }
   }, [router]);
 

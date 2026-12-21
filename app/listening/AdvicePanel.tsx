@@ -84,9 +84,9 @@ function Octagon() {
 function CarefulIcon() {
   return (
     <svg className="careful-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2.5l10.5 18.5H1.5z" style={{ fill: "var(--color-careful-text)" }} />
-      <path d="M12 9.5v5" style={{ stroke: "var(--color-careful-bg)" }} strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-careful-bg)" }} />
+      <path d="M12 2.5l10.5 18.5H1.5z" style={{ fill: "var(--color-careful-heading)" }} />
+      <path d="M12 9.5v5" style={{ stroke: "var(--color-careful-card)" }} strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="12" cy="17.6" r="1.4" style={{ fill: "var(--color-careful-card)" }} />
     </svg>
   );
 }
@@ -215,14 +215,13 @@ function Careful({ state }: { state: LevelState }) {
   const f = useT().format;
   return (
     <div className="status-block" data-status-block>
-      {/* Slice 36 (#86, boards design/fixes/*Careful*): what they said sits in a white box
-          inside the card, after "Something in this call…". */}
+      {/* V3 (hit list item 3): the calm card pattern — pale amber card with a 6px edge,
+          "Be careful" heading, the quote, the why and the to-do. Never full-screen amber. */}
       <div className="status-card status-card-careful" data-testid="status-careful">
         <h2 className="status-title careful-title">
           <CarefulIcon />
           {c.title}
         </h2>
-        <p className="status-line careful-line">{c.line}</p>
         {state.reasons.length ? (
           <div className="reason" data-testid="reason">
             {state.reasons.map((r, i) => (
@@ -236,11 +235,11 @@ function Careful({ state }: { state: LevelState }) {
             ))}
           </div>
         ) : null}
+        <p className="what-to-do">
+          <span className="todo-long">{c.todo.long}</span>
+          <span className="todo-short">{c.todo.short}</span>
+        </p>
       </div>
-      <p className="what-to-do">
-        <span className="todo-long">{c.todo.long}</span>
-        <span className="todo-short">{c.todo.short}</span>
-      </p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, say, SARAH, type ReplyFor } from "./listening-script";
 
 // Slice 28 (#60, Issue 90): before and after of the six main screens in the brand palette,
@@ -41,7 +41,7 @@ const CALLS = [
   { id: "b2", startTime: day(1, 15, 5), length: 410, title: "Dr. Patel's office", about: ["Appointment moved to Tuesday at 10."], notes: ["Moving my appointment to Tuesday at 10."], fullText: "We need to move your appointment to Tuesday at 10.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false },
 ];
 async function seedCalls(page: import("@playwright/test").Page) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async ({ calls, helper }) => {
     const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void>; putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -75,7 +75,7 @@ async function holdAudioUntilPress(page: import("@playwright/test").Page): Promi
 
 const SCREENS: Array<{ id: string; run: (p: import("@playwright/test").Page) => Promise<void> }> = [
   { id: "welcome", run: async (p) => { await p.goto(`${APP}welcome`); await waitForHydration(p); } },
-  { id: "my-calls", run: async (p) => { await seedCalls(p); await p.goto(APP); await waitForHydration(p); await p.getByText("Dr. Patel's office").first().waitFor(); } },
+  { id: "my-calls", run: async (p) => { await seedCalls(p); await p.goto(MY_CALLS); await waitForHydration(p); await p.getByText("Dr. Patel's office").first().waitFor(); } },
   { id: "listening-calm", run: async (p) => { await routeChecks(p, reply); await openScripted(p, { helper: SARAH }); await say(p, LINES[0]); await p.getByTestId("note").first().waitFor(); } },
   { id: "careful", run: async (p) => { await routeChecks(p, reply); await noEmail(p); await openScripted(p, { helper: SARAH }); await p.getByText("I said it").click(); for (const l of LINES.slice(0, 2)) await say(p, l); await p.getByTestId("status-careful").waitFor(); } },
   { id: "stop", run: async (p) => { await routeChecks(p, reply); await noEmail(p); await openScripted(p, { helper: SARAH }); for (const l of LINES) await say(p, l); await p.getByTestId("status-stop").waitFor(); } },

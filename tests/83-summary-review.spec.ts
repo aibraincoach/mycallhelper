@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 
 /**
  * Slice 52 (designer review against the Arshan bar), lane L3: the Summary page's action feedback.
@@ -26,7 +26,7 @@ const CALL = {
 };
 
 async function seed(page: Page, call: Record<string, unknown> = CALL, withHelper = false): Promise<void> {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(
     async ({ record, helper }) => {
@@ -274,7 +274,7 @@ test.describe("F6: the delete dialog", () => {
     await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await page.getByTestId("delete-confirm").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
     await page.goBack();
     await page.waitForLoadState();
     expect(page.url()).not.toContain(`call?id=${CALL.id}`);

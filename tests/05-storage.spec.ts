@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, proofPath, writeProofText } from "./helpers";
+import { APP, MY_CALLS, proofPath, writeProofText } from "./helpers";
 
 const CALL = {
   id: "call-1",
@@ -23,7 +23,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   context,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
 
   // Issue 263 gap (c): person button stays hidden on empty My calls until a call or helper exists.
   await expect(page.getByTestId("helper-line")).toHaveCount(0);
@@ -72,7 +72,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   await page.close();
 
   const reopened = await context.newPage();
-  await reopened.goto(APP);
+  await reopened.goto(MY_CALLS);
   await expect(reopened.getByTestId("top-bar")).toBeVisible();
 
   // Let the storage read settle before capturing. The helper line is the UI's
