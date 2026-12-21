@@ -22,6 +22,7 @@ import {
 import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
 import {
   applySummary,
+  callSegments,
   deleteCall,
   getCall,
   getHelper,
@@ -31,6 +32,7 @@ import {
   type CallRecord,
   type HelperRecord,
 } from "@/lib/db";
+import { TranscriptRows } from "@/components/TranscriptRows";
 import { requestSummary } from "@/lib/summary/client";
 import {
   CANCEL_RENAME,
@@ -679,9 +681,13 @@ export function CallScreen() {
       </div>
 
       {tab === "full" ? (
-        <p className={styles.fullText} data-testid="saved-full-text">
-          {call.fullText}
-        </p>
+        <TranscriptRows
+          className={styles.fullText}
+          testId="saved-full-text"
+          segments={callSegments(call)}
+          quotes={shown !== "ok" ? call.reasons.map((r) => r.quote) : []}
+          voicesNote={t.listening.notes.voicesNote}
+        />
       ) : (
         <>
           {todos.length ? (

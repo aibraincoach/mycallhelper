@@ -432,16 +432,17 @@ test("record: what the live regions say on Listening", async ({ browser }) => {
   expect(lines.length).toBeGreaterThan(20);
 });
 
-// PM ruling 23:24Z: the "Hang up if..." card is named by its own title, on a phone (where the
-// title is hidden and the one-sentence form shows) and on a wide screen.
+// Issue 282: the "Hang up if..." list is replaced by the phone's one line on every size.
 for (const size of [{ w: W, h: H }, { w: 1366, h: 768 }])
-  test(`the reference card is named by its title (${size.w}x${size.h})`, async ({ page }) => {
+  test(`the hang-up line is one visible line with the exact words (${size.w}x${size.h})`, async ({ page }) => {
     await page.setViewportSize({ width: size.w, height: size.h });
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
-    const card = page.getByTestId("reference-card");
-    await expect(card).toBeVisible({ timeout: 10_000 });
-    await expect(card).toHaveRole("group");
-    await expect(card).toHaveAccessibleName("Hang up if anyone asks for:");
+    const rule = page.getByTestId("hangup-rule");
+    await expect(rule).toBeVisible({ timeout: 10_000 });
+    expect((await rule.innerText()).replace(/\s+/g, " ").trim()).toBe(
+      "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
+    );
+    await expect(page.getByTestId("reference-card")).toHaveCount(0);
   });

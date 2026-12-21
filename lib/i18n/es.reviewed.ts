@@ -283,6 +283,7 @@ export const esReviewed: ReviewedFlags = {
   "listening.notes.tabNotes": true,
   "listening.notes.tabEverything": true,
   "listening.notes.everythingLabel": true,
+  "listening.notes.voicesNote": false,
   "listening.notes.empty": true,
   "listening.notes.jumpToNewest": true,
   "email.named.subjectStop": true,

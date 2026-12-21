@@ -485,12 +485,13 @@
   color: var(--color-sc-ink);
 }
 
-/* ---- Tabs: quiet outlined chips, the selected one in ink ---------------- */
+/* ---- Tabs: segmented control (issue 281): tinted track, active white pill ---- */
 
 /* Issue 282: a segmented control: soft track, padding 4, radius 999; active white pill. */
 .tabs {
   display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0;
   align-self: flex-start;
   max-width: 100%;
@@ -514,7 +515,7 @@
   font-weight: 700;
   color: var(--color-sc-muted);
   cursor: pointer;
-  white-space: normal;
+  white-space: nowrap;
   text-align: center;
   overflow-wrap: normal;
   word-break: normal;
@@ -524,6 +525,7 @@
   background: var(--color-sheet);
   color: var(--color-sc-ink);
   box-shadow: var(--shadow-sc-tab);
+  font-weight: 700;
 }
 
 /* ---- The document sections (issue 282): Literata 500 22px headings, 17px/1.5 bullets -- */
@@ -616,12 +618,6 @@
 
 .fullText {
   margin: 0;
-  white-space: pre-wrap;
-  font-size: calc(var(--sc-body) * var(--text-scale));
-  line-height: 1.5;
-  overflow-wrap: break-word;
-  word-break: normal;
-  color: var(--color-sc-ink);
 }
 
 .footer {

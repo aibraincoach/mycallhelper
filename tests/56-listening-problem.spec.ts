@@ -163,7 +163,7 @@ test.describe("problem matrix", () => {
                 .map((el) => el.className),
               titleIn: inScreen(".problem-title"),
               tryAgainIn: inScreen(".problem-try-again"),
-              list: shown(".reference-card"),
+              list: shown(".hangup-rule"),
               notes: shown("[data-notes]"),
               hearing: shown(".hearing-line"),
               drops: root.dataset.drops ?? "",

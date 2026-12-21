@@ -444,6 +444,7 @@ export const en = {
       tabNotes: "Notes",
       tabEverything: "Everything said",
       everythingLabel: "Everything that was said",
+      voicesNote: "I can't tell voices apart on a speakerphone, so I don't say who said what.",
       empty: "Notes appear here as people talk.",
       jumpToNewest: "Jump to newest",
     },

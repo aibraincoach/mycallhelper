@@ -655,7 +655,9 @@
   flex-direction: column;
   align-items: stretch;
   width: 100%;
-  padding: var(--space-2) var(--space-4) 0;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) 0;
   gap: var(--space-4);
 }
 
@@ -664,23 +666,23 @@
     padding: var(--space-2) var(--space-4) 0;
   }
   .listening:not([data-level="stop"]) .listening-body {
-    padding: var(--space-2) var(--space-4) 0;
-    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) 0;
+    gap: var(--space-4);
   }
 }
 
 /* Wide screens: the same single document column (laptop and iPad landscape). */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 700px) {
   .listening:not([data-level="stop"]) .hearing-line {
-    max-width: 760px;
+    max-width: 720px;
     padding: var(--space-3) var(--space-5) 0;
   }
   .listening:not([data-level="stop"]) .listening-body {
     flex-direction: column;
     align-items: stretch;
-    max-width: 760px;
+    max-width: 720px;
     margin: 0 auto;
-    padding: var(--space-2) var(--space-5) 0;
+    padding: var(--space-4) var(--space-5) 0;
   }
   .listening:not([data-level="stop"]) .advice {
     flex: none;
@@ -690,11 +692,8 @@
   }
   .listening:not([data-level="stop"]) .notes {
     flex: 1 1 0;
-    min-height: calc(
-      var(--control-min-size) + var(--space-2) * 2 + var(--space-2) +
-        var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2 + var(--space-4) * 2 +
-        var(--color-border-width) * 2
-    );
+    /* The newest note line plus its padding (no tab row in the Granola layout). */
+    min-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2));
   }
 }
 
@@ -720,6 +719,12 @@
   .listening:not([data-level="stop"]) .notes {
     min-height: 0;
   }
+}
+
+/* Issue 282: an empty calm Advice section takes no room or gap, so the Notes sit
+   right under the header (16px gap) at every note count. */
+.listening:not([data-level="stop"]) .advice:empty {
+  display: none;
 }
 
 /* Advice in the document: no box of its own in calm; the cards inside it carry the colour. */
@@ -1265,6 +1270,22 @@
   display: none;
 }
 
+/* During Be careful the warning sign keeps its place: on phones and short screens the
+   strip steps aside (the warning card itself shows the quoted words). */
+@media (max-width: 499.98px), (max-height: 760px) {
+  .listening[data-level="careful"] .listen-live {
+    display: none;
+  }
+}
+
+/* At 175%+ a problem or quiet card needs the room the two transcript rows take. */
+[data-text-step="3"] .listening[data-problem="on"] .listen-live,
+[data-text-step="4"] .listening[data-problem="on"] .listen-live,
+[data-text-step="3"] .listening[data-quiet-card="on"] .listen-live,
+[data-text-step="4"] .listening[data-quiet-card="on"] .listen-live {
+  display: none;
+}
+
 /* Bottom bar: status chip, timer with green bars, black pill Stop. */
 .listen-bar {
   justify-content: space-between;
@@ -1362,7 +1383,7 @@
 /* 1. Notes fill the space between the header and the live strip; newest note at the bottom;
       top fade 64px and bottom fade 16px. Only the notes scroll inside. */
 .listening .note-scroll {
-  justify-content: flex-end;
+  justify-content: flex-start;
   mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) 64px, var(--color-text) calc(100% - 16px), transparent 100%);
 }
 
@@ -1370,11 +1391,13 @@
   mask-image: linear-gradient(to bottom, transparent 0, var(--color-text) 64px, var(--color-text) calc(100% - 16px), transparent 100%);
 }
 
-/* 2. Live words: top hairline, label, muted 18px, at most 2 lines. */
+/* 2. Live words: top hairline, label, and the last two segments as transcript rows
+      (issue 281). The strip shows the newest rows and scrolls to the bottom. */
 .listen-live {
   border-top: 1px solid var(--color-g-line);
   border-radius: 0;
   gap: var(--space-1);
+  background: var(--color-g-page);
 }
 
 .live-label {
@@ -1385,12 +1408,16 @@
 }
 
 .listen-live .live-strip {
+  max-height: calc((17px * var(--text-scale) * 1.45 + 20px) * 2 + var(--space-2) + 1px);
+  overflow-y: auto;
+  padding-bottom: 0;
   border-bottom: none;
   color: var(--color-g-muted);
 }
 
-.listen-live .live-line {
-  color: var(--color-g-muted);
+.listen-live .live-strip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* 3. Timer: Atkinson with tabular numbers. */
@@ -1404,13 +1431,13 @@
   color: var(--color-ok);
 }
 
-/* 6. Hang up rule: one line under the title on phones; the 4-item list on iPad/laptop. */
+/* 6. Hang up rule: one line under the title on every size (issue 282): 17px muted. */
 .hangup-rule {
-  display: none;
+  display: block;
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.3;
-  color: var(--color-g-ink);
+  color: var(--color-g-muted);
 }
 
 .ref-card {
@@ -1439,13 +1466,8 @@
   margin: 0 0 var(--space-1);
 }
 
-@media (max-width: 499.98px) {
-  .hangup-rule {
-    display: block;
-  }
-  .ref-card {
-    display: none;
-  }
+.ref-card {
+  display: none;
 }
 
 @media (max-height: 600px) {
@@ -1495,7 +1517,7 @@
 
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
   .listening:not([data-level="stop"]) .notes {
-    min-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2) * 2);
+    min-height: calc(var(--font-body) * var(--text-scale) * var(--line-height-body) + var(--space-2));
   }
 }
 
