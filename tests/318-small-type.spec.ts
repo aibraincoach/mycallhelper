@@ -19,7 +19,8 @@ async function sweep(page: Page): Promise<string[]> {
       if (!text) continue;
       const el = n.parentElement;
       if (!el) continue;
-      if (el.closest(".front")) continue; // #320 front page, exempt (owner order)
+      // #320-restored front page: its CSS-module classes are hashed with the "front_" prefix.
+      if (el.closest('[class*="front_"]')) continue; // exempt (owner order, see #320/#321)
       if (el.closest(".visually-hidden, [aria-hidden='true']")) continue;
       const cs = getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;

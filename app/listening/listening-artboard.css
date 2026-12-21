@@ -1521,7 +1521,7 @@
 }
 
 .advice-stop .stop-quote-label {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -2387,7 +2387,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   padding: var(--v4-tag-pad);
   border-radius: 999px;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
-  font-size: calc(14px * var(--text-scale));
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   line-height: 1.3;
 }
@@ -2490,7 +2490,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 .listening .v4-stop-quote-label {
   display: block;
-  font-size: calc(14px * var(--text-scale));
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -2798,7 +2798,6 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 [data-contrast="high"] .listening .v4-after {
   border: 3px solid var(--color-v4-line);
-  border: 3px solid var(--color-v4-line);
 }
 
 /* Item 9 / V4: at 175%+ the call body scrolls, so the notes stay visible below the problem
@@ -2874,4 +2873,18 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 [data-text-step="3"] .listening .problem-text,
 [data-text-step="4"] .listening .problem-text {
   display: block !important;
+}
+
+/* Item 10 / board Missing-D: in-call problem card titles are heavy sans (Atkinson 800, no
+   tracking) per frames 13 and 14f; frame 12 (couldn't start) and frame 15 (stopped) keep
+   the board's Literata regular. */
+.listening .problem-title {
+  font-family: var(--font-family);
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.listening .listen-connect-failed .problem-title,
+.listening [data-testid="session-stopped"] .problem-title {
+  font-family: var(--font-display);
+  font-weight: 400;
 }
