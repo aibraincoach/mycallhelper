@@ -220,14 +220,16 @@ function Calm({
 function Careful({ state }: { state: LevelState }) {
   const c = useT().listening.advice.careful;
   const f = useT().format;
+  // V4-2 (issue 318): the tip card becomes an amber card of the same size in the same
+  // warning space: warning triangle + "Be careful", the quote, the why, bold advice.
   return (
     <div className="v4-warn" data-testid="warning-space">
-    <div className="status-block" data-status-block>
-      {/* V3 (hit list item 3): the calm card pattern — pale amber card with a 6px edge,
-          "Be careful" heading, the quote, the why and the to-do. Never full-screen amber. */}
-      <div className="status-card status-card-careful" data-testid="status-careful">
-        <h2 className="status-title careful-title">
-          <CarefulIcon />
+      <div className="v4-card v4-careful" data-testid="status-careful" data-status-block>
+        <h2 className="v4-careful-head">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3 22 20H2z" />
+            <path d="M12 10v4M12 17v.5" />
+          </svg>
           {c.title}
         </h2>
         {state.reasons.length ? (
@@ -243,12 +245,11 @@ function Careful({ state }: { state: LevelState }) {
             ))}
           </div>
         ) : null}
-        <p className="what-to-do">
+        <p className="what-to-do v4-careful-todo">
           <span className="todo-long">{c.todo.long}</span>
           <span className="todo-short">{c.todo.short}</span>
         </p>
       </div>
-    </div>
     </div>
   );
 }

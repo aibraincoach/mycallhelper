@@ -71,9 +71,22 @@ for (const vp of [
 
     const calm = await measure(page);
 
-    // Be careful.
+    // Be careful: amber card in the same space; the causing note gets the tag; status amber.
     await say(page, SAMPLE_LINES[1]);
     await page.getByTestId("status-careful").waitFor();
+    const carefulCard = page.getByTestId("status-careful");
+    await expect(carefulCard).toContainText("Be careful");
+    await expect(carefulCard).toContainText("They said:");
+    await expect(carefulCard).toContainText("it will be cut off today");
+    await expect(carefulCard).toContainText("Real companies don't rush you like this.");
+    await expect(carefulCard).toContainText("Don't give out any information. Ask who they are and say you'll call back.");
+    const tag = page.getByTestId("note-tag-careful");
+    await expect(tag).toHaveCount(1);
+    await expect(tag).toHaveText("Be careful");
+    const taggedNote = tag.locator("xpath=ancestor::li");
+    await expect(taggedNote).toContainText("Says my account will be cut off today.");
+    await expect(page.getByTestId("bar-status")).toHaveText("Be careful");
+    expect(await page.getByTestId("bar-status").evaluate((el) => getComputedStyle(el).color)).toBe("rgb(110, 68, 0)");
     const careful = await measure(page);
     await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-careful.png`) });
 

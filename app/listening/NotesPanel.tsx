@@ -28,6 +28,7 @@ type Props = {
 
 export function NotesPanel({ state, segments, quotes, voicesNote, times, view }: Props) {
   const words = useT().listening.notes;
+  const carefulLabel = useT().listening.advice.careful.title;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const [following, setFollowing] = useState(true);
@@ -153,7 +154,14 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
                       {formatNoteTime(at)}
                     </span>
                   ) : null}
-                  {n.text}
+                  <span className="note-body">
+                    {n.text}
+                    {hotNote ? (
+                      <span className="v4-note-tag v4-note-tag-careful" data-testid="note-tag-careful">
+                        {carefulLabel}
+                      </span>
+                    ) : null}
+                  </span>
                 </li>
                 );
               })}
