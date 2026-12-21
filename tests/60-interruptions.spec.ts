@@ -49,7 +49,7 @@ async function allCalls(page: Page): Promise<StoredCall[]> {
 /** The summary route, answered offline; returns the request count. */
 async function routeSummary(page: Page): Promise<{ count: number }> {
   const counter = { count: 0 };
-  await page.route("**/mycallhelper/api/summary", async (route) => {
+  await page.route("**/api/summary", async (route) => {
     counter.count += 1;
     await route.fulfill({
       status: 200,
@@ -233,7 +233,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     const log: CheckLog = [];
     await routeChecks(page, growingReply, log);
     let emails = 0;
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       emails += 1;
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
     });

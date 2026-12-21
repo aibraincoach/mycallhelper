@@ -1,7 +1,7 @@
 import { guardMint } from "@/lib/server/deploy-gate/mint-guard";
 import { mintSessionToken } from "@/lib/server/deploy-gate/session-token";
 
-// GET /mycallhelper/api/session — mints a short-lived signed token when the app loads (#2).
+// GET /api/session — mints a short-lived signed token when the app loads (#2).
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {

@@ -88,19 +88,19 @@ export function HelpScreen() {
         q.start.p3,
       ],
       cta: { href: "/demo", label: t.myCalls.trySample, isSample: true },
-      image: { src: "/mycallhelper/brand/scene.svg" },
+      image: { src: "/brand/scene.svg" },
     },
     {
       id: "stop",
       question: q.stop.q,
       paragraphs: [q.stop.p1, q.stop.p2, q.stop.p3],
-      image: { src: "/mycallhelper/brand/onboarding-stop.png", isScreen: true },
+      image: { src: "/brand/onboarding-stop.png", isScreen: true },
     },
     {
       id: "recorded",
       question: q.recorded.q,
       paragraphs: [q.recorded.p1, q.recorded.p2, q.recorded.p3],
-      image: { src: "/mycallhelper/brand/scene.svg" },
+      image: { src: "/brand/scene.svg" },
     },
     {
       id: "person",
@@ -121,19 +121,19 @@ export function HelpScreen() {
         q.person.p3,
       ],
       cta: { href: "/welcome?mode=edit", label: h.addMyPerson },
-      image: { src: "/mycallhelper/brand/scene.svg" },
+      image: { src: "/brand/scene.svg" },
     },
     {
       id: "cost",
       question: q.cost.q,
       paragraphs: [q.cost.p1],
-      image: { src: "/mycallhelper/brand/scene.svg" },
+      image: { src: "/brand/scene.svg" },
     },
     {
       id: "cant-hear",
       question: q.cantHear.q,
       paragraphs: [q.cantHear.p1, q.cantHear.p2],
-      image: { src: "/mycallhelper/brand/scene.svg" },
+      image: { src: "/brand/scene.svg" },
     },
   ];
 

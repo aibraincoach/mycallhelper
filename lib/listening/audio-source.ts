@@ -78,7 +78,7 @@ export function fixtureName(search: string): string | null {
 /** Development only: a fixture played in real time as if it were the microphone. */
 export async function openFixture(name: string): Promise<AudioSource> {
   if (process.env.NODE_ENV === "production") throw new AudioSourceError("b", "No fixtures in production.");
-  const response = await fetch(`/mycallhelper/api/dev/fixture/${encodeURIComponent(name)}`);
+  const response = await fetch(`/api/dev/fixture/${encodeURIComponent(name)}`);
   if (!response.ok) throw new AudioSourceError("b", `Fixture ${name}: HTTP ${response.status}`);
   const ctx = new AudioContext();
   await ctx.resume();

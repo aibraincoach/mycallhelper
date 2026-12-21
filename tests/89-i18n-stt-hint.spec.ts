@@ -75,7 +75,7 @@ test("route: {lang} from the browser reaches OpenAI's client_secrets body (stubb
     ] as const) {
       resetPaidRouteBucketsForTests();
       const res = await secretRoute(
-        new Request(`${MCH_TEST_BASE}/mycallhelper/api/transcription/secret`, {
+        new Request(`${MCH_TEST_BASE}/api/transcription/secret`, {
           method: "POST",
           headers: { host: MCH_TEST_HOST_HEADER, origin: MCH_TEST_BASE, "content-type": "application/json", [SESSION_HEADER]: mintSessionToken(Date.now(), SECRET).token },
           body,

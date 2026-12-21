@@ -90,7 +90,7 @@ test.describe("404 / not found", () => {
     const box = page.getByTestId("not-found");
     await expect(box.getByRole("heading", { level: 1 })).toHaveText("I can't find this page.");
     const go = box.getByRole("link", { name: "Go to My calls" });
-    await expect(go).toHaveAttribute("href", "/mycallhelper");
+    await expect(go).toHaveAttribute("href", "/");
     // Issue 282: the full top bar stays on the 404.
     await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
     await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
@@ -175,9 +175,9 @@ test.describe("404 / not found", () => {
     expect(m.bandBtn.color).toBe("rgb(255, 255, 255)");
     expect(m.bandBtn.radius).toBe("999px");
     expect(m.bandBtn.text).toBe("Try a sample call");
-    expect(m.bandBtn.href).toBe("/mycallhelper/demo");
+    expect(m.bandBtn.href).toBe("/demo");
     await go.click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("laptop 404: Literata 56 title and the band below the fold", async ({ page }) => {
@@ -396,7 +396,7 @@ test.describe("sample call end", () => {
     expect(m.overflowX).toBeLessThanOrEqual(0);
 
     await page.getByTestId("sample-end-not-now").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("Start listening opens the microphone step when permission is not granted yet", async ({ page }) => {
@@ -407,7 +407,7 @@ test.describe("sample call end", () => {
     await seedCall(page, DEMO);
     await page.goto(`${APP}call?id=${DEMO.id}`);
     await page.getByTestId("sample-end-start").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/allow-microphone$/);
+    await expect(page).toHaveURL(/\/allow-microphone$/);
   });
 
   test("one screen chrome: strip and pinned bar on screen at 390x844, 100% and 200%", async ({ page }) => {

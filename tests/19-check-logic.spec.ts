@@ -285,7 +285,7 @@ test.describe("check with fallback", () => {
 
 test.describe("check route", () => {
   const req = (body: unknown, headers: Record<string, string> = {}) =>
-    new Request("http://localhost:3100/mycallhelper/api/check", {
+    new Request("http://localhost:3100/api/check", {
       method: "POST",
       headers: { "Content-Type": "application/json", host: "localhost:3100", origin: "http://localhost:3100", ...headers },
       body: JSON.stringify(body),
@@ -391,7 +391,7 @@ test.describe("check route", () => {
       throw new Error("should not be called");
     };
     const deps = { providers: providers(never, never).providers, log: () => {} };
-    expect((await handleCheckRequest(new Request("http://localhost:3100/mycallhelper/api/check"), deps)).status).toBe(405);
+    expect((await handleCheckRequest(new Request("http://localhost:3100/api/check"), deps)).status).toBe(405);
     expect((await handleCheckRequest(req({ text: "x", lastLevel: "ok", seq: 0 }, { origin: "http://evil.example" }), deps)).status).toBe(403);
     expect((await handleCheckRequest(req({ text: "x", lastLevel: "ok", seq: 0 }, { "sec-fetch-site": "cross-site", origin: "" }), deps)).status).toBe(403);
     expect((await handleCheckRequest(req({ text: "x".repeat(MAX_TEXT_CHARS + 1), lastLevel: "ok", seq: 0 }), deps)).status).toBe(413);

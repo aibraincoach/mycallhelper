@@ -17,7 +17,7 @@ const atkinson = localFont({
 
 // Issue 233 (Arshan pass A, R4): the shared-link preview. The card image is
 // app/opengraph-image.png (ink card with the app mark); Next adds it to both
-// og:image and twitter:image with the /mycallhelper base path.
+// og:image and twitter:image at the site root.
 // Warm boards (issue 234/236): Literata for titles (SIL OFL, public/fonts/OFL-Literata.txt).
 // Atkinson Hyperlegible Next stays the face for everything read during a call.
 const literata = localFont({

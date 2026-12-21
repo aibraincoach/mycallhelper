@@ -74,7 +74,7 @@ test.describe("slice 08 proof captures", () => {
   });
 
   test("failure path: summary API down, full text saved", async ({ page }) => {
-    await page.route("**/mycallhelper/api/summary", (route) =>
+    await page.route("**/api/summary", (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false }) }),
     );
     await page.goto(APP);

@@ -115,7 +115,7 @@ for (const mode of MODES)
           fs.mkdirSync(OUT, { recursive: true });
           await page.setViewportSize({ width: size.width, height: size.height });
           await seedSettings(page, { textStep: step.textStep, contrast });
-          await page.goto(mode === "edit" ? "/mycallhelper/welcome?mode=edit" : "/mycallhelper/welcome");
+          await page.goto(mode === "edit" ? "/welcome?mode=edit" : "/welcome");
           await waitForHydration(page);
           await expect(page.getByLabel("Their name")).toBeEnabled();
           if (mode === "edit") {

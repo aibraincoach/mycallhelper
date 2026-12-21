@@ -16,7 +16,7 @@ const CALLS = [
 ];
 
 async function seed(page: import("@playwright/test").Page, contrast: "normal" | "high") {
-  await page.route("**/mycallhelper/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
+  await page.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
   await page.addInitScript(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await seedSettings(page, { textStep: 0, contrast });
   await page.goto(APP);

@@ -1,4 +1,4 @@
-const SESSION_ROUTE = "/mycallhelper/api/session";
+const SESSION_ROUTE = "/api/session";
 const RENEW_MS = 8 * 60 * 1000;
 const SKEW_MS = 30_000;
 /** A mint that never answers is a failed mint: callers (check, secret, summary) show an error and can retry. */

@@ -71,7 +71,7 @@ async function setUp(page: Page, _secret: "fail" | "fake" = "fail"): Promise<voi
     }
     (window as unknown as { RTCPeerConnection: unknown }).RTCPeerConnection = FakePeerConnection;
   });
-  await page.route("**/mycallhelper/api/summary", (route) =>
+  await page.route("**/api/summary", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",

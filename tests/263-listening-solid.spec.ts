@@ -150,7 +150,7 @@ test.describe("startup failures and slow network", () => {
     let releaseAll: (() => void) | null = null;
     const gate = new Promise<void>((r) => (releaseAll = r));
     let mints = 0;
-    await page.route("**/mycallhelper/api/session", async (route) => {
+    await page.route("**/api/session", async (route) => {
       mints += 1;
       if (holding) {
         await gate;
@@ -557,7 +557,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
       };
     });
     await page.getByTestId("cancel-connecting").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     expect(await page.evaluate(() => sessionStorage.getItem("__micStoppedOnCancel")), "the microphone is stopped on Cancel").toBe("1");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
 
@@ -567,7 +567,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await gotoListening(page);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("connect-go-back").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("reduced motion: the connecting bars stay still and there is no fade overlay", async ({ page }) => {

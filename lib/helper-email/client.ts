@@ -1,7 +1,7 @@
 import type { CallReason, Verdict } from "@/lib/db";
 import { sessionFetch } from "@/lib/session/client";
 
-export const HELPER_EMAIL_ROUTE = "/mycallhelper/api/helper-email";
+export const HELPER_EMAIL_ROUTE = "/api/helper-email";
 
 export type HelperEmailPayload = {
   callId: string;

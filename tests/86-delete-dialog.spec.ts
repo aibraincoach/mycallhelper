@@ -219,7 +219,7 @@ test("Delete goes to My calls and Back doesn't land on the deleted call", async 
   await openSummary(page, { textStep: 0, contrast: "normal" });
   await openDialog(page);
   await page.getByTestId("delete-confirm").click();
-  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("my-calls-screen")).toBeVisible();
   const count = await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -260,7 +260,7 @@ test("Delete is busy (disabled, aria-busy, same box) while the delete is held", 
   }
   await expect(page).toHaveURL(new RegExp(CALL.id));
   await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
-  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("the browser closing the dialog mid-delete keeps the page in step, and the delete still finishes", async ({ page }) => {
@@ -274,7 +274,7 @@ test("the browser closing the dialog mid-delete keeps the page in step, and the 
   await page.getByTestId("delete-dialog").evaluate((el: HTMLDialogElement) => el.close());
   await expect(page.getByTestId("delete-dialog")).toHaveCount(0);
   await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
-  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("a failed delete keeps the dialog open with focus back on Delete", async ({ page }) => {

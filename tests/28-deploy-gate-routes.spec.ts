@@ -6,16 +6,16 @@ const PORT = Number(process.env.MCH_TEST_PORT ?? 3100);
 const HOST = "127.0.0.1";
 const BASE = process.env.PLAYWRIGHT_BASE_URL ?? `http://${HOST}:${PORT}`;
 const HOST_HEADER = `${HOST}:${PORT}`;
-const SECRET_URL = `${BASE}/mycallhelper/api/transcription/secret`;
-const CHECK_URL = `${BASE}/mycallhelper/api/check`;
-const SUMMARY_URL = `${BASE}/mycallhelper/api/summary`;
-const SESSION_URL = `${BASE}/mycallhelper/api/session`;
+const SECRET_URL = `${BASE}/api/transcription/secret`;
+const CHECK_URL = `${BASE}/api/check`;
+const SUMMARY_URL = `${BASE}/api/summary`;
+const SESSION_URL = `${BASE}/api/session`;
 
 const HUB_ORIGIN = "https://www.antiscamtools.tech";
 
 async function mintToken(request: import("@playwright/test").APIRequestContext) {
   const tokenRes = await request.get(SESSION_URL, {
-    headers: { referer: `${BASE}/mycallhelper/` },
+    headers: { referer: `${BASE}/` },
   });
   expect(tokenRes.ok()).toBeTruthy();
   return (await tokenRes.json()) as { token: string };
@@ -64,7 +64,7 @@ test.describe("deploy gate on transcription secret", () => {
     const now = () => 1_700_000_000_000;
     const token = mintSessionToken(now(), secret).token;
     const makeReq = () =>
-      new Request(`${BASE}/mycallhelper/api/transcription/secret`, {
+      new Request(`${BASE}/api/transcription/secret`, {
         method: "POST",
         headers: {
           host: HOST_HEADER,
@@ -137,9 +137,9 @@ test.describe("deploy gate on transcription secret", () => {
   });
 
   test("browser session mint + secret rejects bad cross-origin (integration)", async ({ page, request }) => {
-    await page.goto("/mycallhelper/");
+    await page.goto("/");
     const sessionRes = await request.get(SESSION_URL, {
-      headers: { referer: `${BASE}/mycallhelper/` },
+      headers: { referer: `${BASE}/` },
     });
     expect(sessionRes.ok()).toBeTruthy();
     const cross = await request.post(SECRET_URL, {

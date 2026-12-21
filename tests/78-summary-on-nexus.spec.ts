@@ -190,7 +190,7 @@ test.describe("Nexus first, Astra once", () => {
     const s = stubs(async () => fail("Nexus HTTP 500: down"), async () => fail("OpenAI HTTP 500: down"));
     const logs: SummaryLogEntry[] = [];
     const res = await handleSummaryRequest(
-      new Request("http://localhost:3115/mycallhelper/api/summary", {
+      new Request("http://localhost:3115/api/summary", {
         method: "POST",
         headers: { origin: "http://localhost:3115", host: "localhost:3115" },
         body: JSON.stringify({ text: "Caller said your code is 1234." }),
@@ -241,7 +241,7 @@ test.describe("the route's log line", () => {
     const logs: SummaryLogEntry[] = [];
     const { value: res } = await captureErrors(() =>
       handleSummaryRequest(
-        new Request("http://localhost:3115/mycallhelper/api/summary", {
+        new Request("http://localhost:3115/api/summary", {
           method: "POST",
           headers: { origin: "http://localhost:3115", host: "localhost:3115" },
           body: JSON.stringify({ text: "Caller said your code is 1234." }),
@@ -262,7 +262,7 @@ test.describe("the route's log line", () => {
     const logs: SummaryLogEntry[] = [];
     const { value: res, lines } = await captureErrors(() =>
       handleSummaryRequest(
-        new Request("http://localhost:3115/mycallhelper/api/summary", {
+        new Request("http://localhost:3115/api/summary", {
           method: "POST",
           headers: { origin: "http://localhost:3115", host: "localhost:3115" },
           body: JSON.stringify({ text: "Caller said your code is 1234." }),
@@ -284,7 +284,7 @@ test.describe("the route's log line", () => {
     const s = stubs(async () => ok("nexus"), async () => ok("astra"));
     const logs: SummaryLogEntry[] = [];
     const res = await handleSummaryRequest(
-      new Request("http://localhost:3115/mycallhelper/api/summary", {
+      new Request("http://localhost:3115/api/summary", {
         method: "POST",
         headers: { origin: "http://localhost:3115", host: "localhost:3115" },
         body: JSON.stringify({ text: "Hello." }),
@@ -353,7 +353,7 @@ test.describe("the summary language line (issue 228)", () => {
       log: () => {},
     };
     const req = (body: unknown) =>
-      new Request("http://localhost:3115/mycallhelper/api/summary", {
+      new Request("http://localhost:3115/api/summary", {
         method: "POST",
         headers: { "Content-Type": "application/json", origin: "http://localhost:3115", host: "localhost:3115" },
         body: JSON.stringify(body),

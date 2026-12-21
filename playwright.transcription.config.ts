@@ -29,7 +29,7 @@ export default defineConfig({
       ...process.env,
       MCH_TEST_PORT: String(PORT),
     },
-    url: `http://${HOST}:${PORT}/mycallhelper`,
+    url: `http://${HOST}:${PORT}/`,
     reuseExistingServer: false,
     timeout: 180_000,
   },

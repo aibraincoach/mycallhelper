@@ -16,7 +16,7 @@ const words = (n: number, seed = "w") => Array.from({ length: n }, (_, i) => `${
 async function summaryStatus(chars: number): Promise<{ status: number; reached: boolean }> {
   let reached = false;
   const res = await handleSummaryRequest(
-    new Request(`${BASE}/mycallhelper/api/summary`, {
+    new Request(`${BASE}/api/summary`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: BASE, host: "127.0.0.1:3110" },
       body: JSON.stringify({ text: "a".repeat(chars) }),
@@ -124,7 +124,7 @@ test.describe("R4 failed summary card", () => {
     test(`R4 at ${name}: the card and button; no words on the Summary tab; the button opens them`, async ({ page }) => {
       await page.setViewportSize({ width: c.w, height: c.h });
       await seedSettings(page, { textStep: c.step, contrast: c.contrast });
-      await page.route("**/mycallhelper/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
+      await page.route("**/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
       await seed(page, { ...CALL, id: `failed-${name}`, length: 540, fullText: DESIGNER_CALL });
       await page.goto(`${APP}call?id=failed-${name}&writing=1`);
       await expect(page.getByTestId("summary-failed")).toHaveText(SUMMARY_FAILED, { timeout: 15_000 });
@@ -166,7 +166,7 @@ test.describe("R4 failed summary card", () => {
 test.describe("PR #115 review: keyboard", () => {
   test.use({ allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
   test("the button has the app's focus ring, and after the press focus is on the tab it opened", async ({ page }) => {
-    await page.route("**/mycallhelper/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
+    await page.route("**/api/summary", (r) => r.fulfill({ status: 503, body: JSON.stringify({ ok: false, error: "service_unavailable" }) }));
     await seed(page, { ...CALL, id: "failed-focus", length: 540, fullText: DESIGNER_CALL });
     await page.goto(`${APP}call?id=failed-focus&writing=1`);
     const show = page.getByTestId("show-everything-said");

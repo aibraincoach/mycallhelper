@@ -59,7 +59,7 @@ test.describe("F5: the email result is announced and keeps focus", () => {
   test("sending, then the emailed line, in one status region; focus lands on the line", async ({ page }) => {
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       await held;
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
     });
@@ -82,7 +82,7 @@ test.describe("F5: the email result is announced and keeps focus", () => {
   test.describe("failure", () => {
     test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
     test("the failure is in the status region and focus is back on the button", async ({ page }) => {
-      await page.route("**/mycallhelper/api/helper-email", async (route) => {
+      await page.route("**/api/helper-email", async (route) => {
         await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) });
       });
       await seed(page, CALL, true);
@@ -101,7 +101,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     let posts = 0;
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       posts += 1;
       await held;
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "t" }) });
@@ -137,7 +137,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     let sends = 0;
     let requests = 0;
     const SENT_AT = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       requests += 1;
       if (sends === 0) {
         sends += 1;
@@ -180,7 +180,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
       let running = false;
       let release: () => void = () => {};
       const held = new Promise<void>((resolve) => (release = resolve));
-      await context.route("**/mycallhelper/api/helper-email", async (route) => {
+      await context.route("**/api/helper-email", async (route) => {
         if (running) {
           await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ ok: false, error: "in_progress" }) });
           return;
@@ -212,7 +212,7 @@ test.describe("Issue 204: one email per press, and a failure always gives the bu
     test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
     test("a send whose result can't be stored gives the button back with the failure words", async ({ page }) => {
       let posts = 0;
-      await page.route("**/mycallhelper/api/helper-email", async (route) => {
+      await page.route("**/api/helper-email", async (route) => {
         posts += 1;
         await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) });
       });
@@ -274,7 +274,7 @@ test.describe("F6: the delete dialog", () => {
     await page.getByTestId("call-more").click();
     await page.getByTestId("delete-call").click();
     await page.getByTestId("delete-confirm").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     await page.goBack();
     await page.waitForLoadState();
     expect(page.url()).not.toContain(`call?id=${CALL.id}`);
@@ -322,7 +322,7 @@ test.describe("F13: Writing your summary", () => {
   test("is a status region with its text, and focus goes to the title when the summary arrives", async ({ page }) => {
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route("**/mycallhelper/api/summary", async (route) => {
+    await page.route("**/api/summary", async (route) => {
       await held;
       await route.fulfill({
         status: 200,
@@ -343,7 +343,7 @@ test.describe("F13: Writing your summary", () => {
   test.describe("failure", () => {
     test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
     test("issue 204: when the summary fails, focus goes to the failure card, then its button", async ({ page }) => {
-      await page.route("**/mycallhelper/api/summary", async (route) => {
+      await page.route("**/api/summary", async (route) => {
         await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) });
       });
       await seed(page, { ...CALL, id: "summary-review-failed", title: "", about: [], reasons: [], verdict: "ok", todoStates: {} });

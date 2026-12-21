@@ -32,7 +32,7 @@ const SUMMARY_CALL = {
 
 test.describe("slice 13 helper email proof", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route("**/mycallhelper/api/helper-email", async (route) => {
+    await page.route("**/api/helper-email", async (route) => {
       await route.fulfill({ status: 200, body: JSON.stringify({ ok: true }) });
     });
   });

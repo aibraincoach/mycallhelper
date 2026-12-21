@@ -8,7 +8,7 @@ test("call summary screen after a stubbed summary request", async ({ page }) => 
   const summaryHeld = new Promise<void>((resolve) => {
     releaseSummary = resolve;
   });
-  await page.route("**/mycallhelper/api/summary", async (route) => {
+  await page.route("**/api/summary", async (route) => {
     await summaryHeld;
     await route.fulfill({
       status: 200,
@@ -55,7 +55,7 @@ for (const lang of ["fr", "es", "en"] as const) {
     const { previewLang } = await import("./i18n-helpers");
     await previewLang(page, lang);
     const bodies: string[] = [];
-    await page.route("**/mycallhelper/api/summary", async (route) => {
+    await page.route("**/api/summary", async (route) => {
       bodies.push(route.request().postData() ?? "");
       await route.fulfill({
         status: 200,

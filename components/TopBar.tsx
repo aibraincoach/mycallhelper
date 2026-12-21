@@ -215,7 +215,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
     setFirstVisitDone(isFirstVisitDone());
   }, [pathname]);
 
-  // usePathname() excludes the basePath, so My calls is "/".
+  // My calls lives at "/" for returning visitors; a first visit at "/" shows the front page.
   const resolved: TopBarVariant | null =
     variant ??
     (pathname === "/" ? "home" : firstVisitDone === null ? null : firstVisitDone ? "back" : "home");
@@ -327,7 +327,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
 
   // Granola home (issue 263, designer 18:51Z): no brand bar on My calls; only the round "?"
   // and Aa buttons float top-right beside the screen's own buttons.
-  const onMyCalls = pathname === "/";
+  const onMyCalls = pathname === "/" && firstVisitDone !== false;
   const onHelp = pathname === "/help";
   const goBackFromHelp = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.back();
@@ -369,7 +369,6 @@ export function TopBar({ variant }: TopBarProps = {}) {
       </div>
       <div className={styles.right}>
         {resolved === "back" ? (
-          // Next applies basePath to "/" itself.
           <Link href="/" className={`${styles.back} ${onHelp ? styles.backWideOnly : ""}`} data-testid="top-bar-my-calls">
             {t.topBar.myCalls}
           </Link>

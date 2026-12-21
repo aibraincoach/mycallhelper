@@ -80,7 +80,7 @@ test.describe("404 band", () => {
     expect(m.bandPill.bg).toBe("rgb(70, 82, 26)");
     expect(m.bandPill.radius).toBe("999px");
     expect(m.bandPill.text).toBe("Try a sample call");
-    expect(m.bandPill.href).toBe("/mycallhelper/demo");
+    expect(m.bandPill.href).toBe("/demo");
   });
 
   test("laptop 1280x800: 56px title, band margin 64px 40px", async ({ page }) => {

@@ -57,7 +57,7 @@ export const test = base.extend<{
   ],
   context: async ({ context, returningVisitor, helperEmailLive, allowedConsoleErrors, pageErrors, fakeTranscription, fakeSummary }, use) => {
     if (fakeSummary) {
-      await context.route("**/mycallhelper/api/summary", (route) =>
+      await context.route("**/api/summary", (route) =>
         route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -76,7 +76,7 @@ export const test = base.extend<{
       );
     }
     if (fakeTranscription) {
-      await context.route("**/mycallhelper/api/transcription/secret", (route) =>
+      await context.route("**/api/transcription/secret", (route) =>
         route.fulfill({
           status: 200,
           contentType: "application/json",

@@ -10,7 +10,7 @@ const PROOF = process.env.EMAIL_PROOF_DIR; // e.g. proof/helper-email/before
 test("STOP: the posted email carries the STOP outcome and the in-call reasons", async ({ page }) => {
   const posted: Record<string, unknown>[] = [];
   await routeChecks(page, sampleReply);
-  await page.route("**/mycallhelper/api/helper-email", async (route) => {
+  await page.route("**/api/helper-email", async (route) => {
     posted.push(route.request().postDataJSON());
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
   });
@@ -43,7 +43,7 @@ test("STOP: the posted email carries the STOP outcome and the in-call reasons", 
 test("demo (sample) calls still send nothing at STOP", async ({ page }) => {
   let posted = 0;
   await routeChecks(page, sampleReply);
-  await page.route("**/mycallhelper/api/helper-email", (r) => {
+  await page.route("**/api/helper-email", (r) => {
     posted += 1;
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
   });

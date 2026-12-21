@@ -50,7 +50,7 @@ export async function routeChecks(page: Page, replyFor: ReplyFor, log: CheckLog 
   await page.route("https://api.fireworks.ai/**", (route) => route.abort());
   await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
   // Registered before /api/check so tests can override this handler after routeChecks().
-  await page.route("**/mycallhelper/api/helper-email", async (route) => {
+  await page.route("**/api/helper-email", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",

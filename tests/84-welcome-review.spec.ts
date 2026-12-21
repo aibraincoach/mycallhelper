@@ -10,8 +10,8 @@ import { seedSettings, waitForHydration } from "./helpers";
 // F14: Skip stays enabled during a save (not a second dead button) but does nothing.
 test.use({ returningVisitor: false });
 
-const WELCOME = "/mycallhelper/welcome";
-const EDIT = "/mycallhelper/welcome?mode=edit";
+const WELCOME = "/welcome";
+const EDIT = "/welcome?mode=edit";
 
 type Gate = { writes: number; release: (fail?: boolean) => void };
 
@@ -166,11 +166,11 @@ for (const screen of SCREENS) {
     // A second submit is ignored while the save runs.
     await page.getByLabel("Their name").press("Enter");
     await page.waitForTimeout(300);
-    await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
+    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
     expect(await gateWrites(page)).toBe(1);
 
     await releaseGate(page);
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   });
 }
@@ -203,7 +203,7 @@ test("F9: a failed save re-enables Save with the existing error, keeps its box, 
   await expect(save).toHaveText("Save");
   await expect(page.getByTestId("helper-form")).toHaveAttribute("aria-busy", "false");
   await expect(save).toBeFocused();
-  await expect(page).toHaveURL(/\/mycallhelper\/welcome\?mode=edit$/);
+  await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
   // The error line sits above the actions, so Save moves down by that line only; its size holds.
   const after = await saveBox(page);
   expect(Math.abs(after.w - before.w)).toBeLessThan(0.5);
@@ -230,7 +230,7 @@ test("F9: edit mode's Save changes is busy the same way", async ({ page }) => {
     expect.soft(s.text).toBe("Save");
   }
   await releaseGate(page);
-  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("F9 (H4): under reduced motion the busy mark is still and shown at once", async ({ page }) => {
@@ -249,7 +249,7 @@ test("F9 (H4): under reduced motion the busy mark is still and shown at once", a
   expect(bar.opacity).toBe("1");
   expect(bar.content).not.toBe("none");
   await releaseGate(page);
-  await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 // Granola person form: "Not now" is an underlined ink link under the pinned Save pill.

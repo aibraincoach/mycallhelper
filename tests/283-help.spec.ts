@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
-const HELP = "/mycallhelper/help";
+const HELP = "/help";
 
 test.describe("Help area (issue #283 / #279)", () => {
   test("phone (390x844): accordion sheet, one open at a time, #stop anchor, fits one screen at 100%, scrolls at 200%", async ({
@@ -27,7 +27,7 @@ test.describe("Help area (issue #283 / #279)", () => {
     const first = page.getByTestId("help-q-start");
     await expect(first).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("help-a-start")).toBeVisible();
-    await expect(page.getByTestId("help-cta-start")).toHaveAttribute("href", /\/mycallhelper\/demo$/);
+    await expect(page.getByTestId("help-cta-start")).toHaveAttribute("href", /\/demo$/);
     const phone100 = await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="help-q-"]'));
       return {
@@ -44,7 +44,7 @@ test.describe("Help area (issue #283 / #279)", () => {
     await page.getByTestId("help-q-person").click();
     await expect(page.getByTestId("help-q-start")).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("help-q-person")).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByTestId("help-cta-person")).toHaveAttribute("href", /\/mycallhelper\/welcome\?mode=edit$/);
+    await expect(page.getByTestId("help-cta-person")).toHaveAttribute("href", /\/welcome\?mode=edit$/);
 
     // Direct hash navigation /help#stop opens STOP already expanded.
     await page.goto(`${HELP}#stop`);
@@ -86,30 +86,30 @@ test.describe("Help area (issue #283 / #279)", () => {
 
     await page.getByTestId("help-nav-start").click();
     await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("How do I start?");
-    await expect(page.getByTestId("help-wide-cta-start")).toHaveAttribute("href", /\/mycallhelper\/demo$/);
+    await expect(page.getByTestId("help-wide-cta-start")).toHaveAttribute("href", /\/demo$/);
   });
 
   test("all entry links work and top-bar '?' hides on Listening and STOP", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     // Front page: "?" in top bar and "Questions? Read the help" under privacy line.
-    await page.goto("/mycallhelper/welcome");
+    await page.goto("/welcome");
     await waitForHydration(page);
-    await expect(page.getByTestId("top-bar-help")).toHaveAttribute("href", /\/mycallhelper\/help$/);
-    await expect(page.getByTestId("welcome-help-link")).toHaveAttribute("href", /\/mycallhelper\/help$/);
+    await expect(page.getByTestId("top-bar-help")).toHaveAttribute("href", /\/help$/);
+    await expect(page.getByTestId("welcome-help-link")).toHaveAttribute("href", /\/help$/);
 
     // My calls: "?" in top bar and "How to use this" goes to /help.
     await page.goto(APP);
     await waitForHydration(page);
     await expect(page.getByTestId("top-bar-help")).toBeVisible();
-    await expect(page.getByTestId("how-to-use")).toHaveAttribute("href", /\/mycallhelper\/help$/);
+    await expect(page.getByTestId("how-to-use")).toHaveAttribute("href", /\/help$/);
 
     // Microphone step at 175%+: "More about privacy" links to /help#recorded.
     await seedSettings(page, { textStep: 4, contrast: "normal" });
-    await page.goto("/mycallhelper/allow-microphone");
+    await page.goto("/allow-microphone");
     await waitForHydration(page);
     await expect(page.getByTestId("mic-more-privacy")).toBeVisible();
-    await expect(page.getByTestId("mic-more-privacy")).toHaveAttribute("href", /\/mycallhelper\/help#recorded$/);
+    await expect(page.getByTestId("mic-more-privacy")).toHaveAttribute("href", /\/help#recorded$/);
 
     // Listening & STOP: no "?" button in top bar; quiet card shows "More help" -> /help#cant-hear.
     await seedSettings(page, { textStep: 0, contrast: "normal" });
@@ -120,7 +120,7 @@ test.describe("Help area (issue #283 / #279)", () => {
       (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"),
     );
     await expect(page.getByTestId("quiet-more-help")).toBeVisible();
-    await expect(page.getByTestId("quiet-more-help")).toHaveAttribute("href", /\/mycallhelper\/help#cant-hear$/);
+    await expect(page.getByTestId("quiet-more-help")).toHaveAttribute("href", /\/help#cant-hear$/);
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("top-bar-help")).toHaveCount(0);

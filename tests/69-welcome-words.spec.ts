@@ -6,7 +6,7 @@ import { midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 // phone at 200% text. Spacing and width give way first; a button label may wrap between words.
 // No smaller text, no new words, targets 44px or more. Above 360px or below 150% nothing changes.
 
-const WELCOME = "/mycallhelper/welcome";
+const WELCOME = "/welcome";
 const PCT = [100, 125, 150, 175, 200] as const;
 // When set, each cell's Welcome element boxes are written here (the 360px before/after check).
 const BOXES_OUT = process.env.WELCOME_BOXES_OUT;

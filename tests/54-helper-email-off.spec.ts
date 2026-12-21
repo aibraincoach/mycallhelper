@@ -51,7 +51,7 @@ test.describe("helper email off", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page).toHaveURL(/\/mycallhelper\/?$/);
+    await expect(page).toHaveURL(/\/$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: { getHelper(): Promise<unknown> } }).__myCallHelperDb.getHelper());
     expect(saved).toMatchObject({ name: "Sarah", email: "", phone: "416-555-0123" });
     // Edit mode says the same, and a typed email must still look right.
@@ -98,7 +98,7 @@ test.describe("helper email off", () => {
     const sent = helperRequests(page);
     // Queued runs carry no model keys (issue 173), so the real summary route answers 503 and the
     // browser logs it, which failed this test. It is about the email, not the summary: stub it.
-    await page.route("**/mycallhelper/api/summary", (r) =>
+    await page.route("**/api/summary", (r) =>
       r.fulfill({
         status: 200,
         contentType: "application/json",
@@ -151,7 +151,7 @@ test.describe("helper email on (control)", () => {
   test.use({ helperEmailLive: true });
   test("the same STOP does send, so the off check cannot pass by accident", async ({ page }) => {
     const sent = helperRequests(page);
-    await page.route("**/mycallhelper/api/helper-email", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) }));
+    await page.route("**/api/helper-email", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) }));
     await toStop(page, { ...SARAH, email: "delivered@resend.dev" });
     await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at", { timeout: 10_000 });
     expect(sent.length).toBe(1);
@@ -194,7 +194,7 @@ for (const live of [true, false]) {
           test(`stop ${phone ? "with" : "without"} phone ${tag}`, async ({ page }) => {
             await page.setViewportSize({ width: size.width, height: size.height });
             await seedSettings(page, { textStep: step, contrast: "normal" });
-            await page.route("**/mycallhelper/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
+            await page.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
             await toStop(page, { ...SARAH, email: "delivered@resend.dev", phone: phone ? SARAH.phone : "" });
             await page.waitForTimeout(1500);
             await page.screenshot({ path: path.join(dir, `stop-${phone ? "phone" : "no-phone"}-${tag}.png`) });

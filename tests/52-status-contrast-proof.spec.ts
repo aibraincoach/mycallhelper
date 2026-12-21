@@ -17,7 +17,7 @@ const CALLS = [
   { ...base, id: "s-ok", startTime: day(1, 15, 5), length: 410, title: "Dr. Patel's office", about: ["Appointment moved to Tuesday at 10."], verdict: "ok", reasons: [], hungUp: false },
 ];
 const noEmail = (p: import("@playwright/test").Page) =>
-  p.route("**/mycallhelper/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
+  p.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
 
 const SCREENS = [
   { id: "my-calls", url: APP, ready: "my-calls-screen" },

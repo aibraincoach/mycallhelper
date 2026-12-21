@@ -57,7 +57,7 @@ test("the check route passes lang through (en when absent) and rejects an unknow
   const { handleCheckRequest } = await import("../lib/server/scam-check/check-route");
   const seen: Array<string | undefined> = [];
   const req = (body: unknown) =>
-    new Request("http://localhost:3100/mycallhelper/api/check", {
+    new Request("http://localhost:3100/api/check", {
       method: "POST",
       headers: { "Content-Type": "application/json", host: "localhost:3100", origin: "http://localhost:3100" },
       body: JSON.stringify(body),
