@@ -737,6 +737,7 @@ export function ListeningScreen() {
           dismissedAt: dismissed ? call.fullText.length : null,
         };
         outcomeWrittenRef.current = JSON.stringify(callOutcome(levelRef.current));
+        shownRef.current = levelRef.current;
         setLevelState(levelRef.current);
       }
       void getHelper()
@@ -824,7 +825,9 @@ export function ListeningScreen() {
           lastChangeAtRef.current = Date.now();
           if (pendingRef.current.warning ?? pendingRef.current.notes) queueTimerRef.current = setTimeout(pump, 3000);
         };
-        if (next.level === "stop" && shown.level !== "stop") {
+        // STOP and a false-alarm dismissal never wait: the screen answers the call and the tap at once.
+        const dismissed = next.dismissedAt !== shown.dismissedAt;
+        if ((next.level === "stop" && shown.level !== "stop") || dismissed || (next.level === "ok" && shown.level !== "ok")) {
           if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
           queueTimerRef.current = null;
           pendingRef.current = { warning: null, notes: null };
