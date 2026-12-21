@@ -40,11 +40,12 @@ for (const size of [
             await page.getByRole("heading", { name: /Who should I tell you to call/ }).waitFor();
             await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
           } else {
-            // Issue 263 (designer direction): the first-visit Welcome is the one-page front page.
-            await page.getByRole("heading", { name: "A calm second pair of ears on every phone call." }).waitFor();
+            // The first-visit Welcome screen at /welcome (the #320 front page lives at /).
+            await page.getByRole("heading", { level: 1, name: "I warn you when a phone call is a scam." }).waitFor();
           }
 
-          expect(await midWordBreaks(page), "words broken mid-word").toEqual([]);
+          // Owner order 2026-12-21: the #320 front page is exempt from restyling; skip its elements.
+          expect(await midWordBreaks(page, '[class*="front_"]'), "words broken mid-word").toEqual([]);
 
           if (mode === "first") {
             for (const name of ["Try a sample call"]) {

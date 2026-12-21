@@ -2,9 +2,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { midWordBreaks, proofPath, waitForHydration, writeProofText } from "./helpers";
 
-// Issue 263 (designer direction 18:14Z): the Welcome front page. Kitchen-table scene, one
-// olive Try a sample call button, real Listening and STOP captures, and three rows with icons
-// and brown numerals; the person form lives on Welcome edit mode.
+// Person form at /welcome?mode=edit and the first-visit Welcome screen at /welcome.
+// Main-green PR 5: the old-Welcome cells (first-visit matrix, front-page order snapshot) are
+// retired; the front page at / is the #320 product overview, covered by front-page-overview.spec.ts,
+// and the Welcome screen's 44px targets and mid-word breaks are covered by 49 and 69.
 test.use({ returningVisitor: false });
 
 const WELCOME = "/welcome";
@@ -30,7 +31,7 @@ const SURFACES = [
   { name: "1366x768", width: 1366, height: 768 },
   { name: "360x780", width: 360, height: 780 },
 ];
-const STATES = ["first-visit", "edit", "email-error"] as const;
+const STATES = ["edit", "email-error"] as const;
 
 for (const state of STATES) {
   for (const surface of SURFACES) {
@@ -39,8 +40,8 @@ for (const state of STATES) {
         const label = `${state}-${surface.name}-${step === 0 ? 100 : 200}-${contrast}`;
         test(`matrix: ${label}`, async ({ page }) => {
           await page.setViewportSize({ width: surface.width, height: surface.height });
-          await seed(page, step, contrast, state !== "first-visit");
-          await page.goto(state === "first-visit" ? WELCOME : EDIT);
+          await seed(page, step, contrast, true);
+          await page.goto(EDIT);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           await waitForHydration(page);
           if (state === "email-error") {
@@ -54,7 +55,7 @@ for (const state of STATES) {
           const m = await page.evaluate(() => {
             const vh = window.innerHeight;
             const vw = window.innerWidth;
-            const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"], [data-testid="welcome-onboarding"]')!;
+            const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"]')!;
             const buttons = Array.from(scope.querySelectorAll<HTMLElement>("button, a")).map((b) => {
               const r = b.getBoundingClientRect();
               return {
@@ -94,14 +95,6 @@ for (const state of STATES) {
             expect.soft(t.h, `${t.name} height`).toBeGreaterThanOrEqual(44);
           }
           expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
-          if (state === "first-visit") {
-            expect(m.buttons.map((b) => b.name)).toEqual(["Try a sample call", "Or start listening on a real call"]);
-            // At 100% on a phone the one main action fits the first screen.
-            if (surface.name === "360x780" && step === 0) {
-              for (const b of m.buttons)
-                expect(b.inView, `${b.name} in view at 100% on a phone`).toBe(true);
-            }
-          }
           if (state === "email-error") {
             expect(m.error).not.toBeNull();
             expect.soft(m.error!.bottom, "email error above actions").toBeLessThanOrEqual(m.actionsTop! + 0.5);
@@ -114,25 +107,6 @@ for (const state of STATES) {
     }
   }
 }
-
-test("front-page order: hero (headline, subline, Try a sample call, real-call link, privacy), capture, How it works rows", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(WELCOME);
-  await waitForHydration(page);
-  const order = await page.evaluate(() => {
-    const front = document.querySelector('[data-testid="welcome-onboarding"]')!;
-    const intro = front.querySelector("div > div")!;
-    return {
-      top: Array.from(front.children).map((el) => el.tagName.toLowerCase()),
-      intro: Array.from(intro.children).map((el) => el.tagName.toLowerCase()),
-      rows: front.querySelectorAll("ol > li").length,
-    };
-  });
-  expect(order.top).toEqual(["div", "div"]);
-  expect(order.intro).toEqual(["h1", "p", "a", "button", "p"]);
-  expect(order.rows).toBe(3);
-  writeProofText("hero-order.txt", JSON.stringify(order));
-});
 
 test("errors: the save failure is shown in the person form (edit mode)", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
@@ -178,18 +152,12 @@ async function tabSequence(page: Page, count: number): Promise<string[]> {
   return seen;
 }
 
-test("tab order: Try a sample call; then the person form in edit mode", async ({ page }) => {
+test("tab order: the person form in edit mode", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.goto(WELCOME);
-  await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
-  const first = (await tabSequence(page, 6)).filter((s) => !/: Aa$/.test(s));
-  expect(first.slice(0, 2)).toEqual(["a: Try a sample call", "button: Or start listening on a real call"]);
-
-  await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
   const edit = await tabSequence(page, 10);
-  const editForm = edit.filter((s) => !/My calls|: Aa$/.test(s));
+  const editForm = edit.filter((s) => !/My calls|: Aa$|^a: \?$/.test(s));
   expect(editForm.slice(0, 5)).toEqual([
     "input: Their name",
     "input: Their email",
@@ -197,7 +165,7 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
     "input: Your first name (optional)",
     "button: Save",
   ]);
-  writeProofText("tab-order.txt", ["First visit:", ...first, "", "Edit mode:", ...edit].join("\n"));
+  writeProofText("tab-order.txt", ["Edit mode:", ...edit].join("\n"));
 });
 
 for (const contrast of ["normal", "high"] as const) {
@@ -229,7 +197,7 @@ for (const contrast of ["normal", "high"] as const) {
         `card-actions-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
         `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
-      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call", "Or start listening on a real call"]);
+      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call", "Start on a real call", "Questions? Read the help"]);
       for (const b of m.buttons) {
         expect(b.w).toBeGreaterThanOrEqual(44);
         expect(b.h).toBeGreaterThanOrEqual(44);
