@@ -107,3 +107,24 @@ test.describe("mic step", () => {
       });
     }
 });
+
+test("back button: /my-calls when a call is saved, / when none", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
+  await expect(page.getByTestId("top-bar-my-calls")).toHaveAttribute("href", "/");
+  // Save a call, then open the mic step again: back goes to My calls.
+  await page.goto(`${APP}my-calls`);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.putCall({
+      id: "micback-call", startTime: "2026-12-21T10:00:00.000Z", length: 60, title: "A call", about: ["x"],
+      notes: [], fullText: "Hello.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false,
+    });
+  });
+  await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
+  await expect(page.getByTestId("top-bar-my-calls")).toHaveAttribute("href", "/my-calls");
+});

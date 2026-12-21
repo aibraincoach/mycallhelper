@@ -19,7 +19,8 @@ async function overflow(page: import("@playwright/test").Page): Promise<number> 
 test.describe("person form (Welcome edit mode)", () => {
   test.use({ returningVisitor: true });
 
-  test("Granola values: serif 32 title, muted 18 why, 16 bold labels, 56px white boxes radius 12, black pill Save, Not now link", async ({
+  // Missing-C frame 16 (Your person): Save is the olive pill, full width, with Not now under it.
+  test("Granola values: serif 32 title, muted 18 why, 16 bold labels, 56px white boxes radius 12, olive pill Save, Not now link", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -37,7 +38,13 @@ test.describe("person form (Welcome edit mode)", () => {
       const save = document.querySelector<HTMLElement>('[data-testid="welcome-save"]')!;
       const notNow = document.querySelector<HTMLElement>('[data-testid="welcome-not-now"]')!;
       const r = (el: Element) => el.getBoundingClientRect();
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--color-brand)";
+      document.body.append(probe);
+      const brand = getComputedStyle(probe).backgroundColor;
+      probe.remove();
       return {
+        brand,
         title: { family: cs(title).fontFamily.toLowerCase(), weight: cs(title).fontWeight, size: parseFloat(cs(title).fontSize) },
         why: { size: parseFloat(cs(why).fontSize), color: cs(why).color },
         label: { size: parseFloat(cs(label).fontSize), weight: cs(label).fontWeight },
@@ -71,7 +78,8 @@ test.describe("person form (Welcome edit mode)", () => {
     expect(m.input.radius).toBe("12px");
     expect(m.input.border).toBe("1px solid rgb(201, 202, 196)");
     expect(m.input.bg).toBe("rgb(255, 255, 255)");
-    expect(m.save.bg).toBe("rgb(19, 20, 15)");
+    // Missing-C frame 16: the olive brand pill (compared against the computed brand token).
+    expect(m.save.bg).toBe(m.brand);
     expect(m.save.color).toBe("rgb(255, 255, 255)");
     expect(m.save.radius).toBe("999px");
     expect(m.save.h).toBeGreaterThanOrEqual(56);
