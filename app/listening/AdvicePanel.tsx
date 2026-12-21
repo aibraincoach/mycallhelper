@@ -61,7 +61,11 @@ type Props = {
   onHungUp: () => void;
   onFalseAlarm: () => void;
   saving: boolean;
+  /** V4-5: after hanging up (or Stop) the card shows the countdown to the summary. */
+  after?: { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean } | null;
 };
+
+export type AfterCallUi = NonNullable<Props["after"]>;
 
 /** Slice 36 (#86, design/fixes/careful.py): the warning triangle before "Be careful". */
 function AlertIcon() {
@@ -312,14 +316,84 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props,
   );
 }
 
+function AfterCard({ after }: { after: AfterCallUi }) {
+  const t = useT();
+  const a = t.listening.v4.after;
+  const green = after.warning && after.hungUp;
+  const counting = !after.held && !after.opening && after.count > 0;
+  // V4-5: focus goes to the card heading when the card appears.
+  const headRef = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    headRef.current?.focus();
+  }, []);
+  return (
+    <div className="v4-warn" data-testid="warning-space">
+      {/* V4-5: the STOP card fades into the green card (after STOP + I hung up) or the grey
+          card (after Stop, or no warning): praise/plain title, "Everything they said is still
+          below.", and the inner white box with the 5-second countdown. */}
+      <div className={`v4-card v4-after v4-in ${green ? "v4-after-green" : "v4-after-grey"}`} data-testid="after-card">
+        <div className="v4-after-head">
+          {green ? (
+            <span className="v4-after-mark v4-after-mark-green" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5 10 17 19 7" />
+              </svg>
+            </span>
+          ) : (
+            <span className="v4-after-mark v4-after-mark-grey" aria-hidden="true" />
+          )}
+          <span className="v4-after-title" ref={headRef} tabIndex={-1} data-testid="after-title">
+            {green ? a.wellDone : a.stoppedTitle}
+          </span>
+        </div>
+        <p className="v4-after-line">{a.stillBelow}</p>
+        <div className="v4-after-box">
+          {counting ? (
+            <div className="v4-after-count">
+              <span className="v4-after-ring" aria-hidden="true">
+                {after.count}
+              </span>
+              <div className="v4-after-count-col">
+                {/* Announced once when the card appears, never on every tick. */}
+                <span className="visually-hidden" role="status">
+                  {a.countdown(5)}
+                </span>
+                <div className="v4-after-count-text">{a.countdown(after.count)}</div>
+                <div className="v4-after-dots" aria-hidden="true">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <span key={i} className={i < after.count ? "v4-dot v4-dot-on" : "v4-dot"} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : after.held ? (
+            <div className="v4-after-held" data-testid="after-held" role="status">
+              <div className="v4-after-count-text">{a.waitTitle}</div>
+              <div className="v4-after-sub">{a.waitLine}</div>
+            </div>
+          ) : (
+            <div className="v4-after-opened" data-testid="after-opening">
+              <div role="status" className="v4-after-count-text">
+                {a.opening}
+              </div>
+              <div className="v4-after-sub">{a.openingLine}</div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdvicePanel(props: Props) {
   const label = useT().listening.advice.label;
   const level: Level = props.state.level;
   return (
     <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
-      {level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} /> : null}
-      {level === "careful" ? <Careful state={props.state} /> : null}
-      {level === "stop" ? <Stop {...props} /> : null}
+      {props.after ? <AfterCard after={props.after} /> : null}
+      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} /> : null}
+      {!props.after && level === "careful" ? <Careful state={props.state} /> : null}
+      {!props.after && level === "stop" ? <Stop {...props} /> : null}
     </section>
   );
 }

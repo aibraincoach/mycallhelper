@@ -303,7 +303,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
             >
               {t.listening.connecting.cancel}
             </button>
-          ) : !listening.stopShowing && !listening.bottomStop ? (
+          ) : !listening.stopShowing && !listening.bottomStop && !listening.stopped ? (
             <button
               type="button"
               className={styles.stop}

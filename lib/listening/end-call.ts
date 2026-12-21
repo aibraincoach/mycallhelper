@@ -24,8 +24,10 @@ export async function endCall(input: {
   listen: EndCallListen;
   router: EndCallRouter;
   clearActiveSession: () => void;
+  /** V4-5: when given, the screen decides when to navigate (after-call countdown). */
+  navigate?: (callId: string) => void;
 }): Promise<void> {
-  const { listen, hungUp, router, clearActiveSession } = input;
+  const { listen, hungUp, router, clearActiveSession, navigate } = input;
   await setHungUp(listen.callId, hungUp).catch(() => {});
   await finishCall({
     finish: listen.finish,
@@ -37,6 +39,10 @@ export async function endCall(input: {
   listen.close();
   listen.stopSource();
   clearActiveSession();
+  if (navigate) {
+    navigate(listen.callId);
+    return;
+  }
   listen.clearBar();
   router.push(`/call?id=${encodeURIComponent(listen.callId)}&writing=1`);
 }

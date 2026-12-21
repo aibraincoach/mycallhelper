@@ -23,7 +23,7 @@ import type { SessionEnd } from "@/lib/listening/session-limit";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
-import { AdvicePanel, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
+import { AdvicePanel, type AfterCallUi, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
 import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
@@ -219,6 +219,9 @@ export function ListeningScreen() {
   const justConnectedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const liveRef = useRef<HTMLDivElement | null>(null);
   const [saving, setSaving] = useState(false);
+  // V4-5: after I hung up or Stop the screen shows the after-call card and countdown.
+  const [afterCall, setAfterCall] = useState<(AfterCallUi & { url: string }) | null>(null);
+  const saveDoneRef = useRef<Promise<void> | null>(null);
   // Slice 37 Part B: the open session's start (null while none is open), why listening stopped
   // itself, and "Start again" in progress.
   const [sessionStart, setSessionStart] = useState<number | null>(null);
@@ -599,6 +602,10 @@ export function ListeningScreen() {
       const bar = listeningBarStore.get();
       if (bar) listeningBarStore.set({ ...bar, saving: true });
       checkRef.current?.stop();
+      // V4-5: nothing queued may change the screen after the call ends.
+      if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
+      queueTimerRef.current = null;
+      pendingRef.current = { warning: null, notes: null };
       // The demo voice stops the moment Hang-up starts, not after the save
       // finishes: silence first, then the end-of-call writes below.
       sourceRef.current?.stop();
@@ -611,10 +618,26 @@ export function ListeningScreen() {
         router.push("/my-calls");
         return;
       }
-      await endCall({
+      // V4-5: the after-call card shows AT ONCE (never through the 3s queue) and the save
+      // starts at once too: the countdown never delays saving. Open now, the count reaching 0
+      // or See the summary navigates.
+      if (call) {
+        const warning = levelRef.current.level !== "ok";
+        const elapsed = Math.max(0, Date.now() - Date.parse(call.startTime));
+        const b = listeningBarStore.get();
+        if (b) listeningBarStore.set({ ...b, saving: false, stopped: true, stoppedElapsedMs: elapsed, stopShowing: false, problem: null });
+        if (hungUp) {
+          const note = tRef.current.listening.v4.after.hungUpNote;
+          setLevelState((prev) => ({ ...prev, ownNotes: [...prev.ownNotes, { after: prev.notes.length, text: note }] }));
+        }
+        setSaving(false);
+        setAfterCall({ url: `/call?id=${encodeURIComponent(call.id)}&writing=1`, hungUp, warning, count: 5, held: false, opening: false });
+      }
+      saveDoneRef.current = endCall({
         hungUp,
         router,
         clearActiveSession: () => sessionStorage.removeItem(ACTIVE_CALL_KEY),
+        navigate: () => {},
         listen: {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
@@ -636,6 +659,7 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
+      await saveDoneRef.current;
     },
     [router],
   );
@@ -1017,13 +1041,15 @@ export function ListeningScreen() {
   // problem card and no STOP; otherwise the top bar's.
   useEffect(() => {
     const bar = listeningBarStore.get();
-    const stopShowing = levelState.level === "stop";
+    // V4-5: on the after-call screen the pill stays "Stopped listening" and there is no buzz
+    // or Stop button; the bar store must not drift back on any re-run.
+    const stopShowing = !afterCall && levelState.level === "stop";
     // One small floating bar at the bottom carries Stop on tall screens; short screens keep
     // Stop in the top bar (never two buttons).
     const bottomStop = bottomBar;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
-    const stoppedOn = !!stopped;
+    const stoppedOn = !!stopped || !!afterCall;
     const stoppedElapsedMs = stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
     const connectingOn = connectPhase === "connecting";
     const connectFailedOn = connectPhase === "failed";
@@ -1050,7 +1076,7 @@ export function ListeningScreen() {
         connectFailed: connectFailedOn,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, announcement, stopped, bottomBar, connectPhase]);
+  }, [levelState.level, ready, cleared, shownProblem, announcement, stopped, bottomBar, connectPhase, afterCall]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1219,6 +1245,44 @@ export function ListeningScreen() {
     }
   }, [levelState.level]);
 
+  // V4-5: the countdown runs only while the page is visible (people hang up in the phone
+  // app); it pauses while hidden and resumes on return.
+  const [pageVisible, setPageVisible] = useState(true);
+  useEffect(() => {
+    const onVis = () => setPageVisible(!document.hidden);
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+  // V4-5: the 5-second countdown ticks down to 0, then the summary opens.
+  useEffect(() => {
+    if (!afterCall || afterCall.held || afterCall.opening || !pageVisible) return;
+    if (afterCall.count <= 0) {
+      setAfterCall((a) => (a ? { ...a, opening: true } : a));
+      return;
+    }
+    const id = setTimeout(() => setAfterCall((a) => (a && !a.held ? { ...a, count: a.count - 1 } : a)), 1000);
+    return () => clearTimeout(id);
+  }, [afterCall, pageVisible]);
+  // Opening the summary: brief "Opening your summary…", then navigate only once the save
+  // has landed (a summary never opens on a half-saved call). Cancelled on unmount/change.
+  useEffect(() => {
+    if (!afterCall?.opening) return;
+    let cancelled = false;
+    void (async () => {
+      await Promise.all([
+        saveDoneRef.current ?? Promise.resolve(),
+        new Promise((r) => setTimeout(r, 400)),
+      ]);
+      if (cancelled) return;
+      listeningBarStore.set(null);
+      router.push(afterCall.url);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [afterCall, router]);
+
   if (!cleared) return null;
 
   const a = words.advice;
@@ -1259,9 +1323,11 @@ export function ListeningScreen() {
         <h1 className="listen-title">
           {isDemo
             ? t.listening.v4.sampleTitle
-            : connected
-              ? callRef.current?.title?.trim() || words.listening
-              : words.connecting.title}
+            : afterCall
+              ? t.listening.v4.after.realTitle
+              : connected
+                ? callRef.current?.title?.trim() || words.listening
+                : words.connecting.title}
         </h1>
       </header>
       {wakeTip ? (
@@ -1284,6 +1350,7 @@ export function ListeningScreen() {
               onHungUp={() => void endListening(true)}
               onFalseAlarm={onFalseAlarm}
               saving={saving}
+              after={afterCall}
             />
             <div className="notes-placeholder" data-testid="notes-saved-hint">
               {words.notesSaved}
@@ -1365,9 +1432,43 @@ export function ListeningScreen() {
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
           pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
           initial connect fails so the problem card is the only message. */}
-      {(bottomBar || (connected && stopChip)) && !connectFailed ? (
+      {(bottomBar || (connected && stopChip) || afterCall) && !connectFailed ? (
         connected ? (
-          stopChip ? (
+          afterCall ? (
+            /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
+            <div className="listen-bar v4-after-bar" data-testid="listen-bar">
+              {afterCall.held || afterCall.opening ? (
+                <button
+                  type="button"
+                  className="v4-bar-primary"
+                  onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
+                  disabled={afterCall.opening}
+                  data-testid="after-see"
+                >
+                  {t.listening.v4.after.seeSummary}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="v4-bar-outline"
+                    onClick={() => setAfterCall((a) => (a ? { ...a, held: true } : a))}
+                    data-testid="after-stay"
+                  >
+                    {t.listening.v4.after.stayHere}
+                  </button>
+                  <button
+                    type="button"
+                    className="v4-bar-primary"
+                    onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
+                    data-testid="after-open"
+                  >
+                    {t.listening.v4.after.openNow}
+                  </button>
+                </>
+              )}
+            </div>
+          ) : stopChip ? (
             /* V4-4: on STOP the bottom bar swaps Stop for I hung up (olive) and Call <name>
                (outline), half width each; with no trusted person set I hung up goes full width. */
             <div className="listen-bar v4-stop-bar" data-testid="listen-bar">

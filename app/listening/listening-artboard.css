@@ -2668,3 +2668,134 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   outline: none;
   border: 3px solid var(--color-v4-line);
 }
+
+/* ==== V4-5 after hanging up (issue 318) =============================================
+   The red card fades into the green card (STOP + I hung up) or the grey card (Stop, or no
+   warning): title, "Everything they said is still below.", and the inner white box with the
+   ring number, "Summary opening in N seconds" and five dots counting 5 to 0. */
+.listening .v4-after {
+  padding: var(--v4-card-pad);
+  gap: 12px;
+  color: var(--color-v4-ink);
+}
+.listening .v4-after-green {
+  background: var(--color-v4-olive-wash);
+}
+.listening .v4-after-grey {
+  background: var(--color-v4-tint);
+}
+.listening .v4-after-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.listening .v4-after-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.listening .v4-after-mark-green {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-v4-olive);
+  color: var(--color-page);
+}
+.listening .v4-after-mark-grey {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--color-v4-muted);
+}
+.listening .v4-after-title {
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-v4-after-heading);
+}
+.listening .v4-after-grey .v4-after-title {
+  color: var(--color-v4-ink);
+}
+.listening .v4-after-line {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.4;
+  color: var(--color-v4-ink);
+}
+.listening .v4-after-box {
+  flex: 1 1 auto;
+  background: var(--color-page);
+  border-radius: 12px;
+  padding: var(--v4-after-box-pad);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--v4-box-gap);
+}
+.listening .v4-after-count {
+  display: flex;
+  align-items: center;
+  gap: var(--v4-ring-gap);
+}
+.listening .v4-after-ring {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid var(--color-v4-olive);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-v4-after-heading);
+}
+.listening .v4-after-count-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.listening .v4-after-count-text {
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(19px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-v4-ink);
+}
+.listening .v4-after-sub {
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(17px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-v4-soft);
+}
+.listening .v4-after-dots {
+  display: flex;
+  gap: var(--v4-dot-gap);
+}
+.listening .v4-dot {
+  width: 22px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-v4-dot-off);
+}
+.listening .v4-dot-on {
+  background: var(--color-v4-olive);
+}
+/* High contrast: the inner white box keeps an edge. */
+[data-contrast="high"] .listening .v4-after-box {
+  border: 3px solid var(--color-v4-line);
+}
+
+
+/* V4-5 high contrast: off dots are hollow with a black edge (on dots filled black), and the
+   after card keeps a 3px black outer edge like the tip and careful cards. */
+[data-contrast="high"] .listening .v4-dot {
+  border: 1.5px solid var(--color-v4-line);
+}
+[data-contrast="high"] .listening .v4-after {
+  border: 3px solid var(--color-v4-line);
+}

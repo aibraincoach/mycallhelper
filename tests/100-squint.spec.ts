@@ -494,6 +494,34 @@ for (const cell of CELLS) {
   });
 }
 
+// ---- Screen 5b: Listening after hanging up (V4-5) ---------------------------
+
+// V4-5 (planner ruling 10:17Z): the after-call moment is not a warning, and the most
+// important thing on it is the next step — the after-call lead is the primary action
+// (Open now, or See the summary when held). It must beat every rival by 1.2x.
+for (const cell of CELLS) {
+  test(`squint after-call ${cell.name}: Open now leads every rival by ${RATIO}x`, async ({ page }) => {
+    await openListeningStop(page, cell);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => document.fonts.ready);
+    await freezeMotion(page);
+    const png = await page.screenshot();
+    const targetRect = await testIdRect(page, "after-open");
+    const w = await loudness(page, png, {
+      open: targetRect,
+      stay: await testIdRect(page, "after-stay"),
+      after: await testIdRect(page, "after-card"),
+      notes: await testIdRect(page, "notes"),
+      pill: await testIdRect(page, "listening-pill"),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_AFTER_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(`after ${cell.name}`, "open", targetRect, w, ["stay", "after", "notes", "pill"]);
+  });
+}
+
 // ---- Screen 6: Saved call /call?id=... --------------------------------------
 
 for (const cell of CELLS) {
