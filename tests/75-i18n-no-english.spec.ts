@@ -229,7 +229,12 @@ for (const lang of ["fr", "es"] as const) {
     await waitForHydration(page);
     const result = await page.evaluate(async () => {
       await document.fonts.ready;
-      const family = getComputedStyle(document.body).fontFamily.split(",")[0].trim();
+      // Issue 278: "Inter Digits" sits first for U+0030-0039 only; check the letter font (Atkinson).
+      const family =
+        getComputedStyle(document.body)
+          .fontFamily.split(",")
+          .map((s) => s.trim())
+          .find((s) => !/inter digits/i.test(s)) ?? "";
       const chars = "éèêàçœñ¿¡üÊÉÀÇ";
       const probe = (font: string) => {
         const c = document.createElement("canvas").getContext("2d")!;

@@ -294,26 +294,26 @@
   }
 }
 
-/* Front page — Granola V2 (designer 18:51Z–02:55Z; review 2:56Z).
-   Wide (>=600px): hero in two columns (Literata 400 headline, muted value line, black pill,
-   underlined ink real-call link, privacy; right: one real Listening capture in a 16px window
-   frame with the 0 8px 48px shadow). "How it works" is one row of three columns (serif
-   numeral, bold step, muted line, 24px gap, no hairlines). Top padding 48px so 1280x800 fits.
-   Phone (<600px): exactly 100dvh, no scroll, no "How it works"; the capture takes the room
-   left under the privacy line with a 48px bottom fade, and hides when less than 160px is left.
-   Phone at 175%+: value line hidden, headline capped 40px, pill text capped 28px in a 64px
-   pill on one line. Tokens only. */
+/* Front page — Issue 278 redraw (designer exact values, Dec 21):
+   Whole product pieces sitting on a full-bleed painted hillside scene.
+   Laptop (>=1024px): grid 1fr 1.2fr, max-width 1240, padding 40px 40px 0, gap 56px;
+   picture panel up to 600px tall (scales down smoothly on 800/820px height so one screen fits
+   with zero scroll); How it works strip right underneath with tinted step circles.
+   Phone (<600px): 100dvh, padding 20px 16px, whole Listening window + STOP card on scene,
+   privacy centred under the panel. At 175-200% the picture panel hides and the first sentence
+   of the lead stays visible. Tokens only. */
 :global(main.page):has(.onboarding) {
-  padding: var(--space-4) var(--space-6);
+  padding: 0;
+  background: var(--color-page);
 }
 
 .onboarding {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1240px;
   margin: 0 auto;
+  padding: calc(var(--space-6) + var(--space-2)) calc(var(--space-6) + var(--space-2)) 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
   min-width: 0;
 }
 
@@ -322,19 +322,17 @@
 }
 
 .hero {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
   align-items: center;
-  gap: var(--space-6);
+  gap: calc(var(--space-6) + var(--space-5));
   min-width: 0;
 }
 
 .intro {
-  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -342,15 +340,15 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.05;
-  font-size: min(calc(56px * var(--text-scale)), 56px);
+  font-size: min(calc(60px * var(--text-scale)), 60px);
   color: var(--color-ink);
 }
 
 .onboardingSubline {
-  margin: 0;
-  font-size: calc(20px * var(--text-scale));
+  margin: calc(var(--space-4) + var(--space-1)) 0 calc(var(--space-5) + var(--space-1));
+  font-size: calc(21px * var(--text-scale));
   line-height: 1.4;
   color: var(--color-ink-muted);
   max-width: 34em;
@@ -360,16 +358,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 260px;
   max-width: 100%;
   min-height: 56px;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-6);
   border: none;
   border-radius: var(--radius-pill);
   background: var(--color-ink);
   color: var(--color-sheet);
   font-family: inherit;
-  font-size: calc(var(--font-body) * var(--text-scale));
+  font-size: calc(20px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -391,6 +388,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  margin-top: calc(var(--space-4) + var(--space-1));
   padding: var(--space-1) 0;
   border: none;
   background: none;
@@ -402,7 +400,7 @@
   text-align: left;
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
@@ -416,91 +414,340 @@
 }
 
 .onboardingPrivacy {
-  margin: 0;
+  margin: calc(var(--space-4) + var(--space-1)) 0 0;
   font-size: calc(16px * var(--text-scale));
   line-height: 1.35;
   color: var(--color-ink-muted);
 }
 
-/* One real Listening capture in a window frame: 16px radius, 1px hairline, soft window shadow. */
-.windowFrame {
-  flex: 0 1 420px;
+/* ---- Painted hillside scene & whole product pieces ---------------------- */
+
+.scenePanel {
+  position: relative;
   width: 100%;
-  max-width: 420px;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-g);
-  border: 1px solid var(--color-card-border);
-  background: var(--color-card);
-  box-shadow: var(--shadow-g-window);
+  height: clamp(460px, calc(100dvh - var(--bar-height) - 240px), 600px);
+  border-radius: 24px;
   overflow: hidden;
+  background: var(--color-scene-sky-mid);
 }
 
-.windowMask {
+.sceneSvg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.windowImage {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
 }
 
-.windowHidden {
-  display: none;
-}
-
-.how {
+/* Listening window: whole card, 3 notes, bottom Stop listening bar. */
+.sceneWindow {
+  position: absolute;
+  left: max(25%, 156px);
+  top: 32px;
+  width: min(68%, calc(100% - 176px));
+  background: var(--color-card);
+  border: 1px solid var(--color-card-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-front-win);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
+  color: var(--color-ink);
 }
 
-.howHeading {
-  margin: 0;
+.winTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.winLive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-live);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.winBars {
+  flex: none;
+}
+
+.winDate {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--color-ink-muted);
+}
+
+.winDigits {
   font-family: var(--font-display);
-  font-size: calc(28px * var(--text-scale));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.winTitle {
+  margin: var(--space-2) var(--space-4) 0;
+  font-family: var(--font-display);
+  font-size: 24px;
   font-weight: 400;
-  letter-spacing: -0.015em;
   line-height: 1.15;
   color: var(--color-ink);
 }
 
-/* Laptop/iPad: one row of three columns, 24px gap, no hairlines. */
+.winCalm {
+  margin: var(--space-1) var(--space-4) var(--space-2);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-ink-muted);
+}
+
+.winNotes {
+  list-style: none;
+  margin: 0 var(--space-4);
+  padding: 0;
+}
+
+.winNote {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-win-rule);
+}
+
+.winNoteTime {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+.winNoteText {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+.winBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-list-bg);
+}
+
+.winTimer {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.winStopPill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-sheet);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* The person's phone on speaker: left 24, bottom 24, 118x220. */
+.scenePhone {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: 118px;
+  height: 220px;
+  padding: var(--space-2);
+  border-radius: 24px;
+  background: var(--color-phone-body);
+  box-shadow: var(--shadow-front-win);
+  display: flex;
+}
+
+.phoneScreen {
+  flex: 1;
+  border-radius: 18px;
+  background: var(--color-phone-screen);
+  padding: var(--space-4) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  color: var(--color-sheet);
+}
+
+.phoneDot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-people);
+}
+
+.phoneCaller {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-sheet);
+}
+
+.phoneTime {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-scene-sky-bot);
+}
+
+.phoneSpeaker {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* STOP card: right 24, bottom 20, width 250. Never covers the window's Stop listening bar. */
+.sceneStop {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  width: 250px;
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: var(--color-stop-card);
+  box-shadow: var(--shadow-front-stop);
+  color: var(--color-sheet);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.stopWord {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--color-sheet);
+}
+
+.stopHangUp {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-sheet);
+}
+
+.stopWhy {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--color-sheet);
+}
+
+.stopCallPill {
+  margin-top: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-sheet);
+  color: var(--color-stop-card);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* ---- How it works strip (laptop / tablet, first screen) ----------------- */
+
+.how {
+  border-top: 1px solid var(--color-card-border);
+  margin-top: calc(var(--space-6) + var(--space-1));
+  padding-top: calc(var(--space-5) + var(--space-1));
+  min-width: 0;
+}
+
 .howRows {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 
 .howRow {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .howNum {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-display);
-  font-size: calc(28px * var(--text-scale));
-  font-weight: 400;
-  line-height: 1.1;
-  color: var(--color-ink-muted);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.howCircle1 {
+  background: var(--color-step-1-bg);
+  color: var(--color-brand);
+}
+
+.howCircle2 {
+  background: var(--color-step-2-bg);
+  color: var(--color-live);
+}
+
+.howCircle3 {
+  background: var(--color-step-3-bg);
+  color: var(--color-stop-card);
+}
+
+:global([data-contrast="high"]) .howNum {
+  border: 2px solid var(--color-border);
+  color: var(--color-ink);
 }
 
 .howText {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .howRowTitle {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale));
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.25;
   color: var(--color-ink);
@@ -508,15 +755,77 @@
 
 .howRowLine {
   margin: 0;
-  font-size: calc(18px * var(--text-scale));
-  line-height: 1.4;
+  font-size: 16px;
+  line-height: 1.35;
   color: var(--color-ink-muted);
 }
 
-/* Laptop/iPad: hero top padding 48px. */
-@media (min-width: 600px) {
-  :global(main.page):has(.onboarding) {
-    padding: calc(var(--space-6) + var(--space-4)) var(--space-6) var(--space-4);
+/* Shorter laptop screens (e.g. 1280x800, 1180x820): tighten vertical rhythm so all 3 layers
+   never overlap and the How it works strip stays inside one screen with 0px scroll. */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .onboarding {
+    padding-top: var(--space-5);
+  }
+  .scenePanel {
+    height: clamp(460px, calc(100dvh - var(--bar-height) - 188px), 540px);
+  }
+  .sceneWindow {
+    top: 16px;
+  }
+  .winTitle {
+    font-size: 21px;
+  }
+  .winNote {
+    padding: var(--space-1) 0;
+  }
+  .winNoteText {
+    font-size: 14px;
+    line-height: 1.28;
+  }
+  .sceneStop {
+    bottom: 14px;
+    padding: var(--space-3);
+  }
+  .stopWord {
+    font-size: 26px;
+  }
+  .stopHangUp {
+    font-size: 16px;
+  }
+  .stopWhy {
+    font-size: 14px;
+  }
+  .how {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+  }
+}
+
+/* Tablet (600px - 1023.98px): balanced two-column or stacked hero fitting one screen. */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .onboarding {
+    padding: var(--space-5) var(--space-5) 0;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+  .onboardingTitle {
+    font-size: min(calc(48px * var(--text-scale)), 48px);
+  }
+  .scenePanel {
+    height: 460px;
+  }
+  .sceneWindow {
+    top: 16px;
+  }
+  .sceneStop {
+    bottom: 14px;
+    padding: var(--space-3);
+  }
+  .how {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
   }
 }
 
@@ -526,101 +835,182 @@
   display: none;
 }
 
-/* At 175%+ on laptop/iPad: hide How it works and keep the hero. On iPad portrait the capture
-   also drops (illustration) so the hero has the full width and fits one screen. */
+/* At 175%+ on laptop/iPad: hide How it works and tighten vertical gaps so 1280x800 200%
+   fits one screen with 0px scroll; on tablet portrait hide the picture panel too. */
 @media (min-width: 600px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .how {
     display: none;
   }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
+    margin: var(--space-3) 0 var(--space-4);
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingRealCall,
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
+    margin-top: var(--space-3);
+  }
 }
 
-@media (min-width: 600px) and (max-width: 899.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .windowFrame {
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .scenePanel {
     display: none;
   }
 }
 
-/* Phone (<600px): one screen, 100dvh, no scroll, no How it works. */
+/* Phone (<600px): one screen, 100dvh, padding 20px 16px, whole Listening window + STOP card
+   on the painted scene, privacy line centred 12px under the panel. */
 @media (max-width: 599.98px) {
-  :global(main.page):has(.onboarding) {
-    padding: 0;
-  }
-
   .onboarding {
     height: calc(100dvh - var(--bar-height));
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    gap: 0;
+    padding: calc(var(--space-4) + var(--space-1)) var(--space-4);
     overflow: hidden;
   }
 
   .hero {
-    flex: 1 1 auto;
-    min-height: 0;
+    display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--space-4);
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 0;
   }
 
   .intro {
-    flex: none;
-    width: 100%;
-    max-width: none;
-    gap: var(--space-2);
+    display: contents;
   }
 
   .onboardingTitle {
-    font-size: min(calc(40px * var(--text-scale)), 40px);
-    line-height: 1;
+    order: 1;
+    font-size: 34px;
+    line-height: 1.08;
   }
 
   .onboardingSubline {
-    line-height: 1.3;
+    order: 2;
+    margin: var(--space-3) 0 var(--space-4);
+    font-size: 17px;
+    line-height: 1.35;
   }
 
   .onboardingButton {
+    order: 3;
     width: 100%;
-    max-width: 420px;
-    min-height: 56px;
-    padding: var(--space-2) var(--space-4);
+    min-height: 52px;
+    padding: calc(var(--space-3) + 2px) 0;
+    font-size: 18px;
+  }
+
+  .onboardingRealCall {
+    order: 4;
+    align-self: center;
+    text-align: center;
+    margin-top: calc(var(--space-3) + 2px);
+    padding: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .scenePanel {
+    order: 5;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 240px;
+    border-radius: 20px;
+    margin-top: calc(var(--space-4) + var(--space-1));
+  }
+
+  .scenePhone {
+    display: none;
+  }
+
+  .sceneWindow {
+    left: 16px;
+    top: 14px;
+    width: 330px;
+    transform: scale(0.64);
+    transform-origin: top left;
+  }
+
+  .sceneStop {
+    right: 14px;
+    bottom: 14px;
+    width: 250px;
+    transform: scale(0.62);
+    transform-origin: bottom right;
+  }
+
+  .onboardingPrivacy {
+    order: 6;
+    text-align: center;
+    font-size: 14px;
+    margin-top: var(--space-3);
   }
 
   .how {
     display: none;
   }
+}
 
-  .windowFrame {
-    flex: 1 1 0;
-    min-height: 0;
-    width: 100%;
-    max-width: none;
-    aspect-ratio: auto;
-    align-self: stretch;
+/* Short phones at 100-150% (e.g. 390x780 or 360x700): tighten slightly so the scene panel
+   stays tall enough for both scaled cards without overlapping. */
+@media (max-width: 599.98px) and (max-height: 790px) {
+  .onboarding {
+    padding: var(--space-3) var(--space-4);
   }
-
-  /* Bottom fade mask 0 to 48px. */
-  .windowMask {
-    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent 100%);
-    mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent 100%);
+  .onboardingSubline {
+    margin: var(--space-2) 0 var(--space-3);
+  }
+  .onboardingRealCall {
+    margin-top: var(--space-2);
+  }
+  .scenePanel {
+    margin-top: var(--space-3);
+  }
+  .sceneWindow {
+    top: 10px;
+    transform: scale(0.58);
+  }
+  .sceneStop {
+    bottom: 10px;
+    transform: scale(0.56);
   }
 }
 
-/* Phone at 175%+: first sentence of the value line stays visible; pill text capped 28px,
-   one line in a 64px pill. */
+/* Phone at 175-200%: picture panel hides; short lead stays visible; H1 cap 40px; pill text
+   capped 28px on one line in a 64px pill. */
 @media (max-width: 599.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .scenePanel {
+    display: none;
+  }
+
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingTitle {
+    font-size: 40px;
+    line-height: 1.05;
+  }
+
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
     font-size: min(calc(20px * var(--text-scale)), 26px);
     line-height: 1.25;
+    margin: var(--space-3) 0 var(--space-4);
   }
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton {
     min-height: 64px;
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
+    padding: var(--space-2) var(--space-4);
     font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
     white-space: nowrap;
   }
 
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingRealCall {
+    font-size: calc(18px * var(--text-scale));
+    align-self: flex-start;
+    text-align: left;
+    margin-top: var(--space-3);
+  }
+
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
+    text-align: left;
+    font-size: calc(16px * var(--text-scale));
     line-height: 1.2;
+    margin-top: var(--space-3);
   }
 }
