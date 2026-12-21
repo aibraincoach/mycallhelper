@@ -2,6 +2,16 @@
    Spacing, type, colour and layout values live here and nowhere else.
    Components consume them as CSS custom properties. */
 
+/* Issue 278: plain unslashed digits 0-9 from self-hosted Inter subset; letters stay Atkinson. */
+@font-face {
+  font-family: "Inter Digits";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/mycallhelper/fonts/inter-digits.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+
 :root {
   /* Spacing scale — exactly 4, 8, 12, 16, 24, 32 */
   --space-1: 4px;
@@ -18,7 +28,7 @@
   /* Large-print look (design/sharp/tokens.css): one typeface, Atkinson Hyperlegible Next,
      self-hosted through next/font/local (app/layout.tsx sets --font-atkinson). Sizes are
      unchanged; only the face changes. Headings, titles and the wordmark are 800. */
-  --font-family: var(--font-atkinson, "Atkinson Hyperlegible Next"), "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-family: "Inter Digits", var(--font-atkinson, "Atkinson Hyperlegible Next"), "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   /* Issue 236 (warm boards): Literata for titles, Atkinson for everything read during a call. */
   --font-display: var(--font-literata, "Literata"), Georgia, "Times New Roman", serif;
   /* Screen titles keep main's sizes (SPEC: "same sizes as today", PR 174 review S1). */
@@ -182,6 +192,26 @@
   --radius-g-sheet: 20px;
   --rule-field: 1px;
   --shadow-g-window: 0 8px 48px rgb(0 0 0 / 15%);
+
+  /* Issue 278 front-page redraw: painted hillside scene, whole product pieces, step circles. */
+  --color-scene-sky-top: #f2d3a6;
+  --color-scene-sky-mid: #f8e9cf;
+  --color-scene-sky-bot: #f3ebd9;
+  --color-scene-sun: #f6c77b;
+  --color-scene-hill-1: #c9cfa5;
+  --color-scene-hill-2: #a3b079;
+  --color-scene-hill-3: #7c8f52;
+  --color-scene-hill-4: #5a6b35;
+  --color-scene-tree: #46521a;
+  --color-win-rule: #eeefe9;
+  --color-phone-body: #1d1e1a;
+  --color-phone-screen: #2b2c27;
+  --color-stop-card: #b3261e;
+  --shadow-front-win: 0 24px 48px rgb(19 20 15 / 18%);
+  --shadow-front-stop: 0 20px 40px rgb(19 20 15 / 28%);
+  --color-step-1-bg: #eef0df;
+  --color-step-2-bg: #e6f0e1;
+  --color-step-3-bg: #f8e1de;
 }
 
 /* Warm boards: no paper grain in high contrast (pure black on white). */
@@ -248,6 +278,11 @@
   /* Slice 28/29 (issues 92 and 79): controls and the summary's status cards are white with black edges. */
   --color-control-border: #000000;
   --color-page: #ffffff;
+  --color-step-1-bg: #ffffff;
+  --color-step-2-bg: #ffffff;
+  --color-step-3-bg: #ffffff;
+  --shadow-front-win: none;
+  --shadow-front-stop: none;
   --color-list-bg: #ffffff;
   --color-card: #ffffff;
   --color-card-border: #000000;
@@ -1343,12 +1378,12 @@ main.page:has(.listening) {
   font-style: italic;
 }
 
-/* Warm boards (issue 242): the time a note appeared, mm:ss from the call start. */
+/* Warm boards (issue 242) + issue 278: note times use Literata 500 tabular-nums. */
 .note-time {
-  font-family: var(--font-family);
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   color: var(--color-muted);
-  font-weight: 400;
+  font-weight: 500;
   font-size: 0.82em;
   margin-right: var(--space-2);
 }
