@@ -333,6 +333,7 @@ export const es: Messages = {
       text: "Se detuvo cuando se bloqueó la pantalla o pasó a otra aplicación. Por favor presione Intentar de nuevo para seguir escuchando.",
     },
     textShort: "Si tiene dudas, por favor cuelgue y vuelva a llamar a un número de confianza.",
+    goToMyCalls: "Ir a Mis llamadas",
   },
 
   callNotFound: {
@@ -465,7 +466,8 @@ export const es: Messages = {
     sessionStopped: {
       title: "Dejé de escuchar por ahora",
       startAgain: "Empezar de nuevo",
-      max: "Escucho durante 45 minutos seguidos. Por favor presione Empezar de nuevo para seguir. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
+      max: "Escucho durante 45 minutos seguidos. Por favor presione Empezar de nuevo para seguir.",
+      trust: "Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
       quiet: "No escuché ninguna llamada durante 10 minutos. Cuando esté en una llamada, por favor presione Empezar de nuevo.",
     },
     hearing: {

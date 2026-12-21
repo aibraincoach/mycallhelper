@@ -338,6 +338,7 @@ export const fr: Messages = {
       text: "Il s'est arrêté quand l'écran s'est verrouillé ou quand vous avez changé d'application. Veuillez appuyer sur Réessayer pour continuer l'écoute.",
     },
     textShort: "Si vous avez un doute, veuillez raccrocher et rappeler à un numéro de confiance.",
+    goToMyCalls: "Aller à Mes appels",
   },
 
   callNotFound: {
@@ -470,7 +471,8 @@ export const fr: Messages = {
     sessionStopped: {
       title: "J'ai arrêté d'écouter pour l'instant",
       startAgain: "Recommencer",
-      max: "J'écoute pendant 45 minutes à la fois. Veuillez appuyer sur Recommencer pour continuer. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
+      max: "J'écoute pendant 45 minutes à la fois. Veuillez appuyer sur Recommencer pour continuer.",
+      trust: "Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
       quiet: `Je n'ai pas entendu d'appel pendant 10 minutes. Quand vous êtes en appel, veuillez appuyer sur Recommencer.`,
     },
     hearing: {

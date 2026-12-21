@@ -1911,3 +1911,16 @@ main.page:has(.listening) {
     padding-right: 12px;
   }
 }
+
+
+/* Item 9 (board Missing-D): problem cards are white with a 2px ink edge; the stopped card's
+   "If you're not sure..." line is muted and smaller; Start again spans the card. */
+.problem-trust {
+  margin: 0;
+  font-size: calc(var(--font-body) * var(--text-scale) * 0.85);
+  line-height: 1.35;
+  color: var(--color-ink-muted);
+}
+.problem-card [data-testid="start-again"] {
+  align-self: stretch;
+}

@@ -54,13 +54,15 @@ test("calm: the card takes the status slot; the hearing line hides; Try again br
   // Notes and the timer are kept.
   await expect(page.getByTestId("note")).toHaveCount(4);
   await expect(page.getByTestId("listening-pill")).toBeVisible();
-  // Try again: the next check succeeds and the status card is back.
+  // V4-1: the problem card sits in the fixed warning space (in place of the calm tip card).
+  await expect(page.getByTestId("tip-card")).toHaveCount(0);
+  // Try again: the next check succeeds and the calm tip card is back.
   await page.unroute("**/api/check");
   await routeChecks(page, calmReply);
   await card.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
-  // Calm is back: the reminder (before "I said it") and the notes show again.
-  await expect(page.getByTestId("recording-reminder")).toBeVisible();
+  // Calm is back: the tip card and the notes show again.
+  await expect(page.getByTestId("tip-card")).toBeVisible();
   await expect(page.getByTestId("note")).toHaveCount(4);
 });
 
@@ -115,18 +117,6 @@ const SURFACES = [
 // "Try again" stays reachable; the matrix cells pass. Only "the card matches the board" is still
 // expected to fail there (the board keeps the text); see "phone 360x700 at 200%" below.
 const KNOWN_FAILURES: Record<string, string> = {};
-/** V3 item 2: the one 17px hang-up line stays under the title on every size; the old
-    "Hang up if..." list card is gone. `.hangup-rule` is that one line. */
-const LIST_ON_BOARD: Record<string, boolean> = {
-  PadLProblem: true,
-  PadPProblem: true,
-  LapProblem: true,
-  PhoneProblem: true,
-  PadPProblemXL: true,
-  PadLProblemXL: false,
-  LapProblemXL: true,
-  PhoneProblemXL: false,
-};
 
 test.describe("problem matrix", () => {
   for (const s of SURFACES)
@@ -154,37 +144,80 @@ test.describe("problem matrix", () => {
               const r = root.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
               return r.top >= 0 && r.bottom <= window.innerHeight + 0.5 && r.left >= 0 && r.right <= window.innerWidth + 0.5;
             };
+            const card = root.querySelector<HTMLElement>('[data-testid="problem-d"]')!;
+            const body = root.querySelector<HTMLElement>("[data-listening-body]")!;
+            const cardCs = getComputedStyle(card);
             return {
               pageScroll: document.documentElement.scrollHeight - window.innerHeight,
               screen: { ch: root.clientHeight, sh: root.scrollHeight, cw: root.clientWidth, sw: root.scrollWidth },
               advice: { ch: advice.clientHeight, sh: advice.scrollHeight },
+              body: { ch: body.clientHeight, sh: body.scrollHeight, oy: getComputedStyle(body).overflowY },
               innerScroll: [...advice.querySelectorAll<HTMLElement>("*")]
                 .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
                 .map((el) => el.className),
               titleIn: inScreen(".problem-title"),
               tryAgainIn: inScreen(".problem-try-again"),
-              list: shown(".hangup-rule"),
+              // V4: the problem card sits in the warning space; its text still carries the
+              // hang-up guidance; notes stay visible below it.
+              // innerText: only VISIBLE text counts (a display:none guidance line is not guidance).
+              guidance: /hang up and call back/i.test(card.innerText ?? ""),
               notes: shown("[data-notes]"),
+              card: {
+                bg: cardCs.backgroundColor,
+                edgeW: cardCs.borderTopWidth,
+                edgeColor: cardCs.borderTopColor,
+              },
               hearing: shown(".hearing-line"),
               drops: root.dataset.drops ?? "",
               fits: root.dataset.fits ?? "",
             };
           });
           await page.screenshot({ path: path.join(__dirname, "..", "proof", "listening-problem", `${id}.png`) });
-          console.log(`${id} | drops: ${m.drops || "none"} | fits ${m.fits} | list ${m.list} | notes ${m.notes} | advice ${m.advice.sh}/${m.advice.ch}`);
+          console.log(`${id} | drops: ${m.drops || "none"} | fits ${m.fits} | guidance ${m.guidance} | notes ${m.notes} | body ${m.body.sh}/${m.body.ch} ${m.body.oy}`);
 
+          // V4 (item 9 re-target): white card, 2px ink edge (3px in high contrast); its text
+          // carries the hang-up guidance; notes stay visible below; nothing clipped sideways.
+          const wantEdge = contrast === "high" ? "3px" : "2px";
+          expect(m.card.bg, "white card").toBe("rgb(255, 255, 255)");
+          expect(m.card.edgeW, "ink edge width").toBe(wantEdge);
+          expect(m.card.edgeColor, "ink edge colour (never red, green or amber)").toBe(contrast === "high" ? "rgb(0, 0, 0)" : "rgb(26, 26, 23)");
+          expect(m.guidance, "the problem text still carries the hang-up guidance").toBe(true);
+          expect(m.notes, "notes stay visible below the card").toBe(true);
           expect(m.pageScroll, "the page does not scroll").toBeLessThanOrEqual(1);
-          expect(m.screen.sh, "nothing cut off").toBeLessThanOrEqual(m.screen.ch + 1);
           expect(m.screen.sw).toBeLessThanOrEqual(m.screen.cw + 1);
-          expect(m.advice.sh, "the advice does not scroll").toBeLessThanOrEqual(m.advice.ch + 1);
           expect(m.innerScroll, "nothing in the advice scrolls inside itself").toEqual([]);
-          expect(m.titleIn, "the title is inside the screen").toBe(true);
-          expect(m.tryAgainIn, '"Try again" is inside the screen').toBe(true);
-          expect(m.fits).toBe("true");
           expect(m.hearing, '"I can hear the call." is hidden').toBe(false);
-          if (contrast === "normal") expect(m.list, "the one hang-up line stays on screen (V3 item 2)").toBe(LIST_ON_BOARD[board]);
-          if (board === "PhoneProblemXL") expect(m.notes, "Notes give way on the phone at 200% (designer ruling)").toBe(false);
-          if (board === "PhoneProblem" || board === "PadLProblem") expect(m.notes).toBe(true);
+          if (!xl) {
+            // 100%: one screen, no scrolling.
+            expect(m.screen.sh, "nothing cut off").toBeLessThanOrEqual(m.screen.ch + 1);
+            expect(m.advice.sh, "the advice does not scroll").toBeLessThanOrEqual(m.advice.ch + 1);
+            expect(m.titleIn, "the title is inside the screen").toBe(true);
+            expect(m.tryAgainIn, '"Try again" is inside the screen').toBe(true);
+            expect(m.fits).toBe("true");
+          } else {
+            // 200%: V4 lets the call body scroll under the fixed header and bar, so nothing is
+            // clipped or hidden behind the bar: the title and Try again are reachable by scroll.
+            expect(m.body.oy, "the call body scrolls at 200%").toMatch(/auto|scroll/);
+            await page.evaluate(() => {
+              const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
+              body.scrollTop = 0;
+            });
+            const titleIn = await page.evaluate(() => {
+              const r = document.querySelector<HTMLElement>(".problem-title")!.getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= window.innerHeight + 0.5;
+            });
+            expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
+            await page.locator(".problem-try-again").scrollIntoViewIfNeeded();
+            const btn = await page.evaluate(() => {
+              const el = document.querySelector<HTMLElement>(".problem-try-again")!;
+              const r = el.getBoundingClientRect();
+              const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+              const barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+              return { inScreen: r.top >= 0 && r.bottom <= window.innerHeight + 0.5, aboveBar: r.bottom <= barTop + 0.5 };
+            });
+            expect(btn.inScreen, '"Try again" is reachable by scroll').toBe(true);
+            expect(btn.aboveBar, '"Try again" is never hidden behind the bottom bar').toBe(true);
+          }
         });
       }
 });
@@ -199,6 +232,8 @@ test.describe("phone 360x700 at 200%", () => {
       const tryAgain = page.getByRole("button", { name: "Try again" });
       await expect(tryAgain).toBeVisible({ timeout: 10_000 });
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      // V4: at 200% the call body scrolls; bring Try again into view.
+      await tryAgain.scrollIntoViewIfNeeded();
       await expect(tryAgain).toBeInViewport({ ratio: 1 });
       const box = (await tryAgain.boundingBox())!;
       expect(box.y + box.height, "inside the viewport").toBeLessThanOrEqual(700);
@@ -214,7 +249,8 @@ test.describe("phone 360x700 at 200%", () => {
     });
 
     test(`the card matches the board, text shown (${contrast} contrast)`, async ({ page }) => {
-      test.fail(true, "360x700 at 200%: the app's 44px text (board 40px) leaves no room for the problem text; it gives way so Try again stays reachable; reported");
+      // Item 9 / V4: the problem text (with the hang-up guidance) stays visible at 200%; the
+      // body scrolls, so Try again stays reachable.
       await page.setViewportSize({ width: 360, height: 700 });
       await seedSettings(page, { textStep: 4, contrast });
       await toProblem(page);

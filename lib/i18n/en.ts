@@ -358,6 +358,7 @@ export const en = {
      * keeps only the second sentence of their text, verbatim.
      */
     textShort: "If you're not sure about this call, please hang up and call back on a number you trust.",
+    goToMyCalls: "Go to My calls",
   },
 
   callNotFound: {
@@ -506,7 +507,8 @@ export const en = {
     sessionStopped: {
       title: "I've stopped listening for now",
       startAgain: "Start again",
-      max: "I listen for 45 minutes at a time. Please press Start again to keep going. If you're not sure about this call, please hang up and call back on a number you trust.",
+      max: "I listen for 45 minutes at a time. Please press Start again to keep going.",
+      trust: "If you're not sure about this call, please hang up and call back on a number you trust.",
       quiet: "I couldn't hear a call for 10 minutes. When you're on a call, please press Start again.",
     },
     hearing: {

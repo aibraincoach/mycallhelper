@@ -1390,9 +1390,15 @@ export function ListeningScreen() {
                 </p>
               </div>
             ) : (
-              <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
-                <h2 className="problem-title">{words.connecting.failedTitle}</h2>
-                <p className="problem-text">{words.connecting.failedText}</p>
+              /* Item 9 (board Missing-D frame 12): white card with a 2px ink edge; Try again is
+                 full width below the card and Go back is an outline pill under it. */
+              <div className="listen-connect-failed-wrap">
+                <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
+                  <h2 className="problem-title">
+                    <span>{words.connecting.failedTitle}</span>
+                  </h2>
+                  <p className="problem-text">{words.connecting.failedText}</p>
+                </div>
                 <button
                   ref={retryButtonRef}
                   type="button"

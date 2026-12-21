@@ -20,13 +20,9 @@ function ProblemBody({ kind, copy }: { kind: ProblemKind; copy: ProblemCopy }) {
 
 export function ProblemPanel({
   kind,
-  busy = false,
-  onTryAgain,
   announce = 0,
 }: {
   kind: ProblemKind;
-  busy?: boolean;
-  onTryAgain?: () => void;
   /**
    * Review finding F3: raised each time Try again fails (issue 190: with this problem
    * or, once its page shows, a different one). The
@@ -37,7 +33,6 @@ export function ProblemPanel({
 }) {
   const t = useT();
   const copy = problemsCopy(t)[kind];
-  const showTryAgain = copy.tryAgain && onTryAgain;
   const titleRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -55,20 +50,6 @@ export function ProblemPanel({
         </p>
       ) : null}
       <ProblemBody kind={kind} copy={copy} />
-      <div className={styles.cardSpacer} aria-hidden />
-      <div className={styles.actions}>
-        {showTryAgain ? (
-          <button
-            type="button"
-            className={styles.tryAgain}
-            onClick={onTryAgain}
-            disabled={busy}
-            aria-busy={busy || undefined}
-          >
-            {t.problems.tryAgain}
-          </button>
-        ) : null}
-      </div>
     </section>
   );
 }
