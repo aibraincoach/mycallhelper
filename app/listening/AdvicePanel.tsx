@@ -189,11 +189,11 @@ function Calm({
 }) {
   const t = useT();
   const q = t.listening.quietCard;
-  // Designer 18:51Z: the calm screen has no green status card and no "Hang up if..." block;
-  // only a problem or the quiet card takes this slot. The reminder lives under the header.
-  if (!problem && !quiet) return null;
+  // V4 call screen (issue 318): the warning space is one fixed-size card under the title,
+  // present from the first second. Calm holds the grey tip card; a problem or the quiet
+  // card takes its place in the same space.
   return (
-    <div className="status-block" data-status-block>
+    <div className="v4-warn" data-testid="warning-space">
       {problem?.kind === "stopped" ? <StoppedCard stopped={problem} /> : problem ? <ProblemCard problem={problem} /> : null}
       {!problem && quiet ? (
         <div className="problem-card status-quiet" data-testid="status-quiet">
@@ -206,6 +206,13 @@ function Calm({
           </Link>
         </div>
       ) : null}
+      {!problem && !quiet ? (
+        <div className="v4-card v4-tip" data-testid="tip-card">
+          <div className="v4-tip-label">{t.listening.v4.watchFor}</div>
+          <p className="v4-tip-rule">{t.listening.hangUpRule}</p>
+          <p className="v4-tip-calm">{t.listening.v4.watchCalm}</p>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -214,6 +221,7 @@ function Careful({ state }: { state: LevelState }) {
   const c = useT().listening.advice.careful;
   const f = useT().format;
   return (
+    <div className="v4-warn" data-testid="warning-space">
     <div className="status-block" data-status-block>
       {/* V3 (hit list item 3): the calm card pattern — pale amber card with a 6px edge,
           "Be careful" heading, the quote, the why and the to-do. Never full-screen amber. */}
@@ -241,6 +249,7 @@ function Careful({ state }: { state: LevelState }) {
         </p>
       </div>
     </div>
+    </div>
   );
 }
 
@@ -266,6 +275,7 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
   const f = t.format;
   const reason = state.reasons[0];
   return (
+    <div className="v4-warn" data-testid="warning-space">
     <div className="status-block stop-block" data-status-block data-testid="status-stop">
       <h2 className="stop-head">
         <Octagon />
@@ -346,6 +356,7 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
         <span className="false-alarm-long">{s.falseAlarm}</span>
         <span className="false-alarm-short">{s.falseAlarmShort}</span>
       </button>
+    </div>
     </div>
   );
 }

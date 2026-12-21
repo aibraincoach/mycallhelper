@@ -466,6 +466,16 @@ export const en = {
     sampleTitle: "Sample call: the phone company",
     stopButton: "Stop",
     hangUpRule: "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
+    /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
+    v4: {
+      watchFor: "WHAT TO WATCH FOR",
+      watchCalm: "If I hear something, I'll tell you right here. Nothing else on the screen will move.",
+      theySaid: "WHAT THEY SAID",
+      metaSample: (date: string) => `Sample call · ${date}`,
+      metaCall: (date: string) => date,
+      stopped: "Stopped listening",
+      sampleTitle: "Call from \"the phone company\"",
+    },
     /** Slice 57 (issue 178): calm while the app can't hear the call. */
     quietCard: {
       title: "I can't hear the call",
