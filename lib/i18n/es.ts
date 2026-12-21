@@ -454,6 +454,7 @@ export const es: Messages = {
         seeSummary: "Ver el resumen",
         hungUpNote: "Colgó.",
         stoppedTitle: "He dejado de escuchar.",
+        realTitle: "Su llamada",
       },
     },
     quietCard: {

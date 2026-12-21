@@ -161,3 +161,66 @@ test("V4-5 after card: same warning space (nothing moves), focus on the heading,
   });
   await expect(page).toHaveURL(/\/call\?id=.*&writing=1/, { timeout: 9_000 });
 });
+
+test("Open now tapped at once waits for the save, then opens a saved call", async ({ page }) => {
+  await toStop(page);
+  await page.getByTestId("i-hung-up").click();
+  await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+  await page.getByTestId("after-open").click();
+  await expect(page).toHaveURL(/\/call\?id=.*&writing=1/, { timeout: 5_000 });
+  // The call was saved before navigation: no call-not-found, active session cleared.
+  await expect(page.getByText("I'm sorry — I can't find this call.")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("mch.activeCall"))).toBeNull();
+});
+
+test("after-call bar store: resize keeps Stopped listening, no buzz, no stray Stop on short screens", async ({ page }) => {
+  await toStop(page);
+  await page.getByTestId("i-hung-up").click();
+  await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+  await expect(page.getByTestId("buzz-indicator")).toHaveCount(0);
+  await expect(page.getByTestId("stop-listening")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+});
+
+test("a queued 3s change never lands after the call ends", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  const notes = ["Says he is Kevin from the phone company.", "Says my account will be cut off today."];
+  await routeChecks(page, (text) => ({ level: "ok", notes: text.includes("cut off") ? notes : notes.slice(0, 1) }));
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1);
+  // Second note is queued for 3s; the person presses Stop before it lands.
+  await say(page, SAMPLE_LINES[1]);
+  await page.getByTestId("stop-listening").click();
+  await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+  await page.waitForTimeout(3_600);
+  await expect(page.getByTestId("note")).toHaveCount(1);
+});
+
+for (const vp of [
+  { name: "phone", width: 390, height: 844 },
+  { name: "laptop", width: 1440, height: 900 },
+]) {
+  test(`V4-5 proof ${vp.name} HC counting at 5 and 2`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await seedSettings(page, { textStep: 0, contrast: "high" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("after-card")).toContainText("Summary opening in 5 seconds");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-100-high-after-5.png`) });
+    await expect(page.getByTestId("after-card")).toContainText("Summary opening in 2 seconds", { timeout: 5_000 });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-100-high-after-2.png`) });
+  });
+}

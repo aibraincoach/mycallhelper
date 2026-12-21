@@ -493,6 +493,7 @@ export const en = {
         seeSummary: "See the summary",
         hungUpNote: "You hung up.",
         stoppedTitle: "I've stopped listening.",
+        realTitle: "Your call",
       },
     },
     /** Slice 57 (issue 178): calm while the app can't hear the call. */

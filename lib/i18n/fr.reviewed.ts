@@ -328,6 +328,7 @@ export const frReviewed: ReviewedFlags = {
   "listening.v4.after.seeSummary": false,
   "listening.v4.after.hungUpNote": false,
   "listening.v4.after.stoppedTitle": false,
+  "listening.v4.after.realTitle": false,
   "listening.quietCard.title": false,
   "listening.quietCard.fix": false,
   "listening.quietCard.why": false,

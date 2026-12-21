@@ -496,20 +496,11 @@ for (const cell of CELLS) {
 
 // ---- Screen 5b: Listening after hanging up (V4-5) ---------------------------
 
-// V4-5 design finding (measured 10:16Z, reported to the planner): the pale green/grey
-// after-call card is quiet under the squint metric while the olive Open now button (0.46-0.51)
-// and the small pill are loud. Kept at the 1.2x rule with test.fail and the numbers:
-//  - laptop-100: card 0.0471 vs pill 0.1019 (0.46x)
-//  - phone-100:  card 0.0657 vs pill 0.1003 (0.66x)
-//  - phone-200:  card 0.1183 vs notes 0.2153 (0.55x)
-const AFTER_CARD_FINDING: Record<string, string> = {
-  "laptop-100": "after card (0.0471) vs pill (0.1019) = 0.46x < 1.2x",
-  "phone-100": "after card (0.0657) vs pill (0.1003) = 0.66x < 1.2x",
-  "phone-200": "after card (0.1183) vs notes (0.2153) = 0.55x < 1.2x",
-};
+// V4-5 (planner ruling 10:17Z): the after-call moment is not a warning, and the most
+// important thing on it is the next step — the after-call lead is the primary action
+// (Open now, or See the summary when held). It must beat every rival by 1.2x.
 for (const cell of CELLS) {
-  test(`squint after-call ${cell.name}: the after-call card leads the quiet rivals by ${RATIO}x`, async ({ page }) => {
-    if (AFTER_CARD_FINDING[cell.name]) test.fail(true, AFTER_CARD_FINDING[cell.name]);
+  test(`squint after-call ${cell.name}: Open now leads every rival by ${RATIO}x`, async ({ page }) => {
     await openListeningStop(page, cell);
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
@@ -517,19 +508,17 @@ for (const cell of CELLS) {
     await page.evaluate(() => document.fonts.ready);
     await freezeMotion(page);
     const png = await page.screenshot();
-    const targetRect = await testIdRect(page, "after-card");
+    const targetRect = await testIdRect(page, "after-open");
     const w = await loudness(page, png, {
-      after: targetRect,
+      open: targetRect,
+      stay: await testIdRect(page, "after-stay"),
+      after: await testIdRect(page, "after-card"),
       notes: await testIdRect(page, "notes"),
       pill: await testIdRect(page, "listening-pill"),
-      stay: await testIdRect(page, "after-stay"),
-      open: await testIdRect(page, "after-open"),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_AFTER_${cell.name}`, JSON.stringify(roundWeights(w)));
-    // The card's own response buttons (Stay here, Open now) are part of the after-call moment,
-    // like the STOP response buttons; the card must lead the quiet rivals by RATIO.
-    assertBeatsAll(`after ${cell.name}`, "after", targetRect, w, ["notes", "pill"]);
+    assertBeatsAll(`after ${cell.name}`, "open", targetRect, w, ["stay", "after", "notes", "pill"]);
   });
 }
 

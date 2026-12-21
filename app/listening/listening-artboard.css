@@ -2789,3 +2789,13 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 [data-contrast="high"] .listening .v4-after-box {
   border: 3px solid var(--color-v4-line);
 }
+
+
+/* V4-5 high contrast: off dots are hollow with a black edge (on dots filled black), and the
+   after card keeps a 3px black outer edge like the tip and careful cards. */
+[data-contrast="high"] .listening .v4-dot {
+  border: 1.5px solid var(--color-v4-line);
+}
+[data-contrast="high"] .listening .v4-after {
+  border: 3px solid var(--color-v4-line);
+}
