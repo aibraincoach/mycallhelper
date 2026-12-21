@@ -2303,7 +2303,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 [data-text-step="4"] .listening .listening-body {
   overflow-y: auto;
   /* Room to scroll the last line clear of the bottom bar. */
-  padding-bottom: 92px;
+  padding-bottom: var(--v4-bar-h);
 }
 [data-text-step="3"] .listening .notes,
 [data-text-step="4"] .listening .notes {
@@ -2404,7 +2404,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   flex: none;
   width: 100%;
   max-width: 720px;
-  min-height: 92px;
+  min-height: var(--v4-bar-h);
   box-sizing: border-box;
   margin: 0 auto;
   padding: 16px;
