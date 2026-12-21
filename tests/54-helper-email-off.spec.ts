@@ -142,7 +142,7 @@ test.describe("helper email off", () => {
       });
     });
     await page.goto(`${APP}call?id=was-emailed`);
-    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
   });
 });

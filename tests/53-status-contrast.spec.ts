@@ -48,9 +48,15 @@ async function ratios(page: import("@playwright/test").Page, selector: string) {
       return "rgb(255, 255, 255)";
     };
     return [...document.querySelectorAll(sel)].map((el) => {
-      const a = lum(rgb(getComputedStyle(el).color));
+      const cs = getComputedStyle(el);
+      const a = lum(rgb(cs.color));
       const b = lum(rgb(bgOf(el)));
-      return { text: (el.textContent ?? "").trim().slice(0, 40), ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100 };
+      return {
+        text: (el.textContent ?? "").trim().slice(0, 40),
+        ratio: Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100,
+        // V3 verdict card heading: Atkinson 800 24px is large text (WCAG AAA large needs 4.5:1).
+        large: parseFloat(cs.fontSize) >= 24 && Number(cs.fontWeight) >= 700,
+      };
     });
   }, selector);
 }
@@ -58,7 +64,7 @@ async function ratios(page: import("@playwright/test").Page, selector: string) {
 for (const contrast of ["normal", "high"] as const) {
   test(`status words are 7:1 or better on the summary and My calls (${contrast})`, async ({ page }) => {
     await seed(page, contrast);
-    const rows: { where: string; text: string; ratio: number }[] = [];
+    const rows: { where: string; text: string; ratio: number; large?: boolean }[] = [];
     for (const c of CALLS) {
       await page.goto(`${APP}call?id=${c.id}`);
       await page.getByTestId("verdict-card").waitFor();
@@ -70,7 +76,7 @@ for (const contrast of ["normal", "high"] as const) {
     for (const r of await ratios(page, '[data-testid="my-calls-screen"] a[href*="call?id="] span')) rows.push({ where: "My calls row", ...r });
     console.log(rows.map((r) => `${contrast} | ${r.where} | ${r.text} | ${r.ratio}:1`).join("\n"));
     expect(rows.length).toBeGreaterThan(8);
-    expect(rows.filter((r) => r.ratio < 7)).toEqual([]);
+    expect(rows.filter((r) => r.ratio < (r.large ? 4.5 : 7))).toEqual([]);
   });
 }
 

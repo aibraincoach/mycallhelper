@@ -230,6 +230,18 @@
   --shadow-sc-tab: 0 1px 2px rgb(0 0 0 / 8%);
   --color-sc-delete: #b3261e;
   --shadow-sc-menu: 0 4px 16px rgb(0 0 0 / 12%);
+  /* V3 saved-call verdict card (hit list item 5): stop red #B3261E on #FBE9E7 with a
+     6px #B3261E left edge; amber and green follow the same pattern. */
+  --color-verdict-stop-bg: #fbe9e7;
+  --color-verdict-stop-edge: #b3261e;
+  --color-verdict-stop-text: #b3261e;
+  --color-verdict-careful-bg: #fff3c4;
+  --color-verdict-careful-edge: #9a6b00;
+  --color-verdict-careful-text: #7a4b00;
+  --color-verdict-ok-bg: #e8f2ea;
+  --color-verdict-ok-edge: #1e6b33;
+  --color-verdict-ok-text: #24400b;
+  --verdict-edge-width: 6px;
   --color-row-hairline: #eeefe9;
   --color-404-band: #c9d65b;
   --color-404-olive: #46521a;
@@ -360,6 +372,16 @@
   --shadow-sc-tab: none;
   --color-sc-delete: #a00000;
   --shadow-sc-menu: none;
+  /* V3 verdict card in high contrast: white with black edges and text (stop red stays red). */
+  --color-verdict-stop-bg: #ffffff;
+  --color-verdict-stop-edge: #a00000;
+  --color-verdict-stop-text: #a00000;
+  --color-verdict-careful-bg: #ffffff;
+  --color-verdict-careful-edge: #000000;
+  --color-verdict-careful-text: #000000;
+  --color-verdict-ok-bg: #ffffff;
+  --color-verdict-ok-edge: #000000;
+  --color-verdict-ok-text: #000000;
   --color-row-hairline: #000000;
   --color-404-band: #ffffff;
   --color-404-olive: #000000;

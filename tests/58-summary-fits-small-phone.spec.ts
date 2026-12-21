@@ -59,20 +59,14 @@ for (const width of [320, 360, 390])
           await page.evaluate(() => document.fonts.ready);
           const m = await page.evaluate((vw) => {
             const over: string[] = [];
-            // Issue 282: the one chip row never wraps; on the narrowest/zoomed phones it scrolls
-            // inside itself. Its own box must still fit, and the page never scrolls sideways.
-            const inChipRow = (el: Element | null) => !!el?.closest('[data-testid="call-chips"]');
+            // V3: the saved call has no chip row; nothing may extend past the right edge.
             for (const el of Array.from(document.body.querySelectorAll<HTMLElement>("*"))) {
               const r = el.getBoundingClientRect();
-              if (inChipRow(el)) continue;
               if (r.width > 0 && r.right > vw + 0.5) over.push(`${el.tagName} "${el.innerText?.slice(0, 30)}"`);
             }
-            const chips = document.querySelector('[data-testid="call-chips"]')?.getBoundingClientRect();
-            if (chips && chips.right > vw + 0.5) over.push(`chip row right ${chips.right}`);
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
             for (let n = walker.nextNode(); n; n = walker.nextNode()) {
               if (!n.textContent?.trim()) continue;
-              if (inChipRow(n.parentElement)) continue;
               const range = document.createRange();
               range.selectNodeContents(n);
               const right = Math.max(0, ...Array.from(range.getClientRects()).map((r) => r.right));

@@ -19,7 +19,7 @@ const FILLED_CALL = {
 };
 
 test.describe("helper email UI (slice 13)", () => {
-  test("summary: send shows Emailed to Sarah at time", async ({ page }) => {
+  test("summary: send shows Emailed to Sarah time", async ({ page }) => {
     let posted = 0;
     await page.route("**/api/helper-email", async (route) => {
       posted += 1;
@@ -40,7 +40,7 @@ test.describe("helper email UI (slice 13)", () => {
     await waitForHydration(page);
     await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
-    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah at");
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
     expect(posted).toBe(1);
     await page.reload();
     await waitForHydration(page);

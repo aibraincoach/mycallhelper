@@ -64,21 +64,25 @@ test.describe("call summary UI §4.7", () => {
   test("todo persists and hungUp line on stop verdict", async ({ page }) => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
-    await expect(page.getByTestId("hung-up-well-done")).toHaveText("You hung up. Well done.");
+    await expect(page.getByTestId("hung-up-well-done")).toHaveText("You hung up");
+    await expect(page.getByTestId("verdict-card")).toContainText("You hung up. Well done.");
     await page.getByRole("checkbox").check();
     await page.reload();
     await waitForHydration(page);
     await expect(page.getByRole("checkbox")).toBeChecked();
   });
 
-  test("read aloud toggles label", async ({ page }) => {
+  test("read aloud toggles label in the More menu", async ({ page }) => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
-    const read = page.getByTestId("read-aloud");
+    await page.getByTestId("call-more").click();
+    const read = page.getByTestId("menu-read-aloud");
     await expect(read).toHaveText("Read aloud");
     await read.click();
+    await page.getByTestId("call-more").click();
     await expect(read).toHaveText("Stop reading");
     await read.click();
+    await page.getByTestId("call-more").click();
     await expect(read).toHaveText("Read aloud");
   });
 

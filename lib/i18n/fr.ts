@@ -276,6 +276,7 @@ export const fr: Messages = {
       careful: { heading: "Attention", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
       stop: { heading: "Alerte à la fraude", body: "Cet appel ressemblait à une fraude.", hungUpExtra: "Vous avez raccroché. Bravo." },
     },
+    hungUpMeta: "Vous avez raccroché",
     falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte.",
     bankTodo: "Si vous avez fourni des données, appelez votre banque au numéro inscrit sur votre carte.",
     callNameLabel: "Nom de l'appel",
@@ -301,6 +302,7 @@ export const fr: Messages = {
   helperEmail: {
     pleaseCall: (name: string) => `Appelez ${name}.`,
     summaryEmailed: (name: string, time: string) => `Envoyé par courriel à ${name} à ${time}`,
+    summaryEmailedTo: (name: string) => `Envoyé par courriel à ${name}`,
     stopEmailed: (name: string, time: string) => `J'ai envoyé un courriel à ${name} à ${time}.`,
     emailing: (name: string) => `Envoi du courriel à ${name}…`,
     stopFailed: (name: string) => `Je n'ai pas pu envoyer de courriel à ${name}. Appelez ${name}.`,

@@ -79,7 +79,8 @@ test.describe("design port wave 7 summary proof", () => {
       await waitForHydration(page);
       await expect(page.getByTestId("call-summary")).toBeVisible();
       if (verdict === "stop") {
-        await expect(page.getByTestId("hung-up-well-done")).toHaveText("You hung up. Well done.");
+        await expect(page.getByTestId("hung-up-well-done")).toHaveText("You hung up");
+        await expect(page.getByTestId("verdict-card")).toContainText("You hung up. Well done.");
       }
       for (const cell of MATRIX) {
         await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });

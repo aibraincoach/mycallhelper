@@ -2,10 +2,11 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
-// Issue 282 item 4: the saved call's Granola layout: round back + Aa top bar, 40/30px Literata
-// title with one round More menu (Rename, Read aloud, Email, Delete), one non-wrapping chip row,
-// segmented tabs, Literata 500 22px section headings, 17px/1.5 bullets, and one muted 15px status
-// line under the chips instead of green chips.
+// V3 saved call (hit list item 5): round back + Aa top bar, 40/30px Literata title
+// with one round More menu (Rename, Read aloud, Email, Delete), one 15px meta line, the verdict
+// card (tinted, 6px left edge, 24px 800 heading, 18px body; stop red / careful amber / ok green),
+// segmented tabs with a white active segment on #ECEDE7, Literata 500 22px section headings,
+// 17px/1.5 bullets.
 
 const CALL = {
   id: "s282-saved",
@@ -96,8 +97,9 @@ test.describe("saved call laptop", () => {
           !!(els[els.length - 2].compareDocumentPosition(sep) & Node.DOCUMENT_POSITION_FOLLOWING),
       };
     });
-    expect(items.texts).toEqual(["Rename", "Read aloud", "Email Sarah", "Delete this call"]);
-    expect(items.deleteColor).toBe("rgb(179, 38, 30)");
+    // Already emailed (CALL.helperEmailedAt): the Email item is gone; Rename and Read aloud stay in the menu.
+    expect(items.texts).toEqual(["Rename", "Read aloud", "Delete this call"]);
+    expect(items.deleteColor).toBe("rgb(148, 25, 18)");
     expect(items.deleteLast).toBe(true);
     expect(items.separatorBeforeDelete).toBe(true);
     await page.keyboard.press("Escape");
@@ -105,40 +107,46 @@ test.describe("saved call laptop", () => {
     await expect(more).toBeFocused();
   });
 
-  test("chip row, segmented tabs, typography and muted status line", async ({ page }) => {
+  test("meta line, verdict card, segmented tabs and typography", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seed(page);
     const m = await page.evaluate(() => {
-      const row = document.querySelector('[data-testid="call-chips"]') as HTMLElement;
-      const facts = document.querySelector('[data-testid="call-facts"]')!;
-      const verdict = row.querySelector('[data-verdict]')!;
-      const readAloud = document.querySelector('[data-testid="read-aloud"]')!;
-      const fcs = getComputedStyle(facts);
-      const vcs = getComputedStyle(verdict);
+      const meta = document.querySelector('[data-testid="call-facts"]') as HTMLElement;
+      const metaCs = getComputedStyle(meta);
+      const card = document.querySelector('[data-testid="verdict-card"]') as HTMLElement;
+      const cardCs = getComputedStyle(card);
+      const heading = card.querySelector("h2")!;
+      const hcs = getComputedStyle(heading);
+      const body = card.querySelector("p")!;
+      const bcs = getComputedStyle(body);
       const tabs = document.querySelector('[role="tablist"]') as HTMLElement;
       const active = tabs.querySelector('[aria-selected="true"]') as HTMLElement;
       const tabCs = getComputedStyle(active);
       const trackCs = getComputedStyle(tabs);
-      const heading = document.querySelector('[data-testid="call-summary"] section h2')!;
-      const hcs = getComputedStyle(heading);
+      const sectionHeading = document.querySelector('[data-testid="call-summary"] section:not([data-testid="verdict-card"]) h2')!;
+      const shcs = getComputedStyle(sectionHeading);
       const li = document.querySelector('[data-testid="call-summary"] section ul li')!;
       const lcs = getComputedStyle(li);
-      const statuses = Array.from(document.querySelectorAll('[data-testid="email-helper-status"], [data-testid="hung-up-well-done"]'));
-      const statusP = document.querySelector('[data-testid="email-helper-live"]')!.closest("p")!;
       return {
-        row: {
-          wrap: getComputedStyle(row).flexWrap,
-          gap: getComputedStyle(row).gap,
-          tops: [facts, verdict, readAloud].map((el) => Math.round(el.getBoundingClientRect().top)),
-          readAloudDisplay: getComputedStyle(readAloud).display,
+        meta: {
+          text: (meta.textContent ?? "").replace(/\s+/g, " ").trim(),
+          size: parseFloat(metaCs.fontSize),
+          color: metaCs.color,
+          family: metaCs.fontFamily.toLowerCase(),
+          variant: metaCs.fontVariantNumeric,
+          belowTitle: meta.getBoundingClientRect().top > document.querySelector('[data-testid="call-title"]')!.getBoundingClientRect().bottom - 1,
+          aboveCard: meta.getBoundingClientRect().bottom <= card.getBoundingClientRect().top + 1,
         },
-        chip: {
-          radius: fcs.borderTopLeftRadius,
-          border: `${fcs.borderTopWidth} ${fcs.borderTopStyle} ${fcs.borderTopColor}`,
-          size: parseFloat(fcs.fontSize),
-          verdictRadius: vcs.borderTopLeftRadius,
-          verdictSize: parseFloat(vcs.fontSize),
+        card: {
+          verdict: card.getAttribute("data-verdict"),
+          bg: cardCs.backgroundColor,
+          edgeWidth: cardCs.borderLeftWidth,
+          edgeColor: cardCs.borderLeftColor,
+          radius: cardCs.borderTopLeftRadius,
+          hasIcon: !!card.querySelector("svg"),
         },
+        heading: { tag: heading.tagName, text: heading.textContent?.trim(), family: hcs.fontFamily.toLowerCase(), weight: hcs.fontWeight, size: parseFloat(hcs.fontSize), color: hcs.color },
+        body: { text: body.textContent?.trim(), size: parseFloat(bcs.fontSize), color: bcs.color },
         tabs: {
           bg: trackCs.backgroundColor,
           padding: trackCs.padding,
@@ -149,27 +157,41 @@ test.describe("saved call laptop", () => {
           activeWeight: tabCs.fontWeight,
           activeSize: parseFloat(tabCs.fontSize),
         },
-        heading: { family: hcs.fontFamily.toLowerCase(), weight: hcs.fontWeight, size: parseFloat(hcs.fontSize) },
+        sectionHeading: { family: shcs.fontFamily.toLowerCase(), weight: shcs.fontWeight, size: parseFloat(shcs.fontSize) },
         bullet: { size: parseFloat(lcs.fontSize), lineHeight: lcs.lineHeight },
-        status: {
-          count: statuses.length,
-          texts: statuses.map((e) => (e.textContent ?? "").trim()),
-          fontSize: parseFloat(getComputedStyle(statusP).fontSize),
-          color: getComputedStyle(statusP).color,
-          oneLine: statuses.every((e) => statusP.contains(e)),
-        },
+        chips: document.querySelectorAll('[data-testid="call-chips"]').length,
+        readAloudChip: document.querySelectorAll('[data-testid="read-aloud"]').length,
         footerDelete: document.querySelectorAll('[data-testid="call-actions"], [data-testid="call-summary"] [data-testid="delete-call"]').length,
       };
     });
-    expect(m.row.wrap).toBe("nowrap");
-    expect(m.row.gap).toBe("8px");
-    expect(new Set(m.row.tops).size).toBe(1);
-    expect(m.row.readAloudDisplay).not.toBe("none");
-    expect(m.chip.radius).toBe("999px");
-    expect(m.chip.border).toBe("1px solid rgb(230, 231, 225)");
-    expect(m.chip.size).toBeCloseTo(14, 0);
-    expect(m.chip.verdictRadius).toBe("999px");
-    expect(m.chip.verdictSize).toBeCloseTo(14, 0);
+    expect(m.chips).toBe(0);
+    expect(m.readAloudChip).toBe(0);
+    expect(m.meta.text).toMatch(/^(Today|Yesterday), .+ · 6 minutes · Emailed to Sarah · You hung up$/);
+    expect(m.meta.size).toBeCloseTo(15, 0);
+    expect(m.meta.color).toBe("rgb(74, 75, 70)");
+    expect(m.meta.family).toContain("atkinson");
+    expect(m.meta.variant).toBe("tabular-nums");
+    expect(m.meta.belowTitle).toBe(true);
+    expect(m.meta.aboveCard).toBe(true);
+    expect(m.card).toEqual({
+      verdict: "stop",
+      bg: "rgb(251, 233, 231)",
+      edgeWidth: "6px",
+      edgeColor: "rgb(179, 38, 30)",
+      radius: "16px",
+      hasIcon: true,
+    });
+    expect(m.heading).toEqual({
+      tag: "H2",
+      text: "Scam warning",
+      family: expect.stringContaining("atkinson"),
+      weight: "800",
+      size: 24,
+      color: "rgb(179, 38, 30)",
+    });
+    expect(m.body.text).toBe("This call sounded like a scam. You hung up. Well done.");
+    expect(m.body.size).toBeCloseTo(18, 0);
+    expect(m.body.color).toBe("rgb(19, 20, 15)");
     expect(m.tabs.bg).toBe("rgb(236, 237, 231)");
     expect(m.tabs.padding).toBe("4px");
     expect(m.tabs.radius).toBe("999px");
@@ -178,21 +200,68 @@ test.describe("saved call laptop", () => {
     expect(m.tabs.activeShadow).toContain("0.08");
     expect(m.tabs.activeWeight).toBe("700");
     expect(m.tabs.activeSize).toBeCloseTo(15, 0);
-    expect(m.heading.family).toContain("literata");
-    expect(m.heading.weight).toBe("500");
-    expect(m.heading.size).toBeCloseTo(22, 0);
+    expect(m.sectionHeading.family).toContain("literata");
+    expect(m.sectionHeading.weight).toBe("500");
+    expect(m.sectionHeading.size).toBeCloseTo(22, 0);
     expect(m.bullet.size).toBeCloseTo(17, 0);
     expect(parseFloat(m.bullet.lineHeight) / m.bullet.size).toBeCloseTo(1.5, 1);
-    expect(m.status.count).toBe(2);
-    expect(m.status.texts[0]).toContain("Emailed to Sarah at");
-    expect(m.status.texts[1]).toBe("You hung up. Well done.");
-    expect(m.status.fontSize).toBeCloseTo(15, 0);
-    expect(m.status.color).toBe("rgb(74, 75, 70)");
-    expect(m.status.oneLine).toBe(true);
     expect(m.footerDelete, "Delete lives only in the More menu").toBe(0);
   });
 
-  test("read aloud chip toggles the words", async ({ page }) => {
+  test("Be careful is amber and No warning signs is green, same card pattern", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seed(page, { ...CALL, id: "s282-careful", verdict: "careful", hungUp: false, helperEmailedAt: undefined });
+    const read = async () =>
+      page.evaluate(() => {
+        const card = document.querySelector('[data-testid="verdict-card"]') as HTMLElement;
+        const cs = getComputedStyle(card);
+        const heading = card.querySelector("h2")!;
+        const hcs = getComputedStyle(heading);
+        const body = card.querySelector("p")!;
+        return {
+          verdict: card.getAttribute("data-verdict"),
+          bg: cs.backgroundColor,
+          edgeWidth: cs.borderLeftWidth,
+          edgeColor: cs.borderLeftColor,
+          heading: heading.textContent?.trim(),
+          headingColor: hcs.color,
+          headingSize: parseFloat(hcs.fontSize),
+          headingWeight: hcs.fontWeight,
+          body: body.textContent?.trim(),
+          bodySize: parseFloat(getComputedStyle(body).fontSize),
+          meta: (document.querySelector('[data-testid="call-facts"]')?.textContent ?? "").replace(/\s+/g, " ").trim(),
+        };
+      });
+    expect(await read()).toEqual({
+      verdict: "careful",
+      bg: "rgb(255, 243, 196)",
+      edgeWidth: "6px",
+      edgeColor: "rgb(154, 107, 0)",
+      heading: "Be careful",
+      headingColor: "rgb(122, 75, 0)",
+      headingSize: 24,
+      headingWeight: "800",
+      body: "Some things in this call were warning signs. See below.",
+      bodySize: 18,
+      meta: expect.stringMatching(/^(Today|Yesterday), .+ · 6 minutes$/),
+    });
+    await seed(page, { ...CALL, id: "s282-ok", verdict: "ok", reasons: [], hungUp: false, helperEmailedAt: undefined });
+    expect(await read()).toEqual({
+      verdict: "ok",
+      bg: "rgb(232, 242, 234)",
+      edgeWidth: "6px",
+      edgeColor: "rgb(30, 107, 51)",
+      heading: "No warning signs",
+      headingColor: "rgb(36, 64, 11)",
+      headingSize: 24,
+      headingWeight: "800",
+      body: "Nothing in this call looked like a scam.",
+      bodySize: 18,
+      meta: expect.stringMatching(/^(Today|Yesterday), .+ · 6 minutes$/),
+    });
+  });
+
+  test("Read aloud lives in the More menu and toggles the words", async ({ page }) => {
     await page.addInitScript(() => {
       const utterances: SpeechSynthesisUtterance[] = [];
       const synth = {
@@ -211,12 +280,15 @@ test.describe("saved call laptop", () => {
     });
     await page.setViewportSize({ width: 1280, height: 800 });
     await seed(page);
-    const read = page.getByTestId("read-aloud");
-    await expect(read).toHaveText("Read aloud");
-    await read.click();
-    await expect(read).toHaveText("Stop reading");
-    await read.click();
-    await expect(read).toHaveText("Read aloud");
+    await page.getByTestId("call-more").click();
+    await expect(page.getByTestId("menu-read-aloud")).toHaveText("Read aloud");
+    await page.getByTestId("menu-read-aloud").click();
+    await expect(page.getByTestId("call-menu")).toHaveCount(0);
+    await page.getByTestId("call-more").click();
+    await expect(page.getByTestId("menu-read-aloud")).toHaveText("Stop reading");
+    await page.getByTestId("menu-read-aloud").click();
+    await page.getByTestId("call-more").click();
+    await expect(page.getByTestId("menu-read-aloud")).toHaveText("Read aloud");
   });
 });
 
@@ -243,18 +315,16 @@ test.describe("saved call phone", () => {
     await seed(page);
     const m = await page.evaluate(() => {
       const title = document.querySelector('[data-testid="call-title"]')!;
-      const chip = document.querySelector('[data-testid="read-aloud"]')!;
-      const row = document.querySelector('[data-testid="call-chips"]') as HTMLElement;
       return {
         titleSize: parseFloat(getComputedStyle(title).fontSize),
-        chipDisplay: getComputedStyle(chip).display,
-        rowWrap: getComputedStyle(row).flexWrap,
+        readAloudChip: document.querySelectorAll('[data-testid="read-aloud"]').length,
+        chips: document.querySelectorAll('[data-testid="call-chips"]').length,
         scrollX: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
     expect(m.titleSize).toBeCloseTo(30, 0);
-    expect(m.chipDisplay).toBe("none");
-    expect(m.rowWrap).toBe("nowrap");
+    expect(m.readAloudChip).toBe(0);
+    expect(m.chips).toBe(0);
     expect(m.scrollX).toBe(0);
 
     // Read aloud from the menu.
