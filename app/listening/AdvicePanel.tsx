@@ -321,6 +321,11 @@ function AfterCard({ after }: { after: AfterCallUi }) {
   const a = t.listening.v4.after;
   const green = after.warning && after.hungUp;
   const counting = !after.held && !after.opening && after.count > 0;
+  // V4-5: focus goes to the card heading when the card appears.
+  const headRef = useRef<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    headRef.current?.focus();
+  }, []);
   return (
     <div className="v4-warn" data-testid="warning-space">
       {/* V4-5: the STOP card fades into the green card (after STOP + I hung up) or the grey
@@ -337,7 +342,9 @@ function AfterCard({ after }: { after: AfterCallUi }) {
           ) : (
             <span className="v4-after-mark v4-after-mark-grey" aria-hidden="true" />
           )}
-          <span className="v4-after-title">{green ? a.wellDone : a.stoppedTitle}</span>
+          <span className="v4-after-title" ref={headRef} tabIndex={-1} data-testid="after-title">
+            {green ? a.wellDone : a.stoppedTitle}
+          </span>
         </div>
         <p className="v4-after-line">{a.stillBelow}</p>
         <div className="v4-after-box">
@@ -347,9 +354,11 @@ function AfterCard({ after }: { after: AfterCallUi }) {
                 {after.count}
               </span>
               <div className="v4-after-count-col">
-                <div role="status" className="v4-after-count-text">
-                  {a.countdown(after.count)}
-                </div>
+                {/* Announced once when the card appears, never on every tick. */}
+                <span className="visually-hidden" role="status">
+                  {a.countdown(5)}
+                </span>
+                <div className="v4-after-count-text">{a.countdown(after.count)}</div>
                 <div className="v4-after-dots" aria-hidden="true">
                   {[0, 1, 2, 3, 4].map((i) => (
                     <span key={i} className={i < after.count ? "v4-dot v4-dot-on" : "v4-dot"} />
@@ -358,7 +367,7 @@ function AfterCard({ after }: { after: AfterCallUi }) {
               </div>
             </div>
           ) : after.held ? (
-            <div className="v4-after-held" data-testid="after-held">
+            <div className="v4-after-held" data-testid="after-held" role="status">
               <div className="v4-after-count-text">{a.waitTitle}</div>
               <div className="v4-after-sub">{a.waitLine}</div>
             </div>

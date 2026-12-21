@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { seedSettings } from "./helpers";
+import { proofPath, seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 // V4-5 (issue 318): after hanging up the red card fades into the green card with the
@@ -80,4 +80,84 @@ test("Stop with no warning: the grey card with I've stopped listening and the sa
   await expect(page.getByTestId("after-open")).toBeVisible();
   await page.getByTestId("after-open").click();
   await expect(page).toHaveURL(/\/call\?id=.*&writing=1/, { timeout: 3_000 });
+});
+
+// Proof captures: green after-call card (counting, held), grey after Stop, at 390 and 1440.
+for (const vp of [
+  { name: "phone", width: 390, height: 844 },
+  { name: "laptop", width: 1440, height: 900 },
+]) {
+  test(`V4-5 proof ${vp.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-after-counting.png`) });
+    await page.getByTestId("after-stay").click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-after-held.png`) });
+  });
+  test(`V4-5 proof ${vp.name} grey after Stop`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(1);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-after-grey.png`) });
+  });
+}
+
+test("V4-5 after card: same warning space (nothing moves), focus on the heading, count pauses while hidden", async ({ page }) => {
+  test.setTimeout(60_000);
+  await toStop(page);
+  const boxes = () =>
+    page.evaluate(() => {
+      const r = (s: string) => document.querySelector<HTMLElement>(s)!.getBoundingClientRect();
+      const warn = r('[data-testid="warning-space"]');
+      const label = r(".v4-said-label");
+      const bar = r('[data-testid="listen-bar"]');
+      return { warnTop: Math.round(warn.top), warnH: Math.round(warn.height), labelTop: Math.round(label.top), barTop: Math.round(bar.top) };
+    });
+  const before = await boxes();
+  await page.getByTestId("i-hung-up").click();
+  await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+  // Nothing moves: the after card fills the same 344px warning space; notes and bar stay.
+  const after = await boxes();
+  expect(after).toEqual(before);
+  // Focus goes to the card heading.
+  await expect(page.getByTestId("after-title")).toBeFocused();
+  // Screen readers: the count is announced once, not every tick; the visible count is not live.
+  const sr = await page.evaluate(() => {
+    const statuses = [...document.querySelectorAll('[data-testid="after-card"] [role="status"]')].map((e) => e.textContent?.trim());
+    const visible = document.querySelector<HTMLElement>('[data-testid="after-card"] .v4-after-count-text')!;
+    return { statuses, visibleLive: visible.getAttribute("role"), visibleAriaLive: visible.getAttribute("aria-live") };
+  });
+  expect(sr.statuses).toContain("Summary opening in 5 seconds");
+  expect(sr.statuses.filter((t) => /^Summary opening/.test(t ?? "")).length).toBe(1);
+  expect(sr.visibleLive).toBeNull();
+  expect(sr.visibleAriaLive).toBeNull();
+
+  // Hide the page: the countdown pauses. Show it again: it resumes and opens the summary.
+  const countText = () => page.locator('[data-testid="after-card"] .v4-after-count-text').innerText();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const frozen = await countText();
+  await page.waitForTimeout(2_500);
+  expect(await countText(), "countdown paused while hidden").toBe(frozen);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: false, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page).toHaveURL(/\/call\?id=.*&writing=1/, { timeout: 9_000 });
 });

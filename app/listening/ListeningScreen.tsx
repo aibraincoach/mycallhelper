@@ -613,24 +613,26 @@ export function ListeningScreen() {
         router.push("/my-calls");
         return;
       }
+      // V4-5: the after-call card shows AT ONCE (never through the 3s queue) and the save
+      // starts at once too: the countdown never delays saving. Open now, the count reaching 0
+      // or See the summary navigates.
+      if (call) {
+        const warning = levelRef.current.level !== "ok";
+        const elapsed = Math.max(0, Date.now() - Date.parse(call.startTime));
+        const b = listeningBarStore.get();
+        if (b) listeningBarStore.set({ ...b, saving: false, stopped: true, stoppedElapsedMs: elapsed, stopShowing: false, problem: null });
+        if (hungUp) {
+          const note = tRef.current.listening.v4.after.hungUpNote;
+          setLevelState((prev) => ({ ...prev, ownNotes: [...prev.ownNotes, { after: prev.notes.length, text: note }] }));
+        }
+        setSaving(false);
+        setAfterCall({ url: `/call?id=${encodeURIComponent(call.id)}&writing=1`, hungUp, warning, count: 5, held: false, opening: false });
+      }
       await endCall({
         hungUp,
         router,
         clearActiveSession: () => sessionStorage.removeItem(ACTIVE_CALL_KEY),
-        // V4-5: do not navigate yet. The after-call card shows at once (never queued) with
-        // the 5-second countdown; Open now, the count reaching 0, or See the summary navigates.
-        navigate: (callId) => {
-          const warning = levelRef.current.level !== "ok";
-          setSaving(false);
-          const b = listeningBarStore.get();
-          const elapsed = call ? Math.max(0, Date.now() - Date.parse(call.startTime)) : 0;
-          if (b) listeningBarStore.set({ ...b, saving: false, stopped: true, stoppedElapsedMs: elapsed, stopShowing: true, problem: null });
-          if (hungUp) {
-            const note = tRef.current.listening.v4.after.hungUpNote;
-            setLevelState((prev) => ({ ...prev, ownNotes: [...prev.ownNotes, { after: prev.notes.length, text: note }] }));
-          }
-          setAfterCall({ url: `/call?id=${encodeURIComponent(callId)}&writing=1`, hungUp, warning, count: 5, held: false, opening: false });
-        },
+        navigate: () => {},
         listen: {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
@@ -1235,16 +1237,25 @@ export function ListeningScreen() {
     }
   }, [levelState.level]);
 
+  // V4-5: the countdown runs only while the page is visible (people hang up in the phone
+  // app); it pauses while hidden and resumes on return.
+  const [pageVisible, setPageVisible] = useState(true);
+  useEffect(() => {
+    const onVis = () => setPageVisible(!document.hidden);
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
   // V4-5: the 5-second countdown ticks down to 0, then the summary opens.
   useEffect(() => {
-    if (!afterCall || afterCall.held || afterCall.opening) return;
+    if (!afterCall || afterCall.held || afterCall.opening || !pageVisible) return;
     if (afterCall.count <= 0) {
       setAfterCall((a) => (a ? { ...a, opening: true } : a));
       return;
     }
     const id = setTimeout(() => setAfterCall((a) => (a && !a.held ? { ...a, count: a.count - 1 } : a)), 1000);
     return () => clearTimeout(id);
-  }, [afterCall]);
+  }, [afterCall, pageVisible]);
   // Opening the summary: brief "Opening your summary…" then navigate.
   useEffect(() => {
     if (!afterCall?.opening) return;
