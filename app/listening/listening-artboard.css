@@ -1760,3 +1760,21 @@
     display: none;
   }
 }
+
+/* Issue 283: "More help" link on the can't-hear quiet card. */
+.quiet-more-help {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  color: var(--color-ink);
+  font-size: calc(18px * min(var(--text-scale), 1.4));
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quiet-more-help:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}

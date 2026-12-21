@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -73,6 +74,9 @@ export function AllowMicrophoneScreen() {
             </li>
           </ul>
         </div>
+        <Link href="/help#recorded" className={styles.morePrivacy} data-testid="mic-more-privacy">
+          {t.help.moreAboutPrivacy}
+        </Link>
       </div>
       <div className={styles.actionBar}>
         {blocked ? (

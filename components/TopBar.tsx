@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import styles from "./TopBar.module.css";
 import { TextControls } from "./TextControls";
 import { setStoredSettings } from "@/lib/db";
@@ -204,6 +204,7 @@ export function ListeningPill() {
 export function TopBar({ variant }: TopBarProps = {}) {
   const t = useT();
   const pathname = usePathname();
+  const router = useRouter();
   // Before the first visit is done, "My calls" would only bounce back to
   // Welcome through the first-visit gate — a dead control. So the button shows
   // only once it works (packet §4.1 gives it to Welcome in edit mode). null =
@@ -323,17 +324,41 @@ export function TopBar({ variant }: TopBarProps = {}) {
 
   // Granola home (issue 263, designer 18:51Z): no brand bar on My calls; only the round Aa
   // button floats top-right beside the screen's own round buttons.
+
+  // Granola home (issue 263, designer 18:51Z): no brand bar on My calls; only the round "?"
+  // and Aa buttons float top-right beside the screen's own buttons.
   const onMyCalls = pathname === "/";
+  const onHelp = pathname === "/help";
+  const goBackFromHelp = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) router.back();
+    else router.push(firstVisitDone ? "/" : "/welcome");
+  };
   return (
     <header
-      className={onMyCalls ? `${styles.bar} ${styles.barMyCalls}` : styles.bar}
+      className={onMyCalls ? `${styles.bar} ${styles.barMyCalls}` : onHelp ? `${styles.bar} ${styles.barHelp}` : styles.bar}
       data-testid="top-bar"
       data-hydrated={hydrated ? "true" : undefined}
     >
       <div className={styles.left}>
+        {onHelp ? (
+          <div className={styles.helpMobileLeft}>
+            <button
+              type="button"
+              className={styles.helpBackButton}
+              aria-label={t.help.backLabel}
+              data-testid="help-back-button"
+              onClick={goBackFromHelp}
+            >
+              <span className={styles.helpCircle} aria-hidden="true">
+                ‹
+              </span>
+            </button>
+            <span className={styles.helpBarTitle}>{t.help.label}</span>
+          </div>
+        ) : null}
         {/* Granola top bar: the wordmark (mark + name, Literata 400, 20px) on the left;
-            My calls and Aa on the right. */}
-        <div className={styles.brand}>
+            My calls, "?" Help and Aa on the right. */}
+        <div className={`${styles.brand} ${onHelp ? styles.brandWideOnly : ""}`}>
           <WordmarkMark />
           <div className={styles.brandText}>
             <span className={styles.title} data-testid="top-bar-title">
@@ -345,8 +370,15 @@ export function TopBar({ variant }: TopBarProps = {}) {
       <div className={styles.right}>
         {resolved === "back" ? (
           // Next applies basePath to "/" itself.
-          <Link href="/" className={styles.back} data-testid="top-bar-my-calls">
+          <Link href="/" className={`${styles.back} ${onHelp ? styles.backWideOnly : ""}`} data-testid="top-bar-my-calls">
             {t.topBar.myCalls}
+          </Link>
+        ) : null}
+        {!onHelp ? (
+          <Link href="/help" className={styles.helpButton} aria-label={t.help.label} data-testid="top-bar-help">
+            <span className={styles.helpCircle} aria-hidden="true">
+              ?
+            </span>
           </Link>
         ) : null}
         <TextControls settings={settings} onChange={update} />
