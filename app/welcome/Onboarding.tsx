@@ -109,18 +109,18 @@ export function Onboarding() {
             (radius 28, 10px ink bezel, 560px wide on laptop, 100% on phone, hidden at 175%+).
             Every word inside is at least 20px. No collage, backdrop, notepad, tile, or hillside. */}
         <div className={styles.tabletFrame} data-testid="onboarding-capture" aria-hidden="true">
+          <div className={styles.tabletStop} data-testid="scene-stop-card">
+            <p className={styles.stopWord}>{t.listening.advice.stop.word}</p>
+            <p className={styles.stopHangUp}>{t.listening.advice.stop.hangUp.short}</p>
+            <p className={styles.stopWhy}>He asked for the code the bank texted you. A real bank never asks for it.</p>
+            <span className={styles.stopCallPill}>{callSarah}</span>
+          </div>
+
           <div className={styles.tabletNoteWrap}>
             <div className={styles.tabletNote} data-testid="scene-newest-note">
               <span className={styles.tabletNoteTime}>4:12</span>
               <span className={styles.tabletNoteText}>Asks you to read back the 6-digit code texted to you.</span>
             </div>
-          </div>
-
-          <div className={styles.tabletStop} data-testid="scene-stop-card">
-            <p className={styles.stopWord}>{t.listening.advice.stop.word}</p>
-            <p className={styles.stopHangUp}>{t.listening.advice.stop.hangUp.short}</p>
-            <p className={styles.stopWhy}>He asked for the code the bank texted you.</p>
-            <span className={styles.stopCallPill}>{callSarah}</span>
           </div>
         </div>
       </div>

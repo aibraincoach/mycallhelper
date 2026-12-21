@@ -30,9 +30,9 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 // bar on all 14 cells but beats the notes on only 11 of 14 (ipad-portrait-100,
 // phone-100/150 lead notes by ~1.1x), so careful guards card-over-chrome plus
 // notes restraint. The warning order holds with wide margins on every
-// surface: "I hung up" (white on red, 0.52+) beats notes (<=0.30),
+// surface: "I hung up" (olive on the calm card, 0.50+) beats notes (<=0.30),
 // "False alarm" (<=0.13) and the bar pill (<=0.20); status-stop (0.15+)
-// beats "False alarm" on all 14 cells.
+// beats "False alarm" on all 14 cells. (V3 calm STOP card, designer hit list item 1.)
 
 const SURFACES = [
   { name: "ipad-landscape", width: 1180, height: 820 },
@@ -71,7 +71,7 @@ type Rect = { x: number; y: number; w: number; h: number };
  * that surround mean: half RGB Euclidean distance, half luminance distance.
  * Local contrast — not saturation times global-background distance — so
  * achromatic ink counts: a jet-black panel on a white page, a white button
- * on a red STOP block, and a red panel on white all score loud, while pale
+ * on the calm STOP card, and a red panel on white all score loud, while pale
  * cards on a pale page stay quiet. Returns the mean distance per region
  * (0..1); -1 for a missing region.
  */
@@ -239,9 +239,9 @@ for (const surface of SURFACES)
       expect(hungupRect!.h, `stop ${id} hung-up height`).toBeGreaterThanOrEqual(40);
       expect(hungupRect!.w, `stop ${id} hung-up width`).toBeGreaterThanOrEqual(200);
       expect(w.hungup).toBeGreaterThanOrEqual(0);
-      // The white button on the red block is the loudest thing on the page
-      // (0.52+); camouflaging it red-on-red drops it to ~0.03, below both the
-      // quiet false-alarm link and the bar pill, so either regression fails.
+      // The olive button on the calm card is the loudest thing on the page
+      // (0.50+); camouflaging it to the card colour drops it to ~0.03, below both
+      // the quiet false-alarm link and the bar pill, so either regression fails.
       expect(w.hungup, `stop ${id} weights ${JSON.stringify(w)}`).toBeGreaterThan(w.falsealarm);
       expect(w.hungup, `stop ${id} weights ${JSON.stringify(w)}`).toBeGreaterThan(w.pill);
       // The STOP block itself must out-shout the quiet false-alarm link
@@ -320,7 +320,7 @@ test("squint sabotage stop: hiding I-hung-up is caught", async ({ page }) => {
   expect(w.hungup).toBeLessThan(0);
 });
 
-test("squint sabotage stop: camouflaged I-hung-up loses to false-alarm and pill", async ({ page }) => {
+test("squint sabotage stop: camouflaged I-hung-up loses its loudness", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
@@ -328,21 +328,22 @@ test("squint sabotage stop: camouflaged I-hung-up loses to false-alarm and pill"
   for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   await freezeMotion(page);
-  // Red-on-red button: same size, invisible to the eye. Observed camouflaged
-  // loudness ~0.03, below false-alarm (~0.07) and the pill (~0.06), so the
-  // STOP ordering guards must reject it.
-  await page.addStyleTag({
-    content:
-      '[data-testid="i-hung-up"], [data-testid="i-hung-up"] * { background: #8f1d1d !important; color: #8f1d1d !important; border-color: #8f1d1d !important; box-shadow: none !important; }',
-  });
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const w = await loudness(page, await page.screenshot(), {
+  const before = await loudness(page, await page.screenshot(), {
     hungup: await regionRect(page, "i-hung-up"),
     falsealarm: await regionRect(page, "false-alarm"),
-    pill: await regionRect(page, "listening-pill"),
   });
+  // Card-coloured button: same size, invisible to the eye on the V3 calm card.
+  // The metric must see the button drop from the loudest thing on the screen
+  // to the quiet card level (the surrounding ring still holds neighbouring text,
+  // so compare with its own real weight, not the false-alarm link's).
+  await page.addStyleTag({
+    content:
+      '[data-testid="i-hung-up"], [data-testid="i-hung-up"] * { background: #fbe9e7 !important; color: #fbe9e7 !important; border-color: #fbe9e7 !important; box-shadow: none !important; }',
+  });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const after = await loudness(page, await page.screenshot(), { hungup: await regionRect(page, "i-hung-up") });
   // eslint-disable-next-line no-console
-  console.log("SQUINT_SABOTAGE_CAMO", JSON.stringify(w));
-  expect(w.hungup, `camo weights ${JSON.stringify(w)}`).toBeLessThan(w.falsealarm);
-  expect(w.hungup, `camo weights ${JSON.stringify(w)}`).toBeLessThan(w.pill);
+  console.log("SQUINT_SABOTAGE_CAMO", JSON.stringify({ before, after }));
+  expect(before.hungup, `real button leads false-alarm ${JSON.stringify(before)}`).toBeGreaterThan(before.falsealarm);
+  expect(after.hungup, `camo weights ${JSON.stringify({ before, after })}`).toBeLessThan(before.hungup * 0.25);
 });

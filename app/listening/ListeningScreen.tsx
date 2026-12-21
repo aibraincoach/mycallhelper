@@ -945,7 +945,7 @@ export function ListeningScreen() {
     const stopShowing = levelState.level === "stop";
     // One small floating bar at the bottom carries Stop on tall screens; short screens keep
     // Stop in the top bar (never two buttons).
-    const bottomStop = bottomBar && !stopShowing;
+    const bottomStop = bottomBar;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
     const stoppedOn = !!stopped;
@@ -1127,6 +1127,7 @@ export function ListeningScreen() {
   const a = words.advice;
   const f = t.format;
   const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
+  const stopChip = levelState.level === "stop";
   const connected = connectPhase === "connected";
   const connecting = connectPhase === "connecting";
   const connectFailed = connectPhase === "failed";
@@ -1275,7 +1276,7 @@ export function ListeningScreen() {
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
           pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
           initial connect fails so the problem card is the only message. */}
-      {bottomBar && levelState.level !== "stop" && !connectFailed ? (
+      {bottomBar && !connectFailed ? (
         connected ? (
           <div className="listen-bar" data-testid="listen-bar">
             {calmChip ? (
@@ -1284,6 +1285,11 @@ export function ListeningScreen() {
                   <path d="M5 12l5 5 9-10" />
                 </svg>
                 {a.calm.title.short}
+              </span>
+            ) : stopChip ? (
+              <span className="bar-status bar-status-stop" data-testid="bar-status">
+                <span aria-hidden="true">●</span>
+                {t.myCalls.verdict.stop}
               </span>
             ) : levelState.level === "careful" ? (
               <span className="bar-status bar-status-careful" data-testid="bar-status">

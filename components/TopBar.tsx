@@ -254,11 +254,11 @@ export function TopBar({ variant }: TopBarProps = {}) {
     return (
       <header className={`${styles.bar} ${styles.barListening}`} data-testid="top-bar" data-hydrated={hydrated ? "true" : undefined} data-problem={problem ?? undefined}>
         <div className={styles.left}>
-          {/* The pill lives in the bottom bar while listening; the top bar carries it only
-              when the bottom bar is not shown (short screens, or STOP). While connecting the
-              top bar carries "Connecting…" instead of a timer, and Cancel instead of Stop.
+          {/* The pill lives in the bottom bar while listening (including STOP); the top bar
+              carries it only when the bottom bar is not shown (short screens). While connecting
+              the top bar carries "Connecting…" instead of a timer, and Cancel instead of Stop.
               When initial connect fails, nothing shows here so the problem card is the only message. */}
-          {!connectFailed && (listening.stopShowing || !listening.bottomStop) ? (
+          {!connectFailed && !listening.bottomStop ? (
             connecting ? (
               <span className={styles.connecting} data-testid="top-connecting">
                 {t.listening.connecting.line}

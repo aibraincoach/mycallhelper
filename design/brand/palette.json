@@ -1,7 +1,7 @@
 {
  "normal": {
-  "bg": "#F7F4EC",
-  "surface": "#FFFDF8",
+  "bg": "#FFFFFF",
+  "surface": "#FFFFFF",
   "text": "#1A1A17",
   "muted": "#4A463D",
   "note_older": "#4A463D",

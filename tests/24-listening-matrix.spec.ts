@@ -232,15 +232,18 @@ for (const surface of SURFACES)
           }
           const em = m.fixed.email;
           if (state.name === "stop" && em) {
-            if (em.color !== em.white) failures.push(`STOP emailed line is ${em.color}, not the light STOP text`);
-            if (em.font !== "18px") failures.push(`STOP emailed line is ${em.font}, not a fixed 18px`);
+            // V3 calm card: 16px muted (#4A4B46). High contrast keeps the old light 18px line.
+            const wantEmail = contrast === "high" ? { color: em.white, font: "18px" } : { color: "rgb(74, 75, 70)", font: "16px" };
+            if (em.color !== wantEmail.color) failures.push(`STOP emailed line is ${em.color}, expected ${wantEmail.color}`);
+            if (em.font !== wantEmail.font) failures.push(`STOP emailed line is ${em.font}, expected ${wantEmail.font}`);
             // Designer 00:39Z: a long name may wrap it to two lines, never more.
-            if (em.h > 2 * 18 * 1.3 + 1) failures.push(`STOP emailed line takes more than two lines (${Math.round(em.h)}px tall)`);
+            if (em.h > 2 * parseFloat(wantEmail.font) * 1.3 + 1) failures.push(`STOP emailed line takes more than two lines (${Math.round(em.h)}px tall)`);
           }
           if (m.innerScroll.length) failures.push(`part of the advice scrolls inside itself: ${m.innerScroll.join("; ")}`);
           if (m.docOverflowX > 0) failures.push(`page scrolls sideways by ${m.docOverflowX}px`);
-          // Issue 244: exactly one Stop listening button is visible, except on STOP (none).
-          const wantStops = state.name === "stop" ? 0 : 1;
+          // V3: during STOP the bottom bar stays where it shows (the card's I hung up is the
+          // main way out); short screens keep the top bar's Stop hidden.
+          const wantStops = state.name === "stop" ? (m.barShown ? 1 : 0) : 1;
           if (m.visibleStops !== wantStops) failures.push(`${m.visibleStops} Stop listening buttons visible (want ${wantStops})`);
           if (m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);
@@ -280,7 +283,7 @@ for (const surface of SURFACES)
           }
           if (state.name === "stop") {
             for (const [what, loc] of [
-              ["STOP", page.locator(".stop-word")],
+              ["warning label", page.locator(".stop-word")],
               ["Hang up", page.locator(".stop-line").first()],
               ["I hung up", page.getByTestId("i-hung-up")],
               ["helper number", page.getByText("416-555-0123")],
@@ -288,12 +291,27 @@ for (const surface of SURFACES)
             ] as const) {
               if (!(await loc.isVisible())) failures.push(`never-dropped line missing: ${what}`);
             }
-            const expected = contrast === "high" ? "rgb(160, 0, 0)" : "rgb(158, 27, 20)";
-            if (m.levelColours?.stopBg !== expected) failures.push(`STOP colour ${m.levelColours?.stopBg}, expected ${expected}`);
-            // Designer ruling: STOP is the whole screen in red on every layout, no notes beside it.
-            if (m.levelColours?.stopRootBg !== expected) failures.push(`STOP whole-screen colour ${m.levelColours?.stopRootBg}, expected ${expected}`);
-            if (m.layout.notesShown) failures.push("Notes shown during STOP (STOP is the whole screen)");
-            if (await page.getByTestId("stop-listening").count()) failures.push(`"Stop listening" still in the top bar during STOP`);
+            if (contrast === "high") {
+              const expected = "rgb(160, 0, 0)";
+              if (m.levelColours?.stopBg !== expected) failures.push(`high-contrast STOP colour ${m.levelColours?.stopBg ?? m.levelColours?.stopBg}, expected ${expected}`);
+              if (m.levelColours?.stopRootBg !== expected) failures.push(`high-contrast STOP whole-screen colour ${m.levelColours?.stopRootBg}, expected ${expected}`);
+              if (m.layout.notesShown) failures.push("Notes shown during high-contrast STOP (old red screen keeps its rules)");
+            } else {
+              // V3 calm card on the white page: #FBE9E7 card, notes visible under it.
+              if (m.levelColours?.stopBg !== "rgb(251, 233, 231)") failures.push(`calm STOP card colour ${m.levelColours?.stopBg}, expected rgb(251, 233, 231)`);
+              if (m.levelColours?.stopRootBg !== "rgb(255, 255, 255)") failures.push(`calm STOP page colour ${m.levelColours?.stopRootBg}, expected white`);
+              if (!m.layout.notesShown) failures.push("Notes hidden during calm STOP (notes stay visible under the card)");
+              if (m.barShown) {
+                const status = page.getByTestId("bar-status");
+                if (!(await status.isVisible())) failures.push("bottom bar status missing during calm STOP");
+                else {
+                  const st = await status.evaluate((el) => ({ text: (el.textContent ?? "").trim(), color: getComputedStyle(el).color }));
+                  if (!st.text.includes("Scam warning")) failures.push(`calm STOP bottom bar status is "${st.text}", expected Scam warning`);
+                  if (st.color !== "rgb(179, 38, 30)") failures.push(`calm STOP bottom bar status colour ${st.color}, expected rgb(179, 38, 30)`);
+                }
+              }
+            }
+            if (await page.locator('[data-testid="top-bar"] [data-testid="stop-listening"]').count()) failures.push(`"Stop listening" still in the top bar during STOP`);
           }
           writeProofText(
             `07c-matrix/${id}.txt`,
