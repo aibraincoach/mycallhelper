@@ -104,8 +104,14 @@ async function audit(page: Page, screen: string, contrast: string): Promise<Audi
   const findings: string[] = [];
   // K1: reachable, in screen order (a stop more than 8px above the one before it, in one column).
   for (const u of unreached) findings.push(`K1 not reached by Tab: ${u}`);
-  for (let k = 1; k < stops.length; k += 1)
+  // Planner ruling 16:12Z: on phones My calls pins Start listening at the bottom while it is
+  // first in the DOM; that is accepted (main action, reaching it first is meaningful order).
+  // Exempt ONLY the pinned Start listening from the screen-order check.
+  const pinnedStart = (s: Stop) => s.name === "Start listening";
+  for (let k = 1; k < stops.length; k += 1) {
+    if (pinnedStart(stops[k]) || pinnedStart(stops[k - 1])) continue;
     if (stops[k].top < stops[k - 1].top - 8) findings.push(`K1 order: "${stops[k].name}" (y ${stops[k].top}) comes after "${stops[k - 1].name}" (y ${stops[k - 1].top})`);
+  }
   // K2: the app's focus ring (designer on issue 118: a solid ring, --focus-ring-width), not
   // the browser's thin default ("1px auto") and not none.
   for (const s of stops)
@@ -199,7 +205,8 @@ const SCREENS: Screen[] = [
     open: async (page: Page) => { await seedHelperAndCall(page, false); await page.goto(`${APP}problem?kind=${kind}`); await waitForHydration(page); },
   })),
   ...([
-    { key: "listening-calm", lines: 1, testId: "status-ok" },
+    // V4: calm is the grey tip card in the fixed warning space.
+    { key: "listening-calm", lines: 1, testId: "tip-card" },
     { key: "listening-careful", lines: 2, testId: "status-careful" },
     { key: "listening-stop", lines: 5, testId: "status-stop" },
   ] as const).map((s) => ({
@@ -208,9 +215,7 @@ const SCREENS: Screen[] = [
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: SARAH });
       for (const line of SAMPLE_LINES.slice(0, s.lines)) await say(page, line);
-      // Calm: the "Say this" reminder may show in place of the card; either is calm.
-      if (s.key === "listening-calm") await expect(page.getByTestId(s.testId).or(page.getByTestId("recording-reminder")).first()).toBeVisible({ timeout: 10_000 });
-      else await expect(page.getByTestId(s.testId)).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId(s.testId)).toBeVisible({ timeout: 10_000 });
       await page.waitForTimeout(300);
     },
   })),
@@ -267,7 +272,7 @@ test("K3 the delete confirm: focus moves in, Escape and Keep it return focus", a
   // Issue 282: Delete this call lives in the More menu; focus returns to the More button.
   const more = page.getByRole("button", { name: "More" });
   await more.click();
-  const del = page.getByRole("button", { name: "Delete this call" });
+  const del = page.getByRole("menuitem", { name: "Delete this call" });
   await del.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Delete this call?" });
@@ -285,8 +290,9 @@ test("K3 the delete confirm: focus moves in, Escape and Keep it return focus", a
   await expect(more).toBeFocused();
 });
 
-// K1 on STOP: "I hung up" before "This is a false alarm" (by name: slice 39's short form keeps it).
-test("K1 STOP: I hung up comes before This is a false alarm", async ({ page }) => {
+// K1 on STOP (V4 order): the false-alarm link is in the red card, then the bottom bar's
+// I hung up and Call Sarah follow top to bottom.
+test("K1 STOP: This is a false alarm, then I hung up, then Call Sarah", async ({ page }) => {
   await page.setViewportSize({ width: W, height: H });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
@@ -299,10 +305,12 @@ test("K1 STOP: I hung up comes before This is a false alarm", async ({ page }) =
     await page.keyboard.press("Tab");
     names.push(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute("data-testid") ?? ""));
   }
-  const hung = names.indexOf("i-hung-up");
   const fa = names.indexOf("false-alarm");
-  expect(hung, names.join(" | ")).toBeGreaterThanOrEqual(0);
-  expect(fa, names.join(" | ")).toBeGreaterThan(hung);
+  const hung = names.indexOf("i-hung-up");
+  const call = names.indexOf("stop-call");
+  expect(fa, names.join(" | ")).toBeGreaterThanOrEqual(0);
+  expect(hung, names.join(" | ")).toBeGreaterThan(fa);
+  expect(call, names.join(" | ")).toBeGreaterThan(hung);
 });
 
 // Heading order on Listening (issue 104 comment, PR 158 review), on the large-print look
@@ -315,52 +323,15 @@ test("L2 Listening headings: h1, the warning, Notes", async ({ page }) => {
   for (const line of SAMPLE_LINES.slice(0, 2)) await say(page, line);
   await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
   const headings = () => page.evaluate(() => Array.from(document.querySelectorAll("h1, h2, h3")).filter((h) => (h as HTMLElement).offsetParent !== null || h.classList.contains("visually-hidden")).map((h) => `${h.tagName.toLowerCase()} ${(h.textContent ?? "").replace(/\s+/g, " ").trim()}`));
-  expect(await headings()).toEqual(["h1 Listening to your call", "h2 Be careful", "h2 Notes"]);
+  expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 Notes"]);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
   await expect(page.getByTestId("listening-problem-status")).not.toBeEmpty();
-  expect(await headings()).toEqual(["h1 Listening to your call", "h2 Be careful", "h2 Notes"]);
+  expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 Notes"]);
 });
 
-// No visible change from the warning titles becoming h2: the same box and font as before,
-// calm, Be careful and STOP, at a 360 phone and a 1180 iPad, 100% and 200%. The "before"
-// numbers were taken on the branch before the change (TITLE_PHASE=before writes them).
-const TITLE_FILE = (phase: string) => path.join(OUT, `title-boxes-${phase}.json`);
-test("the warning titles as h2: the same box and font as before", async ({ browser }) => {
-  const phase = process.env.TITLE_PHASE ?? "after";
-  const rows: Record<string, unknown> = {};
-  for (const size of [{ w: 360, h: 780 }, { w: 1180, h: 820 }])
-    for (const textStep of [0, 4])
-      for (const state of [{ key: "careful", lines: 2, sel: ".careful-title" }, { key: "stop", lines: 5, sel: ".stop-head" }, { key: "calm", lines: 1, sel: ".status-card-ok .status-title" }]) {
-        // A fresh context each time: a listening session keeps its level.
-        const context = await browser.newContext({ viewport: { width: size.w, height: size.h } });
-        const page = await context.newPage();
-        await seedSettings(page, { textStep, contrast: "normal" });
-        await routeChecks(page, sampleReply);
-        await openScripted(page, { helper: SARAH });
-        for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
-        const saidIt = page.getByRole("button", { name: "I said it" });
-        if (state.key === "calm" && (await saidIt.isVisible())) await saidIt.click();
-        const title = page.locator(state.sel).first();
-        await expect(title).toBeVisible({ timeout: 10_000 });
-        await page.waitForTimeout(300);
-        rows[`${state.key}-${size.w}x${size.h}-${textStep === 0 ? 100 : 200}`] = await title.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          const cs = getComputedStyle(el);
-          return { x: r.x, y: r.y, w: r.width, h: r.height, font: `${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontFamily}`, margin: cs.margin, tag: el.tagName.toLowerCase() };
-        });
-        await context.close();
-      }
-  fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(TITLE_FILE(phase), JSON.stringify(rows, null, 1) + "\n");
-  if (phase === "before") return;
-  const before = JSON.parse(fs.readFileSync(TITLE_FILE("before"), "utf8")) as Record<string, { tag: string }>;
-  for (const [k, v] of Object.entries(rows)) {
-    const { tag: _t, ...was } = before[k] as Record<string, unknown>;
-    const { tag, ...now } = v as Record<string, unknown>;
-    expect(tag, k).toBe("h2");
-    expect(now, k).toEqual(was);
-  }
-});
+// Retired: the V3 "warning titles as h2" before/after snapshot (its selectors .careful-title,
+// .stop-head and .status-card-ok no longer exist in V4). V4 heading boxes and fonts are pinned
+// by tests/318-v4-layout.spec.ts (title and warning-space positions) and tests/56 (card titles).
 
 // Step 1 (PM 22:28Z and 00:26Z): record what enters the live regions on Listening; change
 // nothing. Text, not what a device speaks (the VoiceOver check settles that).
@@ -432,17 +403,18 @@ test("record: what the live regions say on Listening", async ({ browser }) => {
   expect(lines.length).toBeGreaterThan(20);
 });
 
-// Issue 282: the "Hang up if..." list is replaced by the phone's one line on every size.
+// V4 (V4-1): the hang-up rule lives in the calm tip card in the fixed warning space, with the
+// exact words on every size; the old reference list card is gone.
 for (const size of [{ w: W, h: H }, { w: 1366, h: 768 }])
-  test(`the hang-up line is one visible line with the exact words (${size.w}x${size.h})`, async ({ page }) => {
+  test(`the hang-up rule is in the V4 tip card with the exact words (${size.w}x${size.h})`, async ({ page }) => {
     await page.setViewportSize({ width: size.w, height: size.h });
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
-    const rule = page.getByTestId("hangup-rule");
-    await expect(rule).toBeVisible({ timeout: 10_000 });
-    expect((await rule.innerText()).replace(/\s+/g, " ").trim()).toBe(
-      "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
+    const card = page.getByTestId("tip-card");
+    await expect(card).toBeVisible({ timeout: 10_000 });
+    expect(await card.locator(".v4-tip-rule").innerText()).toBe(
+      "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.".replace("gift cards", "gift cards"),
     );
     await expect(page.getByTestId("reference-card")).toHaveCount(0);
   });
