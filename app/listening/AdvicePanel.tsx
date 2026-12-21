@@ -207,7 +207,7 @@ function Calm({
         </div>
       ) : null}
       {!problem && !quiet ? (
-        <div className="v4-card v4-tip" data-testid="tip-card">
+        <div className="v4-card v4-tip v4-in" data-testid="tip-card">
           <div className="v4-tip-label">{t.listening.v4.watchFor}</div>
           <p className="v4-tip-rule">{t.listening.hangUpRule}</p>
           <p className="v4-tip-calm">{t.listening.v4.watchCalm}</p>
@@ -224,7 +224,7 @@ function Careful({ state }: { state: LevelState }) {
   // warning space: warning triangle + "Be careful", the quote, the why, bold advice.
   return (
     <div className="v4-warn" data-testid="warning-space">
-      <div className="v4-card v4-careful" data-testid="status-careful" data-status-block>
+      <div className="v4-card v4-careful v4-in" data-testid="status-careful" data-status-block>
         <h2 className="v4-careful-head">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true" focusable="false">
             <path d="M12 3 22 20H2z" />
@@ -277,7 +277,7 @@ function Stop({ state, helper, personSet, stopEmail, onHungUp, onFalseAlarm, sav
   const reason = state.reasons[0];
   return (
     <div className="v4-warn" data-testid="warning-space">
-    <div className="status-block stop-block" data-status-block data-testid="status-stop">
+    <div className="status-block stop-block v4-in" data-status-block data-testid="status-stop">
       <h2 className="stop-head">
         <Octagon />
         <span className="stop-word">{s.word}</span>

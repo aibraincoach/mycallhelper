@@ -240,6 +240,14 @@ export function ListeningScreen() {
   const noteTimesRef = useRef<number[]>([]);
   // Issue 146: the outcome last written to the call record (written as the level changes).
   const outcomeWrittenRef = useRef("");
+  // V4-3 (issue 318): one change at a time, at least 3 s apart. A warning goes before the
+  // line that came with it; the newest line follows 3 s later.
+  const shownRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
+  // At most one pending warning and one pending notes state (coalesced): the display never
+  // lags the live call by more than about 3 s. STOP bypasses the queue and shows at once.
+  const pendingRef = useRef<{ warning: LevelState | null; notes: LevelState | null }>({ warning: null, notes: null });
+  const lastChangeAtRef = useRef(0);
+  const queueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scriptedRef = useRef(false);
   const helperRecordRef = useRef<HelperRecord | null>(null);
   const [personSet, setPersonSet] = useState(false);
@@ -729,6 +737,7 @@ export function ListeningScreen() {
           dismissedAt: dismissed ? call.fullText.length : null,
         };
         outcomeWrittenRef.current = JSON.stringify(callOutcome(levelRef.current));
+        shownRef.current = levelRef.current;
         setLevelState(levelRef.current);
       }
       void getHelper()
@@ -790,7 +799,50 @@ export function ListeningScreen() {
       {
       onLevel: (next) => {
         levelRef.current = next;
-        setLevelState(next);
+        // V4-3: queue the visible change so warnings and new lines never land together.
+        // STOP is never held back: it shows at once, with its notes (the causing line and
+        // its tag are visible under the card). Everything else is coalesced: one pending
+        // warning ahead of one pending notes state, at least 3 s apart.
+        const shown = shownRef.current;
+        const warningChanged =
+          next.level !== shown.level || JSON.stringify(next.reasons) !== JSON.stringify(shown.reasons);
+        const notesAdded = next.notes.length > shown.notes.length;
+        const pump = () => {
+          queueTimerRef.current = null;
+          const pending = pendingRef.current;
+          const head = pending.warning ?? pending.notes;
+          if (!head) return;
+          const now = Date.now();
+          const wait = lastChangeAtRef.current === 0 ? 0 : lastChangeAtRef.current + 3000 - now;
+          if (wait > 0) {
+            queueTimerRef.current = setTimeout(pump, wait);
+            return;
+          }
+          if (pending.warning) pending.warning = null;
+          else pending.notes = null;
+          shownRef.current = head;
+          setLevelState(head);
+          lastChangeAtRef.current = Date.now();
+          if (pendingRef.current.warning ?? pendingRef.current.notes) queueTimerRef.current = setTimeout(pump, 3000);
+        };
+        // STOP and a false-alarm dismissal never wait: the screen answers the call and the tap at once.
+        const dismissed = next.dismissedAt !== shown.dismissedAt;
+        if ((next.level === "stop" && shown.level !== "stop") || dismissed || (next.level === "ok" && shown.level !== "ok")) {
+          if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
+          queueTimerRef.current = null;
+          pendingRef.current = { warning: null, notes: null };
+          shownRef.current = next;
+          setLevelState(next);
+          lastChangeAtRef.current = Date.now();
+        } else if (warningChanged || notesAdded) {
+          if (warningChanged) {
+            pendingRef.current.warning = notesAdded ? { ...next, notes: next.notes.slice(0, shown.notes.length) } : next;
+            pendingRef.current.notes = notesAdded ? next : null;
+          } else if (notesAdded) {
+            pendingRef.current.notes = next;
+          }
+          if (queueTimerRef.current === null) pump();
+        }
         // Each new note is written through as it appears (appendNote).
         const call = callRef.current;
         if (call) {
@@ -834,6 +886,9 @@ export function ListeningScreen() {
     checkRef.current = client;
     if (textRef.current.trim()) client.updateText(runningText(), true);
     return () => {
+      if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
+      queueTimerRef.current = null;
+      pendingRef.current = { warning: null, notes: null };
       client.stop();
       checkRef.current = null;
     };
