@@ -2555,3 +2555,105 @@ html:not([data-contrast="high"]) .listening[data-level="stop"] .stop-block {
   width: auto;
   padding-top: 0;
 }
+
+/* ==== V4-2 Be careful (issue 318) ====================================================
+   The tip card becomes an amber card of the same size in the same warning space:
+   warning triangle + Be careful, They said: "quote", why (muted), bold advice.
+   The causing note line gets a Be careful amber tag; the bottom status reads Be careful. */
+.listening .v4-careful {
+  padding: var(--v4-careful-pad);
+  gap: 8px;
+  background: var(--color-v4-amber-wash);
+  border: 2px solid var(--color-v4-amber);
+  color: var(--color-v4-ink);
+}
+.listening .v4-careful-head {
+  display: flex;
+  align-items: center;
+  gap: var(--v4-careful-head-gap);
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(26px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-v4-amber-ink);
+}
+.listening .v4-careful-head svg {
+  flex: none;
+}
+.listening .v4-careful .reason {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.listening .v4-careful .reason-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.listening .v4-careful .reason-quote {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-v4-ink);
+}
+.listening .v4-careful .reason-why {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(17px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-v4-soft);
+}
+.listening .v4-careful-todo {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--color-v4-ink);
+}
+
+/* Note rows: text column + the warning tag under the causing line. */
+.listening .note-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.listening .v4-note-tag {
+  display: inline-block;
+  padding: var(--v4-tag-pad);
+  border-radius: 999px;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(14px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.3;
+}
+.listening .v4-note-tag-careful {
+  color: var(--color-v4-amber-ink);
+  background: var(--color-v4-amber-wash);
+  border: 1px solid var(--color-v4-amber);
+}
+
+/* V4-2: bottom status "Be careful" in the board's amber ink, normal and HC. */
+html:not([data-contrast="high"]) .listening .bar-status-careful,
+[data-contrast="high"] .listening .bar-status-careful {
+  color: var(--color-v4-amber-ink);
+}
+
+/* High contrast: the Listening pill keeps a 2px black edge (planner note on V4-2). */
+[data-contrast="high"] .v4-pill {
+  border: 2px solid var(--color-v4-line);
+}
+
+/* High contrast: the causing note keeps its edge inside the box (an outline is clipped by
+   the scrolling notes list), same as the newest note. */
+[data-contrast="high"] .listening .note-hot {
+  outline: none;
+  border: 3px solid var(--color-v4-line);
+}

@@ -40,6 +40,9 @@
   --v4-time-pt: 2px;
   --v4-stop-mt: 14px auto 0;
   --v4-bar-h: 92px;
+  --v4-careful-pad: 18px 20px;
+  --v4-careful-head-gap: 10px;
+  --v4-tag-pad: 2px 10px;
   /* Spacing scale — exactly 4, 8, 12, 16, 24, 32 */
   --space-1: 4px;
   --space-2: 8px;
