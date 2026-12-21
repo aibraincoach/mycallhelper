@@ -1,0 +1,128 @@
+import { expect, test } from "./fixtures";
+import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+
+const HELP = "/mycallhelper/help";
+
+test.describe("Help area (issue #283 / #279)", () => {
+  test("phone (390x844): accordion sheet, one open at a time, #stop anchor, fits one screen at 100%, scrolls at 200%", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(HELP);
+    await waitForHydration(page);
+
+    // Phone top bar: back button + "Help" title; no "?" button on Help itself.
+    await expect(page.getByTestId("help-back-button")).toBeVisible();
+    await expect(page.getByTestId("top-bar-help")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Questions" })).toBeVisible();
+
+    // 6 questions, no question 7 placeholder.
+    const buttons = page.locator('[data-testid^="help-q-"]');
+    await expect(buttons).toHaveCount(6);
+    await expect(page.getByTestId("help-screen")).not.toContainText("OWNER TO WRITE");
+    await expect(page.getByTestId("help-screen")).not.toContainText("Who made this?");
+
+    // Row height >= 52px; default first question open, fits 390x844 at 100%.
+    const first = page.getByTestId("help-q-start");
+    await expect(first).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("help-a-start")).toBeVisible();
+    await expect(page.getByTestId("help-cta-start")).toHaveAttribute("href", /\/mycallhelper\/demo$/);
+    const phone100 = await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="help-q-"]'));
+      return {
+        minRowH: Math.min(...btns.map((b) => b.getBoundingClientRect().height)),
+        overflowY: document.documentElement.scrollHeight - window.innerHeight,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(phone100.minRowH).toBeGreaterThanOrEqual(52);
+    expect(phone100.overflowX).toBeLessThanOrEqual(0);
+    expect(phone100.overflowY, "390x844 100% with one answer open fits one screen").toBeLessThanOrEqual(0);
+
+    // One answer open at a time: opening "person" closes "start".
+    await page.getByTestId("help-q-person").click();
+    await expect(page.getByTestId("help-q-start")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("help-q-person")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("help-cta-person")).toHaveAttribute("href", /\/mycallhelper\/welcome\?mode=edit$/);
+
+    // Direct hash navigation /help#stop opens STOP already expanded.
+    await page.goto(`${HELP}#stop`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("help-q-stop")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("help-a-stop")).toContainText("STOP means the call sounds like a scam. Hang up right away.");
+
+    // At 200% on 360x780: no sideways scroll and no mid-word breaks.
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.reload();
+    await waitForHydration(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    expect(await midWordBreaks(page)).toEqual([]);
+  });
+
+  test("laptop (1280x800): two-column layout, question rail switches article, pills and still-stuck footer", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${HELP}#recorded`);
+    await waitForHydration(page);
+
+    await expect(page.getByTestId("help-nav")).toBeVisible();
+    await expect(page.getByTestId("help-nav-recorded")).toHaveAttribute("aria-current", "true");
+    await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("Is it recorded?");
+    await expect(page.getByTestId("help-article")).toContainText("No. I don't keep the recording.");
+    await expect(page.getByTestId("help-article")).toContainText(
+      "Still stuck? Ask your person, or try a sample call to see how it works.",
+    );
+
+    const wide = await page.evaluate(() => {
+      const nav = document.querySelector<HTMLElement>('[data-testid="help-nav"]')!.getBoundingClientRect();
+      const art = document.querySelector<HTMLElement>('[data-testid="help-article"]')!.getBoundingClientRect();
+      return { sideBySide: art.left >= nav.right, overflowX: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    expect(wide.sideBySide).toBe(true);
+    expect(wide.overflowX).toBeLessThanOrEqual(0);
+
+    await page.getByTestId("help-nav-start").click();
+    await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("How do I start?");
+    await expect(page.getByTestId("help-wide-cta-start")).toHaveAttribute("href", /\/mycallhelper\/demo$/);
+  });
+
+  test("all entry links work and top-bar '?' hides on Listening and STOP", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Front page: "?" in top bar and "Questions? Read the help" under privacy line.
+    await page.goto("/mycallhelper/welcome");
+    await waitForHydration(page);
+    await expect(page.getByTestId("top-bar-help")).toHaveAttribute("href", /\/mycallhelper\/help$/);
+    await expect(page.getByTestId("welcome-help-link")).toHaveAttribute("href", /\/mycallhelper\/help$/);
+
+    // My calls: "?" in top bar and "How to use this" goes to /help.
+    await page.goto(APP);
+    await waitForHydration(page);
+    await expect(page.getByTestId("top-bar-help")).toBeVisible();
+    await expect(page.getByTestId("how-to-use")).toHaveAttribute("href", /\/mycallhelper\/help$/);
+
+    // Microphone step at 175%+: "More about privacy" links to /help#recorded.
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.goto("/mycallhelper/allow-microphone");
+    await waitForHydration(page);
+    await expect(page.getByTestId("mic-more-privacy")).toBeVisible();
+    await expect(page.getByTestId("mic-more-privacy")).toHaveAttribute("href", /\/mycallhelper\/help#recorded$/);
+
+    // Listening & STOP: no "?" button in top bar; quiet card shows "More help" -> /help#cant-hear.
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await expect(page.getByTestId("top-bar-help")).toHaveCount(0);
+    await page.evaluate(() =>
+      (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"),
+    );
+    await expect(page.getByTestId("quiet-more-help")).toBeVisible();
+    await expect(page.getByTestId("quiet-more-help")).toHaveAttribute("href", /\/mycallhelper\/help#cant-hear$/);
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("top-bar-help")).toHaveCount(0);
+  });
+});

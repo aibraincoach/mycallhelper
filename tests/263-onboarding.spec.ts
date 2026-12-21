@@ -37,7 +37,7 @@ test.describe("front page (first visit)", () => {
     const button = page.getByTestId("welcome-try-sample");
     await expect(button).toHaveText("Try a sample call");
     await expect(button).toHaveAttribute("href", /\/mycallhelper\/demo$/);
-    await expect(page.locator("main a")).toHaveText(["Try a sample call"]);
+    await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
     const realCall = page.getByTestId("welcome-start-real-call");
     await expect(realCall).toHaveText(REAL_CALL);
     await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
@@ -263,18 +263,17 @@ test.describe("front page (first visit)", () => {
       expect(m.subVisible, `step ${step}: value line stays visible`).toBe(true);
       expect(m.subFirstVisible, `step ${step}: first sentence shown`).toBe(true);
       expect(m.subFirstText).toBe(SUBLINE_FIRST);
+      expect(m.subRestVisible, `step ${step}: full subline stays visible`).toBe(true);
       if (step === 0) {
-        expect(m.subRestVisible, "100%: second sentence shown").toBe(true);
         expect(m.captureVisible, "100%: tablet frame shown").toBe(true);
       } else {
-        expect(m.subRestVisible, "200%: only first sentence shown").toBe(false);
         expect(m.captureVisible, "200%: tablet frame hidden on phone").toBe(false);
         expect(m.pillFont).toBeLessThanOrEqual(28);
         expect(m.pillH).toBeGreaterThanOrEqual(60);
       }
     }
 
-    // 360x780 at 200%: top bar, headline, first sentence of value line, pill, real-call pill, privacy line all on screen, in order.
+    // 360x780 at 200%: top bar, headline, full value line, pill, real-call pill, privacy line all on screen, in order.
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.goto(WELCOME);
@@ -300,7 +299,7 @@ test.describe("front page (first visit)", () => {
       };
     });
     expect(order.overflow, "360x780 200%: no vertical scroll").toBeLessThanOrEqual(0);
-    expect(order.subText).toBe(SUBLINE_FIRST);
+    expect(order.subText).toBe(SUBLINE);
     for (const b of order.boxes) {
       expect(b.bottom, `${b.name} on screen at 360x780 200%`).toBeLessThanOrEqual(780);
       expect(b.top, `${b.name} on screen at 360x780 200%`).toBeGreaterThanOrEqual(0);
@@ -457,9 +456,8 @@ test.describe("How to use this and empty My calls", () => {
     await page.reload();
     await waitForHydration(page);
     await page.getByTestId("how-to-use").click();
-    await expect(page).toHaveURL(/\/mycallhelper\/welcome$/);
-    await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HEADLINE);
+    await expect(page).toHaveURL(/\/mycallhelper\/help$/);
+    await expect(page.getByTestId("help-screen")).toBeVisible();
     // Returning visitor: the top bar's My calls button goes back.
     await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
     await page.getByTestId("top-bar-my-calls").click();

@@ -450,4 +450,52 @@ export const es: Messages = {
     removedEmailAddress: "[dirección de correo eliminada]",
     removedNumber: "[número eliminado]",
   },
+
+  /** Issue 283 / 279: builder draft Spanish (usted); flagged false until reviewed. */
+  help: {
+    label: "Ayuda",
+    title: "Preguntas",
+    heading: "AYUDA",
+    frontLink: "¿Preguntas? Lea la ayuda",
+    moreAboutPrivacy: "Más sobre privacidad",
+    moreHelp: "Más ayuda",
+    stillStuck: "¿Aún tiene dudas? Pregunte a su persona o pruebe una llamada de ejemplo para ver cómo funciona.",
+    addMyPerson: "Agregar a mi persona",
+    backLabel: "Volver",
+    items: {
+      start: {
+        q: "¿Cómo empiezo?",
+        p1: "Ponga su teléfono en altavoz y colóquelo junto a esta pantalla.",
+        p2: { before: "Presione ", bold1: "Empezar a escuchar", mid: ". Cuando su navegador pregunte, presione ", bold2: "Permitir", after: "." },
+        p3: "Hable con normalidad. Yo anoto lo que se dice.",
+      },
+      stop: {
+        q: "¿Qué significa ALTO?",
+        p1: "ALTO significa que la llamada parece una estafa. Cuelgue de inmediato.",
+        p2: "No dé ningún código, contraseña, número de tarjeta, tarjeta de regalo ni control de su pantalla.",
+        p3: "Luego llame a alguien de confianza usando un número que ya conozca.",
+      },
+      recorded: {
+        q: "¿Se graba la llamada?",
+        p1: "No. No guardo la grabación.",
+        p2: "Solo escucho mientras esta página está abierta.",
+        p3: "Lo que escucho se envía por internet para escribir notas. Las notas se quedan en este dispositivo.",
+      },
+      person: {
+        q: "¿Cómo agrego a mi persona?",
+        p1: { before: "Vaya a ", bold1: "Mis llamadas", mid: " y presione ", bold2: "Su persona", after: " arriba." },
+        p2: { before: "Escriba su nombre y correo electrónico, luego presione ", bold: "Guardar", after: "." },
+        p3: "Si una llamada parece una estafa, le envío un correo para que se comunique con usted.",
+      },
+      cost: {
+        q: "¿Tiene algún costo?",
+        p1: "No. Es gratis y no requiere iniciar sesión.",
+      },
+      cantHear: {
+        q: "¿Y si no escucha la llamada?",
+        p1: "Suba el volumen del altavoz de su teléfono o acérquelo más a esta pantalla.",
+        p2: "No puedo buscar señales de alerta hasta que pueda escuchar la llamada.",
+      },
+    },
+  },
 };

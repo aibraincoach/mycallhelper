@@ -455,4 +455,52 @@ export const fr: Messages = {
     removedEmailAddress: "[adresse courriel supprimée]",
     removedNumber: "[numéro supprimé]",
   },
+
+  /** Issue 283 / 279: builder draft Canadian French; flagged false until reviewed. */
+  help: {
+    label: "Aide",
+    title: "Questions",
+    heading: "AIDE",
+    frontLink: "Des questions? Lire l'aide",
+    moreAboutPrivacy: "En savoir plus sur la confidentialité",
+    moreHelp: "Plus d'aide",
+    stillStuck: "Encore besoin d'aide? Demandez à votre proche ou essayez un appel d'exemple pour voir comment ça fonctionne.",
+    addMyPerson: "Ajouter mon proche",
+    backLabel: "Retour",
+    items: {
+      start: {
+        q: "Comment commencer?",
+        p1: "Mettez votre téléphone sur le haut-parleur et posez-le près de cet écran.",
+        p2: { before: "Appuyez sur ", bold1: "Écouter", mid: ". Quand votre navigateur le demande, appuyez sur ", bold2: "Autoriser", after: "." },
+        p3: "Parlez comme d'habitude. Je note ce qui se dit.",
+      },
+      stop: {
+        q: "Que signifie ARRÊT?",
+        p1: "ARRÊT signifie que l'appel ressemble à une fraude. Raccrochez tout de suite.",
+        p2: "Ne donnez aucun code, mot de passe, numéro de carte, carte-cadeau ni accès à votre écran.",
+        p3: "Puis appelez une personne de confiance à un numéro que vous connaissez déjà.",
+      },
+      recorded: {
+        q: "Est-ce enregistré?",
+        p1: "Non. Je ne garde pas l'enregistrement.",
+        p2: "J'écoute seulement pendant que cette page est ouverte.",
+        p3: "Ce que j'entends est envoyé sur Internet pour écrire des notes. Les notes restent sur cet appareil.",
+      },
+      person: {
+        q: "Comment ajouter mon proche?",
+        p1: { before: "Allez dans ", bold1: "Mes appels", mid: " et appuyez sur ", bold2: "Votre proche", after: " en haut." },
+        p2: { before: "Entrez son nom et son courriel, puis appuyez sur ", bold: "Enregistrer", after: "." },
+        p3: "Si un appel ressemble à une fraude, je lui envoie un courriel pour qu'il prenne de vos nouvelles.",
+      },
+      cost: {
+        q: "Est-ce payant?",
+        p1: "Non. C'est gratuit, sans connexion.",
+      },
+      cantHear: {
+        q: "Et si l'application n'entend pas l'appel?",
+        p1: "Montez le volume du haut-parleur ou rapprochez le téléphone de cet écran.",
+        p2: "Je ne peux pas repérer de signes d'alerte tant que je n'entends pas l'appel.",
+      },
+    },
+  },
 };

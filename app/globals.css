@@ -192,7 +192,6 @@
   --radius-g-sheet: 20px;
   --rule-field: 1px;
   --shadow-g-window: 0 8px 48px rgb(0 0 0 / 15%);
-
   /* Issue 278 front-page redraw: painted hillside scene, whole product pieces, step circles. */
   --color-scene-sky-top: #f2d3a6;
   --color-scene-sky-mid: #f8e9cf;
@@ -213,6 +212,10 @@
   --color-step-1-bg: #eef0df;
   --color-step-2-bg: #e6f0e1;
   --color-step-3-bg: #f8e1de;
+
+  /* Issue 283 Help area: subtle row divider and active question fill. */
+  --color-help-rule: #eeefe9;
+  --color-help-active: #ecede7;
 }
 
 /* Warm boards: no paper grain in high contrast (pure black on white). */
@@ -285,6 +288,8 @@
   --color-win-newest: #ffffff;
   --shadow-front-win: none;
   --shadow-front-stop: none;
+  --color-help-rule: #000000;
+  --color-help-active: #ffffff;
   --color-list-bg: #ffffff;
   --color-card: #ffffff;
   --color-card-border: #000000;

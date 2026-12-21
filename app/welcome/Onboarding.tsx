@@ -81,9 +81,14 @@ export function Onboarding() {
             </button>
           </div>
 
-          <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
-            {o.privacy}
-          </p>
+          <div className={styles.metaRow}>
+            <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
+              {o.privacy}
+            </p>
+            <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link">
+              {t.help.frontLink}
+            </Link>
+          </div>
 
           <div className={styles.how}>
             <h2 className="visually-hidden">{o.howTitle}</h2>

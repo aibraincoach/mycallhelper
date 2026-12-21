@@ -457,11 +457,41 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+.metaRow {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+
 .onboardingPrivacy {
-  margin: var(--space-4) 0 0;
+  margin: 0;
   font-size: calc(17px * var(--text-scale));
   line-height: 1.35;
   color: var(--color-ink-muted);
+}
+
+/* Issue 283: underlined 16px link to /help beside/under the privacy line. */
+.onboardingHelpLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  padding: 0;
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: min(calc(16px * var(--text-scale)), 26px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.onboardingHelpLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ink);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* Steps strip inside left column (laptop). */
@@ -742,11 +772,6 @@
   }
 }
 
-/* At 175%+ text: show the first sentence of the lead so every viewport keeps one screen. */
-:global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSublineRest {
-  display: none;
-}
-
 /* Wide at 175%+ text: hide steps strip and tablet frame so large text keeps one screen. */
 @media (min-width: 600px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .how,
@@ -763,6 +788,10 @@
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton,
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingRealCall {
     font-size: min(calc(20px * var(--text-scale)), 32px);
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
+    font-size: min(calc(22px * var(--text-scale)), 34px);
+    margin: var(--space-3) 0 var(--space-4);
   }
 }
 
@@ -824,12 +853,22 @@
     font-size: 18px;
   }
 
+  .metaRow {
+    width: 100%;
+    margin-top: var(--space-1);
+    justify-content: center;
+    gap: 0 var(--space-3);
+  }
+
   .onboardingPrivacy {
-    margin: var(--space-3) 0 0;
-    font-size: 17px;
+    margin: 0;
+    font-size: 16px;
     line-height: 1.3;
-    align-self: center;
     text-align: center;
+  }
+
+  .onboardingHelpLink {
+    font-size: 16px;
   }
 
   .how {
@@ -923,7 +962,7 @@
   }
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
-    font-size: min(calc(20px * var(--text-scale)), 26px);
+    font-size: min(calc(19px * var(--text-scale)), 22px);
     line-height: 1.25;
     margin: var(--space-3) 0 var(--space-4);
   }
@@ -946,12 +985,22 @@
     white-space: nowrap;
   }
 
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .metaRow {
+    justify-content: flex-start;
+    margin-top: var(--space-3);
+    gap: var(--space-1) var(--space-3);
+  }
+
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
-    align-self: flex-start;
     text-align: left;
-    margin-top: var(--space-4);
-    font-size: min(calc(17px * var(--text-scale)), 24px);
+    margin: 0;
+    font-size: min(calc(17px * var(--text-scale)), 22px);
     line-height: 1.25;
+  }
+
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingHelpLink {
+    font-size: 20px;
+    min-height: var(--control-min-size);
   }
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
@@ -186,7 +187,8 @@ function Calm({
   problem: ListeningProblem;
   quiet: boolean;
 }) {
-  const q = useT().listening.quietCard;
+  const t = useT();
+  const q = t.listening.quietCard;
   // Designer 18:51Z: the calm screen has no green status card and no "Hang up if..." block;
   // only a problem or the quiet card takes this slot. The reminder lives under the header.
   if (!problem && !quiet) return null;
@@ -199,6 +201,9 @@ function Calm({
           <p className="status-quiet-text">
             <span className="status-quiet-fix">{q.fix}</span> <span className="status-quiet-why">{q.why}</span>
           </p>
+          <Link href="/help#cant-hear" className="quiet-more-help" data-testid="quiet-more-help">
+            {t.help.moreHelp}
+          </Link>
         </div>
       ) : null}
     </div>
