@@ -396,7 +396,7 @@ test("F3: Try again on the problem screen, still blocked: busy, then the same pr
   await expect(button).toBeEnabled();
   await expect(button).not.toHaveAttribute("aria-busy", "true");
   await expect(page.getByTestId("problem-title")).toBeFocused();
-  await expect(page.getByTestId("problem-alert")).toHaveText("I can't use the microphone");
+  await expect(page.getByTestId("problem-alert")).toHaveText("I'm sorry — I can't use the microphone.");
   expect(await alerts()).toBe(1);
   expect(page.url()).toMatch(/\/problem\?kind=a$/);
 
@@ -512,13 +512,13 @@ test("issue 190: Try again failing with a different problem: focus on the new ti
   await expect(page).toHaveURL(/\/problem\?kind=a$/);
   await expect(page.getByTestId("problem-a")).toBeVisible();
   await expect(page.getByTestId("problem-title")).toBeFocused();
-  await expect(page.getByTestId("problem-title")).toHaveText("I can't use the microphone");
-  await expect(page.getByTestId("problem-alert")).toHaveText("I can't use the microphone");
+  await expect(page.getByTestId("problem-title")).toHaveText("I'm sorry — I can't use the microphone.");
+  await expect(page.getByTestId("problem-alert")).toHaveText("I'm sorry — I can't use the microphone.");
   await page.waitForTimeout(500);
   expect(
     await page.evaluate(() => (window as unknown as { alerts: string[] }).alerts),
     "only the new problem is announced, once",
-  ).toEqual(["I can't use the microphone"]);
+  ).toEqual(["I'm sorry — I can't use the microphone."]);
 });
 
 test("issue 190: after a reload resumes a live call, the call ends, then Back (same page): gated, 0 new getUserMedia", async ({ page }) => {

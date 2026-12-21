@@ -6,8 +6,8 @@ import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 async function expectNotFound(page: import("@playwright/test").Page) {
   const box = page.getByTestId("call-not-found");
-  await expect(box.getByRole("heading", { level: 1 })).toHaveText("I can't find this call");
-  await expect(box.getByText("Calls are saved only on the device that heard them.")).toBeVisible();
+  await expect(box.getByRole("heading", { level: 1 })).toHaveText("I'm sorry — I can't find this call.");
+  await expect(box.getByText("Calls are saved only on the device that heard them, so this one may live on another screen.")).toBeVisible();
   const go = box.getByRole("link", { name: "Go to My calls" });
   await expect(go).toHaveAttribute("href", "/my-calls");
   await expect(page.getByText("Call not found.")).toHaveCount(0);

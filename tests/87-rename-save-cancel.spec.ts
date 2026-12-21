@@ -242,7 +242,7 @@ test.describe("issue 180: Change name has Save changes and Cancel", () => {
     await failWrites(page);
     await page.getByTestId("call-title-save").click();
     const error = page.getByTestId("call-title-error");
-    await expect(error).toHaveText("I couldn't save the new name. Try again.");
+    await expect(error).toHaveText("I couldn't save the new name — I'm sorry. Please try again.");
     await expect(error).toHaveAttribute("role", "alert");
     const input = page.getByTestId("call-title-input");
     await expect(input).toHaveValue("Will not save");

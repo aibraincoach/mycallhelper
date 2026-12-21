@@ -33,7 +33,7 @@ const FILLED_CALL = {
     },
   ],
   todoStates: {
-    "If you gave out any information, call your bank using the number on your card.": false,
+    "If you shared any information, please call your bank on the number on your card.": false,
     "Call the phone company back using the number on your bill, not this number.": false,
   },
   falseAlarm: false,

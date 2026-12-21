@@ -65,7 +65,7 @@ test.describe("call summary UI §4.7", () => {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
     await expect(page.getByTestId("hung-up-well-done")).toHaveText("You hung up");
-    await expect(page.getByTestId("verdict-card")).toContainText("You hung up. Well done.");
+    await expect(page.getByTestId("verdict-card")).toContainText("You hung up. Well done — thank you for trusting me with this call.");
     await page.getByRole("checkbox").check();
     await page.reload();
     await waitForHydration(page);
@@ -111,5 +111,5 @@ test.describe("call summary UI §4.7", () => {
 
 test("summary speech text includes hungUp line", () => {
   const text = summarySpeechText(FILLED_CALL);
-  expect(text).toContain("You hung up. Well done.");
+  expect(text).toContain("You hung up. Well done — thank you for trusting me with this call.");
 });

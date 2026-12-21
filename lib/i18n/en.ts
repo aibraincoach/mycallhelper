@@ -259,7 +259,7 @@ export const en = {
 
   myCalls: {
     startListening: "Start listening",
-    onCallTip: "On a call? Turn on your phone's speaker, put it next to this screen, then press Start listening.",
+    onCallTip: "On a call? Please turn on your phone's speaker, put it next to this screen, then press Start listening.",
     yourHelper: "Your helper:",
     /** Warm boards (issue 236, designer ruling): the brown person row at the top of My calls. */
     yourPerson: "Someone to call for help",
@@ -277,7 +277,7 @@ export const en = {
     searchClear: "Clear",
     searchCancel: "Cancel",
     noMatch: (query: string) => `No calls match "${query}".`,
-    empty: "No calls yet. When you press Start listening, your calls appear here.",
+    empty: "No calls yet. When you press Start listening, your calls will appear here.",
     trySample: "Try a sample call",
     /** The row title of a sample call, and the title a new sample record is saved with. */
     sampleTitle: "Sample call",
@@ -322,47 +322,47 @@ export const en = {
     pageTitle: "When something goes wrong",
     tryAgain: "Try again",
     tryingAgain: "Trying again…",
-    retryFailed: "It didn't start again. Press Try again.",
+    retryFailed: "It didn't start again — I'm sorry. Please press Try again.",
     a: {
-      title: "I can't use the microphone",
-      text: "Your browser is blocking the microphone. Press the small icon to the left of the web address, choose Allow for Microphone, then press Try again.",
+      title: "I'm sorry — I can't use the microphone.",
+      text: "Your browser is blocking the microphone. Please press the small icon to the left of the web address, choose Allow for Microphone, then press Try again.",
       /** The same text as shown, with "Allow" in bold. */
       rich: {
-        before: "Your browser is blocking the microphone. Press the small icon to the left of the web address, choose ",
+        before: "Your browser is blocking the microphone. Please press the small icon to the left of the web address, choose ",
         bold: "Allow",
         after: " for Microphone, then press Try again.",
       },
     },
     b: {
-      title: "I can't find a microphone",
-      text: "This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in.",
+      title: "I'm sorry — I can't find a microphone.",
+      text: "This computer doesn't seem to have a microphone. A laptop or tablet usually has one built in — could you try one of those?",
     },
     c: {
       title: "I've lost the internet connection",
-      text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
+      text: "I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.",
     },
     d: {
       title: "Something went wrong on our side",
-      text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
+      text: "I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.",
     },
     e: {
       title: "This browser can't listen",
-      text: "Open this page in Chrome, Edge, or Safari.",
+      text: "Could you open this page in Chrome, Edge, or Safari?",
     },
     f: {
       title: "The microphone stopped",
-      text: "It stopped when the screen locked or you switched to another app. Press Try again to keep listening.",
+      text: "It stopped when the screen locked or you switched to another app. Please press Try again to keep listening.",
     },
     /**
      * Slice 31 (issue 91, boards *ProblemXL): the last fit step for c and d during listening
      * keeps only the second sentence of their text, verbatim.
      */
-    textShort: "If you're not sure about this call, hang up and call back on a number you trust.",
+    textShort: "If you're not sure about this call, please hang up and call back on a number you trust.",
   },
 
   callNotFound: {
-    title: "I can't find this call",
-    text: "Calls are saved only on the device that heard them.",
+    title: "I'm sorry — I can't find this call.",
+    text: "Calls are saved only on the device that heard them, so this one may live on another screen.",
     goToMyCalls: "Go to My calls",
   },
 
@@ -383,21 +383,21 @@ export const en = {
   summary: {
     writing: "Writing your summary…",
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
-    failed: "I couldn't write a summary of this call. Everything that was said is saved.",
+    failed: "I'm sorry — I couldn't write a summary of this call. Everything that was said is saved.",
     showEverythingSaid: "Show everything that was said",
     /** Issue 77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
-    nothingHeard: "I didn't hear anything on this call.",
+    nothingHeard: "I didn't hear anything on this call. If you were speaking with someone, please try again with the phone closer.",
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },
       careful: { heading: "Be careful", body: "Some things in this call were warning signs. See below." },
-      stop: { heading: "Scam warning", body: "This call sounded like a scam.", hungUpExtra: "You hung up. Well done." },
+      stop: { heading: "Scam warning", body: "This call sounded like a scam.", hungUpExtra: "You hung up. Well done — thank you for trusting me with this call." },
     },
     /** Hit list item 5: the meta line's last fact when the person hung up on the call. */
     hungUpMeta: "You hung up",
     /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, issue 85). */
-    falseAlarmHeading: "You said this warning was a false alarm.",
+    falseAlarmHeading: "You said this warning was a false alarm. Thank you for letting me know.",
     /** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
-    bankTodo: "If you gave out any information, call your bank using the number on your card.",
+    bankTodo: "If you shared any information, please call your bank on the number on your card.",
     callNameLabel: "Call name",
     changeName: "Rename",
     /** Issue 282: the "⋯" menu button on the saved call screen. */
@@ -411,12 +411,12 @@ export const en = {
     warningsTitle: "Warning signs I heard",
     todoTitle: "What to do now",
     deleteCall: "Delete this call",
-    deleteConfirmText: "Delete this call? You can't undo this.",
+    deleteConfirmText: "Delete this call? This can't be undone, so please be sure.",
     deleteConfirm: "Delete",
     deleteKeep: "Keep it",
     /** Slice 59 (issue 180): the name editor's buttons and error line. */
     cancelRename: "Cancel",
-    renameFailed: "I couldn't save the new name. Try again.",
+    renameFailed: "I couldn't save the new name — I'm sorry. Please try again.",
     /** Stands in for the helper's name when they have none. */
     yourHelper: "your helper",
   },
@@ -474,19 +474,19 @@ export const en = {
     },
     /** Slice 37 Part B (B3, issue 225): listening stopped itself; the words the designer signs at merge. */
     sessionStopped: {
-      title: "I've stopped listening",
+      title: "I've stopped listening for now",
       startAgain: "Start again",
-      max: "I listen for 45 minutes at a time. Press Start again to keep going. If you're not sure about this call, hang up and call back on a number you trust.",
-      quiet: "I couldn't hear a call for 10 minutes. Press Start again when you're on a call.",
+      max: "I listen for 45 minutes at a time. Please press Start again to keep going. If you're not sure about this call, please hang up and call back on a number you trust.",
+      quiet: "I couldn't hear a call for 10 minutes. When you're on a call, please press Start again.",
     },
     hearing: {
       hearing: "I can hear the call.",
-      quiet: "I can't hear the call. Turn up your phone's speaker or move the phone closer.",
+      quiet: "I can't hear the call yet. Could you turn up your phone's speaker or move the phone closer?",
     },
     wakeTip: "Tip: keep this screen awake so I can keep listening.",
     notesSaved: "Your notes are saved. Read them after the call.",
     /** The note the app adds when the person presses "This is a false alarm". */
-    falseAlarmNote: "You said this warning was a false alarm.",
+    falseAlarmNote: "You said this warning was a false alarm. Thank you for letting me know.",
     advice: {
       label: "Advice",
       /** Shared with Welcome's "Say this" card. */
@@ -504,9 +504,9 @@ export const en = {
         line: "I'm listening. Talk as you normally would.",
       },
       reference: {
-        label: "Hang up if anyone asks for:",
-        phone: { bold: "Hang up", after: " if they ask for a code, a password, a card number, gift cards, or to see your screen." },
-        title: "Hang up if anyone asks for:",
+        label: "Please hang up if anyone asks for:",
+        phone: { bold: "Please hang up", after: " if they ask for a code, a password, a card number, gift cards, or to see your screen." },
+        title: "Please hang up if anyone asks for:",
         list: [
           "A code sent to your phone",
           "Your password, PIN, or card number",
