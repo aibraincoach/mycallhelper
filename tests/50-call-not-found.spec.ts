@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Slice 33 (Issue 93): a call link opened where the call isn't saved explains itself.
 
@@ -18,7 +18,7 @@ test("a call id this device doesn't have: the page explains, and the button goes
   await page.goto(`${APP}call?id=not-on-this-device`);
   const go = await expectNotFound(page);
   await go.click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
 });
 
 test("no call id at all: the same page, at once", async ({ page }) => {
@@ -27,7 +27,7 @@ test("no call id at all: the same page, at once", async ({ page }) => {
 });
 
 test("a real call still opens", async ({ page }) => {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

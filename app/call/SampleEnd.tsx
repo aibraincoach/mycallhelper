@@ -42,7 +42,7 @@ export function SampleEndBar({ onStartListening }: { onStartListening: () => voi
         <button type="button" className={styles.start} data-testid="sample-end-start" onClick={onStartListening}>
           {t.myCalls.startListening}
         </button>
-        <Link href="/" className={styles.notNow} data-testid="sample-end-not-now" onClick={() => markFirstVisitDone()}>
+        <Link href="/my-calls" className={styles.notNow} data-testid="sample-end-not-now" onClick={() => markFirstVisitDone()}>
           {t.sampleEnd.notNow}
         </Link>
       </div>

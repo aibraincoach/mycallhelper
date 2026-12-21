@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { CHECK_TIMEOUT_MS, createCheckClient, MAX_IN_FLIGHT, SUPERSEDE_AFTER_MS } from "../lib/listening/check-client";
 import { canResumeCall, MAX_LISTEN_MS, RESUME_IDLE_MS } from "../lib/listening/active-call";
 import type { LevelState } from "../lib/listening/level";
@@ -287,7 +287,7 @@ test.describe("issue 148: an idle call is not resumed", () => {
   });
 
   async function seedActive(page: Page, id: string, startedMsAgo: number, lastActiveMsAgo: number, verdict = "careful") {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(
       async ({ id, startedMsAgo, lastActiveMsAgo, verdict }) => {

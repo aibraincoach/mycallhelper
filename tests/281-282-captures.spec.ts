@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say, type ReplyFor } from "./listening-script";
 
 // Captures for issues 281 (transcript rows) and 282 items 2-3 (Listening phone and laptop).
@@ -58,7 +58,7 @@ test.describe("issues 281 and 282 captures", () => {
         fs.mkdirSync(OUT, { recursive: true });
         await page.setViewportSize({ width: size.width, height: size.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
-        await page.goto(APP);
+        await page.goto(MY_CALLS);
         await waitForHydration(page);
         await page.evaluate(async (call) => {
           const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;

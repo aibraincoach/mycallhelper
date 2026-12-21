@@ -1,10 +1,10 @@
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 
 // Slice 30: the app has a tab icon and a Home Screen icon, both at the site root.
 
 test("the page links a tab icon and a Home Screen icon at the root, and both load", async ({ page, request }) => {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   const links = await page.evaluate(() =>
     [...document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')].map((l) => ({

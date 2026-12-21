@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration, writeProofText } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, proofPath, seedSettings, waitForHydration, writeProofText } from "./helpers";
 
 // Slice 32 (Issue 87, 94, 88, 89). Sizes come from the signed canvas boards in
 // design/canvas/ and the phone Welcome fix boards in design/fixes/ (welcome.py).
@@ -57,7 +57,7 @@ test.describe("sizes (Issue 87, 94)", () => {
       }) => {
         await page.setViewportSize({ width: s.width, height: s.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
-        await page.goto(APP);
+        await page.goto(MY_CALLS);
         await waitForHydration(page);
         const start = page.getByRole("button", { name: "Start listening" });
         await expect(start).toBeVisible();
@@ -234,7 +234,7 @@ test.describe("Welcome front page (issue 263)", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
     await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   });
 

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 import { clampHelperName, HELPER_NAME_MAX } from "../lib/helper";
 import { HELPER_EMAIL_LIMITS } from "../lib/helper-email/limits";
@@ -119,7 +119,7 @@ test.describe("R3 My calls dates follow the browser time zone", () => {
         }
       });
       const page = await context.newPage();
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       await page.evaluate(async (startTime) => {
         const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -138,7 +138,7 @@ test.describe("R3 My calls dates follow the browser time zone", () => {
           hungUp: true,
         });
       }, START);
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       await expect(page.getByTestId("call-day-group").first()).toContainText(zone.heading, { timeout: 10_000 });
       const row = page.getByTestId("call-list").locator("li").first();

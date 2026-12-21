@@ -1,8 +1,8 @@
 import { expect, test } from "./fixtures";
-import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 test("My calls list: groups, search, clear, empty search message", async ({ page }) => {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   const now = Date.now();
   const today = new Date(now).toISOString();
@@ -83,7 +83,7 @@ test("My calls list: groups, search, clear, empty search message", async ({ page
 test("empty state when no calls stored", async ({ page }) => {
   // Phone width: Start listening is pinned at the bottom, below the three steps.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -115,7 +115,7 @@ for (const vp of [
     test(`search opens in place at ${vp.width}x${vp.height} 200% ${contrast}: no hint block, input fits`, async ({ page }) => {
       await seedSettings(page, { textStep: 4, contrast });
       await page.setViewportSize(vp);
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       // Issue 263: search is hidden when there are no saved calls, so seed one first.
       await page.evaluate(async () => {
@@ -170,7 +170,7 @@ for (const vp of [
 // Issue 282 item 6: the how-to link moved to Help; My calls has no how-to link and no overlay.
 test("How to use this is gone from My calls (390x844 with three calls)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, proofPath, waitForHydration, writeProofText } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, proofPath, waitForHydration, writeProofText } from "./helpers";
 
 // Slice 03 (Welcome). Each test maps to one SPEC proof-contract item (P1–P8).
 // These start as a first-time visitor unless a test says otherwise.
@@ -52,14 +52,14 @@ test("P1: a first visit opens the front page; Try a sample call starts the sampl
   await page.getByTestId("welcome-try-sample").click();
   await expect(page).toHaveURL(/\/(demo|listening)/);
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
-  await page.goto(APP);
-  await expect(page).toHaveURL(/\/$/);
+  await page.goto(MY_CALLS);
+  await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p1-02-after-sample-my-calls.png"), fullPage: true });
 
   await page.reload();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -163,7 +163,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await phone.fill("416-555-0123");
   await save.click();
 
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
   expect(await getHelper(page)).toEqual({
@@ -222,7 +222,7 @@ test("P4: Try a sample call stores no helper and marks the first visit done", as
   await expect(page).toHaveURL(/\/(demo|listening)/);
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
   expect(await getHelper(page)).toBeUndefined();
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   // Issue 263 gap (c): no person button on empty My calls when no helper or call exists.
   await expect(page.getByTestId("helper-line")).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -250,7 +250,7 @@ test("P5: first visit is one screen with one main action and no blocking step", 
 
   await expect(page).toHaveURL(/\/(demo|listening)/);
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-02-my-calls-after-one-press.png"), fullPage: true });
@@ -274,7 +274,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await finishFirstVisit(page);
   await setHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
   // Issue 263 gap (c): "Your person" stays shown once a call exists, even after clearing the helper.
@@ -297,7 +297,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   });
 
   const openFrom = async (testId: string) => {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.getByTestId(testId).click();
     await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
   };
@@ -319,7 +319,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.screenshot({ path: proofPath("p6-01-edit-mode-from-change.png"), fullPage: true });
   await page.getByLabel("Their name").fill("Sarah Lee");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
 
@@ -331,7 +331,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await expect(page.getByTestId("help-screen")).toBeVisible();
   await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
   await page.getByTestId("top-bar-my-calls").click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
 
@@ -509,7 +509,7 @@ test.describe("P8: every rendered button and link does what its label says", () 
   exercised.push("Try a sample call -> sample call, first visit done, nothing stored");
   await expect(page).toHaveURL(/\/(demo|listening)/);
   expect(await getHelper(page)).toBeUndefined();
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   await expect(page.getByTestId("call-list-empty")).toBeVisible();
 
@@ -522,7 +522,7 @@ test.describe("P8: every rendered button and link does what its label says", () 
   exercised.push("Try a sample call -> listening demo");
   await expect(page).toHaveURL(/\/listening/);
   await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true");
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   exercised.push("My calls reload after sample demo entry");
 
   // Once the first call exists, "Your person" appears and opens Welcome edit mode.

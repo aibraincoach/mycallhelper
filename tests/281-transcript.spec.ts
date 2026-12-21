@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say, type ReplyFor } from "./listening-script";
 import { callSegments } from "../lib/db";
 
@@ -18,7 +18,7 @@ test("callSegments: stored segments win; an old call is one row at 0:00; empty i
 });
 
 async function seedCall(page: import("@playwright/test").Page, call: Record<string, unknown>) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (c) => {
     const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;

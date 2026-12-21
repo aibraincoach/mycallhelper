@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Slice 58 (issue 179, slice 52 F6): the Summary's delete confirmation is a real modal. It opens
 // centred and fully on screen at every size, takes focus on "Keep it", Escape and "Keep it" give
@@ -27,7 +27,7 @@ const CALL = {
 
 async function openSummary(page: Page, settings: { textStep: number; contrast: "normal" | "high" }) {
   await seedSettings(page, settings);
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (call) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -219,7 +219,7 @@ test("Delete goes to My calls and Back doesn't land on the deleted call", async 
   await openSummary(page, { textStep: 0, contrast: "normal" });
   await openDialog(page);
   await page.getByTestId("delete-confirm").click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByTestId("my-calls-screen")).toBeVisible();
   const count = await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -260,7 +260,7 @@ test("Delete is busy (disabled, aria-busy, same box) while the delete is held", 
   }
   await expect(page).toHaveURL(new RegExp(CALL.id));
   await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
 });
 
 test("the browser closing the dialog mid-delete keeps the page in step, and the delete still finishes", async ({ page }) => {
@@ -274,7 +274,7 @@ test("the browser closing the dialog mid-delete keeps the page in step, and the 
   await page.getByTestId("delete-dialog").evaluate((el: HTMLDialogElement) => el.close());
   await expect(page.getByTestId("delete-dialog")).toHaveCount(0);
   await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/my-calls$/);
 });
 
 test("a failed delete keeps the dialog open with focus back on Delete", async ({ page }) => {

@@ -585,7 +585,7 @@ export function ListeningScreen() {
       }
       if (!call) {
         listeningBarStore.set(null);
-        router.push("/");
+        router.push("/my-calls");
         return;
       }
       await endCall({
@@ -631,7 +631,7 @@ export function ListeningScreen() {
     sourceRef.current = null;
     listeningBarStore.set(null);
     if (typeof window !== "undefined" && window.history.length > 1) router.back();
-    else router.push("/");
+    else router.push("/my-calls");
   }, [router]);
 
   // Open the audio source and the call, then connect.

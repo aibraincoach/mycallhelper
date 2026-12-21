@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { sampleReply, SAMPLE_LINES, SAMPLE_NOTES, type ReplyFor } from "./listening-script";
 import {
   endMic,
@@ -374,7 +374,7 @@ test.describe("issue 144 case 6: a listening tab reopened days later", () => {
   test("6b /listening opened cold with no active call does not start the microphone by itself (issue 166)", async ({ page }) => {
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.goto(`${APP}listening`);
     await page.waitForTimeout(2_000);

@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 
 // Large-print ("sharp") Summary lane: before (origin/main) and after captures, with the layout
 // facts asserted on every run (no sideways overflow, no target under 44x44, no mid-word break in
@@ -130,7 +130,7 @@ for (const size of SIZES)
         await page.clock.install({ time: NOW });
         // Writing state: the summary request is held, so "Writing your summary…" stays up.
         await page.route("**/api/summary", () => new Promise(() => {}));
-        await page.goto(APP);
+        await page.goto(MY_CALLS);
         await waitForHydration(page);
         await page.evaluate(async (calls) => {
           const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void>; putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
@@ -168,7 +168,7 @@ for (const contrast of ["normal", "high"] as const)
     await page.setViewportSize({ width: 320, height: 568 });
     await seedSettings(page, { textStep: 4, contrast });
     await page.clock.install({ time: NOW });
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (calls) => {
       const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;

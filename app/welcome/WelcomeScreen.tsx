@@ -124,7 +124,7 @@ export function WelcomeScreen() {
     // Always mark the first visit done: saving the person form (edit mode) lands on My calls,
     // which would otherwise bounce back to Welcome when the form was opened before any skip.
     markFirstVisitDone();
-    router.push("/");
+    router.push("/my-calls");
   };
 
   const onSubmit = async (event: FormEvent) => {
@@ -285,7 +285,7 @@ export function WelcomeScreen() {
                   {w.save}
                 </button>
                 <Link
-                  href="/"
+                  href="/my-calls"
                   className={styles.notNow}
                   data-testid="welcome-not-now"
                   onClick={(event) => {

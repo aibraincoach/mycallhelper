@@ -9,7 +9,7 @@ export function CallNotFound() {
     <div className={styles.wrap} data-testid="call-not-found">
       <h1 className={styles.title}>{c.title}</h1>
       <p className={styles.text}>{c.text}</p>
-      <Link href="/" className={styles.button}>
+      <Link href="/my-calls" className={styles.button}>
         {c.goToMyCalls}
       </Link>
     </div>

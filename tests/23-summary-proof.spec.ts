@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, proofPath, seedSettings } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings } from "./helpers";
 import { SUMMARY_FAILED } from "../lib/summary/display";
 
 const PROOF_ROOT =
@@ -54,7 +54,7 @@ async function captureCallScreen(
 
 test.describe("slice 08 proof captures", () => {
   test("after: summary-filled call screen", async ({ page }) => {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.evaluate(async (call) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       await db.putCall(call);
@@ -77,7 +77,7 @@ test.describe("slice 08 proof captures", () => {
     await page.route("**/api/summary", (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false }) }),
     );
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       await db.putCall({

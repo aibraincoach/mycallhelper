@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 const HELP = "/help";
@@ -99,7 +99,7 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("welcome-help-link")).toHaveAttribute("href", /\/help$/);
 
     // My calls: "?" in top bar opens Help; the old how-to link is gone (#282 item 6).
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await expect(page.getByTestId("top-bar-help")).toBeVisible();
     await expect(page.getByTestId("how-to-use")).toHaveCount(0);

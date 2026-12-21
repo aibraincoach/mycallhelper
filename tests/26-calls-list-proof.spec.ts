@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 const PROOF_ROOT =
   process.env.SLICE_09A_PROOF_DIR ?? proofPath("slice-09a").replace(/\/slice-09a$/, "");
@@ -65,7 +65,7 @@ async function seedListProofCalls(page: import("@playwright/test").Page) {
 
 test.describe("slice 09a proof captures", () => {
   test("after: My calls list with three verdict labels", async ({ page }) => {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await seedListProofCalls(page);
     await page.reload();

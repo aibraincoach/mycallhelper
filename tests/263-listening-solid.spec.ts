@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP } from "./helpers";
+import { APP, MY_CALLS } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
 import {
   cleanCompletedTranscript,
@@ -90,7 +90,7 @@ async function holdSaves(page: Page) {
 const releaseSaves = (page: Page) => page.evaluate(() => (window as unknown as { __releaseSave: () => void }).__releaseSave());
 
 async function gotoListening(page: Page): Promise<void> {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }
@@ -563,7 +563,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
       };
     });
     await page.getByTestId("cancel-connecting").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
     expect(await page.evaluate(() => sessionStorage.getItem("__micStoppedOnCancel")), "the microphone is stopped on Cancel").toBe("1");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
 
@@ -573,7 +573,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await gotoListening(page);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("connect-go-back").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
   });
 
   test("reduced motion: the connecting bars stay still and there is no fade overlay", async ({ page }) => {

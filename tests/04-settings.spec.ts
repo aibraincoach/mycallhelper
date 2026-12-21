@@ -1,9 +1,9 @@
 import { expect, test } from "./fixtures";
-import { APP, proofPath } from "./helpers";
+import { APP, MY_CALLS, proofPath } from "./helpers";
 
 test("text size and high contrast survive a reload", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
 
   // Start from the defaults.
   await page.evaluate(() => window.localStorage.removeItem("mch.settings"));
