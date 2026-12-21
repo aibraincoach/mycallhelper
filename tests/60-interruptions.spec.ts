@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor } from "./listening-script";
 
 // Slice 40D Section A (issue 144): interruptions and a bad network during a call.
@@ -371,7 +371,7 @@ test.describe("slice 40D: interruptions during a call", () => {
 
   test("N8 back days later: a call left active 3 days ago does not reopen as a live call", async ({ page }) => {
     await routeChecks(page, growingReply);
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     const oldId = "call-3-days-old";
     await page.evaluate(async (id) => {
@@ -401,7 +401,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     await page.close();
 
     const again = await context.newPage();
-    await again.goto(APP);
+    await again.goto(MY_CALLS);
     await waitForHydration(again);
     await expect(again.getByTestId("listening-pill")).toHaveCount(0);
     await expect(again.getByTestId("call-row")).toHaveCount(1);

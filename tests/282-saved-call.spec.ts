@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 282 item 4: the saved call's Granola layout: round back + Aa top bar, 40/30px Literata
 // title with one round More menu (Rename, Read aloud, Email, Delete), one non-wrapping chip row,
@@ -24,7 +24,7 @@ const CALL = {
 };
 
 async function seed(page: Page, call: Record<string, unknown> = CALL) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (record) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

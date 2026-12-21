@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 const PROOF_ROOT =
   process.env.DESIGN_PORT_WAVE3_PROOF_DIR ?? path.join(__dirname, "..", "proof", "design-port", "wave-3");
@@ -56,7 +56,7 @@ async function seedCanvasDemoCalls(page: import("@playwright/test").Page) {
 
 test.describe("design port wave 3 proof", () => {
   test("My calls matches canvas demo content at four sizes", async ({ page }) => {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await seedCanvasDemoCalls(page);
     await page.reload();

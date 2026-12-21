@@ -13,7 +13,7 @@ export function NotFound() {
     <div className={styles.nfPage} data-testid="not-found">
       <section className={styles.nfHero}>
         <h1 className={styles.nfTitle}>{t.notFound.title}</h1>
-        <Link href="/" className={styles.nfButton}>
+        <Link href="/my-calls" className={styles.nfButton}>
           {t.callNotFound.goToMyCalls}
         </Link>
       </section>

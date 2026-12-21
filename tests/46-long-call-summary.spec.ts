@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import fs from "node:fs";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { SHOW_EVERYTHING_SAID, SUMMARY_FAILED } from "../lib/summary/display";
 import { MAX_SUMMARY_TEXT_CHARS, handleSummaryRequest } from "../lib/server/scam-check/summary-route";
 
@@ -69,7 +69,7 @@ test.describe("R2 a longer call sends its start and its end", () => {
 });
 
 async function seed(page: Page, call: Record<string, unknown>) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (c) => {
     const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;

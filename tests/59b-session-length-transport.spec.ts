@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 
 // Slice 37 Part B, B1/B5: what happens to the connection and the microphone at the limit.
@@ -99,7 +99,7 @@ test.describe("B1 transport (stubbed WebRTC, fake microphone)", () => {
     await stubWebRtc(page);
     await page.clock.install();
     // Slice 51 (issue 166): the microphone opens only after a press; leave the same one-shot intent.
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     await waitForHydration(page);

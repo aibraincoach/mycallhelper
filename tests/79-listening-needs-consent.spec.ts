@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 
 // Slice 51, issue 166: opening /listening cold (a bookmark, a restored tab, Back,
@@ -181,7 +181,7 @@ async function expectGated(page: Page): Promise<void> {
 }
 
 async function startFromMyCalls(page: Page): Promise<void> {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
   await expectListening(page);
@@ -249,7 +249,7 @@ test("one-shot: a second visit to /listening in the same tab, call ended, no fre
 
 test("stale press (2 minutes old, an idle tab): gated, 0 getUserMedia", async ({ page }) => {
   await setUp(page);
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now() - 2 * 60 * 1000)));
   await page.goto(`${APP}listening`);
@@ -263,7 +263,7 @@ test("stale press (2 minutes old, an idle tab): gated, 0 getUserMedia", async ({
  * takes its "reload of a live call?" branch and reads the record (hasResumableCall).
  */
 async function reloadListeningWithCall(page: Page, id: string, lastActiveMsAgo: number): Promise<void> {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(
     async ({ id, ago }) => {
@@ -440,7 +440,7 @@ test("Back then Forward during a live call: One more step, mic closed, 0 new get
 
 test("a press, then leaving before the mic opens, then Forward within 60 s: One more step, 0 new getUserMedia", async ({ page }) => {
   await setUp(page);
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("gumSlow", "1"));
   await page.getByRole("button", { name: "Start listening" }).click();
@@ -477,7 +477,7 @@ test("issue 197: a press, then the microphone fails slowly: straight to the prob
   await setUp(page);
   await watchListeningUi(page);
   const seenUrls = urlsSeen(page);
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   // The microphone answers "blocked" after 1 s, once the press has reached /listening.
   await page.evaluate(() => sessionStorage.setItem("gumDeny", "1"));

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 
 // Slice 23 (#84, date half): My calls always shows which day its calls are from.
 const base = { length: 120, about: ["A call."], notes: [], fullText: "", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: true };
@@ -13,7 +13,7 @@ const daysAgo = (d: number, hour = 10) => {
 const weekdayHeading = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" });
 
 async function seed(page: Page, calls: Array<{ id: string; at: Date }>) {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(
     async ([list, b]) => {

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { HELPER_EMAIL_LIVE } from "../lib/helper-email/display";
 
@@ -51,7 +51,7 @@ test.describe("helper email off", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: { getHelper(): Promise<unknown> } }).__myCallHelperDb.getHelper());
     expect(saved).toMatchObject({ name: "Sarah", email: "", phone: "416-555-0123" });
     // Edit mode says the same, and a typed email must still look right.
@@ -129,7 +129,7 @@ test.describe("helper email off", () => {
   });
 
   test("an older call that really was emailed still says so on its summary", async ({ page }) => {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -220,7 +220,7 @@ for (const live of [true, false]) {
         test(`summary ${tag}`, async ({ page }) => {
           await page.setViewportSize({ width: size.width, height: size.height });
           await seedSettings(page, { textStep: step, contrast: "normal" });
-          await page.goto(APP);
+          await page.goto(MY_CALLS);
           await waitForHydration(page);
           await page.evaluate(async () => {
             const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Slice 34 (issues 128 and 125): nobody scrolls sideways on the call summary, and a long title
 // wraps inside the screen. Every verdict, a failed summary, a 60-character title and a title that
@@ -45,7 +45,7 @@ for (const width of [320, 360, 390])
       test(`summary ${width}px ${pct}% ${contrast}: no sideways scroll, nothing past the edge`, async ({ page }) => {
         await page.setViewportSize({ width, height: 780 });
         await seedSettings(page, { textStep: step, contrast });
-        await page.goto(APP);
+        await page.goto(MY_CALLS);
         await waitForHydration(page);
         await page.evaluate(async (calls) => {
           const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import type { ProblemKind } from "../lib/listening/audio-source";
 
 const PROOF_ROOT =
@@ -19,7 +19,7 @@ const KINDS: ProblemKind[] = ["a", "b", "c", "d", "e"];
 test.describe("design port wave 8 problems proof", () => {
   for (const kind of KINDS) {
     test(`problem ${kind} at 1280 and 360`, async ({ page }) => {
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await waitForHydration(page);
       for (const cell of MATRIX) {
         await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });

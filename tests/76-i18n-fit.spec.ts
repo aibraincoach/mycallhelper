@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, proofPath, seedSettings, waitForHydration, writeProofText } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration, writeProofText } from "./helpers";
 import { clippedText, midWordBreaksIntl, previewLang, SARAH_PHONE, seed, seededCalls } from "./i18n-helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 import { messages } from "../lib/i18n";
@@ -208,7 +208,7 @@ for (const { lang, size, step, contrast } of CELLS) {
             const c = seededCalls(lang);
             // My calls with the helper line ("Su persona de confianza:") and the calls.
             await seed(page, { helper: SARAH_PHONE, calls: [c.stop, c.careful, c.ok] });
-            await page.goto(APP);
+            await page.goto(MY_CALLS);
             await waitForHydration(page);
             await page.getByTestId("call-list").waitFor();
             await expect(page.locator("html")).toHaveAttribute("lang", lang);
@@ -232,7 +232,7 @@ for (const { lang, size, step, contrast } of CELLS) {
               const db = (window as unknown as { __myCallHelperDb: { clearHelper(): Promise<void> } }).__myCallHelperDb;
               await db.clearHelper();
             });
-            await page.goto(APP);
+            await page.goto(MY_CALLS);
             await waitForHydration(page);
             await expect(page.locator("html")).toHaveAttribute("lang", lang);
             failures.push(...(await pageFailures(page, "my-calls-no-helper")));

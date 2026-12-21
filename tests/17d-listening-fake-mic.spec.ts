@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, proofPath, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, proofPath, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW, FAKE_UI_DENY, noPaidCalls } from "./no-paid-calls";
 
 // Slice 07 wave A, offline half (no paid API; see no-paid-calls.ts). Real
@@ -15,7 +15,7 @@ test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded
 
 test("§4.3 copy; the service failing to start -> the connecting failed card, nothing claims to listen", async ({ page }) => {
   await noPaidCalls(page, "fail");
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.getByRole("button", { name: "Start listening" }).click();
   await expect(page).toHaveURL(/\/allow-microphone$/);

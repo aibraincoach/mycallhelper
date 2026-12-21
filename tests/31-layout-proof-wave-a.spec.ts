@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import {
   assertLayoutCell,
   captureLayoutFailure,
@@ -110,7 +110,7 @@ async function holdAudioUntilPress(page: import("@playwright/test").Page): Promi
 }
 
 async function seedIndexedDb(page: import("@playwright/test").Page): Promise<void> {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (calls) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

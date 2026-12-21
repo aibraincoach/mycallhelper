@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 
 /**
  * Slice 59 (issue 180, review F4): renaming a call on the Summary has visible "Save changes" and
@@ -29,7 +29,7 @@ const CALL = {
 };
 
 async function seed(page: Page): Promise<void> {
-  await page.goto(APP);
+  await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (record) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 263 remaining screens: problem/error states, 404, demo start and sample-call end.
 // Designer 18:51Z–02:55Z values and the one-screen rule (2:56Z).
@@ -90,7 +90,7 @@ test.describe("404 / not found", () => {
     const box = page.getByTestId("not-found");
     await expect(box.getByRole("heading", { level: 1 })).toHaveText("I can't find this page.");
     const go = box.getByRole("link", { name: "Go to My calls" });
-    await expect(go).toHaveAttribute("href", "/");
+    await expect(go).toHaveAttribute("href", "/my-calls");
     // Issue 282: the full top bar stays on the 404.
     await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
     await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
@@ -177,7 +177,7 @@ test.describe("404 / not found", () => {
     expect(m.bandBtn.text).toBe("Try a sample call");
     expect(m.bandBtn.href).toBe("/demo");
     await go.click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
   });
 
   test("laptop 404: Literata 56 title and the band below the fold", async ({ page }) => {
@@ -314,7 +314,7 @@ test.describe("sample call end", () => {
   };
 
   async function seedCall(page: Page, call: Record<string, unknown>) {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (c) => {
       const db = (window as unknown as { __myCallHelperDb: { putCall(call: unknown): Promise<void> } }).__myCallHelperDb;
@@ -396,7 +396,7 @@ test.describe("sample call end", () => {
     expect(m.overflowX).toBeLessThanOrEqual(0);
 
     await page.getByTestId("sample-end-not-now").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/my-calls$/);
   });
 
   test("Start listening opens the microphone step when permission is not granted yet", async ({ page }) => {

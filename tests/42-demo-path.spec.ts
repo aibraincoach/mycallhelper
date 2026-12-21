@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 // Slice 16 Part A (#80, #81): the sample-call path. No paid calls: the check
@@ -74,7 +74,7 @@ test.describe("A2 a sample and a real call never mix", () => {
     await openScriptedSample(page);
     const sample = await activeCall(page);
     expect(sample?.demo).toBe(true);
-    await page.goto(APP); // leave mid-sample (Back / My calls)
+    await page.goto(MY_CALLS); // leave mid-sample (Back / My calls)
     await waitForHydration(page);
     await openScripted(page);
     const real = await activeCall(page);
@@ -88,7 +88,7 @@ test.describe("A2 a sample and a real call never mix", () => {
     await openScripted(page);
     const real = await activeCall(page);
     expect(real?.demo).not.toBe(true);
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await openScriptedSample(page);
     const sample = await activeCall(page);
@@ -110,7 +110,7 @@ test.describe("levels on the sample path (scripted, no paid calls)", () => {
     await page.route("**/api/summary", (r) =>
       r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, title: "Sample call", about: ["Kevin called."], verdict: "stop", reasons: [], todo: [] }) }),
     );
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (h) => {
       const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void> } }).__myCallHelperDb;
@@ -138,7 +138,7 @@ test.describe("tidy leftover samples (Part B addition)", () => {
   const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 
   async function seed(page: Page, calls: object[]) {
-    await page.goto(APP);
+    await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.evaluate(async (list) => {
       const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;

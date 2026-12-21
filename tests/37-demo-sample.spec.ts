@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, proofPath } from "./helpers";
+import { APP, MY_CALLS, proofPath } from "./helpers";
 import { DEMO_SAMPLE_WAV_PATH } from "../lib/listening/demo-audio";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 
@@ -149,7 +149,7 @@ test.describe("slice 11 sample demo", () => {
     // Stop listening (or leaving) leaves zero active destination connections.
     const stop = page.getByTestId("stop-listening").first();
     if (await stop.isVisible()) await stop.click();
-    else await page.goto(APP);
+    else await page.goto(MY_CALLS);
     await expect.poll(async () => (await audioSpy(page)).active, { timeout: 30_000 }).toBe(0);
     // A second demo replaces the first: still never two at once. A full
     // navigation re-runs the init script, so the spy counts the second demo alone.
@@ -195,7 +195,7 @@ test.describe("slice 11 sample demo", () => {
       await page.route("**/api/transcription/secret", (route) =>
         route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false }) }),
       );
-      await page.goto(APP);
+      await page.goto(MY_CALLS);
       await page.getByRole("button", { name: "Start listening" }).click();
       await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 60_000 });
       expect((await audioSpy(page)).destConnectCalls).toBe(0);
