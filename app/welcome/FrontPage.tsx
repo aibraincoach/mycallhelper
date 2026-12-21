@@ -66,7 +66,7 @@ export function FrontPage() {
                   </span>
                   {m.listening}
                 </span>
-                <span className={styles.chipOk}>{m.ok}</span>
+                <span className={`${styles.chip} ${styles.chipOk}`}>{m.ok}</span>
               </div>
               <div className={styles.seg}>
                 <span className={styles.segOn}>{m.notesTab}</span>
