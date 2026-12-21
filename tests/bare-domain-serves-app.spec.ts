@@ -14,6 +14,8 @@ test.describe("bare domain", () => {
     const raw = await request.get(`${origin}/`, { maxRedirects: 0 });
     expect(raw.status()).toBe(200);
     expect(raw.headers()["location"]).toBeUndefined();
+    // Server HTML contains the front-page headline (crawlers and link previews).
+    expect(await raw.text()).toContain("I warn you when a phone call is a scam.");
 
     const res = await page.goto(`${origin}/`);
     expect(res?.status()).toBe(200);

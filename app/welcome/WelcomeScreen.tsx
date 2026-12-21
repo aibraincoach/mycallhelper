@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
@@ -20,13 +20,11 @@ const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Bo
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
 
-export function WelcomeScreen() {
+export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {}) {
   const t = useT();
   const w = t.welcome;
   const HINTS = w.hints;
   const router = useRouter();
-  const params = useSearchParams();
-  const editMode = params.get("mode") === "edit";
   const emailLive = useHelperEmailLive();
 
   const [fields, setFields] = useState<Fields>(EMPTY);
