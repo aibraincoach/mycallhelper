@@ -2302,6 +2302,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 [data-text-step="3"] .listening .listening-body,
 [data-text-step="4"] .listening .listening-body {
   overflow-y: auto;
+  /* Room to scroll the last line clear of the bottom bar. */
+  padding-bottom: 92px;
 }
 [data-text-step="3"] .listening .notes,
 [data-text-step="4"] .listening .notes {
@@ -2531,4 +2533,25 @@ html:not([data-contrast="high"]) .listening[data-level="stop"] .stop-block {
 /* High contrast: the tip card keeps an edge so it reads as a card on the white page. */
 [data-contrast="high"] .listening .v4-tip {
   border: 3px solid var(--color-v4-line);
+}
+
+
+/* Phone at 175%+: the tip's second line is reassurance, not safety; it steps aside so the
+   card and the first note fit above the bottom bar. The note time stacks above its line so
+   it never collides with the words. */
+@media (max-width: 499.98px) {
+  [data-text-step="3"] .listening .v4-tip-calm,
+  [data-text-step="4"] .listening .v4-tip-calm {
+    display: none;
+  }
+}
+[data-text-step="3"] .listening .note,
+[data-text-step="4"] .listening .note {
+  flex-direction: column;
+  gap: 4px;
+}
+[data-text-step="3"] .listening .note-time,
+[data-text-step="4"] .listening .note-time {
+  width: auto;
+  padding-top: 0;
 }
