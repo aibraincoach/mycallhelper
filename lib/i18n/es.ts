@@ -255,7 +255,9 @@ export const es: Messages = {
 
   sampleEnd: {
     practice: "Era una llamada de práctica.",
-    ready: "¿Listo para una llamada real?",
+    realLine: "En una llamada real hago lo mismo: escribo notas y muestro ALTO si piden un código, dinero o su pantalla.",
+    startReal: "Empezar una llamada real",
+    readNotes: "Leer las notas de práctica",
     notNow: "Ahora no",
   },
 
@@ -303,9 +305,12 @@ export const es: Messages = {
   },
 
   demo: {
-    title: "Llamada de ejemplo",
-    lede: "Esto reproduce una llamada de estafa inventada para que vea lo que hago. No usa su micrófono.",
-    start: "Iniciar la llamada de ejemplo",
+    barTitle: "Llamada de ejemplo",
+    title: "Pruebe primero una llamada de práctica.",
+    lede: "Escuchará una llamada de estafa inventada. Vea cómo escribo notas y luego muestro ALTO.",
+    ticks: ["Aproximadamente un minuto", "No usa su micrófono", "No se guarda nada"],
+    start: "Empezar la llamada de práctica",
+    hint: "Suba el volumen para poder oírla.",
   },
 
   listening: {

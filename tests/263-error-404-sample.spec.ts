@@ -250,13 +250,19 @@ async function holdAudioUntilPress(page: Page): Promise<void> {
 }
 
 test.describe("demo start screen", () => {
-  test("Granola values and one screen at 390x844, 100% and 200%", async ({ page }) => {
+  test("V3 values and one screen at 390x844, 100% and 200%", async ({ page }) => {
     for (const step of [0, 4] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await holdAudioUntilPress(page);
       await page.goto(`${APP}demo`);
       await expect(page.getByTestId("demo-start-button")).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try a practice call first.");
+      await expect(page.getByText("About one minute")).toBeVisible();
+      await expect(page.getByText("It doesn't use your microphone")).toBeVisible();
+      await expect(page.getByText("Nothing is saved")).toBeVisible();
+      await expect(page.getByText("Turn your volume up so you can hear it.")).toBeVisible();
+      await expect(page.getByTestId("top-bar-demo-title")).toHaveText("Sample call");
       const m = await page.evaluate(() => {
         const h1 = document.querySelector("h1")!;
         const cs = getComputedStyle(h1);
@@ -267,29 +273,29 @@ test.describe("demo start screen", () => {
         const range = document.createRange();
         range.selectNodeContents(label);
         const lines = Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0).length;
+        const hint = document.querySelector("[class*='hint']")!;
         return {
-          family: cs.fontFamily.toLowerCase(),
-          weight: cs.fontWeight,
-          bg: bcs.backgroundColor,
-          color: bcs.color,
-          radius: bcs.borderTopLeftRadius,
-          h: r.height,
+          family: cs.fontFamily.toLowerCase(), weight: cs.fontWeight, size: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight),
+          bg: bcs.backgroundColor, color: bcs.color, radius: bcs.borderTopLeftRadius, h: r.height,
           buttonIn: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth,
-          overflow: document.documentElement.scrollHeight - window.innerHeight,
-          whiteSpace: bcs.whiteSpace,
-          lines,
-          fits: btn.scrollWidth <= btn.clientWidth + 1,
+          overflow: document.documentElement.scrollHeight - window.innerHeight, whiteSpace: bcs.whiteSpace,
+          lines, label: label.textContent?.trim(), fits: btn.scrollWidth <= btn.clientWidth + 1,
+          hintSize: parseFloat(getComputedStyle(hint).fontSize),
         };
       });
       expect(m.family).toContain("literata");
       expect(m.weight).toBe("400");
-      expect(m.bg).toBe("rgb(19, 20, 15)");
+      expect(m.size).toBeCloseTo(40, 0);
+      expect(m.lineHeight).toBeCloseTo(60, 0);
+      expect(m.bg).toBe("rgb(70, 82, 26)");
       expect(m.color).toBe("rgb(255, 255, 255)");
       expect(m.radius).toBe("999px");
-      expect(m.h).toBeGreaterThanOrEqual(56);
+      expect(m.h).toBeGreaterThanOrEqual(64);
+      expect(m.label).toBe("Start the practice call");
+      expect(m.hintSize).toBeCloseTo(17, 0);
       expect(m.buttonIn, `step ${step}: Start button on screen`).toBe(true);
       expect(m.overflow, `step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
-      expect(m.lines, `step ${step}: Start the sample call stays on one line`).toBe(1);
+      expect(m.lines, `step ${step}: Start the practice call stays on one line`).toBe(1);
       expect(m.fits, `step ${step}: label fits inside the pill`).toBe(true);
       if (step === 4) expect(m.whiteSpace).toBe("nowrap");
     }
@@ -298,21 +304,12 @@ test.describe("demo start screen", () => {
 
 test.describe("sample call end", () => {
   const DEMO = {
-    id: "demo-end-1",
-    demo: true,
-    startTime: "2026-12-20T10:00:00.000Z",
-    length: 40,
-    title: "Sample call",
-    about: ["Kevin called about the account."],
-    notes: ["Said he was Kevin."],
-    fullText: "Hi, this is Kevin from the phone company.",
-    verdict: "stop",
+    id: "demo-end-1", demo: true, startTime: "2026-12-20T10:00:00.000Z", length: 40, title: "Sample call",
+    about: ["Kevin called about the account."], notes: ["Said he was Kevin."],
+    fullText: "Hi, this is Kevin from the phone company.", verdict: "stop",
     reasons: [{ quote: "read me the code", why: "That code unlocks your account." }],
-    todoStates: {},
-    falseAlarm: false,
-    hungUp: true,
+    todoStates: {}, falseAlarm: false, hungUp: true,
   };
-
   async function seedCall(page: Page, call: Record<string, unknown>) {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
@@ -321,85 +318,71 @@ test.describe("sample call end", () => {
       await db.putCall(c);
     }, call);
   }
-
-  test("practice strip, green hung-up chip, pinned Ready/Start listening/Not now", async ({ page }) => {
+  test("V3 practice end: green tick, Literata 40/56 title, one real-call line, olive Start on a real call, outline Read the practice notes, Not now", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedCall(page, DEMO);
     await page.goto(`${APP}call?id=${DEMO.id}`);
-    await expect(page.getByTestId("call-summary")).toBeVisible();
-    await expect(page.getByTestId("call-summary")).toHaveAttribute("data-demo", "true");
-
-    const strip = page.getByTestId("sample-end-strip");
-    await expect(strip).toHaveText("That was a practice call.");
-    const stripStyle = await strip.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return {
-        bg: cs.backgroundColor,
-        top: el.getBoundingClientRect().top,
-        inView: el.getBoundingClientRect().bottom <= window.innerHeight,
-        fontSize: parseFloat(cs.fontSize),
-        weight: cs.fontWeight,
-        transform: cs.textTransform,
-        color: cs.color,
-      };
-    });
-    expect(stripStyle.bg).toBe("rgb(241, 242, 237)");
-    expect(stripStyle.inView).toBe(true);
-    // Designer follow-up: the practice strip is a small label, not body-sized text.
-    expect(stripStyle.fontSize).toBeLessThanOrEqual(14);
-    expect(stripStyle.weight).toBe("700");
-    expect(stripStyle.transform).toBe("uppercase");
-    expect(stripStyle.color).toBe("rgb(74, 75, 70)");
-
-    const chip = page.getByTestId("hung-up-well-done");
-    await expect(chip).toBeVisible();
-    await expect(chip).toContainText("You hung up. Well done.");
-
-    const bar = page.getByTestId("sample-end-bar");
-    await expect(bar).toBeVisible();
+    const end = page.getByTestId("sample-end");
+    await expect(end).toBeVisible();
+    await expect(end.getByRole("heading", { level: 1 })).toHaveText("That was a practice call.");
+    await expect(end).toContainText("On a real call, I do the same: I write notes, and I show STOP if they ask for a code, money or your screen.");
+    await expect(page.getByTestId("sample-end-read-notes")).toHaveText("Read the practice notes");
+    await expect(page.getByTestId("sample-end-not-now")).toHaveText("Not now");
     const m = await page.evaluate(() => {
-      const bar = document.querySelector('[data-testid="sample-end-bar"]')!;
-      const ready = bar.querySelector("p")!;
+      const end = document.querySelector('[data-testid="sample-end"]')!;
+      const tick = end.querySelector("[class*='tick']")!;
+      const title = end.querySelector("h1")!;
+      const line = end.querySelector("p")!;
       const start = document.querySelector('[data-testid="sample-end-start"]')!;
+      const read = document.querySelector('[data-testid="sample-end-read-notes"]')!;
       const notNow = document.querySelector('[data-testid="sample-end-not-now"]')!;
-      const rcs = getComputedStyle(ready);
-      const scs = getComputedStyle(start);
-      const ncs = getComputedStyle(notNow);
-      const br = bar.getBoundingClientRect();
-      const nr = notNow.getBoundingClientRect();
-      const sr = start.getBoundingClientRect();
+      const rcs = getComputedStyle(read), scs = getComputedStyle(start), tcs = getComputedStyle(title), ncs = getComputedStyle(notNow);
+      const sr = start.getBoundingClientRect(), rr = read.getBoundingClientRect(), nr = notNow.getBoundingClientRect(), tr = tick.getBoundingClientRect();
       return {
-        ready: { text: ready.textContent?.trim(), family: rcs.fontFamily.toLowerCase(), weight: rcs.fontWeight, size: parseFloat(rcs.fontSize) },
+        tick: { bg: getComputedStyle(tick).backgroundColor, color: getComputedStyle(tick).color, w: tr.width, h: tr.height, radius: getComputedStyle(tick).borderTopLeftRadius },
+        title: { family: tcs.fontFamily.toLowerCase(), weight: tcs.fontWeight, size: parseFloat(tcs.fontSize), lineHeight: parseFloat(tcs.lineHeight) },
+        line: { size: parseFloat(getComputedStyle(line).fontSize), text: line.textContent?.trim() },
         start: { text: start.textContent?.trim(), bg: scs.backgroundColor, color: scs.color, radius: scs.borderTopLeftRadius, h: sr.height },
+        read: { text: read.textContent?.trim(), bg: rcs.backgroundColor, color: rcs.color, borderWidth: parseFloat(rcs.borderTopWidth), borderStyle: rcs.borderTopStyle, borderColor: rcs.borderTopColor, radius: rcs.borderTopLeftRadius, h: rr.height },
         notNow: { text: notNow.textContent?.trim(), decoration: ncs.textDecorationLine, h: nr.height },
-        pinnedBottom: Math.abs(window.innerHeight - br.bottom) < 1.5,
-        startIn: sr.top >= 0 && sr.bottom <= window.innerHeight,
-        notNowIn: nr.top >= 0 && nr.bottom <= window.innerHeight,
+        startIn: sr.top >= 0 && sr.bottom <= window.innerHeight, readIn: rr.top >= 0 && rr.bottom <= window.innerHeight, notNowIn: nr.top >= 0 && nr.bottom <= window.innerHeight,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    expect(m.ready.text).toBe("Ready for a real call?");
-    expect(m.ready.family).toContain("literata");
-    expect(m.ready.weight).toBe("400");
-    expect(m.ready.size).toBeCloseTo(24, 0);
-    expect(m.start.text).toBe("Start listening");
-    expect(m.start.bg).toBe("rgb(19, 20, 15)");
+    expect(m.tick.w).toBeCloseTo(64, 0);
+    expect(m.tick.h).toBeCloseTo(64, 0);
+    expect(m.tick.radius).toBe("50%");
+    expect(m.tick.bg).toBe("rgb(232, 242, 234)");
+    expect(m.tick.color).toBe("rgb(47, 122, 23)");
+    expect(m.title.family).toContain("literata");
+    expect(m.title.weight).toBe("400");
+    expect(m.title.size).toBeCloseTo(40, 0);
+    expect(m.title.lineHeight).toBeCloseTo(56, 0);
+    expect(m.line.text).toBe("On a real call, I do the same: I write notes, and I show STOP if they ask for a code, money or your screen.");
+    expect(m.start.text).toBe("Start on a real call");
+    expect(m.start.bg).toBe("rgb(70, 82, 26)");
     expect(m.start.color).toBe("rgb(255, 255, 255)");
     expect(m.start.radius).toBe("999px");
-    expect(m.start.h).toBeGreaterThanOrEqual(56);
+    expect(m.start.h).toBeGreaterThanOrEqual(64);
+    expect(m.read.text).toBe("Read the practice notes");
+    expect(m.read.bg).toBe("rgb(255, 255, 255)");
+    expect(m.read.color).toBe("rgb(19, 20, 15)");
+    expect(m.read.borderStyle).toBe("solid");
+    expect(m.read.borderWidth).toBeGreaterThanOrEqual(1);
+    expect(m.read.borderColor).toBe("rgb(19, 20, 15)");
+    expect(m.read.radius).toBe("999px");
+    expect(m.read.h).toBeGreaterThanOrEqual(64);
     expect(m.notNow.text).toBe("Not now");
     expect(m.notNow.decoration).toContain("underline");
     expect(m.notNow.h).toBeGreaterThanOrEqual(44);
-    expect(m.pinnedBottom, "bar pinned at the bottom").toBe(true);
     expect(m.startIn).toBe(true);
+    expect(m.readIn).toBe(true);
     expect(m.notNowIn).toBe(true);
     expect(m.overflowX).toBeLessThanOrEqual(0);
-
     await page.getByTestId("sample-end-not-now").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
-
-  test("Start listening opens the microphone step when permission is not granted yet", async ({ page }) => {
+  test("Start on a real call opens the microphone step when permission is not granted yet", async ({ page }) => {
     await page.addInitScript(() => {
       navigator.permissions.query = (async () => ({ state: "prompt" }) as PermissionStatus) as typeof navigator.permissions.query;
     });
@@ -409,35 +392,44 @@ test.describe("sample call end", () => {
     await page.getByTestId("sample-end-start").click();
     await expect(page).toHaveURL(/\/allow-microphone$/);
   });
-
-  test("one screen chrome: strip and pinned bar on screen at 390x844, 100% and 200%", async ({ page }) => {
+  test("Read the practice notes opens the saved call notes", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedCall(page, DEMO);
+    await page.goto(`${APP}call?id=${DEMO.id}`);
+    await page.getByTestId("sample-end-read-notes").click();
+    await expect(page.getByTestId("call-summary")).toBeVisible();
+    await expect(page.getByTestId("call-summary")).toHaveAttribute("data-demo", "true");
+    await expect(page.getByTestId("verdict-card")).toBeVisible();
+    await expect(page.getByTestId("sample-end")).toHaveCount(0);
+  });
+  test("one screen: sample end on screen at 390x844, 100% and 200%", async ({ page }) => {
     for (const step of [0, 4] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await seedCall(page, DEMO);
       await page.goto(`${APP}call?id=${DEMO.id}`);
-      await expect(page.getByTestId("sample-end-bar")).toBeVisible();
+      await expect(page.getByTestId("sample-end")).toBeVisible();
       const m = await page.evaluate(() => {
-        const strip = document.querySelector('[data-testid="sample-end-strip"]')!.getBoundingClientRect();
-        const bar = document.querySelector('[data-testid="sample-end-bar"]')!.getBoundingClientRect();
+        const end = document.querySelector('[data-testid="sample-end"]')!.getBoundingClientRect();
+        const notNow = document.querySelector('[data-testid="sample-end-not-now"]')!.getBoundingClientRect();
         return {
-          stripIn: strip.top >= 0 && strip.bottom <= window.innerHeight,
-          barIn: bar.top >= 0 && bar.bottom <= window.innerHeight + 1,
+          endIn: end.top >= 0 && end.bottom <= window.innerHeight + 1,
+          notNowIn: notNow.top >= 0 && notNow.bottom <= window.innerHeight + 1,
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
         };
       });
-      expect(m.stripIn, `step ${step}: strip on screen`).toBe(true);
-      expect(m.barIn, `step ${step}: pinned bar on screen`).toBe(true);
+      expect(m.endIn, `step ${step}: practice end on screen`).toBe(true);
+      expect(m.notNowIn, `step ${step}: Not now on screen`).toBe(true);
+      expect(m.overflow, `step ${step}: no vertical scroll`).toBeLessThanOrEqual(1);
       expect(m.overflowX, `step ${step}: no sideways scroll`).toBeLessThanOrEqual(0);
     }
   });
-
-  test("a real call has no practice strip or Ready bar", async ({ page }) => {
+  test("a real call has no practice end screen", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedCall(page, { ...DEMO, id: "real-1", demo: undefined, title: "Dr. Patel's office", verdict: "ok", reasons: [], hungUp: false });
     await page.goto(`${APP}call?id=real-1`);
     await expect(page.getByTestId("call-summary")).toBeVisible();
-    await expect(page.getByTestId("sample-end-strip")).toHaveCount(0);
-    await expect(page.getByTestId("sample-end-bar")).toHaveCount(0);
+    await expect(page.getByTestId("sample-end")).toHaveCount(0);
   });
 });

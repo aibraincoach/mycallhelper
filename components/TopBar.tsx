@@ -296,6 +296,41 @@ export function TopBar({ variant }: TopBarProps = {}) {
     );
   }
 
+  // V3 sample call start: round back button, "Sample call" title, Help and Aa.
+  if (pathname === "/demo") {
+    return (
+      <header
+        className={styles.bar}
+        data-testid="top-bar"
+        data-hydrated={hydrated ? "true" : undefined}
+      >
+        <div className={styles.left}>
+          <Link
+            href="/"
+            className={styles.roundBack}
+            aria-label={t.topBar.backToMyCalls}
+            data-testid="top-bar-my-calls"
+          >
+            <span className={styles.roundBackFace} aria-hidden="true">
+              ‹
+            </span>
+          </Link>
+          <span className={styles.title} data-testid="top-bar-demo-title">
+            {t.demo.barTitle}
+          </span>
+        </div>
+        <div className={styles.right}>
+          <Link href="/help" className={styles.helpButton} aria-label={t.help.label} data-testid="top-bar-help">
+            <span className={styles.helpCircle} aria-hidden="true">
+              ?
+            </span>
+          </Link>
+          <TextControls settings={settings} onChange={update} />
+        </div>
+      </header>
+    );
+  }
+
   // Issue 282: the saved call screen keeps the bar height, with a round back button left and Aa right.
   if (pathname === "/call") {
     return (

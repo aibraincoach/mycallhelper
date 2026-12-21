@@ -45,10 +45,10 @@ async function blockPaid(page: Page) {
 test("direct /demo: the start screen, and a real click starts the sample", async ({ page }) => {
   await blockPaid(page);
   await page.goto(`${APP}demo`);
-  const button = page.getByRole("button", { name: "Start the sample call" });
+  const button = page.getByRole("button", { name: "Start the practice call" });
   await expect(button).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "Sample call" })).toBeVisible();
-  await expect(page.getByText("It doesn't use your microphone.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Try a practice call first." })).toBeVisible();
+  await expect(page.getByText("It doesn't use your microphone")).toBeVisible();
   await button.click(); // a real mouse click: a user gesture
   await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-sample-demo", "true", { timeout: 15_000 });
   expect(page.url()).toContain("demoSample=1");
