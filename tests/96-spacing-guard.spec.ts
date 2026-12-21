@@ -37,11 +37,19 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/**
+ * Files exempt from the spacing scale. app/welcome/front.module.css is the verbatim
+ * restore of the owner's original page (#320), owner order, no changes without a later
+ * written order: its 21 off-scale values stay exactly as the original site had them.
+ */
+const EXEMPT = new Set(["app/welcome/front.module.css"]);
+
 function findOffScale(): string[] {
   const hits: string[] = [];
   for (const dir of DIRS)
     for (const file of walk(path.join(ROOT, dir))) {
       const rel = path.relative(ROOT, file).split(path.sep).join("/");
+      if (EXEMPT.has(rel)) continue;
       fs.readFileSync(file, "utf8")
         .split("\n")
         .forEach((line, i) => {
