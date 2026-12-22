@@ -2890,3 +2890,46 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   font-family: var(--font-display);
   font-weight: 400;
 }
+
+/* Main-green (24-matrix 150% phone cells): at 150% (text step 2) the call body scrolls like
+   175-200%, so the notes must not be squeezed into a sliver: the notes keep their height and
+   the body scrolls. The note time keeps room for its scaled digits. */
+[data-text-step="2"] .listening .notes {
+  flex: none;
+}
+[data-text-step="2"] .listening .note-scroll {
+  overflow: visible;
+}
+.listening .note-time {
+  width: auto;
+  min-width: calc(38px * var(--text-scale));
+}
+
+/* The bottom bar at 150-200% on phones: tighter sides and gap so the status text, timer and
+   Stop pill never overflow the 360px screen (the bar was 371px wide at 150%). */
+@media (max-width: 499.98px) {
+  [data-text-step="2"] .listening .listen-bar,
+  [data-text-step="3"] .listening .listen-bar,
+  [data-text-step="4"] .listening .listen-bar {
+    padding: 16px var(--space-3);
+    gap: var(--space-2);
+  }
+  [data-text-step="2"] .listening .listen-bar .stop-bottom,
+  [data-text-step="3"] .listening .listen-bar .stop-bottom,
+  [data-text-step="4"] .listening .listen-bar .stop-bottom {
+    padding: 0 var(--space-4);
+  }
+  /* The status word ("Be careful", "No warning signs") is safety info: it may wrap to two
+     lines at 150-200%, never clip or run under the timer or Stop. */
+  [data-text-step="2"] .listening .bar-status,
+  [data-text-step="3"] .listening .bar-status,
+  [data-text-step="4"] .listening .bar-status {
+    min-width: 0;
+    white-space: normal;
+  }
+  [data-text-step="2"] .listening .listen-timer,
+  [data-text-step="3"] .listening .listen-timer,
+  [data-text-step="4"] .listening .listen-timer {
+    flex: none;
+  }
+}

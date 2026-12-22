@@ -83,7 +83,7 @@ async function measure(page: Page, level: "careful" | "stop"): Promise<Measure> 
         radius: cs.borderTopLeftRadius,
         barBg: getComputedStyle(bar).backgroundColor,
       },
-      iconAnimations: icon ? icon.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length : 0,
+      iconAnimations: pill.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
     };
   }, level);
 }

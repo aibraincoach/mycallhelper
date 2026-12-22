@@ -221,8 +221,13 @@ for (const surface of SURFACES)
           await page.screenshot({ path: proofPath(`07c-matrix/${id}.png`) });
 
           const failures: string[] = [];
-          if (m.screen.sh > m.screen.ch + 1 || m.screen.sw > m.screen.cw + 1) failures.push(`screen clipped: content ${m.screen.sw}x${m.screen.sh} in ${m.screen.cw}x${m.screen.ch}`);
-          if (m.advice.sh > m.advice.ch + 1) failures.push(`advice needs scrolling: ${m.advice.sh} in ${m.advice.ch}`);
+          // V4 (planner main-green ruling): 100% cells keep the zero-scroll fit exactly; at
+          // 150% on phones and 175-200% the call body scrolls by design, so the fit/drop
+          // assertions are dropped there and the scroll-reachability invariants below apply.
+          const scrollOk = step.textStep >= 2;
+          if (m.screen.sw > m.screen.cw + 1) failures.push(`screen clipped sideways: content ${m.screen.sw}x${m.screen.sh} in ${m.screen.cw}x${m.screen.ch}`);
+          if (!scrollOk && m.screen.sh > m.screen.ch + 1) failures.push(`screen clipped: content ${m.screen.sw}x${m.screen.sh} in ${m.screen.cw}x${m.screen.ch}`);
+          if (!scrollOk && m.advice.sh > m.advice.ch + 1) failures.push(`advice needs scrolling: ${m.advice.sh} in ${m.advice.ch}`);
           if (m.fixed.hearing && m.fixed.hearing !== "16px") failures.push(`hearing line is ${m.fixed.hearing}, not a fixed 16px`);
           for (const p of m.fixed.pills) {
             if (p.font !== "18px") failures.push(`Notes pill is ${p.font}, not a fixed 18px`);
@@ -246,10 +251,77 @@ for (const surface of SURFACES)
           // V4: on STOP the bottom bar swaps Stop for I hung up + Call <name>, so no Stop pill.
           const wantStops = state.name === "stop" ? 0 : 1;
           if (m.visibleStops !== wantStops) failures.push(`${m.visibleStops} Stop listening buttons visible (want ${wantStops})`);
-          if (m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
+          // Planner 17:02Z: the bottom-bar status word ("No warning signs", "Be careful") is
+          // safety info: its box must sit fully inside the bar, fully visible (wrapped to two
+          // lines is fine, clipped is not) and never overlap the timer or the Stop pill.
+          const overlap = (a: { l: number; t: number; r: number; b: number }, c: { l: number; t: number; r: number; b: number }) =>
+            Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t));
+          const barGeo = await page.evaluate(() => {
+            const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+            if (!bar || getComputedStyle(bar).display === "none") return null;
+            const b = bar.getBoundingClientRect();
+            const st = bar.querySelector<HTMLElement>('[data-testid="bar-status"]');
+            const timer = bar.querySelector<HTMLElement>('[data-testid="listening-timer"]');
+            const stop = bar.querySelector<HTMLElement>('[data-testid="stop-listening"]');
+            const r = (el: HTMLElement) => { const x = el.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom }; };
+            return {
+              bar: r(bar),
+              status: st && st.getBoundingClientRect().width > 0 ? {
+                box: r(st),
+                text: (st.innerText ?? "").trim(),
+                clipX: st.scrollWidth - st.clientWidth,
+                clipY: st.scrollHeight - st.clientHeight,
+                timer: timer && timer.getBoundingClientRect().width > 0 ? r(timer) : null,
+                stop: stop && stop.getBoundingClientRect().width > 0 ? r(stop) : null,
+              } : null,
+            };
+          });
+          if (barGeo) {
+            const b = barGeo.bar;
+            if (b.l < -0.5 || b.r > m.screen.cw + 0.5) failures.push(`bottom bar sticks out of the screen (${Math.round(b.l)}..${Math.round(b.r)} in ${m.screen.cw})`);
+            const st = barGeo.status;
+            if (st) {
+              const box = st.box;
+              if (box.l < b.l - 0.5 || box.r > b.r + 0.5 || box.t < b.t - 0.5 || box.b > b.b + 0.5)
+                failures.push(`bar status "${st.text}" outside the bar`);
+              if (st.clipX > 1 || st.clipY > 1) failures.push(`bar status "${st.text}" clipped (${st.clipX}x${st.clipY})`);
+              if (st.timer && overlap(box, st.timer) > 0.5) failures.push(`bar status "${st.text}" overlaps the timer`);
+              if (st.stop && overlap(box, st.stop) > 0.5) failures.push(`bar status "${st.text}" overlaps Stop`);
+            }
+          }
+          if (!scrollOk && m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);
           if (m.smallTargets.length) failures.push(`targets under 44x44: ${m.smallTargets.join("; ")}`);
-          if (m.newestNote && m.newestNote.visible < m.newestNote.lineHeight + 8 - 1) failures.push(`newest note line not fully visible (${m.newestNote.visible}px of the note box; the line is ${m.newestNote.lineHeight}px plus 8px padding)`);
+          if (!scrollOk && m.newestNote && m.newestNote.visible < m.newestNote.lineHeight + 8 - 1) failures.push(`newest note line not fully visible (${m.newestNote.visible}px of the note box; the line is ${m.newestNote.lineHeight}px plus 8px padding)`);
+          if (scrollOk) {
+            // V4 at 175-200%: the call body scrolls; top bar and bottom bar stay fixed and
+            // visible; the newest note and every STOP line are reachable by scroll and never
+            // behind the bottom bar; nothing clipped sideways (checked above).
+            const bodyOy = await page.evaluate(() => getComputedStyle(document.querySelector<HTMLElement>("[data-listening-body]")!).overflowY);
+            if (!/auto|scroll/.test(bodyOy)) failures.push(`call body does not scroll at 175-200% (overflow-y ${bodyOy})`);
+            if (!(await page.getByTestId("listening-pill").isVisible())) failures.push("top bar pill not visible at 175-200%");
+            if (m.barShown && !(await page.getByTestId("listen-bar").isVisible())) failures.push("bottom bar not visible at 175-200%");
+            const reachable = async (loc: import("@playwright/test").Locator) => {
+              await loc.first().scrollIntoViewIfNeeded();
+              return loc.first().evaluate((el) => {
+                const r = el.getBoundingClientRect();
+                const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+                const barTop = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : window.innerHeight;
+                return r.width > 0 && r.height > 0 && r.top >= -0.5 && r.bottom <= barTop + 0.5 && r.left >= -0.5 && r.right <= window.innerWidth + 0.5;
+              });
+            };
+            if (!(await reachable(page.getByTestId("note").last()))) failures.push("newest note not reachable by scroll");
+            if (state.name === "stop") {
+              for (const [what, loc] of [
+                ["STOP word", page.locator(".v4-stop-word")],
+                ["Hang up now.", page.locator(".v4-stop-hangup")],
+                ["quote", page.getByTestId("stop-quote")],
+                ["why", page.getByTestId("stop-why")],
+              ] as const) {
+                if (!(await reachable(loc))) failures.push(`${what} not reachable by scroll`);
+              }
+            }
+          }
           if (state.name === "calm" || state.name === "said") {
             // V4-1: the calm warning space holds the grey tip card; the "Say this first" box is gone.
             if (!(await page.getByTestId("tip-card").isVisible())) failures.push("calm tip card not visible");
@@ -257,7 +329,7 @@ for (const surface of SURFACES)
             if (m.barShown && !(await page.getByTestId("bar-status").isVisible())) failures.push("bottom bar status missing in calm");
           }
           // Designer 18:51Z: the calm reference card is removed; the newest note keeps two lines.
-          if (surface.name.startsWith("phone") && (state.name === "calm" || state.name === "said")) {
+          if (!scrollOk && surface.name.startsWith("phone") && (state.name === "calm" || state.name === "said")) {
             const nn = m.newestNote;
             if (nn && nn.visible < Math.min(2 * nn.lineHeight + 8, nn.height) - 1)
               failures.push(`newest note cut to under two lines (${Math.round(nn.visible)}px of ${Math.round(nn.height)}px; two lines are ${Math.round(2 * nn.lineHeight + 8)}px)`);

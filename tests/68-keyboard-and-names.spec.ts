@@ -414,7 +414,7 @@ for (const size of [{ w: W, h: H }, { w: 1366, h: 768 }])
     const card = page.getByTestId("tip-card");
     await expect(card).toBeVisible({ timeout: 10_000 });
     expect(await card.locator(".v4-tip-rule").innerText()).toBe(
-      "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.".replace("gift cards", "gift cards"),
+      "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
     );
     await expect(page.getByTestId("reference-card")).toHaveCount(0);
   });
