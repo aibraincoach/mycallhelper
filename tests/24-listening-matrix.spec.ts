@@ -224,7 +224,13 @@ for (const surface of SURFACES)
           // V4 (planner main-green ruling): 100% cells keep the zero-scroll fit exactly; at
           // 150% on phones and 175-200% the call body scrolls by design, so the fit/drop
           // assertions are dropped there and the scroll-reachability invariants below apply.
-          const scrollOk = step.textStep >= 2;
+          const textScroll = step.textStep >= 2;
+          // Planner 17:44Z: short screens (visible height <= 700: laptop-visible 630, laptop-h480
+          // 480, phone-visible 700, phone-h640 640, phone-390-visible 664) at 100% may scroll the
+          // call body on STOP like 175-200%, but the STOP + "Hang up now" headline and the bottom
+          // bar with I hung up stay visible WITHOUT scrolling.
+          const shortStop = !textScroll && height <= 700 && state.name === "stop";
+          const scrollOk = textScroll || shortStop;
           if (m.screen.sw > m.screen.cw + 1) failures.push(`screen clipped sideways: content ${m.screen.sw}x${m.screen.sh} in ${m.screen.cw}x${m.screen.ch}`);
           if (!scrollOk && m.screen.sh > m.screen.ch + 1) failures.push(`screen clipped: content ${m.screen.sw}x${m.screen.sh} in ${m.screen.cw}x${m.screen.ch}`);
           if (!scrollOk && m.advice.sh > m.advice.ch + 1) failures.push(`advice needs scrolling: ${m.advice.sh} in ${m.advice.ch}`);
@@ -293,11 +299,38 @@ for (const surface of SURFACES)
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);
           if (m.smallTargets.length) failures.push(`targets under 44x44: ${m.smallTargets.join("; ")}`);
           if (!scrollOk && m.newestNote && m.newestNote.visible < m.newestNote.lineHeight + 8 - 1) failures.push(`newest note line not fully visible (${m.newestNote.visible}px of the note box; the line is ${m.newestNote.lineHeight}px plus 8px padding)`);
+          if (shortStop) {
+            // 100% on a short screen, STOP: without any scrolling, the STOP + "Hang up now"
+            // headline and the bottom bar with I hung up are fully on screen.
+            const geo = await page.evaluate(() => {
+              const r = (sel: string) => { const e = document.querySelector<HTMLElement>(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+              const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+              const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
+              return {
+                vw: window.innerWidth, vh: window.innerHeight, scrollY: window.scrollY, rootScroll: root.scrollTop,
+                word: r(".v4-stop-word"), hangup: r(".v4-stop-hangup"),
+                bar: bar && getComputedStyle(bar).display !== "none" ? r('[data-testid="listen-bar"]') : null,
+                iHungUp: r('[data-testid="i-hung-up"]'),
+              };
+            });
+            const onScreen = (b: { l: number; t: number; r: number; b: number; w: number; h: number } | null) =>
+              !!b && b.w > 0 && b.h > 0 && b.l >= -0.5 && b.t >= -0.5 && b.r <= geo.vw + 0.5 && b.b <= geo.vh + 0.5;
+            if (geo.scrollY !== 0 || geo.rootScroll !== 0) failures.push(`STOP scrolled on its own (scrollY ${geo.scrollY}, root ${geo.rootScroll})`);
+            if (!onScreen(geo.word)) failures.push("STOP word not on screen without scrolling");
+            if (!onScreen(geo.hangup)) failures.push("Hang up now. not on screen without scrolling");
+            if (!onScreen(geo.bar)) failures.push("bottom bar not on screen without scrolling");
+            if (!onScreen(geo.iHungUp)) failures.push("I hung up not on screen without scrolling");
+            if (geo.word && geo.bar && geo.word.b > geo.bar.t + 0.5) failures.push("STOP headline sits behind the bottom bar");
+            if (geo.hangup && geo.bar && geo.hangup.b > geo.bar.t + 0.5) failures.push("Hang up now. sits behind the bottom bar");
+          }
           if (scrollOk) {
-            // V4 at 175-200%: the call body scrolls; top bar and bottom bar stay fixed and
-            // visible; the newest note and every STOP line are reachable by scroll and never
-            // behind the bottom bar; nothing clipped sideways (checked above).
-            const bodyOy = await page.evaluate(() => getComputedStyle(document.querySelector<HTMLElement>("[data-listening-body]")!).overflowY);
+            // V4 at 175-200% (and short-screen 100% STOP): the call body scrolls; top bar and
+            // bottom bar stay fixed and visible; the newest note and every STOP line are
+            // reachable by scroll and never behind the bottom bar; nothing clipped sideways
+            // (checked above).
+            // 175-200%: the call body scrolls under the fixed header and bar. Short-screen
+            // 100% STOP: the whole call screen scrolls, so the header scrolls away with it.
+            const bodyOy = await page.evaluate((rootScrolls) => getComputedStyle(document.querySelector<HTMLElement>(rootScrolls ? '[data-testid="listening"]' : "[data-listening-body]")!).overflowY, shortStop);
             if (!/auto|scroll/.test(bodyOy)) failures.push(`call body does not scroll at 175-200% (overflow-y ${bodyOy})`);
             if (!(await page.getByTestId("listening-pill").isVisible())) failures.push("top bar pill not visible at 175-200%");
             if (m.barShown && !(await page.getByTestId("listen-bar").isVisible())) failures.push("bottom bar not visible at 175-200%");
@@ -317,6 +350,7 @@ for (const surface of SURFACES)
                 ["Hang up now.", page.locator(".v4-stop-hangup")],
                 ["quote", page.getByTestId("stop-quote")],
                 ["why", page.getByTestId("stop-why")],
+                ["This is a false alarm", page.getByTestId("false-alarm")],
               ] as const) {
                 if (!(await reachable(loc))) failures.push(`${what} not reachable by scroll`);
               }

@@ -2933,3 +2933,42 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
     flex: none;
   }
 }
+
+/* Short screens at 100% on STOP (planner 17:44Z + 17:57Z): the whole call screen scrolls
+   like 175-200%, so the meta line and title scroll away with the body (nothing fixed at
+   the top over the notes), the red card keeps its full height and rounded bottom edge
+   (no inner scroll in the advice box), the notes keep their height under the card, and
+   the bottom bar sticks to the bottom of the screen with I hung up. At scroll 0 the
+   STOP + "Hang up now." headline and the bottom bar are on screen without scrolling. */
+@media (max-height: 700px) {
+  [data-text-step="0"] .listening[data-level="stop"],
+  [data-text-step="1"] .listening[data-level="stop"] {
+    overflow-y: auto;
+  }
+  [data-text-step="0"] .listening[data-level="stop"] .listening-body,
+  [data-text-step="1"] .listening[data-level="stop"] .listening-body {
+    flex: none;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  [data-text-step="0"] .listening[data-level="stop"] .advice.advice-stop,
+  [data-text-step="1"] .listening[data-level="stop"] .advice.advice-stop {
+    max-height: none;
+    overflow: visible;
+  }
+  [data-text-step="0"] .listening[data-level="stop"] .notes,
+  [data-text-step="1"] .listening[data-level="stop"] .notes {
+    flex: none;
+  }
+  [data-text-step="0"] .listening[data-level="stop"] .note-scroll,
+  [data-text-step="1"] .listening[data-level="stop"] .note-scroll {
+    overflow: visible;
+  }
+  [data-text-step="0"] .listening[data-level="stop"] .listen-bar,
+  [data-text-step="1"] .listening[data-level="stop"] .listen-bar {
+    position: sticky;
+    bottom: 0;
+    background: var(--color-page);
+    z-index: 2;
+  }
+}
