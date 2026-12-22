@@ -219,8 +219,8 @@ test.describe("front page (first visit)", () => {
   test("one-screen rule: 390x844, 360x780 at 200% and 1280x800 without scrolling; exact phone order", async ({
     page,
   }) => {
-    // 390x844 at 100% and 200%.
-    for (const step of [0, 4] as const) {
+    // 390x844 at 100%, 175% and 200% (#292: the full subline stays at 175% too).
+    for (const step of [0, 3, 4] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await page.goto(WELCOME);
@@ -267,47 +267,50 @@ test.describe("front page (first visit)", () => {
       if (step === 0) {
         expect(m.captureVisible, "100%: tablet frame shown").toBe(true);
       } else {
-        expect(m.captureVisible, "200%: tablet frame hidden on phone").toBe(false);
+        expect(m.captureVisible, `step ${step}: tablet frame hidden on phone`).toBe(false);
         expect(m.pillFont).toBeLessThanOrEqual(28);
         expect(m.pillH).toBeGreaterThanOrEqual(60);
       }
     }
 
-    // 360x780 at 200%: top bar, headline, full value line, pill, real-call pill, privacy line all on screen, in order.
-    await page.setViewportSize({ width: 360, height: 780 });
-    await seedSettings(page, { textStep: 4, contrast: "normal" });
-    await page.goto(WELCOME);
-    await waitForHydration(page);
-    await page.getByTestId("welcome-onboarding").waitFor();
-    const order = await page.evaluate(() => {
-      const r = (el: Element | null) => {
-        const b = el!.getBoundingClientRect();
-        return { top: Math.round(b.top), bottom: Math.round(b.bottom) };
-      };
-      const parts = [
-        ["top-bar", document.querySelector('[data-testid="top-bar"]')],
-        ["headline", document.querySelector("h1")],
-        ["subline", document.querySelector('[data-testid="onboarding-subline"]')],
-        ["pill", document.querySelector('[data-testid="welcome-try-sample"]')],
-        ["real-call", document.querySelector('[data-testid="welcome-start-real-call"]')],
-        ["privacy", document.querySelector('[data-testid="onboarding-privacy"]')],
-      ] as const;
-      return {
-        overflow: document.documentElement.scrollHeight - window.innerHeight,
-        subText: (document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')?.innerText ?? "").trim(),
-        boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
-      };
-    });
-    expect(order.overflow, "360x780 200%: no vertical scroll").toBeLessThanOrEqual(0);
-    expect(order.subText).toBe(SUBLINE);
-    for (const b of order.boxes) {
-      expect(b.bottom, `${b.name} on screen at 360x780 200%`).toBeLessThanOrEqual(780);
-      expect(b.top, `${b.name} on screen at 360x780 200%`).toBeGreaterThanOrEqual(0);
+    // 360x780 at 175% and 200%: top bar, headline, full value line, pill, real-call pill,
+    // privacy line all on screen, in order.
+    for (const step of [3, 4] as const) {
+      await page.setViewportSize({ width: 360, height: 780 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await page.goto(WELCOME);
+      await waitForHydration(page);
+      await page.getByTestId("welcome-onboarding").waitFor();
+      const order = await page.evaluate(() => {
+        const r = (el: Element | null) => {
+          const b = el!.getBoundingClientRect();
+          return { top: Math.round(b.top), bottom: Math.round(b.bottom) };
+        };
+        const parts = [
+          ["top-bar", document.querySelector('[data-testid="top-bar"]')],
+          ["headline", document.querySelector("h1")],
+          ["subline", document.querySelector('[data-testid="onboarding-subline"]')],
+          ["pill", document.querySelector('[data-testid="welcome-try-sample"]')],
+          ["real-call", document.querySelector('[data-testid="welcome-start-real-call"]')],
+          ["privacy", document.querySelector('[data-testid="onboarding-privacy"]')],
+        ] as const;
+        return {
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
+          subText: (document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')?.innerText ?? "").trim(),
+          boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
+        };
+      });
+      expect(order.overflow, `360x780 step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
+      expect(order.subText).toBe(SUBLINE);
+      for (const b of order.boxes) {
+        expect(b.bottom, `${b.name} on screen at 360x780 step ${step}`).toBeLessThanOrEqual(780);
+        expect(b.top, `${b.name} on screen at 360x780 step ${step}`).toBeGreaterThanOrEqual(0);
     }
     for (let i = 1; i < order.boxes.length; i += 1) {
       expect(order.boxes[i].top, `${order.boxes[i].name} after ${order.boxes[i - 1].name}`).toBeGreaterThanOrEqual(
         order.boxes[i - 1].bottom - 1,
       );
+    }
     }
 
     // 1280x800 and 820x1180 at 100% and 200%: no scroll; How it works hides at 200% on laptop.

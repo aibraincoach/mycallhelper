@@ -165,3 +165,46 @@ for (const vp of [
         await page.screenshot({ path: proofPath(`318-v4-layout/${vp.name}-${step.name}-${contrast}-stop.png`) });
       });
     }
+
+// Issue 282 (restored): the top fade on the notes list is at most 64px and stops where the
+// newest note starts (--note-fade from NotesPanel); it never fades the newest note.
+test("V4 note top fade: only older notes fade, never the newest (issue 282)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  // The newest note is long (several lines), so at the bottom of the list its top sits less
+  // than the 64px cap below the scroll top: the fade must come from --note-fade, not a fallback.
+  await routeChecks(page, () => ({
+    level: "ok",
+    notes: Array.from({ length: 16 }, (_, i) =>
+      i === 15
+        ? "Note 16: the caller talked about the appointment on Friday, asked for the code we texted, and said the account would be cut off today unless I read the numbers back."
+        : `Note ${i + 1}: the caller talked about the appointment on Friday.`,
+    ),
+  }));
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(16);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const m = await page.evaluate(() => {
+    const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]')!;
+    const notes = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')];
+    const last = notes[notes.length - 1];
+    const cs = getComputedStyle(scroll);
+    return {
+      scrolled: scroll.dataset.scrolled,
+      scrollTop: scroll.scrollTop,
+      mask: cs.maskImage || (cs as unknown as { webkitMaskImage: string }).webkitMaskImage,
+      fadeVar: scroll.style.getPropertyValue("--note-fade"),
+      lastTop: last.getBoundingClientRect().top - scroll.getBoundingClientRect().top,
+    };
+  });
+  expect(m.scrolled).toBe("true");
+  expect(m.scrollTop).toBeGreaterThan(0);
+  const expected = Math.max(0, Math.min(64, Math.round(m.lastTop)));
+  expect(expected, "the newest note's top is below the 64px cap").toBeLessThan(64);
+  expect(expected).toBeGreaterThan(0);
+  expect(m.fadeVar).toBe(`${expected}px`);
+  expect(m.mask).toContain(`${expected}px`);
+  // NotesPanel rounds --note-fade to whole pixels, so allow half a pixel of rounding.
+  expect(m.lastTop).toBeGreaterThanOrEqual(expected - 0.5);
+});

@@ -2153,8 +2153,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 /* The top fade only when the list is scrolled up (notes start at the top in V4). */
 .listening .note-scroll[data-scrolled="true"] {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) 28px);
-  mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) 28px);
+  /* Fallback 0px: if --note-fade is ever missing while data-scrolled is true, no note
+     (above all the newest) is faded until NotesPanel syncs the value. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) var(--note-fade, 0px));
+  mask-image: linear-gradient(to bottom, transparent 0, var(--color-v4-ink) var(--note-fade, 0px));
 }
 .listening .note-list {
   list-style: none;
