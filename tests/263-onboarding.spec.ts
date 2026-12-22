@@ -276,35 +276,35 @@ test.describe("front page (first visit)", () => {
     // 360x780 at 175% and 200%: top bar, headline, full value line, pill, real-call pill,
     // privacy line all on screen, in order.
     for (const step of [3, 4] as const) {
-    await page.setViewportSize({ width: 360, height: 780 });
-    await seedSettings(page, { textStep: step, contrast: "normal" });
-    await page.goto(WELCOME);
-    await waitForHydration(page);
-    await page.getByTestId("welcome-onboarding").waitFor();
-    const order = await page.evaluate(() => {
-      const r = (el: Element | null) => {
-        const b = el!.getBoundingClientRect();
-        return { top: Math.round(b.top), bottom: Math.round(b.bottom) };
-      };
-      const parts = [
-        ["top-bar", document.querySelector('[data-testid="top-bar"]')],
-        ["headline", document.querySelector("h1")],
-        ["subline", document.querySelector('[data-testid="onboarding-subline"]')],
-        ["pill", document.querySelector('[data-testid="welcome-try-sample"]')],
-        ["real-call", document.querySelector('[data-testid="welcome-start-real-call"]')],
-        ["privacy", document.querySelector('[data-testid="onboarding-privacy"]')],
-      ] as const;
-      return {
-        overflow: document.documentElement.scrollHeight - window.innerHeight,
-        subText: (document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')?.innerText ?? "").trim(),
-        boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
-      };
-    });
-    expect(order.overflow, `360x780 step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
-    expect(order.subText).toBe(SUBLINE);
-    for (const b of order.boxes) {
-      expect(b.bottom, `${b.name} on screen at 360x780 step ${step}`).toBeLessThanOrEqual(780);
-      expect(b.top, `${b.name} on screen at 360x780 step ${step}`).toBeGreaterThanOrEqual(0);
+      await page.setViewportSize({ width: 360, height: 780 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await page.goto(WELCOME);
+      await waitForHydration(page);
+      await page.getByTestId("welcome-onboarding").waitFor();
+      const order = await page.evaluate(() => {
+        const r = (el: Element | null) => {
+          const b = el!.getBoundingClientRect();
+          return { top: Math.round(b.top), bottom: Math.round(b.bottom) };
+        };
+        const parts = [
+          ["top-bar", document.querySelector('[data-testid="top-bar"]')],
+          ["headline", document.querySelector("h1")],
+          ["subline", document.querySelector('[data-testid="onboarding-subline"]')],
+          ["pill", document.querySelector('[data-testid="welcome-try-sample"]')],
+          ["real-call", document.querySelector('[data-testid="welcome-start-real-call"]')],
+          ["privacy", document.querySelector('[data-testid="onboarding-privacy"]')],
+        ] as const;
+        return {
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
+          subText: (document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')?.innerText ?? "").trim(),
+          boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
+        };
+      });
+      expect(order.overflow, `360x780 step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
+      expect(order.subText).toBe(SUBLINE);
+      for (const b of order.boxes) {
+        expect(b.bottom, `${b.name} on screen at 360x780 step ${step}`).toBeLessThanOrEqual(780);
+        expect(b.top, `${b.name} on screen at 360x780 step ${step}`).toBeGreaterThanOrEqual(0);
     }
     for (let i = 1; i < order.boxes.length; i += 1) {
       expect(order.boxes[i].top, `${order.boxes[i].name} after ${order.boxes[i - 1].name}`).toBeGreaterThanOrEqual(

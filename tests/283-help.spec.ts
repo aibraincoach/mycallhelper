@@ -28,10 +28,18 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(first).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("help-a-start")).toBeVisible();
     await expect(page.getByTestId("help-cta-start")).toHaveAttribute("href", /\/demo$/);
-    // #292 item 2: the Help "Try a sample call" pill is the brand olive (#46521A).
+    // #292 item 2: the Help "Try a sample call" pill uses the brand olive token (--color-brand).
+    const brandBg = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.background = "var(--color-brand)";
+      document.body.appendChild(probe);
+      const bg = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return bg;
+    });
     expect(
       await page.getByTestId("help-cta-start").evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).toBe("rgb(70, 82, 26)");
+    ).toBe(brandBg);
     const phone100 = await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="help-q-"]'));
       return {

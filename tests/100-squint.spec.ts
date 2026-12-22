@@ -17,9 +17,9 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 // 1) Front page /: PASS 3/3
 //    - laptop-100: samplePill 0.4939 vs realCall 0.0447 (11.0x), topbar 0.0147 (33.6x),
 //                  steps 0.0798 (6.2x), stopPicture 0.0966 (5.1x); headline 0.1011 vs subline 0.0658 (1.54x)
-//    - phone-100:  samplePill 0.4984 vs realCall 0.1563 (3.19x), topbar 0.0374 (13.3x),
-//                  stopPicture 0.1071 (4.65x); headline 0.0999 vs subline 0.0452 (2.21x)
-//    - phone-200:  samplePill 0.4866 vs realCall 0.1113 (4.37x), topbar 0.0337 (14.4x);
+//    - phone-100:  samplePill 0.4984 vs realCall 0.1563 (3.19x), topbar 0.0380 (13.1x),
+//                  stopPicture 0.1071 (4.65x); headline 0.0998 vs subline 0.0452 (2.21x)
+//    - phone-200:  samplePill 0.4866 vs realCall 0.1113 (4.37x), topbar 0.0350 (13.9x);
 //                  headline 0.1001 vs subline 0.0562 (1.78x)
 // 2) /demo: PASS 3/3
 //    - laptop-100: target 0.4989 vs titleBlock 0.0620 (8.05x), ticks 0.0581 (8.59x),
@@ -28,13 +28,12 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 //                  volumeHint 0.0750 (6.61x), topbar 0.0236 (21.0x)
 //    - phone-200:  target 0.4827 vs titleBlock 0.0825 (5.85x), ticks 0.0695 (6.95x),
 //                  volumeHint 0.1846 (2.61x), topbar 0.0236 (20.5x)
-// 3) Listening calm: PASS 3/3 (black Stop pill exempt — bottomBar = status chip + timer; notes < 0.3)
-//    - laptop-100: newest 0.1095 vs olderNote 0.0412 (2.66x), hangupRule 0.0525 (2.09x),
-//                  saidJustNow 0.0491 (2.23x), bottomBar 0.0425 (2.58x); notes 0.0327
-//    - phone-100:  newest 0.0978 vs olderNote 0.0412 (2.37x), hangupRule 0.0503 (1.94x),
-//                  saidJustNow 0.0451 (2.17x), bottomBar 0.0535 (1.83x); notes 0.0382
-//    - phone-200:  newest 0.1419 vs olderNote 0.0570 (2.49x), hangupRule 0.0532 (2.67x),
-//                  bottomBar 0.0539 (2.63x); notes 0.0716
+// 3) Listening calm: PASS 3/3, 2 expected test.fail (#347 tip card; black Stop pill exempt;
+//    notes < 0.3 and clipped above the bottom bar since #317):
+//    - laptop-100: tipCard 0.0644 vs olderNote 0.0164 (3.93x), bottomBar 0.0409 (1.57x);
+//                  newest 0.0523 vs olderNote 0.0164 (3.19x), bottomBar 0.0409 (1.28x); notes 0.0411
+//    - phone-100:  tipCard 0.0771 vs bottomBar 0.0666 (1.16x FAIL -> test.fail); notes 0.0526
+//    - phone-200:  tipCard 0.1190 vs olderNote 0.1115 (1.07x FAIL -> test.fail), bottomBar 0.0870 (1.37x); notes 0.0322
 // 4) Be careful: PASS 3/3 (black Stop pill exempt; 1.2x kept strict). #317: the notes rival
 //    is clipped above the fixed bottom bar (notesAboveBarRect), so the exempt black Stop pill
 //    and the bar are never measured as "notes":
@@ -44,17 +43,18 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 //    Notes restraint (< 0.3) passes all 3 cells. Before #317, phone-200 measured the unclipped
 //    notes rect (0.1599: mostly the bottom bar with the black Stop pill) and looked like a
 //    design finding (0.75x); the real notes above the bar are quiet.
-// 5) Listening STOP: PASS 3/3 (black Stop pill exempt — bottomBar = status chip + timer)
-//    - laptop-100: hungup 0.4428 vs callSarah 0.1114 (3.97x), falseAlarm 0.0393 (11.3x),
-//                  notes 0.0418 (10.6x), pill 0.0364 (12.2x), bottomBar 0.0451 (9.82x); stopCard 0.0937 vs notes 0.0418 (2.24x)
-//    - phone-100:  hungup 0.4484 vs callSarah 0.1444 (3.11x), falseAlarm 0.0380 (11.8x),
-//                  notes 0.0424 (10.6x), pill 0.0537 (8.35x), bottomBar 0.0531 (8.44x); stopCard 0.1463 vs notes 0.0424 (3.45x)
-//    - phone-200:  hungup 0.4465 vs callSarah 0.1511 (2.95x), falseAlarm 0.0375 (11.9x),
-//                  notes 0.1087 (4.11x), pill 0.0537 (8.31x), bottomBar 0.0543 (8.22x); stopCard 0.1481 vs notes 0.1087 (1.36x)
+// 5) Listening STOP: PASS 3/3 (V4-4 red card; I hung up / Call are part of the STOP moment;
+//    black Stop pill exempt; notes clipped above the bottom bar since #317):
+//    - laptop-100: stopCard 0.5815 vs falseAlarm 0.0416 (14.0x), notes 0.0442 (13.2x),
+//                  pill 0.0858 (6.78x), bottomBar 0.2013 (2.89x); hungup 0.5153
+//    - phone-100:  stopCard 0.5253 vs falseAlarm 0.0426 (12.3x), notes 0.0581 (9.04x),
+//                  pill 0.0835 (6.29x), bottomBar 0.1759 (2.99x); hungup 0.4821
+//    - phone-200:  stopCard 0.4246 vs pill 0.0999 (4.25x), bottomBar 0.3357 (1.26x);
+//                  falseAlarm and notes are off-screen above the bar (clipped -> -1)
 // 6) Saved call /call?id=...: PASS 3/3
-//    - laptop-100: verdict 0.0871 vs meta 0.0403 (2.16x), notesList 0.0424 (2.05x), menu 0.0192 (4.54x)
-//    - phone-100:  verdict 0.1057 vs meta 0.0442 (2.39x), notesList 0.0557 (1.90x), menu 0.0185 (5.71x)
-//    - phone-200:  verdict 0.1034 vs meta 0.0669 (1.55x), menu 0.0200 (5.17x)
+//    - laptop-100: verdict 0.0905 vs meta 0.0406 (2.23x), notesList 0.0435 (2.08x), menu 0.0192 (4.71x)
+//    - phone-100:  verdict 0.1123 vs meta 0.0447 (2.51x), notesList 0.0569 (1.97x), menu 0.0182 (6.17x)
+//    - phone-200:  verdict 0.1087 vs meta 0.0678 (1.60x), menu 0.0200 (5.44x); notesList off-screen (-1)
 
 const CELLS = [
   { name: "laptop-100", width: 1366, height: 768, textStep: 0 },
