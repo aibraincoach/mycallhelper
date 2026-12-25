@@ -61,3 +61,39 @@ for (const [width, height] of [
     });
   }
 }
+
+// The normal live case: a new note arrives WITH the warning. One extra note in
+// the Be careful reply, another in the STOP reply.
+const EXTRA_CAREFUL = "Says I will get a receipt by text if I pay now.";
+const EXTRA_STOP = "Says the police are on their way to arrest me.";
+
+for (const [width, height] of [[390, 844], [320, 568]] as const) {
+  test(`a warning is on screen when a note arrives with it, ${width}x${height} at 200%`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await routeChecks(page, (text) =>
+      text.includes("Read me the code")
+        ? { ...sampleReply(text), notes: [...LONG, EXTRA_STOP] }
+        : text.includes("cut off today")
+          ? { ...sampleReply(text), notes: [...LONG, EXTRA_CAREFUL] }
+          : { ...sampleReply(text), notes: LONG },
+    );
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(LONG.length);
+    const focus = await page.evaluateHandle(() => document.activeElement);
+
+    expect(await scrollDown(page), "the calm screen scrolls here").toBeGreaterThan(50);
+    await say(page, SAMPLE_LINES[1]);
+    await expect(page.getByTestId("status-careful")).toBeVisible();
+    await expect(page.getByText(EXTRA_CAREFUL)).toBeVisible();
+    await expect(page.locator(".v4-careful-head")).toBeInViewport({ ratio: 0.99 });
+
+    expect(await scrollDown(page)).toBeGreaterThan(50);
+    await say(page, SAMPLE_LINES[4]);
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await expect(page.getByText(EXTRA_STOP)).toBeVisible();
+    await expect(page.locator(".v4-stop-word")).toBeInViewport({ ratio: 0.99 });
+    expect(await page.evaluate((el) => document.activeElement === el, focus), "only the scroll moves").toBe(true);
+  });
+}
