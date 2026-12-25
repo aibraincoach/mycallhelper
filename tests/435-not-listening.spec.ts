@@ -139,6 +139,40 @@ for (const level of ["careful", "stop"] as const)
     expect(after.stuck, "Try again can be reached").toEqual([]);
   });
 
+test("Try again keeps the focus when the screen is measured again, and from Be careful to STOP", async ({ page }) => {
+  await start(page, "careful", 360, 640);
+  await drop(page, "c");
+  const again = page.getByTestId("not-hearing-try-again");
+  await again.focus();
+  const blurs = await again.evaluateHandle((b) => {
+    const seen = { n: 0, measured: 0, gone: 0 };
+    b.addEventListener("blur", () => (seen.n += 1));
+    // Chromium forgives a moment of display: none; other browsers may not, so look for it directly.
+    new MutationObserver((records) => {
+      for (const r of records) {
+        seen.measured += 1;
+        if (/display:\s*none/.test(r.oldValue ?? "")) seen.gone += 1;
+      }
+    }).observe(b.closest("[data-fit-skip]")!, { attributes: true, attributeFilter: ["style"], attributeOldValue: true });
+    return seen;
+  });
+  for (const step of [2, 4, 0]) {
+    await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+    await page.waitForTimeout(150);
+    await expect(again).toBeFocused();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(150);
+  await expect(again).toBeFocused();
+  for (const line of SAMPLE_LINES.slice(2, 5)) await say(page, line);
+  await expect(page.getByTestId("listening")).toHaveAttribute("data-level", "stop", { timeout: 10_000 });
+  await page.waitForTimeout(150);
+  await expect(again).toBeFocused();
+  const seen = await blurs.evaluate((s) => s);
+  expect(seen.measured, "the screen was measured again").toBeGreaterThan(0);
+  expect({ n: seen.n, gone: seen.gone }, "never lost, never taken off the screen").toEqual({ n: 0, gone: 0 });
+});
+
 test("the row there first: calm, Be careful and STOP keep every word, with the row and after it goes", async ({ page }) => {
   await start(page, "ok", 360, 640);
   await drop(page, "c");

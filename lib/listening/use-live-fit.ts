@@ -85,7 +85,8 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       // Issue 435: the "I can't hear the call right now" row is measured as if it weren't there. A
       // warning never gives up its own words ("Ask who they are…") to make room for it.
       const extra = root.querySelector<HTMLElement>("[data-fit-skip]");
-      if (extra) extra.style.display = "none";
+      // Out of the flow with no height, never display: none, so "Try again" keeps the focus.
+      if (extra) extra.style.cssText = "position: absolute; height: 0; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden";
       const result = chooseDrops(steps, (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES, "shrink-notes");
         if (applied.length) root.classList.add(...applied);
@@ -113,7 +114,7 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
           root.classList.remove("shrink-notes");
         }
       }
-      if (extra) extra.style.display = "";
+      if (extra) extra.style.cssText = "";
       root.dataset.drops = applied.join(" ");
       root.dataset.fits = String(fits);
       if (!fits) root.classList.remove("shrink-notes");
