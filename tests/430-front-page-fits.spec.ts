@@ -47,15 +47,35 @@ for (const lang of ["en", "fr", "es"] as const) {
             if (html.getBoundingClientRect().width > 0 && html.getClientRects().length > 1)
               split.push(html.textContent ?? "?");
           }
+          // Headlines: no word split over two lines, none past the edge.
+          const heads: string[] = [];
+          for (const h of root.querySelectorAll("h1, h2")) {
+            const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+            let node: Text | null;
+            while ((node = walker.nextNode() as Text | null)) {
+              const text = node.textContent ?? "";
+              for (const m of text.matchAll(/\S+/g)) {
+                const r = document.createRange();
+                r.setStart(node, m.index!);
+                r.setEnd(node, m.index! + m[0].length);
+                const rects = [...r.getClientRects()].filter((c) => c.width > 0);
+                if (rects.length !== 1) heads.push(`${m[0]} split in ${rects.length}`);
+                else if (rects[0].right > window.innerWidth + 0.5)
+                  heads.push(`${m[0]} right=${Math.round(rects[0].right)}`);
+              }
+            }
+          }
           return {
             over,
             split,
+            heads,
             sideways: document.documentElement.scrollWidth - window.innerWidth,
           };
         }, lang);
         expect(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
         expect(m.over, `${cell}: no text past the right edge`).toEqual([]);
         expect(m.split, `${cell}: no number on two lines`).toEqual([]);
+        expect(m.heads, `${cell}: no headline word split or past the edge`).toEqual([]);
       }
     }
   });
