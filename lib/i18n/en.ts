@@ -380,10 +380,8 @@ export const en = {
 
   sampleEnd: {
     practice: "That was a practice call.",
-    realLine: "On a real call, I do the same: I write notes, and I show STOP if they ask for a code, money or your screen.",
+    realLine: "On a real call, I save notes like these for you.",
     startReal: "Start on a real call",
-    readNotes: "Read the practice notes",
-    notNow: "Not now",
   },
 
   /** #326: the source line under the Warning signs list on the saved call. */
@@ -411,7 +409,7 @@ export const en = {
     /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, issue 85). */
     falseAlarmHeading: "You said this warning was a false alarm. Thank you for letting me know.",
     /** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
-    bankTodo: "If you shared any information, please call your bank on the number on your card.",
+    bankTodo: "If you shared any information, call your bank on the number on your card.",
     callNameLabel: "Call name",
     changeName: "Rename",
     /** Issue 282: the "⋯" menu button on the saved call screen. */
@@ -448,6 +446,10 @@ export const en = {
     sendLabel: (name: string) => `Email ${name}`,
     sending: "Sending…",
     sendFailed: "Couldn't send. Try again.",
+    /** Issue 345: on a sample at STOP, the line takes the email line's place. */
+    sampleEmail: (name: string) => `On a real call, I'd email ${name} now.`,
+    /** Issue 345: on a sample at STOP with no person, in place of "Call someone you trust." */
+    sampleNoPerson: "On a real call, I'd remind you to call someone you trust.",
   },
 
   demo: {
@@ -477,7 +479,6 @@ export const en = {
       goBack: "Go back",
       cancel: "Cancel",
     },
-    sampleTitle: "Sample call: the phone company",
     stopButton: "Stop",
     hangUpRule: "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
@@ -488,7 +489,6 @@ export const en = {
       metaSample: (date: string) => `Sample call · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Stopped listening",
-      sampleTitle: "Call from \"the phone company\"",
       stop: {
         word: "STOP",
         buzz: "1 soft buzz",

@@ -730,3 +730,68 @@
     margin-top: 0;
   }
 }
+
+/* Issue 345: the practice bar on a sample's saved call: line 1, line 2, then
+   the way into a real call. Own button class: .summary .button-primary is black. */
+.practiceBar {
+  background: var(--color-brand-tint);
+  border-radius: 16px;
+  padding: calc(16px * var(--text-scale)) calc(20px * var(--text-scale));
+  /* The page is a flex column with a 24px gap, so this margin nets 16px below. */
+  margin-bottom: calc(16px * var(--text-scale) - var(--space-5));
+}
+
+.practiceLine1 {
+  margin: 0;
+  font-family: var(--font-family);
+  font-weight: 700;
+  font-size: calc(20px * var(--text-scale));
+  line-height: 1.25;
+  color: var(--color-sc-ink);
+}
+
+.practiceLine2 {
+  margin: calc(4px * var(--text-scale)) 0 0;
+  font-size: calc(17px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-ink-muted);
+}
+
+.practiceStart {
+  margin-top: calc(12px * var(--text-scale));
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: var(--color-sheet);
+  font: inherit;
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+@media (min-width: 500px) {
+  .practiceStart {
+    width: 280px;
+  }
+}
+
+/* High contrast: white bar with a 3px black edge and black text; black button. */
+:global([data-contrast="high"]) .practiceBar {
+  background: var(--color-sheet);
+  border: var(--sc-border-width) solid var(--color-sc-ink);
+  color: var(--color-sc-ink);
+}
+
+:global([data-contrast="high"]) .practiceLine1,
+:global([data-contrast="high"]) .practiceLine2 {
+  color: var(--color-sc-ink);
+}
+
+:global([data-contrast="high"]) .practiceStart {
+  background: var(--color-sc-ink);
+  color: var(--color-sheet);
+}

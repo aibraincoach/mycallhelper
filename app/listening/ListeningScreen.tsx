@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
+import { clearSampleReturn, sampleEnded } from "@/lib/listening/sample-return";
 import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import type { Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
@@ -681,8 +682,18 @@ export function ListeningScreen() {
     sourceRef.current?.stop();
     sourceRef.current = null;
     listeningBarStore.set(null);
-    if (typeof window !== "undefined" && window.history.length > 1) router.back();
-    else router.push("/my-calls");
+    const leave = () => {
+      if (window.history.length > 1) router.back();
+      else router.push("/my-calls");
+    };
+    // Issue 415: a call that never connected heard nothing, so My calls must not list it
+    // ("No warning signs" would be untrue). A resumed call that has words is kept.
+    const call = callRef.current;
+    if (call && !everConnectedRef.current && !call.fullText && !call.notes.length) {
+      callRef.current = null;
+      sessionStorage.removeItem(ACTIVE_CALL_KEY);
+      void deleteCall(call.id).catch(() => {}).finally(leave);
+    } else leave();
   }, [router]);
 
   // Open the audio source and the call, then connect.
@@ -743,6 +754,8 @@ export function ListeningScreen() {
       const call = await openCall(demoSample);
       if (cancelled) return;
       callRef.current = call;
+      // Issue 345: a real call clears the remembered sample start; a sample keeps it.
+      if (call.demo !== true) clearSampleReturn();
       tRef.current = messages(call.lang ?? "en");
       textRef.current = call.fullText;
       partialRef.current = "";
@@ -1172,7 +1185,16 @@ export function ListeningScreen() {
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
   let stopEmail: StopEmailUi = { phase: "hidden" };
   const activeCall = callRef.current;
-  if (!emailLive) {
+  if (activeCall?.demo === true && levelState.level === "stop") {
+    // Issue 345: only the line changes; the card's colour and layout do not.
+    // A sample never sends email (the send above refuses samples).
+    const email = helperRecordRef.current?.email?.trim() ?? "";
+    if (emailLive && email !== "" && EMAIL_PATTERN.test(email)) {
+      stopEmail = { phase: "sample", helperName };
+    } else if (!personSet) {
+      stopEmail = { phase: "sampleNoPerson" };
+    }
+  } else if (!emailLive) {
     // Slice 35: the email is off. Nothing is sent; with no phone number, one line says what to do.
     if (helperRecordRef.current?.name?.trim() && !helper?.phone && levelState.level === "stop" && activeCall?.demo !== true) {
       stopEmail = { phase: "call", helperName };
@@ -1280,12 +1302,24 @@ export function ListeningScreen() {
       ]);
       if (cancelled) return;
       listeningBarStore.set(null);
+      // Issue 345: the sample's back arrow goes where the sample started.
+      if (callRef.current?.demo === true) sampleEnded();
       router.push(afterCall.url);
     })();
     return () => {
       cancelled = true;
     };
   }, [afterCall, router]);
+
+  // Issue 424: a warning is never off screen. The card and the notes can share one scroll, so
+  // when the level changes to Be careful or STOP, go back to the top at once. Only then: a
+  // person who scrolls down again to read the notes is left alone.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (levelState.level === "ok") return;
+    for (const el of [bodyRef.current, rootRef.current, document.scrollingElement])
+      el?.scrollTo({ top: 0, behavior: "instant" });
+  }, [levelState.level]);
 
   if (!cleared) return null;
 
@@ -1325,10 +1359,10 @@ export function ListeningScreen() {
           </p>
         ) : null}
         <h1 className="listen-title">
-          {isDemo
-            ? t.listening.v4.sampleTitle
-            : afterCall
-              ? t.listening.v4.after.realTitle
+          {afterCall
+            ? t.listening.v4.after.realTitle
+            : isDemo
+              ? words.listening
               : connected
                 ? callRef.current?.title?.trim() || words.listening
                 : words.connecting.title}
@@ -1339,7 +1373,7 @@ export function ListeningScreen() {
           {words.wakeTip}
         </p>
       ) : null}
-      <div className="listening-body" data-listening-body>
+      <div className="listening-body" data-listening-body ref={bodyRef}>
         {connected ? (
           <>
             <AdvicePanel

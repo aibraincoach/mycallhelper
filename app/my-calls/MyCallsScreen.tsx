@@ -10,6 +10,7 @@ import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { GreenWaveIcon } from "./icons";
@@ -54,6 +55,8 @@ export function MyCallsScreen() {
   useEffect(() => {
     if (gate !== "home") return;
     let cancelled = false;
+    // Issue 345: a sample opened from the list goes back to the list.
+    clearSampleReturn();
     // #80: a sample left in a closed tab would hide "Try a sample call".
     const calls = deleteUnfinishedSamples({ olderThanMs: LEFTOVER_SAMPLE_AGE_MS })
       .catch(() => [])
@@ -196,7 +199,7 @@ export function MyCallsScreen() {
         {!loading && !hasCalls ? (
           <p className={styles.emptySampleRow}>
             {/* #80: create the sample's audio inside the press (needed on Safari). */}
-            <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => primeDemoAudio()}>
+            <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => {primeDemoAudio(); rememberSampleStart(window.location.pathname)}}>
               {m.trySample}
             </Link>
           </p>

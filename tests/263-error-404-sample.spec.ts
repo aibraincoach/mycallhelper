@@ -335,69 +335,50 @@ test.describe("sample call end", () => {
       await db.putCall(c);
     }, call);
   }
-  test("V3 practice end: green tick, Literata 40/56 title, one real-call line, olive Start on a real call, outline Read the practice notes, Not now", async ({ page }) => {
+  test("practice bar: line, line, olive Start on a real call", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedCall(page, DEMO);
     await page.goto(`${APP}call?id=${DEMO.id}`);
-    const end = page.getByTestId("sample-end");
-    await expect(end).toBeVisible();
-    await expect(end.getByRole("heading", { level: 1 })).toHaveText("That was a practice call.");
-    await expect(end).toContainText("On a real call, I do the same: I write notes, and I show STOP if they ask for a code, money or your screen.");
-    await expect(page.getByTestId("sample-end-read-notes")).toHaveText("Read the practice notes");
-    await expect(page.getByTestId("sample-end-not-now")).toHaveText("Not now");
+    const bar = page.getByTestId("practice-bar");
+    await expect(bar).toBeVisible();
+    await expect(page.getByTestId("sample-end")).toHaveCount(0);
+    await expect(bar.getByText("That was a practice call.", { exact: true })).toBeVisible();
+    await expect(bar.getByText("On a real call, I save notes like these for you.", { exact: true })).toBeVisible();
     const m = await page.evaluate(() => {
-      const end = document.querySelector('[data-testid="sample-end"]')!;
-      const tick = end.querySelector("[class*='tick']")!;
-      const title = end.querySelector("h1")!;
-      const line = end.querySelector("p")!;
-      const start = document.querySelector('[data-testid="sample-end-start"]')!;
-      const read = document.querySelector('[data-testid="sample-end-read-notes"]')!;
-      const notNow = document.querySelector('[data-testid="sample-end-not-now"]')!;
-      const rcs = getComputedStyle(read), scs = getComputedStyle(start), tcs = getComputedStyle(title), ncs = getComputedStyle(notNow);
-      const sr = start.getBoundingClientRect(), rr = read.getBoundingClientRect(), nr = notNow.getBoundingClientRect(), tr = tick.getBoundingClientRect();
+      const bar = document.querySelector('[data-testid="practice-bar"]')!;
+      const line1 = bar.querySelector("p")!;
+      const line2 = bar.querySelectorAll("p")[1]!;
+      const start = bar.querySelector("button")!;
+      const l1 = getComputedStyle(line1), l2 = getComputedStyle(line2), sc = getComputedStyle(start);
+      const br = bar.getBoundingClientRect(), sr = start.getBoundingClientRect();
       return {
-        tick: { bg: getComputedStyle(tick).backgroundColor, color: getComputedStyle(tick).color, w: tr.width, h: tr.height, radius: getComputedStyle(tick).borderTopLeftRadius },
-        title: { family: tcs.fontFamily.toLowerCase(), weight: tcs.fontWeight, size: parseFloat(tcs.fontSize), lineHeight: parseFloat(tcs.lineHeight) },
-        line: { size: parseFloat(getComputedStyle(line).fontSize), text: line.textContent?.trim() },
-        start: { text: start.textContent?.trim(), bg: scs.backgroundColor, color: scs.color, radius: scs.borderTopLeftRadius, h: sr.height },
-        read: { text: read.textContent?.trim(), bg: rcs.backgroundColor, color: rcs.color, borderWidth: parseFloat(rcs.borderTopWidth), borderStyle: rcs.borderTopStyle, borderColor: rcs.borderTopColor, radius: rcs.borderTopLeftRadius, h: rr.height },
-        notNow: { text: notNow.textContent?.trim(), decoration: ncs.textDecorationLine, h: nr.height },
-        startIn: sr.top >= 0 && sr.bottom <= window.innerHeight, readIn: rr.top >= 0 && rr.bottom <= window.innerHeight, notNowIn: nr.top >= 0 && nr.bottom <= window.innerHeight,
+        bar: { bg: getComputedStyle(bar).backgroundColor, radius: getComputedStyle(bar).borderTopLeftRadius, padTop: parseFloat(getComputedStyle(bar).paddingTop), padLeft: parseFloat(getComputedStyle(bar).paddingLeft) },
+        line1: { family: l1.fontFamily.toLowerCase(), weight: l1.fontWeight, size: parseFloat(l1.fontSize), color: l1.color },
+        line2: { text: line2.textContent?.trim(), size: parseFloat(l2.fontSize), color: l2.color },
+        start: { text: start.textContent?.trim(), bg: sc.backgroundColor, color: sc.color, radius: sc.borderTopLeftRadius, h: sr.height },
+        startIn: sr.top >= 0 && sr.bottom <= window.innerHeight,
         overflowX: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    expect(m.tick.w).toBeCloseTo(64, 0);
-    expect(m.tick.h).toBeCloseTo(64, 0);
-    expect(m.tick.radius).toBe("50%");
-    expect(m.tick.bg).toBe("rgb(232, 242, 234)");
-    expect(m.tick.color).toBe("rgb(47, 122, 23)");
-    expect(m.title.family).toContain("literata");
-    expect(m.title.weight).toBe("400");
-    expect(m.title.size).toBeCloseTo(40, 0);
-    expect(m.title.lineHeight).toBeCloseTo(56, 0);
-    expect(m.line.text).toBe("On a real call, I do the same: I write notes, and I show STOP if they ask for a code, money or your screen.");
+    expect(m.bar.bg).toBe("rgb(238, 240, 223)");
+    expect(m.bar.radius).toBe("16px");
+    expect(m.bar.padTop).toBeCloseTo(16, 0);
+    expect(m.bar.padLeft).toBeCloseTo(20, 0);
+    expect(m.line1.family).toContain("atkinson");
+    expect(m.line1.family).not.toContain("literata");
+    expect(m.line1.weight).toBe("700");
+    expect(m.line1.size).toBeCloseTo(20, 0);
+    expect(m.line1.color).toBe("rgb(19, 20, 15)");
+    expect(m.line2.text).toBe("On a real call, I save notes like these for you.");
+    expect(m.line2.size).toBeCloseTo(17, 0);
+    expect(m.line2.color).toBe("rgb(74, 75, 70)");
     expect(m.start.text).toBe("Start on a real call");
     expect(m.start.bg).toBe("rgb(70, 82, 26)");
     expect(m.start.color).toBe("rgb(255, 255, 255)");
     expect(m.start.radius).toBe("999px");
-    expect(m.start.h).toBeGreaterThanOrEqual(64);
-    expect(m.read.text).toBe("Read the practice notes");
-    expect(m.read.bg).toBe("rgb(255, 255, 255)");
-    expect(m.read.color).toBe("rgb(19, 20, 15)");
-    expect(m.read.borderStyle).toBe("solid");
-    expect(m.read.borderWidth).toBeGreaterThanOrEqual(1);
-    expect(m.read.borderColor).toBe("rgb(19, 20, 15)");
-    expect(m.read.radius).toBe("999px");
-    expect(m.read.h).toBeGreaterThanOrEqual(64);
-    expect(m.notNow.text).toBe("Not now");
-    expect(m.notNow.decoration).toContain("underline");
-    expect(m.notNow.h).toBeGreaterThanOrEqual(44);
+    expect(m.start.h).toBeGreaterThanOrEqual(56);
     expect(m.startIn).toBe(true);
-    expect(m.readIn).toBe(true);
-    expect(m.notNowIn).toBe(true);
     expect(m.overflowX).toBeLessThanOrEqual(0);
-    await page.getByTestId("sample-end-not-now").click();
-    await expect(page).toHaveURL(/\/my-calls$/);
   });
   test("Start on a real call opens the microphone step when permission is not granted yet", async ({ page }) => {
     await page.addInitScript(() => {
@@ -406,47 +387,68 @@ test.describe("sample call end", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedCall(page, DEMO);
     await page.goto(`${APP}call?id=${DEMO.id}`);
-    await page.getByTestId("sample-end-start").click();
+    await page.getByRole("button", { name: "Start on a real call" }).click();
     await expect(page).toHaveURL(/\/allow-microphone$/);
   });
-  test("Read the practice notes opens the saved call notes", async ({ page }) => {
+  test("one screen: title starts above the fold, the bar under it", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedCall(page, DEMO);
     await page.goto(`${APP}call?id=${DEMO.id}`);
-    await page.getByTestId("sample-end-read-notes").click();
-    await expect(page.getByTestId("call-summary")).toBeVisible();
-    await expect(page.getByTestId("call-summary")).toHaveAttribute("data-demo", "true");
-    await expect(page.getByTestId("verdict-card")).toBeVisible();
-    await expect(page.getByTestId("sample-end")).toHaveCount(0);
+    await expect(page.getByTestId("call-title")).toBeVisible();
+    await expect(page.getByTestId("practice-bar")).toBeVisible();
+    const m = await page.evaluate(() => {
+      const title = document.querySelector('[data-testid="call-title"]')!.getBoundingClientRect();
+      const bar = document.querySelector('[data-testid="practice-bar"]')!.getBoundingClientRect();
+      return {
+        titleIn: title.top >= 0 && title.top <= window.innerHeight + 1,
+        barIn: bar.top >= 0 && bar.bottom <= window.innerHeight + 1,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(m.titleIn, "title starts above the fold").toBe(true);
+    expect(m.barIn, "bar under it").toBe(true);
+    expect(m.overflowX, "no sideways scroll").toBeLessThanOrEqual(0);
   });
-  test("one screen: sample end on screen at 390x844, 100% and 200%", async ({ page }) => {
-    for (const step of [0, 4] as const) {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await seedSettings(page, { textStep: step, contrast: "normal" });
-      await seedCall(page, DEMO);
-      await page.goto(`${APP}call?id=${DEMO.id}`);
-      await expect(page.getByTestId("sample-end")).toBeVisible();
-      const m = await page.evaluate(() => {
-        const end = document.querySelector('[data-testid="sample-end"]')!.getBoundingClientRect();
-        const notNow = document.querySelector('[data-testid="sample-end-not-now"]')!.getBoundingClientRect();
-        return {
-          endIn: end.top >= 0 && end.bottom <= window.innerHeight + 1,
-          notNowIn: notNow.top >= 0 && notNow.bottom <= window.innerHeight + 1,
-          overflow: document.documentElement.scrollHeight - window.innerHeight,
-          overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        };
-      });
-      expect(m.endIn, `step ${step}: practice end on screen`).toBe(true);
-      expect(m.notNowIn, `step ${step}: Not now on screen`).toBe(true);
-      expect(m.overflow, `step ${step}: no vertical scroll`).toBeLessThanOrEqual(1);
-      expect(m.overflowX, `step ${step}: no sideways scroll`).toBeLessThanOrEqual(0);
+  test("a short phone still reaches everything", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seedCall(page, DEMO);
+    await page.goto(`${APP}call?id=${DEMO.id}`);
+    const bar = page.getByTestId("practice-bar");
+    await bar.scrollIntoViewIfNeeded();
+    const m = await page.evaluate(() => {
+      const box = document.querySelector('[data-testid="practice-bar"]')!.getBoundingClientRect();
+      return {
+        barIn: box.top >= 0 && box.bottom <= window.innerHeight + 1,
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(m.barIn, "320x568 scrolled: bar bottom reachable").toBe(true);
+    expect(m.overflowX, "320x568: no sideways scroll").toBeLessThanOrEqual(0);
+  });
+  test("the bar never covers the title", async ({ page }) => {
+    for (const width of [390, 1280] as const) {
+      for (const contrast of ["normal", "high"] as const) {
+        await page.setViewportSize({ width, height: 844 });
+        await seedSettings(page, { textStep: 0, contrast });
+        await seedCall(page, DEMO);
+        await page.goto(`${APP}call?id=${DEMO.id}`);
+        await expect(page.getByTestId("call-title")).toBeVisible();
+        await expect(page.getByTestId("practice-bar")).toBeVisible();
+        const m = await page.evaluate(() => {
+          const title = document.querySelector('[data-testid="call-title"]')!.getBoundingClientRect();
+          const bar = document.querySelector('[data-testid="practice-bar"]')!.getBoundingClientRect();
+          return { gap: bar.top - title.bottom };
+        });
+        expect(m.gap, `${width}px ${contrast}: bar below the title`).toBeGreaterThanOrEqual(-1);
+      }
     }
   });
-  test("a real call has no practice end screen", async ({ page }) => {
+  test("a real call has no practice bar", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedCall(page, { ...DEMO, id: "real-1", demo: undefined, title: "Dr. Patel's office", verdict: "ok", reasons: [], hungUp: false });
     await page.goto(`${APP}call?id=real-1`);
     await expect(page.getByTestId("call-summary")).toBeVisible();
-    await expect(page.getByTestId("sample-end")).toHaveCount(0);
+    await expect(page.getByTestId("practice-bar")).toHaveCount(0);
   });
 });

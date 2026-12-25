@@ -357,10 +357,8 @@ export const fr: Messages = {
 
   sampleEnd: {
     practice: "C'était un appel d'exemple.",
-    realLine: "Lors d'un vrai appel, je fais la même chose : j'écris des notes et j'affiche ARRÊT si on vous demande un code, de l'argent ou votre écran.",
+    realLine: "Lors d'un vrai appel, je garde des notes comme celles-ci pour vous.",
     startReal: "Commencer un vrai appel",
-    readNotes: "Lire les notes de pratique",
-    notNow: "Pas maintenant",
   },
 
   /** #326: draft, not reviewer-passed. */
@@ -381,7 +379,7 @@ export const fr: Messages = {
     },
     hungUpMeta: "Vous avez raccroché",
     falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte. Merci de me l'avoir signalé.",
-    bankTodo: "Si vous avez partagé des informations, veuillez appeler votre banque au numéro inscrit sur votre carte.",
+    bankTodo: "Si vous avez partagé des informations, appelez votre banque au numéro inscrit sur votre carte.",
     callNameLabel: "Nom de l'appel",
     changeName: "Modifier le nom",
     more: "Plus",
@@ -412,6 +410,8 @@ export const fr: Messages = {
     sendLabel: (name: string) => `Envoyer par courriel à ${name}`,
     sending: "Envoi…",
     sendFailed: "Échec de l'envoi. Réessayez.",
+    sampleEmail: (name: string) => `Lors d'un vrai appel, j'enverrais un courriel à ${name} maintenant.`,
+    sampleNoPerson: "Lors d'un vrai appel, je vous rappellerais d'appeler une personne de confiance.",
   },
 
   demo: {
@@ -439,7 +439,6 @@ export const fr: Messages = {
       goBack: "Retour",
       cancel: "Annuler",
     },
-    sampleTitle: "Appel d'exemple : la compagnie de téléphone",
     stopButton: "Arrêter",
     hangUpRule: "Raccrochez si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou votre écran.",
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
@@ -450,7 +449,6 @@ export const fr: Messages = {
       metaSample: (date: string) => `Appel d'exemple · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Écoute arrêtée",
-      sampleTitle: "Appel de « la compagnie téléphonique »",
       stop: {
         word: "ARRÊT",
         buzz: "1 vibration légère",
