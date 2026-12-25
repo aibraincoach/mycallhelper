@@ -102,11 +102,20 @@ test("an engine that runs but delivers nothing sends the microphone directly", a
   await installFakeCall(page);
   await installStopSpy(page);
   await page.addInitScript(() => {
-    // The engine runs, but no frame ever reaches the holder: the worklet
-    // never reports "started", so the microphone must go straight through.
-    const orig = AudioContext.prototype.createMediaStreamSource.bind(AudioContext.prototype);
-    AudioContext.prototype.createMediaStreamSource = (() =>
-      orig(new MediaStream())) as typeof AudioContext.prototype.createMediaStreamSource;
+    // The engine runs, but no frame ever reaches the holder: the holder's own
+    // source (the first one built) is fed silence, so the worklet never
+    // reports "started". The session's own level meter is left alone.
+    const w = window as unknown as { __silentDest?: MediaStreamAudioDestinationNode };
+    let first = true;
+    const orig = AudioContext.prototype.createMediaStreamSource;
+    AudioContext.prototype.createMediaStreamSource = function (this: AudioContext, stream: MediaStream) {
+      if (first) {
+        first = false;
+        w.__silentDest = this.createMediaStreamDestination();
+        return orig.call(this, w.__silentDest.stream);
+      }
+      return orig.call(this, stream);
+    };
   });
   await routeFakeCall(page, sampleReply);
 
