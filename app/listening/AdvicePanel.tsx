@@ -50,7 +50,8 @@ export type ListeningProblem =
 
 type Props = {
   state: LevelState;
-  /** Issue 432: a mark where the problem card ends, for "More below". */
+  /** Issues 413 and 432: the Be careful, STOP or problem card, and a mark where its words end, for useBarFit and "More below". */
+  cardRef?: Ref<HTMLDivElement>;
   endRef?: Ref<HTMLSpanElement>;
   /** Drawn only in calm (designer: during Be careful or STOP the warning keeps its place). */
   problem: ListeningProblem;
@@ -91,7 +92,7 @@ function AlertIcon() {
  * Slice 31 (#91, boards design/fixes/*Problem*): the problem takes the status card's place.
  * Issue 432: no words ever go. What doesn't fit scrolls, with "More below".
  */
-function ProblemCard({ problem, endRef }: { problem: Extract<NonNullable<ListeningProblem>, { kind: "c" | "d" | "f" }> } & Pick<Props, "endRef">) {
+function ProblemCard({ problem, cardRef, endRef }: { problem: Extract<NonNullable<ListeningProblem>, { kind: "c" | "d" | "f" }> } & Pick<Props, "cardRef" | "endRef">) {
   const t = useT();
   const copy = problemsCopy(t)[problem.kind];
   const busy = problem.busy === true;
@@ -107,7 +108,7 @@ function ProblemCard({ problem, endRef }: { problem: Extract<NonNullable<Listeni
     wasBusy.current = busy;
   }, [busy]);
   return (
-    <div className="problem-card" data-testid={`problem-${problem.kind}`}>
+    <div ref={cardRef} className="problem-card" data-testid={`problem-${problem.kind}`}>
       <h2 className="problem-title">
         <AlertIcon />
         <span>{copy.title}</span>
@@ -137,10 +138,10 @@ function ProblemCard({ problem, endRef }: { problem: Extract<NonNullable<Listeni
  * closed). The problem card's place and fit steps; no alert icon (nothing went wrong). "Start
  * again" stays busy (disabled, aria-busy, same words and size) until the new session is open.
  */
-function StoppedCard({ stopped, endRef }: { stopped: Extract<NonNullable<ListeningProblem>, { kind: "stopped" }> } & Pick<Props, "endRef">) {
+function StoppedCard({ stopped, cardRef, endRef }: { stopped: Extract<NonNullable<ListeningProblem>, { kind: "stopped" }> } & Pick<Props, "cardRef" | "endRef">) {
   const t = useT().listening.sessionStopped;
   return (
-    <div className="problem-card" data-testid="session-stopped" data-reason={stopped.reason}>
+    <div ref={cardRef} className="problem-card" data-testid="session-stopped" data-reason={stopped.reason}>
       <h2 className="problem-title">
         <span>{t.title}</span>
       </h2>
@@ -165,13 +166,14 @@ function StoppedCard({ stopped, endRef }: { stopped: Extract<NonNullable<Listeni
 function Calm({
   problem,
   quiet,
+  cardRef,
   endRef,
 }: {
   showReminder: boolean;
   onSaidIt: () => void;
   problem: ListeningProblem;
   quiet: boolean;
-} & Pick<Props, "endRef">) {
+} & Pick<Props, "cardRef" | "endRef">) {
   const t = useT();
   const q = t.listening.quietCard;
   // V4 call screen (issue 318): the warning space is one fixed-size card under the title,
@@ -179,7 +181,7 @@ function Calm({
   // card takes its place in the same space.
   return (
     <div className="v4-warn" data-testid="warning-space">
-      {problem?.kind === "stopped" ? <StoppedCard stopped={problem} endRef={endRef} /> : problem ? <ProblemCard problem={problem} endRef={endRef} /> : null}
+      {problem?.kind === "stopped" ? <StoppedCard stopped={problem} cardRef={cardRef} endRef={endRef} /> : problem ? <ProblemCard problem={problem} cardRef={cardRef} endRef={endRef} /> : null}
       {!problem && quiet ? (
         <div className="problem-card status-quiet" data-testid="status-quiet">
           <h2 className="problem-title">
@@ -206,14 +208,14 @@ function Calm({
   );
 }
 
-function Careful({ state }: { state: LevelState }) {
+function Careful({ state, cardRef, endRef }: Pick<Props, "state" | "cardRef" | "endRef">) {
   const c = useT().listening.advice.careful;
   const f = useT().format;
   // V4-2 (issue 318): the tip card becomes an amber card of the same size in the same
   // warning space: warning triangle + "Be careful", the quote, the why, bold advice.
   return (
     <div className="v4-warn" data-testid="warning-space">
-      <div className="v4-card v4-careful v4-in" data-testid="status-careful" data-status-block>
+      <div ref={cardRef} className="v4-card v4-careful v4-in" data-testid="status-careful" data-status-block>
         <h2 className="v4-careful-head">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true" focusable="false">
             <path d="M12 3 22 20H2z" />
@@ -236,9 +238,9 @@ function Careful({ state }: { state: LevelState }) {
           </div>
         ) : null}
         <p className="what-to-do v4-careful-todo">
-          <span className="todo-long">{c.todo.long}</span>
-          <span className="todo-short">{c.todo.short}</span>
+          {c.todo.long}
         </p>
+        <span ref={endRef} className="v4-card-end" aria-hidden="true" />
       </div>
     </div>
   );
@@ -259,7 +261,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
+function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endRef }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
   const t = useT();
   const s = t.listening.advice.stop;
   const v = t.listening.v4.stop;
@@ -270,12 +272,11 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props,
     <div className="v4-warn" data-testid="warning-space">
       {/* V4-4: solid red card in the warning space, white text: STOP + Hang up now., the
           lighter THEY SAID box with the quote, the why and "Your notes are still below." */}
-      <div className="v4-card v4-stop v4-in" data-status-block data-testid="status-stop">
+      <div ref={cardRef} className="v4-card v4-stop v4-in" data-status-block data-testid="status-stop">
         <h2 className="v4-stop-head">
           <span className="v4-stop-word stop-word">{v.word}</span>
           <span className="v4-stop-hangup stop-line">
-            <span className="wording-long">{s.hangUp.long}</span>
-            <span className="wording-short">{s.hangUp.short}</span>
+            {s.hangUp.long}
           </span>
         </h2>
         {reason?.quote ? (
@@ -324,11 +325,10 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props,
           onClick={onFalseAlarm}
           disabled={saving}
           data-testid="false-alarm"
-          aria-label={s.falseAlarm}
         >
-          <span className="false-alarm-long">{s.falseAlarm}</span>
-          <span className="false-alarm-short">{s.falseAlarmShort}</span>
+          {s.falseAlarm}
         </button>
+        <span ref={endRef} className="v4-card-end" aria-hidden="true" />
       </div>
     </div>
   );
@@ -405,7 +405,7 @@ function AfterCard({ after }: { after: AfterCallUi }) {
 
 /** Issue 435 (designer): no card, no fill, no colour, so it never competes with the warning. The
     bar's hidden status line already says it once, so this row is not announced again. */
-function NotHearingRow({ busy, onTryAgain }: { busy: boolean; onTryAgain: () => void }) {
+function NotHearingRow({ busy, onTryAgain, endRef }: { busy: boolean; onTryAgain: () => void } & Pick<Props, "endRef">) {
   const t = useT();
   return (
     <div className="v4-not-hearing" data-fit-skip aria-live="off" data-testid="not-hearing">
@@ -414,6 +414,7 @@ function NotHearingRow({ busy, onTryAgain }: { busy: boolean; onTryAgain: () => 
       <button type="button" onClick={onTryAgain} disabled={busy} aria-busy={busy ? "true" : undefined} data-testid="not-hearing-try-again">
         {t.problems.tryAgain}
       </button>
+      <span ref={endRef} className="v4-card-end" aria-hidden="true" />
     </div>
   );
 }
@@ -421,13 +422,15 @@ function NotHearingRow({ busy, onTryAgain }: { busy: boolean; onTryAgain: () => 
 export function AdvicePanel(props: Props) {
   const label = useT().listening.advice.label;
   const level: Level = props.state.level;
+  // The row comes last, so the words end with it (issue 413's "More below").
+  const row = !props.after && level !== "ok" ? props.notHearing : null;
   return (
     <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
       {props.after ? <AfterCard after={props.after} /> : null}
-      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} endRef={props.endRef} /> : null}
-      {!props.after && level === "careful" ? <Careful state={props.state} /> : null}
-      {!props.after && level === "stop" ? <Stop {...props} /> : null}
-      {!props.after && level !== "ok" && props.notHearing ? <NotHearingRow {...props.notHearing} /> : null}
+      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} cardRef={props.cardRef} endRef={props.endRef} /> : null}
+      {!props.after && level === "careful" ? <Careful state={props.state} cardRef={props.cardRef} endRef={row ? undefined : props.endRef} /> : null}
+      {!props.after && level === "stop" ? <Stop {...props} endRef={row ? undefined : props.endRef} /> : null}
+      {row ? <NotHearingRow {...row} endRef={props.endRef} /> : null}
     </section>
   );
 }

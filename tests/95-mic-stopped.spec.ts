@@ -91,11 +91,11 @@ test.describe("f at calm: the card", () => {
         const id = await toCalmF(page, v, contrast);
         const card = page.getByTestId("problem-f");
         await expect(card.getByRole("heading", { level: 2 })).toHaveText(F.title);
-        // Issue 432: the whole card shows, or "More below" does and leads to Try again.
+        // Issues 413 and 432: the whole card shows, or "More below" does and leads to Try again.
         const again = card.getByRole("button", { name: "Try again" });
         const more = page.getByTestId("more-below").locator("button");
         const inView = () => again.evaluate((b) => b.getBoundingClientRect().bottom <= window.innerHeight);
-        await expect.poll(async () => (await inView()) || (await more.isVisible())).toBe(true);
+        await expect.poll(async () => (await inView()) !== (await more.isVisible())).toBe(true);
         const scrolls = await more.isVisible();
         await expect(pill(page)).toHaveAttribute("data-problem", "f");
         await expect(anyCard(page)).toHaveCount(1);

@@ -63,8 +63,9 @@ for (const vp of [
       "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
     );
     await expect(page.getByTestId("tip-card")).toContainText(
-      "If I hear something, I'll tell you right here. Nothing else on the screen will move.",
+      "If I hear something, I'll tell you right here.",
     );
+    await expect(page.getByTestId("tip-card")).not.toContainText("Nothing else on the screen");
     const tip = await page.getByTestId("tip-card").evaluate((el) => {
       const cs = getComputedStyle(el);
       return { bg: cs.backgroundColor, edge: `${cs.borderLeftWidth} ${cs.borderLeftStyle} ${cs.borderLeftColor}`, padLeft: cs.paddingLeft };

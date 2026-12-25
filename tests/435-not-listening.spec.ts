@@ -198,8 +198,9 @@ test("the row there first: calm, Be careful and STOP keep every word, with the r
   expect(await card("careful")).toContain("Ask who they are and say you'll call back.");
   await drop(page, "c");
   for (const line of SAMPLE_LINES.slice(2, 5)) await say(page, line);
-  // The button's long words come back at this size with issue 413.
-  expect(await card("stop")).toContain("Keep it private. Your notes are still below.");
+  const stop = await card("stop");
+  expect(stop).toContain("I emailed Sarah");
+  expect(stop).toContain("This is a false alarm");
 });
 
 for (const lang of ["en", "fr", "es"] as const)

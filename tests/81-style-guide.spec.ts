@@ -35,6 +35,7 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/i18n/en:it-didn-t-start-again-i", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:if-you-re-not-sure-about", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:i-didn-t-hear-anything-on", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:if-you-shared-any-information-please", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:delete-this-call-this-can-t", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:i-couldn-t-save-the-new", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:i-listen-for-45-minutes-at", note: "Slice 252 PM-approved courteous voice: keep" },

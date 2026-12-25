@@ -106,7 +106,13 @@ test("More below never sits over a STOP that arrives while a problem card is up"
   await expect(pill).toBeVisible();
   await say(page, SAMPLE_LINES[4]);
   await expect(page.getByTestId("status-stop")).toBeVisible();
-  await expect(pill).toBeHidden();
+  // Issue 413: STOP may have its own button here, never the problem card's, and never on its headline.
+  await expect(page.locator('.listen-more[data-for^="problem"]')).toHaveCount(0);
+  await expect(page.locator(".v4-stop-hangup")).toBeInViewport({ ratio: 0.99 });
+  if (await pill.isVisible()) {
+    const headline = (await page.locator(".v4-stop-hangup").boundingBox())!;
+    expect((await pill.boundingBox())!.y).toBeGreaterThanOrEqual(headline.y + headline.height);
+  }
 });
 
 test("a problem card that comes while the notes are being read is shown from its top", async ({ page }) => {

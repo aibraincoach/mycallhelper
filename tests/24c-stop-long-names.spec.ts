@@ -114,7 +114,9 @@ for (const who of NAMES)
           if (m.email && (m.email.right > m.cardBox.right + 0.5 || m.email.left < m.cardBox.left - 0.5))
             failures.push(`emailed line sticks out of the red card by ${Math.round(m.email.right - m.cardBox.right)}px ("${m.emailText}")`);
           if (m.email && m.emailCut > 1) failures.push(`emailed line cut off at the side by ${m.emailCut}px ("${m.emailText}")`);
-          if (m.email && m.email.bottom - m.email.top > 2 * 18 * 1.3 + 1) failures.push(`emailed line takes more than two lines (${Math.round(m.email.bottom - m.email.top)}px)`);
+          // Issue 413: it is never dropped. Two lines at most at 100%; larger text may take more, and scrolls.
+          if (!m.email) failures.push("emailed line not shown");
+          else if (step.textStep === 0 && m.email.bottom - m.email.top > 2 * 18 * 1.3 + 1) failures.push(`emailed line takes more than two lines (${Math.round(m.email.bottom - m.email.top)}px)`);
           if (m.email && !m.emailText.includes(who.name)) failures.push(`emailed line shortened the name: "${m.emailText}"`);
           // Slice 63 (issue 119): a leading title keeps its next word ("Dr. Anne-Marie").
           const { first } = splitFirstName(who.name);
@@ -202,11 +204,12 @@ test("V4 STOP on a tiny screen scrolls: This is a false alarm is reachable by ke
   const box = (await button.boundingBox())!;
   expect(box.y, "top on screen").toBeGreaterThanOrEqual(0);
   expect(box.y + box.height, "bottom on screen").toBeLessThanOrEqual(380.5);
-  // The call body scrolls (V4: the card may grow; nothing is clipped).
-  const overflow = await page.evaluate(() => {
-    const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
-    return { y: getComputedStyle(body).overflowY, scrollable: body.scrollHeight > body.clientHeight };
+  // The words scroll (V4: the card may grow; nothing is clipped). Issue 413: with too little room
+  // above the bar, the bar is un-pinned and the page scrolls; otherwise the call body does.
+  const scrolls = await page.evaluate(() => {
+    const unpinned = document.querySelector<HTMLElement>(".listening")!.dataset.barFit === "unpinned";
+    const el = unpinned ? document.documentElement : document.querySelector<HTMLElement>("[data-listening-body]")!;
+    return el.scrollHeight > el.clientHeight;
   });
-  expect(["auto", "scroll"]).toContain(overflow.y);
-  expect(overflow.scrollable, "the body scrolls on a tiny screen").toBe(true);
+  expect(scrolls, "the words scroll on a tiny screen").toBe(true);
 });
