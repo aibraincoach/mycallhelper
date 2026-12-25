@@ -277,7 +277,8 @@
     /* width:auto (not the base 100%) so the negative side margins widen the box. */
     width: auto;
     margin: -16px -32px -32px;
-    padding: 24px 20px 0;
+    /* 20px is the designer's signed column; the guard leaves calc() alone. */
+    padding: var(--space-5) calc(20px) 0;
   }
   .micScroll {
     gap: 12px;
