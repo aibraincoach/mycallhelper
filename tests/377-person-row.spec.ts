@@ -161,7 +161,7 @@ test.describe("377 person row", () => {
     test(`${lang}: the row uses the draft words`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: 0, contrast: "normal" });
-      if (lang !== "en") await previewLang(page, lang);
+      await previewLang(page, lang);
       await seed(page, call(`p-${lang}`), { name: "Sarah", email: "", phone: "" }, false);
       const row = page.getByTestId("helper-line");
       await expect(row).toContainText(lang === "fr" ? "La personne à appeler" : "La persona a quien llamar");
