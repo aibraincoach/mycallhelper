@@ -361,11 +361,6 @@ export const en = {
       title: "The microphone stopped",
       text: "It stopped when the screen locked or you switched to another app. Please press Try again to keep listening.",
     },
-    /**
-     * Slice 31 (issue 91, boards *ProblemXL): the last fit step for c and d during listening
-     * keeps only the second sentence of their text, verbatim.
-     */
-    textShort: "If you're not sure about this call, please hang up and call back on a number you trust.",
     goToMyCalls: "Go to My calls",
   },
 

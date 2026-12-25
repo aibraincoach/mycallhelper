@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type Ref } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import { splitFirstName } from "@/lib/listening/first-name";
@@ -49,6 +49,8 @@ export type ListeningProblem =
 
 type Props = {
   state: LevelState;
+  /** Issue 432: a mark where the problem card ends, for "More below". */
+  endRef?: Ref<HTMLSpanElement>;
   /** Drawn only in calm (designer: during Be careful or STOP the warning keeps its place). */
   problem: ListeningProblem;
   helper: HelperLine;
@@ -84,9 +86,9 @@ function AlertIcon() {
 
 /**
  * Slice 31 (#91, boards design/fixes/*Problem*): the problem takes the status card's place.
- * The title and "Try again" never go; the text's first sentence goes as a fit step.
+ * Issue 432: no words ever go. What doesn't fit scrolls, with "More below".
  */
-function ProblemCard({ problem }: { problem: Extract<NonNullable<ListeningProblem>, { kind: "c" | "d" | "f" }> }) {
+function ProblemCard({ problem, endRef }: { problem: Extract<NonNullable<ListeningProblem>, { kind: "c" | "d" | "f" }> } & Pick<Props, "endRef">) {
   const t = useT();
   const copy = problemsCopy(t)[problem.kind];
   const busy = problem.busy === true;
@@ -108,16 +110,8 @@ function ProblemCard({ problem }: { problem: Extract<NonNullable<ListeningProble
         <span>{copy.title}</span>
       </h2>
       <p className="problem-text">
-        {problem.kind === "f" ? (
-          // Slice 48: the short form is not true for f, so f's text has none (lib/listening/fit.ts).
-          // Designer review of PR 216: after a failed Try again the card says so.
-          problem.failed ? t.problems.retryFailed : copy.text
-        ) : (
-          <>
-            <span className="problem-text-long">{copy.text}</span>
-            <span className="problem-text-short">{t.problems.textShort}</span>
-          </>
-        )}
+        {/* Designer review of PR 216: after a failed Try again the card says so. */}
+        {problem.kind === "f" && problem.failed ? t.problems.retryFailed : copy.text}
       </p>
       <button
         ref={buttonRef}
@@ -130,6 +124,7 @@ function ProblemCard({ problem }: { problem: Extract<NonNullable<ListeningProble
       >
         {problem.kind === "f" && busy ? t.problems.tryingAgain : t.problems.tryAgain}
       </button>
+      <span ref={endRef} className="v4-card-end" aria-hidden="true" />
     </div>
   );
 }
@@ -139,7 +134,7 @@ function ProblemCard({ problem }: { problem: Extract<NonNullable<ListeningProble
  * closed). The problem card's place and fit steps; no alert icon (nothing went wrong). "Start
  * again" stays busy (disabled, aria-busy, same words and size) until the new session is open.
  */
-function StoppedCard({ stopped }: { stopped: Extract<NonNullable<ListeningProblem>, { kind: "stopped" }> }) {
+function StoppedCard({ stopped, endRef }: { stopped: Extract<NonNullable<ListeningProblem>, { kind: "stopped" }> } & Pick<Props, "endRef">) {
   const t = useT().listening.sessionStopped;
   return (
     <div className="problem-card" data-testid="session-stopped" data-reason={stopped.reason}>
@@ -159,6 +154,7 @@ function StoppedCard({ stopped }: { stopped: Extract<NonNullable<ListeningProble
       >
         {t.startAgain}
       </button>
+      <span ref={endRef} className="v4-card-end" aria-hidden="true" />
     </div>
   );
 }
@@ -166,12 +162,13 @@ function StoppedCard({ stopped }: { stopped: Extract<NonNullable<ListeningProble
 function Calm({
   problem,
   quiet,
+  endRef,
 }: {
   showReminder: boolean;
   onSaidIt: () => void;
   problem: ListeningProblem;
   quiet: boolean;
-}) {
+} & Pick<Props, "endRef">) {
   const t = useT();
   const q = t.listening.quietCard;
   // V4 call screen (issue 318): the warning space is one fixed-size card under the title,
@@ -179,7 +176,7 @@ function Calm({
   // card takes its place in the same space.
   return (
     <div className="v4-warn" data-testid="warning-space">
-      {problem?.kind === "stopped" ? <StoppedCard stopped={problem} /> : problem ? <ProblemCard problem={problem} /> : null}
+      {problem?.kind === "stopped" ? <StoppedCard stopped={problem} endRef={endRef} /> : problem ? <ProblemCard problem={problem} endRef={endRef} /> : null}
       {!problem && quiet ? (
         <div className="problem-card status-quiet" data-testid="status-quiet">
           <h2 className="problem-title">
@@ -409,7 +406,7 @@ export function AdvicePanel(props: Props) {
   return (
     <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
       {props.after ? <AfterCard after={props.after} /> : null}
-      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} /> : null}
+      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} endRef={props.endRef} /> : null}
       {!props.after && level === "careful" ? <Careful state={props.state} /> : null}
       {!props.after && level === "stop" ? <Stop {...props} /> : null}
     </section>

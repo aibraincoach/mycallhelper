@@ -234,7 +234,6 @@ export const frReviewed: ReviewedFlags = {
   "problems.e.text": false,
   "problems.f.title": true,
   "problems.f.text": false,
-  "problems.textShort": false,
   "problems.goToMyCalls": false,
   "callNotFound.title": false,
   "callNotFound.text": false,

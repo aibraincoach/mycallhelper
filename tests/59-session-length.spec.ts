@@ -557,6 +557,8 @@ test.describe("stopped card matrix", () => {
             expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
             const btn = page.getByTestId("session-stopped").getByRole("button", { name: "Start again" });
             await btn.scrollIntoViewIfNeeded();
+            // Issue 432: "More below" lay over the card's end; it goes once the end is on screen.
+            await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
             const b = await page.evaluate(() => {
               const el = document.querySelector<HTMLElement>('[data-testid="session-stopped"] button')!;
               const r = el.getBoundingClientRect();

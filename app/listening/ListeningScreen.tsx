@@ -33,6 +33,7 @@ import { dayHeading } from "@/lib/calls/group-by-day";
 import { formatClockTime } from "@/lib/time/clock";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
+import { MoreBelow } from "@/components/MoreBelow";
 import "./listening-artboard.css";
 
 // The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
@@ -1312,14 +1313,15 @@ export function ListeningScreen() {
   }, [afterCall, router]);
 
   // Issue 424: a warning is never off screen. The card and the notes can share one scroll, so
-  // when the level changes to Be careful or STOP, go back to the top at once. Only then: a
-  // person who scrolls down again to read the notes is left alone.
+  // when the level changes to Be careful or STOP, or a problem card comes (issue 432), go back
+  // to the top at once. Only then: a person who scrolls down again to read the notes is left alone.
   const bodyRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (levelState.level === "ok") return;
+    if (levelState.level === "ok" && !problemShowing) return;
     for (const el of [bodyRef.current, rootRef.current, document.scrollingElement])
       el?.scrollTo({ top: 0, behavior: "instant" });
-  }, [levelState.level]);
+  }, [levelState.level, problemShowing]);
+  const cardEndRef = useRef<HTMLSpanElement>(null);
 
   if (!cleared) return null;
 
@@ -1389,6 +1391,7 @@ export function ListeningScreen() {
               onFalseAlarm={onFalseAlarm}
               saving={saving}
               after={afterCall}
+              endRef={cardEndRef}
             />
             <div className="notes-placeholder" data-testid="notes-saved-hint">
               {words.notesSaved}
@@ -1461,6 +1464,11 @@ export function ListeningScreen() {
           </div>
         ) : null}
       </div>
+      {listeningProblem && connected && !connectFailed && !afterCall ? (
+        <div className="listen-more">
+          <MoreBelow key={listeningProblem.kind} target={cardEndRef} scroller={bodyRef} />
+        </div>
+      ) : null}
       {/* Owner: the live words stay clearly visible while listening — the last two
           segments as the same rows as Everything said (issue 281). */}
       {false && connected && liveSegments.length && levelState.level !== "stop" ? (
