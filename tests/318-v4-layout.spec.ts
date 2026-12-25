@@ -65,6 +65,11 @@ for (const vp of [
     await expect(page.getByTestId("tip-card")).toContainText(
       "If I hear something, I'll tell you right here. Nothing else on the screen will move.",
     );
+    const tip = await page.getByTestId("tip-card").evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundColor, edge: `${cs.borderLeftWidth} ${cs.borderLeftStyle} ${cs.borderLeftColor}`, padLeft: cs.paddingLeft };
+    });
+    expect(tip).toEqual({ bg: "rgb(238, 240, 223)", edge: "6px solid rgb(70, 82, 26)", padLeft: "14px" });
     await expect(page.locator(".v4-said-label")).toHaveText("WHAT THEY SAID");
     await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
     const statusColor = await page.getByTestId("bar-status").evaluate((el) => getComputedStyle(el).color);
@@ -207,4 +212,33 @@ test("V4 note top fade: only older notes fade, never the newest (issue 282)", as
   expect(m.mask).toContain(`${expected}px`);
   // NotesPanel rounds --note-fade to whole pixels, so allow half a pixel of rounding.
   expect(m.lastTop).toBeGreaterThanOrEqual(expected - 0.5);
+});
+
+// #347: at 175%+ on phones only the rule shows, so the notes stay in view.
+test("V4-1 calm at text step 4: phone hides the tip label, laptop keeps it", async ({ page }) => {
+  for (const vp of [
+    { width: 390, height: 844, labelHidden: true },
+    { width: 1366, height: 768, labelHidden: false },
+  ] as const) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await page.getByTestId("tip-card").waitFor();
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(1);
+    const label = page.locator(".v4-tip-label");
+    if (vp.labelHidden) await expect(label).toBeHidden();
+    else await expect(label).toBeVisible();
+    await expect(page.locator(".v4-tip-rule")).toBeVisible();
+    await expect(page.locator(".v4-tip-rule")).toContainText("Hang up if they ask for a code");
+    if (vp.labelHidden) {
+      const m = await page.evaluate(() => {
+        const note = document.querySelector<HTMLElement>('[data-testid="note"]')!;
+        const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]')!;
+        return { noteTop: note.getBoundingClientRect().top, barTop: bar.getBoundingClientRect().top };
+      });
+      expect(m.noteTop, "the first note starts above the bottom bar").toBeLessThan(m.barTop);
+    }
+  }
 });
