@@ -420,9 +420,9 @@ test.describe("345 STOP person line on a sample", () => {
       // Each part on its own: scroll it into view, then it must sit fully
       // inside the visible area, uncovered by anything fixed, with no
       // sideways scroll. A cut-off Start button is an app fault.
-      for (const part of [".practiceLine1", ".practiceStart"]) {
+      for (const part of ["practiceLine1", "practiceStart"]) {
         const m = await page.evaluate((sel) => {
-          const el = document.querySelector(`[data-testid="practice-bar"] ${sel}`) as HTMLElement;
+          const el = document.querySelector(`[data-testid="practice-bar"] [class*="${sel}"]`) as HTMLElement;
           el.scrollIntoView({ block: "center", inline: "nearest" });
           const r = el.getBoundingClientRect();
           const cx = r.left + r.width / 2;
