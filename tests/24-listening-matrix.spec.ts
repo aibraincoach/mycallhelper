@@ -444,9 +444,10 @@ for (const v of [
 // share a left edge within 2px with the label above; the newest note stays
 // inside the window. Checks 1 to 3 fail on main at 1366x630 (3 at 200%).
 test.describe("short wide window positions", () => {
+  // No 1366x480: at 600px and below the title is intentionally hidden and the
+  // sticky pill carries the state, so there is no title edge to share.
   for (const size of [
     { width: 1366, height: 630 },
-    { width: 1366, height: 480 },
     { width: 1151, height: 691 },
     { width: 1000, height: 630 },
   ]) {
