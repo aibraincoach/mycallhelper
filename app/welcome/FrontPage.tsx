@@ -19,6 +19,7 @@ import styles from "./front.module.css";
 export function FrontPage() {
   const t = useT();
   const f = t.welcome.front;
+  const n = t.privacyNotice;
   const m = f.mock;
   const stats = [f.stats.fbi, f.stats.ftcTotal, f.stats.ftcPhone, f.stats.cafc];
 
@@ -171,7 +172,8 @@ export function FrontPage() {
           {f.privacyTitle}
         </h2>
         <ul className={styles.points}>
-          <li>{f.privacy.recorded}</li>
+          <li>{n.sent}</li>
+          <li>{n.why}</li>
           <li>{f.privacy.saved}</li>
           <li>{f.privacy.mistakes}</li>
         </ul>

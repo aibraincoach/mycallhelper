@@ -149,7 +149,7 @@ export const en = {
       lede: "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
       trySample: "Try a sample call",
       open: "Open My Call Helper",
-      privacyLine: "Nothing is recorded. Your notes stay on your device.",
+      privacyLine: "I don't keep a recording. Your notes are saved on your device.",
       sceneAlt: "A kitchen table: a tablet showing notes, a phone on speaker, a cup, glasses and a family photo by a window.",
       mock: {
         listening: "Listening · 04:12",
@@ -171,7 +171,7 @@ export const en = {
       toolLede: "Put your call on speaker next to an iPad or laptop and press Start listening. Notes appear in plain words as you talk. If the caller asks for a code, gift cards or control of your screen, a red STOP tells you to hang up.",
       points: {
         free: "Free. No account and no login.",
-        sent: "What you hear is sent to write the notes. The notes stay on your device, and no recording is kept.",
+        sent: "What you hear is sent over the internet to write the notes and check for scams. The notes are saved on your device, and I don't keep a recording.",
         big: "Text up to twice as big, and a high-contrast mode.",
       },
       trySampleFirst: "Try a sample call first",
@@ -198,7 +198,7 @@ export const en = {
         },
         cafc: {
           value: "5 to 10%",
-          label: "of fraud in Canada is ever reported. Even so, Canadians reported losing $704 million in 2025.",
+          label: "of fraud in Canada is ever reported. Even so, Canadians reported losing 704 million Canadian dollars in 2025.",
           source: "Canadian Anti-Fraud Centre, March 2026",
           href: "https://antifraudcentre-centreantifraude.ca/news-nouvelles/2026/2026-03-06-eng.htm",
         },
@@ -216,8 +216,7 @@ export const en = {
       privacyLabel: "Privacy",
       privacyTitle: "What happens to what you say",
       privacy: {
-        recorded: "Nothing is recorded. What I hear is sent over the internet so I can write notes. I don't keep the recording.",
-        saved: "Your notes are saved on this computer, tablet or phone only. If you clear your browser's history, they're deleted.",
+        saved: "Your notes are saved on this computer, tablet, or phone. If you clear your browser's history, they're deleted. If you've added a person, my emails to them can quote the call.",
         mistakes: "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
       },
       lostTitle: "If you've lost money",
@@ -240,7 +239,7 @@ export const en = {
       subline:
         "Put your phone on speaker next to this screen. If the caller asks for money, a code or gift cards, I show STOP.",
       realCall: "Start on a real call",
-      privacy: "Free. Nothing is recorded.",
+      privacy: "Free. I don't keep a recording.",
       howTitle: "How it works",
       rows: {
         speaker: {
@@ -317,9 +316,13 @@ export const en = {
     },
     /** Issue 282: at 175%+ text the privacy box links to Help -> "Is it recorded?". */
     morePrivacy: "More about privacy",
-    /** Mic step (board Missing-C frame 10): the muted line and the underlined "Block" link. */
-    quietNote: "Nothing is recorded. The words are written down, and the notes stay on this device.",
+    /** Mic step (board Missing-C frame 10): the underlined "Block" link. */
     blockedLink: "I pressed Block by mistake",
+  },
+
+  /** Issue 406: the "More below" pill on the microphone step. */
+  pageScroll: {
+    moreBelow: "More below",
   },
 
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */
@@ -608,7 +611,7 @@ export const en = {
       subjectStop: "{personName} got a warning on a phone call",
       subjectSummary: "A summary of {personName}'s phone call",
       opening:
-        "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "{personName} added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
       happenedStop: "During a phone call on {time} ({personName}'s time), My Call Helper told them to stop and hang up.",
       happenedCareful: "During a phone call on {time} ({personName}'s time), My Call Helper told them to be careful.",
       happenedOk:
@@ -623,7 +626,7 @@ export const en = {
       subjectStop: "A My Call Helper warning about a phone call",
       subjectSummary: "A My Call Helper summary of a phone call",
       opening:
-        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "Someone added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
       happenedStop: "During a phone call on {time} (their time), My Call Helper told the person who added you to stop and hang up.",
       happenedCareful: "During a phone call on {time} (their time), My Call Helper told the person who added you to be careful.",
       happenedOk:
@@ -654,7 +657,15 @@ export const en = {
     removedNumber: "[number removed]",
   },
 
-  /** Issue 283 / 279: Help area with clickable questions (designer exact words, Q1-Q6; Q7 held for owner). */
+  /** Issue 344: the shared privacy notice (the owner's Dec 25 words for `why`). */
+  privacyNotice: {
+    sent: "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+    why: "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
+    who: "The sound goes to OpenAI, which turns it into words. The words go to Fireworks, or to OpenAI if Fireworks doesn't answer. Each company has its own rules about what it keeps.",
+    improve: "What I keep to improve is how long each check took and whether it worked, never your words.",
+  },
+
+  /** Issue 283 / 279: Help area with clickable questions (designer exact words, Q1-Q7). */
   help: {
     label: "Help",
     title: "Questions",
@@ -680,9 +691,8 @@ export const en = {
       },
       recorded: {
         q: "Is it recorded?",
-        p1: "No. I don't keep the recording.",
-        p2: "I only listen while this page is open.",
-        p3: "What I hear is sent over the internet so I can write notes. The notes stay on this device.",
+        p1: "I don't keep a recording. I only listen while this page is open.",
+        p3: "Your notes are saved on this device. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
       },
       person: {
         q: "How do I add my person?",
@@ -698,6 +708,11 @@ export const en = {
         q: "What if it can't hear the call?",
         p1: "Turn up your phone's speaker, or move the phone closer to this screen.",
         p2: "I can't check for warning signs until I can hear the call.",
+      },
+      whoMade: {
+        q: "Who made this?",
+        p1: "It's made by Hold On, Check First, and it is part of the AI Braintrust Foundation.",
+        p2: "The foundation is Canadian. You can read about Hold On, Check First at holdoncheckfirst.org.",
       },
     },
   },

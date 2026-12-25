@@ -25,6 +25,8 @@ async function controlSizes(page: Page) {
   return page.evaluate(() => {
     const bar = document.querySelector('[data-testid="top-bar"]');
     return Array.from(document.querySelectorAll("button, label"))
+      // Issue 406: the More below pill is 16px text by design, like the Block link.
+      .filter((el) => !el.closest('[data-testid="more-below"]'))
       .filter((el) => el.getClientRects().length > 0 && !(bar && bar.contains(el)))
       .map((el) => ({
         name: (el as HTMLElement).innerText.replace(/\s+/g, " ").trim(),

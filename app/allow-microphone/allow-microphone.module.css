@@ -26,6 +26,42 @@
   gap: var(--space-4);
 }
 
+/* The title and lead sit at the top of the scroll container while everything
+   fits; when the words scroll, they scroll away with the rest. */
+.micHead {
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-page);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+/* The Block link at the end of the scrolling words: only while the bar is pinned and the
+   words scroll above it. */
+.scrollLink {
+  display: none;
+}
+
+/* What the More below pill watches while the words scroll. */
+.wordsEnd {
+  flex: none;
+  width: 1px;
+  height: 1px;
+  margin-top: -1px;
+}
+
+/* The pill's place, straight above the pinned bar. */
+.pillAnchor {
+  position: relative;
+  flex: none;
+  height: 0;
+  margin-top: calc(-1 * var(--space-4));
+}
+
 .title {
   margin: 0;
   font-family: var(--font-display);
@@ -111,10 +147,19 @@
   color: var(--color-on-brand);
 }
 
+/* Issue 344: the privacy notice sits above the drawing, directly after the lead line.
+   Designer Dec 25: 17px muted paragraphs, 12px between them; the micScroll gap keeps 16px
+   above the drawing. The muted color token already matches the designer's value. */
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .quietNote {
   margin: 0;
-  font-size: calc(var(--font-body) * var(--text-scale) * 0.82);
-  line-height: 1.4;
+  font-size: calc(17px * var(--text-scale));
+  line-height: 1.45;
   color: var(--color-ink-muted);
 }
 
@@ -203,16 +248,105 @@
   }
 }
 
-/* 175%+ text on phones: the page flows (content then the button below it, not pinned) so
-   nothing is clipped; the page scrolls when it doesn't fit. */
-@media (max-width: 599.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .micLayout {
-    height: auto;
-    min-height: calc(100dvh - var(--bar-height));
-    overflow: visible;
+/* The bar stays pinned with an internal notice scroll at every text size (correction 3,
+   PR 406): the old 175% flow rule that unpinned it lived here and is gone. */
+
+/* Designer Dec 25 (PR 406 corrections 1-2): on phones under 500px wide the action bar
+   stays pinned at the bottom at every text size and height. 16px padding with a 1px
+   hairline on top; full-width 64px olive button (the text is already calc(22px * scale));
+   the Block link sits 12px under it (the bar's own gap). */
+@media (max-width: 499.98px) {
+  .actionBar {
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--color-card-border);
   }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .micScroll {
-    flex: none;
-    overflow: visible;
+  .continue {
+    width: 100%;
+    min-height: 64px;
+  }
+}
+
+/* Designer Dec 25 (PR 406 correction, 400-499px phones): absorb MAIN.page's own padding
+   with negative margins so the page is exactly the screen height with the bar on screen.
+   Title and sides stay as on main here; phones under 400px get their own values below. */
+@media (min-width: 400px) and (max-width: 499.98px) {
+  .micLayout {
+    margin-top: -16px;
+    margin-bottom: -32px;
+  }
+}
+
+/* Designer Dec 25 (PR 406 correction 1): on phones under 400px wide the column is 20px
+   each side, 24px above the title and 12px under the lead line. The negative margins
+   absorb MAIN.page's own padding, so the page is exactly the screen height with no outer
+   scroll and the whole notice shows at 360x640. */
+@media (max-width: 399.98px) {
+  .micLayout {
+    /* width:auto (not the base 100%) so the negative side margins widen the box. */
+    width: auto;
+    margin: -16px -32px -32px;
+    /* 20px is the designer's signed column; the guard leaves calc() alone. */
+    padding: var(--space-5) calc(20px) 0;
+  }
+  .micScroll {
+    gap: 12px;
+  }
+}
+
+/* Slice 49 shrinks the page sides to 12px in French and Spanish, so the -32px
+   side margins above overshoot by 20px there. Match the real page padding. */
+@media (max-width: 399.98px) {
+  html:lang(fr) .micLayout,
+  html:lang(es) .micLayout {
+    margin-left: -12px;
+    margin-right: -12px;
+  }
+}
+
+/* From 500px wide the page keeps its own padding (16px above, 32px below), so the column is that
+   much shorter: otherwise the Block link sits below the screen. */
+@media (min-width: 500px) {
+  .micLayout {
+    height: calc(100dvh - var(--bar-height) - 48px);
+  }
+}
+
+/* Issue 406, the three states of components/useBarFit.ts. No sizes here on purpose. */
+.micLayout:is([data-bar-fit="pinned"], [data-bar-fit="unpinned"]) .micHead {
+  position: static;
+}
+.micLayout[data-bar-fit="pinned"] .actionBar .blockedLink {
+  display: none;
+}
+.micLayout[data-bar-fit="pinned"] .scrollLink {
+  display: block;
+  flex: none;
+}
+.micLayout[data-bar-fit="unpinned"] {
+  height: auto;
+  overflow: visible;
+}
+.micLayout[data-bar-fit="unpinned"] .micScroll {
+  flex: none;
+  overflow: visible;
+}
+.micLayout[data-bar-fit="unpinned"] .actionBar {
+  padding-top: 0;
+  border-top: none;
+}
+.micLayout[data-bar-fit="unpinned"] .continue {
+  scroll-margin-bottom: 12px;
+}
+
+/* Correction 2: the grey drawing only illustrates, so it hides on phones shorter than
+   860px and at 175% and above. Tablets and laptops keep it. */
+@media (max-width: 599.98px) and (max-height: 859.98px) {
+  .promptSample {
+    display: none;
+  }
+}
+@media (max-width: 599.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .promptSample {
+    display: none;
   }
 }
