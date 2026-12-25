@@ -16,12 +16,12 @@ const SUBLINE_FIRST = "Put your phone on speaker next to this screen.";
 const SUBLINE =
   "Put your phone on speaker next to this screen. If the caller asks for money, a code or gift cards, I show STOP.";
 const REAL_CALL = "Start on a real call";
-const PRIVACY = "Free. Nothing is recorded.";
+const PRIVACY = "Free. I don't keep a recording.";
 
 test.describe("front page (first visit)", () => {
   test.use({ returningVisitor: false });
 
-  test("shows literal headline, olive + outline pills, Free. Nothing is recorded., one whole STOP tablet screen (>=20px text), and laptop steps strip", async ({
+  test("shows literal headline, olive + outline pills, Free. I don't keep a recording., one whole STOP tablet screen (>=20px text), and laptop steps strip", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });

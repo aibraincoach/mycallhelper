@@ -652,6 +652,11 @@ export function CallScreen() {
 
       {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
       <p className={styles.metaLine} data-testid="call-facts">
+        {/* Issue 423: a sample titled from the call says so first; a title that
+            already is "Sample call" is not repeated. */}
+        {call.demo && call.title !== t.myCalls.sampleTitle ? (
+          <span data-testid="sample-label">{`${t.myCalls.sampleTitle} · `}</span>
+        ) : null}
         <span>{formatCallFacts(call.startTime, call.length, t)}</span>
         {/* Issue 345: on a sample the title already says what it is, so the meta
             line drops "Sample call" (and, as ever, who it was emailed to). */}

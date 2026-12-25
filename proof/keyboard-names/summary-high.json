@@ -5,7 +5,7 @@
  "lang": "en",
  "headings": [
   "h1 Call from the bank",
-  "h2 Be careful.",
+  "h2 Be careful",
   "h2 What the call was about",
   "h2 Warning signs I heard"
  ],
@@ -13,81 +13,51 @@
   {
    "i": 0,
    "role": "link",
-   "name": "My calls",
+   "name": "Back to My calls",
    "tag": "a",
    "testid": "top-bar-my-calls",
-   "top": 7,
-   "left": 16,
+   "top": 8,
+   "left": 8,
    "ring": "outline 3px solid"
   },
   {
    "i": 1,
    "role": "button",
-   "name": "Text size and contrast",
+   "name": "Text size, contrast, and language",
    "tag": "button",
    "testid": "text-size-trigger",
-   "top": 7,
-   "left": 330,
+   "top": 8,
+   "left": 338,
    "ring": "outline 3px solid"
   },
   {
    "i": 2,
    "role": "button",
-   "name": "Change name",
+   "name": "More",
    "tag": "button",
-   "testid": "change-name",
-   "top": 178,
-   "left": 32,
+   "testid": "call-more",
+   "top": 76,
+   "left": 330,
    "ring": "outline 3px solid"
   },
   {
    "i": 3,
-   "role": "button",
-   "name": "Read aloud",
+   "role": "tab",
+   "name": "Summary",
    "tag": "button",
-   "testid": "read-aloud",
-   "top": 292,
-   "left": 32,
+   "testid": "3",
+   "top": 341,
+   "left": 23,
    "ring": "outline 3px solid"
   },
   {
    "i": 4,
-   "role": "button",
-   "name": "Email to Sarah",
-   "tag": "button",
-   "testid": "email-helper",
-   "top": 358,
-   "left": 32,
-   "ring": "outline 3px solid"
-  },
-  {
-   "i": 5,
-   "role": "tab",
-   "name": "Summary",
-   "tag": "button",
-   "testid": "5",
-   "top": 432,
-   "left": 32,
-   "ring": "outline 3px solid"
-  },
-  {
-   "i": 6,
    "role": "tab",
    "name": "Everything said",
    "tag": "button",
-   "testid": "6",
-   "top": 432,
-   "left": 175,
-   "ring": "outline 3px solid"
-  },
-  {
-   "i": 7,
-   "role": "button",
-   "name": "Delete this call",
-   "tag": "button",
-   "testid": "delete-call",
-   "top": 887,
-   "left": 32,
+   "testid": "4",
+   "top": 341,
+   "left": 121,
    "ring": "outline 3px solid"
   }
  ],

@@ -380,6 +380,33 @@
 }
 
 
+/* Issue 435: the label ("Not listening") always shows whole. When the row is short of room, Stop
+   listening and the buzz wrap first; the label only after them. No text shrinks. */
+.barListening {
+  /* Whole words only: the page's "break anywhere" would cut them mid-word here. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.barListening .right {
+  flex: 0 1000 auto;
+  min-width: min-content;
+}
+.barListening .left {
+  flex: 0 1 auto;
+  min-width: min-content;
+}
+.barListening .stop {
+  min-width: min-content;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  white-space: normal;
+}
+@media (max-width: 340px) {
+  .barListening {
+    gap: var(--space-1);
+  }
+}
+
 /* Granola home (issue 263): My calls drops the brand bar; only the Aa button stays, top-right. */
 .barMyCalls {
   position: absolute;

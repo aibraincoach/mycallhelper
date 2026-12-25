@@ -38,7 +38,7 @@ test.describe("compose: words", () => {
     expect(e.subject).toBe("Margaret got a warning on a phone call");
     expect(e.text).toBe(
       [
-        "Margaret added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "Margaret added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
         "",
         "What happened",
         "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time), My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
@@ -68,7 +68,7 @@ test.describe("compose: words", () => {
     expect(e.subject).toBe("A My Call Helper warning about a phone call");
     expect(e.text).toBe(
       [
-        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "Someone added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
         "",
         "What happened",
         "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (their time), My Call Helper told the person who added you to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
