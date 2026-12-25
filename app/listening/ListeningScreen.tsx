@@ -1464,7 +1464,7 @@ export function ListeningScreen() {
           </div>
         ) : null}
       </div>
-      {listeningProblem && connected && !connectFailed && !afterCall ? (
+      {listeningProblem && connected && !connectFailed && !afterCall && levelState.level === "ok" ? (
         <div className="listen-more">
           <MoreBelow key={listeningProblem.kind} target={cardEndRef} scroller={bodyRef} />
         </div>

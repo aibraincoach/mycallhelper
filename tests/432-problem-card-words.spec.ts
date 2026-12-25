@@ -94,6 +94,21 @@ for (const lang of ["en", "fr", "es"] as const)
       await expect(pill).toBeHidden();
     });
 
+test("More below never sits over a STOP that arrives while a problem card is up", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH_PHONE });
+  await say(page, SAMPLE_LINES[0]);
+  await problem(page, "d");
+  await expect(page.getByTestId("problem-d")).toBeVisible();
+  const pill = page.getByTestId("more-below").locator("button");
+  await expect(pill).toBeVisible();
+  await say(page, SAMPLE_LINES[4]);
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await expect(pill).toBeHidden();
+});
+
 test("a problem card that comes while the notes are being read is shown from its top", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
