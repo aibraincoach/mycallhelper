@@ -184,7 +184,8 @@
   background: var(--color-text-button-hover);
 }
 
-/* Disabled: muted ink (7:1 or more), no opacity; still says what it is through its name. */
+/* Disabled: the designer's dashed #8A8579 mark (3.7:1, asked to confirm) and edge,
+   no opacity; still says what it is through its name. High contrast stays 7:1. */
 .round:disabled {
   color: var(--color-control-disabled);
   border-style: dashed;
