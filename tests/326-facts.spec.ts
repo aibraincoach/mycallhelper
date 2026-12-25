@@ -620,17 +620,20 @@ test.describe("live fact cards fit", () => {
 });
 
 test.describe("advice above the bar", () => {
-  // Plan item 8b: above 100% text the advice line comes first, so it is never
-  // hidden below the bottom bar. 390x844, 360x640 and 320x568, at 125% to
-  // 200%, with one reason and with two: every line of the advice sits above
-  // the bottom bar (or the screen edge, where the bar is at the top) before
-  // any scrolling. Fails on 6c54c25 in the broken cells.
+  // Plan item 8b, designer Dec 25: at every size the advice line comes first
+  // (title, advice, They said, fact), so it is never hidden below the bottom
+  // bar. 390x844, 360x640 and 320x568, at 100% to 200%, with one reason and
+  // with two: every line of the advice sits above the bottom bar (or the
+  // screen edge, where the bar is at the top) before any scrolling, and the
+  // advice starts above the first reason. Fails on 6c54c25 in the broken
+  // cells; at 100% the bar check alone passes without the rules, so the
+  // order check is what proves the new order there.
   for (const size of [
     { width: 390, height: 844 },
     { width: 360, height: 640 },
     { width: 320, height: 568 },
   ]) {
-    for (const textStep of [1, 2, 3, 4]) {
+    for (const textStep of [0, 1, 2, 3, 4]) {
       for (const reasonCount of [1, 2]) {
         const pct = [100, 125, 150, 175, 200][textStep];
         test(`careful advice above the bar ${size.width}x${size.height} at ${pct}% with ${reasonCount} reason(s)`, async ({
@@ -658,10 +661,15 @@ test.describe("advice above the bar", () => {
             const br = bar ? bar.getBoundingClientRect() : null;
             // Where the bar is at the top (short screens), the screen edge binds.
             const limit = br && br.top > window.innerHeight / 2 ? br.top : window.innerHeight;
-            return { bottom: r.bottom, limit };
+            const firstReason = document.querySelector(".reason-item")!;
+            const rr = firstReason.getBoundingClientRect();
+            return { bottom: r.bottom, limit, adviceTop: r.top, reasonTop: rr.top };
           });
           expect(pos.bottom, "every advice line sits above the bar before scrolling").toBeLessThanOrEqual(
             pos.limit + 1,
+          );
+          expect(pos.adviceTop, "the advice starts above the first reason").toBeLessThanOrEqual(
+            pos.reasonTop + 1,
           );
         });
       }
