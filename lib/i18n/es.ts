@@ -371,8 +371,7 @@ export const es: Messages = {
     nothingHeard: "No escuché nada en esta llamada. Si estaba hablando con alguien, por favor inténtelo de nuevo con el teléfono más cerca.",
     noWords: {
       heading: "No escuché nada",
-      line: "No pude oír ninguna palabra en esta llamada, así que no puedo decirle si era segura. Si tiene dudas, llame a la empresa al número que aparece en su sitio web o en su factura.",
-      under: "No se oyó ninguna palabra en esta llamada.",
+      line: "No pude oír ninguna palabra en esta llamada, así que no puedo decirle si era segura. Si tiene dudas, por favor llame a la empresa al número que aparece en su sitio web o en su factura.",
       tip: "La próxima vez, por favor ponga su teléfono en altavoz, junto a esta pantalla.",
     },
     verdict: {

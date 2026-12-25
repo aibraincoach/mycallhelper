@@ -62,8 +62,9 @@ test.describe("420 nothing heard", () => {
     const card = page.getByTestId("verdict-card");
     expect(await card.getAttribute("data-verdict")).toBe("none");
     await expect(card.getByText("I didn't hear anything")).toHaveCount(1);
-    await expect(page.getByTestId("silent-under")).toHaveText("No words were heard on this call.");
-    // No to-do or warning sections, no tabs; the speaker tip is the last line.
+    // The tip is inside the card, and is the last thing on the page.
+    await expect(card.getByTestId("silent-tip")).toHaveText("Next time, please put your phone on speaker, next to this screen.");
+    // No to-do or warning sections, no tabs.
     await expect(page.getByTestId("call-summary").getByText("What to do now")).toHaveCount(0);
     await expect(page.getByTestId("call-summary").getByText("Warning signs I heard")).toHaveCount(0);
     await expect(page.getByRole("tab")).toHaveCount(0);

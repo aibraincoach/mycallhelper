@@ -698,6 +698,7 @@ export function CallScreen() {
         <section className={styles.silentCard} data-verdict="none" data-testid="verdict-card">
           <h2 className={styles.silentHeading}>{t.summary.noWords.heading}</h2>
           <p className={styles.silentBody}>{t.summary.noWords.line}</p>
+          <p className={styles.silentBody} data-testid="silent-tip">{t.summary.noWords.tip}</p>
         </section>
       ) : (
         <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
@@ -739,12 +740,7 @@ export function CallScreen() {
       </div>
       ) : null}
 
-      {silent ? (
-        <>
-          <p className={styles.silentUnder} data-testid="silent-under">{t.summary.noWords.under}</p>
-          <p className={styles.silentTip} data-testid="silent-tip">{t.summary.noWords.tip}</p>
-        </>
-      ) : tab === "full" ? (
+      {silent ? null : tab === "full" ? (
         <TranscriptRows
           className={styles.fullText}
           testId="saved-full-text"

@@ -14,7 +14,7 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   if (call.title.trim()) parts.push(call.title.trim());
   // Issue 420: a call with no words reads the new heading and line, not the verdict.
   if (shown === "ok" && heardNothing(call)) {
-    parts.push(t.summary.noWords.heading, t.summary.noWords.line);
+    parts.push(t.summary.noWords.heading, t.summary.noWords.line, t.summary.noWords.tip);
     return parts.join(". ");
   }
   const verdict = verdictCopy(call, t);

@@ -466,15 +466,6 @@
   line-height: 1.45;
   color: var(--color-sc-ink);
 }
-.silentUnder,
-.silentTip {
-  margin: 0;
-  font-family: var(--font-family);
-  font-size: calc(16px * var(--text-scale));
-  font-weight: 400;
-  line-height: 1.45;
-  color: var(--color-sc-ink);
-}
 :global([data-contrast="high"]) .silentCard {
   border-color: var(--color-ink);
 }

@@ -402,8 +402,7 @@ export const en = {
     /** Issue 420: a call where the app heard no words never looks safe. */
     noWords: {
       heading: "I didn't hear anything",
-      line: "I couldn't hear any words on this call, so I can't tell you if it was safe. If you're unsure, call the company on the number on their website or your bill.",
-      under: "No words were heard on this call.",
+      line: "I couldn't hear any words on this call, so I can't tell you if it was safe. If you're unsure, please call the company on the number on their website or your bill.",
       tip: "Next time, please put your phone on speaker, next to this screen.",
     },
     verdict: {

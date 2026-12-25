@@ -376,8 +376,7 @@ export const fr: Messages = {
     nothingHeard: "Je n'ai rien entendu pendant cet appel. Si vous parliez avec quelqu'un, veuillez réessayer en rapprochant le téléphone.",
     noWords: {
       heading: "Je n'ai rien entendu",
-      line: "Je n'ai entendu aucun mot pendant cet appel, alors je ne peux pas vous dire s'il était sans danger. En cas de doute, appelez l'entreprise au numéro indiqué sur son site Web ou sur votre facture.",
-      under: "Aucun mot n'a été entendu pendant cet appel.",
+      line: "Je n'ai entendu aucun mot pendant cet appel, alors je ne peux pas vous dire s'il était sans danger. En cas de doute, veuillez appeler l'entreprise au numéro indiqué sur son site Web ou sur votre facture.",
       tip: "La prochaine fois, veuillez mettre votre téléphone sur haut-parleur, à côté de cet écran.",
     },
     verdict: {

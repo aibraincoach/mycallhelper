@@ -252,7 +252,7 @@ export const esReviewed: ReviewedFlags = {
   "summary.nothingHeard": false,
   "summary.noWords.heading": false,
   "summary.noWords.line": false,
-  "summary.noWords.under": false,
+
   "summary.noWords.tip": false,
   "summary.verdict.ok.heading": true,
   "summary.verdict.ok.body": true,
