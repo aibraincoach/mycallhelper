@@ -41,18 +41,18 @@ export function AllowMicrophoneScreen() {
 
   return (
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      {/* Correction 3 (PR 406): the title and lead stay fixed; only the notice scrolls. */}
-      <div className={styles.micHead}>
-        <h1 className={styles.title}>{a.title}</h1>
-        <p className={styles.lead}>
-          {a.lead.before}
-          <b>{a.lead.bold}</b>
-          {a.lead.after}
-        </p>
-      </div>
       <div className={styles.micScroll} data-testid="allow-scroll">
+        {/* Sticky header at 100-125% (fixed); scrolls with the rest in proposal cells. */}
+        <div className={styles.micHead}>
+          <h1 className={styles.title}>{a.title}</h1>
+          <p className={styles.lead}>
+            {a.lead.before}
+            <b>{a.lead.bold}</b>
+            {a.lead.after}
+          </p>
+        </div>
         {/* The privacy notice: two short paragraphs above the drawing, directly after the lead. */}
-        <div className={styles.notice}>
+        <div className={styles.notice} data-testid="allow-notice">
           <p className={styles.quietNote} data-testid="allow-quiet-note">
             {n.sent}
           </p>
@@ -70,6 +70,18 @@ export function AllowMicrophoneScreen() {
             </div>
           </div>
         </div>
+        {/* Proposal (designer Q17): in the affected cells the Block link scrolls with the
+            words, at the end of them; only the button stays pinned. Hidden elsewhere. */}
+        {!blocked ? (
+          <button
+            type="button"
+            className={`${styles.blockedLink} ${styles.scrollLink}`}
+            onClick={() => setBlocked(true)}
+            data-testid="allow-blocked-link-scroll"
+          >
+            {a.blockedLink}
+          </button>
+        ) : null}
       </div>
       <div className={styles.actionBar}>
         {blocked ? (

@@ -26,14 +26,25 @@
   gap: var(--space-4);
 }
 
-/* Correction 3 (PR 406): the title and lead stay fixed above the scroll area; only the
-   notice (and the drawing, where shown) scrolls. */
+/* The title and lead sit at the top of the scroll container. At 100-125% they stick
+   there (a fixed header: no scrolling happens anyway, so this is identical); in the
+   proposal cells below they scroll away with the rest. */
 .micHead {
   flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-page);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-4);
+}
+
+/* Proposal (designer Q17): the Block link at the end of the scrolling words. Hidden
+   everywhere except the proposal cells, where the bar keeps only the button. */
+.scrollLink {
+  display: none;
 }
 
 .title {
@@ -260,7 +271,47 @@
     width: auto;
     margin: -16px -32px -32px;
     padding: 24px 20px 0;
+  }
+  .micScroll {
     gap: 12px;
+  }
+}
+
+/* Proposal (designer Q17): in these cells the title, the lead and the notice all scroll
+   together, the Block link comes at the end of those words, and only the button stays
+   pinned. 175% and 200% on phones under 500px; 150% on short phones; 125% on very
+   short phones (measured 320x568 at 125% shows 2.0 lines; 360x640 shows 4.9). */
+@media (max-width: 499.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .micHead {
+    position: static;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .actionBar .blockedLink {
+    display: none;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .scrollLink {
+    display: block;
+  }
+}
+@media (max-width: 499.98px) and (max-height: 699.98px) {
+  :global([data-text-step="2"]) .micHead {
+    position: static;
+  }
+  :global([data-text-step="2"]) .actionBar .blockedLink {
+    display: none;
+  }
+  :global([data-text-step="2"]) .scrollLink {
+    display: block;
+  }
+}
+@media (max-width: 499.98px) and (max-height: 599.98px) {
+  :global([data-text-step="1"]) .micHead {
+    position: static;
+  }
+  :global([data-text-step="1"]) .actionBar .blockedLink {
+    display: none;
+  }
+  :global([data-text-step="1"]) .scrollLink {
+    display: block;
   }
 }
 
