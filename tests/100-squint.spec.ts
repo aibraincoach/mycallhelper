@@ -29,8 +29,8 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 //    - phone-200:  target 0.4827 vs titleBlock 0.0825 (5.85x), ticks 0.0695 (6.95x),
 //                  volumeHint 0.1846 (2.61x), topbar 0.0236 (20.5x)
 // 3) Listening calm: PASS 3/3, no test.fail (#347 fixed the pale card; black Stop pill exempt;
-//    notes < 0.3 and clipped above the bottom bar since #317). Planner-measured Dec 25,
-//    builder runs to confirm:
+//    notes < 0.3 and clipped above the bottom bar since #317). Builder-measured Dec 25
+//    on 8c34f7e:
 //    - laptop-100: tipCard 0.0810 vs bottomBar 0.0409 (1.98x), olderNote 0.0091;
 //    - phone-100:  tipCard 0.0906 vs bottomBar 0.0666 (1.36x), olderNote 0.0543;
 //    - phone-200:  tipCard 0.1473 vs olderNote 0.1016 (1.45x), bottomBar 0.0781;
@@ -38,24 +38,24 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 // 4) Be careful: PASS 3/3 (black Stop pill exempt; 1.2x kept strict). #317: the notes rival
 //    is clipped above the fixed bottom bar (notesAboveBarRect), so the exempt black Stop pill
 //    and the bar are never measured as "notes":
-//    - laptop-100: careful 0.0660 vs notes 0.0417 (1.58x), topbar 0.0141 (4.68x), bottomBar 0.0306 (2.16x)
-//    - phone-100:  careful 0.0783 vs notes 0.0473 (1.66x), topbar 0.0372 (2.10x), bottomBar 0.0513 (1.53x)
-//    - phone-200:  careful 0.1207 vs notes 0.0212 (5.69x; the notes panel starts 2px above the bar), topbar 0.0548 (2.20x), bottomBar 0.0652 (1.85x)
+//    - laptop-100: careful 0.0660 vs notes 0.0417 (1.58x), topbar 0.0139 (4.75x), bottomBar 0.0306 (2.16x)
+//    - phone-100:  careful 0.0783 vs notes 0.0473 (1.66x), topbar 0.0370 (2.12x), bottomBar 0.0513 (1.53x)
+//    - phone-200:  careful 0.1207 vs notes 0.0165 (7.32x; the notes panel starts 2px above the bar), topbar 0.0542 (2.23x), bottomBar 0.0618 (1.95x)
 //    Notes restraint (< 0.3) passes all 3 cells. Before #317, phone-200 measured the unclipped
 //    notes rect (0.1599: mostly the bottom bar with the black Stop pill) and looked like a
 //    design finding (0.75x); the real notes above the bar are quiet.
 // 5) Listening STOP: PASS 3/3 (V4-4 red card; I hung up / Call are part of the STOP moment;
 //    black Stop pill exempt; notes clipped above the bottom bar since #317):
-//    - laptop-100: stopCard 0.5815 vs falseAlarm 0.0416 (14.0x), notes 0.0442 (13.2x),
-//                  pill 0.0858 (6.78x), bottomBar 0.2013 (2.89x); hungup 0.5153
-//    - phone-100:  stopCard 0.5253 vs falseAlarm 0.0426 (12.3x), notes 0.0581 (9.04x),
-//                  pill 0.0835 (6.29x), bottomBar 0.1759 (2.99x); hungup 0.4821
-//    - phone-200:  stopCard 0.4246 vs pill 0.0999 (4.25x), bottomBar 0.3357 (1.26x);
+//    - laptop-100: stopCard 0.5815 vs falseAlarm 0.0416 (14.0x), notes 0.0441 (13.2x),
+//                  pill 0.0864 (6.73x), bottomBar 0.2013 (2.89x); hungup 0.5153
+//    - phone-100:  stopCard 0.5253 vs falseAlarm 0.0427 (12.3x), notes 0.0534 (9.84x),
+//                  pill 0.0842 (6.24x), bottomBar 0.1759 (2.99x); hungup 0.4821
+//    - phone-200:  stopCard 0.4227 vs pill 0.0989 (4.27x), bottomBar 0.3320 (1.27x);
 //                  falseAlarm and notes are off-screen above the bar (clipped -> -1)
 // 6) Saved call /call?id=...: PASS 3/3
-//    - laptop-100: verdict 0.0905 vs meta 0.0406 (2.23x), notesList 0.0435 (2.08x), menu 0.0192 (4.71x)
-//    - phone-100:  verdict 0.1123 vs meta 0.0447 (2.51x), notesList 0.0569 (1.97x), menu 0.0182 (6.17x)
-//    - phone-200:  verdict 0.1087 vs meta 0.0678 (1.60x), menu 0.0200 (5.44x); notesList off-screen (-1)
+//    - laptop-100: verdict 0.0905 vs meta 0.0398 (2.27x), notesList 0.0435 (2.08x), menu 0.0192 (4.71x)
+//    - phone-100:  verdict 0.1123 vs meta 0.0437 (2.57x), notesList 0.0569 (1.97x), menu 0.0185 (6.07x)
+//    - phone-200:  verdict 0.1087 vs meta 0.0661 (1.64x), menu 0.0200 (5.44x); notesList off-screen (-1)
 
 const CELLS = [
   { name: "laptop-100", width: 1366, height: 768, textStep: 0 },
