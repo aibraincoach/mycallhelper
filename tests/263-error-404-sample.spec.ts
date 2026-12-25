@@ -364,9 +364,10 @@ test.describe("sample call end", () => {
     expect(m.bar.radius).toBe("16px");
     expect(m.bar.padTop).toBeCloseTo(16, 0);
     expect(m.bar.padLeft).toBeCloseTo(20, 0);
-    expect(m.line1.family).toContain("literata");
+    expect(m.line1.family).toContain("atkinson");
+    expect(m.line1.family).not.toContain("literata");
     expect(m.line1.weight).toBe("700");
-    expect(m.line1.size).toBeCloseTo(19, 0);
+    expect(m.line1.size).toBeCloseTo(20, 0);
     expect(m.line1.color).toBe("rgb(19, 20, 15)");
     expect(m.line2.text).toBe("On a real call, I save notes like these for you.");
     expect(m.line2.size).toBeCloseTo(17, 0);

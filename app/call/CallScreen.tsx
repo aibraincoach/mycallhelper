@@ -646,10 +646,9 @@ export function CallScreen() {
       {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
       <p className={styles.metaLine} data-testid="call-facts">
         <span>{formatCallFacts(call.startTime, call.length, t)}</span>
-        {call.demo ? (
-          // Issue 345: on a sample the meta line says what it is, not who it was emailed to.
-          <span data-testid="sample-meta">{` · ${t.myCalls.sampleTitle}`}</span>
-        ) : helperCanEmail && summaryEmailSent ? (
+        {/* Issue 345: on a sample the title already says what it is, so the meta
+            line drops "Sample call" (and, as ever, who it was emailed to). */}
+        {!call.demo && helperCanEmail && summaryEmailSent ? (
           <>
             <span aria-hidden="true">{" · "}</span>
             {/* F5: one polite status region for the emailed line. */}

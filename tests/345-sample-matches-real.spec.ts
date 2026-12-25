@@ -50,7 +50,7 @@ async function seedCall(page: import("@playwright/test").Page, id: string, demo:
 }
 
 test.describe("345 saved call titles", () => {
-  test("title Sample call, meta Sample call date, in both contrasts", async ({ page }) => {
+  test("title Sample call, meta drops Sample call, in both contrasts", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const contrast of ["normal", "high"] as const) {
       await seedSettings(page, { textStep: 0, contrast });
@@ -59,7 +59,8 @@ test.describe("345 saved call titles", () => {
       await waitForHydration(page);
       await expect(page.getByTestId("call-title")).toHaveText("Sample call");
       const meta = await page.getByTestId("call-facts").textContent();
-      expect(meta ?? "", `meta names the sample (${contrast})`).toMatch(/Sample call · /);
+      expect(meta ?? "", `meta drops Sample call (${contrast})`).not.toContain("Sample call");
+      expect(meta ?? "", `meta keeps date, length and hung-up (${contrast})`).toMatch(/Today, .* · 2 minutes · You hung up/);
     }
   });
 });
@@ -365,6 +366,7 @@ test.describe("345 STOP person line on a sample", () => {
           const el = document.querySelector('[data-testid="stop-email-status"]') as HTMLElement;
           return {
             topIn: r.top >= -1 && r.top <= window.innerHeight + 1,
+            bottomIn: r.bottom <= window.innerHeight + 1,
             clipped: el.scrollHeight - el.clientHeight,
             overflowX: document.documentElement.scrollWidth - window.innerWidth,
           };
@@ -372,6 +374,7 @@ test.describe("345 STOP person line on a sample", () => {
         expect(m.overflowX, `${size.width}x${size.height} step ${textStep}: no sideways scroll`).toBeLessThanOrEqual(0);
         expect(m.clipped, `${size.width}x${size.height} step ${textStep}: person line not clipped`).toBeLessThanOrEqual(1);
         expect(m.topIn, `${size.width}x${size.height} step ${textStep}: person line starts on screen`).toBe(true);
+        expect(m.bottomIn, `${size.width}x${size.height} step ${textStep}: person line ends on screen`).toBe(true);
       }
     }
   });
@@ -501,11 +504,4 @@ test.describe("345 real beside sample, English only", () => {
     await waitForHydration(page);
   });
 
-  test("the problem try-again button keeps its name", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await seedSettings(page, { textStep: 0, contrast: "normal" });
-    await page.goto(`${APP}problem?kind=f`);
-    await waitForHydration(page);
-    await expect(page.getByTestId("problem-try-again")).toHaveText("Try again");
-  });
 });

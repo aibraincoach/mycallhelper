@@ -743,9 +743,9 @@
 
 .practiceLine1 {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-family);
   font-weight: 700;
-  font-size: calc(19px * var(--text-scale));
+  font-size: calc(20px * var(--text-scale));
   line-height: 1.25;
   color: var(--color-sc-ink);
 }

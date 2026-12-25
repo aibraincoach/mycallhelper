@@ -357,7 +357,7 @@ export const fr: Messages = {
 
   sampleEnd: {
     practice: "C'était un appel d'exemple.",
-    realLine: "Lors d'un vrai appel, j'enregistre des notes comme celles-ci pour vous.",
+    realLine: "Lors d'un vrai appel, je garde des notes comme celles-ci pour vous.",
     startReal: "Commencer un vrai appel",
   },
 
