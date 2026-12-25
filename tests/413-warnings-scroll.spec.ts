@@ -334,6 +334,17 @@ test("a phone on its side: I hung up stays pinned on STOP at every text size", a
   }
 });
 
+test("a laptop window 480px tall: I hung up stays pinned on STOP at every text size", async ({ page }) => {
+  await open(page, 1366, 480, 0);
+  await upTo(page, "stop");
+  for (const step of [0, 1, 2, 3, 4]) {
+    await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+    await page.waitForTimeout(250);
+    expect(await page.getByTestId("listening").evaluate((e) => e.dataset.barFit), `at ${100 + step * 25}%`).not.toBe("unpinned");
+    expect(await page.getByTestId("i-hung-up").evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(480);
+  }
+});
+
 test("no words get smaller past 150%, headings included", async ({ page }) => {
   await open(page, 360, 640, 2);
   await upTo(page, "stop");

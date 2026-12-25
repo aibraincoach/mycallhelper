@@ -837,6 +837,12 @@
     min-height: 0;
   }
 }
+/* A laptop window this short: the date line makes way for STOP too, so "I hung up" stays pinned. */
+@media (min-width: 1000px) and (max-height: 500px) {
+  body .listening[data-level="stop"] .v4-meta {
+    display: none;
+  }
+}
 /* A phone on its side (designer, PR 434): every card hugs its words; there is no room to spare. */
 @media (max-width: 999.98px) and (max-height: 500px) and (orientation: landscape) {
   body .listening[data-level] :is(.v4-warn, .v4-card) {
