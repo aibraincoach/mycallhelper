@@ -2070,8 +2070,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-tip {
   padding: var(--v4-card-pad);
+  padding-left: calc(var(--v4-card-pad) - 6px);
+  border-left: 6px solid var(--color-brand);
   gap: 12px;
-  background: var(--color-v4-tint);
+  background: var(--color-brand-tint);
   color: var(--color-v4-ink);
 }
 .listening .v4-tip-label {
@@ -2079,13 +2081,14 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--color-v4-muted);
+  color: var(--color-brand);
 }
 .listening .v4-tip-rule {
   margin: 0;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
   font-size: calc(19px * var(--text-scale));
   line-height: 1.4;
+  font-weight: 700;
   color: var(--color-v4-ink);
 }
 .listening .v4-tip-calm {
@@ -2635,6 +2638,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
    card and the first note fit above the bottom bar. The note time stacks above its line so
    it never collides with the words (kept in STOP too). */
 @media (max-width: 499.98px) {
+  [data-text-step="3"] .listening .v4-tip-label,
+  [data-text-step="4"] .listening .v4-tip-label,
   [data-text-step="3"] .listening .v4-tip-calm,
   [data-text-step="4"] .listening .v4-tip-calm {
     display: none;
@@ -2661,6 +2666,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 /* High contrast: the tip card keeps a 3px edge; the THEY SAID box gets a 2px white edge; the
    STOP causing note gets a 3px black border like the calm and careful causing notes. */
 [data-contrast="high"] .listening .v4-tip {
+  padding-left: var(--v4-card-pad);
   border: 3px solid var(--color-v4-line);
 }
 [data-contrast="high"] .listening .v4-stop-quote {
