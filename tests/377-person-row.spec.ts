@@ -1,0 +1,170 @@
+import { expect, test } from "./fixtures";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { previewLang } from "./i18n-helpers";
+
+// Issue 377: a brown row under the title says what the person is for. The old
+// "Your person" button is gone. French and Spanish are reviewer drafts.
+
+async function seed(
+  page: import("@playwright/test").Page,
+  call: Record<string, unknown> | null,
+  helper: Record<string, unknown> | null,
+  emailLive: boolean,
+): Promise<void> {
+  await page.addInitScript((live) => {
+    (window as unknown as { __mchHelperEmailLive: boolean }).__mchHelperEmailLive = live;
+  }, emailLive);
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(
+    async ({ c, h }) => {
+      const db = window as unknown as {
+        __myCallHelperDb: {
+          putCall(x: unknown): Promise<void>;
+          setHelper(x: unknown): Promise<void>;
+        };
+      };
+      if (c) await db.__myCallHelperDb.putCall(c);
+      if (h) await db.__myCallHelperDb.setHelper(h);
+    },
+    { c: call, h: helper },
+  );
+  await page.reload();
+  await waitForHydration(page);
+}
+
+function call(id: string): Record<string, unknown> {
+  return {
+    id,
+    startTime: new Date().toISOString(),
+    length: 120,
+    title: "Call from 555-0123",
+    about: [],
+    notes: ["First note."],
+    fullText: "Full call text.",
+    verdict: "ok",
+    reasons: [],
+    todoStates: {},
+    falseAlarm: false,
+    hungUp: false,
+  };
+}
+
+const LINES: Record<string, [string, string]> = {
+  "no-person-on": ["Add someone to call", "If a call sounds like a scam, I'll email them."],
+  "no-person-off": ["Add someone to call", "If a call sounds like a scam, I'll tell you to call them."],
+  "email-on": ["Sarah", "Your person to email if a call sounds like a scam."],
+  "email-off": ["Sarah", "Your person to call if a call sounds like a scam."],
+  "no-email-on": ["Sarah", "Your person to call if a call sounds like a scam."],
+  "no-email-off": ["Sarah", "Your person to call if a call sounds like a scam."],
+};
+
+test.describe("377 person row", () => {
+  for (const key of Object.keys(LINES) as Array<keyof typeof LINES>) {
+    for (const contrast of ["normal", "high"] as const) {
+      test(`${key}, ${contrast}: the row says what the person is for`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await seedSettings(page, { textStep: 0, contrast });
+        const live = key.endsWith("-on");
+        const helper =
+          key.startsWith("no-person")
+            ? null
+            : { name: "Sarah", email: key.startsWith("email") ? "sarah@example.com" : "", phone: "" };
+        await seed(page, call(`p-${key}-${contrast}`), helper, live);
+        const row = page.getByTestId("helper-line");
+        await expect(row).toBeVisible();
+        await expect(row).toHaveAttribute("href", /\/welcome\?mode=edit$/);
+        await expect(row).toHaveAttribute("data-has-person", helper ? "true" : "false");
+        await expect(row).toContainText(LINES[key][0]);
+        await expect(row).toContainText(LINES[key][1]);
+        if (helper) await expect(row).toContainText("Change");
+      });
+    }
+  }
+
+  test("accessible name: line 1 and line 2, Change when saved", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seed(page, call("p-a11y"), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+    const row = page.getByTestId("helper-line");
+    await expect(row).toHaveAccessibleName(
+      "Sarah Your person to email if a call sounds like a scam. Change",
+    );
+  });
+
+  test("a 40-letter name wraps, never cut off", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    const name = "Abcdefghij".repeat(4);
+    await seed(page, call("p-long"), { name, email: "", phone: "" }, false);
+    const line1 = page.getByTestId("helper-line").locator('[class*="personLine1"]');
+    await expect(line1).toHaveText(name);
+    const overflow = await line1.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, "the name wraps instead of clipping").toBeLessThanOrEqual(1);
+  });
+
+  test("hidden with no call and no person; hidden while searching", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.addInitScript(() => {
+      (window as unknown as { __mchHelperEmailLive: boolean }).__mchHelperEmailLive = true;
+    });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await expect(page.getByTestId("helper-line")).toHaveCount(0);
+    await seed(page, call("p-search"), null, true);
+    await expect(page.getByTestId("helper-line")).toBeVisible();
+    await page.getByTestId("search-button").click();
+    await expect(page.getByTestId("helper-line")).toHaveCount(0);
+  });
+
+  test("320x568 at 200%: line 2 hides, line 1 and the row stay short", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await seed(page, call("p-small"), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+    const row = page.getByTestId("helper-line");
+    await expect(row.locator('[class*="personLine2"]')).toBeHidden();
+    const h = await row.evaluate((el) => el.getBoundingClientRect().height);
+    expect(h, "the row stays short without line 2").toBeLessThan(120);
+  });
+
+  test("high contrast: white row, 2px black edge, black circle", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "high" });
+    await seed(page, call("p-hc"), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+    const row = page.getByTestId("helper-line");
+    const m = await row.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const circle = el.querySelector('[class*="personCircle"]')!;
+      return {
+        bg: cs.backgroundColor,
+        edge: `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`,
+        circle: getComputedStyle(circle).backgroundColor,
+      };
+    });
+    expect(m.bg).toBe("rgb(255, 255, 255)");
+    expect(m.edge).toBe("2px solid rgb(0, 0, 0)");
+    expect(m.circle).toBe("rgb(0, 0, 0)");
+  });
+
+  test("1280x800: the row caps at 560px wide, first call still on screen", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seed(page, call("p-wide"), { name: "Sarah", email: "", phone: "" }, false);
+    const row = page.getByTestId("helper-line");
+    const w = await row.evaluate((el) => el.getBoundingClientRect().width);
+    expect(w).toBeLessThanOrEqual(560.5);
+    await expect(page.getByTestId("call-row").first()).toBeVisible();
+  });
+
+  for (const lang of ["fr", "es"] as const) {
+    test(`${lang}: the row uses the draft words`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await seedSettings(page, { textStep: 0, contrast: "normal" });
+      if (lang !== "en") await previewLang(page, lang);
+      await seed(page, call(`p-${lang}`), { name: "Sarah", email: "", phone: "" }, false);
+      const row = page.getByTestId("helper-line");
+      await expect(row).toContainText(lang === "fr" ? "La personne à appeler" : "La persona a quien llamar");
+    });
+  }
+});

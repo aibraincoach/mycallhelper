@@ -90,35 +90,84 @@
   line-height: 1;
 }
 
-/* Issue 263 gap (c): once the first call exists (or a person is saved), "Your person" sits
-   beside search and Aa as a Granola pill. */
-.personButton {
+/* Issue 377: one brown row under the title says what the person is for. */
+.personRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 64px;
+  margin: 8px 0 4px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--color-sheet);
+  border: var(--rule-control) solid var(--color-people);
+  color: var(--color-people);
+  font-family: var(--font-family);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.personRow[data-has-person="true"] {
+  background: var(--color-people-wash);
+  border: none;
+}
+.personCircle {
   flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-card);
-  color: var(--color-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-family);
-  font-size: calc(var(--font-body) * var(--text-scale));
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: var(--rule-control) solid var(--color-people);
+  font-size: calc(19px * var(--text-scale));
   font-weight: 700;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
 }
-
-.personButton:hover {
-  color: var(--color-ink);
+.personRow[data-has-person="true"] .personCircle {
+  border: none;
+  background: var(--color-people);
+  color: var(--color-sheet);
+  font-family: var(--font-display);
 }
-
-.personButton > span[aria-hidden] {
-  font-size: 16px;
-  line-height: 1.2;
+.personText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.personLine1 {
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.personLine2 {
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.personChev {
+  flex: none;
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1;
+}
+/* Issue 377: on small phones at large text, line 2 hides so the row stays short. */
+@media (max-width: 499.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .personLine2 {
+    display: none;
+  }
+}
+/* High contrast: white row, 2px black edge, black text and circle. */
+:global([data-contrast="high"]) .personRow {
+  background: var(--color-sheet);
+  border: 2px solid var(--color-ink);
+}
+:global([data-contrast="high"]) .personRow[data-has-person="true"] .personCircle {
+  background: var(--color-ink);
 }
 
 /* Empty My calls: clear the floating "?" and Aa buttons when no header actions sit next to the title. */
@@ -657,7 +706,6 @@
 
 /* High-contrast edges for the cards and chips. */
 :global([data-contrast="high"]) .roundButton,
-:global([data-contrast="high"]) .personButton,
 :global([data-contrast="high"]) .callRow,
 :global([data-contrast="high"]) .callDayRows,
 :global([data-contrast="high"]) .dateTile {

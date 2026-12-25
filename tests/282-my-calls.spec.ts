@@ -144,7 +144,7 @@ test.describe("My calls laptop (item 6)", () => {
         shell: { w: sr.width, left: sr.left, right: sr.right },
         title: { family: tcs.fontFamily.toLowerCase(), size: parseFloat(tcs.fontSize) },
         search: { w: face.width, h: face.height, radius: getComputedStyle(searchBtn).borderTopLeftRadius, inTop: title.parentElement!.contains(searchBtn) },
-        person: { inTop: title.parentElement!.contains(person), text: person.querySelector('[aria-hidden="true"]')?.textContent },
+        person: { underTitle: (title.parentElement as HTMLElement).nextElementSibling === person, line1: person.querySelector('[class*="personLine1"]')?.textContent?.trim() },
         brand,
         start: {
           inTop: title.parentElement!.contains(start),
@@ -168,14 +168,15 @@ test.describe("My calls laptop (item 6)", () => {
     expect(m.search.w).toBeCloseTo(44, 0);
     expect(m.search.radius).toBe("50%");
     expect(m.search.inTop).toBe(true);
-    expect(m.person.inTop).toBe(true);
-    expect(m.person.text).toBe("Your person");
+    expect(m.person.underTitle).toBe(true);
+    expect(m.person.line1).toBe("Sarah");
     expect(m.start.inTop).toBe(true);
     // Missing-C frame 7: Start listening is the olive brand pill (compared to the token).
     expect(m.start.bg).toBe(m.brand);
     expect(m.start.radius).toBe("999px");
     expect(m.start.text).toBe("Start listening");
-    expect(m.listGap).toBeCloseTo(24, 0);
+    // Issue 377: the person row (~76px plus its 8px and 4px margins) sits between the title and the list.
+    expect(m.listGap).toBeCloseTo(106, -1);
     expect(m.howCount).toBe(0);
     expect(m.scrollArea.overflowY).toBe("auto");
     expect(m.scrollArea.mask).toContain("linear-gradient");

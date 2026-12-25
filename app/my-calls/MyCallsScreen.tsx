@@ -101,7 +101,17 @@ export function MyCallsScreen() {
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
   const showPerson = !loading && (hasCalls || !!helper);
-  const why = emailLive ? m.addPersonWhy : m.addPersonWhyNoEmail;
+  // Issue 377: the row under the title names its purpose. With no address on
+  // file (for example saved while email was off) nothing would be sent, so the
+  // row uses the "call" words.
+  const personLine1 = helper ? helper.name : m.personAdd;
+  const personLine2 = helper
+    ? emailLive && helper.email.trim()
+      ? m.personSavedEmail
+      : m.personSavedCall
+    : emailLive
+      ? m.personAddEmail
+      : m.personAddCall;
   const oRows = t.welcome.onboarding.rows;
   const emptySteps = [
     { key: "speaker", title: oRows.speaker.title, line: oRows.speaker.line },
@@ -154,24 +164,31 @@ export function MyCallsScreen() {
                   <span className="visually-hidden">{m.searchLabel}</span>
                 </button>
               ) : null}
-              {showPerson ? (
-                <Link
-                  href="/welcome?mode=edit"
-                  className={styles.personButton}
-                  data-testid="helper-line"
-                  data-has-person={helper ? "true" : "false"}
-                >
-                  <span aria-hidden="true">{m.personButton}</span>
-                  <span className="visually-hidden">
-                    {helper ? ` — ${m.yourPerson} ${helper.name}` : ` — ${m.addPerson} ${why}`}
-                  </span>
-                </Link>
-              ) : null}
               {!isPhone ? <span className={styles.startInline} data-testid="start-card">{startButton}</span> : null}
             </div>
           ) : null}
         </div>
       )}
+      {/* Issue 377: one brown row under the title says what the person is for.
+          It shows when there are calls or a saved person, never while searching. */}
+      {showPerson && !searchOpen ? (
+        <Link
+          href="/welcome?mode=edit"
+          className={styles.personRow}
+          data-testid="helper-line"
+          data-has-person={helper ? "true" : "false"}
+        >
+          <span className={styles.personCircle} aria-hidden="true">
+            {helper ? helper.name.trim().charAt(0).toUpperCase() : "+"}
+          </span>
+          <span className={styles.personText}>
+            <span className={styles.personLine1}>{personLine1}</span>
+            <span className={styles.personLine2}>{personLine2}</span>
+          </span>
+          <span className={styles.personChev} aria-hidden="true">›</span>
+          {helper ? <span className="visually-hidden">{m.change}</span> : null}
+        </Link>
+      ) : null}
       {!loading && !hasCalls ? (
         <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
           <ol className={styles.emptyStepList}>
