@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
 import { proofPath } from "./helpers";
+import { previewLang } from "./i18n-helpers";
+import { messages } from "../lib/i18n";
 
 // Issue 435 (designer): whenever the app isn't hearing the call, the screen says so at every
 // level. When only the advice fails the words still come in, so the label stays "Listening".
@@ -21,6 +23,21 @@ async function start(page: Page, level: Level, width = 390, height = 844, step =
 const drop = (page: Page, kind: "c" | "d") =>
   page.evaluate((k) => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem(k), kind);
 
+/** The bottom status: ink words, weight 600, with a mark that shows. */
+async function inkStatus(page: Page) {
+  const status = page.getByTestId("bar-status");
+  await expect(status.locator("svg")).toBeVisible();
+  for (const [contrast, ink] of [["normal", "rgb(19, 20, 15)"], ["high", "rgb(0, 0, 0)"]] as const) {
+    await page.evaluate((c) => (document.documentElement.dataset.contrast = c), contrast);
+    await expect(status).toHaveCSS("color", ink);
+    await expect(status).toHaveCSS("font-weight", "600");
+  }
+  await page.evaluate(() => (document.documentElement.dataset.contrast = "normal"));
+}
+/** Notes fade in over 0.6 s: pictures wait for them. */
+const settled = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).length)).toBe(0);
+
 for (const kind of ["c", "d"] as const)
   test(`calm, ${kind}: the label, the title and the bottom bar say Not listening, and all of it goes`, async ({ page }) => {
     await start(page, "ok");
@@ -28,8 +45,10 @@ for (const kind of ["c", "d"] as const)
     await expect(pill(page)).toHaveText("Not listening");
     await expect(page.locator(".listen-title")).toHaveText("Not listening");
     await expect(page.getByText("No warning signs")).toHaveCount(0);
-    if (await page.getByTestId("bar-status").count()) await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+    await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+    await inkStatus(page);
     await expect(row(page)).toHaveCount(0);
+    await settled(page);
     await page.screenshot({ path: proofPath(`435-not-listening/calm-${kind}.png`) });
     await page.getByTestId("listening-try-again").click();
     await expect(pill(page)).toHaveText("Listening");
@@ -46,6 +65,8 @@ test("calm, only the advice is down: still Listening, and the bottom bar says No
   await expect(page.locator(".listen-title")).toHaveText("Listening");
   await expect(page.getByText("No warning signs")).toHaveCount(0);
   await expect(page.getByTestId("bar-status")).toHaveText("Not checking");
+  await inkStatus(page);
+  await settled(page);
   await page.screenshot({ path: proofPath("435-not-listening/calm-not-checking.png") });
 });
 
@@ -81,4 +102,56 @@ for (const level of ["careful", "stop"] as const)
       await expect(row(page)).toHaveCount(0);
       await expect(pill(page)).toHaveText("Listening");
       await expect(card).toBeVisible();
+    });
+
+for (const lang of ["en", "fr", "es"] as const)
+  for (const level of ["careful", "stop"] as const)
+    test(`${lang} ${level}: the label's words show whole beside the buzz, Stop listening and Aa`, async ({ page }) => {
+      await previewLang(page, lang);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await routeChecks(page, sampleReply);
+      await openScripted(page, { helper: SARAH });
+      for (const line of SAMPLE_LINES.slice(0, LINES[level])) await say(page, line);
+      await expect(page.getByTestId("listening")).toHaveAttribute("data-level", level, { timeout: 10_000 });
+      await drop(page, "c");
+      await expect(pill(page)).toHaveText(messages(lang).listening.v4.notListening);
+      const bad: string[] = [];
+      for (const [width, height] of [[320, 568], [344, 640], [360, 640], [375, 667], [390, 844], [412, 732], [430, 932], [844, 390]])
+        for (const step of [0, 1, 2, 3, 4])
+          for (const contrast of ["normal", "high"]) {
+            await page.setViewportSize({ width, height });
+            const found = await page.evaluate(async ([s, c]) => {
+              document.documentElement.dataset.textStep = String(s);
+              document.documentElement.dataset.contrast = String(c);
+              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+              const bar = document.querySelector('[data-testid="top-bar"]')!;
+              const boxes = [...bar.querySelectorAll('[data-testid="listening-pill"], [data-testid="buzz-indicator"], button')].filter((e) => e.getClientRects().length);
+              const out: string[] = [];
+              const name = (e: Element) => (e.textContent ?? "").trim() || e.getAttribute("aria-label") || e.tagName;
+              boxes.forEach((e, i) => {
+                const r = e.getBoundingClientRect();
+                if (r.left < -0.5 || r.right > window.innerWidth + 0.5) out.push(`${name(e)} leaves the screen`);
+                const b = bar.getBoundingClientRect();
+                if (r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5) out.push(`${name(e)} is taller than the bar`);
+                const words = document.createRange();
+                words.selectNodeContents(e);
+                for (const w of words.getClientRects())
+                  if (w.width > 1 && (w.left < r.left - 0.5 || w.right > r.right + 0.5 || w.top < r.top - 1.5 || w.bottom > r.bottom + 1.5)) {
+                    out.push(`${name(e)}: words leave their box`);
+                    break;
+                  }
+                for (const o of boxes.slice(i + 1)) {
+                  const q = o.getBoundingClientRect();
+                  if (r.left < q.right - 0.5 && q.left < r.right - 0.5 && r.top < q.bottom && q.top < r.bottom) out.push(`${name(e)} overlaps ${name(o)}`);
+                }
+              });
+              return out;
+            }, [step, contrast] as const);
+            bad.push(...found.map((x) => `${width}x${height} ${100 + step * 25}% ${contrast}: ${x}`));
+          }
+      expect(bad).toEqual([]);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.evaluate(() => (document.documentElement.dataset.contrast = "normal"));
+      await settled(page);
+      await page.screenshot({ path: proofPath(`435-not-listening/bar-${lang}-${level}-320-200.png`) });
     });

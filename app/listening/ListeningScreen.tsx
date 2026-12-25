@@ -1590,7 +1590,7 @@ export function ListeningScreen() {
                 {t.myCalls.verdict.stop}
               </span>
             ) : problemShowing ? (
-              <span className="bar-status" data-testid="bar-status">
+              <span className="bar-status bar-status-off" data-testid="bar-status">
                 <NotHearingMark className="bar-status-mark" />
                 {notHearing ? t.listening.v4.notListening : t.listening.v4.notChecking}
               </span>

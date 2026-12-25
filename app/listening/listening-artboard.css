@@ -1996,10 +1996,31 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 
 /* Issue 435: the app isn't hearing the call. Ink on white, no colour, no motion. */
 .v4-pill[data-not-hearing="true"] {
-  background: #ffffff;
+  background: var(--color-surface);
   border: 1.5px solid var(--color-ink);
   color: var(--color-ink);
   font-weight: 600;
+}
+/* The label's words always show whole (issue 435): the buzz and Stop listening wrap first (TopBar.module.css). */
+.v4-pill {
+  flex: 0 1 auto;
+  min-width: min-content;
+  height: auto;
+  min-height: 44px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  line-height: 1.1;
+  white-space: normal;
+}
+@media (max-width: 380px) {
+  .v4-pill {
+    gap: 6px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .v4-buzz {
+    gap: 4px;
+  }
 }
 .v4-pill-mark {
   flex: none;
@@ -2173,11 +2194,6 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.listening .bar-status-mark {
-  flex: none;
-  width: 1em;
-  height: 1em;
-}
 .listening .v4-said-label {
   flex: none;
   margin: 0;
@@ -2291,6 +2307,18 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .bar-status-careful {
   color: var(--color-v4-amber-ink);
+}
+/* Issue 435: "Not listening" and "Not checking", in ink with the "!" mark. */
+.listening .bar-status-off {
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.listening .bar-status-off .bar-status-mark {
+  display: block;
+  flex: none;
+  width: 1em;
+  height: 1em;
 }
 .listening .listen-timer {
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
@@ -2480,8 +2508,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 
 [data-contrast="high"] .v4-pill[data-not-hearing="true"] {
-  border: 3px solid #000000;
-  color: #000000;
+  border-width: 3px;
+  border-color: var(--color-ink);
 }
 
 /* High contrast: the causing note keeps its edge inside the box (an outline is clipped by
@@ -2647,13 +2675,13 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   display: inline-flex;
   align-items: center;
   gap: var(--v4-buzz-gap);
-  flex: none;
+  flex: 0 1 auto;
+  min-width: min-content;
   color: var(--color-v4-red);
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
   font-size: calc(16px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
-  white-space: nowrap;
 }
 .v4-buzz svg {
   flex: none;

@@ -458,7 +458,7 @@ export const fr: Messages = {
       cantHearNow: "Je n'entends pas l'appel en ce moment.",
       stop: {
         word: "ARRÊT",
-        buzz: "1 vibration légère",
+        buzz: "1\u00a0vibration légère",
         notesBelow: "Vos notes sont toujours ci-dessous.",
       },
       after: {

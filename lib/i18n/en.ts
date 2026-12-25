@@ -495,7 +495,7 @@ export const en = {
       cantHearNow: "I can't hear the call right now.",
       stop: {
         word: "STOP",
-        buzz: "1 soft buzz",
+        buzz: "1\u00a0soft buzz",
         notesBelow: "Your notes are still below.",
       },
       after: {

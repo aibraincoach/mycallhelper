@@ -47,7 +47,7 @@ export const es: Messages = {
     sampleShort: "Ejemplo · ",
     spokenListening: "Escuchando",
     spokenSample: "Llamada de ejemplo",
-    stopListening: "Dejar de escuchar",
+    stopListening: "Dejar\u00a0de escuchar",
     saving: "Guardando…",
     problemWord: "Problema · ",
     spokenProblem: "Problema",
@@ -453,7 +453,7 @@ export const es: Messages = {
       cantHearNow: "No puedo escuchar la llamada en este momento.",
       stop: {
         word: "ALTO",
-        buzz: "1 vibración suave",
+        buzz: "1\u00a0vibración suave",
         notesBelow: "Sus notas siguen abajo.",
       },
       after: {
