@@ -1013,13 +1013,9 @@
 }
 
 
-/* Phones: at 175%+ the help link steps aside: the top bar's "?" opens Help.
-   (The picture hiding at 125%+ is PR C's, not this one.) */
-@media (max-width: 499.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingHelpLink {
-    display: none;
-  }
-}
+/* Designer ruling (Dec 25, 22:57 UTC): "Questions? Read the help" stays at every
+   text size on the start page, at the end of the words above the pinned buttons,
+   with More below showing the way. */
 
 /* Issue 375: the three states of components/useBarFit.ts. No sizes here on purpose. */
 /* The words are a real box (never display: contents), so the hook's ResizeObserver
