@@ -1086,6 +1086,12 @@ body:has(.onboarding[data-bar-fit="unpinned"]) .onboarding {
 /* Scrolling layout: phones, and tablets or laptops in a short window. No sizes
    or fonts change here. */
 @media (max-width: 599.98px), (max-width: 1023.98px) and (max-height: 600px) {
+  /* The body:has rule above sets height: 100%, which grows with the content
+     and leaves the scroll box nothing to overflow, so the fit stays "fits".
+     Back to a viewport height here; the unpinned rules below still win. */
+  body:has(.onboarding) .onboarding {
+    height: calc(100dvh - 64px);
+  }
   /* The hero is a flex column exactly the screen height, so the hook can
      measure: the intro takes the free space with the words scrolling above
      the bar. Content stays top-aligned, as today. (The base rule is grid;
