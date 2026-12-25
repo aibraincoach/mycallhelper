@@ -187,26 +187,26 @@ test.describe("the pill during a warning", () => {
 
               expect(m.cards, `${id}: no problem card during ${level}`).toBe(0);
               expect(m.dataProblem, id).toBe(kind);
-              // V4 pill: still dot + the word "Listening" during a problem; no svg, no animation.
-              expect(m.pillText, `${id}: V4 pill word`).toBe("Listening");
-              expect(m.hasSvg, `${id}: V4 pill has no svg waveform`).toBe(false);
+              // Issue 435: "Not listening" with a still "!" mark, ink on white, no colour.
+              expect(m.pillText, `${id}: pill words`).toBe("Not listening");
+              expect(m.hasSvg, `${id}: the mark`).toBe(true);
               expect(m.iconAnimations, `${id}: nothing moves in the pill`).toBe(0);
-              // Look: olive-wash pill (white with a 2px black edge in high contrast), pill radius.
-              expect(rgb(m.style.bg), id).toEqual(c === "high" ? [255, 255, 255] : [238, 241, 228]);
-              expect(m.style.borderW, id).toBe(c === "high" ? "2px" : "0px");
+              // The 1.5px edge is drawn as 1px on a 1x screen.
+              expect(rgb(m.style.bg), id).toEqual([255, 255, 255]);
+              expect(m.style.borderW, id).toBe(c === "high" ? "3px" : "1px");
               expect(m.style.radius, id).toBe("999px");
               if (c === "high") {
                 expect(rgb(m.style.color), id).toEqual([0, 0, 0]);
                 expect(m.style.border, id).toBe(m.style.color);
                 expect(contrast(m.style.border, m.style.barBg), `${id}: edge against the bar`).toBeGreaterThanOrEqual(3);
               } else {
-                expect(rgb(m.style.color), id).toEqual([59, 69, 18]);
+                expect(rgb(m.style.color), id).toEqual([19, 20, 15]);
               }
               expect(contrast(m.style.color, m.style.bg), `${id}: text`).toBeGreaterThanOrEqual(7);
-              // Size: the pill does not move when the problem starts.
-              expect(Math.abs(m.pill.h - b.pill.h), `${id}: pill height`).toBeLessThanOrEqual(1);
-              expect(Math.abs(m.pill.y - b.pill.y), `${id}: pill top`).toBeLessThanOrEqual(1);
-              expect(Math.abs(m.pill.w - b.pill.w), `${id}: pill width`).toBeLessThanOrEqual(1);
+              // Place: it starts where it did and stays inside the 60px bar, on one line or two.
+              expect(Math.abs(m.pill.x - b.pill.x), `${id}: pill left`).toBeLessThanOrEqual(1);
+              expect(m.pill.y, `${id}: pill top`).toBeGreaterThanOrEqual(0);
+              expect(m.pill.y + m.pill.h, `${id}: pill bottom`).toBeLessThanOrEqual(60);
               expect(m.pill.h, `${id}: target`).toBeGreaterThanOrEqual(44);
               // The warning is untouched.
               expect(m.overflowX, `${id}: no sideways scroll`).toBe(0);

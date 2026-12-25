@@ -104,6 +104,70 @@ for (const level of ["careful", "stop"] as const)
       await expect(card).toBeVisible();
     });
 
+for (const level of ["careful", "stop"] as const)
+  test(`${level}: the row never costs the warning a word, and Try again can be reached`, async ({ page }) => {
+    await start(page, level);
+    const sizes = [[320, 568], [360, 640], [375, 667], [390, 844], [412, 732], [844, 390], [768, 1024], [1151, 691], [1280, 740], [1366, 600]];
+    const read = async (withRow: boolean) => {
+      const words: Record<string, string> = {};
+      const stuck: string[] = [];
+      for (const [width, height] of sizes)
+        for (const step of [0, 1, 2, 3, 4]) {
+          await page.setViewportSize({ width, height });
+          const found = await page.evaluate(async ([s, id]) => {
+            document.documentElement.dataset.textStep = String(s);
+            await new Promise((r) => setTimeout(r, 100));
+            const button = document.querySelector<HTMLElement>('[data-testid="not-hearing-try-again"]');
+            button?.scrollIntoView({ block: "center", behavior: "instant" });
+            const b = button?.getBoundingClientRect();
+            const hit = b ? document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) : null;
+            const out = { words: document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.innerText.replace(/\s+/g, " ").trim(), reached: !!hit && hit === button };
+            document.querySelector("[data-listening-body]")!.scrollTo(0, 0);
+            document.querySelector('[data-testid="listening"]')!.scrollTo(0, 0);
+            return out;
+          }, [step, `status-${level}`] as const);
+          words[`${width}x${height} ${100 + step * 25}%`] = found.words;
+          if (withRow && !found.reached) stuck.push(`${width}x${height} ${100 + step * 25}%`);
+        }
+      return { words, stuck };
+    };
+    const before = await read(false);
+    await drop(page, "c");
+    await expect(row(page)).toBeAttached();
+    const after = await read(true);
+    expect(after.words).toEqual(before.words);
+    expect(after.stuck, "Try again can be reached").toEqual([]);
+  });
+
+test("the row there first: calm, Be careful and STOP keep every word, with the row and after it goes", async ({ page }) => {
+  await start(page, "ok", 360, 640);
+  await drop(page, "c");
+  const card = async (level: "careful" | "stop") => {
+    const read = () => page.getByTestId(`status-${level}`).evaluate(async (e) => {
+      // Pressing Try again may scroll down to it; compare from the top.
+      document.querySelector("[data-listening-body]")!.scrollTo({ top: 0, behavior: "instant" });
+      document.querySelector('[data-testid="listening"]')!.scrollTo({ top: 0, behavior: "instant" });
+      await new Promise((r) => setTimeout(r, 200));
+      return { words: (e as HTMLElement).innerText.replace(/\s+/g, " ").trim(), top: Math.round(e.getBoundingClientRect().top), drops: document.querySelector<HTMLElement>('[data-testid="listening"]')!.dataset.drops };
+    });
+    await expect(page.getByTestId("listening")).toHaveAttribute("data-level", level, { timeout: 10_000 });
+    await expect(row(page)).toBeVisible();
+    await page.waitForTimeout(700);
+    const withRow = await read();
+    await row(page).getByRole("button", { name: "Try again" }).click();
+    await expect(row(page)).toHaveCount(0);
+    await expect(pill(page)).toHaveText("Listening");
+    expect(await read()).toEqual(withRow);
+    return withRow.words;
+  };
+  await say(page, SAMPLE_LINES[1]);
+  expect(await card("careful")).toContain("Ask who they are and say you'll call back.");
+  await drop(page, "c");
+  for (const line of SAMPLE_LINES.slice(2, 5)) await say(page, line);
+  // The button's long words come back at this size with issue 413.
+  expect(await card("stop")).toContain("Keep it private. Your notes are still below.");
+});
+
 for (const lang of ["en", "fr", "es"] as const)
   for (const level of ["careful", "stop"] as const)
     test(`${lang} ${level}: the label's words show whole beside the buzz, Stop listening and Aa`, async ({ page }) => {

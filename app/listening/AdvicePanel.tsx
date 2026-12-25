@@ -408,7 +408,7 @@ function AfterCard({ after }: { after: AfterCallUi }) {
 function NotHearingRow({ busy, onTryAgain }: { busy: boolean; onTryAgain: () => void }) {
   const t = useT();
   return (
-    <div className="v4-not-hearing" aria-live="off" data-testid="not-hearing">
+    <div className="v4-not-hearing" data-fit-skip aria-live="off" data-testid="not-hearing">
       <NotHearingMark className="v4-not-hearing-mark" />
       <span>{t.listening.v4.cantHearNow}</span>
       <button type="button" onClick={onTryAgain} disabled={busy} aria-busy={busy ? "true" : undefined} data-testid="not-hearing-try-again">

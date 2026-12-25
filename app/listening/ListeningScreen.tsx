@@ -1067,7 +1067,8 @@ export function ListeningScreen() {
   // Slice 47: the pill shows a problem at every level, and the bar's status line its words.
   // Issue 244: one Stop button at a time — the bottom one on tall portrait layouts with no
   // problem card and no STOP; otherwise the top bar's.
-  useEffect(() => {
+  // Before paint, so the label changes in the same frame as the card (issue 435: "at once").
+  useLayoutEffect(() => {
     const bar = listeningBarStore.get();
     // V4-5: on the after-call screen the pill stays "Stopped listening" and there is no buzz
     // or Stop button; the bar store must not drift back on any re-run.
