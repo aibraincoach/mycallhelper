@@ -7,16 +7,6 @@ import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 import styles from "./front.module.css";
-
-/**
- * The front page at /. The product overview that lived on antiscamtools.tech until it was taken
- * down on 2026-12-21 (that repo's tag backup-pre-takedown-2026-12-21T0125), carried over with
- * its design and its words unchanged. Owner order 2026-12-21: nobody changes this wording
- * without a later written order from the owner that they can point to.
- *
- * Only two things differ from the old page: the app's own top bar replaces the Anti-Scam Tools
- * bar, and the "Why it matters" numbers (each with its source) are new.
- */
 /** Issue 430 (designer ruling): numbers never break inside. Words with a digit
     ride in a nowrap span; two numeric-ish words in a row join with a no-break
     space ("2 210" stays one number). Words around them wrap as usual. */
@@ -43,6 +33,15 @@ function unbrokenNumbers(text: string) {
   return out;
 }
 
+/**
+ * The front page at /. The product overview that lived on antiscamtools.tech until it was taken
+ * down on 2026-12-21 (that repo's tag backup-pre-takedown-2026-12-21T0125), carried over with
+ * its design and its words unchanged. Owner order 2026-12-21: nobody changes this wording
+ * without a later written order from the owner that they can point to.
+ *
+ * Only two things differ from the old page: the app's own top bar replaces the Anti-Scam Tools
+ * bar, and the "Why it matters" numbers (each with its source) are new.
+ */
 export function FrontPage() {
   const t = useT();
   const f = t.welcome.front;

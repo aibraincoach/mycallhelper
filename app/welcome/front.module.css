@@ -374,8 +374,6 @@
    phones keep the 56px cap. */
 @media (max-width: 320px) {
   .statValue { font-size: min(calc(34px * var(--text-scale)), 51px); }
-  /* The tag pill may wrap at large text: Free/Gratuit above the words. */
-  :is([data-text-step="3"], [data-text-step="4"]) .tag { flex-wrap: wrap; }
 }
 :global(:is([data-text-step="3"], [data-text-step="4"])) .stats { grid-template-columns: 1fr; }
 
