@@ -6,9 +6,9 @@ import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { useT } from "@/lib/i18n/react";
 import styles from "./help.module.css";
 
-type HelpId = "start" | "stop" | "recorded" | "person" | "cost" | "cant-hear";
+type HelpId = "start" | "stop" | "recorded" | "person" | "cost" | "cant-hear" | "who";
 
-const IDS: readonly HelpId[] = ["start", "stop", "recorded", "person", "cost", "cant-hear"];
+const IDS: readonly HelpId[] = ["start", "stop", "recorded", "person", "cost", "cant-hear", "who"];
 
 function parseHash(): HelpId | null {
   if (typeof window === "undefined") return null;
@@ -133,6 +133,12 @@ export function HelpScreen() {
       id: "cant-hear",
       question: q.cantHear.q,
       paragraphs: [q.cantHear.p1, q.cantHear.p2],
+      image: { src: "/brand/scene.svg" },
+    },
+    {
+      id: "who",
+      question: q.whoMade.q,
+      paragraphs: [q.whoMade.p1, q.whoMade.p2],
       image: { src: "/brand/scene.svg" },
     },
   ];

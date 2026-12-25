@@ -555,7 +555,7 @@ export const fr: Messages = {
       subjectStop: "{personName} a reçu un avertissement lors d'un appel téléphonique",
       subjectSummary: "Un résumé de l'appel téléphonique de {personName}",
       opening:
-        "{personName} a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
+        "{personName} a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit de l'AI Braintrust Foundation qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
       happenedStop: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit d'arrêter et de raccrocher.",
       happenedCareful: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit de faire attention.",
       happenedOk:
@@ -569,7 +569,7 @@ export const fr: Messages = {
       subjectStop: "Un avertissement de My Call Helper au sujet d'un appel téléphonique",
       subjectSummary: "Un résumé de My Call Helper au sujet d'un appel téléphonique",
       opening:
-        "Une personne a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
+        "Une personne a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit de l'AI Braintrust Foundation qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
       happenedStop: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui a indiqué votre adresse d'arrêter et de raccrocher.",
       happenedCareful: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui a indiqué votre adresse de faire attention.",
       happenedOk:
@@ -641,6 +641,11 @@ export const fr: Messages = {
         q: "Et si l'application n'entend pas l'appel?",
         p1: "Montez le volume du haut-parleur ou rapprochez le téléphone de cet écran.",
         p2: "Je ne peux pas repérer de signes d'alerte tant que je n'entends pas l'appel.",
+      },
+      whoMade: {
+        q: "Qui a créé cet outil?",
+        p1: "Cet outil est créé par Hold On, Check First, et il fait partie de l'AI Braintrust Foundation.",
+        p2: "La fondation est canadienne. Pour en savoir plus sur Hold On, Check First, visitez holdoncheckfirst.org.",
       },
     },
   },

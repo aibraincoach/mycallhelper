@@ -600,7 +600,7 @@ export const en = {
       subjectStop: "{personName} got a warning on a phone call",
       subjectSummary: "A summary of {personName}'s phone call",
       opening:
-        "{personName} added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "{personName} added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
       happenedStop: "During a phone call on {time} ({personName}'s time), My Call Helper told them to stop and hang up.",
       happenedCareful: "During a phone call on {time} ({personName}'s time), My Call Helper told them to be careful.",
       happenedOk:
@@ -615,7 +615,7 @@ export const en = {
       subjectStop: "A My Call Helper warning about a phone call",
       subjectSummary: "A My Call Helper summary of a phone call",
       opening:
-        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "Someone added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
       happenedStop: "During a phone call on {time} (their time), My Call Helper told the person who added you to stop and hang up.",
       happenedCareful: "During a phone call on {time} (their time), My Call Helper told the person who added you to be careful.",
       happenedOk:
@@ -690,6 +690,11 @@ export const en = {
         q: "What if it can't hear the call?",
         p1: "Turn up your phone's speaker, or move the phone closer to this screen.",
         p2: "I can't check for warning signs until I can hear the call.",
+      },
+      whoMade: {
+        q: "Who made this?",
+        p1: "It's made by Hold On, Check First, and it is part of the AI Braintrust Foundation.",
+        p2: "The foundation is Canadian. You can read about Hold On, Check First at holdoncheckfirst.org.",
       },
     },
   },

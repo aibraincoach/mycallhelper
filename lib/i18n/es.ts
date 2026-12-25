@@ -550,7 +550,7 @@ export const es: Messages = {
       subjectStop: "{personName} recibió una advertencia durante una llamada telefónica",
       subjectSummary: "Un resumen de la llamada telefónica de {personName}",
       opening:
-        "{personName} agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
+        "{personName} agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust Foundation que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
       happenedStop: "Durante una llamada telefónica el {time} (hora de {personName}), My Call Helper le indicó que colgara de inmediato.",
       happenedCareful: "Durante una llamada telefónica el {time} (hora de {personName}), My Call Helper le indicó que tuviera cuidado.",
       happenedOk:
@@ -564,7 +564,7 @@ export const es: Messages = {
       subjectStop: "Una advertencia de My Call Helper sobre una llamada telefónica",
       subjectSummary: "Un resumen de My Call Helper sobre una llamada telefónica",
       opening:
-        "Una persona agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
+        "Una persona agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust Foundation que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
       happenedStop: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que agregó su correo que colgara de inmediato.",
       happenedCareful: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que agregó su correo que tuviera cuidado.",
       happenedOk:
@@ -636,6 +636,11 @@ export const es: Messages = {
         q: "¿Y si no escucha la llamada?",
         p1: "Suba el volumen del altavoz de su teléfono o acérquelo más a esta pantalla.",
         p2: "No puedo buscar señales de alerta hasta que pueda escuchar la llamada.",
+      },
+      whoMade: {
+        q: "¿Quién creó esta herramienta?",
+        p1: "La creó Hold On, Check First, y forma parte de AI Braintrust Foundation.",
+        p2: "La fundación es canadiense. Puede leer sobre Hold On, Check First en holdoncheckfirst.org.",
       },
     },
   },
