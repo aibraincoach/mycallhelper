@@ -525,6 +525,64 @@ async function documentScrollX(page: import("@playwright/test").Page): Promise<n
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
+// Issue 406 follow-up: the page sides are 12px in French and Spanish, so the
+// column's negative margins must match there too. Same 20px sides as English,
+// no sideways scroll; at 100% the Allow button stays pinned to the bottom.
+for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) {
+  for (const step of [0, 4] as const) {
+    for (const lang of ["fr", "es"] as const) {
+      const pct = step === 0 ? 100 : 200;
+      test(`fr/es column ${width}x${height} ${pct}% ${lang}: same 20px sides, no sideways scroll`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await previewLang(page, lang);
+        await page.goto(`${APP}allow-microphone`);
+        await waitForHydration(page);
+        await page.evaluate(() => document.fonts.ready);
+        expect(await documentScrollX(page), "no sideways scroll").toBeLessThanOrEqual(0);
+        const sides = await page.evaluate(() => {
+          const root = document.querySelector('[data-testid="allow-microphone-screen"]')!;
+          const cs = getComputedStyle(root);
+          return {
+            w: root.getBoundingClientRect().width,
+            padL: parseFloat(cs.paddingLeft),
+            padR: parseFloat(cs.paddingRight),
+          };
+        });
+        expect(sides.w, "the column fills the screen").toBeLessThanOrEqual(width + 0.5);
+        expect(sides.padL, "20px on the left").toBeCloseTo(20, 0);
+        expect(sides.padR, "20px on the right").toBeCloseTo(20, 0);
+        if (step === 0) {
+          const m = await page.evaluate(() => {
+            const btn = document.querySelector('[data-testid="allow-continue"]')! as HTMLElement;
+            const r = btn.parentElement!.getBoundingClientRect();
+            const b = btn.getBoundingClientRect();
+            const cs = getComputedStyle(btn);
+            return {
+              bottom: r.bottom,
+              view: window.innerHeight,
+              btn: b.height,
+              btnLeft: b.left,
+              btnRight: b.right,
+              textW: btn.scrollWidth,
+              clientW: btn.clientWidth,
+            };
+          });
+          expect(m.bottom, "Allow sits at the bottom").toBeGreaterThanOrEqual(m.view - 1);
+          // French and Spanish wrap to two lines, which is right: at least
+          // 64px tall, every word inside the button's normal padding, the
+          // whole button on screen. English stays exactly 64px (main 100% test).
+          expect(m.btn, "the button is at least 64px tall").toBeGreaterThanOrEqual(63.5);
+          expect(m.textW, "no word cut off").toBeLessThanOrEqual(m.clientW + 0.5);
+          expect(m.btnLeft, "the button starts on screen").toBeGreaterThanOrEqual(-0.5);
+          expect(m.btnRight, "the button ends on screen").toBeLessThanOrEqual(width + 0.5);
+          if (width === 360) await page.screenshot({ path: proofPath(`micstep/phone-360x640-100-${lang}.png`) });
+        }
+      });
+    }
+  }
+}
+
 // Both sides of each limit: the pill shows just under it and stays away just at it.
 for (const [w, h, step, pill] of [
   [360, 759, 4, true],
