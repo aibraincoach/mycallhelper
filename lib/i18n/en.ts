@@ -679,7 +679,7 @@ export const en = {
       recorded: {
         q: "Is it recorded?",
         p1: "I don't keep a recording. I only listen while this page is open.",
-        p3: "Your notes are saved on this device. If you've added a person, my emails to them can quote the call.",
+        p3: "Your notes are saved on this device. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
       },
       person: {
         q: "How do I add my person?",

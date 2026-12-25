@@ -630,7 +630,7 @@ export const fr: Messages = {
       recorded: {
         q: "Est-ce enregistré?",
         p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
-        p3: "Vos notes sont gardées sur cet appareil. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel.",
+        p3: "Vos notes sont gardées sur cet appareil. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
       },
       person: {
         q: "Comment ajouter mon proche?",

@@ -625,7 +625,7 @@ export const es: Messages = {
       recorded: {
         q: "¿Se graba la llamada?",
         p1: "No guardo ninguna grabación. Solo escucho mientras esta página está abierta.",
-        p3: "Sus notas se guardan en este dispositivo. Si agregó a una persona, mis correos a esa persona pueden citar la llamada.",
+        p3: "Sus notas se guardan en este dispositivo. Si agregó a una persona, mis correos a esa persona pueden citar la llamada. Esos correos pasan por una empresa llamada Resend.",
       },
       person: {
         q: "¿Cómo agrego a mi persona?",
