@@ -2360,6 +2360,13 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   line-height: 1.35;
   color: var(--color-v4-ink);
 }
+/* 326: a fact in place of the AI's reason: 17px ink at 1.45, with a 4px top
+   margin that makes 12px with the 8px column gap. The STOP card is untouched. */
+.listening .v4-careful .reason-why.reason-fact {
+  margin-top: 4px;
+  line-height: 1.45;
+  color: var(--color-v4-ink);
+}
 .listening .v4-careful .reason-why {
   margin: 0;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;

@@ -363,6 +363,12 @@ export const fr: Messages = {
     notNow: "Pas maintenant",
   },
 
+  /** #326: draft, not reviewer-passed. */
+  facts: {
+    source: "Source :",
+    checked: "· vérifié le {date}",
+  },
+
   summary: {
     writing: "Rédaction de votre résumé…",
     failed: "Je n'ai pas pu écrire le résumé de cet appel — je suis désolé. Tout ce qui a été dit est enregistré.",

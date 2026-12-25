@@ -6,6 +6,7 @@ import type { CallOutcome, SummaryLang } from "./service";
 import { summaryWithFallback, type SummaryFallbackResult, type SummaryProviders } from "./summary-with-fallback";
 import type { SummaryResult } from "./contracts";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
+import { attachFacts, disabledFacts } from "@/lib/facts/attach";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/summary-route.ts is server-only.");
@@ -27,6 +28,8 @@ export type SummaryLogEntry = {
   fellBack: boolean;
   /** What Nexus did on this summary, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
+  /** #326: how many reasons carry a checked fact. Never an id or the call text. */
+  facts: number;
 };
 
 export type SummaryRouteDeps = {
@@ -77,7 +80,13 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
   const summarize = deps.summarize ?? ((input) => summaryWithFallback({ ...input, providers: deps.providers, now }));
 
   if (!takeProviderCall("summary", now())) return breakerResponse();
-  const outcome = await summarize({ text, lang: (lang as SummaryLang | undefined) ?? "en" });
+  const reqLang = (lang as SummaryLang | undefined) ?? "en";
+  const outcome = await summarize({ text, lang: reqLang });
+  // #326: the summary's reasons replace the live ones, so facts attach here too.
+  const reasons =
+    outcome.ok && outcome.result && reqLang === "en"
+      ? attachFacts(outcome.result.verdict, outcome.result.reasons ?? [], text, disabledFacts())
+      : (outcome.result?.reasons ?? []);
   log({
     t: new Date(now()).toISOString(),
     provider: outcome.provider ?? null,
@@ -86,6 +95,7 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
     status: statusOf(outcome),
     fellBack: outcome.fellBack ?? false,
     nexusStatus: outcome.nexusStatus ?? null,
+    facts: reasons.filter((r) => r.fact).length,
   });
 
   if (!outcome.ok || !outcome.result) return json({ ok: false, error: "service_unavailable" }, 503);
@@ -95,7 +105,7 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
     title: result.title,
     about: result.about,
     verdict: result.verdict,
-    reasons: result.reasons,
+    reasons,
     todo: result.todo,
     servedModel: outcome.servedModel ?? null,
     latencyMs: outcome.latencyMs,

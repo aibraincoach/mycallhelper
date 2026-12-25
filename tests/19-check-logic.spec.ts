@@ -323,7 +323,7 @@ test.describe("check route", () => {
 
     // One log line per check, with exactly the planned keys, and no call text.
     expect(logs).toHaveLength(2);
-    expect(Object.keys(logs[0]).sort()).toEqual(["fellBack", "latencyMs", "nexusStatus", "provider", "seq", "servedModel", "status", "t"]);
+    expect(Object.keys(logs[0]).sort()).toEqual(["facts", "fellBack", "latencyMs", "nexusStatus", "provider", "seq", "servedModel", "status", "t"]);
     expect(logs[0]).toMatchObject({ seq: 11, provider: "astra", fellBack: true, status: "ok", nexusStatus: "rate_limited" });
     // Every 429 stays visible in the log after the one-time alarm.
     expect(logs[1]).toMatchObject({ seq: 12, nexusStatus: "rate_limited" });

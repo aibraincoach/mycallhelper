@@ -225,7 +225,8 @@ function Careful({ state }: { state: LevelState }) {
                   {c.theySaid}
                   <b>{f.quote(r.quote)}</b>
                 </p>
-                <p className="reason-why">{r.why}</p>
+                {/* 326: a fact takes the reason's place; it reads 17px with a 12px gap. */}
+                <p className={r.fact ? "reason-why reason-fact" : "reason-why"}>{r.why}</p>
               </div>
             ))}
           </div>

@@ -8,6 +8,7 @@
 // No dependency: a small promise wrapper around IndexedDB is enough.
 
 import type { ContrastMode } from "./settings";
+import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
 import { isVerbatimQuote } from "./server/scam-check/rules";
 
@@ -16,6 +17,7 @@ export type Verdict = "ok" | "careful" | "stop";
 export type CallReason = {
   quote: string;
   why: string;
+  fact?: ShownFact;
 };
 
 /** One completed turn of the call, with its seconds from the call start. */

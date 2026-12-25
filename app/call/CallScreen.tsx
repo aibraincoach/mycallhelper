@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
+import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { CallNotFound } from "./CallNotFound";
@@ -768,6 +769,16 @@ export function CallScreen() {
                   </li>
                 ))}
               </ul>
+              {/* 326: one line for each different source page, in list order. */}
+              {factSources(call.reasons).map((f) => (
+                <p key={f.sourceUrl} className={styles.factSource} data-testid="fact-source">
+                  {t.facts.source}{" "}
+                  <a href={f.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    {sourceDomain(f.sourceUrl)}
+                  </a>{" "}
+                  {t.facts.checked.replace("{date}", formatCheckedOn(f.checkedOn, t.format.locale || "en-US"))}
+                </p>
+              ))}
             </section>
           ) : null}
         </>

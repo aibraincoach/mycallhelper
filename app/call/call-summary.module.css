@@ -513,6 +513,13 @@
   font-style: italic;
 }
 
+/* 326: the fact's source line under the Warning signs list. */
+.factSource {
+  font-size: 15px;
+  color: var(--color-sc-muted);
+  margin: var(--space-1) 0 0;
+}
+
 /* To-dos: plain list rows with a checkbox, no card or shadow. */
 .section .todoList {
   list-style: none;
