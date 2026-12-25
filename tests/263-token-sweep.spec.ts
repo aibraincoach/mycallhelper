@@ -37,6 +37,10 @@ async function oldColours(page: Page): Promise<string[]> {
         const v = (cs as unknown as Record<string, string>)[p] ?? "";
         for (const k of Object.keys(old)) {
           if (isFrontPrimaryPill && k === "70, 82, 26" && p === "backgroundColor") continue;
+          // Issue 376: #6e685c is the approved control edge now (see
+          // tests/376-control-edges.spec.ts), so it only counts as old when
+          // used as text or fill, never as a border or outline.
+          if (k === "110, 104, 92" && p !== "color" && p !== "backgroundColor") continue;
           if (v.includes(k)) {
             const cls = typeof el.className === "string" ? el.className.split(" ")[0] : "";
             out.add(`${old[k]} on ${el.tagName.toLowerCase()}${cls ? `.${cls}` : ""} (${p})`);
