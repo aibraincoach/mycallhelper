@@ -326,14 +326,34 @@ test.describe("345 real beside sample, English only", () => {
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
     expect(posted, "the sample sends nothing").toBe(0);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("practice-bar")).toBeVisible();
+    await page.screenshot({ path: "/tmp/345-captures/sample-saved-call.png", fullPage: true });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.screenshot({ path: "/tmp/345-captures/sample-my-calls.png", fullPage: true });
     // Then the real call: the real email line instead, and it posts.
     await routeChecks(page, sampleReply);
+    await page.route("**/api/summary", (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, title: "Call", about: [], verdict: "stop", reasons: [], todo: [] }),
+      }),
+    );
     await countPosts();
     await openScripted(page);
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at");
     expect(posted, "the real call sends the helper email").toBe(1);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: "/tmp/345-captures/real-saved-call.png", fullPage: true });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.screenshot({ path: "/tmp/345-captures/real-my-calls.png", fullPage: true });
   });
 
   test("the problem try-again button keeps its name", async ({ page }) => {
