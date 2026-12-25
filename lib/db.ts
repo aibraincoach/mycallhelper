@@ -66,6 +66,8 @@ function normalizeCall(record: CallRecord): CallRecord {
   return {
     ...record,
     about: record.about ?? [],
+    /** Issue 442: old saved calls may have no fullText field at all. */
+    fullText: record.fullText ?? "",
     hungUp: record.hungUp ?? false,
     notes: record.notes ?? [],
     reasons: record.reasons ?? [],
