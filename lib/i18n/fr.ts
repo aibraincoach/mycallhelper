@@ -137,7 +137,7 @@ export const fr: Messages = {
       lede: "Mettez l'appel sur haut-parleur. My Call Helper écrit ce qui se dit, et indique de raccrocher si ça ressemble à une fraude.",
       trySample: "Essayer un appel d'exemple",
       open: "Ouvrir My Call Helper",
-      privacyLine: "Rien n'est enregistré. Vos notes restent sur votre appareil.",
+      privacyLine: "Je ne garde pas d'enregistrement. Vos notes sont gardées sur votre appareil.",
       sceneAlt: "Une table de cuisine : une tablette avec des notes, un téléphone sur haut-parleur, une tasse, des lunettes et une photo de famille près d'une fenêtre.",
       mock: {
         listening: "Écoute · 04:12",
@@ -159,7 +159,7 @@ export const fr: Messages = {
       toolLede: "Mettez l'appel sur haut-parleur près d'un iPad ou d'un ordinateur et appuyez sur Commencer l'écoute. Les notes s'affichent en mots simples pendant que vous parlez. Si l'appelant demande un code, des cartes-cadeaux ou le contrôle de votre écran, un ARRÊT rouge indique de raccrocher.",
       points: {
         free: "Gratuit. Pas de compte et pas de connexion.",
-        sent: "Ce que vous entendez est envoyé pour écrire les notes. Les notes restent sur votre appareil, et aucun enregistrement n'est gardé.",
+        sent: "Ce que vous entendez est envoyé par Internet pour écrire les notes et repérer les fraudes. Les notes sont gardées sur votre appareil, et je ne garde pas d'enregistrement.",
         big: "Texte jusqu'à deux fois plus gros, et un mode contraste élevé.",
       },
       trySampleFirst: "Essayer d'abord un appel d'exemple",
@@ -204,8 +204,7 @@ export const fr: Messages = {
       privacyLabel: "Confidentialité",
       privacyTitle: "Ce qui arrive à ce que vous dites",
       privacy: {
-        recorded: "Rien n'est enregistré. Ce que j'entends est envoyé par Internet pour que je puisse écrire les notes. Je ne garde pas l'enregistrement.",
-        saved: "Vos notes sont gardées sur cet ordinateur, cette tablette ou ce téléphone seulement. Si vous effacez l'historique du navigateur, elles sont supprimées.",
+        saved: "Vos notes sont gardées sur cet ordinateur, cette tablette ou ce téléphone. Si vous effacez l'historique du navigateur, elles sont supprimées. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel.",
         mistakes: "Je peux faire des erreurs. En cas de doute sur un appel, raccrochez et rappelez à un numéro de confiance, comme celui sur votre facture ou votre carte bancaire.",
       },
       lostTitle: "Si vous avez perdu de l'argent",
@@ -411,7 +410,7 @@ export const fr: Messages = {
     barTitle: "Appel d'exemple",
     title: "Essayez d'abord un appel de pratique.",
     lede: "Vous entendrez un faux appel frauduleux. Regardez-moi écrire des notes, puis afficher ARRÊT.",
-    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Rien n'est enregistré"],
+    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Rien n'est sauvegardé"],
     start: "Commencer l'appel de pratique",
     hint: "Montez le volume pour pouvoir l'entendre.",
   },

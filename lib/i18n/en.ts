@@ -149,7 +149,7 @@ export const en = {
       lede: "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
       trySample: "Try a sample call",
       open: "Open My Call Helper",
-      privacyLine: "Nothing is recorded. Your notes stay on your device.",
+      privacyLine: "I don't keep a recording. Your notes are saved on your device.",
       sceneAlt: "A kitchen table: a tablet showing notes, a phone on speaker, a cup, glasses and a family photo by a window.",
       mock: {
         listening: "Listening · 04:12",
@@ -171,7 +171,7 @@ export const en = {
       toolLede: "Put your call on speaker next to an iPad or laptop and press Start listening. Notes appear in plain words as you talk. If the caller asks for a code, gift cards or control of your screen, a red STOP tells you to hang up.",
       points: {
         free: "Free. No account and no login.",
-        sent: "What you hear is sent to write the notes. The notes stay on your device, and no recording is kept.",
+        sent: "What you hear is sent over the internet to write the notes and check for scams. The notes are saved on your device, and I don't keep a recording.",
         big: "Text up to twice as big, and a high-contrast mode.",
       },
       trySampleFirst: "Try a sample call first",
@@ -216,8 +216,7 @@ export const en = {
       privacyLabel: "Privacy",
       privacyTitle: "What happens to what you say",
       privacy: {
-        recorded: "Nothing is recorded. What I hear is sent over the internet so I can write notes. I don't keep the recording.",
-        saved: "Your notes are saved on this computer, tablet or phone only. If you clear your browser's history, they're deleted.",
+        saved: "Your notes are saved on this computer, tablet, or phone. If you clear your browser's history, they're deleted. If you've added a person, my emails to them can quote the call.",
         mistakes: "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
       },
       lostTitle: "If you've lost money",

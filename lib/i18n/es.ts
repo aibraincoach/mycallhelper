@@ -132,7 +132,7 @@ export const es: Messages = {
       lede: "Ponga la llamada en altavoz. My Call Helper escribe lo que se dice y le indica que cuelgue si parece una estafa.",
       trySample: "Probar una llamada de ejemplo",
       open: "Abrir My Call Helper",
-      privacyLine: "No se graba nada. Sus notas se quedan en su dispositivo.",
+      privacyLine: "No guardo ninguna grabación. Sus notas se guardan en su dispositivo.",
       sceneAlt: "Una mesa de cocina: una tableta con notas, un teléfono en altavoz, una taza, unos anteojos y una foto familiar junto a una ventana.",
       mock: {
         listening: "Escuchando · 04:12",
@@ -154,7 +154,7 @@ export const es: Messages = {
       toolLede: "Ponga la llamada en altavoz junto a un iPad o una computadora y presione Empezar a escuchar. Las notas aparecen en palabras sencillas mientras habla. Si quien llama pide un código, tarjetas de regalo o el control de su pantalla, un ALTO rojo le indica que cuelgue.",
       points: {
         free: "Gratis. Sin cuenta y sin iniciar sesión.",
-        sent: "Lo que usted escucha se envía para escribir las notas. Las notas se quedan en su dispositivo y no se guarda ninguna grabación.",
+        sent: "Lo que usted escucha se envía por internet para escribir las notas y detectar estafas. Las notas se guardan en su dispositivo y no guardo ninguna grabación.",
         big: "Texto hasta el doble de grande y un modo de alto contraste.",
       },
       trySampleFirst: "Probar primero una llamada de ejemplo",
@@ -199,8 +199,7 @@ export const es: Messages = {
       privacyLabel: "Privacidad",
       privacyTitle: "Qué pasa con lo que usted dice",
       privacy: {
-        recorded: "No se graba nada. Lo que escucho se envía por internet para poder escribir notas. No guardo la grabación.",
-        saved: "Sus notas se guardan solo en esta computadora, tableta o teléfono. Si borra el historial del navegador, se eliminan.",
+        saved: "Sus notas se guardan en esta computadora, tableta o teléfono. Si borra el historial del navegador, se eliminan. Si agregó a una persona, mis correos a esa persona pueden citar la llamada.",
         mistakes: "Puedo equivocarme. Si no está seguro de una llamada, cuelgue y vuelva a llamar a un número de confianza, como el de su factura o su tarjeta bancaria.",
       },
       lostTitle: "Si perdió dinero",
