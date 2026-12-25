@@ -163,8 +163,8 @@ export function overlaps(
  * line-break scan, adapted from the reviewer's midword-scan.js. Breaks at
  * spaces and hyphens are allowed; hidden elements are skipped.
  */
-export async function midWordBreaks(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+export async function midWordBreaks(page: Page, skipSelector?: string): Promise<string[]> {
+  return page.evaluate((skip) => {
     const found: string[] = [];
     const root = document.body;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -172,6 +172,9 @@ export async function midWordBreaks(page: Page): Promise<string[]> {
     while ((node = walker.nextNode())) {
       const el = node.parentElement;
       if (!el || !el.getClientRects().length) continue;
+      // Owner order 2026-12-21: the #320 front page is exempt (no redesign without a later
+      // written order); callers pass [class*="front_"] to leave it out.
+      if (skip && el.closest(skip)) continue;
       let hidden = false;
       for (let e: Element | null = el; e && e !== root.parentElement; e = e.parentElement) {
         const cs = getComputedStyle(e);
@@ -204,7 +207,7 @@ export async function midWordBreaks(page: Page): Promise<string[]> {
       }
     }
     return found;
-  });
+  }, skipSelector);
 }
 
 /**
