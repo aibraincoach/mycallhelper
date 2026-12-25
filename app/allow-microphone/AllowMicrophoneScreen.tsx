@@ -1,22 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
 import { markStartIntent } from "@/lib/listening/start-intent";
+import { MoreBelow } from "@/components/MoreBelow";
+import { useBarFit } from "@/components/useBarFit";
 import styles from "./allow-microphone.module.css";
 
-// Mic step (board Missing-C frame 10): Literata title, the lead line, a grey sample of the
-// browser's microphone prompt (Use your microphone? Block / Allow), a muted privacy line, and
-// the olive "Allow the microphone" button pinned to the bottom with the underlined
-// "I pressed Block by mistake" link under it.
+// Mic step (board Missing-C frame 10): Literata title, the lead line, a two-paragraph muted
+// privacy notice above a grey sample of the browser's microphone prompt
+// (Use your microphone? Block / Allow), and the olive "Allow the microphone" button with the
+// underlined "I pressed Block by mistake" link under it.
 export function AllowMicrophoneScreen() {
   const t = useT();
   const a = t.allowMicrophone;
+  const n = t.privacyNotice;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  // Issue 406: the bar stays pinned while at least three lines of the notice show above the
+  // pill; otherwise it follows the words (components/useBarFit.ts).
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const wordsEndRef = useRef<HTMLSpanElement>(null);
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const blockedRef = useRef<HTMLParagraphElement>(null);
+  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: noticeRef }, [blocked]);
+  useEffect(() => {
+    // Only where the page itself scrolls; elsewhere the message is in the pinned bar.
+    if (blocked && fit === "unpinned") blockedRef.current?.scrollIntoView({ block: "start" });
+  }, [blocked, fit]);
 
   const onContinue = async () => {
     setBusy(true);
@@ -39,14 +55,26 @@ export function AllowMicrophoneScreen() {
   };
 
   return (
-    <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      <div className={styles.micScroll}>
-        <h1 className={styles.title}>{a.title}</h1>
-        <p className={styles.lead}>
-          {a.lead.before}
-          <b>{a.lead.bold}</b>
-          {a.lead.after}
-        </p>
+    <div className={styles.micLayout} data-testid="allow-microphone-screen" ref={layoutRef}>
+      <div className={styles.micScroll} data-testid="allow-scroll" ref={scrollRef}>
+        {/* Stays put while everything fits; otherwise it scrolls with the rest. */}
+        <div className={styles.micHead}>
+          <h1 className={styles.title}>{a.title}</h1>
+          <p className={styles.lead}>
+            {a.lead.before}
+            <b>{a.lead.bold}</b>
+            {a.lead.after}
+          </p>
+        </div>
+        {/* The privacy notice: two short paragraphs above the drawing, directly after the lead. */}
+        <div className={styles.notice} data-testid="allow-notice" ref={noticeRef}>
+          <p className={styles.quietNote} data-testid="allow-quiet-note">
+            {n.sent}
+          </p>
+          <p className={styles.quietNote} data-testid="allow-notice-why">
+            {n.why}
+          </p>
+        </div>
         {/* A drawing of the browser's prompt; never a real prompt. */}
         <div className={styles.promptSample} data-testid="allow-prompt-sample" aria-hidden="true">
           <div className={styles.promptCard}>
@@ -57,13 +85,27 @@ export function AllowMicrophoneScreen() {
             </div>
           </div>
         </div>
-        <p className={styles.quietNote} data-testid="allow-quiet-note">
-          {a.quietNote}
-        </p>
+        {/* Pinned bar, scrolling words: the Block link ends the words. Hidden otherwise. */}
+        {!blocked ? (
+          <button
+            type="button"
+            className={`${styles.blockedLink} ${styles.scrollLink}`}
+            onClick={() => setBlocked(true)}
+            data-testid="allow-blocked-link-scroll"
+          >
+            {a.blockedLink}
+          </button>
+        ) : null}
+        <span ref={wordsEndRef} className={styles.wordsEnd} aria-hidden="true" />
       </div>
+      {fit === "pinned" ? (
+        <div className={styles.pillAnchor}>
+          <MoreBelow target={wordsEndRef} scroller={scrollRef} />
+        </div>
+      ) : null}
       <div className={styles.actionBar}>
         {blocked ? (
-          <p className={styles.blocked} role="alert" data-testid="allow-blocked">
+          <p className={styles.blocked} role="alert" data-testid="allow-blocked" ref={blockedRef}>
             {a.blocked}
           </p>
         ) : null}
@@ -73,6 +115,7 @@ export function AllowMicrophoneScreen() {
           onClick={() => void onContinue()}
           disabled={busy}
           data-testid="allow-continue"
+          ref={continueRef}
         >
           {blocked ? t.problems.tryAgain : a.continue}
         </button>
@@ -87,6 +130,7 @@ export function AllowMicrophoneScreen() {
           </button>
         ) : null}
       </div>
+      {fit === "unpinned" ? <MoreBelow target={continueRef} /> : null}
     </div>
   );
 }

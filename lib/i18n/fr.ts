@@ -301,9 +301,11 @@ export const fr: Messages = {
       internet: "Ce que j'entends est envoyé sur Internet pour que je puisse écrire les notes.",
     },
     morePrivacy: "En savoir plus sur la confidentialité",
-    /** Stopgap until the mic-screen PR lands: first sentence matching Help. */
-    quietNote: "Je ne garde pas d'enregistrement. Les mots sont écrits, et les notes restent sur cet appareil.",
     blockedLink: "J'ai appuyé sur Bloquer par erreur",
+  },
+
+  pageScroll: {
+    moreBelow: "Lire la suite",
   },
 
   problems: {

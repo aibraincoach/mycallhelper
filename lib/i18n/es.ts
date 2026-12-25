@@ -296,9 +296,11 @@ export const es: Messages = {
       internet: "Lo que oigo se envía por Internet para poder escribir las notas.",
     },
     morePrivacy: "Más información sobre la privacidad",
-    /** Stopgap until the mic-screen PR lands: first sentence matching Help. */
-    quietNote: "No guardo ninguna grabación. Las palabras se escriben y las notas se quedan en este dispositivo.",
     blockedLink: "Pulsé Bloquear por error",
+  },
+
+  pageScroll: {
+    moreBelow: "Más abajo",
   },
 
   problems: {

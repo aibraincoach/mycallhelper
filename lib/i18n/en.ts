@@ -316,10 +316,13 @@ export const en = {
     },
     /** Issue 282: at 175%+ text the privacy box links to Help -> "Is it recorded?". */
     morePrivacy: "More about privacy",
-    /** Stopgap until the mic-screen PR lands: the muted line above the drawing, matching Help. */
-    quietNote: "I don't keep a recording. The words are written down, and the notes stay on this device.",
     /** Mic step (board Missing-C frame 10): the underlined "Block" link. */
     blockedLink: "I pressed Block by mistake",
+  },
+
+  /** Issue 406: the "More below" pill on the microphone step. */
+  pageScroll: {
+    moreBelow: "More below",
   },
 
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */
