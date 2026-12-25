@@ -70,6 +70,22 @@ for (const lang of ["en", "fr", "es"] as const) {
   });
 }
 
+test("the pill text stops at 20px, the pill stays 44px tall", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const pill = page.getByTestId("more-below").locator("button");
+  await expect(pill, "the pill shows at 200%").toBeVisible();
+  const m = await pill.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { font: getComputedStyle(el).fontSize, h: r.height };
+  });
+  expect(m.font, "pill text is 20px at 200%").toBe("20px");
+  expect(m.h, "pill is at least 44px tall").toBeGreaterThanOrEqual(44);
+});
+
 test("a little less height, such as the browser's own bar: the pill comes when words stop fitting", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });

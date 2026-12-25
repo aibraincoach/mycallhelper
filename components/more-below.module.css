@@ -36,7 +36,8 @@
   background: var(--color-front-surface);
   color: var(--color-ink);
   font-family: var(--font-family);
-  font-size: calc(16px * var(--text-scale));
+  /* Designer Dec 25 (PR 406 correction): the pill text stops growing at 20px. */
+  font-size: min(calc(16px * var(--text-scale)), 20px);
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
