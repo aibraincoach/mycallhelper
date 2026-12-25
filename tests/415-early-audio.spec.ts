@@ -98,6 +98,25 @@ test("without audio worklets the microphone goes straight to the connection", as
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
 
+test("an engine that runs but delivers nothing sends the microphone directly", async ({ page }) => {
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await page.addInitScript(() => {
+    // The engine runs, but no frame ever reaches the holder: the worklet
+    // never reports "started", so the microphone must go straight through.
+    const orig = AudioContext.prototype.createMediaStreamSource.bind(AudioContext.prototype);
+    AudioContext.prototype.createMediaStreamSource = (() =>
+      orig(new MediaStream())) as typeof AudioContext.prototype.createMediaStreamSource;
+  });
+  await routeFakeCall(page, sampleReply);
+
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await hear(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+  expect(await micStopped(page), "the direct microphone stays open").toBe(0);
+});
+
 test("Cancel while connecting empties the hold; the next press hears at once", async ({ page }) => {
   await installFakeCall(page);
   await installStopSpy(page);
@@ -122,7 +141,7 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
     .toBeGreaterThanOrEqual(1);
 
   // The abandoned fetch lands after the cancel: it must open nothing.
-  releaseSecret?.();
+  (releaseSecret as (() => void) | null)?.();
   await page.waitForTimeout(1000);
   expect(await pcCount(page), "the cancelled start never opens a connection").toBe(0);
 
