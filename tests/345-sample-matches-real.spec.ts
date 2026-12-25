@@ -142,7 +142,7 @@ test.describe("345 back arrow", () => {
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page).toHaveURL(`${APP}/`);
+    await expect(page).toHaveURL(APP);
   });
 
   test("from the front page: the saved call goes back to the front page", async ({ page }) => {
@@ -153,7 +153,7 @@ test.describe("345 back arrow", () => {
     await waitForHydration(page);
     await startSampleFrom(page, page.getByTestId("welcome-try-sample"));
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page).toHaveURL(`${APP}/`);
+    await expect(page).toHaveURL(APP);
   });
 
   test("after a reload: the saved call still goes back to My calls", async ({ page }) => {
@@ -197,12 +197,17 @@ test.describe("345 STOP person line on a sample", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     let posted = 0;
-    await page.route("**/api/helper-email", (r) => {
-      posted += 1;
-      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
-    });
+    const countPosts = async () => {
+      // After stubSample: routeChecks() also stubs this URL, and the later
+      // registration wins, so the counter must come last.
+      await page.route("**/api/helper-email", (r) => {
+        posted += 1;
+        return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
+      });
+    };
     await seedHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "" });
     await stubSample(page);
+    await countPosts();
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click();
@@ -217,11 +222,16 @@ test.describe("345 STOP person line on a sample", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     let posted = 0;
-    await page.route("**/api/helper-email", (r) => {
-      posted += 1;
-      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
-    });
+    const countPosts = async () => {
+      // After stubSample: routeChecks() also stubs this URL, and the later
+      // registration wins, so the counter must come last.
+      await page.route("**/api/helper-email", (r) => {
+        posted += 1;
+        return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
+      });
+    };
     await stubSample(page);
+    await countPosts();
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click();
@@ -296,10 +306,14 @@ test.describe("345 real beside sample, English only", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     let posted = 0;
-    await page.route("**/api/helper-email", (r) => {
-      posted += 1;
-      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
-    });
+    const countPosts = async () => {
+      // After stubSample: routeChecks() also stubs this URL, and the later
+      // registration wins, so the counter must come last.
+      await page.route("**/api/helper-email", (r) => {
+        posted += 1;
+        return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
+      });
+    };
     await seedHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "" });
     // Real call first: the real email line, and it posts.
     await routeChecks(page, sampleReply);
@@ -310,6 +324,7 @@ test.describe("345 real beside sample, English only", () => {
     expect(posted, "the real call sends the helper email").toBe(1);
     // Then the sample: the sample line instead, and it posts nothing more.
     await stubSample(page);
+    await countPosts();
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click();
