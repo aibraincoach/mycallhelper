@@ -342,7 +342,6 @@ export const fr: Messages = {
       title: "Le micro s'est arrêté",
       text: "Il s'est arrêté quand l'écran s'est verrouillé ou quand vous avez changé d'application. Veuillez appuyer sur Réessayer pour continuer l'écoute.",
     },
-    textShort: "Si vous avez un doute, veuillez raccrocher et rappeler à un numéro de confiance.",
     goToMyCalls: "Aller à Mes appels",
   },
 
@@ -451,9 +450,15 @@ export const fr: Messages = {
       metaSample: (date: string) => `Appel d'exemple · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Écoute arrêtée",
+      /** Issue 435: the app isn't hearing the call. The label and, in calm, the bottom bar. */
+      notListening: "Pas à l'écoute",
+      /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
+      notChecking: "Pas de vérification",
+      /** Issue 435: the row under Be careful and STOP. */
+      cantHearNow: "Je n'entends pas l'appel en ce moment.",
       stop: {
         word: "ARRÊT",
-        buzz: "1 vibration légère",
+        buzz: "1\u00a0vibration légère",
         notesBelow: "Vos notes sont toujours ci-dessous.",
       },
       after: {

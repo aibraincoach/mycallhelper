@@ -81,12 +81,12 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       // Slice 26 review: on a phone in calm the advice comes before old notes, but the
       // newest note keeps two lines (or all of it if shorter); one last line is cut off.
       const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
-      // Slice 48 (issue 144): f's text has no short form (PROBLEM_TEXT_SHORT isn't true for f),
-      // so its card skips that step and goes on to the next ones.
-      const problemF = !!root.querySelector('[data-testid="problem-f"]');
-      const steps = stepsFor(level, surface, reminderShowing, problemShowing, quietShowing).filter(
-        (s) => !(problemF && s.cls === "short-problem"),
-      );
+      const steps = stepsFor(level, surface, reminderShowing, problemShowing, quietShowing);
+      // Issue 435: the "I can't hear the call right now" row is measured as if it weren't there. A
+      // warning never gives up its own words ("Ask who they are…") to make room for it.
+      const extra = root.querySelector<HTMLElement>("[data-fit-skip]");
+      // Out of the flow with no height, never display: none, so "Try again" keeps the focus.
+      if (extra) extra.style.cssText = "position: absolute; height: 0; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden";
       const result = chooseDrops(steps, (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES, "shrink-notes");
         if (applied.length) root.classList.add(...applied);
@@ -114,6 +114,7 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
           root.classList.remove("shrink-notes");
         }
       }
+      if (extra) extra.style.cssText = "";
       root.dataset.drops = applied.join(" ");
       root.dataset.fits = String(fits);
       if (!fits) root.classList.remove("shrink-notes");

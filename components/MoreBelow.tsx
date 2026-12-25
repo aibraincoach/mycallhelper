@@ -38,8 +38,10 @@ export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement 
     const observer = new IntersectionObserver(
       (entries) => {
         const e = entries[entries.length - 1];
+        // Both edges from the same moment: by now the layout can have moved on, and the observer
+        // says nothing more about a target that stays out of view.
         // A pixel of slack: a box can end on a fraction that no scroll reaches.
-        const below = e.intersectionRatio < 0.99 && e.boundingClientRect.bottom > (scroller?.current?.getBoundingClientRect().bottom ?? window.innerHeight) + 1;
+        const below = e.intersectionRatio < 0.99 && e.boundingClientRect.bottom > (e.rootBounds?.bottom ?? window.innerHeight) + 1;
         setShown((was) => (below ? true : was === null ? null : false));
       },
       // Lines already scrolled past count as seen, so a fast scroll over the target can't be missed.

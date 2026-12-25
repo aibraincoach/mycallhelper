@@ -100,3 +100,15 @@ test("a little less height, such as the browser's own bar: the pill comes when w
   await page.setViewportSize({ width: 360, height: 640 });
   await expect(screen).toHaveAttribute("data-bar-fit", "fits");
 });
+
+// Issue 432: the pill compared two positions from different moments, so now and then it stayed away.
+test("the pill shows on every one of 20 fresh loads, 360x640 at 200%", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  for (let load = 1; load <= 20; load += 1) {
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    await expect(page.locator('[data-testid="more-below"][data-shown="true"] button'), `load ${load}`).toBeVisible();
+  }
+});

@@ -361,11 +361,6 @@ export const en = {
       title: "The microphone stopped",
       text: "It stopped when the screen locked or you switched to another app. Please press Try again to keep listening.",
     },
-    /**
-     * Slice 31 (issue 91, boards *ProblemXL): the last fit step for c and d during listening
-     * keeps only the second sentence of their text, verbatim.
-     */
-    textShort: "If you're not sure about this call, please hang up and call back on a number you trust.",
     goToMyCalls: "Go to My calls",
   },
 
@@ -492,9 +487,15 @@ export const en = {
       metaSample: (date: string) => `Sample call · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Stopped listening",
+      /** Issue 435: the app isn't hearing the call. The label and, in calm, the bottom bar. */
+      notListening: "Not listening",
+      /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
+      notChecking: "Not checking",
+      /** Issue 435: the row under Be careful and STOP. */
+      cantHearNow: "I can't hear the call right now.",
       stop: {
         word: "STOP",
-        buzz: "1 soft buzz",
+        buzz: "1\u00a0soft buzz",
         notesBelow: "Your notes are still below.",
       },
       after: {
