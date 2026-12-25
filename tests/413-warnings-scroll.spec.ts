@@ -296,6 +296,39 @@ for (const card of ["tip-card", "status-careful", "status-stop", "problem-d"] as
   });
 }
 
+// Designer, PR 439: during STOP "I hung up" stays in reach on a phone on its side. The bar un-pins
+// only where fewer than three lines would really show; words side by side are one line.
+test("a phone on its side: I hung up stays pinned on STOP up to 175%", async ({ page }) => {
+  await open(page, 844, 390, 0);
+  await upTo(page, "stop");
+  await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
+  for (const step of [0, 1, 2, 3, 4]) {
+    await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+    await page.waitForTimeout(250);
+    const m = await page.evaluate(() => {
+      const more = document.querySelector('[data-testid="more-below"][data-shown="true"] button')!.getBoundingClientRect();
+      const range = document.createRange();
+      const rows: DOMRect[] = [];
+      const walker = document.createTreeWalker(document.querySelector('[data-testid="status-stop"]')!, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects())
+          if (r.width > 1 && r.bottom <= more.top + 1 && !rows.some((o) => Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top) > Math.min(o.height, r.height) / 2)) rows.push(r);
+      }
+      const button = document.querySelector('[data-testid="i-hung-up"]')!.getBoundingClientRect();
+      const bar = document.querySelector('[data-testid="listen-bar"]')!.getBoundingClientRect();
+      return { fit: document.querySelector<HTMLElement>(".listening")!.dataset.barFit, rows: rows.length, button: button.bottom, buttonTop: button.top, bar: bar.height, moreBottom: more.bottom };
+    });
+    const at = `at ${100 + step * 25}%`;
+    expect(m.fit, at).toBe(step === 4 ? "unpinned" : "pinned");
+    if (step === 4) continue;
+    expect(m.rows, `${at}: lines above the pill`).toBeGreaterThanOrEqual(3);
+    expect(m.button, `${at}: the whole button shows`).toBeLessThanOrEqual(390);
+    expect(m.buttonTop, `${at}: the pill is clear of it`).toBeGreaterThanOrEqual(m.moreBottom);
+    expect(m.bar, `${at}: the bar`).toBeLessThanOrEqual(74);
+  }
+});
+
 test("no words get smaller past 150%, headings included", async ({ page }) => {
   await open(page, 360, 640, 2);
   await upTo(page, "stop");

@@ -482,7 +482,7 @@ export const en = {
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
     v4: {
       watchFor: "WHAT TO WATCH FOR",
-      watchCalm: "If I hear something, I'll tell you right here. Nothing else on the screen will move.",
+      watchCalm: "If I hear something, I'll tell you right here.",
       theySaid: "WHAT THEY SAID",
       metaSample: (date: string) => `Sample call · ${date}`,
       metaCall: (date: string) => date,

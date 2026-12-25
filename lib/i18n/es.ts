@@ -440,7 +440,7 @@ export const es: Messages = {
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
     v4: {
       watchFor: "QUÉ VIGILAR",
-      watchCalm: "Si escucho algo, se lo diré aquí mismo. Nada más en la pantalla se moverá.",
+      watchCalm: "Si escucho algo, se lo diré aquí mismo.",
       theySaid: "LO QUE DIJERON",
       metaSample: (date: string) => `Llamada de ejemplo · ${date}`,
       metaCall: (date: string) => date,

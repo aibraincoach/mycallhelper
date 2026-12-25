@@ -23,17 +23,23 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 /** Whole lines of text inside `el` that end between `top` and `bottom`. */
 function linesBetween(el: HTMLElement, top: number, bottom: number): number {
-  const ends: number[] = [];
+  const seen: DOMRect[] = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.textContent?.trim()) continue;
     range.selectNodeContents(node);
     for (const r of range.getClientRects())
-      if (r.width > 1 && r.top >= top - 1 && r.bottom <= bottom + 0.5) ends.push(r.bottom);
+      if (r.width > 1 && r.top >= top - 1 && r.bottom <= bottom + 0.5) seen.push(r);
   }
-  // Pieces of one line (bold, links) end within a few pixels of each other.
-  return ends.sort((a, b) => a - b).filter((y, i) => i === 0 || y - ends[i - 1] > 8).length;
+  // Words side by side are one line, whatever their sizes ("STOP" and "Hang up now.").
+  let lines = 0;
+  let last: DOMRect | null = null;
+  for (const r of seen.sort((a, b) => a.bottom - b.bottom)) {
+    if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) lines += 1;
+    last = r;
+  }
+  return lines;
 }
 
 /**

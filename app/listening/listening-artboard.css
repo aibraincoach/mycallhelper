@@ -842,6 +842,24 @@
   body .listening[data-level] :is(.v4-warn, .v4-card) {
     min-height: 0;
   }
+  /* STOP: "I hung up" stays pinned (designer, PR 439). The room for the words comes from the date
+     line (the title is already hidden here) and from the space around the card and the buttons. */
+  body .listening[data-level="stop"] .v4-meta {
+    display: none;
+  }
+  body .listening[data-level="stop"] .listening-body {
+    padding-top: var(--space-1);
+  }
+  body .listening[data-level="stop"] .advice.advice-stop {
+    margin-top: 0;
+  }
+  body .listening .v4-card.v4-stop {
+    padding-block: 12px;
+  }
+  body .listening[data-level="stop"] .listen-bar {
+    min-height: 0;
+    padding-block: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
 }
 /* Calm and Be careful too (designer, PR 418; issue 417): the same edges as STOP, hugging their words. */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 600px) and (max-height: 699.98px) {
