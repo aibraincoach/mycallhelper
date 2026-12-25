@@ -10,6 +10,7 @@ import { problemsCopy, type ListeningProblemKind } from "@/lib/listening/problem
 import { en } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 import { ActionIcon } from "@/components/ActionIcon";
+import { NotHearingMark } from "@/components/TopBar";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
 // design/mockups. The pinned status block never scrolls; the calm reference
@@ -53,6 +54,8 @@ type Props = {
   endRef?: Ref<HTMLSpanElement>;
   /** Drawn only in calm (designer: during Be careful or STOP the warning keeps its place). */
   problem: ListeningProblem;
+  /** Issue 435: the app isn't hearing the call; Be careful and STOP say so in one row under the card. */
+  notHearing?: { busy: boolean; onTryAgain: () => void } | null;
   helper: HelperLine;
   /** Warm boards (issue 236, designer ruling): STOP says "Call someone you trust." until a person is set. */
   personSet: boolean;
@@ -400,6 +403,21 @@ function AfterCard({ after }: { after: AfterCallUi }) {
   );
 }
 
+/** Issue 435 (designer): no card, no fill, no colour, so it never competes with the warning. The
+    bar's hidden status line already says it once, so this row is not announced again. */
+function NotHearingRow({ busy, onTryAgain }: { busy: boolean; onTryAgain: () => void }) {
+  const t = useT();
+  return (
+    <div className="v4-not-hearing" data-fit-skip aria-live="off" data-testid="not-hearing">
+      <NotHearingMark className="v4-not-hearing-mark" />
+      <span>{t.listening.v4.cantHearNow}</span>
+      <button type="button" onClick={onTryAgain} disabled={busy} aria-busy={busy ? "true" : undefined} data-testid="not-hearing-try-again">
+        {t.problems.tryAgain}
+      </button>
+    </div>
+  );
+}
+
 export function AdvicePanel(props: Props) {
   const label = useT().listening.advice.label;
   const level: Level = props.state.level;
@@ -409,6 +427,7 @@ export function AdvicePanel(props: Props) {
       {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} endRef={props.endRef} /> : null}
       {!props.after && level === "careful" ? <Careful state={props.state} /> : null}
       {!props.after && level === "stop" ? <Stop {...props} /> : null}
+      {!props.after && level !== "ok" && props.notHearing ? <NotHearingRow {...props.notHearing} /> : null}
     </section>
   );
 }

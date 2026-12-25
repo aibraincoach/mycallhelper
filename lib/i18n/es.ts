@@ -47,7 +47,7 @@ export const es: Messages = {
     sampleShort: "Ejemplo · ",
     spokenListening: "Escuchando",
     spokenSample: "Llamada de ejemplo",
-    stopListening: "Dejar de escuchar",
+    stopListening: "Dejar\u00a0de escuchar",
     saving: "Guardando…",
     problemWord: "Problema · ",
     spokenProblem: "Problema",
@@ -445,9 +445,15 @@ export const es: Messages = {
       metaSample: (date: string) => `Llamada de ejemplo · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Escucha detenida",
+      /** Issue 435: the app isn't hearing the call. The label and, in calm, the bottom bar. */
+      notListening: "Sin escuchar",
+      /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
+      notChecking: "Sin verificar",
+      /** Issue 435: the row under Be careful and STOP. */
+      cantHearNow: "No puedo escuchar la llamada en este momento.",
       stop: {
         word: "ALTO",
-        buzz: "1 vibración suave",
+        buzz: "1\u00a0vibración suave",
         notesBelow: "Sus notas siguen abajo.",
       },
       after: {

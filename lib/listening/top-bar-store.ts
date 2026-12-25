@@ -43,6 +43,12 @@ export type ListeningBar = {
    */
   problem?: "c" | "d" | "f" | null;
   /**
+   * Issue 435: the app isn't hearing the call (microphone stopped, connection lost, listening
+   * stopped itself). The pill says "Not listening". Not set when only the advice fails: the
+   * words still come in then.
+   */
+  notHearing?: boolean;
+  /**
    * Slice 47: the text of the bar's hidden status line. Set to the problem's title when a
    * problem starts during Be careful or STOP (the card is not drawn then), and again when a
    * "Try again" fails; empty otherwise.
