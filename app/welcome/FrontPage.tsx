@@ -20,6 +20,18 @@ import styles from "./front.module.css";
 /** Issue 430 (designer ruling): numbers never break inside. Words with a digit
     ride in a nowrap span; two numeric-ish words in a row join with a no-break
     space ("2 210" stays one number). Words around them wrap as usual. */
+/** Issue 430 (designer ruling): a visible web address may break after a dot or
+    slash. The <wbr> marks the spot; overflow-wrap keeps working as fallback. */
+function breakableAddress(text: string) {
+  const out: ReactNode[] = [];
+  text.split(/([./]+)/).forEach((part, i) => {
+    if (!part) return;
+    out.push(<span key={i}>{part}</span>);
+    if (/^[./]+$/.test(part)) out.push(<wbr key={`w${i}`} />);
+  });
+  return out;
+}
+
 const NUMISH = /[0-9$€£¥%]/;
 function unbrokenNumbers(text: string) {
   const tokens = text.split(/\s+/);
@@ -151,7 +163,7 @@ export function FrontPage() {
               <p className={styles.statSource}>
                 {f.sourceLabel}{" "}
                 <a href={stat.href} target="_blank" rel="noopener noreferrer">
-                  {stat.source}
+                  {breakableAddress(stat.source)}
                 </a>
               </p>
             </li>
@@ -201,7 +213,7 @@ export function FrontPage() {
           <ul className={styles.reportList}>
             <li>
               <strong>{f.us.label}</strong> {f.us.before}{" "}
-              <a href="https://reportfraud.ftc.gov">{f.us.link}</a> {f.us.middle}{" "}
+              <a href="https://reportfraud.ftc.gov">{breakableAddress(f.us.link)}</a> {f.us.middle}{" "}
               <a href="tel:+18779083360" className={styles.nw}>
                 {f.us.phone}
               </a>
