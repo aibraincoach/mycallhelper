@@ -487,6 +487,12 @@ export const en = {
       metaSample: (date: string) => `Sample call · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Stopped listening",
+      /** Issue 435: the app isn't hearing the call. The label and, in calm, the bottom bar. */
+      notListening: "Not listening",
+      /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
+      notChecking: "Not checking",
+      /** Issue 435: the row under Be careful and STOP. */
+      cantHearNow: "I can't hear the call right now.",
       stop: {
         word: "STOP",
         buzz: "1 soft buzz",

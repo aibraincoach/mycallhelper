@@ -34,6 +34,7 @@ import { formatClockTime } from "@/lib/time/clock";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
 import { MoreBelow } from "@/components/MoreBelow";
+import { NotHearingMark } from "@/components/TopBar";
 import "./listening-artboard.css";
 
 // The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
@@ -190,6 +191,8 @@ export function ListeningScreen() {
   // Issue 144 (PM ruling 1): the phone cut the microphone off (state f). It outranks c and d:
   // f's Try again opens a new microphone and a new session, which mends those too.
   const [micStopped, setMicStopped] = useState(false);
+  // Issue 435: the session itself is down (sessionProblemRef, for drawing).
+  const [sessionDown, setSessionDown] = useState(false);
   const [ready, setReady] = useState(false);
   // Issue 190: nothing of the listening screen shows until the start is allowed (a press,
   // a reload of a live call, the sample or a fixture) and (issue 197) the audio source has
@@ -281,6 +284,9 @@ export function ListeningScreen() {
   // Slice 48: the problem on screen (card at calm, pill otherwise): f while the microphone is
   // stopped, else the session's or the check's c or d.
   const shownProblem: ListeningProblemKind | null = micStopped ? "f" : problem;
+  // Issue 435: the one answer to "is the app hearing the call?". When only the advice fails
+  // (a d from the check) the words still come in, so that is not in here.
+  const notHearing = connectPhase === "connected" && !afterCall && (micStopped || sessionDown || !!stopped);
   const shownProblemRef = useRef<ListeningProblemKind | null>(null);
   shownProblemRef.current = shownProblem;
   const retryingRef = useRef(false);
@@ -370,6 +376,7 @@ export function ListeningScreen() {
             return;
           }
           sessionProblemRef.current = true;
+          setSessionDown(true);
           problemSourceRef.current = "listen";
           problemRef.current = kind;
           setProblem(kind);
@@ -384,6 +391,7 @@ export function ListeningScreen() {
           if (!current()) return;
           const ownC = problemSourceRef.current === "listen" && problemRef.current === "c";
           sessionProblemRef.current = false;
+          setSessionDown(false);
           if (problemRef.current === "c") problemRef.current = null;
           setProblem((p) => (p === "c" ? null : p));
           if (ownC && retryKindRef.current !== "mic") endRetry(false);
@@ -419,6 +427,7 @@ export function ListeningScreen() {
       const first = !everConnectedRef.current;
       everConnectedRef.current = true;
       sessionProblemRef.current = false;
+      setSessionDown(false);
       setProblem(null);
       // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
       // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
@@ -453,6 +462,7 @@ export function ListeningScreen() {
         return false;
       }
       sessionProblemRef.current = true;
+      setSessionDown(true);
       problemSourceRef.current = "listen";
       const kind = navigator.onLine ? "d" : "c";
       problemRef.current = kind;
@@ -1075,6 +1085,7 @@ export function ListeningScreen() {
       bar &&
       (!!bar.stopShowing !== stopShowing ||
         (bar.problem ?? null) !== shownProblem ||
+        !!bar.notHearing !== notHearing ||
         (bar.problemAnnouncement ?? "") !== announcement ||
         !!bar.stopped !== stoppedOn ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
@@ -1086,6 +1097,7 @@ export function ListeningScreen() {
         ...bar,
         stopShowing,
         problem: shownProblem,
+        notHearing,
         problemAnnouncement: announcement,
         stopped: stoppedOn,
         stoppedElapsedMs,
@@ -1094,7 +1106,7 @@ export function ListeningScreen() {
         connectFailed: connectFailedOn,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, announcement, stopped, bottomBar, connectPhase, afterCall]);
+  }, [levelState.level, ready, cleared, shownProblem, notHearing, announcement, stopped, bottomBar, connectPhase, afterCall]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1147,7 +1159,7 @@ export function ListeningScreen() {
   // Slice 47 (review 52 F1/F2): Try again goes busy at once and the problem stays on screen
   // until the retry really succeeds: a good check, or the session open again. A failure or the
   // time limit re-enables it with the problem still up. A second press while busy does nothing.
-  const listeningProblem: ListeningProblem = !problemShowing
+  const problemNow: ListeningProblem = !shownProblem && !stopped
     ? null
     : stopped
       ? { kind: "stopped", reason: stopped, busy: restarting, onStartAgain: () => void startAgain() }
@@ -1181,6 +1193,7 @@ export function ListeningScreen() {
           }
         },
       };
+  const listeningProblem = problemShowing ? problemNow : null;
   const helperName = helperRecordRef.current?.name?.trim() || helper?.name || t.summary.yourHelper;
   const helperCanEmail =
     !!helperRecordRef.current?.email?.trim() && EMAIL_PATTERN.test(helperRecordRef.current.email.trim());
@@ -1215,6 +1228,7 @@ export function ListeningScreen() {
     helper?.phone ?? "",
     showReminder,
     shownProblem ?? "",
+    notHearing,
     problemShowing,
     // Slice 48 part 2 (review of PR 216): the card's busy/failed copy changes the fit, so re-fit.
     retrying,
@@ -1328,6 +1342,8 @@ export function ListeningScreen() {
   const a = words.advice;
   const f = t.format;
   const metaLine = metaDate === null ? null : isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
+  // Issue 435: a call with no title of its own never says "Listening" while the app can't hear.
+  const plainTitle = notHearing ? t.listening.v4.notListening : words.listening;
   const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
   const stopChip = levelState.level === "stop";
   const connected = connectPhase === "connected";
@@ -1364,9 +1380,9 @@ export function ListeningScreen() {
           {afterCall
             ? t.listening.v4.after.realTitle
             : isDemo
-              ? words.listening
+              ? plainTitle
               : connected
-                ? callRef.current?.title?.trim() || words.listening
+                ? callRef.current?.title?.trim() || plainTitle
                 : words.connecting.title}
         </h1>
       </header>
@@ -1381,6 +1397,13 @@ export function ListeningScreen() {
             <AdvicePanel
               state={levelState}
               problem={listeningProblem}
+              notHearing={
+                notHearing && problemNow
+                  ? problemNow.kind === "stopped"
+                    ? { busy: !!problemNow.busy, onTryAgain: problemNow.onStartAgain }
+                    : { busy: !!problemNow.busy, onTryAgain: problemNow.onTryAgain }
+                  : null
+              }
               helper={helper}
               personSet={personSet}
               stopEmail={stopEmail}
@@ -1565,6 +1588,11 @@ export function ListeningScreen() {
               <span className="bar-status bar-status-stop" data-testid="bar-status">
                 <span aria-hidden="true">●</span>
                 {t.myCalls.verdict.stop}
+              </span>
+            ) : problemShowing ? (
+              <span className="bar-status" data-testid="bar-status">
+                <NotHearingMark className="bar-status-mark" />
+                {notHearing ? t.listening.v4.notListening : t.listening.v4.notChecking}
               </span>
             ) : levelState.level === "careful" ? (
               <span className="bar-status bar-status-careful" data-testid="bar-status">

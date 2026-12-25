@@ -450,6 +450,12 @@ export const fr: Messages = {
       metaSample: (date: string) => `Appel d'exemple · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Écoute arrêtée",
+      /** Issue 435: the app isn't hearing the call. The label and, in calm, the bottom bar. */
+      notListening: "Pas à l'écoute",
+      /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
+      notChecking: "Pas de vérification",
+      /** Issue 435: the row under Be careful and STOP. */
+      cantHearNow: "Je n'entends pas l'appel en ce moment.",
       stop: {
         word: "ARRÊT",
         buzz: "1 vibration légère",

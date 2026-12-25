@@ -149,12 +149,15 @@ test.describe("f during Be careful and STOP: the pill, no card", () => {
         await watchStatus(page);
         await phoneStopsMic(page);
         await expect(pill(page)).toHaveAttribute("data-problem", "f", { timeout: 10_000 });
-        await expect(pill(page)).toContainText("Problem");
+        await expect(pill(page)).toHaveText("Not listening");
         await frames(page);
         await expect(anyCard(page)).toHaveCount(0);
         await expect(page.getByTestId(`status-${level}`)).toBeAttached();
         await expect(page.getByTestId("listening")).toHaveAttribute("data-level", level);
-        await expect(page.getByTestId("bar-status")).toHaveCount(0);
+        await expect(page.getByText("No warning signs")).toHaveCount(0);
+        const row = page.getByTestId("not-hearing");
+        await expect(row).toContainText("I can't hear the call right now.");
+        await expect(row.getByRole("button", { name: "Try again" })).toBeEnabled();
         await expect.poll(() => statusSets(page)).toEqual([F.title]);
         expect(await activeCallId(page)).toBe(id);
         await page.screenshot({ path: path.join(PROOF, `pill-f-${level}-${v.name}.png`) });

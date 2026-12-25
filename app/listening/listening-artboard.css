@@ -1994,6 +1994,19 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   background: var(--color-v4-soft);
 }
 
+/* Issue 435: the app isn't hearing the call. Ink on white, no colour, no motion. */
+.v4-pill[data-not-hearing="true"] {
+  background: #ffffff;
+  border: 1.5px solid var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.v4-pill-mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
 /* Header: meta line + Literata title. */
 .listening .listen-head {
   flex: none;
@@ -2128,6 +2141,43 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 
 /* "WHAT THEY SAID" + notes. */
+/* Issue 435: one plain row, 12px under the Be careful or STOP card. */
+.listening .v4-not-hearing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  margin-top: 12px;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--color-ink);
+}
+.listening .v4-not-hearing > span {
+  flex: 0 1 auto;
+  max-width: calc(100% - 1em - 10px);
+}
+.listening .v4-not-hearing-mark {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+.listening .v4-not-hearing button {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.listening .bar-status-mark {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
 .listening .v4-said-label {
   flex: none;
   margin: 0;
@@ -2427,6 +2477,11 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 /* High contrast: the Listening pill keeps a 2px black edge (planner note on V4-2). */
 [data-contrast="high"] .v4-pill {
   border: 2px solid var(--color-v4-line);
+}
+
+[data-contrast="high"] .v4-pill[data-not-hearing="true"] {
+  border: 3px solid #000000;
+  color: #000000;
 }
 
 /* High contrast: the causing note keeps its edge inside the box (an outline is clipped by

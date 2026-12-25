@@ -162,6 +162,7 @@ test.describe("the pill during a warning", () => {
         await watchStatus(page);
         await scriptProblem(page, kind);
         await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", kind);
+        await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
         await page.waitForTimeout(5_000);
         expect(await statusSets(page)).toEqual([PROBLEMS[kind].title]);
         await expect(page.getByTestId("listening-problem-status")).toHaveText(PROBLEMS[kind].title);
@@ -231,7 +232,7 @@ test("calm + d (control): the card shows, the pill shows the problem, the bar sa
   await expect(page.getByTestId("problem-d")).toBeVisible();
   await expect(page.getByTestId("problem-d").getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
-  await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
+  await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
   await page.waitForTimeout(1_500);
   expect(await statusSets(page), "the card shows the title at calm; the bar does not announce").toEqual([]);
   // Try again on a session problem: the session opens again (the scripted one at once), then it clears.
