@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { rememberSampleStart, sampleReturnStore } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 import styles from "./demo.module.css";
 
@@ -22,6 +23,10 @@ export default function DemoEntryPage() {
 
   useEffect(() => {
     let done = false;
+    // Issue 345: a sample started here (typed address, README link) goes back
+    // to the front page. A sample started from a demo link keeps that start:
+    // the link already remembered it before this page mounted.
+    if (!sampleReturnStore.get()) rememberSampleStart(window.location.pathname);
     const ctx = primeDemoAudio();
     const go = () => {
       if (done) return;

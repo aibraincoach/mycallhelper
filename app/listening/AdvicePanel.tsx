@@ -29,7 +29,11 @@ export type StopEmailUi =
   | { phase: "sent"; helperName: string; emailedAt: string }
   | { phase: "failed"; helperName: string }
   /** Slice 35: the email is off and the helper has no phone number: "Please call Sarah." */
-  | { phase: "call"; helperName: string };
+  | { phase: "call"; helperName: string }
+  /** Issue 345: a sample at STOP with email on and a valid address: "On a real call, I'd email Sarah now." */
+  | { phase: "sample"; helperName: string }
+  /** Issue 345: a sample at STOP with no person saved: the reminder, in place of "Call someone you trust." */
+  | { phase: "sampleNoPerson" };
 
 /** Slice 31 (#91): a problem while listening (packet §4.8 c or d), shown in the status slot. */
 /**
@@ -285,7 +289,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props,
         </p>
         {!personSet ? (
           <p className="v4-stop-call" data-testid="stop-call-trust">
-            {s.callSomeone}
+            {stopEmail.phase === "sampleNoPerson" ? e.sampleNoPerson : s.callSomeone}
           </p>
         ) : null}
         {stopEmail.phase === "sending" ? (
@@ -296,6 +300,11 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving }: Omit<Props,
         {stopEmail.phase === "sent" ? (
           <HelperEmailStatus testId="stop-email-status">
             {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt, t)}
+          </HelperEmailStatus>
+        ) : null}
+        {stopEmail.phase === "sample" ? (
+          <HelperEmailStatus testId="stop-email-status">
+            {e.sampleEmail(stopEmail.helperName)}
           </HelperEmailStatus>
         ) : null}
         {stopEmail.phase === "call" ? (
