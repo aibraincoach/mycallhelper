@@ -31,7 +31,7 @@ test.describe("mic step", () => {
     await expect(sample).toContainText("Allow");
     // Muted privacy line.
     const note = page.getByTestId("allow-quiet-note");
-    await expect(note).toHaveText("Nothing is recorded. The words are written down, and the notes stay on this device.");
+    await expect(note).toHaveText("I don't keep a recording. The words are written down, and the notes stay on this device.");
     // Button and underlined link.
     const btn = page.getByTestId("allow-continue");
     await expect(btn).toHaveText("Allow the microphone");
