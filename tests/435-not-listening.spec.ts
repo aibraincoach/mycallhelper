@@ -30,7 +30,7 @@ for (const kind of ["c", "d"] as const)
     await expect(page.getByText("No warning signs")).toHaveCount(0);
     if (await page.getByTestId("bar-status").count()) await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
     await expect(row(page)).toHaveCount(0);
-    await page.screenshot({ path: proofPath("435-not-listening", `calm-${kind}.png`) });
+    await page.screenshot({ path: proofPath(`435-not-listening/calm-${kind}.png`) });
     await page.getByTestId("listening-try-again").click();
     await expect(pill(page)).toHaveText("Listening");
     await expect(page.locator(".listen-title")).toHaveText("Listening");
@@ -46,7 +46,7 @@ test("calm, only the advice is down: still Listening, and the bottom bar says No
   await expect(page.locator(".listen-title")).toHaveText("Listening");
   await expect(page.getByText("No warning signs")).toHaveCount(0);
   await expect(page.getByTestId("bar-status")).toHaveText("Not checking");
-  await page.screenshot({ path: proofPath("435-not-listening", "calm-not-checking.png") });
+  await page.screenshot({ path: proofPath("435-not-listening/calm-not-checking.png") });
 });
 
 for (const level of ["careful", "stop"] as const)
@@ -74,7 +74,7 @@ for (const level of ["careful", "stop"] as const)
       expect(box.x + box.width, "inside the screen").toBeLessThanOrEqual(v.width + 0.5);
       const button = row(page).getByRole("button", { name: "Try again" });
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await page.screenshot({ path: proofPath("435-not-listening", `${level}-${v.width}x${v.height}-${100 + v.step * 25}.png`) });
+      await page.screenshot({ path: proofPath(`435-not-listening/${level}-${v.width}x${v.height}-${100 + v.step * 25}.png`) });
       // The row can be brought clear of the bottom bar, and pressing it works.
       await button.scrollIntoViewIfNeeded();
       await button.click({ timeout: 3_000 });
