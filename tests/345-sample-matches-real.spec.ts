@@ -397,7 +397,7 @@ test.describe("345 STOP person line on a sample", () => {
     expect(m.topIn, "reminder line starts on screen").toBe(true);
   });
 
-  test("the sample bar is reachable at 200% on 390x844 and 320x568", async ({ page }) => {
+  test("the sample bar parts show fully at 200% on 390x844 and 320x568", async ({ page }) => {
     for (const size of [
       { width: 390, height: 844 },
       { width: 320, height: 568 },
@@ -417,19 +417,34 @@ test.describe("345 STOP person line on a sample", () => {
       await driveToStop(page);
       await page.getByTestId("i-hung-up").click();
       await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-      const bar = page.getByTestId("practice-bar");
-      await bar.scrollIntoViewIfNeeded();
-      // The bar can be taller than a short screen at 200%, so what must hold
-      // is that its top is reached on screen, with no sideways scroll.
-      const m = await page.evaluate(() => {
-        const r = document.querySelector('[data-testid="practice-bar"]')!.getBoundingClientRect();
-        return {
-          topIn: r.top >= -1 && r.top <= window.innerHeight + 1,
-          overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        };
-      });
-      expect(m.overflowX, `${size.width}x${size.height} at 200%: no sideways scroll`).toBeLessThanOrEqual(0);
-      expect(m.topIn, `${size.width}x${size.height} at 200%: bar reached by scrolling`).toBe(true);
+      // Each part on its own: scroll it into view, then it must sit fully
+      // inside the visible area, uncovered by anything fixed, with no
+      // sideways scroll. A cut-off Start button is an app fault.
+      for (const part of [".practiceLine1", ".practiceStart"]) {
+        const m = await page.evaluate((sel) => {
+          const el = document.querySelector(`[data-testid="practice-bar"] ${sel}`) as HTMLElement;
+          el.scrollIntoView({ block: "center", inline: "nearest" });
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const hit = document.elementFromPoint(cx, cy);
+          const cover = hit && hit !== el && !el.contains(hit)
+            ? `${(hit as HTMLElement).tagName}.${((hit as HTMLElement).className as string) || ""}`.slice(0, 80)
+            : null;
+          return {
+            top: Math.round(r.top),
+            bottom: Math.round(r.bottom),
+            vh: window.innerHeight,
+            cover,
+            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        }, part);
+        const cell = `${size.width}x${size.height} at 200% ${part}`;
+        expect(
+          m.overflowX <= 0 && m.top >= -1 && m.bottom <= m.vh + 1 && m.cover === null,
+          `${cell}: fully on screen and uncovered (top ${m.top}, bottom ${m.bottom} of ${m.vh}, cover ${m.cover}, overflowX ${m.overflowX})`,
+        ).toBe(true);
+      }
     }
   });
 });
