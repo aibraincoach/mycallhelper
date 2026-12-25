@@ -750,7 +750,7 @@
   body .listening[data-level="stop"] :is(.v4-warn, .v4-card) {
     min-height: 0;
   }
-  /* The bar stays 720px, narrower than the card: its background runs the full width, so no red shows beside it. */
+  /* The bar's background runs the full width, so no red shows beside it. */
   body .listening[data-level="stop"] .listen-bar {
     box-shadow: 0 0 0 100vmax var(--color-page);
     clip-path: inset(0 -100vmax);
@@ -810,6 +810,37 @@
   }
   :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="stop"] :is(.v4-stop > p, .v4-stop-quote-text) {
     max-width: 70ch;
+  }
+}
+
+/* Issue 414 (designer, PR 418): in every short wide window the bottom bar has the card's own left
+   and right edges, hairline included, and the STOP card hugs its words. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 699.98px) {
+  body .listening[data-level] .listen-bar {
+    width: calc(min(100%, var(--short-column, 720px)) - 2 * var(--short-side, 16px));
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+    gap: 12px;
+  }
+  /* Equal however thick their borders are; a single button fills the bar. */
+  body .listening .listen-bar.v4-stop-bar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening {
+    --short-column: 1120px;
+    --short-side: 32px;
+  }
+  body .listening[data-level="stop"] :is(.v4-warn, .v4-card) {
+    min-height: 0;
+  }
+}
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
+  .listening {
+    --short-column: 1120px;
+    --short-side: 32px;
   }
 }
 

@@ -566,6 +566,43 @@ test.describe("short wide shared container", () => {
     expect(m.centreGap, "the failed card is centred").toBeLessThanOrEqual(2);
   });
 
+  // Designer, PR 418: the bottom bar has the card's own edges, hairline included, with two equal
+  // buttons 12px apart; and the card hugs its words.
+  for (const size of [
+    { width: 1151, height: 691, pct: 100, textStep: 0 },
+    { width: 1151, height: 691, pct: 150, textStep: 2 },
+    { width: 1151, height: 691, pct: 200, textStep: 4 },
+    { width: 1366, height: 480, pct: 100, textStep: 0 },
+    { width: 1366, height: 480, pct: 200, textStep: 4 },
+    { width: 1000, height: 630, pct: 200, textStep: 4 },
+  ] as const) {
+    test(`STOP ${size.width}x${size.height} at ${size.pct}%: the bottom bar shares the card's edges`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await seedSettings(page, { textStep: size.textStep, contrast: "normal" });
+      await routeChecks(page, sampleReply);
+      await openScripted(page, { helper: SARAH });
+      for (const line of SAMPLE_LINES) await say(page, line);
+      await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const m = await page.evaluate(() => {
+        const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+        const card = rect('[data-testid="status-stop"]');
+        const bar = rect('[data-testid="listen-bar"]');
+        const [hung, call] = [...document.querySelectorAll('[data-testid="listen-bar"] :is(a, button)')].map((b) => b.getBoundingClientRect());
+        return {
+          hairline: [bar.left - card.left, bar.right - card.right],
+          buttons: [hung.left - card.left, call.right - card.right],
+          equal: hung.width - call.width,
+          gap: call.left - hung.right,
+          emptyRed: card.bottom - rect('[data-testid="false-alarm"]').bottom,
+        };
+      });
+      for (const d of [...m.hairline, ...m.buttons, m.equal]) expect(Math.abs(d), JSON.stringify(m)).toBeLessThanOrEqual(1);
+      expect(m.gap).toBeCloseTo(12, 0);
+      expect(m.emptyRed, "the card hugs its words").toBeLessThanOrEqual(32);
+    });
+  }
+
   test("1151x691 at 200%: STOP card spans the bar, nothing moves", async ({ page }) => {
     // 4 replaced (STOP across both columns, plan checks 1-3): the card runs
     // from the bar's left edge (the pill) to its right edge (the last button).
