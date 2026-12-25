@@ -65,43 +65,33 @@ test.describe("345 saved call titles", () => {
 });
 
 /**
- * Wrap Next's router before the demo page auto-starts: when /demo calls
- * router.replace("/listening?demoSample=1"), send it to the scripted sample
- * instead. Everything stays client-side, so the remembered start in module
- * memory survives: no page reload happens. A plain anchor click does a full
- * load instead, which empties the memory (proved with a window marker).
+ * Wrap Next's router on the page that's already open (addInitScript only runs
+ * on page loads, so it never fires for a move inside the page): when /demo
+ * calls router.replace("/listening?demoSample=1"), send it to the scripted
+ * sample instead. Everything stays client-side, so the remembered start in
+ * module memory survives. window.next.router is there after hydration, so no
+ * polling is needed.
  */
 async function wrapDemoReplace(page: import("@playwright/test").Page) {
-  await page.addInitScript(() => {
-    const wrap = () => {
-      const r = (window as unknown as { next?: { router?: Record<string, unknown> } }).next?.router;
-      if (r && !(r["replace"] as { __mchWrapped?: boolean }).__mchWrapped) {
-        for (const m of ["replace", "push"]) {
-          const orig = (r[m] as (...a: unknown[]) => unknown).bind(r);
-          const fn = (url: unknown, ...rest: unknown[]) => {
-            if (
-              typeof url === "string" &&
-              url.includes("/listening?demoSample=1") &&
-              !url.includes("audioSource")
-            ) {
-              url = url + "&audioSource=script";
-            }
-            return orig(url, ...rest);
-          };
-          (fn as { __mchWrapped?: boolean }).__mchWrapped = true;
-          r[m] = fn;
+  await page.evaluate(() => {
+    const r = (window as unknown as { next?: { router?: Record<string, unknown> } }).next?.router;
+    if (!r) throw new Error("window.next.router is not ready");
+    if ((r["replace"] as { __mchWrapped?: boolean }).__mchWrapped) return;
+    for (const m of ["replace", "push"]) {
+      const orig = (r[m] as (...a: unknown[]) => unknown).bind(r);
+      const fn = (url: unknown, ...rest: unknown[]) => {
+        if (
+          typeof url === "string" &&
+          url.includes("/listening?demoSample=1") &&
+          !url.includes("audioSource")
+        ) {
+          url = url + "&audioSource=script";
         }
-      }
-    };
-    const id = setInterval(() => {
-      try {
-        wrap();
-      } catch {
-        // Next runtime not ready yet; keep polling.
-      }
-      const w = window as unknown as { next?: { router?: { replace?: { __mchWrapped?: boolean } } } };
-      if (w.next?.router?.replace?.__mchWrapped) clearInterval(id);
-    }, 5);
+        return orig(url, ...rest);
+      };
+      (fn as { __mchWrapped?: boolean }).__mchWrapped = true;
+      r[m] = fn;
+    }
   });
 }
 
@@ -184,8 +174,13 @@ test.describe("345 back arrow", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await stubSample(page);
+    await page.goto(`${APP}help`);
+    await waitForHydration(page);
     await wrapDemoReplace(page);
-    await page.goto(`${APP}demo`);
+    await page.evaluate(() => {
+      const r = (window as unknown as { next: { router: { push: (u: string) => void } } }).next.router;
+      r.push("/demo");
+    });
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
     await waitScripted(page);
     await driveToStop(page);
@@ -350,10 +345,10 @@ test.describe("345 STOP person line on a sample", () => {
         await seedSettings(page, { textStep, contrast: "normal" });
         await seedHelper(page, { name: longName, email: "alexandria@example.com", phone: "" });
         await stubSample(page);
-        await wrapDemoReplace(page);
         await page.goto(MY_CALLS);
         await waitForHydration(page);
         await clearCalls(page);
+        await wrapDemoReplace(page);
         await page.getByTestId("try-sample-call").click();
         await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
         await waitScripted(page);
@@ -408,10 +403,10 @@ test.describe("345 STOP person line on a sample", () => {
       await page.setViewportSize(size);
       await seedSettings(page, { textStep: 4, contrast: "normal" });
       await stubSample(page);
-      await wrapDemoReplace(page);
       await page.goto(MY_CALLS);
       await waitForHydration(page);
       await clearCalls(page);
+      await wrapDemoReplace(page);
       await page.getByTestId("try-sample-call").click();
       await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
       await waitScripted(page);
