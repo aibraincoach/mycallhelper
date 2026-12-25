@@ -348,6 +348,8 @@ test.describe("345 STOP person line on a sample", () => {
         await page.goto(MY_CALLS);
         await waitForHydration(page);
         await clearCalls(page);
+        await page.reload();
+        await waitForHydration(page);
         await wrapDemoReplace(page);
         await page.getByTestId("try-sample-call").click();
         await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
@@ -406,6 +408,8 @@ test.describe("345 STOP person line on a sample", () => {
       await page.goto(MY_CALLS);
       await waitForHydration(page);
       await clearCalls(page);
+      await page.reload();
+      await waitForHydration(page);
       await wrapDemoReplace(page);
       await page.getByTestId("try-sample-call").click();
       await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
