@@ -44,7 +44,7 @@ async function seedCanvasDemoCalls(page: import("@playwright/test").Page) {
       title: "Dr. Patel's office",
       about: ["Appointment moved to Thursday at 2 pm."],
       notes: [],
-      fullText: "",
+      fullText: "Hello, this is Dr. Patel's office. Your appointment moved to Thursday at 2 pm.",
       verdict: "ok",
       reasons: [],
       todoStates: {},

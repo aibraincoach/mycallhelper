@@ -271,6 +271,7 @@ export const es: Messages = {
       ok: "Sin señales de alerta",
       careful: "Tenga cuidado",
       stop: "Alerta de estafa",
+      none: "No se oyó nada",
     },
   },
 
@@ -367,6 +368,12 @@ export const es: Messages = {
     failed: "No pude escribir un resumen de esta llamada — lo siento. Todo lo que se dijo está guardado.",
     showEverythingSaid: "Mostrar todo lo que se dijo",
     nothingHeard: "No escuché nada en esta llamada. Si estaba hablando con alguien, por favor inténtelo de nuevo con el teléfono más cerca.",
+    noWords: {
+      heading: "No escuché nada",
+      line: "No pude oír ninguna palabra en esta llamada, así que no puedo decirle si era segura. Si tiene dudas, llame a la empresa al número que aparece en su sitio web o en su factura.",
+      under: "No se oyó ninguna palabra en esta llamada.",
+      tip: "La próxima vez, ponga su teléfono en altavoz, junto a esta pantalla.",
+    },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
       careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },

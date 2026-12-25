@@ -46,6 +46,7 @@ import {
   todoItems,
   verdictCopy,
 } from "@/lib/summary/display";
+import { heardNothing } from "@/lib/calls/heard-nothing";
 import { useT } from "@/lib/i18n/react";
 import { resolveClientLang } from "@/lib/i18n/client";
 import styles from "./call-summary.module.css";
@@ -449,6 +450,9 @@ export function CallScreen() {
   const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
   const shown = shownVerdict(call);
+  // Issue 420: the app heard no words, so the call never looks safe — but only
+  // when the stored verdict is "ok"; a saved warning always shows.
+  const silent = shown === "ok" && heardNothing(call);
   const verdict = verdictCopy(call, t);
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
   const todos = todoItems(call, t);
@@ -464,7 +468,9 @@ export function CallScreen() {
       data-testid="call-summary"
       data-demo={call.demo ? "true" : undefined}
     >
-      {showFailureBanner ? (
+      {/* Issue 420: the old "I didn't hear anything" banner is gone for these
+          calls, or the heading below would say it twice. */}
+      {showFailureBanner && !silent ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
             {nothingHeard ? s.nothingHeard : s.failed}
@@ -602,7 +608,8 @@ export function CallScreen() {
                   >
                     {reading ? s.stopReading : s.readAloud}
                   </button>
-                  {helperCanEmail && !summaryEmailSent && emailLive ? (
+                  {/* Issue 420: no "Email [name]" for a call the app heard nothing of. */}
+                  {helperCanEmail && !summaryEmailSent && emailLive && !silent ? (
                     <button
                       type="button"
                       role="menuitem"
@@ -682,20 +689,28 @@ export function CallScreen() {
         </div>
       ) : null}
 
-      <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-        <div className={styles.verdictHead}>
-          <span className={styles.verdictIcon} aria-hidden="true">
-            <VerdictIcon verdict={shown} />
-          </span>
-          <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
-        </div>
-        <p className={styles.verdictBody}>
-          {shown === "stop" && call.hungUp && verdict.hungUpExtra
-            ? `${verdict.body} ${verdict.hungUpExtra}`
-            : verdict.body}
-        </p>
-      </section>
+      {silent ? (
+        <section className={styles.silentCard} data-verdict="none" data-testid="verdict-card">
+          <h2 className={styles.silentHeading}>{t.summary.noWords.heading}</h2>
+          <p className={styles.silentBody}>{t.summary.noWords.line}</p>
+        </section>
+      ) : (
+        <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
+          <div className={styles.verdictHead}>
+            <span className={styles.verdictIcon} aria-hidden="true">
+              <VerdictIcon verdict={shown} />
+            </span>
+            <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
+          </div>
+          <p className={styles.verdictBody}>
+            {shown === "stop" && call.hungUp && verdict.hungUpExtra
+              ? `${verdict.body} ${verdict.hungUpExtra}`
+              : verdict.body}
+          </p>
+        </section>
+      )}
 
+      {!silent ? (
       <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>
         <button
           type="button"
@@ -717,8 +732,14 @@ export function CallScreen() {
           {s.tabEverything}
         </button>
       </div>
+      ) : null}
 
-      {tab === "full" ? (
+      {silent ? (
+        <>
+          <p className={styles.silentUnder} data-testid="silent-under">{t.summary.noWords.under}</p>
+          <p className={styles.silentTip} data-testid="silent-tip">{t.summary.noWords.tip}</p>
+        </>
+      ) : tab === "full" ? (
         <TranscriptRows
           className={styles.fullText}
           testId="saved-full-text"
