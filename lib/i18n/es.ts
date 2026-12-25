@@ -296,8 +296,8 @@ export const es: Messages = {
       internet: "Lo que oigo se envía por Internet para poder escribir las notas.",
     },
     morePrivacy: "Más información sobre la privacidad",
-    /** Stopgap until #406 lands: same words as privacyNotice.sent. */
-    quietNote: "El sonido y las palabras de su llamada se envían por internet a OpenAI y a Fireworks, para que yo pueda escribir notas y detectar estafas. No guardo ninguna grabación.",
+    /** Stopgap until #406 lands: first sentence matching Help. */
+    quietNote: "No guardo ninguna grabación. Las palabras se escriben y las notas se quedan en este dispositivo.",
     blockedLink: "Pulsé Bloquear por error",
   },
 

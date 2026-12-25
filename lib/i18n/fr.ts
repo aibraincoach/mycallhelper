@@ -301,8 +301,8 @@ export const fr: Messages = {
       internet: "Ce que j'entends est envoyé sur Internet pour que je puisse écrire les notes.",
     },
     morePrivacy: "En savoir plus sur la confidentialité",
-    /** Stopgap until #406 lands: same words as privacyNotice.sent. */
-    quietNote: "Le son et les mots de votre appel sont envoyés par Internet à OpenAI et à Fireworks, pour que je puisse écrire les notes et repérer les fraudes. Je ne garde pas d'enregistrement.",
+    /** Stopgap until #406 lands: first sentence matching Help. */
+    quietNote: "Je ne garde pas d'enregistrement. Les mots sont écrits, et les notes restent sur cet appareil.",
     blockedLink: "J'ai appuyé sur Bloquer par erreur",
   },
 
