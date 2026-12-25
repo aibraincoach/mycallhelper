@@ -138,16 +138,13 @@ export const PHONE_CALM_DROPS: readonly DropStep[] = [
 /**
  * Slice 31 (#91, boards design/fixes/*Problem*): a problem in the status slot during calm.
  * First the "Hang up if..." list goes (on a tablet or laptop it is one sentence first, board
- * PadPProblemXL), then the problem text keeps only its second sentence, and on a phone the Notes give
- * way so the card has the screen, as STOP does (board PhoneProblemXL). The title and
- * "Try again" never go. Review of PR 138 (PM decision): if the card still doesn't fit after
- * all that (phone 360x700 at 200%), its text goes whole, never the button.
+ * PadPProblemXL), then on a phone the Notes give way so the card has the screen (board
+ * PhoneProblemXL). Issue 432: no word of the card ever goes, least of all "hang up and call
+ * back". What still doesn't fit scrolls, with "More below".
  */
 export const PROBLEM_DROPS: readonly DropStep[] = [
   { cls: "drop-reference", label: "“Hang up if...” card" },
-  { cls: "short-problem", label: "problem text: second sentence only" },
   { cls: "drop-notes", label: "Notes", phoneOnly: true },
-  { cls: "drop-problem-text", label: "problem text, whole (last resort)" },
 ];
 export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
   { cls: "short-reference", label: "“Hang up if...” card as one sentence" },

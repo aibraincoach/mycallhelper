@@ -342,7 +342,6 @@ export const fr: Messages = {
       title: "Le micro s'est arrêté",
       text: "Il s'est arrêté quand l'écran s'est verrouillé ou quand vous avez changé d'application. Veuillez appuyer sur Réessayer pour continuer l'écoute.",
     },
-    textShort: "Si vous avez un doute, veuillez raccrocher et rappeler à un numéro de confiance.",
     goToMyCalls: "Aller à Mes appels",
   },
 
