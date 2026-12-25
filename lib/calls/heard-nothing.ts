@@ -6,5 +6,5 @@ import type { CallRecord } from "@/lib/db";
  * by Cancel, Go back, or the browser's Back button while connecting.
  */
 export function heardNothing(call: Pick<CallRecord, "fullText" | "notes">): boolean {
-  return !call.fullText.trim() && call.notes.length === 0;
+  return !(call.fullText ?? "").trim() && (call.notes ?? []).length === 0;
 }
