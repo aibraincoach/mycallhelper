@@ -6,7 +6,8 @@ import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration } from ".
 // privacy notice (#344) above a grey sample of the browser prompt
 // (Use your microphone? Block / Allow), hidden on phones under 860px tall and at 175%+;
 // the olive "Allow the microphone" button pinned at the bottom in a 64px bar (#406)
-// with the underlined "I pressed Block by mistake" link under it.
+// with the underlined "I pressed Block by mistake" link under it; in the Q17 proposal
+// cells the link scrolls with the words instead and only the button stays pinned.
 // No mid-word breaks at 175-200% on phones, including 320x568 200%.
 
 test.describe("mic step", () => {
@@ -197,14 +198,16 @@ test.describe("mic step", () => {
         expect(m.overlapNote, "the button does not cover the notice").toBe(false);
         expect(m.scrollX, "no sideways scroll").toBe(0);
         expect(await midWordBreaks(page), "no mid-word breaks").toEqual([]);
-        // Correction 3: only the notice scrolls; the title and lead stay fixed.
+        // Proposal (designer Q17): every cell in this loop is a proposal cell, so the
+        // title scrolls away with the rest when scrolled to the bottom.
+        const yBefore = (await page.locator("h1").boundingBox())!.y;
         await page.evaluate(() => {
           const s = document.querySelector('[data-testid="allow-scroll"]')!;
           s.scrollTop = s.scrollHeight;
         });
         const titleBox = await page.locator("h1").boundingBox();
-        expect(titleBox, "the title stays fixed").not.toBeNull();
-        expect(titleBox!.y, "the title stays fixed above the scrolled notice").toBeGreaterThanOrEqual(-0.5);
+        expect(titleBox, "the title exists").not.toBeNull();
+        expect(titleBox!.y, "the title scrolls away with the rest").toBeLessThan(yBefore - 0.5);
         if (vp.width === 320 && step === 4) {
           await page.screenshot({ path: proofPath("micstep/phone-320x568-200.png") });
         }
@@ -232,3 +235,79 @@ test("back button: /my-calls when a call is saved, / when none", async ({ page }
   await waitForHydration(page);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveAttribute("href", "/my-calls");
 });
+
+
+// Designer Q17 proposal audit: in the proposal cells the title, lead and notice all
+// scroll together, the Block link comes at the end of those words, and only the button
+// stays pinned. Every cell: three notice lines show before scrolling, the whole notice
+// is reachable, and the Block link is seen or reached. Fails honestly where it does.
+const PROPOSAL_CELLS: ReadonlyArray<{ w: number; h: number; steps: readonly number[] }> = [
+  { w: 390, h: 844, steps: [2, 3, 4] },
+  { w: 360, h: 780, steps: [2, 3, 4] },
+  { w: 360, h: 640, steps: [1, 2, 3, 4] },
+  { w: 320, h: 568, steps: [1, 2, 3, 4] },
+];
+
+function isProposalCell(w: number, h: number, step: number): boolean {
+  if (w >= 500) return false;
+  if (step === 3 || step === 4) return true;
+  if (step === 2) return h < 700;
+  if (step === 1) return h < 600;
+  return false;
+}
+
+for (const c of PROPOSAL_CELLS) {
+  for (const step of c.steps) {
+    const pct = [100, 125, 150, 175, 200][step];
+    const proposal = isProposalCell(c.w, c.h, step);
+    test(`${c.w}x${c.h} ${pct}%: notice readable and Block link reachable`, async ({ page }) => {
+      await page.setViewportSize({ width: c.w, height: c.h });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await page.goto(`${APP}allow-microphone`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      // At least three notice lines are visible before scrolling.
+      const before = await page.evaluate(() => {
+        const notice = document.querySelector('[data-testid="allow-notice"]')!;
+        const scroller = document.querySelector('[data-testid="allow-scroll"]')!;
+        const nr = notice.getBoundingClientRect();
+        const sr = scroller.getBoundingClientRect();
+        const lh = parseFloat(getComputedStyle(notice.querySelector("p")!).lineHeight);
+        const vis = Math.max(0, Math.min(nr.bottom, sr.bottom, window.innerHeight) - Math.max(nr.top, sr.top, 0));
+        return { lines: vis / lh, titleTop: document.querySelector("h1")!.getBoundingClientRect().top };
+      });
+      expect(before.lines, "at least three notice lines visible before scrolling").toBeGreaterThanOrEqual(2.95);
+      // The whole notice and the Block link are reachable by scrolling.
+      const linkId = proposal ? "allow-blocked-link-scroll" : "allow-blocked-link";
+      const after = await page.evaluate((id: string) => {
+        const notice = document.querySelector('[data-testid="allow-notice"]')!;
+        const scroller = document.querySelector('[data-testid="allow-scroll"]')!;
+        scroller.scrollTop = scroller.scrollHeight;
+        const nr = notice.getBoundingClientRect();
+        const sr = scroller.getBoundingClientRect();
+        const lr = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        return {
+          noticeHidden: nr.bottom - Math.min(sr.bottom, window.innerHeight),
+          linkSeen: lr.top >= -0.5 && lr.bottom <= window.innerHeight + 0.5,
+          titleTop: document.querySelector("h1")!.getBoundingClientRect().top,
+        };
+      }, linkId);
+      expect(after.noticeHidden, "the whole notice is reachable by scrolling").toBeLessThanOrEqual(1);
+      expect(after.linkSeen, "the Block link is reached by scrolling").toBe(true);
+      // The title sticks in sticky cells and scrolls away with the rest in proposal cells.
+      if (proposal) {
+        expect(after.titleTop, "the title scrolls away with the rest").toBeLessThan(before.titleTop - 0.5);
+      } else {
+        expect(after.titleTop, "the title stays fixed").toBeGreaterThanOrEqual(-0.5);
+      }
+      // The pinned bar keeps only the button in proposal cells.
+      if (proposal) {
+        await expect(page.getByTestId("allow-blocked-link")).toBeHidden();
+        await expect(page.getByTestId("allow-blocked-link-scroll")).toBeVisible();
+      } else {
+        await expect(page.getByTestId("allow-blocked-link")).toBeVisible();
+        await expect(page.getByTestId("allow-blocked-link-scroll")).toBeHidden();
+      }
+    });
+  }
+}
