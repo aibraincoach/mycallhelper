@@ -856,6 +856,10 @@
   body .listening .v4-card.v4-stop {
     padding-block: 12px;
   }
+  /* From 175% every word on STOP holds its 150% size, so the buttons can stay pinned. */
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .v4-card.v4-stop {
+    --text-scale: 1.5;
+  }
   body .listening[data-level="stop"] .listen-bar {
     min-height: 0;
     padding-block: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));

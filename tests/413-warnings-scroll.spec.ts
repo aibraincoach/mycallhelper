@@ -297,11 +297,13 @@ for (const card of ["tip-card", "status-careful", "status-stop", "problem-d"] as
 }
 
 // Designer, PR 439: during STOP "I hung up" stays in reach on a phone on its side. The bar un-pins
-// only where fewer than three lines would really show; words side by side are one line.
-test("a phone on its side: I hung up stays pinned on STOP up to 175%", async ({ page }) => {
+// only where fewer than three lines would really show; words side by side are one line. From 175%
+// the card's words hold their 150% size, which makes the room.
+test("a phone on its side: I hung up stays pinned on STOP at every text size", async ({ page }) => {
   await open(page, 844, 390, 0);
   await upTo(page, "stop");
   await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
+  let held: number[] = [];
   for (const step of [0, 1, 2, 3, 4]) {
     await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
     await page.waitForTimeout(250);
@@ -320,12 +322,15 @@ test("a phone on its side: I hung up stays pinned on STOP up to 175%", async ({ 
       return { fit: document.querySelector<HTMLElement>(".listening")!.dataset.barFit, rows: rows.length, button: button.bottom, buttonTop: button.top, bar: bar.height, moreBottom: more.bottom };
     });
     const at = `at ${100 + step * 25}%`;
-    expect(m.fit, at).toBe(step === 4 ? "unpinned" : "pinned");
-    if (step === 4) continue;
+    expect(m.fit, at).toBe("pinned");
     expect(m.rows, `${at}: lines above the pill`).toBeGreaterThanOrEqual(3);
     expect(m.button, `${at}: the whole button shows`).toBeLessThanOrEqual(390);
     expect(m.buttonTop, `${at}: the pill is clear of it`).toBeGreaterThanOrEqual(m.moreBottom);
     expect(m.bar, `${at}: the bar`).toBeLessThanOrEqual(74);
+    const sizes: number[] = [];
+    for (const s of [".v4-stop-word", ".v4-stop-hangup", ".v4-stop-quote-label", ".v4-stop-quote-text", ".v4-stop-why", '[data-testid="stop-email-status"]', ".v4-stop-false"]) sizes.push(await px(page, s));
+    if (step === 2) held = sizes;
+    if (step > 2) expect(sizes, `${at}: the 150% sizes`).toEqual(held);
   }
 });
 
