@@ -244,8 +244,12 @@ for (const surface of SURFACES)
           }
           const em = m.fixed.email;
           if (state.name === "stop" && em) {
-            // V4 red card: the emailed line is small white text on the red card (15px), normal and HC.
-            const wantEmail = { color: "rgb(255, 255, 255)", font: "15px" };
+            // V4 red card: the emailed line is small white text on the red card (15px at 100%), normal and HC.
+            // It grows with the text. On phones under 400px wide, and on a phone on its side, it holds
+            // its 150% size from 175% on (designer, issue 413 and PR 439).
+            const holds = surface.width < 400 || (surface.width < 1000 && height <= 500 && surface.width > height);
+            const scale = [1, 1.25, 1.5, 1.75, 2][step.textStep];
+            const wantEmail = { color: "rgb(255, 255, 255)", font: `${15 * (holds ? Math.min(scale, 1.5) : scale)}px` };
             if (em.color !== wantEmail.color) failures.push(`STOP emailed line is ${em.color}, expected ${wantEmail.color}`);
             if (em.font !== wantEmail.font) failures.push(`STOP emailed line is ${em.font}, expected ${wantEmail.font}`);
             // Designer 00:39Z: a long name may wrap it to two lines, never more.
@@ -329,10 +333,13 @@ for (const surface of SURFACES)
             // bottom bar stay fixed and visible; the newest note and every STOP line are
             // reachable by scroll and never behind the bottom bar; nothing clipped sideways
             // (checked above).
-            // 175-200%: the call body scrolls under the fixed header and bar. Short-screen
-            // 100% STOP: the whole call screen scrolls, so the header scrolls away with it.
-            const bodyOy = await page.evaluate((rootScrolls) => getComputedStyle(document.querySelector<HTMLElement>(rootScrolls ? '[data-testid="listening"]' : "[data-listening-body]")!).overflowY, shortStop);
-            if (!/auto|scroll/.test(bodyOy)) failures.push(`call body does not scroll at 175-200% (overflow-y ${bodyOy})`);
+            // The call body scrolls under the fixed header and bar.
+            // Issue 413: on a short screen at 100% STOP no longer scrolls the whole screen. When it all
+            // fits, the notes scroll beside or under it; what must be reachable is checked below.
+            const scrolls = await page.evaluate(() =>
+              ["[data-listening-body]", '[data-testid="note-scroll"]', '[data-testid="listening"]'].some((s) => /auto|scroll/.test(getComputedStyle(document.querySelector<HTMLElement>(s)!).overflowY)),
+            );
+            if (!scrolls) failures.push("nothing on the call screen scrolls");
             if (!(await page.getByTestId("listening-pill").isVisible())) failures.push("top bar pill not visible at 175-200%");
             if (m.barShown && !(await page.getByTestId("listen-bar").isVisible())) failures.push("bottom bar not visible at 175-200%");
             const reachable = async (loc: import("@playwright/test").Locator) => {
@@ -604,6 +611,40 @@ test.describe("short wide shared container", () => {
       expect(m.emptyRed, "the card hugs its words").toBeLessThanOrEqual(32);
     });
   }
+
+  // Designer, PR 418 and issue 417: calm and Be careful have STOP's edges too, and hug their words.
+  for (const state of [
+    { name: "calm", lines: 1, testId: "tip-card" },
+    { name: "Be careful", lines: 2, testId: "status-careful" },
+  ])
+    for (const step of [
+      { pct: 100, textStep: 0 },
+      { pct: 125, textStep: 1 },
+      { pct: 200, textStep: 4 },
+    ] as const)
+      test(`${state.name} 1151x691 at ${step.pct}%: the card has the top bar's edges and hugs its words`, async ({ page }) => {
+        await page.setViewportSize({ width: 1151, height: 691 });
+        await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+        await routeChecks(page, sampleReply);
+        await openScripted(page, { helper: SARAH });
+        for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
+        await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const m = await page.getByTestId(state.testId).evaluate((card) => {
+          const c = card.getBoundingClientRect();
+          const words = document.createRange();
+          let end = 0;
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            words.selectNodeContents(n);
+            for (const r of words.getClientRects()) if (r.width > 2) end = Math.max(end, r.bottom);
+          }
+          const pill = document.querySelector('[data-testid="listening-pill"]')!.getBoundingClientRect();
+          return { left: c.left - pill.left, empty: c.bottom - end };
+        });
+        expect(Math.abs(m.left), JSON.stringify(m)).toBeLessThanOrEqual(1);
+        expect(m.empty, JSON.stringify(m)).toBeLessThanOrEqual(32);
+      });
 
   test("1151x691 at 200%: STOP card spans the bar, nothing moves", async ({ page }) => {
     // 4 replaced (STOP across both columns, plan checks 1-3): the card runs
