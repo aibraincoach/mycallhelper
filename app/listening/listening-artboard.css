@@ -699,18 +699,19 @@
 
 /* Issue 414: short wide windows keep two columns so the newest note keeps its room. Bar, title and
    both columns share one 1120px container: the card on the left hugs its text, "What they said"
-   sits level with its top, above the notes. From 600px tall only larger text needs this. */
+   sits level with its top, above the notes. STOP is one card across both columns, in the same
+   container, so the bar and title stay put when it appears. From 600px tall only larger text needs this. */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
-  body:has(.listening:not([data-level="stop"])) header[data-testid="top-bar"] {
+  body:has(.listening[data-level]) header[data-testid="top-bar"] {
     padding-left: max(32px, calc((100vw - 1120px) / 2 + 32px));
     padding-right: max(32px, calc((100vw - 1120px) / 2 + 32px));
   }
-  .listening:not([data-level="stop"]) .listen-head {
+  body .listening[data-level] .listen-head {
     max-width: 1120px;
     padding-left: 32px;
     padding-right: 32px;
   }
-  .listening:not([data-level="stop"]) .listening-body {
+  body .listening[data-level] .listening-body {
     max-width: 1120px;
     padding: var(--space-3) 32px var(--space-4);
   }
@@ -743,18 +744,32 @@
     min-width: 0;
     min-height: 0;
   }
+  body .listening[data-level="stop"] .advice.advice-stop {
+    margin-top: 0;
+  }
+  body .listening[data-level="stop"] :is(.v4-warn, .v4-card) {
+    min-height: 0;
+  }
+  /* The bar stays 720px, narrower than the card: its background runs the full width, so no red shows beside it. */
+  body .listening[data-level="stop"] .listen-bar {
+    box-shadow: 0 0 0 100vmax var(--color-page);
+    clip-path: inset(0 -100vmax);
+  }
+  body .listening[data-level="stop"] :is(.v4-stop > p, .v4-stop-quote-text) {
+    max-width: 70ch;
+  }
 }
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 699.98px) {
-  html:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) body:has(.listening:not([data-level="stop"])) header[data-testid="top-bar"] {
+  html:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) body:has(.listening[data-level]) header[data-testid="top-bar"] {
     padding-left: max(32px, calc((100vw - 1120px) / 2 + 32px));
     padding-right: max(32px, calc((100vw - 1120px) / 2 + 32px));
   }
-  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]) .listen-head {
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level] .listen-head {
     max-width: 1120px;
     padding-left: 32px;
     padding-right: 32px;
   }
-  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]) .listening-body {
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level] .listening-body {
     max-width: 1120px;
     padding: var(--space-3) 32px var(--space-4);
   }
@@ -786,6 +801,15 @@
     grid-row: 2;
     min-width: 0;
     min-height: 0;
+  }
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="stop"] .advice.advice-stop {
+    margin-top: 0;
+  }
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="stop"] :is(.v4-warn, .v4-card) {
+    min-height: 0;
+  }
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening[data-level="stop"] :is(.v4-stop > p, .v4-stop-quote-text) {
+    max-width: 70ch;
   }
 }
 
