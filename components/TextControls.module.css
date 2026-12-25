@@ -184,7 +184,7 @@
   background: var(--color-text-button-hover);
 }
 
-/* Disabled: the designer's dashed #8A8579 mark (3.7:1, asked to confirm) and edge,
+/* Disabled: the designer's dashed grey mark (3.7:1, asked to confirm) and edge,
    no opacity; still says what it is through its name. High contrast stays 7:1. */
 .round:disabled {
   color: var(--color-control-disabled);

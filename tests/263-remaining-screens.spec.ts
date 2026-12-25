@@ -136,7 +136,7 @@ test.describe("allow microphone (Granola follow-up)", () => {
     expect(m.bg, "grey sample box").toBe("rgb(241, 242, 237)");
     expect(m.cardBg, "white inner prompt card").toBe("rgb(255, 255, 255)");
     const note = page.getByTestId("allow-quiet-note");
-    await expect(note).toHaveText("Nothing is recorded. The words are written down, and the notes stay on this device.");
+    await expect(note).toHaveText("I don't keep a recording. The words are written down, and the notes stay on this device.");
     expect(await note.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(74, 75, 70)");
     await expect(page.getByTestId("allow-blocked-link")).toHaveText("I pressed Block by mistake");
   });
