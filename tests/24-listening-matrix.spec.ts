@@ -337,6 +337,8 @@ for (const surface of SURFACES)
             if (m.barShown && !(await page.getByTestId("listen-bar").isVisible())) failures.push("bottom bar not visible at 175-200%");
             const reachable = async (loc: import("@playwright/test").Locator) => {
               await loc.first().scrollIntoViewIfNeeded();
+              // The bar sticks over the page: a line behind it counts as "in view", so ask for the middle.
+              await loc.first().evaluate((el) => el.scrollIntoView({ block: "center" }));
               return loc.first().evaluate((el) => {
                 const r = el.getBoundingClientRect();
                 const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
