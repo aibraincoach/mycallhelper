@@ -1,6 +1,8 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
+import { sendHelperEmailForCall } from "../lib/helper-email/send-from-call";
+import type { CallRecord } from "../lib/db";
 
 // Issue 420: a call where the app heard no words never looks safe — in My calls,
 // on its page, read aloud or by email. Only when the stored verdict is "ok";
@@ -68,9 +70,9 @@ test.describe("420 nothing heard", () => {
     const last = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="call-summary"]');
       const text = (el?.textContent ?? "").trim();
-      return text.slice(-60);
+      return text.slice(-80);
     });
-    expect(last, "the speaker tip is the last line").toContain("Next time, please put your phone on speaker");
+    expect(last, "the speaker tip is the last line").toMatch(/Next time, please put your phone on speaker, next to this screen\.$/);
     // Read aloud has the new words.
     const said = await page.evaluate(async () => {
       const utterances: string[] = [];
@@ -92,13 +94,25 @@ test.describe("420 nothing heard", () => {
     expect(speech, "read aloud skips the verdict").not.toContain("No warning signs");
   });
 
-  test("same call with a helper saved: no Email item, the send posts nothing", async ({ page }) => {
+  test("the summary send itself posts nothing for a call with no words", async () => {
+    const realFetch = globalThis.fetch;
+    let posts = 0;
+    globalThis.fetch = (async () => {
+      posts += 1;
+      return new Response("{}", { status: 500 });
+    }) as typeof fetch;
+    try {
+      const helper = { name: "Sarah", email: "sarah@example.com", phone: "" };
+      const call = silent({ id: "silent-send", demo: false }) as unknown as CallRecord;
+      expect(await sendHelperEmailForCall(call, helper, "summary")).toBe("skipped");
+      expect(posts).toBe(0);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  test("same call with a helper saved: no Email item", async ({ page }) => {
     // 2. Fails on main.
-    let emailed = false;
-    await page.route("**/api/helper-email", async (route) => {
-      emailed = true;
-      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
-    });
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await seedHelper(page);
@@ -106,8 +120,26 @@ test.describe("420 nothing heard", () => {
     await page.goto(`${APP}call?id=silent-2`);
     await waitForHydration(page);
     await page.getByTestId("call-more").click();
+    await expect(page.getByTestId("menu-read-aloud")).toBeVisible();
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
-    expect(emailed, "no email posts from any path").toBe(false);
+  });
+
+  test("no words but a stored stop: the Email item is there and sends the warning", async ({ page }) => {
+    const posted: Array<{ call: { verdict: string } }> = [];
+    await page.route("**/api/helper-email", async (route) => {
+      posted.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seedHelper(page);
+    await seed(page, silent({ id: "silent-warned", verdict: "stop" }));
+    await page.goto(`${APP}call?id=silent-warned`);
+    await waitForHydration(page);
+    await page.getByTestId("call-more").click();
+    await page.getByTestId("email-helper").click();
+    await expect.poll(() => posted.length).toBe(1);
+    expect(posted[0].call.verdict).toBe("stop");
   });
 
   test("no words but a stored stop: still Scam warning everywhere", async ({ page }) => {
@@ -159,7 +191,7 @@ test.describe("420 nothing heard", () => {
 
   for (const lang of ["en", "fr", "es"] as const) {
     for (const contrast of ["normal", "high"] as const) {
-      test(`row at 320px and 200% in ${lang}, ${contrast}: one-line label, black ring`, async ({ page }) => {
+      test(`row at 320px and 200% in ${lang}, ${contrast}: whole label, hollow ring`, async ({ page }) => {
         // 6. High contrast: black ring and card edge.
         await page.setViewportSize({ width: 320, height: 568 });
         await seedSettings(page, { textStep: 4, contrast });
@@ -168,14 +200,27 @@ test.describe("420 nothing heard", () => {
         await page.goto(MY_CALLS);
         await waitForHydration(page);
         const label = page.getByTestId("call-row").filter({ hasText: "Call from 555-0100" }).getByTestId("call-row-label");
-        const wrap = await label.evaluate((el) => el.scrollHeight - el.clientHeight);
-        expect(wrap, "the label stays on one line").toBeLessThanOrEqual(1);
+        await page.evaluate(() => document.fonts.ready);
+        const seen = await label.evaluate((el) => {
+          const words = document.createRange();
+          words.selectNodeContents(el.lastChild!);
+          const row = el.closest('[data-testid="call-row"]')!.getBoundingClientRect();
+          const at = words.getBoundingClientRect();
+          const dot = getComputedStyle(el.querySelector("span")!);
+          const box = el.querySelector("span")!.getBoundingClientRect();
+          return {
+            inside: at.left >= row.left && at.right <= row.right && at.top >= row.top && at.bottom <= row.bottom,
+            sideways: document.documentElement.scrollWidth - innerWidth,
+            ring: { width: box.width, height: box.height, style: dot.borderTopStyle, edge: parseFloat(dot.borderTopWidth) >= 1, fill: dot.backgroundColor },
+            color: dot.borderTopColor,
+          };
+        });
+        // At this size the words take two lines, as "No warning signs" does; none may be cut.
+        expect(seen.inside, "every word of the label is inside its row").toBe(true);
+        expect(seen.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
+        expect(seen.ring, "a hollow 8px ring").toEqual({ width: 8, height: 8, style: "solid", edge: true, fill: "rgba(0, 0, 0, 0)" });
         if (contrast === "high") {
-          const ring = await label.evaluate((el) => {
-            const dot = el.querySelector("span");
-            return dot ? getComputedStyle(dot).borderColor : "";
-          });
-          expect(ring, "black ring").toContain("rgb(0, 0, 0)");
+          expect(seen.color, "black ring").toBe("rgb(0, 0, 0)");
           await page.goto(`${APP}call?id=silent-6-${lang}-${contrast}`);
           await waitForHydration(page);
           const edge = await page.evaluate(() => {

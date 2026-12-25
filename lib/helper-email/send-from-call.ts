@@ -78,8 +78,9 @@ async function sendOnce(
   if (!canEmail(helper)) return skipped;
   if (call.demo) return skipped;
   // Issue 420: a summary email for a call with no words would say "no warning
-  // signs", which is untrue. The menu hides the item; this guards other paths.
-  if (trigger === "summary" && heardNothing(call)) return skipped;
+  // signs", which is untrue. The menu hides the item; this guards other paths. A saved
+  // warning is still sent.
+  if (trigger === "summary" && shownVerdict(call) === "ok" && heardNothing(call)) return skipped;
   // Issue 204: an email already sent for this call is never sent again, from either trigger
   // (the stored helperEmailedAt is read fresh, so a stale screen can't send a second one).
   if (call.helperEmailedAt) return skipped;

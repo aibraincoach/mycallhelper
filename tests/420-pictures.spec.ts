@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 
-// Issue 420 pictures (not run yet): the saved call and its row in My calls at
+// Issue 420 pictures: the saved call and its row in My calls at
 // 390x844 100% and 200%, 320x568 200% and 1366x768 100%.
 
 async function seed(page: import("@playwright/test").Page): Promise<void> {
