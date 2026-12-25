@@ -422,24 +422,53 @@ for (const c of AUDIT_CELLS) {
 
         test(`${name}: Block message readable, Try again reachable`, async ({ page }) => {
           await openMic(page, cell);
-          // 6. Press Block: the whole message reads and Try again is reachable.
+          // 6. Press Block: the message start is on screen at once. The message
+          // is taller than the room, so walk it through in small overlapping
+          // steps: every line shows uncovered, none skipped. Then Try again.
           await page.getByTestId("allow-blocked-link").click();
           const msg = page.getByTestId("allow-blocked");
           await expect(msg, "the blocked message shows").toBeVisible();
-          const m = await page.evaluate(() => {
-            const r = document.querySelector('[data-testid="allow-blocked"]')!.getBoundingClientRect();
+          const startTop = await msg.evaluate((el) => el.getBoundingClientRect().top);
+          expect(startTop, "the message starts on screen right after Block").toBeGreaterThanOrEqual(-0.5);
+          const walk = await page.evaluate(() => {
+            const doc = document.scrollingElement!;
+            const band = () => {
+              const bar = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom;
+              const pill = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect().top;
+              const hit = (py: number) => {
+                const el = document.elementFromPoint(window.innerWidth / 2, py);
+                return !!el?.closest?.('[data-testid="allow-blocked"], [data-testid="allow-continue"]');
+              };
+              // The band's middle must show the message, uncovered by anything fixed.
+              const mid = bar + (pill - bar) / 2;
+              return hit(mid);
+            };
+            const max = doc.scrollHeight - window.innerHeight;
+            const tops: number[] = [];
+            let covered = true;
+            for (let y = 0; y <= max; y += 120) {
+              doc.scrollTop = y;
+              doc.getBoundingClientRect();
+              tops.push(document.querySelector('[data-testid="allow-blocked"]')!.getBoundingClientRect().top);
+              covered = covered && band();
+            }
+            doc.scrollTop = max;
+            return { tops, covered };
+          });
+          expect(walk.covered, "every line shows uncovered while scrolling").toBe(true);
+          for (let i = 1; i < walk.tops.length; i += 1) {
+            expect(walk.tops[i - 1] - walk.tops[i], "no line skipped between steps").toBeLessThanOrEqual(130);
+          }
+          const end = await page.evaluate(() => {
             const b = document.querySelector('[data-testid="allow-continue"]')!;
             const br = b.getBoundingClientRect();
             return {
-              topIn: r.top >= -0.5,
-              bottomIn: r.bottom <= window.innerHeight + 0.5,
               tryAgain: b.textContent,
               btnIn: br.top >= -0.5 && br.bottom <= window.innerHeight + 0.5,
             };
           });
-          expect(m.topIn && m.bottomIn, "the whole message reads").toBe(true);
-          expect(m.tryAgain, "the button offers Try again").toContain("Try again");
-          expect(m.btnIn, "Try again is reachable").toBe(true);
+          expect(end.tryAgain, "the button offers Try again").toContain("Try again");
+          expect(end.btnIn, "Try again is reachable").toBe(true);
         });
 
         if (c.w === 320 && c.h === 568 && step === 4) {

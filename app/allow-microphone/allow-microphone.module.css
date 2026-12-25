@@ -284,6 +284,16 @@
   }
 }
 
+/* Slice 49 shrinks the page sides to 12px in French and Spanish, so the -32px
+   side margins above overshoot by 20px there. Match the real page padding. */
+@media (max-width: 399.98px) {
+  html:lang(fr) .micLayout,
+  html:lang(es) .micLayout {
+    margin-left: -12px;
+    margin-right: -12px;
+  }
+}
+
 /* Proposal kept for 175/200% at 760px tall and up: the bar stays pinned with the
    button, the head scrolls under its own fade, and the Block link rides with
    the words. Under 760px the More below pill takes over instead. */
