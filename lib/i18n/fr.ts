@@ -137,7 +137,7 @@ export const fr: Messages = {
       lede: "Mettez l'appel sur haut-parleur. My Call Helper écrit ce qui se dit, et indique de raccrocher si ça ressemble à une fraude.",
       trySample: "Essayer un appel d'exemple",
       open: "Ouvrir My Call Helper",
-      privacyLine: "Rien n'est enregistré. Vos notes restent sur votre appareil.",
+      privacyLine: "Je ne garde pas d'enregistrement. Vos notes sont gardées sur votre appareil.",
       sceneAlt: "Une table de cuisine : une tablette avec des notes, un téléphone sur haut-parleur, une tasse, des lunettes et une photo de famille près d'une fenêtre.",
       mock: {
         listening: "Écoute · 04:12",
@@ -159,7 +159,7 @@ export const fr: Messages = {
       toolLede: "Mettez l'appel sur haut-parleur près d'un iPad ou d'un ordinateur et appuyez sur Commencer l'écoute. Les notes s'affichent en mots simples pendant que vous parlez. Si l'appelant demande un code, des cartes-cadeaux ou le contrôle de votre écran, un ARRÊT rouge indique de raccrocher.",
       points: {
         free: "Gratuit. Pas de compte et pas de connexion.",
-        sent: "Ce que vous entendez est envoyé pour écrire les notes. Les notes restent sur votre appareil, et aucun enregistrement n'est gardé.",
+        sent: "Ce que vous entendez est envoyé par Internet pour écrire les notes et repérer les fraudes. Les notes sont gardées sur votre appareil, et je ne garde pas d'enregistrement.",
         big: "Texte jusqu'à deux fois plus gros, et un mode contraste élevé.",
       },
       trySampleFirst: "Essayer d'abord un appel d'exemple",
@@ -186,7 +186,7 @@ export const fr: Messages = {
         },
         cafc: {
           value: "5 à 10 %",
-          label: "des fraudes au Canada sont signalées. Malgré cela, les pertes déclarées ont atteint 704 millions $ en 2025.",
+          label: "des fraudes au Canada sont signalées. Malgré cela, les pertes déclarées ont atteint 704 millions de dollars canadiens en 2025.",
           source: "Centre antifraude du Canada, mars 2026",
           href: "https://antifraudcentre-centreantifraude.ca/news-nouvelles/2026/2026-03-06-fra.htm",
         },
@@ -204,8 +204,7 @@ export const fr: Messages = {
       privacyLabel: "Confidentialité",
       privacyTitle: "Ce qui arrive à ce que vous dites",
       privacy: {
-        recorded: "Rien n'est enregistré. Ce que j'entends est envoyé par Internet pour que je puisse écrire les notes. Je ne garde pas l'enregistrement.",
-        saved: "Vos notes sont gardées sur cet ordinateur, cette tablette ou ce téléphone seulement. Si vous effacez l'historique du navigateur, elles sont supprimées.",
+        saved: "Vos notes sont gardées sur cet ordinateur, cette tablette ou ce téléphone. Si vous effacez l'historique du navigateur, elles sont supprimées. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel.",
         mistakes: "Je peux faire des erreurs. En cas de doute sur un appel, raccrochez et rappelez à un numéro de confiance, comme celui sur votre facture ou votre carte bancaire.",
       },
       lostTitle: "Si vous avez perdu de l'argent",
@@ -228,7 +227,7 @@ export const fr: Messages = {
       subline:
         "Mettez votre téléphone sur le haut-parleur à côté de cet écran. Si l'appelant demande de l'argent, un code ou des cartes-cadeaux, j'affiche ARRÊT.",
       realCall: "Commencer sur un vrai appel",
-      privacy: "Gratuit. Rien n'est enregistré.",
+      privacy: "Gratuit. Je ne garde pas d'enregistrement.",
       howTitle: "Comment ça marche",
       rows: {
         speaker: {
@@ -302,7 +301,8 @@ export const fr: Messages = {
       internet: "Ce que j'entends est envoyé sur Internet pour que je puisse écrire les notes.",
     },
     morePrivacy: "En savoir plus sur la confidentialité",
-    quietNote: "Rien n'est enregistré. Les mots sont écrits, et les notes restent sur cet appareil.",
+    /** Stopgap until #406 lands: same words as privacyNotice.sent. */
+    quietNote: "Le son et les mots de votre appel sont envoyés par Internet à OpenAI et à Fireworks, pour que je puisse écrire les notes et repérer les fraudes. Je ne garde pas d'enregistrement.",
     blockedLink: "J'ai appuyé sur Bloquer par erreur",
   },
 
@@ -418,7 +418,7 @@ export const fr: Messages = {
     barTitle: "Appel d'exemple",
     title: "Essayez d'abord un appel de pratique.",
     lede: "Vous entendrez un faux appel frauduleux. Regardez-moi écrire des notes, puis afficher ARRÊT.",
-    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Rien n'est enregistré"],
+    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Rien n'est sauvegardé"],
     start: "Commencer l'appel de pratique",
     hint: "Montez le volume pour pouvoir l'entendre.",
   },
@@ -559,7 +559,7 @@ export const fr: Messages = {
       subjectStop: "{personName} a reçu un avertissement lors d'un appel téléphonique",
       subjectSummary: "Un résumé de l'appel téléphonique de {personName}",
       opening:
-        "{personName} a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
+        "{personName} a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit de l'AI Braintrust Foundation qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
       happenedStop: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit d'arrêter et de raccrocher.",
       happenedCareful: "Lors d'un appel téléphonique le {time} (heure de {personName}), My Call Helper lui a dit de faire attention.",
       happenedOk:
@@ -573,7 +573,7 @@ export const fr: Messages = {
       subjectStop: "Un avertissement de My Call Helper au sujet d'un appel téléphonique",
       subjectSummary: "Un résumé de My Call Helper au sujet d'un appel téléphonique",
       opening:
-        "Une personne a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit d'AI Braintrust qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
+        "Une personne a indiqué votre adresse comme personne-ressource dans My Call Helper, un outil gratuit de l'AI Braintrust Foundation qui prend des notes pendant les appels téléphoniques et met en garde contre la fraude. C'est pourquoi vous recevez ce courriel.",
       happenedStop: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui a indiqué votre adresse d'arrêter et de raccrocher.",
       happenedCareful: "Lors d'un appel téléphonique le {time} (heure de cette personne), My Call Helper a dit à la personne qui a indiqué votre adresse de faire attention.",
       happenedOk:
@@ -599,6 +599,14 @@ export const fr: Messages = {
     removedWebAddress: "[adresse Web supprimée]",
     removedEmailAddress: "[adresse courriel supprimée]",
     removedNumber: "[numéro supprimé]",
+  },
+
+  /** Issue 344: builder draft Canadian French; flagged false until reviewed. */
+  privacyNotice: {
+    sent: "Le son et les mots de votre appel sont envoyés par Internet à OpenAI et à Fireworks, pour que je puisse écrire les notes et repérer les fraudes. Je ne garde pas d'enregistrement.",
+    why: "Nous avons besoin de ces renseignements pour vous protéger. Nous utilisons ces données pour nous améliorer, et nous les utilisons à des fins éthiques seulement.",
+    who: "Le son va à OpenAI, qui le transforme en mots. Les mots vont à Fireworks, ou à OpenAI si Fireworks ne répond pas. Chaque entreprise a ses propres règles sur ce qu'elle garde.",
+    improve: "Ce que je garde pour m'améliorer, c'est la durée de chaque vérification et si elle a fonctionné, jamais vos mots.",
   },
 
   /** Issue 283 / 279: builder draft Canadian French; flagged false until reviewed. */
@@ -627,9 +635,8 @@ export const fr: Messages = {
       },
       recorded: {
         q: "Est-ce enregistré?",
-        p1: "Non. Je ne garde pas l'enregistrement.",
-        p2: "J'écoute seulement pendant que cette page est ouverte.",
-        p3: "Ce que j'entends est envoyé sur Internet pour écrire des notes. Les notes restent sur cet appareil.",
+        p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
+        p3: "Vos notes sont gardées sur cet appareil. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
       },
       person: {
         q: "Comment ajouter mon proche?",
@@ -645,6 +652,11 @@ export const fr: Messages = {
         q: "Et si l'application n'entend pas l'appel?",
         p1: "Montez le volume du haut-parleur ou rapprochez le téléphone de cet écran.",
         p2: "Je ne peux pas repérer de signes d'alerte tant que je n'entends pas l'appel.",
+      },
+      whoMade: {
+        q: "Qui a créé cet outil?",
+        p1: "Cet outil est créé par Hold On, Check First, et il fait partie de l'AI Braintrust Foundation.",
+        p2: "La fondation est canadienne. Pour en savoir plus sur Hold On, Check First, visitez holdoncheckfirst.org.",
       },
     },
   },

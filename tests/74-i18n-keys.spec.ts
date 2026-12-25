@@ -149,3 +149,29 @@ test("pickLang: preview first, then a saved offered choice, then an offered brow
   expect(pickLang(undefined, "xx", "yy", all)).toBe("en");
   expect(LANGS).toEqual(["en", "fr", "es"]);
 });
+
+// Issue 344 (owner order Dec 25): no shown line says "Nothing is recorded", in any language.
+// Keys never shown (kept for a later clean-up before the fr/es review, #308) are skipped.
+test("no shown string says nothing is recorded", () => {
+  const SKIP = [
+    "welcome.hero.privacy",
+    "welcome.goodToKnow.sent",
+    "welcome.goodToKnow.storageWide",
+    "welcome.goodToKnow.storagePhone",
+    "welcome.goodToKnow.mistakes",
+    "allowMicrophone.note",
+    "allowMicrophone.privacy.listen",
+    "allowMicrophone.privacy.keep",
+    "allowMicrophone.privacy.notes",
+    "allowMicrophone.privacy.internet",
+    "allowMicrophone.morePrivacy",
+  ];
+  const BANNED = ["Nothing is recorded", "Rien n'est enregistré", "No se graba nada"];
+  const dicts = { en, fr: messages("fr"), es: messages("es") } as const;
+  for (const [lang, dict] of Object.entries(dicts)) {
+    for (const l of leaves(dict)) {
+      if (l.kind !== "string" || SKIP.includes(l.key)) continue;
+      for (const phrase of BANNED) expect(l.value as string, `${lang} ${l.key}`).not.toContain(phrase);
+    }
+  }
+});
