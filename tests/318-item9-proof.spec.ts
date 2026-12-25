@@ -113,7 +113,7 @@ for (const vp of VPS) {
     const stopped = page.getByTestId("session-stopped");
     await expect(stopped).toBeVisible({ timeout: 5_000 });
     expectWhite2px(await cardStyle(page, "session-stopped"));
-    await expect(stopped).toContainText("If you're not sure about this call, hang up and call back on a number you trust.");
+    await expect(stopped).toContainText("If you're not sure about this call, please hang up and call back on a number you trust.");
     const trust = await stopped.locator(".problem-trust").evaluate((el) => getComputedStyle(el).fontSize);
     const main = await stopped.locator(".problem-text").evaluate((el) => getComputedStyle(el).fontSize);
     expect(parseFloat(trust), "the trust line is smaller").toBeLessThan(parseFloat(main));

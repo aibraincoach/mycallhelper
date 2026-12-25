@@ -347,11 +347,11 @@ export const en = {
     },
     c: {
       title: "I've lost the internet connection",
-      text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
+      text: "I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.",
     },
     d: {
       title: "Something went wrong on our side",
-      text: "I can't give advice right now. If you're not sure about this call, hang up and call back on a number you trust.",
+      text: "I can't give advice right now. If you're not sure about this call, please hang up and call back on a number you trust.",
     },
     e: {
       title: "This browser can't listen",
@@ -407,7 +407,7 @@ export const en = {
     /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, issue 85). */
     falseAlarmHeading: "You said this warning was a false alarm. Thank you for letting me know.",
     /** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
-    bankTodo: "If you shared any information, call your bank on the number on your card.",
+    bankTodo: "If you shared any information, please call your bank on the number on your card.",
     callNameLabel: "Call name",
     changeName: "Rename",
     /** Issue 282: the "⋯" menu button on the saved call screen. */
@@ -525,7 +525,7 @@ export const en = {
       title: "I've stopped listening for now",
       startAgain: "Start again",
       max: "I listen for 45 minutes at a time. Please press Start again to keep going.",
-      trust: "If you're not sure about this call, hang up and call back on a number you trust.",
+      trust: "If you're not sure about this call, please hang up and call back on a number you trust.",
       quiet: "I couldn't hear a call for 10 minutes. When you're on a call, please press Start again.",
     },
     hearing: {
