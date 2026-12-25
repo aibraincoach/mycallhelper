@@ -1311,6 +1311,16 @@ export function ListeningScreen() {
     };
   }, [afterCall, router]);
 
+  // Issue 424: a warning is never off screen. The card and the notes can share one scroll, so
+  // when the level changes to Be careful or STOP, go back to the top at once. Only then: a
+  // person who scrolls down again to read the notes is left alone.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (levelState.level === "ok") return;
+    for (const el of [bodyRef.current, rootRef.current, document.scrollingElement])
+      el?.scrollTo({ top: 0, behavior: "instant" });
+  }, [levelState.level]);
+
   if (!cleared) return null;
 
   const a = words.advice;
@@ -1363,7 +1373,7 @@ export function ListeningScreen() {
           {words.wakeTip}
         </p>
       ) : null}
-      <div className="listening-body" data-listening-body>
+      <div className="listening-body" data-listening-body ref={bodyRef}>
         {connected ? (
           <>
             <AdvicePanel
