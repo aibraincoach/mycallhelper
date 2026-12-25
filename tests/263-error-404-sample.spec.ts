@@ -393,6 +393,7 @@ test.describe("sample call end", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedCall(page, DEMO);
     await page.goto(`${APP}call?id=${DEMO.id}`);
+    await expect(page.getByTestId("call-title")).toBeVisible();
     await expect(page.getByTestId("practice-bar")).toBeVisible();
     const m = await page.evaluate(() => {
       const title = document.querySelector('[data-testid="call-title"]')!.getBoundingClientRect();
@@ -431,6 +432,8 @@ test.describe("sample call end", () => {
         await seedSettings(page, { textStep: 0, contrast });
         await seedCall(page, DEMO);
         await page.goto(`${APP}call?id=${DEMO.id}`);
+        await expect(page.getByTestId("call-title")).toBeVisible();
+        await expect(page.getByTestId("practice-bar")).toBeVisible();
         const m = await page.evaluate(() => {
           const title = document.querySelector('[data-testid="call-title"]')!.getBoundingClientRect();
           const bar = document.querySelector('[data-testid="practice-bar"]')!.getBoundingClientRect();
