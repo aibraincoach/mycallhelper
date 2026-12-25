@@ -404,7 +404,7 @@ export const en = {
       heading: "I didn't hear anything",
       line: "I couldn't hear any words on this call, so I can't tell you if it was safe. If you're unsure, call the company on the number on their website or your bill.",
       under: "No words were heard on this call.",
-      tip: "Next time, put your phone on speaker, next to this screen.",
+      tip: "Next time, please put your phone on speaker, next to this screen.",
     },
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },

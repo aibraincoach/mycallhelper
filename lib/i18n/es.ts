@@ -373,7 +373,7 @@ export const es: Messages = {
       heading: "No escuché nada",
       line: "No pude oír ninguna palabra en esta llamada, así que no puedo decirle si era segura. Si tiene dudas, llame a la empresa al número que aparece en su sitio web o en su factura.",
       under: "No se oyó ninguna palabra en esta llamada.",
-      tip: "La próxima vez, ponga su teléfono en altavoz, junto a esta pantalla.",
+      tip: "La próxima vez, por favor ponga su teléfono en altavoz, junto a esta pantalla.",
     },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },

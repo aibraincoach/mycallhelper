@@ -378,7 +378,7 @@ export const fr: Messages = {
       heading: "Je n'ai rien entendu",
       line: "Je n'ai entendu aucun mot pendant cet appel, alors je ne peux pas vous dire s'il était sans danger. En cas de doute, appelez l'entreprise au numéro indiqué sur son site Web ou sur votre facture.",
       under: "Aucun mot n'a été entendu pendant cet appel.",
-      tip: "La prochaine fois, mettez votre téléphone sur haut-parleur, à côté de cet écran.",
+      tip: "La prochaine fois, veuillez mettre votre téléphone sur haut-parleur, à côté de cet écran.",
     },
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },

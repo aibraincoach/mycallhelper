@@ -70,7 +70,7 @@ test.describe("420 nothing heard", () => {
       const text = (el?.textContent ?? "").trim();
       return text.slice(-60);
     });
-    expect(last, "the speaker tip is the last line").toContain("Next time, put your phone on speaker");
+    expect(last, "the speaker tip is the last line").toContain("Next time, please put your phone on speaker");
     // Read aloud has the new words.
     const said = await page.evaluate(async () => {
       const utterances: string[] = [];
