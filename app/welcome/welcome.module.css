@@ -83,7 +83,7 @@
   line-height: 1.25;
   color: var(--color-ink);
   background: var(--color-sheet);
-  border: var(--rule-field) solid var(--color-field-border);
+  border: var(--rule-control) solid var(--color-control-border);
   border-radius: 12px;
 }
 
@@ -93,6 +93,7 @@
 }
 
 .field input:focus-visible {
+  border: 2px solid var(--color-brand);
   outline: var(--focus-ring-width) solid var(--color-ink);
   outline-offset: var(--focus-ring-offset);
 }
@@ -180,7 +181,7 @@
 .primaryBtn:disabled {
   background: var(--color-sheet);
   color: var(--color-ink-muted);
-  outline: var(--rule-control) dashed var(--color-field-border);
+  outline: var(--rule-control) dashed var(--color-control-disabled);
   outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }
