@@ -437,3 +437,62 @@ for (const v of [
     expect(m.inBar).toBe(!v.bottom);
   });
 }
+
+// Issue 414: on wide short windows the card sits far left of the title and, at
+// 200%, notes run off the right edge. Calm and careful, 100% and 200%: the
+// title and card share a left edge within 10px; "What they said" and the notes
+// share a left edge within 2px with the label above; the newest note stays
+// inside the window. Checks 1 to 3 fail on main at 1366x630 (3 at 200%).
+test.describe("short wide window positions", () => {
+  for (const size of [
+    { width: 1366, height: 630 },
+    { width: 1366, height: 480 },
+    { width: 1151, height: 691 },
+    { width: 1000, height: 630 },
+  ]) {
+    for (const state of [
+      { name: "calm", lines: 1, testId: "tip-card" },
+      { name: "careful", lines: 2, testId: "status-careful" },
+    ]) {
+      for (const step of [
+        { pct: 100, textStep: 0 },
+        { pct: 200, textStep: 4 },
+      ]) {
+        test(`wide short ${size.width}x${size.height} ${state.name} at ${step.pct}%`, async ({ page }) => {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+          await routeChecks(page, sampleReply);
+          await openScripted(page, { helper: SARAH });
+          for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
+          await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const m = await page.evaluate(() => {
+            const title = document.querySelector(".listen-title")!.getBoundingClientRect();
+            const card = document.querySelector("[data-advice]")!.getBoundingClientRect();
+            const said = document.querySelector(".v4-said-label");
+            const notes = document.querySelector("[data-notes]");
+            const all = [...document.querySelectorAll('[data-testid="note"]')];
+            const newest = all.length ? all[all.length - 1].getBoundingClientRect() : null;
+            const sr = said?.getBoundingClientRect();
+            const nr = notes?.getBoundingClientRect();
+            return {
+              titleCard: Math.abs(title.left - card.left),
+              saidNotes: sr && nr ? Math.abs(sr.left - nr.left) : null,
+              labelAbove: sr && nr ? sr.bottom <= nr.top + 1 : null,
+              newestRight: newest ? newest.right - window.innerWidth : null,
+            };
+          });
+          const cell = `${size.width}x${size.height} ${state.name} ${step.pct}%`;
+          expect(m.titleCard, `${cell}: title and card share a left edge`).toBeLessThanOrEqual(10);
+          if (state.name === "careful") {
+            expect(m.saidNotes, `${cell}: said label and notes share a left edge`).not.toBeNull();
+            expect(m.saidNotes!).toBeLessThanOrEqual(2);
+            expect(m.labelAbove, `${cell}: said label sits above the notes`).toBe(true);
+          }
+          expect(m.newestRight, `${cell}: newest note stays inside the window`).not.toBeNull();
+          expect(m.newestRight!).toBeLessThanOrEqual(1);
+        });
+      }
+    }
+  }
+});
