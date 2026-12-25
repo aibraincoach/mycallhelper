@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
@@ -16,6 +17,20 @@ import styles from "./front.module.css";
  * Only two things differ from the old page: the app's own top bar replaces the Anti-Scam Tools
  * bar, and the "Why it matters" numbers (each with its source) are new.
  */
+/** Issue 430 (designer ruling): numbers never break inside. Words with a digit
+    ride in a nowrap span; two numeric-ish words in a row join with a no-break
+    space ("2 210" stays one number). Words around them wrap as usual. */
+const NUMISH = /[0-9$€£¥%]/;
+function unbrokenNumbers(text: string) {
+  const tokens = text.split(/\s+/);
+  const out: ReactNode[] = [];
+  tokens.forEach((tok, i) => {
+    if (i > 0) out.push(NUMISH.test(tokens[i - 1]) && NUMISH.test(tok) ? "\u00A0" : " ");
+    out.push(/\d/.test(tok) ? <span key={i} className={styles.nw}>{tok}</span> : tok);
+  });
+  return out;
+}
+
 export function FrontPage() {
   const t = useT();
   const f = t.welcome.front;
@@ -131,8 +146,8 @@ export function FrontPage() {
         <ul className={styles.stats}>
           {stats.map((stat) => (
             <li key={stat.href + stat.value} className={styles.stat} data-testid="front-stat">
-              <p className={styles.statValue}>{stat.value}</p>
-              <p className={styles.statLabel}>{stat.label}</p>
+              <p className={styles.statValue}>{unbrokenNumbers(stat.value)}</p>
+              <p className={styles.statLabel}>{unbrokenNumbers(stat.label)}</p>
               <p className={styles.statSource}>
                 {f.sourceLabel}{" "}
                 <a href={stat.href} target="_blank" rel="noopener noreferrer">
