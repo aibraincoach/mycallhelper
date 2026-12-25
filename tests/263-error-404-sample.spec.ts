@@ -84,7 +84,7 @@ test.describe("problem / error states", () => {
         // Issue 375: at 200% the bar un-pins and the page scrolls, with the pill
         // until Try again is on screen.
         const fit = await page.evaluate(
-          () => document.querySelector('[data-testid="problem-page"]')!.dataset.barFit!,
+          () => document.querySelector<HTMLElement>('[data-testid="problem-page"]')!.dataset.barFit!,
         );
         if (fit === "unpinned") {
           expect(

@@ -9,7 +9,7 @@ import { previewLang } from "./i18n-helpers";
 
 // The problem kinds with their own page (c happens inside the listening screen).
 const SCREENS = [
-  { name: "start", url: "", layout: "welcome-onboarding", scroll: "welcome-scroll", words: "welcome-words", button: "welcome-try-sample" },
+  { name: "start", url: "welcome", layout: "welcome-onboarding", scroll: "welcome-scroll", words: "welcome-words", button: "welcome-try-sample" },
   { name: "call-not-found", url: "call?id=not-on-this-device", layout: "call-not-found", scroll: "call-not-found-scroll", words: "call-not-found-words", button: "call-not-found-go" },
   { name: "problem-a", url: "problem?kind=a", layout: "problem-page", scroll: "problem-scroll", words: "problem-words", button: "problem-try-again" },
   { name: "problem-b", url: "problem?kind=b", layout: "problem-page", scroll: "problem-scroll", words: "problem-words", button: "problem-try-again" },

@@ -8,8 +8,16 @@
   gap: var(--space-4);
   width: 100%;
   box-sizing: border-box;
-  height: calc(100dvh - var(--bar-height));
+  /* Exactly the screen minus main's own padding, so the bar sits on screen
+     instead of pushing the page into a scroll: 16px top and 32px bottom, but
+     on phones under 500px main keeps 12px each (main.page:has(.page)). */
+  height: calc(100dvh - var(--bar-height) - 48px);
   overflow: hidden;
+}
+@media (max-width: 499.98px) {
+  .page {
+    height: calc(100dvh - var(--bar-height) - 24px);
+  }
 }
 
 /* The words: content height while everything fits, so the buttons sit right under

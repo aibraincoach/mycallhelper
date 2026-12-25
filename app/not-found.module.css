@@ -144,7 +144,9 @@
   margin: 0 auto;
   padding: var(--space-6) 0 0;
   box-sizing: border-box;
-  height: calc(100dvh - var(--bar-height));
+  /* Exactly the screen minus main's own padding (16px top, 32px bottom), so the
+     bar sits on screen instead of pushing the page into a scroll. */
+  height: calc(100dvh - var(--bar-height) - 48px);
   overflow: hidden;
 }
 

@@ -143,10 +143,13 @@ test.describe("sizes (Issue 87, 94)", () => {
         await waitForHydration(page);
         const sizes = await controlSizes(page);
         // Issue 278 (one-second test): olive Try a sample call pill + outline Start on a real call pill.
-        // Issue 375: both grow with the text, 18px times the step on phones (20px at 100%
-        // everywhere, 20px on wide screens at every step).
+        // Issue 375: exact sizes, from the CSS. Phones grow 18px with the step; wide
+        // screens grow 20px with the step, from their own 100% base (18px under
+        // 1220px, 19px up to 1400px, 20px above).
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        const wantSample = s.width < 600 ? (step === 0 ? 20 : 18 * scale) : 20;
+        const base100 =
+          s.width < 600 ? 18 : s.width < 1220 ? 18 : s.width < 1400 ? 19 : 20;
+        const wantSample = step === 0 ? base100 : s.width < 600 ? 18 * scale : 20 * scale;
         expect(samplePx, `Try a sample call ${samplePx}px`).toBeCloseTo(wantSample, 0);
         const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
           const title = el.querySelector("[class*='howRowTitle']");
@@ -204,7 +207,7 @@ test.describe("Welcome front page (issue 263)", () => {
         await page.getByTestId("welcome-onboarding").waitFor();
         const buttons = await page.evaluate(() =>
           Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a'))
-            .filter((b) => b.getBoundingClientRect().width > 0)
+            .filter((b) => b.getBoundingClientRect().width > 0 && !b.closest('[data-testid="more-below"]'))
             .map((b) => {
               const r = b.getBoundingClientRect();
               return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };

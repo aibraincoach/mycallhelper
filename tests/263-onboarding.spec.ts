@@ -37,7 +37,8 @@ test.describe("front page (first visit)", () => {
     const button = page.getByTestId("welcome-try-sample");
     await expect(button).toHaveText("Try a sample call");
     await expect(button).toHaveAttribute("href", /\/demo$/);
-    await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
+    // Issue 375: the privacy line and help link come before the buttons now.
+    await expect(page.locator("main a")).toHaveText(["Questions? Read the help", "Try a sample call"]);
     const realCall = page.getByTestId("welcome-start-real-call");
     await expect(realCall).toHaveText(REAL_CALL);
     await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
@@ -302,7 +303,7 @@ test.describe("front page (first visit)", () => {
         ] as const;
         return {
           overflow: document.documentElement.scrollHeight - window.innerHeight,
-          fit: document.querySelector('[data-testid="welcome-onboarding"]')!.dataset.barFit!,
+          fit: document.querySelector<HTMLElement>('[data-testid="welcome-onboarding"]')!.dataset.barFit!,
           pillShown: !!document.querySelector('[data-testid="more-below"]'),
           subText: (document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')?.innerText ?? "").trim(),
           boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
@@ -310,7 +311,9 @@ test.describe("front page (first visit)", () => {
       });
       expect(order.subText).toBe(SUBLINE);
       expect(order.pillShown, `360x780 step ${step}: the pill exactly when the bar pins`).toBe(order.fit !== "fits");
-      for (let i = 1; i < order.boxes.length; i += 1) {
+      // In every state the words keep their order; the bar sits apart (pinned) or
+      // below (unpinned), so the buttons are checked on screen instead.
+      for (let i = 1; i <= 3; i += 1) {
         expect(order.boxes[i].top, `${order.boxes[i].name} after ${order.boxes[i - 1].name}`).toBeGreaterThanOrEqual(
           order.boxes[i - 1].bottom - 1,
         );
