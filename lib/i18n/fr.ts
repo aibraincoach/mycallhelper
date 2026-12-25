@@ -228,7 +228,7 @@ export const fr: Messages = {
       subline:
         "Mettez votre téléphone sur le haut-parleur à côté de cet écran. Si l'appelant demande de l'argent, un code ou des cartes-cadeaux, j'affiche ARRÊT.",
       realCall: "Commencer sur un vrai appel",
-      privacy: "Gratuit. Rien n'est enregistré.",
+      privacy: "Gratuit. Je ne garde pas d'enregistrement.",
       howTitle: "Comment ça marche",
       rows: {
         speaker: {
@@ -302,7 +302,6 @@ export const fr: Messages = {
       internet: "Ce que j'entends est envoyé sur Internet pour que je puisse écrire les notes.",
     },
     morePrivacy: "En savoir plus sur la confidentialité",
-    quietNote: "Rien n'est enregistré. Les mots sont écrits, et les notes restent sur cet appareil.",
     blockedLink: "J'ai appuyé sur Bloquer par erreur",
   },
 
@@ -597,6 +596,14 @@ export const fr: Messages = {
     removedNumber: "[numéro supprimé]",
   },
 
+  /** Issue 344: builder draft Canadian French; flagged false until reviewed. */
+  privacyNotice: {
+    sent: "Le son et les mots de votre appel sont envoyés par Internet à OpenAI et à Fireworks, pour que je puisse écrire les notes et repérer les fraudes. Je ne garde pas d'enregistrement.",
+    why: "Nous avons besoin de ces renseignements pour vous protéger. Nous utilisons ces données pour nous améliorer, et nous les utilisons à des fins éthiques seulement.",
+    who: "Le son va à OpenAI, qui le transforme en mots. Les mots vont à Fireworks, ou à OpenAI si Fireworks ne répond pas. Chaque entreprise a ses propres règles sur ce qu'elle garde.",
+    improve: "Ce que je garde pour m'améliorer, c'est la durée de chaque vérification et si elle a fonctionné, jamais vos mots.",
+  },
+
   /** Issue 283 / 279: builder draft Canadian French; flagged false until reviewed. */
   help: {
     label: "Aide",
@@ -623,9 +630,8 @@ export const fr: Messages = {
       },
       recorded: {
         q: "Est-ce enregistré?",
-        p1: "Non. Je ne garde pas l'enregistrement.",
-        p2: "J'écoute seulement pendant que cette page est ouverte.",
-        p3: "Ce que j'entends est envoyé sur Internet pour écrire des notes. Les notes restent sur cet appareil.",
+        p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
+        p3: "Vos notes sont gardées sur cet appareil. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel.",
       },
       person: {
         q: "Comment ajouter mon proche?",

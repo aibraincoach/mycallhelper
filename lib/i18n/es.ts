@@ -223,7 +223,7 @@ export const es: Messages = {
       subline:
         "Ponga su teléfono en altavoz junto a esta pantalla. Si quien llama pide dinero, un código o tarjetas de regalo, muestro ALTO.",
       realCall: "Empezar en una llamada real",
-      privacy: "Gratis. No se graba nada.",
+      privacy: "Gratis. No guardo ninguna grabación.",
       howTitle: "Cómo funciona",
       rows: {
         speaker: {
@@ -297,7 +297,6 @@ export const es: Messages = {
       internet: "Lo que oigo se envía por Internet para poder escribir las notas.",
     },
     morePrivacy: "Más información sobre la privacidad",
-    quietNote: "No se graba nada. Las palabras se escriben y las notas se quedan en este dispositivo.",
     blockedLink: "Pulsé Bloquear por error",
   },
 
@@ -592,6 +591,14 @@ export const es: Messages = {
     removedNumber: "[número eliminado]",
   },
 
+  /** Issue 344: builder draft Spanish (usted); flagged false until reviewed. */
+  privacyNotice: {
+    sent: "El sonido y las palabras de su llamada se envían por internet a OpenAI y a Fireworks, para que yo pueda escribir notas y detectar estafas. No guardo ninguna grabación.",
+    why: "Necesitamos esta información para protegerle. Usamos estos datos para mejorar, y los usamos solo con fines éticos.",
+    who: "El sonido va a OpenAI, que lo convierte en palabras. Las palabras van a Fireworks, o a OpenAI si Fireworks no responde. Cada empresa tiene sus propias reglas sobre lo que guarda.",
+    improve: "Lo que guardo para mejorar es cuánto tardó cada revisión y si funcionó, nunca sus palabras.",
+  },
+
   /** Issue 283 / 279: builder draft Spanish (usted); flagged false until reviewed. */
   help: {
     label: "Ayuda",
@@ -618,9 +625,8 @@ export const es: Messages = {
       },
       recorded: {
         q: "¿Se graba la llamada?",
-        p1: "No. No guardo la grabación.",
-        p2: "Solo escucho mientras esta página está abierta.",
-        p3: "Lo que escucho se envía por internet para escribir notas. Las notas se quedan en este dispositivo.",
+        p1: "No guardo ninguna grabación. Solo escucho mientras esta página está abierta.",
+        p3: "Sus notas se guardan en este dispositivo. Si agregó a una persona, mis correos a esa persona pueden citar la llamada.",
       },
       person: {
         q: "¿Cómo agrego a mi persona?",

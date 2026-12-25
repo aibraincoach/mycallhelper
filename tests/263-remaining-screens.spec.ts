@@ -136,7 +136,12 @@ test.describe("allow microphone (Granola follow-up)", () => {
     expect(m.bg, "grey sample box").toBe("rgb(241, 242, 237)");
     expect(m.cardBg, "white inner prompt card").toBe("rgb(255, 255, 255)");
     const note = page.getByTestId("allow-quiet-note");
-    await expect(note).toHaveText("Nothing is recorded. The words are written down, and the notes stay on this device.");
+    await expect(note).toHaveText(
+      "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+    );
+    await expect(page.getByTestId("allow-notice-why")).toHaveText(
+      "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
+    );
     expect(await note.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(74, 75, 70)");
     await expect(page.getByTestId("allow-blocked-link")).toHaveText("I pressed Block by mistake");
   });

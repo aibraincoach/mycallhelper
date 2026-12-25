@@ -40,6 +40,7 @@ export function HelpScreen() {
   const t = useT();
   const h = t.help;
   const q = h.items;
+  const n = t.privacyNotice;
 
   // Phone: one answer open at a time (or null when toggled shut). Laptop/iPad: active question.
   const [openPhone, setOpenPhone] = useState<HelpId | null>("start");
@@ -99,7 +100,7 @@ export function HelpScreen() {
     {
       id: "recorded",
       question: q.recorded.q,
-      paragraphs: [q.recorded.p1, q.recorded.p2, q.recorded.p3],
+      paragraphs: [q.recorded.p1, n.who, n.why, n.improve, q.recorded.p3],
       image: { src: "/brand/scene.svg" },
     },
     {

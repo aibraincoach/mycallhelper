@@ -83,7 +83,14 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("help-nav")).toBeVisible();
     await expect(page.getByTestId("help-nav-recorded")).toHaveAttribute("aria-current", "true");
     await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("Is it recorded?");
-    await expect(page.getByTestId("help-article")).toContainText("No. I don't keep the recording.");
+    await expect(page.getByTestId("help-article")).toContainText("I don't keep a recording.");
+    await expect(page.getByTestId("help-article")).toContainText(
+      "The sound goes to OpenAI, which turns it into words.",
+    );
+    await expect(page.getByTestId("help-article")).toContainText("We need this information in order to protect you.");
+    await expect(page.getByTestId("help-article")).toContainText(
+      "What I keep to improve is how long each check took and whether it worked, never your words.",
+    );
     await expect(page.getByTestId("help-article")).toContainText(
       "Still stuck? Ask your person, or try a sample call to see how it works.",
     );

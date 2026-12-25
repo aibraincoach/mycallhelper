@@ -240,7 +240,7 @@ export const en = {
       subline:
         "Put your phone on speaker next to this screen. If the caller asks for money, a code or gift cards, I show STOP.",
       realCall: "Start on a real call",
-      privacy: "Free. Nothing is recorded.",
+      privacy: "Free. I don't keep a recording.",
       howTitle: "How it works",
       rows: {
         speaker: {
@@ -317,8 +317,7 @@ export const en = {
     },
     /** Issue 282: at 175%+ text the privacy box links to Help -> "Is it recorded?". */
     morePrivacy: "More about privacy",
-    /** Mic step (board Missing-C frame 10): the muted line and the underlined "Block" link. */
-    quietNote: "Nothing is recorded. The words are written down, and the notes stay on this device.",
+    /** Mic step (board Missing-C frame 10): the underlined "Block" link. */
     blockedLink: "I pressed Block by mistake",
   },
 
@@ -646,7 +645,15 @@ export const en = {
     removedNumber: "[number removed]",
   },
 
-  /** Issue 283 / 279: Help area with clickable questions (designer exact words, Q1-Q6; Q7 held for owner). */
+  /** Issue 344: the shared privacy notice (the owner's Dec 25 words for `why`). */
+  privacyNotice: {
+    sent: "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+    why: "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
+    who: "The sound goes to OpenAI, which turns it into words. The words go to Fireworks, or to OpenAI if Fireworks doesn't answer. Each company has its own rules about what it keeps.",
+    improve: "What I keep to improve is how long each check took and whether it worked, never your words.",
+  },
+
+  /** Issue 283 / 279: Help area with clickable questions (designer exact words, Q1-Q7). */
   help: {
     label: "Help",
     title: "Questions",
@@ -672,9 +679,8 @@ export const en = {
       },
       recorded: {
         q: "Is it recorded?",
-        p1: "No. I don't keep the recording.",
-        p2: "I only listen while this page is open.",
-        p3: "What I hear is sent over the internet so I can write notes. The notes stay on this device.",
+        p1: "I don't keep a recording. I only listen while this page is open.",
+        p3: "Your notes are saved on this device. If you've added a person, my emails to them can quote the call.",
       },
       person: {
         q: "How do I add my person?",

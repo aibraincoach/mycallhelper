@@ -2,10 +2,11 @@ import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 // Mic step (board Missing-C frame 10): top bar with round back, "Step 1 of 2", ? and Aa;
-// Literata title "Let me hear the call."; the lead line with bold Allow; a grey sample of the
-// browser prompt (Use your microphone? Block / Allow); the muted privacy line; the olive
-// "Allow the microphone" button at the bottom with the underlined "I pressed Block by mistake"
-// link under it. No mid-word breaks at 175-200% on phones, including 320x568 200%.
+// Literata title "Let me hear the call."; the lead line with bold Allow; the two-paragraph
+// privacy notice (#344) above a grey sample of the browser prompt
+// (Use your microphone? Block / Allow); the olive "Allow the microphone" button at the bottom
+// with the underlined "I pressed Block by mistake" link under it.
+// No mid-word breaks at 175-200% on phones, including 320x568 200%.
 
 test.describe("mic step", () => {
   test("390x844 100%: top bar, title, prompt sample, muted line, button and Block link", async ({ page }) => {
@@ -29,9 +30,14 @@ test.describe("mic step", () => {
     await expect(sample).toContainText("Use your microphone?");
     await expect(sample).toContainText("Block");
     await expect(sample).toContainText("Allow");
-    // Muted privacy line.
+    // Privacy notice (#344): sent, then why, above the drawing.
     const note = page.getByTestId("allow-quiet-note");
-    await expect(note).toHaveText("Nothing is recorded. The words are written down, and the notes stay on this device.");
+    await expect(note).toHaveText(
+      "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+    );
+    await expect(page.getByTestId("allow-notice-why")).toHaveText(
+      "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
+    );
     // Button and underlined link.
     const btn = page.getByTestId("allow-continue");
     await expect(btn).toHaveText("Allow the microphone");
@@ -61,6 +67,56 @@ test.describe("mic step", () => {
     await expect(page.getByTestId("allow-continue")).toBeVisible();
     await page.screenshot({ path: proofPath("micstep/laptop-mic-step.png") });
   });
+
+  for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }] as const) {
+    test(`${vp.width}x${vp.height} 100%: the whole notice reads before the button, nothing under it`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await seedSettings(page, { textStep: 0, contrast: "normal" });
+      await page.goto(`${APP}allow-microphone`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      const m = await page.evaluate(() => {
+        const why = document.querySelector('[data-testid="allow-notice-why"]')!.getBoundingClientRect();
+        const btn = document.querySelector('[data-testid="allow-continue"]')!.getBoundingClientRect();
+        return {
+          whyBottom: why.bottom,
+          btnTop: btn.top,
+          btnBottom: btn.bottom,
+          overlap: btn.top < why.bottom - 0.5 && btn.bottom > why.top + 0.5,
+          viewport: window.innerHeight,
+        };
+      });
+      expect(m.whyBottom, "the notice bottom is above the bottom of the visible area").toBeLessThanOrEqual(
+        m.viewport,
+      );
+      expect(m.overlap, "the button does not cover the notice").toBe(false);
+      expect(m.btnTop, "the button sits below the notice").toBeGreaterThanOrEqual(m.whyBottom - 0.5);
+    });
+  }
+
+  for (const vp of [{ width: 375, height: 667 }, { width: 360, height: 640 }, { width: 320, height: 568 }] as const) {
+    test(`${vp.width}x${vp.height} 100%: short phone, the button follows the text below the notice`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await seedSettings(page, { textStep: 0, contrast: "normal" });
+      await page.goto(`${APP}allow-microphone`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      const m = await page.evaluate(() => {
+        const why = document.querySelector('[data-testid="allow-notice-why"]')!.getBoundingClientRect();
+        const sample = document.querySelector('[data-testid="allow-prompt-sample"]')!.getBoundingClientRect();
+        const btn = document.querySelector('[data-testid="allow-continue"]')!.getBoundingClientRect();
+        return { whyBottom: why.bottom, btnTop: btn.top, btnHeight: btn.height, gap: btn.top - sample.bottom };
+      });
+      expect(m.btnTop, "the button sits below the notice").toBeGreaterThanOrEqual(m.whyBottom - 0.5);
+      expect(m.btnHeight, "the button is 64px tall").toBeGreaterThanOrEqual(63.5);
+      // 16px content gap plus the 24px action padding above the button.
+      expect(m.gap, "24px gap above the button").toBeGreaterThanOrEqual(39.5);
+    });
+  }
 
   for (const vp of [
     { width: 390, height: 844 },

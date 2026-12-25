@@ -7,13 +7,14 @@ import { useT } from "@/lib/i18n/react";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import styles from "./allow-microphone.module.css";
 
-// Mic step (board Missing-C frame 10): Literata title, the lead line, a grey sample of the
-// browser's microphone prompt (Use your microphone? Block / Allow), a muted privacy line, and
-// the olive "Allow the microphone" button pinned to the bottom with the underlined
-// "I pressed Block by mistake" link under it.
+// Mic step (board Missing-C frame 10): Literata title, the lead line, a two-paragraph muted
+// privacy notice above a grey sample of the browser's microphone prompt
+// (Use your microphone? Block / Allow), and the olive "Allow the microphone" button with the
+// underlined "I pressed Block by mistake" link under it.
 export function AllowMicrophoneScreen() {
   const t = useT();
   const a = t.allowMicrophone;
+  const n = t.privacyNotice;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -47,6 +48,15 @@ export function AllowMicrophoneScreen() {
           <b>{a.lead.bold}</b>
           {a.lead.after}
         </p>
+        {/* The privacy notice: two short paragraphs above the drawing, directly after the lead. */}
+        <div className={styles.notice}>
+          <p className={styles.quietNote} data-testid="allow-quiet-note">
+            {n.sent}
+          </p>
+          <p className={styles.quietNote} data-testid="allow-notice-why">
+            {n.why}
+          </p>
+        </div>
         {/* A drawing of the browser's prompt; never a real prompt. */}
         <div className={styles.promptSample} data-testid="allow-prompt-sample" aria-hidden="true">
           <div className={styles.promptCard}>
@@ -57,9 +67,6 @@ export function AllowMicrophoneScreen() {
             </div>
           </div>
         </div>
-        <p className={styles.quietNote} data-testid="allow-quiet-note">
-          {a.quietNote}
-        </p>
       </div>
       <div className={styles.actionBar}>
         {blocked ? (
