@@ -28,9 +28,12 @@ for (const lang of ["en", "fr", "es"] as const) {
           const root = document.querySelector('[data-testid="front-page"]')!;
           const over: string[] = [];
           for (const el of root.querySelectorAll("p, li, a, h1, h2, button")) {
-            const r = (el as HTMLElement).getBoundingClientRect();
+            const html = el as HTMLElement;
+            const r = html.getBoundingClientRect();
             if (r.width > 0 && r.right > window.innerWidth + 0.5)
-              over.push(`${el.tagName} right=${Math.round(r.right)}`);
+              over.push(
+                `${el.tagName}.${html.className.toString().split(" ")[0]} right=${Math.round(r.right)} text=${(html.textContent ?? "").trim().slice(0, 40)}`,
+              );
           }
           // Numbers: digit runs and phone links render on one line each.
           const split: string[] = [];
