@@ -28,11 +28,10 @@ async function toProblem(page: import("@playwright/test").Page, reply: ReplyFor 
 }
 
 test.describe("fit steps", () => {
-  test("the boards' order: the list goes, then the text shortens, then (phone) Notes give way; last resort the text", () => {
-    // Review of PR 138 (PM decision): the last step hides the problem text whole, never "Try again".
-    expect(stepsFor("ok", "phone", false, true).map((s) => s.cls)).toEqual(["drop-reference", "short-problem", "drop-notes", "drop-problem-text"]);
-    expect(stepsFor("ok", "stacked", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem", "drop-problem-text"]);
-    expect(stepsFor("ok", "wide", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-problem", "drop-problem-text"]);
+  test("the boards' order: the list goes, then (phone) Notes give way; the card's words never go (issue 432)", () => {
+    expect(stepsFor("ok", "phone", false, true).map((s) => s.cls)).toEqual(["drop-reference", "drop-notes"]);
+    expect(stepsFor("ok", "stacked", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference"]);
+    expect(stepsFor("ok", "wide", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference"]);
     // Never a step for the title or "Try again".
     for (const s of [...PROBLEM_DROPS, ...WIDE_PROBLEM_DROPS]) expect(s.label).not.toMatch(/title|Try again/i);
     // Without a problem, calm is unchanged (slice 62, issue 160: the hearing line goes last).

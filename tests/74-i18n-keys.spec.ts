@@ -65,10 +65,8 @@ for (const lang of OTHER) {
     };
     walk(t, "", en);
     pairs.push(["listening.advice.recordingLine/Short", t.listening.advice.recordingLine, t.listening.advice.recordingLineShort]);
-    pairs.push(["problems.c.text/textShort", t.problems.c.text, t.problems.textShort]);
-    pairs.push(["problems.d.text/textShort", t.problems.d.text, t.problems.textShort]);
     pairs.push(["topBar.sampleLong/Short", t.topBar.sampleLong, t.topBar.sampleShort]);
-    expect(pairs.length).toBeGreaterThanOrEqual(9);
+    expect(pairs.length).toBeGreaterThanOrEqual(7);
     for (const [key, long, short] of pairs) expect(short.length, `${key}: "${short}" vs "${long}"`).toBeLessThan(long.length);
   });
 

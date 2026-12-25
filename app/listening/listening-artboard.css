@@ -2892,13 +2892,6 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 
 
-/* Item 9 (review): at 175%+ the V4 call body scrolls, so safety guidance never drops: the
-   problem text (and the stopped card's text) stays visible like the STOP why line. */
-[data-text-step="3"] .listening .problem-text,
-[data-text-step="4"] .listening .problem-text {
-  display: block !important;
-}
-
 /* Item 10 / board Missing-D: in-call problem card titles are heavy sans (Atkinson 800, no
    tracking) per frames 13 and 14f; frame 12 (couldn't start) and frame 15 (stopped) keep
    the board's Literata regular. */
@@ -2993,4 +2986,37 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
     background: var(--color-page);
     z-index: 2;
   }
+}
+
+/* Issue 432: a problem card keeps all its words, at every size. If they don't fit, the card and
+   the notes share one scroll, as at 175% and up, with the "More below" pill. */
+.listening[data-problem="on"] .listening-body {
+  overflow-y: auto;
+}
+.listening[data-problem="on"][data-fits="false"] .advice,
+.listening[data-problem="on"][data-fits="false"] .notes {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+.listening[data-problem="on"][data-fits="false"] .note-scroll {
+  overflow: visible;
+}
+/* The end mark lies over the last 8px of Try again and takes no room. Thinner, it can rest right
+   on the edge, and "More below" is then not told when it moves further down. */
+.listening .problem-card .v4-card-end {
+  width: 1px;
+  height: 8px;
+  margin-top: calc(-8px - var(--space-2));
+  pointer-events: none;
+}
+@media (max-width: 359.98px) and (max-height: 600px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening .problem-card .v4-card-end {
+    margin-top: calc(-8px - var(--space-1));
+  }
+}
+.listening .listen-more {
+  position: relative;
+  flex: none;
+  height: 0;
 }
