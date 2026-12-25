@@ -7,6 +7,75 @@
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
+  box-sizing: border-box;
+  height: calc(100dvh - var(--bar-height));
+  overflow: hidden;
+}
+
+/* The words: content height while everything fits, so the buttons sit right under
+   them as today; constrained once the column fills, so the bar stays on screen. */
+.scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.words {
+  display: contents;
+}
+
+/* What the More below pill watches while the words scroll. */
+.wordsEnd {
+  flex: none;
+  width: 1px;
+  height: 1px;
+  margin-top: -1px;
+}
+
+/* The pill's place, straight above the pinned bar. */
+.pillAnchor {
+  position: relative;
+  flex: none;
+  height: 0;
+  width: 100%;
+}
+
+.bar {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  background: var(--color-page);
+}
+
+/* Slice 29: the scrolling words are a tab stop, so they get the app's focus ring. */
+.scroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.page[data-bar-fit="unpinned"] {
+  height: auto;
+  overflow: visible;
+}
+
+.page[data-bar-fit="unpinned"] .scroll {
+  flex: none;
+  overflow: visible;
+}
+
+.page[data-bar-fit="unpinned"] .bar {
+  background: none;
+}
+
+.page[data-bar-fit="unpinned"] .tryAgain {
+  scroll-margin-bottom: 12px;
 }
 
 .pageTitle {
@@ -14,7 +83,7 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   margin: 0;
-  font-size: min(calc(24px * var(--text-scale)), 28px);
+  font-size: min(calc(24px * var(--text-scale)), 40px);
   line-height: 1.15;
   color: var(--color-ink);
 }
@@ -40,7 +109,7 @@
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.015em;
-  font-size: min(calc(24px * var(--text-scale)), 28px);
+  font-size: min(calc(24px * var(--text-scale)), 40px);
   line-height: 1.2;
   color: var(--color-ink);
   overflow-wrap: normal;
@@ -48,7 +117,7 @@
 
 .cardText {
   margin: 0;
-  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-size: calc(18px * var(--text-scale));
   line-height: 1.45;
   color: var(--color-ink-muted);
 }
@@ -74,10 +143,9 @@
   border: none;
   border-radius: var(--radius-pill);
   font: inherit;
-  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-size: calc(20px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
-  white-space: nowrap;
   background: var(--color-brand);
   color: var(--color-sheet);
   cursor: pointer;
@@ -107,6 +175,18 @@
   }
 }
 
+
+/* Pinned bar, on phones under 500px wide: olive 64px Try again, "Go to My calls" 12px under it. */
+@media (max-width: 499.98px) {
+  .bar {
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--color-card-border);
+  }
+  .tryAgain {
+    width: 100%;
+    min-height: 64px;
+  }
+}
 
 /* Item 9: high contrast keeps the 3px edge. */
 :global([data-contrast="high"]) .card {

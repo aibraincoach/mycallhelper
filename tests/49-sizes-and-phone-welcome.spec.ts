@@ -143,20 +143,19 @@ test.describe("sizes (Issue 87, 94)", () => {
         await waitForHydration(page);
         const sizes = await controlSizes(page);
         // Issue 278 (one-second test): olive Try a sample call pill + outline Start on a real call pill.
+        // Issue 375: both grow with the text, 18px times the step on phones (20px at 100%
+        // everywhere, 20px on wide screens at every step).
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        const minSample = step === 0 ? 18 : 28;
-        expect(samplePx, `Try a sample call ${samplePx}px`).toBeGreaterThanOrEqual(minSample - 0.1);
+        const wantSample = s.width < 600 ? (step === 0 ? 20 : 18 * scale) : 20;
+        expect(samplePx, `Try a sample call ${samplePx}px`).toBeCloseTo(wantSample, 0);
         const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
           const title = el.querySelector("[class*='howRowTitle']");
           return title ? parseFloat(getComputedStyle(title).fontSize) : 0;
         });
         expect(rowPx, `How-it-works row ${rowPx}px`).toBeGreaterThanOrEqual(15 - 0.1);
         for (const c of sizes) {
-          if (c.name === "Try a sample call") {
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(minSample - 0.1);
-          } else if (c.name === "Start on a real call") {
-            const minLink = step === 0 ? 18 : s.width < 600 ? 26 : 32;
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(minLink - 0.1);
+          if (c.name === "Try a sample call" || c.name === "Start on a real call") {
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeCloseTo(wantSample, 0);
           } else if (c.name === "Questions? Read the help") {
             // Issue 283: 16px link under the privacy line (20px on phone 200%, 26px on wide 200%).
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(16 - 0.1);
@@ -204,16 +203,20 @@ test.describe("Welcome front page (issue 263)", () => {
         await waitForHydration(page);
         await page.getByTestId("welcome-onboarding").waitFor();
         const buttons = await page.evaluate(() =>
-          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a')).map((b) => {
-            const r = b.getBoundingClientRect();
-            return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
-          }),
+          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a'))
+            .filter((b) => b.getBoundingClientRect().width > 0)
+            .map((b) => {
+              const r = b.getBoundingClientRect();
+              return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
+            }),
         );
-        expect(buttons.map((b) => b.label)).toEqual([
-          "Try a sample call",
-          "Start on a real call",
-          "Questions? Read the help",
-        ]);
+        // Issue 375: the privacy line and help link come before the buttons now. At 200%
+        // the help link hides on phones, so only the two buttons show.
+        expect(buttons.map((b) => b.label)).toEqual(
+          step === 0
+            ? ["Questions? Read the help", "Try a sample call", "Start on a real call"]
+            : ["Try a sample call", "Start on a real call"],
+        );
         for (const b of buttons) {
           expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
           expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);

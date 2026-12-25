@@ -80,16 +80,38 @@ test.describe("problem / error states", () => {
         await page.goto(`${APP}problem?kind=${kind}`);
         await waitForHydration(page);
         await expect(page.getByTestId(`problem-${kind}`)).toBeVisible();
-        expect(await overflow(page), "no vertical scroll").toBeLessThanOrEqual(0);
-        const inView = await page.evaluate(() => {
-          const card = document.querySelector('[data-testid^="problem-"]')!;
-          const cr = card.getBoundingClientRect();
-          const btn = card.querySelector("button");
-          if (!btn) return cr.top >= 0 && cr.bottom <= window.innerHeight + 0.5;
-          const r = btn.getBoundingClientRect();
-          return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
-        });
-        expect(inView, "card (and Try again when shown) on screen").toBe(true);
+        await page.waitForTimeout(150);
+        // Issue 375: at 200% the bar un-pins and the page scrolls, with the pill
+        // until Try again is on screen.
+        const fit = await page.evaluate(
+          () => document.querySelector('[data-testid="problem-page"]')!.dataset.barFit!,
+        );
+        if (fit === "unpinned") {
+          expect(
+            await page.evaluate(() => !!document.querySelector('[data-testid="more-below"]')),
+            "the pill while Try again is below the fold",
+          ).toBe(true);
+          const inView = await page.evaluate(() => {
+            scrollTo(0, document.documentElement.scrollHeight);
+            const btn = document.querySelector<HTMLElement>('[data-testid="problem-try-again"], [data-testid="problem-go-to-my-calls"]')!;
+            const r = btn.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+          });
+          expect(inView, "Try again reached at the bottom").toBe(true);
+        } else {
+          expect(await overflow(page), "no vertical scroll").toBeLessThanOrEqual(0);
+          const inView = await page.evaluate(() => {
+            const card = document.querySelector('[data-testid^="problem-"]')!;
+            const cr = card.getBoundingClientRect();
+            const btn = document.querySelector<HTMLElement>('[data-testid="problem-try-again"], [data-testid="problem-go-to-my-calls"]')!;
+            const r = btn.getBoundingClientRect();
+            const cardIn = cr.top >= 0 && cr.bottom <= window.innerHeight + 0.5;
+            const btnIn =
+              r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+            return cardIn && btnIn;
+          });
+          expect(inView, "card and its buttons on screen").toBe(true);
+        }
       });
     }
   }

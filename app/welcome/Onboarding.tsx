@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -7,6 +8,8 @@ import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
+import { MoreBelow } from "@/components/MoreBelow";
+import { useBarFit } from "@/components/useBarFit";
 import { useT } from "@/lib/i18n/react";
 import styles from "./welcome.module.css";
 
@@ -45,66 +48,96 @@ export function Onboarding() {
 
   const callSarah = `${t.listening.advice.stop.call.short.replace(/:\s*$/, "").trim()} Sarah`;
 
+  // Issue 375: at large text the words scroll above the pinned bar, with the pill while
+  // any are hidden; the bar un-pins only where fewer than three lines would show above
+  // the pill (components/useBarFit.ts).
+  const layoutRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const wordsRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLSpanElement>(null);
+  const sampleRef = useRef<HTMLAnchorElement>(null);
+  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, []);
+
   return (
-    <section className={styles.onboarding} data-testid="welcome-onboarding">
+    <section className={styles.onboarding} data-testid="welcome-onboarding" ref={layoutRef}>
       <div className={styles.hero}>
         <div className={styles.intro}>
-          <h1 className={styles.onboardingTitle}>{o.headline}</h1>
+          <div
+            className={styles.introScroll}
+            data-testid="welcome-scroll"
+            ref={scrollRef}
+            tabIndex={0}
+            role="region"
+            aria-label={o.headline}
+          >
+            <h1 className={styles.onboardingTitle}>{o.headline}</h1>
 
-          <p className={styles.onboardingSubline} data-testid="onboarding-subline">
-            <span data-testid="onboarding-subline-first">{subFirst}</span>
-            {subRest ? (
-              <span className={styles.onboardingSublineRest} data-testid="onboarding-subline-rest">
-                {subRest}
-              </span>
-            ) : null}
-          </p>
-
-          <div className={styles.actions}>
-            <Link
-              href="/demo"
-              className={styles.onboardingButton}
-              data-testid="welcome-try-sample"
-              onClick={() => {
-                markFirstVisitDone();
-                primeDemoAudio();
-                rememberSampleStart(window.location.pathname);
-              }}
-            >
-              {t.myCalls.trySample}
-            </Link>
-            <button
-              type="button"
-              className={styles.onboardingRealCall}
-              data-testid="welcome-start-real-call"
-              onClick={() => void startRealCall()}
-            >
-              {o.realCall}
-            </button>
-          </div>
-
-          <div className={styles.metaRow}>
-            <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
-              {o.privacy}
-            </p>
-            <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link">
-              {t.help.frontLink}
-            </Link>
-          </div>
-
-          <div className={styles.how}>
-            <h2 className="visually-hidden">{o.howTitle}</h2>
-            <ol className={styles.howRows}>
-              {rows.map((row, index) => (
-                <li key={row.key} className={styles.howRow} data-testid={`onboarding-row-${row.key}`}>
-                  <span className={`${styles.howNum} ${row.tone}`} aria-hidden="true">
-                    {index + 1}
+            <div className={styles.words} data-testid="welcome-words" ref={wordsRef}>
+              <p className={styles.onboardingSubline} data-testid="onboarding-subline">
+                <span data-testid="onboarding-subline-first">{subFirst}</span>
+                {subRest ? (
+                  <span className={styles.onboardingSublineRest} data-testid="onboarding-subline-rest">
+                    {subRest}
                   </span>
-                  <span className={styles.howRowTitle}>{row.title}</span>
-                </li>
-              ))}
-            </ol>
+                ) : null}
+              </p>
+
+              <div className={styles.how}>
+                <h2 className="visually-hidden">{o.howTitle}</h2>
+                <ol className={styles.howRows}>
+                  {rows.map((row, index) => (
+                    <li key={row.key} className={styles.howRow} data-testid={`onboarding-row-${row.key}`}>
+                      <span className={`${styles.howNum} ${row.tone}`} aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <span className={styles.howRowTitle}>{row.title}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className={styles.metaRow}>
+                <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
+                  {o.privacy}
+                </p>
+                <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link">
+                  {t.help.frontLink}
+                </Link>
+              </div>
+            </div>
+            <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
           </div>
+          {fit === "pinned" ? (
+            <div className={styles.pillAnchor}>
+              <MoreBelow target={endRef} scroller={scrollRef} />
+            </div>
+          ) : null}
+          <div className={styles.bar}>
+            <div className={styles.actions}>
+              <Link
+                href="/demo"
+                className={styles.onboardingButton}
+                data-testid="welcome-try-sample"
+                ref={sampleRef}
+                onClick={() => {
+                  markFirstVisitDone();
+                  primeDemoAudio();
+                  rememberSampleStart(window.location.pathname);
+                }}
+              >
+                {t.myCalls.trySample}
+              </Link>
+              <button
+                type="button"
+                className={styles.onboardingRealCall}
+                data-testid="welcome-start-real-call"
+                onClick={() => void startRealCall()}
+              >
+                {o.realCall}
+              </button>
+            </div>
+          </div>
+          {fit === "unpinned" ? <MoreBelow target={sampleRef} /> : null}
         </div>
 
         {/* Issue 278 (one-second test): one large whole STOP screen inside a plain tablet frame
