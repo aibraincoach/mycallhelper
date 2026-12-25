@@ -315,15 +315,7 @@ test.describe("345 real beside sample, English only", () => {
       });
     };
     await seedHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "" });
-    // Real call first: the real email line, and it posts.
-    await routeChecks(page, sampleReply);
-    await countPosts();
-    await openScripted(page);
-    for (const line of SAMPLE_LINES) await say(page, line);
-    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at");
-    expect(posted, "the real call sends the helper email").toBe(1);
-    // Then the sample: the sample line instead, and it posts nothing more.
+    // Sample first, while My calls is still empty: the sample line, no post.
     await stubSample(page);
     await countPosts();
     await page.goto(MY_CALLS);
@@ -333,7 +325,15 @@ test.describe("345 real beside sample, English only", () => {
     await openSample(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
-    expect(posted, "the sample sends nothing more").toBe(1);
+    expect(posted, "the sample sends nothing").toBe(0);
+    // Then the real call: the real email line instead, and it posts.
+    await routeChecks(page, sampleReply);
+    await countPosts();
+    await openScripted(page);
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at");
+    expect(posted, "the real call sends the helper email").toBe(1);
   });
 
   test("the problem try-again button keeps its name", async ({ page }) => {
