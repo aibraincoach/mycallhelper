@@ -598,7 +598,10 @@ test.describe("short wide shared container", () => {
       };
       const card = document.querySelector("[data-advice]")!;
       const pill = document.querySelector('[data-testid="listening-pill"]')!;
-      const barButtons = [...document.querySelectorAll('[data-testid="top-bar"] button')];
+      // Hidden sheet buttons have empty rects; only placed buttons count.
+      const barButtons = [...document.querySelectorAll('[data-testid="top-bar"] button')].filter(
+        (b) => b.getBoundingClientRect().width > 0,
+      );
       const title = rect(document.querySelector('[data-testid="listen-head"] h1')!);
       const hung = rect(document.querySelector('[data-testid="i-hung-up"]')!);
       const call = document.querySelector('[data-testid="stop-call"]');
