@@ -444,10 +444,12 @@ for (const v of [
 // share a left edge within 2px with the label above; the newest note stays
 // inside the window. Checks 1 to 3 fail on main at 1366x630 (3 at 200%).
 test.describe("short wide window positions", () => {
-  // No 1366x480: at 600px and below the title is intentionally hidden and the
-  // sticky pill carries the state, so there is no title edge to share.
+  // 1366x480 is back: at 600px and below the title is intentionally hidden and the
+  // sticky pill carries the state, so only the title check is skipped there — the
+  // label, the notes and the right-edge checks still apply.
   for (const size of [
     { width: 1366, height: 630 },
+    { width: 1366, height: 480 },
     { width: 1151, height: 691 },
     { width: 1000, height: 630 },
   ]) {
@@ -468,7 +470,8 @@ test.describe("short wide window positions", () => {
           await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           const m = await page.evaluate(() => {
-            const title = document.querySelector(".listen-title")!.getBoundingClientRect();
+            const titleEl = document.querySelector(".listen-title");
+            const title = titleEl ? titleEl.getBoundingClientRect() : null;
             const card = document.querySelector("[data-advice]")!.getBoundingClientRect();
             const said = document.querySelector(".v4-said-label");
             const notes = document.querySelector("[data-notes]");
@@ -477,14 +480,17 @@ test.describe("short wide window positions", () => {
             const sr = said?.getBoundingClientRect();
             const nr = notes?.getBoundingClientRect();
             return {
-              titleCard: Math.abs(title.left - card.left),
+              titleCard: title ? Math.abs(title.left - card.left) : null,
               saidNotes: sr && nr ? Math.abs(sr.left - nr.left) : null,
               labelAbove: sr && nr ? sr.bottom <= nr.top + 1 : null,
               newestRight: newest ? newest.right - window.innerWidth : null,
             };
           });
           const cell = `${size.width}x${size.height} ${state.name} ${step.pct}%`;
-          expect(m.titleCard, `${cell}: title and card share a left edge`).toBeLessThanOrEqual(10);
+          if (size.height > 600) {
+            expect(m.titleCard, `${cell}: title and card share a left edge`).not.toBeNull();
+            expect(m.titleCard!).toBeLessThanOrEqual(10);
+          }
           if (state.name === "careful") {
             expect(m.saidNotes, `${cell}: said label and notes share a left edge`).not.toBeNull();
             expect(m.saidNotes!).toBeLessThanOrEqual(2);
