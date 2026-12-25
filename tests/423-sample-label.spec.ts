@@ -47,8 +47,8 @@ test.describe("423 sample label", () => {
     expect(meta ?? "", "saved meta starts with the sample label").toMatch(/^Sample call · /);
     await page.goto(MY_CALLS);
     await waitForHydration(page);
-    const row = page.getByTestId("call-row").filter({ hasText: "Call from the bank" });
     // The row title already says "Sample call" (listTitle), so nothing is repeated.
+    const row = page.getByTestId("call-row");
     await expect(row.getByText("Sample call", { exact: true })).toHaveCount(1);
   });
 
