@@ -2367,6 +2367,15 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   line-height: 1.45;
   color: var(--color-v4-ink);
 }
+/* 326 item 8b: above 100% text the advice sits right under "Be careful",
+   above "They said", so it is never hidden below the bottom bar. 100% stays
+   as it is. No markup change; a screen reader still reads it last. */
+[data-text-step]:not([data-text-step="0"]) .listening .v4-careful-head {
+  order: -2;
+}
+[data-text-step]:not([data-text-step="0"]) .listening .v4-careful-todo {
+  order: -1;
+}
 .listening .v4-careful .reason-why {
   margin: 0;
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;

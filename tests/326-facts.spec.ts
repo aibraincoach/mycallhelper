@@ -4,6 +4,24 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, say } from "./listening-script";
+
+/** Shared fact payloads for the screen tests. */
+const LONGEST = FACTS.reduce((a, b) => (b.says.length > a.says.length ? b : a));
+const LONGEST_SAYS = LONGEST.says;
+const LONGEST_FACT = {
+  id: LONGEST.id,
+  sourceName: LONGEST.sourceName,
+  sourceUrl: LONGEST.sourceUrl,
+  checkedOn: LONGEST.checkedOn,
+};
+const ANYDESK = FACTS.find((f) => f.id === "anydesk-no-company-asks-download")!;
+const ANYDESK_SAYS = ANYDESK.says;
+const ANYDESK_FACT = {
+  id: ANYDESK.id,
+  sourceName: ANYDESK.sourceName,
+  sourceUrl: ANYDESK.sourceUrl,
+  checkedOn: ANYDESK.checkedOn,
+};
 import { FACTS, factSources, formatCheckedOn, sourceDomain } from "../lib/facts/facts";
 import { attachFacts, disabledFacts, foldText } from "../lib/facts/attach";
 import { validateCheck, validateSummary } from "../lib/server/scam-check/contracts";
@@ -595,6 +613,56 @@ test.describe("live fact cards fit", () => {
           await expect(
             page.getByTestId(level === "careful" ? "stop-listening" : "i-hung-up"),
           ).toBeVisible();
+        });
+      }
+    }
+  }
+});
+
+test.describe("advice above the bar", () => {
+  // Plan item 8b: above 100% text the advice line comes first, so it is never
+  // hidden below the bottom bar. 390x844, 360x640 and 320x568, at 125% to
+  // 200%, with one reason and with two: every line of the advice sits above
+  // the bottom bar (or the screen edge, where the bar is at the top) before
+  // any scrolling. Fails on 6c54c25 in the broken cells.
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 360, height: 640 },
+    { width: 320, height: 568 },
+  ]) {
+    for (const textStep of [1, 2, 3, 4]) {
+      for (const reasonCount of [1, 2]) {
+        const pct = [100, 125, 150, 175, 200][textStep];
+        test(`careful advice above the bar ${size.width}x${size.height} at ${pct}% with ${reasonCount} reason(s)`, async ({
+          page,
+        }) => {
+          await page.setViewportSize(size);
+          await seedSettings(page, { textStep, contrast: "normal" });
+          const reasons =
+            reasonCount === 1
+              ? [{ quote: "read me the code", why: LONGEST_SAYS, fact: LONGEST_FACT }]
+              : [
+                  { quote: "install AnyDesk", why: ANYDESK_SAYS, fact: ANYDESK_FACT },
+                  { quote: "read me the code", why: LONGEST_SAYS, fact: LONGEST_FACT },
+                ];
+          await routeChecks(page, () => ({ level: "careful", notes: ["Says he is Kevin."], reasons }));
+          await openScripted(page, {});
+          await say(page, "Hi, this is Kevin from Public Mobile billing. Install AnyDesk so I can fix it. Read me the code.");
+          await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15000 });
+          const advice = page.locator(".v4-careful-todo");
+          await expect(advice).toBeVisible();
+          const pos = await page.evaluate(() => {
+            const el = document.querySelector(".v4-careful-todo")!;
+            const r = el.getBoundingClientRect();
+            const bar = document.querySelector('[data-testid="listen-bar"]');
+            const br = bar ? bar.getBoundingClientRect() : null;
+            // Where the bar is at the top (short screens), the screen edge binds.
+            const limit = br && br.top > window.innerHeight / 2 ? br.top : window.innerHeight;
+            return { bottom: r.bottom, limit };
+          });
+          expect(pos.bottom, "every advice line sits above the bar before scrolling").toBeLessThanOrEqual(
+            pos.limit + 1,
+          );
         });
       }
     }
