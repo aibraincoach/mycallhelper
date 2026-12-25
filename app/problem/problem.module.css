@@ -32,8 +32,14 @@
   width: 100%;
 }
 
+/* A real box (never display: contents), so the hook's ResizeObserver fires when
+   the words grow. Same gap as the scroll around it. */
 .words {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
 }
 
 /* What the More below pill watches while the words scroll. */

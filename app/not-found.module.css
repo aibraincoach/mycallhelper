@@ -163,8 +163,15 @@
   gap: var(--space-4);
 }
 
+/* A real box (never display: contents), so the hook's ResizeObserver fires when
+   the words grow. Same gap and centring as the scroll around it. */
 .words {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+  min-width: 0;
 }
 
 /* What the More below pill watches while the words scroll. */
@@ -216,10 +223,7 @@
   scroll-margin-bottom: 12px;
 }
 
-/* While everything fits the button keeps its space below, as today. */
-.wrap[data-bar-fit="fits"] {
-  padding-bottom: var(--space-6);
-}
+
 
 /* Pinned bar, on phones under 500px wide. */
 @media (max-width: 499.98px) {

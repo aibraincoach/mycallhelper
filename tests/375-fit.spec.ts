@@ -43,6 +43,27 @@ test("after a failed Try again the problem title keeps focus and is in view", as
   await expect(title, "the title scrolls into view").toBeInViewport({ ratio: 1 });
 });
 
+for (const screen of [SCREENS[0], SCREENS[1], SCREENS[2]]) {
+  test(`${screen.name}: Aa from 100 to 200% re-measures without resizing`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(`${APP}${screen.url}`);
+    await waitForHydration(page);
+    await expect(page.getByTestId(screen.layout)).toHaveAttribute("data-bar-fit", "fits");
+    // Through the app's own Aa setting, not a direct attribute write.
+    await page.getByTestId("text-size-trigger").click();
+    const sheet = page.getByTestId("readability-controls");
+    await expect(sheet).toHaveAttribute("data-open", "true");
+    for (let i = 0; i < 4; i++) await sheet.getByRole("button", { name: "Bigger" }).click();
+    await page.getByTestId("display-close").click();
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId(screen.layout), "Aa alone changes the fit").not.toHaveAttribute(
+      "data-bar-fit",
+      "fits",
+    );
+  });
+}
+
 for (const screen of SCREENS) {
   for (const lang of ["en", "fr", "es"] as const) {
     test(`${screen.name}: nothing is hidden without the pill, ${lang}`, async ({ page }) => {
@@ -69,13 +90,20 @@ for (const screen of SCREENS) {
                 '[data-testid="more-below"][data-shown="true"] button',
               );
               const top = box.getBoundingClientRect().top;
+              const moreTop = more ? more.getBoundingClientRect().top : 0;
+              // Every text line in the words, card titles included, like the hook counts.
               const lines = new Set<number>();
-              for (const p of q(words).querySelectorAll("p, li")) {
+              const walker = document.createTreeWalker(q(words), NodeFilter.SHOW_TEXT);
+              let t: Text | null;
+              while ((t = walker.nextNode() as Text | null)) {
+                if (!t.nodeValue || !t.nodeValue.trim()) continue;
                 const range = document.createRange();
-                range.selectNodeContents(p);
-                for (const r of range.getClientRects())
-                  if (more && r.top >= top - 1 && r.bottom <= more.getBoundingClientRect().top)
+                range.selectNodeContents(t);
+                for (const r of range.getClientRects()) {
+                  if (r.width <= 1 || r.height <= 1) continue;
+                  if (more && r.top >= top - 1 && r.bottom <= moreTop)
                     lines.add(Math.round(r.bottom));
+                }
               }
               return {
                 fit: q(layout).dataset.barFit!,
@@ -91,14 +119,14 @@ for (const screen of SCREENS) {
             { layout: screen.layout, scroll: screen.scroll, words: screen.words, button: screen.button },
           );
           seen.add(m.fit);
-          if (m.fit === "unpinned") expect(m.pill, `${cell}: the pill until the button shows`).toBe(!m.buttonIn);
+          if (m.fit === "unpinned") expect.soft(m.pill, `${cell}: the pill until the button shows`).toBe(!m.buttonIn);
           else {
-            expect(m.pageHides, `${cell}: the bar is on screen`).toBe(false);
-            expect(m.pill, `${cell}: the pill only when words are hidden`).toBe(m.boxHides);
+            expect.soft(m.pageHides, `${cell}: the bar is on screen`).toBe(false);
+            expect.soft(m.pill, `${cell}: the pill only when words are hidden`).toBe(m.boxHides);
           }
           if (m.fit === "pinned")
-            expect(m.lines, `${cell}: three lines above the pill`).toBeGreaterThanOrEqual(3);
-          expect(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
+            expect.soft(m.lines, `${cell}: three lines above the pill`).toBeGreaterThanOrEqual(3);
+          expect.soft(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
         }
       }
     });
