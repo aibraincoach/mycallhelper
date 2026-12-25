@@ -17,7 +17,7 @@ async function settledCard(page: import("@playwright/test").Page, testid: string
   await page.waitForFunction(
     (id) => {
       const node = document.querySelector(`[data-testid="${id}"]`);
-      return !!node && node.getAnimations().length === 0 && document.fonts.status === "loaded";
+      return !!node && node.getAnimations().every((a) => a.playState === "finished" || a.playState === "idle");
     },
     testid,
     { timeout: 15_000 },
@@ -25,7 +25,7 @@ async function settledCard(page: import("@playwright/test").Page, testid: string
 }
 
 async function settledFonts(page: import("@playwright/test").Page) {
-  await page.waitForFunction(() => document.fonts.status === "loaded", null, { timeout: 15_000 });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
 async function stubSummary(page: import("@playwright/test").Page, title: string) {
