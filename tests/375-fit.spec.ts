@@ -43,6 +43,43 @@ test("after a failed Try again the problem title keeps focus and is in view", as
   await expect(title, "the title scrolls into view").toBeInViewport({ ratio: 1 });
 });
 
+// The owner's one-screen rule: at 100% the start page needs no scroll and no pill, on phones held
+// upright or on their side, tablets and laptops. The picture shows whole or not at all.
+test("the start page is one screen at 100%, and its picture is never cut", async ({ page }) => {
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  const sizes: Array<[number, number, "whole" | "short" | "absent"]> = [
+    [320, 568, "absent"], [320, 640, "absent"], [360, 640, "short"], [360, 740, "short"], [360, 780, "short"],
+    [360, 800, "short"], [375, 667, "short"], [375, 812, "short"], [390, 844, "whole"], [393, 851, "whole"],
+    [412, 732, "short"], [412, 915, "whole"], [430, 932, "whole"], [667, 375, "absent"], [844, 390, "absent"],
+    [932, 430, "absent"], [768, 1024, "whole"], [1024, 768, "whole"], [1280, 800, "whole"], [1366, 768, "whole"],
+  ];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${APP}welcome`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height, want] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    const m = await page.evaluate(() => {
+      const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+      const frame = q("onboarding-capture").getBoundingClientRect();
+      const slot = q("onboarding-capture").parentElement!.getBoundingClientRect();
+      const seen = frame.width > 0 && frame.left < slot.right - 1;
+      const cut = seen && (frame.bottom > Math.min(slot.bottom, innerHeight) + 1 || frame.right > slot.right + 1);
+      const short = q("scene-newest-note").getBoundingClientRect().height === 0;
+      const ids = ["onboarding-subline", "welcome-try-sample", "welcome-start-real-call", "onboarding-privacy", "welcome-help-link"];
+      return {
+        fit: q("welcome-onboarding").dataset.barFit,
+        pill: !!document.querySelector('[data-testid="more-below"][data-shown="true"]'),
+        scrolls: document.documentElement.scrollHeight - innerHeight,
+        out: ids.filter((id) => q(id).getBoundingClientRect().bottom > innerHeight + 0.5 || q(id).getBoundingClientRect().height === 0),
+        picture: !seen ? "absent" : cut ? "cut" : short ? "short" : "whole",
+      };
+    });
+    expect.soft(m, `${width}x${height}`).toEqual({ fit: "fits", pill: false, scrolls: 0, out: [], picture: want });
+  }
+});
+
 for (const screen of [SCREENS[0], SCREENS[1], SCREENS[2]]) {
   test(`${screen.name}: Aa from 100 to 200% re-measures without resizing`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
@@ -81,7 +118,8 @@ for (const screen of SCREENS) {
           const cell = `${screen.name} ${width}x${height} ${100 + step * 25}%`;
           await page.setViewportSize({ width, height });
           await page.evaluate(() => scrollTo(0, 0));
-          await page.waitForTimeout(100);
+          // The pill comes from an IntersectionObserver, a moment after the layout.
+          await page.waitForTimeout(250);
           const m = await page.evaluate(
             ({ layout, scroll, words, button }) => {
               const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;

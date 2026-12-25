@@ -47,7 +47,8 @@
   flex: none;
   width: 1px;
   height: 1px;
-  margin-top: -1px;
+  /* Right at the end of the words: takes back the column's gap too. */
+  margin-top: calc(-1px - var(--space-4));
 }
 
 /* The pill's place, straight above the pinned bar. */
@@ -72,6 +73,11 @@
 .scroll:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
+}
+
+/* The pill and its fade sit right on the bar. */
+.page[data-bar-fit="pinned"] {
+  gap: 0;
 }
 
 .page[data-bar-fit="unpinned"] {
@@ -192,12 +198,13 @@
 
 /* Pinned bar, on phones under 500px wide: olive 64px Try again, "Go to My calls" 12px under it. */
 @media (max-width: 499.98px) {
-  .bar {
-    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  .page:not([data-bar-fit="fits"]) .bar {
+    padding: var(--space-4) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+  .page[data-bar-fit="pinned"] .bar {
     border-top: 1px solid var(--color-card-border);
   }
-  .tryAgain {
-    width: 100%;
+  .page:not([data-bar-fit="fits"]) .tryAgain {
     min-height: 64px;
   }
 }

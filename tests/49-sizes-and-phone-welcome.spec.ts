@@ -213,13 +213,11 @@ test.describe("Welcome front page (issue 263)", () => {
               return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
             }),
         );
-        // Issue 375: the privacy line and help link come before the buttons now.
-        // Designer ruling (Dec 25, 22:57 UTC): the help link stays at every size.
-        expect(buttons.map((b) => b.label)).toEqual([
-          "Questions? Read the help",
-          "Try a sample call",
-          "Start on a real call",
-        ]);
+        // Designer ruling (Dec 25, 22:57 UTC): the help link stays at every size. Issue 375: where the
+        // words scroll, it's the last of them, so it comes before the buttons.
+        const fits = (await page.getByTestId("welcome-onboarding").getAttribute("data-bar-fit")) === "fits";
+        const [help, ...actions] = ["Questions? Read the help", "Try a sample call", "Start on a real call"];
+        expect(buttons.map((b) => b.label)).toEqual(fits ? [...actions, help] : [help, ...actions]);
         for (const b of buttons) {
           expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
           expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);

@@ -179,7 +179,8 @@
   flex: none;
   width: 1px;
   height: 1px;
-  margin-top: -1px;
+  /* Right at the end of the words: takes back the column's gap too. */
+  margin-top: calc(-1px - var(--space-4));
 }
 
 /* The pill's place, straight above the pinned bar. */
@@ -193,9 +194,10 @@
 .bar {
   flex: none;
   width: 100%;
+  padding-top: var(--space-4);
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   background: var(--color-page);
 }
 
@@ -225,13 +227,16 @@
 
 
 
-/* Pinned bar, on phones under 500px wide. */
+/* The bar on phones under 500px wide. Where it all fits it looks as it always did; the pinned one
+   is only ever taller, so the choice can't flip. */
 @media (max-width: 499.98px) {
-  .bar {
-    padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  .wrap:not([data-bar-fit="fits"]) .bar {
+    padding: var(--space-4) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+  .wrap[data-bar-fit="pinned"] .bar {
     border-top: 1px solid var(--color-card-border);
   }
-  .button {
+  .wrap:not([data-bar-fit="fits"]) .button {
     width: 100%;
   }
 }

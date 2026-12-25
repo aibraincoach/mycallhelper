@@ -58,6 +58,34 @@ export function Onboarding() {
   const sampleRef = useRef<HTMLAnchorElement>(null);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, []);
 
+  // When everything fits, these come after the buttons. When it doesn't, they join the words that
+  // scroll, with the help link last. Same boxes and margins either way, so the choice can't flip.
+  const how = (
+    <div className={styles.how}>
+      <h2 className="visually-hidden">{o.howTitle}</h2>
+      <ol className={styles.howRows}>
+        {rows.map((row, index) => (
+          <li key={row.key} className={styles.howRow} data-testid={`onboarding-row-${row.key}`}>
+            <span className={`${styles.howNum} ${row.tone}`} aria-hidden="true">
+              {index + 1}
+            </span>
+            <span className={styles.howRowTitle}>{row.title}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+  const meta = (
+    <div className={styles.metaRow}>
+      <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
+        {o.privacy}
+      </p>
+      <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link">
+        {t.help.frontLink}
+      </Link>
+    </div>
+  );
+
   return (
     <section className={styles.onboarding} data-testid="welcome-onboarding" ref={layoutRef}>
       <div className={styles.hero}>
@@ -82,28 +110,12 @@ export function Onboarding() {
                 ) : null}
               </p>
 
-              <div className={styles.how}>
-                <h2 className="visually-hidden">{o.howTitle}</h2>
-                <ol className={styles.howRows}>
-                  {rows.map((row, index) => (
-                    <li key={row.key} className={styles.howRow} data-testid={`onboarding-row-${row.key}`}>
-                      <span className={`${styles.howNum} ${row.tone}`} aria-hidden="true">
-                        {index + 1}
-                      </span>
-                      <span className={styles.howRowTitle}>{row.title}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              <div className={styles.metaRow}>
-                <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
-                  {o.privacy}
-                </p>
-                <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link">
-                  {t.help.frontLink}
-                </Link>
-              </div>
+              {fit === "fits" ? null : (
+                <>
+                  {how}
+                  {meta}
+                </>
+              )}
             </div>
             <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
           </div>
@@ -137,24 +149,32 @@ export function Onboarding() {
               </button>
             </div>
           </div>
+          {fit === "fits" ? (
+            <>
+              {meta}
+              {how}
+            </>
+          ) : null}
           {fit === "unpinned" ? <MoreBelow target={sampleRef} /> : null}
         </div>
 
         {/* Issue 278 (one-second test): one large whole STOP screen inside a plain tablet frame
             (radius 28, 10px ink bezel, 560px wide on laptop, 100% on phone, hidden at 175%+).
-            Every word inside is at least 20px. No collage, backdrop, notepad, tile, or hillside. */}
-        <div className={styles.tabletFrame} data-testid="onboarding-capture" aria-hidden="true">
-          <div className={styles.tabletStop} data-testid="scene-stop-card">
-            <p className={styles.stopWord}>{t.listening.advice.stop.word}</p>
-            <p className={styles.stopHangUp}>{t.listening.advice.stop.hangUp.short}</p>
-            <p className={styles.stopWhy}>He asked for the code the bank texted you. A real bank never asks for it.</p>
-            <span className={styles.stopCallPill}>{callSarah}</span>
-          </div>
+            It shows whole or not at all (.picture). Every word inside is at least 20px. No collage, backdrop, notepad, tile, or hillside. */}
+        <div className={styles.picture} aria-hidden="true">
+          <div className={styles.tabletFrame} data-testid="onboarding-capture">
+            <div className={styles.tabletStop} data-testid="scene-stop-card">
+              <p className={styles.stopWord}>{t.listening.advice.stop.word}</p>
+              <p className={styles.stopHangUp}>{t.listening.advice.stop.hangUp.short}</p>
+              <p className={styles.stopWhy}>He asked for the code the bank texted you. A real bank never asks for it.</p>
+              <span className={styles.stopCallPill}>{callSarah}</span>
+            </div>
 
-          <div className={styles.tabletNoteWrap}>
-            <div className={styles.tabletNote} data-testid="scene-newest-note">
-              <span className={styles.tabletNoteTime}>4:12</span>
-              <span className={styles.tabletNoteText}>Asks you to read back the 6-digit code texted to you.</span>
+            <div className={styles.tabletNoteWrap}>
+              <div className={styles.tabletNote} data-testid="scene-newest-note">
+                <span className={styles.tabletNoteTime}>4:12</span>
+                <span className={styles.tabletNoteText}>Asks you to read back the 6-digit code texted to you.</span>
+              </div>
             </div>
           </div>
         </div>
