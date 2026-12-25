@@ -116,8 +116,9 @@ test.describe("mic step", () => {
       await page.goto(`${APP}allow-microphone`);
       await waitForHydration(page);
       await page.evaluate(() => document.fonts.ready);
-      // Issue 406: the pill only shows in More below cells; these are pinned.
-      await expect(page.getByTestId("more-below")).toHaveCount(0);
+      // Issue 406: 320x568 can't show the whole notice, so its words scroll with the pill.
+      if (vp.width === 320) await expect(page.getByTestId("more-below")).toBeVisible();
+      else await expect(page.getByTestId("more-below")).toHaveCount(0);
       await expect(page.getByTestId("allow-prompt-sample")).toBeHidden();
       const m = await page.evaluate(() => {
         const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!;
@@ -165,14 +166,13 @@ test.describe("mic step", () => {
     expect(m.scrollX, "no sideways scroll").toBeLessThanOrEqual(0);
   });
 
-  // PR #406: at 175%+ the drawing hides and the bar stays pinned, so the long notice
-  // scrolls above it; no words are hidden or cut off. 320x568 left this loop:
-  // at 175/200% it is a More below cell now, so the bar isn't pinned there.
+  // PR #406: at 175%+ the drawing hides. Where three lines of the notice fit, the bar stays
+  // pinned and the long notice scrolls above it; no words are hidden or cut off.
   for (const vp of [
-    { width: 390, height: 844 },
-    { width: 360, height: 780 },
-  ])
-    for (const step of [3, 4] as const) {
+    { width: 390, height: 844, steps: [3, 4] },
+    { width: 360, height: 780, steps: [3] },
+  ] as const)
+    for (const step of vp.steps) {
       const pct = step === 3 ? 175 : 200;
       test(`${vp.width}x${vp.height} ${pct}%: drawing hidden, bar pinned, nothing clipped`, async ({ page }) => {
         await page.setViewportSize(vp);
@@ -180,7 +180,7 @@ test.describe("mic step", () => {
         await page.goto(`${APP}allow-microphone`);
         await waitForHydration(page);
         await page.evaluate(() => document.fonts.ready);
-        await expect(page.getByTestId("more-below")).toHaveCount(0);
+        await expect(page.getByTestId("more-below"), "there is more to read").toBeVisible();
         await expect(page.getByTestId("allow-prompt-sample")).toBeHidden();
         const m = await page.evaluate(() => {
           const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!;
@@ -218,9 +218,6 @@ test.describe("mic step", () => {
         const titleBox = await page.locator("h1").boundingBox();
         expect(titleBox, "the title exists").not.toBeNull();
         expect(titleBox!.y, "the title scrolls away with the rest").toBeLessThan(yBefore - 0.5);
-        if (vp.width === 320 && step === 4) {
-          await page.screenshot({ path: proofPath("micstep/phone-320x568-200.png") });
-        }
       });
     }
 });
@@ -247,22 +244,12 @@ test("back button: /my-calls when a call is saved, / when none", async ({ page }
   await expect(page.getByTestId("top-bar-my-calls")).toHaveAttribute("href", "/my-calls");
 });
 
-// Issue 406 (More below): in these cells the button isn't pinned — the page scrolls
-// and the pill takes the person down. 175% and 200% on phones under 500px wide and
-// under 760px tall; 150% on short phones.
+// Issue 406: which English cells can't show three lines of the notice above a pinned bar.
+// components/useBarFit.ts measures this; the list here is what it must come to.
 function isMoreBelowCell(w: number, h: number, step: number): boolean {
-  if (w >= 500) return false;
-  if (step === 3 || step === 4) return h < 760;
-  if (step === 2) return h < 700;
-  return false;
-}
-
-// Proposal kept: 125% on very short phones; and 175%/200% on phones 760px
-// or taller, where the signed b0ee5c9 keeps the scrolling words with the Block
-// link among them and only the button pinned.
-function isKeptCell(w: number, h: number, step: number): boolean {
-  if (step === 1 && w < 500 && h < 600) return true;
-  if ((step === 3 || step === 4) && w < 500 && h >= 760) return true;
+  if (w === 320) return step >= 1;
+  if (h === 640) return step >= 2;
+  if (h === 780) return step === 4;
   return false;
 }
 
@@ -430,35 +417,31 @@ for (const c of AUDIT_CELLS) {
           await expect(msg, "the blocked message shows").toBeVisible();
           const startTop = await msg.evaluate((el) => el.getBoundingClientRect().top);
           expect(startTop, "the message starts on screen right after Block").toBeGreaterThanOrEqual(-0.5);
-          const walk = await page.evaluate(() => {
+          // From where the person lands, scroll down in small steps: every line of the message must
+          // show whole between the top bar and the pill (or the screen's edge), with nothing over it.
+          const unread = await page.evaluate(async () => {
             const doc = document.scrollingElement!;
-            const band = () => {
-              const bar = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom;
-              const pill = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect().top;
-              const hit = (py: number) => {
-                const el = document.elementFromPoint(window.innerWidth / 2, py);
-                return !!el?.closest?.('[data-testid="allow-blocked"], [data-testid="allow-continue"]');
-              };
-              // The band's middle must show the message, uncovered by anything fixed.
-              const mid = bar + (pill - bar) / 2;
-              return hit(mid);
-            };
+            const text = document.querySelector('[data-testid="allow-blocked"]')!;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const read = new Set<number>();
             const max = doc.scrollHeight - window.innerHeight;
-            const tops: number[] = [];
-            let covered = true;
-            for (let y = 0; y <= max; y += 120) {
-              doc.scrollTop = y;
-              doc.getBoundingClientRect();
-              tops.push(document.querySelector('[data-testid="allow-blocked"]')!.getBoundingClientRect().top);
-              covered = covered && band();
+            for (let y = doc.scrollTop; ; y = Math.min(max, y + 40)) {
+              doc.scrollTo({ top: y, behavior: "instant" });
+              // Two frames: the pill comes and goes with an observer.
+              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+              const top = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom;
+              const pill = document.querySelector('[data-testid="more-below"][data-shown="true"] button');
+              const bottom = pill?.getBoundingClientRect().top ?? window.innerHeight;
+              [...range.getClientRects()].forEach((r, line) => {
+                const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                if (r.top >= top - 1 && r.bottom <= bottom + 1 && over === text) read.add(line);
+              });
+              if (y >= max) break;
             }
-            doc.scrollTop = max;
-            return { tops, covered };
+            return range.getClientRects().length - read.size;
           });
-          expect(walk.covered, "every line shows uncovered while scrolling").toBe(true);
-          for (let i = 1; i < walk.tops.length; i += 1) {
-            expect(walk.tops[i - 1] - walk.tops[i], "no line skipped between steps").toBeLessThanOrEqual(130);
-          }
+          expect(unread, "every line of the message can be read").toBe(0);
           const end = await page.evaluate(() => {
             const b = document.querySelector('[data-testid="allow-continue"]')!;
             const br = b.getBoundingClientRect();
@@ -487,34 +470,29 @@ for (const c of AUDIT_CELLS) {
             });
           }
         }
-      } else if (isKeptCell(c.w, c.h, step)) {
-        test(`${name}: kept proposal — fade, scroll link, pinned bar`, async ({ page }) => {
+      } else {
+        test(`${name}: pinned bar, scrolling words, pill to the end`, async ({ page }) => {
           await openMic(page, cell);
-          // The 125% short proposal stays: bar pinned with the button, scrolling
-          // words under their own fade, Block link with the words.
+          await expect(page.getByTestId("allow-microphone-screen")).toHaveAttribute("data-bar-fit", "pinned");
+          // The Block link ends the words; only the button stays in the bar.
           await expect(page.getByTestId("allow-blocked-link")).toBeHidden();
           await expect(page.getByTestId("allow-blocked-link-scroll")).toBeVisible();
-          const fade = page.getByTestId("allow-scroll-fade");
-          await expect(fade, "the fade shows").toBeVisible();
-          expect(await fade.evaluate((el) => el.getBoundingClientRect().height), "the fade is 48px").toBeCloseTo(48, 0);
-          await expect(pillBox(page), "no More below pill").toHaveCount(0);
-          expect(await documentScrollX(page), "no sideways scroll").toBeLessThanOrEqual(0);
-        });
-      } else {
-        test(`${name}: pinned bar, no proposal, no pill`, async ({ page }) => {
-          await openMic(page, cell);
-          // Everywhere else stays as signed: the bar keeps button and Block link,
-          // the title sticks, and neither the proposal nor the pill appears.
-          await expect(page.getByTestId("allow-blocked-link")).toBeVisible();
-          await expect(page.getByTestId("allow-blocked-link-scroll")).toBeHidden();
-          await expect(page.getByTestId("allow-scroll-fade")).toBeHidden();
-          await expect(pillBox(page), "no More below pill").toHaveCount(0);
-          const stuck = await page.evaluate(() => {
-            const s = document.querySelector('[data-testid="allow-scroll"]')!;
-            s.scrollTop = s.scrollHeight;
-            return document.querySelector("h1")!.getBoundingClientRect().top;
+          const box = pillBox(page);
+          await expect(box, "the pill shows").toBeVisible();
+          const gap = await page.evaluate(() => {
+            const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!.getBoundingClientRect();
+            const pill = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();
+            return bar.top - pill.bottom;
           });
-          expect(stuck, "the title stays fixed").toBeGreaterThanOrEqual(-0.5);
+          expect(gap, "the pill sits above the bar").toBeGreaterThanOrEqual(11);
+          for (let i = 0; i < 8 && (await box.getAttribute("data-shown")) === "true"; i += 1) {
+            await box.locator("button").click();
+            await page.waitForTimeout(250);
+          }
+          await expect(box, "gone at the end of the words").toHaveAttribute("data-shown", "false");
+          await expect(page.getByTestId("allow-blocked-link-scroll")).toBeInViewport({ ratio: 0.95 });
+          await expect(page.getByTestId("allow-continue"), "Allow never left the screen").toBeInViewport({ ratio: 0.99 });
+          expect(await documentScrollX(page), "no sideways scroll").toBeLessThanOrEqual(0);
         });
       }
     }
@@ -583,38 +561,6 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) {
   }
 }
 
-// Both sides of each limit: the pill shows just under it and stays away just at it.
-for (const [w, h, step, pill] of [
-  [360, 759, 4, true],
-  [360, 760, 4, false],
-  [360, 699, 2, true],
-  [360, 700, 2, false],
-] as const) {
-  const pct = [100, 125, 150, 175, 200][step];
-  test(`limit ${w}x${h} ${pct}%: ${pill ? "pill and scrolling page" : "pinned bar, no pill"}`, async ({ page }) => {
-    await page.setViewportSize({ width: w, height: h });
-    await seedSettings(page, { textStep: step, contrast: "normal" });
-    await page.goto(`${APP}allow-microphone`);
-    await waitForHydration(page);
-    await page.evaluate(() => document.fonts.ready);
-    if (pill) {
-      await expect(page.getByTestId("more-below"), "the pill shows").toBeVisible({ timeout: 10_000 });
-      const off = await page.evaluate(() => {
-        const r = document.querySelector('[data-testid="allow-continue"]')!.getBoundingClientRect();
-        return r.top < 0 || r.bottom > window.innerHeight + 0.5;
-      });
-      expect(off, "Allow is not fully on screen").toBe(true);
-    } else {
-      await expect(page.getByTestId("more-below"), "no pill").toHaveCount(0);
-      const m = await page.evaluate(() => {
-        const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!;
-        return { barBottom: bar.getBoundingClientRect().bottom, viewport: window.innerHeight };
-      });
-      expect(m.barBottom, "the bar stays pinned").toBeGreaterThanOrEqual(m.viewport - 1);
-    }
-  });
-}
-
 // Blocked state on the signed phones at 200%: the message and Try again both fit.
 for (const vp of [
   { width: 390, height: 844 },
@@ -628,7 +574,7 @@ for (const vp of [
       await page.goto(`${APP}allow-microphone`);
       await waitForHydration(page);
       await page.evaluate(() => document.fonts.ready);
-      await page.getByTestId("allow-blocked-link").click();
+      await page.locator('[data-testid^="allow-blocked-link"]:visible').click();
       const m = await page.evaluate(() => {
         const r = document.querySelector('[data-testid="allow-blocked"]')!.getBoundingClientRect();
         const b = document.querySelector('[data-testid="allow-continue"]')!;
@@ -640,7 +586,7 @@ for (const vp of [
         };
       });
       expect(m.msgIn, "the whole blocked message reads").toBe(true);
-      expect(m.tryAgain, "the button offers Try again").toContain("Try again");
+      expect(m.tryAgain, "the button offers Try again").toContain({ en: "Try again", fr: "Réessayer", es: "Intentar de nuevo" }[lang]);
       expect(m.btnIn, "Try again is on screen").toBe(true);
     });
   }

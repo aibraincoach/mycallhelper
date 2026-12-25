@@ -6,6 +6,7 @@ import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { MoreBelow } from "@/components/MoreBelow";
+import { useBarFit } from "@/components/useBarFit";
 import styles from "./allow-microphone.module.css";
 
 // Mic step (board Missing-C frame 10): Literata title, the lead line, a two-paragraph muted
@@ -19,27 +20,19 @@ export function AllowMicrophoneScreen() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  // Issue 406 (More below): the Allow button is the pill's target in the cells
-  // where the button isn't pinned; the blocked message scrolls into view there.
+  // Issue 406: the bar stays pinned while at least three lines of the notice show above the
+  // pill; otherwise it follows the words (components/useBarFit.ts).
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const wordsEndRef = useRef<HTMLSpanElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
   const blockedRef = useRef<HTMLParagraphElement>(null);
+  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: noticeRef }, [blocked]);
   useEffect(() => {
     // Only where the page itself scrolls; elsewhere the message is in the pinned bar.
-    if (blocked && document.documentElement.scrollHeight > window.innerHeight + 1) {
-      blockedRef.current?.scrollIntoView({ block: "start" });
-    }
-  }, [blocked]);
-  // Proposal cells kept for 125% short screens and 175/200% at 760px and up:
-  // the words scroll under their own fade while the bar stays pinned.
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [atEnd, setAtEnd] = useState(false);
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) setAtEnd(el.scrollHeight - el.scrollTop - el.clientHeight <= 1);
-  }, []);
-  const onWordsScroll = (el: HTMLDivElement) => {
-    setAtEnd(el.scrollHeight - el.scrollTop - el.clientHeight <= 1);
-  };
+    if (blocked && fit === "unpinned") blockedRef.current?.scrollIntoView({ block: "start" });
+  }, [blocked, fit]);
 
   const onContinue = async () => {
     setBusy(true);
@@ -62,14 +55,9 @@ export function AllowMicrophoneScreen() {
   };
 
   return (
-    <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      <div
-        className={styles.micScroll}
-        data-testid="allow-scroll"
-        ref={scrollRef}
-        onScroll={(e) => onWordsScroll(e.currentTarget)}
-      >
-        {/* Sticky header at 100-125% (fixed); scrolls with the rest in proposal cells. */}
+    <div className={styles.micLayout} data-testid="allow-microphone-screen" ref={layoutRef}>
+      <div className={styles.micScroll} data-testid="allow-scroll" ref={scrollRef}>
+        {/* Stays put while everything fits; otherwise it scrolls with the rest. */}
         <div className={styles.micHead}>
           <h1 className={styles.title}>{a.title}</h1>
           <p className={styles.lead}>
@@ -79,7 +67,7 @@ export function AllowMicrophoneScreen() {
           </p>
         </div>
         {/* The privacy notice: two short paragraphs above the drawing, directly after the lead. */}
-        <div className={styles.notice} data-testid="allow-notice">
+        <div className={styles.notice} data-testid="allow-notice" ref={noticeRef}>
           <p className={styles.quietNote} data-testid="allow-quiet-note">
             {n.sent}
           </p>
@@ -97,8 +85,7 @@ export function AllowMicrophoneScreen() {
             </div>
           </div>
         </div>
-        {/* Proposal cells kept above: the Block link at the end of the scrolling
-            words, and the fade under them. Hidden everywhere else. */}
+        {/* Pinned bar, scrolling words: the Block link ends the words. Hidden otherwise. */}
         {!blocked ? (
           <button
             type="button"
@@ -109,13 +96,13 @@ export function AllowMicrophoneScreen() {
             {a.blockedLink}
           </button>
         ) : null}
-        <div
-          className={styles.scrollFade}
-          data-testid="allow-scroll-fade"
-          data-hidden={atEnd}
-          aria-hidden="true"
-        />
+        <span ref={wordsEndRef} className={styles.wordsEnd} aria-hidden="true" />
       </div>
+      {fit === "pinned" ? (
+        <div className={styles.pillAnchor}>
+          <MoreBelow target={wordsEndRef} scroller={scrollRef} />
+        </div>
+      ) : null}
       <div className={styles.actionBar}>
         {blocked ? (
           <p className={styles.blocked} role="alert" data-testid="allow-blocked" ref={blockedRef}>
@@ -143,7 +130,7 @@ export function AllowMicrophoneScreen() {
           </button>
         ) : null}
       </div>
-      <MoreBelow target={continueRef} />
+      {fit === "unpinned" ? <MoreBelow target={continueRef} /> : null}
     </div>
   );
 }
