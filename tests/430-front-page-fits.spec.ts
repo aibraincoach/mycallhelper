@@ -10,6 +10,17 @@ import { previewLang } from "./i18n-helpers";
 const WIDTHS = [320, 344, 360, 390, 768, 1366] as const;
 
 for (const lang of ["en", "fr", "es"] as const) {
+  test(`h1 stays 72px on a laptop at 100%, ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    if (lang !== "en") await previewLang(page, lang);
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    const fs = await page.locator("#hero-title").evaluate((el) => getComputedStyle(el).fontSize);
+    expect(fs, `h1 is 72px at 1366, 100%, ${lang}`).toBe("72px");
+  });
+
   test(`front page fits 320 to 390, ${lang}`, async ({ page }) => {
     test.setTimeout(120_000);
     await seedSettings(page, { textStep: 0, contrast: "normal" });
