@@ -697,33 +697,47 @@
   }
 }
 
-/* Short landscape screens keep two columns so the newest note keeps its room: the card on
-   the left, "What they said" above the notes on the right. */
+/* Issue 414: short wide windows keep two columns so the newest note keeps its room. Bar, title and
+   both columns share one 1120px container: the card on the left hugs its text, "What they said"
+   sits level with its top, above the notes. From 600px tall only larger text needs this. */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
+  body:has(.listening:not([data-level="stop"])) header[data-testid="top-bar"] {
+    padding-left: max(32px, calc((100vw - 1120px) / 2 + 32px));
+    padding-right: max(32px, calc((100vw - 1120px) / 2 + 32px));
+  }
   .listening:not([data-level="stop"]) .listen-head {
-    max-width: none;
-    padding-left: var(--space-5);
-    padding-right: var(--space-5);
+    max-width: 1120px;
+    padding-left: 32px;
+    padding-right: 32px;
   }
   .listening:not([data-level="stop"]) .listening-body {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: var(--space-5);
-    row-gap: 0;
-    max-width: none;
-    padding: var(--space-3) var(--space-5) var(--space-4);
+    max-width: 1120px;
+    padding: var(--space-3) 32px var(--space-4);
   }
-  .listening:not([data-level="stop"]) .advice {
+  .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .listening-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 32px;
+    row-gap: 0;
+  }
+  .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .advice {
     grid-column: 1;
     grid-row: 1 / 3;
+    align-self: start;
     min-width: 0;
+    margin-top: 0;
   }
-  .listening:not([data-level="stop"]) .v4-said-label {
+  .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .v4-warn,
+  .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .v4-card {
+    min-height: 0;
+  }
+  .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .v4-said-label {
     grid-column: 2;
     grid-row: 1;
+    padding-top: 0;
   }
-  .listening:not([data-level="stop"]) .notes {
+  .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .notes {
     grid-column: 2;
     grid-row: 2;
     min-width: 0;
@@ -731,40 +745,43 @@
   }
 }
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 699.98px) {
-  [data-text-step="2"] .listening:not([data-level="stop"]) .listen-head,
-  [data-text-step="3"] .listening:not([data-level="stop"]) .listen-head,
-  [data-text-step="4"] .listening:not([data-level="stop"]) .listen-head {
-    max-width: none;
-    padding-left: var(--space-5);
-    padding-right: var(--space-5);
+  html:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) body:has(.listening:not([data-level="stop"])) header[data-testid="top-bar"] {
+    padding-left: max(32px, calc((100vw - 1120px) / 2 + 32px));
+    padding-right: max(32px, calc((100vw - 1120px) / 2 + 32px));
   }
-  [data-text-step="2"] .listening:not([data-level="stop"]) .listening-body,
-  [data-text-step="3"] .listening:not([data-level="stop"]) .listening-body,
-  [data-text-step="4"] .listening:not([data-level="stop"]) .listening-body {
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]) .listen-head {
+    max-width: 1120px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]) .listening-body {
+    max-width: 1120px;
+    padding: var(--space-3) 32px var(--space-4);
+  }
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .listening-body {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    column-gap: var(--space-5);
+    column-gap: 32px;
     row-gap: 0;
-    max-width: none;
-    padding: var(--space-3) var(--space-5) var(--space-4);
   }
-  [data-text-step="2"] .listening:not([data-level="stop"]) .advice,
-  [data-text-step="3"] .listening:not([data-level="stop"]) .advice,
-  [data-text-step="4"] .listening:not([data-level="stop"]) .advice {
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .advice {
     grid-column: 1;
     grid-row: 1 / 3;
+    align-self: start;
     min-width: 0;
+    margin-top: 0;
   }
-  [data-text-step="2"] .listening:not([data-level="stop"]) .v4-said-label,
-  [data-text-step="3"] .listening:not([data-level="stop"]) .v4-said-label,
-  [data-text-step="4"] .listening:not([data-level="stop"]) .v4-said-label {
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .v4-warn,
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .v4-card {
+    min-height: 0;
+  }
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .v4-said-label {
     grid-column: 2;
     grid-row: 1;
+    padding-top: 0;
   }
-  [data-text-step="2"] .listening:not([data-level="stop"]) .notes,
-  [data-text-step="3"] .listening:not([data-level="stop"]) .notes,
-  [data-text-step="4"] .listening:not([data-level="stop"]) .notes {
+  :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening:not([data-level="stop"]):not([data-connecting]):not([data-connect-failed]) .notes {
     grid-column: 2;
     grid-row: 2;
     min-width: 0;

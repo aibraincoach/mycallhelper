@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
-import { midWordBreaks, proofPath, seedSettings, writeProofText } from "./helpers";
+import { APP, midWordBreaks, proofPath, seedSettings, writeProofText } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { installFakeCall, routeFakeCall } from "./73-real-path";
 
 // Wave C proof: the 48-config listening matrix. 4 surfaces x 100/200% x
 // contrast off/on x the three states, on the live screen (scripted source and
@@ -502,4 +503,81 @@ test.describe("short wide window positions", () => {
       }
     }
   }
+});
+
+// Issue 414 (designer's shared container): on wide short windows the bar, date,
+// title and both columns share one 1120px container with 32px sides: bar pill
+// and card share the left edge, Aa and the notes the right edge. STOP keeps its
+// own 688px card. The failed card is centred again.
+const CONTAINER_CELLS = [
+  { width: 1366, height: 480, pct: 100, textStep: 0 },
+  { width: 1151, height: 691, pct: 200, textStep: 4 },
+];
+
+test.describe("short wide shared container", () => {
+  for (const size of CONTAINER_CELLS) {
+    test(`calm ${size.width}x${size.height} at ${size.pct}%: shared edges`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await seedSettings(page, { textStep: size.textStep, contrast: "normal" });
+      await routeChecks(page, sampleReply);
+      await openScripted(page, { helper: SARAH });
+      await say(page, SAMPLE_LINES[0]);
+      await expect(page.getByTestId("tip-card")).toBeVisible({ timeout: 10_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const m = await page.evaluate(() => {
+        const pill = document.querySelector('[data-testid="listening-pill"]')!.getBoundingClientRect();
+        const card = document.querySelector("[data-advice]")!.getBoundingClientRect();
+        const aa = document.querySelector('[data-testid="text-size-trigger"]')!.getBoundingClientRect();
+        const notes = document.querySelector("[data-notes]")!.getBoundingClientRect();
+        const said = document.querySelector(".v4-said-label")!.getBoundingClientRect();
+        return {
+          // 1. Pill and card share the left edge; Aa and the notes the right edge.
+          leftGap: Math.abs(pill.left - card.left),
+          rightGap: Math.abs(aa.right - notes.right),
+          // 2. "What they said" sits level with the card's top.
+          saidTop: Math.abs(said.top - card.top),
+        };
+      });
+      const cell = `${size.width}x${size.height} ${size.pct}%`;
+      expect(m.leftGap, `${cell}: pill and card share the left edge`).toBeLessThanOrEqual(2);
+      expect(m.rightGap, `${cell}: Aa and the notes share the right edge`).toBeLessThanOrEqual(2);
+      expect(m.saidTop, `${cell}: said label level with the card top`).toBeLessThanOrEqual(2);
+    });
+  }
+
+  test("1366x480: the failed card is centred", async ({ page }) => {
+    // 3. Fails on 2f69de0, where the failed card sat in the right-hand column.
+    await installFakeCall(page);
+    await routeFakeCall(page, sampleReply);
+    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 503, body: "{}" }));
+    await page.setViewportSize({ width: 1366, height: 480 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    if (!page.url().startsWith("http")) await page.goto(APP);
+    await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+    await page.goto(`${APP}listening`);
+    const card = page.getByTestId("listen-connect-failed");
+    await expect(card, "the failed card shows").toBeVisible({ timeout: 20_000 });
+    const m = await page.evaluate(() => {
+      const r = document.querySelector('[data-testid="listen-connect-failed"]')!.getBoundingClientRect();
+      return { centreGap: Math.abs(r.left + r.width / 2 - window.innerWidth / 2) };
+    });
+    expect(m.centreGap, "the failed card is centred").toBeLessThanOrEqual(2);
+  });
+
+  test("1151x691 at 200%: STOP keeps its 688px card", async ({ page }) => {
+    // 4. STOP is untouched by the container: same card as today.
+    await page.setViewportSize({ width: 1151, height: 691 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const m = await page.evaluate(() => {
+      const card = document.querySelector("[data-advice]")!.getBoundingClientRect();
+      return { width: card.width };
+    });
+    expect(m.width, "STOP card is 688px").toBeGreaterThanOrEqual(686);
+    expect(m.width, "STOP card is 688px").toBeLessThanOrEqual(690);
+  });
 });
