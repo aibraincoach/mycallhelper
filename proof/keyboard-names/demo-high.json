@@ -4,46 +4,36 @@
  "title": "Sample call · My Call Helper",
  "lang": "en",
  "headings": [
-  "h1 Try a practice call first."
+  "h1 Sample call"
  ],
  "stops": [
   {
    "i": 0,
    "role": "link",
-   "name": "Back",
+   "name": "My calls",
    "tag": "a",
    "testid": "top-bar-my-calls",
-   "top": 8,
-   "left": 8,
+   "top": 7,
+   "left": 16,
    "ring": "outline 3px solid"
   },
   {
    "i": 1,
-   "role": "link",
-   "name": "Help",
-   "tag": "a",
-   "testid": "top-bar-help",
-   "top": 8,
-   "left": 290,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 7,
+   "left": 330,
    "ring": "outline 3px solid"
   },
   {
    "i": 2,
    "role": "button",
-   "name": "Text size, contrast, and language",
-   "tag": "button",
-   "testid": "text-size-trigger",
-   "top": 8,
-   "left": 338,
-   "ring": "outline 3px solid"
-  },
-  {
-   "i": 3,
-   "role": "button",
-   "name": "Start the practice call",
+   "name": "Start the sample call",
    "tag": "button",
    "testid": "demo-start-button",
-   "top": 449,
+   "top": 235,
    "left": 32,
    "ring": "outline 3px solid"
   }

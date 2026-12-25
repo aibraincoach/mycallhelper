@@ -4,7 +4,7 @@
  "title": "Listening to your call · My Call Helper",
  "lang": "en",
  "headings": [
-  "h1 Listening",
+  "h1 Listening to your call",
   "h2 Be careful",
   "h2 Notes"
  ],
@@ -12,31 +12,51 @@
   {
    "i": 0,
    "role": "button",
-   "name": "Text size, contrast, and language",
+   "name": "Stop listening",
    "tag": "button",
-   "testid": "text-size-trigger",
-   "top": 8,
-   "left": 330,
+   "testid": "stop-listening",
+   "top": 7,
+   "left": 184,
    "ring": "outline 3px solid"
   },
   {
    "i": 1,
-   "role": "tabpanel",
-   "name": "Notes",
-   "tag": "div",
-   "testid": "note-scroll",
-   "top": 565,
-   "left": 16,
+   "role": "button",
+   "name": "Text size and contrast",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 7,
+   "left": 330,
    "ring": "outline 3px solid"
   },
   {
    "i": 2,
-   "role": "button",
-   "name": "Stop",
+   "role": "tab",
+   "name": "Notes",
    "tag": "button",
-   "testid": "stop-listening",
-   "top": 771,
-   "left": 266,
+   "testid": "2",
+   "top": 523,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "tab",
+   "name": "Everything said",
+   "tag": "button",
+   "testid": "3",
+   "top": 523,
+   "left": 109,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "tabpanel",
+   "name": "Notes",
+   "tag": "div",
+   "testid": "note-scroll",
+   "top": 583,
+   "left": 16,
    "ring": "outline 3px solid"
   }
  ],
