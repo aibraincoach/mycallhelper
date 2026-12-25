@@ -4,39 +4,59 @@
  "title": "Listening to your call · My Call Helper",
  "lang": "en",
  "headings": [
-  "h1 Listening to your call",
-  "h2 STOP",
+  "h1 Listening",
+  "h2 STOP Hang up now.",
   "h2 Notes"
  ],
  "stops": [
   {
    "i": 0,
    "role": "button",
-   "name": "Text size and contrast",
+   "name": "Text size, contrast, and language",
    "tag": "button",
    "testid": "text-size-trigger",
-   "top": 7,
+   "top": 8,
    "left": 330,
    "ring": "outline 3px solid"
   },
   {
    "i": 1,
    "role": "button",
-   "name": "I hung up",
+   "name": "This is a false alarm",
    "tag": "button",
-   "testid": "i-hung-up",
-   "top": 272,
-   "left": 12,
+   "testid": "false-alarm",
+   "top": 417,
+   "left": 36,
    "ring": "outline 3px solid"
   },
   {
    "i": 2,
+   "role": "tabpanel",
+   "name": "Notes",
+   "tag": "div",
+   "testid": "note-scroll",
+   "top": 565,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
    "role": "button",
-   "name": "This is a false alarm",
+   "name": "I hung up",
    "tag": "button",
-   "testid": "false-alarm",
-   "top": 425,
-   "left": 12,
+   "testid": "i-hung-up",
+   "top": 771,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "link",
+   "name": "Call Sarah",
+   "tag": "a",
+   "testid": "stop-call",
+   "top": 771,
+   "left": 198,
    "ring": "outline 3px solid"
   }
  ],

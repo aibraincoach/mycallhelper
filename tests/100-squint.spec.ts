@@ -28,12 +28,13 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 //                  volumeHint 0.0750 (6.61x), topbar 0.0236 (21.0x)
 //    - phone-200:  target 0.4827 vs titleBlock 0.0825 (5.85x), ticks 0.0695 (6.95x),
 //                  volumeHint 0.1846 (2.61x), topbar 0.0236 (20.5x)
-// 3) Listening calm: PASS 3/3, 2 expected test.fail (#347 tip card; black Stop pill exempt;
-//    notes < 0.3 and clipped above the bottom bar since #317):
-//    - laptop-100: tipCard 0.0644 vs olderNote 0.0164 (3.93x), bottomBar 0.0409 (1.57x);
-//                  newest 0.0523 vs olderNote 0.0164 (3.19x), bottomBar 0.0409 (1.28x); notes 0.0411
-//    - phone-100:  tipCard 0.0771 vs bottomBar 0.0666 (1.16x FAIL -> test.fail); notes 0.0526
-//    - phone-200:  tipCard 0.1190 vs olderNote 0.1115 (1.07x FAIL -> test.fail), bottomBar 0.0870 (1.37x); notes 0.0322
+// 3) Listening calm: PASS 3/3, no test.fail (#347 fixed the pale card; black Stop pill exempt;
+//    notes < 0.3 and clipped above the bottom bar since #317). Planner-measured Dec 25,
+//    builder runs to confirm:
+//    - laptop-100: tipCard 0.0810 vs bottomBar 0.0409 (1.98x), olderNote 0.0091;
+//    - phone-100:  tipCard 0.0906 vs bottomBar 0.0666 (1.36x), olderNote 0.0543;
+//    - phone-200:  tipCard 0.1473 vs olderNote 0.1016 (1.45x), bottomBar 0.0781;
+//                  newest note leads 1.26x / 1.46x / 1.35x in its own view, same order.
 // 4) Be careful: PASS 3/3 (black Stop pill exempt; 1.2x kept strict). #317: the notes rival
 //    is clipped above the fixed bottom bar (notesAboveBarRect), so the exempt black Stop pill
 //    and the bar are never measured as "notes":
@@ -407,16 +408,11 @@ for (const cell of CELLS) {
 // holds the hang-up rule — so the calm targets are TWO leads, the tip card and the newest
 // note, with no order between them. Each lead is measured in its own view (the tip card
 // scrolled to the top; the newest note scrolled into view) and must beat every non-lead
-// rival (the older note and the bottom bar) by 1.2x. One cell misses: phone-100 tip card
-// 0.0771 vs bottom bar 0.0666 = 1.16x — a design finding (the grey tip card is light),
-// marked test.fail with those numbers and passed to the designer.
-const CALM_TIP_FINDING: Record<string, string> = {
-  "phone-100": "tip card (0.0771) vs bottom bar (0.0666) = 1.16x < 1.2x",
-  "phone-200": "tip card (0.1190) vs older note (0.1115) = 1.07x < 1.2x (at 200% the older note is 36px text)",
-};
+// rival (the older note and the bottom bar) by 1.2x. #347 fixed the pale card (pale olive,
+// dark olive edge, bold rule): planner-measured Dec 25 at 1.36x / 1.45x / 1.98x weakest
+// lead, so no test.fail. Builder runs confirm.
 for (const cell of CELLS) {
   test(`squint listening calm ${cell.name}: tip card and newest note both lead rivals by ${RATIO}x, notes under ${NOTES_MAX}`, async ({ page }) => {
-    if (CALM_TIP_FINDING[cell.name]) test.fail(true, CALM_TIP_FINDING[cell.name]);
     await openListeningCalm(page, cell);
     const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     // View A: the top of the call, the tip card in the warning space.

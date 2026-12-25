@@ -1,40 +1,60 @@
 {
  "screen": "allow-microphone",
  "contrast": "high",
- "title": "One more step · My Call Helper",
+ "title": "Let me hear the call. · My Call Helper",
  "lang": "en",
  "headings": [
-  "h1 One more step"
+  "h1 Let me hear the call."
  ],
  "stops": [
   {
    "i": 0,
    "role": "link",
-   "name": "My calls",
+   "name": "Back",
    "tag": "a",
    "testid": "top-bar-my-calls",
-   "top": 7,
-   "left": 16,
+   "top": 8,
+   "left": 8,
    "ring": "outline 3px solid"
   },
   {
    "i": 1,
-   "role": "button",
-   "name": "Text size and contrast",
-   "tag": "button",
-   "testid": "text-size-trigger",
-   "top": 7,
-   "left": 330,
+   "role": "link",
+   "name": "Help",
+   "tag": "a",
+   "testid": "top-bar-help",
+   "top": 8,
+   "left": 290,
    "ring": "outline 3px solid"
   },
   {
    "i": 2,
    "role": "button",
-   "name": "Continue",
+   "name": "Text size, contrast, and language",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 8,
+   "left": 338,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "button",
+   "name": "Allow the microphone",
    "tag": "button",
    "testid": "allow-continue",
-   "top": 597,
-   "left": 32,
+   "top": 732,
+   "left": 48,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "button",
+   "name": "I pressed Block by mistake",
+   "tag": "button",
+   "testid": "allow-blocked-link",
+   "top": 800,
+   "left": 92,
    "ring": "outline 3px solid"
   }
  ],
