@@ -100,7 +100,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: var(--sc-border-width) solid var(--color-sc-border);
+  border: var(--sc-control-width) solid var(--color-control-border);
   border-radius: 50%;
   background: var(--color-sc-card);
   color: var(--color-sc-ink);
@@ -202,10 +202,14 @@
   font-size: calc(40px * var(--text-scale));
   width: min(100%, 28rem);
   padding: var(--space-2) var(--space-3);
-  border: var(--sc-border-width) solid var(--color-sc-border);
+  border: var(--sc-control-width) solid var(--color-control-border);
   border-radius: var(--sc-radius-chip);
   background: var(--color-sc-card);
   color: var(--color-sc-ink);
+}
+
+.titleInput:focus-visible {
+  border: 2px solid var(--color-brand);
 }
 
 .titleInput[aria-invalid="true"] {
@@ -282,7 +286,7 @@
 
 .summary :global(.button-secondary) {
   background: var(--color-sc-card);
-  border: var(--sc-border-width) solid var(--color-sc-border);
+  border: var(--sc-control-width) solid var(--color-control-border);
   border-radius: var(--radius-pill);
   color: var(--color-sc-ink);
   min-height: var(--button-primary-min-height);
@@ -292,7 +296,7 @@
 .summary .titleAction:disabled:not([aria-busy="true"]) {
   color: var(--color-sc-muted);
   background: var(--color-sc-card);
-  border-color: var(--color-sc-border);
+  border-color: var(--color-control-disabled);
   border-style: dashed;
   cursor: not-allowed;
 }
@@ -513,6 +517,13 @@
   font-style: italic;
 }
 
+/* 326: the fact's source line under the Warning signs list. */
+.factSource {
+  font-size: calc(15px * var(--text-scale));
+  color: var(--color-sc-muted);
+  margin: var(--space-1) 0 0;
+}
+
 /* To-dos: plain list rows with a checkbox, no card or shadow. */
 .section .todoList {
   list-style: none;
@@ -574,7 +585,7 @@
 }
 
 .summary :global(.text-button) {
-  border: var(--sc-border-width) solid var(--color-sc-border);
+  border: var(--sc-control-width) solid var(--color-control-border);
   border-radius: var(--sc-radius-chip);
   background: var(--color-sc-card);
   color: var(--color-sc-ink);
@@ -588,6 +599,7 @@
 .summary :global(.text-button):disabled {
   color: var(--color-sc-muted);
   border-style: dashed;
+  border-color: var(--color-control-disabled);
 }
 
 .summary .deleteCall {

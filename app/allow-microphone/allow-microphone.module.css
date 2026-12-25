@@ -151,7 +151,7 @@
   /* PR 174 review S2: no opacity. White, muted ink and a dashed edge, drawn inside. */
   background: var(--color-sheet);
   color: var(--color-ink-muted);
-  outline: var(--rule-control) dashed var(--color-field-border);
+  outline: var(--rule-control) dashed var(--color-control-disabled);
   outline-offset: calc(-1 * var(--rule-control));
   cursor: not-allowed;
 }

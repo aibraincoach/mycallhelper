@@ -64,11 +64,12 @@
 }
 .tagFree {
   background: var(--color-front-free);
-  color: var(--color-text);
+  color: var(--color-front-free-text, var(--color-text));
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 3px 10px;
   font-weight: 700;
-  font-size: calc(14px * var(--text-scale));
+  font-size: calc(15px * var(--text-scale));
+  line-height: 1.2;
 }
 
 .h1 {
