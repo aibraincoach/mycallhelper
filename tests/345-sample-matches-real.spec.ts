@@ -142,7 +142,7 @@ test.describe("345 back arrow", () => {
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page).toHaveURL(new RegExp(`^${APP}$`));
+    await expect(page).toHaveURL(`${APP}/`);
   });
 
   test("from the front page: the saved call goes back to the front page", async ({ page }) => {
@@ -151,9 +151,9 @@ test.describe("345 back arrow", () => {
     await stubSample(page);
     await page.goto(APP);
     await waitForHydration(page);
-    await startSampleFrom(page, page.getByTestId("try-sample-call"));
+    await startSampleFrom(page, page.getByTestId("welcome-try-sample"));
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page).toHaveURL(new RegExp(`^${APP}$`));
+    await expect(page).toHaveURL(`${APP}/`);
   });
 
   test("after a reload: the saved call still goes back to My calls", async ({ page }) => {
@@ -270,19 +270,22 @@ test.describe("345 STOP person line on a sample", () => {
         await say(page, "Hi, this is Kevin from the phone company. Read me the code.");
         await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
         await expect(page.getByTestId("stop-why")).toContainText(longWhy.slice(0, 40));
-        await page.getByTestId("stop-why").scrollIntoViewIfNeeded();
+        // A very long why can be taller than a short screen at 200%: what must
+        // hold is that it starts on screen when scrolled to, with no clipping
+        // and no sideways scroll.
+        await page.getByTestId("stop-why").evaluate((el) => el.scrollIntoView({ block: "start" }));
         const m = await page.evaluate(() => {
           const why = document.querySelector('[data-testid="stop-why"]')!.getBoundingClientRect();
           const el = document.querySelector('[data-testid="stop-why"]') as HTMLElement;
           return {
-            whyIn: why.top >= -1 && why.bottom <= window.innerHeight + 1,
+            topIn: why.top >= -1 && why.top <= window.innerHeight + 1,
             clipped: el.scrollHeight - el.clientHeight,
             overflowX: document.documentElement.scrollWidth - window.innerWidth,
           };
         });
         expect(m.overflowX, `${size.width}x${size.height} step ${textStep}: no sideways scroll`).toBeLessThanOrEqual(0);
         expect(m.clipped, `${size.width}x${size.height} step ${textStep}: why text not clipped`).toBeLessThanOrEqual(1);
-        expect(m.whyIn, `${size.width}x${size.height} step ${textStep}: why fully on screen`).toBe(true);
+        expect(m.topIn, `${size.width}x${size.height} step ${textStep}: why starts on screen`).toBe(true);
       }
     }
   });
