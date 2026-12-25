@@ -112,7 +112,6 @@ test.describe("helper email UI (slice 13)", () => {
     }, demo);
     await page.goto(`${APP}call?id=${demo.id}`);
     await waitForHydration(page);
-    await page.getByTestId("sample-end-read-notes").click();
     await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     expect(posted).toBe(0);

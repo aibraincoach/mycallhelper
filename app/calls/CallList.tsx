@@ -6,6 +6,7 @@ import { groupCallsByDay } from "@/lib/calls/group-by-day";
 import { CallRow } from "./CallRow";
 import styles from "@/app/my-calls/my-calls.module.css";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 
 type Props = {
@@ -29,7 +30,7 @@ export function CallList({ calls, searchQuery, now }: Props) {
         <p>{t.myCalls.empty}</p>
         <p>
           {/* #80: create the sample's audio inside the press (needed on Safari). */}
-          <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => primeDemoAudio()}>
+          <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => {primeDemoAudio(); rememberSampleStart(window.location.pathname)}}>
             {t.myCalls.trySample}
           </Link>
         </p>
