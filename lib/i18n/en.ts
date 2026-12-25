@@ -384,6 +384,14 @@ export const en = {
     notNow: "Not now",
   },
 
+  /** #326: the source line under the Warning signs list on the saved call. */
+  facts: {
+    /** Before the linked domain. */
+    source: "Source:",
+    /** After the link; {date} is the day the page was checked. */
+    checked: "· checked {date}",
+  },
+
   summary: {
     writing: "Writing your summary…",
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */

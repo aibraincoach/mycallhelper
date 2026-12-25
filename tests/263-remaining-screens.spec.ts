@@ -76,7 +76,7 @@ test.describe("person form (Welcome edit mode)", () => {
     expect(m.label.weight).toBe("700");
     expect(m.input.h).toBeGreaterThanOrEqual(56);
     expect(m.input.radius).toBe("12px");
-    expect(m.input.border).toBe("1px solid rgb(201, 202, 196)");
+    expect(m.input.border).toBe("1px solid rgb(110, 104, 92)");
     expect(m.input.bg).toBe("rgb(255, 255, 255)");
     // Missing-C frame 16: the olive brand pill (compared against the computed brand token).
     expect(m.save.bg).toBe(m.brand);

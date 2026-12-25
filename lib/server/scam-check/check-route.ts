@@ -17,6 +17,7 @@ import { checkWithFallback, type CheckProviders, type FallbackResult } from "./c
 import type { CheckLang } from "./service";
 import { isLevel, type Level } from "./rules";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
+import { attachFacts, disabledFacts } from "@/lib/facts/attach";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/check-route.ts is server-only.");
@@ -88,7 +89,14 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
   const check = deps.check ?? ((input) => checkWithFallback({ ...input, providers: deps.providers, now }));
 
   if (!takeProviderCall("check", now())) return breakerResponse();
-  const result = await check({ text, lastLevel, seq, lang: (lang as CheckLang | undefined) ?? "en" });
+  const reqLang = (lang as CheckLang | undefined) ?? "en";
+  const result = await check({ text, lastLevel, seq, lang: reqLang });
+  // #326: after validation, in English, attach checked facts to the warnings.
+  // French and Spanish replies come back unchanged, so a card never mixes languages.
+  const reasons =
+    result.ok && reqLang === "en" && result.level !== undefined
+      ? attachFacts(result.level, result.reasons ?? [], text, disabledFacts())
+      : (result.reasons ?? []);
   log({
     t: new Date(now()).toISOString(),
     seq,
@@ -106,7 +114,7 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
     seq: result.seq,
     level: result.level,
     notes: result.notes ?? [],
-    reasons: result.reasons ?? [],
+    reasons,
     highlight: result.highlight ?? null,
     provider: result.provider,
     servedModel: result.servedModel ?? null,

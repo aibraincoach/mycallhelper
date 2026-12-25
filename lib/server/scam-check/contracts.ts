@@ -2,8 +2,14 @@
 // validators (no schema library) and the JSON Schemas sent to the models.
 
 import { isLevel, type Level } from "./rules";
+import type { ShownFact } from "../../facts/facts";
 
-export type Reason = { quote: string; why: string };
+/**
+ * `fact` is server-side only: the AI's reply must not carry one (`reasonErrors`
+ * below still rejects extra keys, so an AI-sent fact fails validation). The
+ * routes attach facts after validation.
+ */
+export type Reason = { quote: string; why: string; fact?: ShownFact };
 
 /** Packet §5: the in-call check. */
 export type CheckResult = {

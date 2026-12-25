@@ -156,6 +156,7 @@
   --color-link: #46521a;
   --color-focus: #46521a;
   --color-brand-accent: #ffffff; /* the wave on the Listening pill */
+  --color-control-disabled: #8a8579; /* mark and dashed edge of a control that can't be pressed */
   --color-control-border: #6e685c; /* edge of secondary buttons, inputs, chips and tabs */
   --color-hair: rgb(71 67 42 / 14%); /* the 1px hairline under the top bar */
   --color-olive-wash: #eef0df;
@@ -206,6 +207,7 @@
   --color-sc-stop-tint: #fbe9e7;
   --color-sc-stop-text: #941912;
   --sc-border-width: 1px;
+  --sc-control-width: 1.5px;
   --sc-radius-card: 16px;
   --sc-radius-chip: 10px;
   --sc-chip-height: 36px;
@@ -387,6 +389,7 @@
   --shadow-window: none;
   /* Slice 28/29 (issues 92 and 79): controls and the summary's status cards are white with black edges. */
   --color-control-border: #000000;
+  --color-control-disabled: #000000;
   --color-page: #ffffff;
   --color-step-1-bg: #ffffff;
   --color-step-2-bg: #ffffff;
@@ -396,7 +399,8 @@
   --shadow-front-stop: none;
   --color-front-paper: #ffffff;
   --color-front-surface: #ffffff;
-  --color-front-free: #ffffff;
+  --color-front-free: #000000;
+  --color-front-free-text: #ffffff;
   --color-front-ok: #000000;
   --shadow-front-hub: none;
   --color-help-rule: #000000;
@@ -435,6 +439,7 @@
   --color-sc-stop-tint: #ffffff;
   --color-sc-stop-text: #a00000;
   --sc-border-width: 3px;
+  --sc-control-width: 3px;
   /* Granola remaining screens in high contrast: black on white, no shadow. */
   --color-sheet: #ffffff;
   --color-grab: #000000;
@@ -734,6 +739,7 @@ main.page:has([data-testid="call-summary"]) {
 }
 
 .field input:focus-visible {
+  border: 2px solid var(--color-brand);
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
@@ -829,7 +835,7 @@ html.welcome-dock-active {
 .button-secondary {
   color: var(--color-ink);
   background: var(--color-sheet);
-  border: 1px solid var(--color-card-border);
+  border: var(--rule-control) solid var(--color-control-border);
 }
 
 .button:focus-visible {
@@ -848,7 +854,7 @@ html.welcome-dock-active {
   gap: var(--space-2);
   min-height: var(--control-min-size);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-card-border);
+  border: var(--rule-control) solid var(--color-control-border);
   border-radius: 10px;
   background: var(--color-sheet);
   color: var(--color-ink);
@@ -872,6 +878,7 @@ html.welcome-dock-active {
 .text-button:disabled {
   color: var(--color-ink-muted);
   border-style: dashed;
+  border-color: var(--color-control-disabled);
   cursor: not-allowed;
 }
 
@@ -1851,7 +1858,7 @@ main.page:has(.listening) {
   background: var(--color-surface);
   color: var(--color-muted);
   border-style: dashed;
-  border-color: var(--color-control-border);
+  border-color: var(--color-control-disabled);
   cursor: progress;
 }
 
