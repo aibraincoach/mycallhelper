@@ -64,6 +64,64 @@ test.describe("345 saved call titles", () => {
   });
 });
 
+/**
+ * Wrap Next's router before the demo page auto-starts: when /demo calls
+ * router.replace("/listening?demoSample=1"), send it to the scripted sample
+ * instead. Everything stays client-side, so the remembered start in module
+ * memory survives: no page reload happens. A plain anchor click does a full
+ * load instead, which empties the memory (proved with a window marker).
+ */
+async function wrapDemoReplace(page: import("@playwright/test").Page) {
+  await page.addInitScript(() => {
+    const wrap = () => {
+      const r = (window as unknown as { next?: { router?: Record<string, unknown> } }).next?.router;
+      if (r && !(r["replace"] as { __mchWrapped?: boolean }).__mchWrapped) {
+        for (const m of ["replace", "push"]) {
+          const orig = (r[m] as (...a: unknown[]) => unknown).bind(r);
+          const fn = (url: unknown, ...rest: unknown[]) => {
+            if (
+              typeof url === "string" &&
+              url.includes("/listening?demoSample=1") &&
+              !url.includes("audioSource")
+            ) {
+              url = url + "&audioSource=script";
+            }
+            return orig(url, ...rest);
+          };
+          (fn as { __mchWrapped?: boolean }).__mchWrapped = true;
+          r[m] = fn;
+        }
+      }
+    };
+    const id = setInterval(() => {
+      try {
+        wrap();
+      } catch {
+        // Next runtime not ready yet; keep polling.
+      }
+      const w = window as unknown as { next?: { router?: { replace?: { __mchWrapped?: boolean } } } };
+      if (w.next?.router?.replace?.__mchWrapped) clearInterval(id);
+    }, 5);
+  });
+}
+
+/** Wait until the scripted sample harness is driving the listening screen. */
+async function waitScripted(page: import("@playwright/test").Page) {
+  await page.getByTestId("listening-pill").waitFor();
+  await page.waitForFunction(
+    () => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript,
+  );
+}
+
+/** Delete every saved call, so My calls is empty for the next sample start. */
+async function clearCalls(page: import("@playwright/test").Page) {
+  await page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    const calls = await db.getAllCalls();
+    for (const c of calls) await db.deleteCall(c.id);
+  });
+}
+
 /** Route stubs for a full keyless sample drive: stubbed checks, stubbed summary. */
 async function stubSample(page: import("@playwright/test").Page) {
   await routeChecks(page, sampleReply);
@@ -73,25 +131,6 @@ async function stubSample(page: import("@playwright/test").Page) {
       contentType: "application/json",
       body: JSON.stringify({ ok: true, title: "Sample call", about: [], verdict: "stop", reasons: [], todo: [] }),
     }),
-  );
-}
-
-/**
- * Move to the scripted sample with a client-side navigation (a plain
- * same-origin anchor click, which the App Router handles without a page
- * load), so the remembered start in module memory survives. A full page load
- * here would empty it, which is what the reload test checks.
- */
-async function goScripted(page: import("@playwright/test").Page) {
-  await page.evaluate(() => {
-    const a = document.createElement("a");
-    a.href = "/listening?demoSample=1&audioSource=script";
-    document.body.appendChild(a);
-    a.click();
-  });
-  await page.getByTestId("listening-pill").waitFor();
-  await page.waitForFunction(
-    () => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript,
   );
 }
 
@@ -107,9 +146,10 @@ async function driveToStop(page: import("@playwright/test").Page) {
  * drive it to STOP.
  */
 async function startSampleFrom(page: import("@playwright/test").Page, link: import("@playwright/test").Locator) {
+  await wrapDemoReplace(page);
   await link.click();
   await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-  await goScripted(page);
+  await waitScripted(page);
   await driveToStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
@@ -144,9 +184,10 @@ test.describe("345 back arrow", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await stubSample(page);
+    await wrapDemoReplace(page);
     await page.goto(`${APP}demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await goScripted(page);
+    await waitScripted(page);
     await driveToStop(page);
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
@@ -220,9 +261,10 @@ test.describe("345 STOP person line on a sample", () => {
     await countPosts();
     await page.goto(MY_CALLS);
     await waitForHydration(page);
+    await wrapDemoReplace(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await goScripted(page);
+    await waitScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
     expect(posted, "samples never send the helper email").toBe(0);
@@ -244,9 +286,10 @@ test.describe("345 STOP person line on a sample", () => {
     await countPosts();
     await page.goto(MY_CALLS);
     await waitForHydration(page);
+    await wrapDemoReplace(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await goScripted(page);
+    await waitScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-call-trust")).toHaveText(
       "On a real call, I'd remind you to call someone you trust.",
@@ -268,9 +311,10 @@ test.describe("345 STOP person line on a sample", () => {
     });
     await page.goto(MY_CALLS);
     await waitForHydration(page);
+    await wrapDemoReplace(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await goScripted(page);
+    await waitScripted(page);
     await driveToStop(page);
     await page.getByTestId("i-hung-up").click();
     await expect(page.locator(".listen-title")).toHaveText("Your call", { timeout: 10_000 });
@@ -284,9 +328,10 @@ test.describe("345 STOP person line on a sample", () => {
     await stubSample(page);
     await page.goto(MY_CALLS);
     await waitForHydration(page);
+    await wrapDemoReplace(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await goScripted(page);
+    await waitScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveCount(0);
     await expect(page.getByTestId("stop-call-trust")).toHaveCount(0);
@@ -305,11 +350,13 @@ test.describe("345 STOP person line on a sample", () => {
         await seedSettings(page, { textStep, contrast: "normal" });
         await seedHelper(page, { name: longName, email: "alexandria@example.com", phone: "" });
         await stubSample(page);
+        await wrapDemoReplace(page);
         await page.goto(MY_CALLS);
         await waitForHydration(page);
+        await clearCalls(page);
         await page.getByTestId("try-sample-call").click();
         await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-        await goScripted(page);
+        await waitScripted(page);
         await driveToStop(page);
         const line = page.getByTestId("stop-email-status");
         await expect(line).toContainText(longName);
@@ -338,9 +385,10 @@ test.describe("345 STOP person line on a sample", () => {
     await stubSample(page);
     await page.goto(MY_CALLS);
     await waitForHydration(page);
+    await wrapDemoReplace(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await goScripted(page);
+    await waitScripted(page);
     await driveToStop(page);
     const line = page.getByTestId("stop-call-trust");
     await expect(line).toHaveText("On a real call, I'd remind you to call someone you trust.");
@@ -360,11 +408,13 @@ test.describe("345 STOP person line on a sample", () => {
       await page.setViewportSize(size);
       await seedSettings(page, { textStep: 4, contrast: "normal" });
       await stubSample(page);
+      await wrapDemoReplace(page);
       await page.goto(MY_CALLS);
       await waitForHydration(page);
+      await clearCalls(page);
       await page.getByTestId("try-sample-call").click();
       await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-      await goScripted(page);
+      await waitScripted(page);
       await driveToStop(page);
       await page.getByTestId("i-hung-up").click();
       await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
@@ -398,9 +448,10 @@ test.describe("345 real beside sample, English only", () => {
     await countPosts();
     await page.goto(MY_CALLS);
     await waitForHydration(page);
+    await wrapDemoReplace(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await goScripted(page);
+    await waitScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
     expect(posted, "the sample sends nothing").toBe(0);
