@@ -396,7 +396,8 @@
   --shadow-front-stop: none;
   --color-front-paper: #ffffff;
   --color-front-surface: #ffffff;
-  --color-front-free: #ffffff;
+  --color-front-free: #000000;
+  --color-front-free-text: #ffffff;
   --color-front-ok: #000000;
   --shadow-front-hub: none;
   --color-help-rule: #000000;
