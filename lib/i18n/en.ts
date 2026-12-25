@@ -198,7 +198,7 @@ export const en = {
         },
         cafc: {
           value: "5 to 10%",
-          label: "of fraud in Canada is ever reported. Even so, Canadians reported losing $704 million in 2025.",
+          label: "of fraud in Canada is ever reported. Even so, Canadians reported losing 704 million Canadian dollars in 2025.",
           source: "Canadian Anti-Fraud Centre, March 2026",
           href: "https://antifraudcentre-centreantifraude.ca/news-nouvelles/2026/2026-03-06-eng.htm",
         },

@@ -68,6 +68,7 @@ test.describe("front page overview", () => {
       await expect(link).toHaveAttribute("href", /^https:\/\/(www\.aarp\.org|www\.ftc\.gov|antifraudcentre-centreantifraude\.ca)\//);
       await expect(stats.nth(i)).toContainText("Source:");
     }
+    await expect(stats.nth(3)).toContainText("704 million Canadian dollars");
   });
 
   test("the buttons go into the app", async ({ page }) => {

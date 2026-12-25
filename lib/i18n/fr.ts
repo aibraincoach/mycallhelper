@@ -186,7 +186,7 @@ export const fr: Messages = {
         },
         cafc: {
           value: "5 à 10 %",
-          label: "des fraudes au Canada sont signalées. Malgré cela, les pertes déclarées ont atteint 704 millions $ en 2025.",
+          label: "des fraudes au Canada sont signalées. Malgré cela, les pertes déclarées ont atteint 704 millions de dollars canadiens en 2025.",
           source: "Centre antifraude du Canada, mars 2026",
           href: "https://antifraudcentre-centreantifraude.ca/news-nouvelles/2026/2026-03-06-fra.htm",
         },
