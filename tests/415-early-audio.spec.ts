@@ -16,7 +16,8 @@ test.use({
 
 type SpyWindow = {
   __stopped: MediaStreamTrack[];
-  __fake: { gum: number; tracks: MediaStreamTrack[]; pcs: { closed: boolean; sender: { track: MediaStreamTrack | null } | null }[] };
+  __holders: AudioContext[];
+  __fake: { quiet: () => void; replaceFails: number; replaceTries: number; gum: number; tracks: MediaStreamTrack[]; pcs: { closed: boolean; sender: { track: MediaStreamTrack | null } | null }[] };
 };
 
 /** Record every stopped audio track, so the hold's track can be told from the microphone's. */
@@ -139,6 +140,116 @@ test("an engine that runs but delivers nothing sends the microphone directly", a
   expect(await micStopped(page), "the direct microphone stays open").toBe(0);
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+});
+
+/** Keep the holder's engines, and optionally let no sound reach them. Only the holder loads a worklet. */
+async function watchHolders(page: Page, silent: boolean): Promise<void> {
+  await page.addInitScript((nothing) => {
+    const w = window as unknown as SpyWindow;
+    w.__holders = [];
+    const loaded = new WeakSet<AudioWorklet>();
+    const add = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = function (this: AudioWorklet, ...a: Parameters<typeof add>) {
+      loaded.add(this);
+      return add.apply(this, a);
+    };
+    const orig = AudioContext.prototype.createMediaStreamSource;
+    AudioContext.prototype.createMediaStreamSource = function (this: AudioContext, stream: MediaStream) {
+      if (!loaded.has(this.audioWorklet)) return orig.call(this, stream);
+      w.__holders.push(this);
+      return nothing ? ({ connect() {}, disconnect() {} } as unknown as MediaStreamAudioSourceNode) : orig.call(this, stream);
+    };
+  }, silent);
+}
+
+/** Refuse the next `n` switches to the microphone's own track. */
+async function refuseSwitch(page: Page, n: number): Promise<void> {
+  await page.addInitScript((k) => {
+    (window as unknown as SpyWindow).__fake.replaceFails = k;
+  }, n);
+}
+
+const sending = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as SpyWindow;
+    const track = w.__fake.pcs.at(-1)!.sender!.track!;
+    return { mic: w.__fake.tracks.includes(track), live: track.readyState === "live", tries: w.__fake.replaceTries, holders: w.__holders.length };
+  });
+
+test("the switch is refused and the holder is empty: the start fails, Try again sends the microphone with no holder", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await watchHolders(page, true);
+  await refuseSwitch(page, 2);
+  await routeFakeCall(page, sampleReply);
+
+  await gotoListeningWithPress(page);
+  // Never "Listening" over a silent call.
+  await expect(page.getByTestId("connect-try-again")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  const failed = await sending(page);
+  expect(failed.tries, "tried once more").toBe(2);
+  const holders = failed.holders;
+  expect(await heldStopped(page), "the holder is closed").toBeGreaterThanOrEqual(1);
+  expect(await micStopped(page), "the microphone stays open for Try again").toBe(0);
+
+  await page.getByTestId("connect-try-again").click();
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  expect(await sending(page)).toEqual({ mic: true, live: true, tries: 2, holders });
+  await hear(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});
+
+test("one refused switch is tried again and nobody notices", async ({ page }) => {
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await watchHolders(page, true);
+  await refuseSwitch(page, 1);
+  await routeFakeCall(page, sampleReply);
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  expect(await sending(page)).toMatchObject({ mic: true, live: true, tries: 2 });
+});
+
+test("the switch is refused while the holder passes sound: the call carries on through the holder", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await watchHolders(page, false);
+  await refuseSwitch(page, 2);
+  await routeFakeCall(page, sampleReply);
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  // The holder catches up in a quiet moment, then asks for the switch.
+  await page.evaluate(() => (window as unknown as SpyWindow).__fake.quiet());
+  await expect.poll(async () => (await sending(page)).tries, { timeout: 15_000 }).toBe(2);
+  await page.waitForTimeout(300);
+  expect(await sending(page), "the holder's live track is still sent").toMatchObject({ mic: false, live: true });
+  expect(await heldStopped(page)).toBe(0);
+  await expect(page.getByTestId("problem-d")).toHaveCount(0);
+  await hear(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});
+
+test("the holder stops while it catches up and the switch is refused: the call says so, Try again works", async ({ page }) => {
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await watchHolders(page, false);
+  await refuseSwitch(page, 2);
+  await routeFakeCall(page, sampleReply);
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => Promise.all((window as unknown as SpyWindow).__holders.map((c) => (c.state === "closed" ? null : c.suspend()))));
+  await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
+  const { holders } = await sending(page);
+  await page.getByTestId("listening-try-again").click();
+  await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
+  expect(await sending(page)).toEqual({ mic: true, live: true, tries: 2, holders });
 });
 
 test("Cancel while connecting empties the hold; the next press hears at once", async ({ page }) => {

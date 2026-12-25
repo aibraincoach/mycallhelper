@@ -53,6 +53,13 @@ async function stubWebRtc(page: Page): Promise<void> {
       }
       addTrack(track: MediaStreamTrack) {
         this.tracks.push(track);
+        // Like a real sender: what is sent can be switched (issue 415).
+        const at = this.tracks.length - 1;
+        return {
+          replaceTrack: async (next: MediaStreamTrack) => {
+            this.tracks[at] = next;
+          },
+        };
       }
       createDataChannel() {
         return this.dc;

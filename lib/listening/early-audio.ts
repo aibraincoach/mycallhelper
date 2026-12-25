@@ -26,7 +26,14 @@ registerProcessor("early-audio", class extends AudioWorkletProcessor {
   }
 });`;
 
-export type EarlyAudio = { stream: MediaStream; release(onCaughtUp: () => void): void; close(): void };
+export type EarlyAudio = {
+  stream: MediaStream;
+  /** Has any sound reached the holder? If not, the microphone must be sent directly. */
+  started(): boolean;
+  /** Play what is held. `passing` is false when the engine stopped, so its stream is silent. */
+  release(onDone: (passing: boolean) => void): void;
+  close(): void;
+};
 
 /** null when this browser can't hold sound: the caller then sends the microphone directly, as before. */
 export async function holdEarlyAudio(mic: MediaStream): Promise<EarlyAudio | null> {
@@ -41,32 +48,31 @@ export async function holdEarlyAudio(mic: MediaStream): Promise<EarlyAudio | nul
     const out = audio.createMediaStreamDestination();
     // "running" is not proof: only sound that reached the holder is (issue 415).
     let started = false;
-    let caughtUp: (() => void) | null = null;
+    let caughtUp: ((passing: boolean) => void) | null = null;
     let watch: ReturnType<typeof setInterval> | null = null;
-    const finish = () => {
+    const finish = (passing: boolean) => {
       if (watch) clearInterval(watch);
       watch = null;
       const done = caughtUp;
       caughtUp = null;
-      done?.();
+      done?.(passing);
     };
     node.port.onmessage = (e) => {
       if (e.data === "started") started = true;
-      else finish();
+      else finish(true);
     };
     audio.createMediaStreamSource(mic).connect(node);
     node.connect(out);
     return {
       stream: out.stream,
-      release(onCaughtUp) {
-        caughtUp = onCaughtUp;
-        // Nothing reached the holder: send the microphone directly now, as before this fix.
-        if (!started) return finish();
+      started: () => started,
+      release(onDone) {
+        caughtUp = onDone;
         node.port.postMessage("open");
         // If the engine stops while it catches up, stop waiting for it.
         let clock = audio.currentTime;
         watch = setInterval(() => {
-          if (audio.currentTime === clock) finish();
+          if (audio.currentTime === clock) finish(false);
           clock = audio.currentTime;
         }, 500);
       },

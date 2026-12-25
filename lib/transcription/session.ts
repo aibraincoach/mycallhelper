@@ -65,6 +65,8 @@ export type StartOptions = {
 };
 
 const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
+/** The holder has no sound and the microphone could not replace it (issue 415). */
+export const EARLY_AUDIO_LOST = "early-audio-lost";
 /** How long the SDP exchange may take before the start fails (a slow or stalled network). */
 export const SDP_TIMEOUT_MS = 15_000;
 /** How long the data channel may take to open after the session starts. */
@@ -198,17 +200,34 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     const analyser = audioCtx.createAnalyser();
     analyser.fftSize = 1024;
     source.connect(analyser);
-    early?.release(() => {
-      // Caught up, in a quiet moment: from here the microphone goes straight to the connection.
-      void sender?.replaceTrack(track).then(() => {
-        if (closedByUs) return;
-        source.disconnect();
-        source = audioCtx.createMediaStreamSource(options.stream);
-        source.connect(analyser);
-        early.close();
-        client("early-audio-sent");
+    // Send the microphone itself from here on. One more try if the browser refuses.
+    const sendMicrophone = async (): Promise<boolean> => {
+      try {
+        await sender.replaceTrack(track).catch(() => sender.replaceTrack(track));
+      } catch {
+        return false;
+      }
+      if (closedByUs) return true;
+      source.disconnect();
+      source = audioCtx.createMediaStreamSource(options.stream);
+      source.connect(analyser);
+      early?.close();
+      client("early-audio-sent");
+      return true;
+    };
+    if (early && !early.started()) {
+      // Nothing reached the holder. If the switch fails too, the call would be silent
+      // under "Listening": fail the start instead, so the person sees Try again.
+      if (!(await sendMicrophone())) throw new Error(EARLY_AUDIO_LOST);
+    } else {
+      early?.release((passing) => {
+        // Caught up, in a quiet moment. If the switch fails, a holder that still passes
+        // sound carries on; one that stopped would be silent, so say the call is cut off.
+        void sendMicrophone().then((sent) => {
+          if (!sent && !passing && !closedByUs) client(EARLY_AUDIO_LOST);
+        });
       });
-    });
+    }
     const samples = new Float32Array(analyser.fftSize);
 
     const send = (reason: CommitReason | string) => {

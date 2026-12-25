@@ -9,8 +9,11 @@
 
 import { sessionFetch } from "@/lib/session/client";
 import type { Lang } from "@/lib/i18n";
-import { startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
+import { EARLY_AUDIO_LOST, startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
 import { holdEarlyAudio, type EarlyAudio } from "./early-audio";
+
+/** Issue 415: microphones whose hold was lost once; the next start sends them directly. */
+const noHold = new WeakSet<MediaStream>();
 
 /** Rejection for a start superseded while it was still opening (unmount, Go back, a newer attempt). */
 function aborted(): Error {
@@ -142,7 +145,7 @@ export async function startListening(
   } = {},
 ): Promise<Listening> {
   // Hold what is said while the connection opens. The sample starts its own sound later instead.
-  const early = options.demoPlayback ? null : await startHold(stream, options.signal);
+  const early = options.demoPlayback || noHold.has(stream) ? null : await startHold(stream, options.signal);
   let secret: string;
   try {
     secret = options.signal
@@ -259,7 +262,10 @@ export async function startListening(
           | undefined;
         if (event.from === "client") {
           if (event.type === "commit-sent") commitsSent += 1;
-          else if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
+          else if (event.type === EARLY_AUDIO_LOST) {
+            noHold.add(stream);
+            show("d");
+          } else if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
           else if (event.type.startsWith("track:")) onMicEvent(event.type);
           return;
         }
@@ -297,7 +303,8 @@ export async function startListening(
         }
       },
     });
-  } catch {
+  } catch (error) {
+    if ((error as Error)?.message === EARLY_AUDIO_LOST) noHold.add(stream);
     // Issue 415: a session that never started owns nothing; the hold empties here
     // so neither the held nor the flowing sound plays into the next attempt.
     early?.close();

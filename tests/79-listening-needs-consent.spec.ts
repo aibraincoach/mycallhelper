@@ -46,7 +46,7 @@ async function setUp(page: Page, _secret: "fail" | "fake" = "fail"): Promise<voi
       dc = new FakeDataChannel();
       onconnectionstatechange: (() => void) | null = null;
       addTrack() {
-        return {};
+        return { replaceTrack: async () => {} };
       }
       createDataChannel() {
         return this.dc;
