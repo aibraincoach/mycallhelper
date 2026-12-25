@@ -725,7 +725,8 @@
   background: var(--color-brand-tint);
   border-radius: 16px;
   padding: calc(16px * var(--text-scale)) calc(20px * var(--text-scale));
-  margin-bottom: calc(16px * var(--text-scale));
+  /* The page is a flex column with a 24px gap, so this margin nets 16px below. */
+  margin-bottom: calc(16px * var(--text-scale) - var(--space-5));
 }
 
 .practiceLine1 {

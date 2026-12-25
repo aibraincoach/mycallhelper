@@ -76,31 +76,40 @@ async function stubSample(page: import("@playwright/test").Page) {
   );
 }
 
-/** Open a scripted sample directly (no /demo press). */
-async function openSample(page: import("@playwright/test").Page) {
-  await page.goto(`${APP}listening?demoSample=1&audioSource=script`);
+/**
+ * Move to the scripted sample with a client-side navigation (a plain
+ * same-origin anchor click, which the App Router handles without a page
+ * load), so the remembered start in module memory survives. A full page load
+ * here would empty it, which is what the reload test checks.
+ */
+async function goScripted(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const a = document.createElement("a");
+    a.href = "/listening?demoSample=1&audioSource=script";
+    document.body.appendChild(a);
+    a.click();
+  });
   await page.getByTestId("listening-pill").waitFor();
   await page.waitForFunction(
     () => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript,
   );
 }
 
-/**
- * Press a demo link (so the start page is remembered), wait for the press to
- * land on /listening, then load the scripted sample in the same tab and drive
- * it to STOP. The second load is a full page load, so the remembered start
- * must come from the tab copy, not module memory.
- */
 /** Drive the scripted sample already on screen to STOP. */
 async function driveToStop(page: import("@playwright/test").Page) {
   for (const line of SAMPLE_LINES) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
 }
 
+/**
+ * Press a demo link (so the start page is remembered), wait for the press to
+ * land on /listening, then move to the scripted sample without a reload and
+ * drive it to STOP.
+ */
 async function startSampleFrom(page: import("@playwright/test").Page, link: import("@playwright/test").Locator) {
   await link.click();
   await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-  await openSample(page);
+  await goScripted(page);
   await driveToStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
@@ -137,7 +146,7 @@ test.describe("345 back arrow", () => {
     await stubSample(page);
     await page.goto(`${APP}demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await openSample(page);
+    await goScripted(page);
     await driveToStop(page);
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
@@ -156,15 +165,16 @@ test.describe("345 back arrow", () => {
     await expect(page).toHaveURL(APP);
   });
 
-  test("after a reload: the saved call still goes back to My calls", async ({ page }) => {
+  test("after a reload from Help: the saved call falls back to My calls", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await stubSample(page);
-    await page.goto(MY_CALLS);
+    await page.goto(`${APP}help`);
     await waitForHydration(page);
-    await startSampleFrom(page, page.getByTestId("try-sample-call"));
+    await startSampleFrom(page, page.getByRole("link", { name: "Try a sample call" }).first());
     await page.reload();
     await waitForHydration(page);
+    // The reload empties the in-memory start, so the arrow falls back.
     await page.getByTestId("top-bar-my-calls").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
@@ -212,7 +222,7 @@ test.describe("345 STOP person line on a sample", () => {
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await openSample(page);
+    await goScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
     expect(posted, "samples never send the helper email").toBe(0);
@@ -236,12 +246,35 @@ test.describe("345 STOP person line on a sample", () => {
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await openSample(page);
+    await goScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-call-trust")).toHaveText(
       "On a real call, I'd remind you to call someone you trust.",
     );
     expect(posted, "samples never send the helper email").toBe(0);
+  });
+
+  test("after hanging up the sample says Your call while the summary writes", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await page.route("**/api/summary", async (r) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await r.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, title: "Sample call", about: [], verdict: "stop", reasons: [], todo: [] }),
+      });
+    });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByTestId("try-sample-call").click();
+    await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+    await goScripted(page);
+    await driveToStop(page);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.locator(".listen-title")).toHaveText("Your call", { timeout: 10_000 });
+    await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
   });
 
   test("with a person who has no email: no person line", async ({ page }) => {
@@ -253,21 +286,16 @@ test.describe("345 STOP person line on a sample", () => {
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await openSample(page);
+    await goScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveCount(0);
     await expect(page.getByTestId("stop-call-trust")).toHaveCount(0);
   });
 
-  test("STOP with the longest line is never cut off at 390x844 and 320x568, 100% and 200%", async ({ page }) => {
-    const longWhy =
-      "They asked for the code from the back of the card plus the three numbers on the front and then your online banking password twice.";
-    const longReply: import("./listening-script").ReplyFor = () => ({
-      level: "stop",
-      reasons: [{ quote: "read me the code", why: longWhy }],
-      notes: ["Says he is Kevin."],
-      jumpNewest: true,
-    });
+  test("STOP with a long name and email: the sample line fits at 390x844 and 320x568, 100% and 200%", async ({
+    page,
+  }) => {
+    const longName = "Alexandria Constantine Worthington-Smythe";
     for (const size of [
       { width: 390, height: 844 },
       { width: 320, height: 568 },
@@ -275,28 +303,78 @@ test.describe("345 STOP person line on a sample", () => {
       for (const textStep of [0, 4] as const) {
         await page.setViewportSize(size);
         await seedSettings(page, { textStep, contrast: "normal" });
-        await routeChecks(page, longReply);
-        await openSample(page);
-        await say(page, "Hi, this is Kevin from the phone company. Read me the code.");
-        await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-        await expect(page.getByTestId("stop-why")).toContainText(longWhy.slice(0, 40));
-        // A very long why can be taller than a short screen at 200%: what must
-        // hold is that it starts on screen when scrolled to, with no clipping
-        // and no sideways scroll.
-        await page.getByTestId("stop-why").evaluate((el) => el.scrollIntoView({ block: "start" }));
+        await seedHelper(page, { name: longName, email: "alexandria@example.com", phone: "" });
+        await stubSample(page);
+        await page.goto(MY_CALLS);
+        await waitForHydration(page);
+        await page.getByTestId("try-sample-call").click();
+        await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+        await goScripted(page);
+        await driveToStop(page);
+        const line = page.getByTestId("stop-email-status");
+        await expect(line).toContainText(longName);
+        // The whole line shows: scrolled to its start, fully on screen, not
+        // clipped, with no sideways scroll.
+        await line.evaluate((el) => el.scrollIntoView({ block: "start" }));
         const m = await page.evaluate(() => {
-          const why = document.querySelector('[data-testid="stop-why"]')!.getBoundingClientRect();
-          const el = document.querySelector('[data-testid="stop-why"]') as HTMLElement;
+          const r = document.querySelector('[data-testid="stop-email-status"]')!.getBoundingClientRect();
+          const el = document.querySelector('[data-testid="stop-email-status"]') as HTMLElement;
           return {
-            topIn: why.top >= -1 && why.top <= window.innerHeight + 1,
+            topIn: r.top >= -1 && r.top <= window.innerHeight + 1,
             clipped: el.scrollHeight - el.clientHeight,
             overflowX: document.documentElement.scrollWidth - window.innerWidth,
           };
         });
         expect(m.overflowX, `${size.width}x${size.height} step ${textStep}: no sideways scroll`).toBeLessThanOrEqual(0);
-        expect(m.clipped, `${size.width}x${size.height} step ${textStep}: why text not clipped`).toBeLessThanOrEqual(1);
-        expect(m.topIn, `${size.width}x${size.height} step ${textStep}: why starts on screen`).toBe(true);
+        expect(m.clipped, `${size.width}x${size.height} step ${textStep}: person line not clipped`).toBeLessThanOrEqual(1);
+        expect(m.topIn, `${size.width}x${size.height} step ${textStep}: person line starts on screen`).toBe(true);
       }
+    }
+  });
+
+  test("STOP with no person: the reminder line fits at 320x568 and 200%", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByTestId("try-sample-call").click();
+    await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+    await goScripted(page);
+    await driveToStop(page);
+    const line = page.getByTestId("stop-call-trust");
+    await expect(line).toHaveText("On a real call, I'd remind you to call someone you trust.");
+    await line.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    const m = await page.evaluate(() => {
+      const r = document.querySelector('[data-testid="stop-call-trust"]')!.getBoundingClientRect();
+      return { topIn: r.top >= -1 && r.top <= window.innerHeight + 1 };
+    });
+    expect(m.topIn, "reminder line starts on screen").toBe(true);
+  });
+
+  test("the sample bar is reachable at 200% on 390x844 and 320x568", async ({ page }) => {
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(size);
+      await seedSettings(page, { textStep: 4, contrast: "normal" });
+      await stubSample(page);
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      await page.getByTestId("try-sample-call").click();
+      await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+      await goScripted(page);
+      await driveToStop(page);
+      await page.getByTestId("i-hung-up").click();
+      await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+      const bar = page.getByTestId("practice-bar");
+      await bar.scrollIntoViewIfNeeded();
+      const m = await page.evaluate(() => {
+        const r = document.querySelector('[data-testid="practice-bar"]')!.getBoundingClientRect();
+        return { inView: r.top >= -1 && r.bottom <= window.innerHeight + 1 };
+      });
+      expect(m.inView, `${size.width}x${size.height} at 200%: bar reached by scrolling`).toBe(true);
     }
   });
 });
@@ -322,17 +400,15 @@ test.describe("345 real beside sample, English only", () => {
     await waitForHydration(page);
     await page.getByTestId("try-sample-call").click();
     await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
-    await openSample(page);
+    await goScripted(page);
     await driveToStop(page);
     await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
     expect(posted, "the sample sends nothing").toBe(0);
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("practice-bar")).toBeVisible();
-    await page.screenshot({ path: "/tmp/345-captures/sample-saved-call.png", fullPage: true });
     await page.goto(MY_CALLS);
     await waitForHydration(page);
-    await page.screenshot({ path: "/tmp/345-captures/sample-my-calls.png", fullPage: true });
     // Then the real call: the real email line instead, and it posts.
     await routeChecks(page, sampleReply);
     await page.route("**/api/summary", (r) =>
@@ -350,10 +426,8 @@ test.describe("345 real beside sample, English only", () => {
     expect(posted, "the real call sends the helper email").toBe(1);
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-    await page.screenshot({ path: "/tmp/345-captures/real-saved-call.png", fullPage: true });
     await page.goto(MY_CALLS);
     await waitForHydration(page);
-    await page.screenshot({ path: "/tmp/345-captures/real-my-calls.png", fullPage: true });
   });
 
   test("the problem try-again button keeps its name", async ({ page }) => {

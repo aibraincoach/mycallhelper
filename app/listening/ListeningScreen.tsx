@@ -1339,10 +1339,10 @@ export function ListeningScreen() {
           </p>
         ) : null}
         <h1 className="listen-title">
-          {isDemo
-            ? words.listening
-            : afterCall
-              ? t.listening.v4.after.realTitle
+          {afterCall
+            ? t.listening.v4.after.realTitle
+            : isDemo
+              ? words.listening
               : connected
                 ? callRef.current?.title?.trim() || words.listening
                 : words.connecting.title}
