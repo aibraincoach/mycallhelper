@@ -317,6 +317,7 @@ test.describe("345 real beside sample, English only", () => {
     await seedHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "" });
     // Real call first: the real email line, and it posts.
     await routeChecks(page, sampleReply);
+    await countPosts();
     await openScripted(page);
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
