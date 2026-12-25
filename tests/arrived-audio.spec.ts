@@ -1,122 +1,166 @@
-import fs from "node:fs"; import path from "node:path";
-import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures"; import { APP, MY_CALLS } from "./helpers";
+// Issue 415: every word said while the connection opens must reach the transcriber.
+// Two separate browsers. One runs the app with a recording as its microphone. The other stands
+// in for OpenAI and unpacks what arrives itself, packet by packet, without an audio engine: an
+// open speaker anywhere on the machine makes the app's own open fast and hides the fault. The
+// app's browser is new each time, because its speaker is slow to open only once.
+import fs from "node:fs";
+import path from "node:path";
+import { expect, test } from "./fixtures";
+import { APP, MY_CALLS } from "./helpers";
+
 const WAV = path.join(__dirname, "..", "public", "demo", "sample-call.wav");
+const HOP = 240; // 10 ms at 24 kHz
 
-// Where the recording's first speech starts: the first 0.1 s window at or
-// above 5% of the peak, sustained for three windows.
-function firstSpeechStart(): number {
-  const buf = fs.readFileSync(WAV);
-  const raw = buf.subarray(44);
-  const n = Math.floor(raw.length / 2);
-  const peak = (() => {
-    let m = 0;
-    for (let i = 0; i < n; i++) { const v = Math.abs(raw.readInt16LE(i * 2)); if (v > m) m = v; }
-    return m;
-  })();
-  const win = 2400;
-  const rms = (k: number): number => {
+/** Loudness per 10 ms. */
+function loudness(x: ArrayLike<number>): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + HOP <= x.length; i += HOP) {
     let s = 0;
-    for (let j = 0; j < win; j++) { const v = raw.readInt16LE((k * win + j) * 2); s += v * v; }
-    return Math.sqrt(s / win);
-  };
-  for (let k = 0; ; k++) {
-    if (rms(k) >= peak * 0.05 && rms(k + 1) >= peak * 0.05 && rms(k + 2) >= peak * 0.05) {
-      return Math.round(k * 0.1 * 10) / 10;
-    }
+    for (let k = i; k < i + HOP; k += 1) s += x[k] * x[k];
+    out.push(Math.sqrt(s / HOP));
   }
-}
-const FIRST_SPEECH_S = firstSpeechStart();
-
-// Slice 415 (issue 415): on a real call, the first speech must arrive, not be
-// lost while the connection opens. The page under test plays the sample file
-// as its microphone through a looped-back fake connection; this spec reads
-// what the other end heard and requires the recording's first speech to have
-// arrived whole. Port of the planner's compare-arrived-audio.py method:
-// 1.6 s windows of the original, first correlation >= 0.9 wins.
-function firstWholeSecond(got: number[]): number | null {
-  const buf = fs.readFileSync(WAV);
-  const raw = buf.subarray(44); // 16-bit mono PCM
-  const rec: number[] = new Array(Math.floor(raw.length / 2));
-  for (let i = 0; i < rec.length; i++) rec[i] = raw.readInt16LE(i * 2);
-  const env = (x: number[]): number[] => {
-    const m = Math.floor(x.length / 480) * 480;
-    const out: number[] = [];
-    for (let i = 0; i < m; i += 480) {
-      let s = 0;
-      for (let j = 0; j < 480; j++) s += x[i + j] * x[i + j];
-      out.push(Math.sqrt(s / 480));
-    }
-    return out;
-  };
-  const R = env(rec);
-  const G = env(got);
-  const norm = (a: number[]): number => Math.sqrt(a.reduce((s, v) => s + v * v, 0));
-  for (let st = 0.3; st < 12; st += 0.4) {
-    const i = Math.floor(st * 50);
-    const t = R.slice(i, i + 80);
-    const mean = t.reduce((s, v) => s + v, 0) / t.length;
-    const tc = t.map((v) => v - mean);
-    if (norm(tc) < 1) continue;
-    let best = 0;
-    for (let k = 0; k <= G.length - 80; k++) {
-      const g = G.slice(k, k + 80);
-      const gm = g.reduce((s, v) => s + v, 0) / g.length;
-      let dot = 0;
-      for (let j = 0; j < 80; j++) dot += tc[j] * (g[j] - gm);
-      const gc = norm(g.map((v) => v - gm));
-      const c = dot / (norm(tc) * gc + 1e-6);
-      if (c > best) best = c;
-    }
-    if (best >= 0.9) return Math.round(st * 10) / 10;
-  }
-  return null;
+  return out;
 }
 
-async function runOnce(page: Page, delayMs: number): Promise<number[] | null> {
-  await page.route("**/api/check", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, seq: 0, level: "ok", notes: [], reasons: [], highlight: null, provider: "t", fellBack: false }) }));
-  await page.route("**/api/transcription/secret", async (r) => { await new Promise((x) => setTimeout(x, delayMs)); await r.fulfill({ contentType: "application/json", body: JSON.stringify({ value: "ek_test", expiresAt: 0 }) }); });
-  await page.addInitScript(() => {
-    const w = window as any; w.__got = []; w.__marks = {}; w.__sent = [];
-    const gum = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
-    if (gum) navigator.mediaDevices.getUserMedia = async (c) => { const s = await gum(c); w.__marks.mic ??= performance.now(); return s; };
-    const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (this: any, ...a: any[]) { if (this.buffer?.duration > 5) w.__marks.play ??= performance.now(); return (st as any).apply(this, a); } as any;
-    const real = window.fetch.bind(window); const PC = window.RTCPeerConnection;
-    window.fetch = async (i: any, init?: any) => {
-      if (!String(i).startsWith("https://api.openai.com/v1/realtime/calls")) return real(i, init);
-      const pc = new PC(); w.__remote = pc;
-      pc.ondatachannel = (e) => { w.__marks.open = performance.now(); e.channel.onmessage = (m) => w.__sent.push([performance.now(), JSON.parse(m.data).type]); };
-      pc.ontrack = (e) => {
-        const s = new MediaStream([e.track]); const a = new Audio(); a.muted = true; a.srcObject = s; void a.play().catch(() => {});
-        const ctx = new AudioContext({ sampleRate: 24000 }); void ctx.resume(); w.__rate = ctx.sampleRate;
-        const n = ctx.createScriptProcessor(2048, 1, 1); n.onaudioprocess = (ev) => w.__got.push(Array.from(ev.inputBuffer.getChannelData(0), (v) => Math.round(v * 32767)));
-        ctx.createMediaStreamSource(s).connect(n); n.connect(ctx.destination); w.__keep = [a, ctx, n];
-      };
-      await pc.setRemoteDescription({ type: "offer", sdp: init.body }); await pc.setLocalDescription(await pc.createAnswer());
-      await new Promise<void>((r) => { if (pc.iceGatheringState === "complete") r(); else { pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && r(); setTimeout(r, 1500); } });
-      return new Response(pc.localDescription!.sdp, { status: 200 });
-    };
-  });
-  await page.goto(MY_CALLS); await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now()))); await page.goto(`${APP}listening`);
-  await page.waitForTimeout(delayMs + 11_000);
-  return page.evaluate(() => {
-    const w = window as unknown as { __got: number[][] };
-    return w.__got.flat();
+const file = fs.readFileSync(WAV);
+const pcm = file.subarray(file.indexOf("data") + 8);
+const ORIGINAL = loudness(new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~1))));
+const SPEECH = Math.max(...ORIGINAL) * 0.03;
+
+/** The recording's stretches of speech that end in its first 10 s: [from, to), split at 250 ms of quiet. */
+const STRETCHES: Array<[number, number]> = [];
+for (let i = 0; i < ORIGINAL.length; i += 1) {
+  if (ORIGINAL[i] <= SPEECH) continue;
+  let last = i;
+  for (let j = i; j < ORIGINAL.length && j - last < 25; j += 1) if (ORIGINAL[j] > SPEECH) last = j;
+  if (last - i >= 15 && last < 1000) STRETCHES.push([i, last + 1]);
+  i = last;
+}
+
+type Arrival = { said: number; length: number; arrived: number | null; match: number; whole: number };
+
+/**
+ * Looks for each stretch after the one before it, no later than its own pause plus 0.3 s.
+ * Pauses may be shorter (the holder skips quiet), speech may not. `whole` is the share of the
+ * stretch's loud moments that are there.
+ */
+function arrivals(got: number[]): Arrival[] {
+  const g = loudness(got);
+  const unit = (a: number[]) => {
+    const m = a.reduce((p, c) => p + c, 0) / a.length;
+    const n = Math.sqrt(a.reduce((p, c) => p + (c - m) ** 2, 0)) || 1;
+    return a.map((v) => (v - m) / n);
+  };
+  const firstSound = Math.max(0, g.findIndex((v) => v > SPEECH));
+  let from = Math.max(0, firstSound - 20);
+  let to = firstSound + 20;
+  return STRETCHES.map(([a, b], n) => {
+    const want = ORIGINAL.slice(a, b);
+    const w = unit(want);
+    let match = -1;
+    let at = from;
+    for (let k = from; k <= to && k + want.length <= g.length; k += 1) {
+      const h = unit(g.slice(k, k + want.length));
+      const c = w.reduce((p, v, i) => p + v * h[i], 0);
+      if (c > match) [match, at] = [c, k];
+    }
+    const loud = want.map((v, i) => [v, g[at + i] ?? 0]).filter(([v]) => v > SPEECH);
+    const whole = loud.filter(([v, h]) => h > v * 0.35).length / loud.length;
+    const next = STRETCHES[n + 1];
+    from = at + want.length - 5;
+    to = at + want.length + (next ? next[0] - b : 0) + 30;
+    return { said: a / 100, length: (b - a) / 100, arrived: match > 0 ? at / 100 : null, match: +match.toFixed(2), whole: +whole.toFixed(2) };
   });
 }
 
-test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream",`--use-file-for-fake-audio-capture=${WAV}%noloop`,"--autoplay-policy=no-user-gesture-required","--disable-features=WebRtcHideLocalIpsWithMdns"] } });
-
-// The first speech of the recording must be the first speech to arrive, within
-// 0.3 s of where it starts in the recording — not lost while the connection
-// opens. The recording's first sustained speech is at 0.3 s; main's first
-// whole second is at 7.5 s. The 6 s delay belongs to the failed-start test
-// in 415-early-audio.spec.ts.
-test("first speech arrives whole on a real call", async ({ page }) => {
-  test.setTimeout(90_000);
-  const got = await runOnce(page, 1500);
-  const first = got === null ? null : firstWholeSecond(got);
-  console.log(`first whole original second = ${first}`);
-  expect(first, "the first speech of the recording arrived whole").not.toBeNull();
-  expect(Math.abs(first! - FIRST_SPEECH_S), "first speech arrives within 0.3 s of its start").toBeLessThanOrEqual(0.3);
-});
+// Run this file alone, with no other browser open. NO_SINK=1 takes the no-speaker option away, as in
+// Safari and Firefox: on a machine whose speaker is slow to open it must then fail.
+for (const delay of [1500, 6000]) {
+  test(`every word said while connecting arrives, connection after ${delay} ms`, async ({ playwright, baseURL }, info) => {
+    test.setTimeout(90_000);
+    const far = await playwright.chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--disable-features=WebRtcHideLocalIpsWithMdns"] });
+    const near = await playwright.chromium.launch({
+      args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${WAV}%noloop`, "--autoplay-policy=no-user-gesture-required", "--disable-features=WebRtcHideLocalIpsWithMdns"],
+    });
+    try {
+      const end = await far.newPage();
+      await end.route("**/*", (r) => r.fulfill({ contentType: "text/html", body: "<p>far end" }));
+      await end.goto("http://localhost:9/");
+      const page = await (await near.newContext({ baseURL })).newPage();
+      // Nothing leaves this machine.
+      await page.route((u) => u.hostname !== "127.0.0.1" && u.hostname !== "localhost", (r) => r.abort());
+      await page.route("**/api/check", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, seq: 0, level: "ok", notes: [], reasons: [], highlight: null, provider: "test", fellBack: false }) }));
+      await page.route("**/api/transcription/secret", async (r) => {
+        await new Promise((x) => setTimeout(x, delay));
+        await r.fulfill({ contentType: "application/json", body: JSON.stringify({ value: "ek_test", expiresAt: 0 }) });
+      });
+      await page.exposeFunction("__answer", (offer: string) =>
+        end.evaluate(async (sdp) => {
+          const w = window as any;
+          const pc = new RTCPeerConnection({ encodedInsertableStreams: true } as RTCConfiguration);
+          // Unpack each packet itself and place it by its own timestamp: 48 kHz, then every second sample.
+          const got: number[] = (w.got = []);
+          let first: number | null = null;
+          const decoder = new AudioDecoder({
+            output: (d) => {
+              const x = new Float32Array(d.numberOfFrames);
+              d.copyTo(x, { planeIndex: 0, format: "f32-planar" });
+              const at = Math.round((d.timestamp * 24) / 1000);
+              while (got.length < at) got.push(0);
+              for (let i = 0; i < x.length; i += 2) got[at + i / 2] = Math.round(x[i] * 32767);
+              d.close();
+            },
+            error: (e) => (w.failed = String(e)),
+          });
+          decoder.configure({ codec: "opus", sampleRate: 48000, numberOfChannels: 1 });
+          w.keep = [pc, decoder];
+          pc.ontrack = (e) => {
+            const reader = (e.receiver as any).createEncodedStreams().readable.getReader();
+            void (async () => {
+              for (;;) {
+                const { value, done } = await reader.read();
+                if (done) return;
+                if (!value.data.byteLength) continue; // one empty packet comes when the track is swapped
+                first ??= value.timestamp as number;
+                const since = (value.timestamp - first) >>> 0;
+                if (since < 48000 * 120) decoder.decode(new EncodedAudioChunk({ type: "key", timestamp: Math.round((since * 1000) / 48), data: value.data }));
+              }
+            })();
+          };
+          await pc.setRemoteDescription({ type: "offer", sdp });
+          await pc.setLocalDescription(await pc.createAnswer());
+          await new Promise<void>((done) => {
+            pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && done();
+            setTimeout(done, 1500);
+          });
+          return pc.localDescription!.sdp;
+        }, offer),
+      );
+      await page.addInitScript((noOption) => {
+        const real = window.fetch.bind(window);
+        window.fetch = async (i: RequestInfo | URL, init?: RequestInit) =>
+          String(i).startsWith("https://api.openai.com/v1/realtime/calls")
+            ? new Response(await (window as any).__answer(String(init?.body)), { status: 200 })
+            : real(i, init);
+        if (noOption) {
+          const AC = window.AudioContext;
+          window.AudioContext = class extends AC { constructor(o?: AudioContextOptions) { super(o?.sampleRate ? { sampleRate: o.sampleRate } : undefined); } } as typeof AudioContext;
+        }
+      }, process.env.NO_SINK === "1");
+      await page.goto(MY_CALLS);
+      await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+      await page.goto(`${APP}listening`);
+      await page.waitForTimeout(delay + 12_500);
+      expect(await end.evaluate(() => (window as any).failed ?? null), "the far end could unpack everything").toBeNull();
+      const found = arrivals(await end.evaluate(() => (window as any).got));
+      console.log(`ARRIVED ${delay} #${info.repeatEachIndex} ${JSON.stringify(found.map((f) => [f.said, f.length, f.arrived, f.match, f.whole]))}`);
+      for (const f of found) {
+        expect.soft(f.match, `speech at ${f.said} s arrives, in order`).toBeGreaterThan(0.75);
+        expect.soft(f.whole, `speech at ${f.said} s arrives at full length`).toBeGreaterThan(0.94);
+      }
+    } finally {
+      await near.close();
+      await far.close();
+    }
+  });
+}

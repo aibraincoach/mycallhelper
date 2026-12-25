@@ -1,13 +1,15 @@
 // Holds the microphone's sound while the connection opens, then plays it into the
 // connection from the start. Memory only: nothing is stored, and it empties itself.
+import { speakerlessContext } from "./speakerless-context";
+
 const WORKLET = `
 const CAP = 20;
 registerProcessor("early-audio", class extends AudioWorkletProcessor {
-  constructor() { super(); this.q = []; this.open = false; this.quiet = 0; this.done = false; this.port.onmessage = () => { this.open = true; }; }
+  constructor() { super(); this.q = []; this.open = false; this.quiet = 0; this.done = false; this.heard = false; this.port.onmessage = () => { this.open = true; }; }
   process(inputs, outputs) {
     const i = inputs[0][0], o = outputs[0][0];
     if (this.done) { if (i) o.set(i); return true; }
-    if (i) this.q.push(i.slice());
+    if (i) { if (!this.heard) { this.heard = true; this.port.postMessage("started"); } this.q.push(i.slice()); }
     if (this.q.length > CAP * sampleRate / 128) this.q.shift();
     if (!this.open) return true;
     // Catch up by skipping quiet stretches longer than 200 ms, never speech.
@@ -31,19 +33,44 @@ export async function holdEarlyAudio(mic: MediaStream): Promise<EarlyAudio | nul
   let ctx: AudioContext | null = null;
   const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
   try {
-    ctx = new AudioContext();
+    ctx = speakerlessContext();
     void ctx.resume().catch(() => {});
     await ctx.audioWorklet.addModule(url);
-    if (ctx.state !== "running") throw new Error("audio not running");
     const audio = ctx;
     const node = new AudioWorkletNode(audio, "early-audio", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: "explicit" });
     const out = audio.createMediaStreamDestination();
+    // "running" is not proof: only sound that reached the holder is (issue 415).
+    let started = false;
+    let caughtUp: (() => void) | null = null;
+    let watch: ReturnType<typeof setInterval> | null = null;
+    const finish = () => {
+      if (watch) clearInterval(watch);
+      watch = null;
+      const done = caughtUp;
+      caughtUp = null;
+      done?.();
+    };
+    node.port.onmessage = (e) => {
+      if (e.data === "started") started = true;
+      else finish();
+    };
     audio.createMediaStreamSource(mic).connect(node);
     node.connect(out);
     return {
       stream: out.stream,
-      release(onCaughtUp) { node.port.onmessage = () => onCaughtUp(); node.port.postMessage("open"); },
-      close() { out.stream.getTracks().forEach((t) => t.stop()); if (audio.state !== "closed") void audio.close().catch(() => {}); },
+      release(onCaughtUp) {
+        caughtUp = onCaughtUp;
+        // Nothing reached the holder: send the microphone directly now, as before this fix.
+        if (!started) return finish();
+        node.port.postMessage("open");
+        // If the engine stops while it catches up, stop waiting for it.
+        let clock = audio.currentTime;
+        watch = setInterval(() => {
+          if (audio.currentTime === clock) finish();
+          clock = audio.currentTime;
+        }, 500);
+      },
+      close() { if (watch) clearInterval(watch); watch = null; caughtUp = null; out.stream.getTracks().forEach((t) => t.stop()); if (audio.state !== "closed") void audio.close().catch(() => {}); },
     };
   } catch {
     if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});

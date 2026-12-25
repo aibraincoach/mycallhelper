@@ -13,6 +13,7 @@
 // The secret is never put into an event, so event logs are safe to keep.
 
 import type { EarlyAudio } from "@/lib/listening/early-audio";
+import { speakerlessContext } from "@/lib/listening/speakerless-context";
 import { createCommitPolicy, type CommitPolicyOptions, type CommitReason } from "./commit-policy";
 
 export type TimedEvent = {
@@ -191,7 +192,7 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
 
     // Client-side commit policy on the stream's RMS level.
     const policy = createCommitPolicy(options.policy);
-    ctx = new AudioContext();
+    ctx = speakerlessContext();
     const audioCtx = ctx;
     let source = audioCtx.createMediaStreamSource(early ? early.stream : options.stream);
     const analyser = audioCtx.createAnalyser();
