@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
@@ -18,6 +18,17 @@ export function AllowMicrophoneScreen() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  // Designer Q17 addition: a 48px fade at the bottom of the words scroll area
+  // in the proposal cells, hidden once the person has scrolled to the end.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [atEnd, setAtEnd] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) setAtEnd(el.scrollHeight - el.scrollTop - el.clientHeight <= 1);
+  }, []);
+  const onWordsScroll = (el: HTMLDivElement) => {
+    setAtEnd(el.scrollHeight - el.scrollTop - el.clientHeight <= 1);
+  };
 
   const onContinue = async () => {
     setBusy(true);
@@ -41,7 +52,12 @@ export function AllowMicrophoneScreen() {
 
   return (
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      <div className={styles.micScroll} data-testid="allow-scroll">
+      <div
+        className={styles.micScroll}
+        data-testid="allow-scroll"
+        ref={scrollRef}
+        onScroll={(e) => onWordsScroll(e.currentTarget)}
+      >
         {/* Sticky header at 100-125% (fixed); scrolls with the rest in proposal cells. */}
         <div className={styles.micHead}>
           <h1 className={styles.title}>{a.title}</h1>
@@ -82,6 +98,14 @@ export function AllowMicrophoneScreen() {
             {a.blockedLink}
           </button>
         ) : null}
+        {/* Designer Q17 addition: 48px fade at the bottom of the scrolling words,
+            in the proposal cells only; hidden once scrolled to the end. */}
+        <div
+          className={styles.scrollFade}
+          data-testid="allow-scroll-fade"
+          data-hidden={atEnd}
+          aria-hidden="true"
+        />
       </div>
       <div className={styles.actionBar}>
         {blocked ? (

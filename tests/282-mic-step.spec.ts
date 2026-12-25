@@ -308,6 +308,22 @@ for (const c of PROPOSAL_CELLS) {
         await expect(page.getByTestId("allow-blocked-link")).toBeVisible();
         await expect(page.getByTestId("allow-blocked-link-scroll")).toBeHidden();
       }
+      // Designer Q17 addition: the 48px fade shows in proposal cells and hides
+      // once scrolled to the end; it never shows elsewhere.
+      const fade = page.getByTestId("allow-scroll-fade");
+      if (proposal) {
+        await expect(fade).toBeVisible();
+        const h = await fade.evaluate((el) => el.getBoundingClientRect().height);
+        expect(h, "the fade is 48px tall").toBeCloseTo(48, 0);
+        expect(await fade.evaluate((el) => getComputedStyle(el).opacity), "fade shown before scrolling").toBe("1");
+        await page.getByTestId("allow-scroll").evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+        });
+        await expect(fade).toHaveAttribute("data-hidden", "true", { timeout: 5_000 });
+        expect(await fade.evaluate((el) => getComputedStyle(el).opacity), "fade hidden at the end").toBe("0");
+      } else {
+        await expect(fade).toBeHidden();
+      }
     });
   }
 }
