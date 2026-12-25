@@ -376,7 +376,7 @@ export const es: Messages = {
     },
     hungUpMeta: "Colgó",
     falseAlarmHeading: "Usted indicó que esta advertencia era una falsa alarma. Gracias por avisarme.",
-    bankTodo: "Si compartió alguna información, por favor llame a su banco al número que aparece en su tarjeta.",
+    bankTodo: "Si compartió alguna información, llame a su banco al número que aparece en su tarjeta.",
     callNameLabel: "Nombre de la llamada",
     changeName: "Cambiar el nombre",
     more: "Más",

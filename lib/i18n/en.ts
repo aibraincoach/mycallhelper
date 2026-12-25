@@ -412,7 +412,7 @@ export const en = {
     /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, issue 85). */
     falseAlarmHeading: "You said this warning was a false alarm. Thank you for letting me know.",
     /** Packet §4.7: "Always, on a scam warning". Added by the app, never by the model. */
-    bankTodo: "If you shared any information, please call your bank on the number on your card.",
+    bankTodo: "If you shared any information, call your bank on the number on your card.",
     callNameLabel: "Call name",
     changeName: "Rename",
     /** Issue 282: the "⋯" menu button on the saved call screen. */
