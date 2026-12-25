@@ -36,6 +36,7 @@ import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
 import { MoreBelow } from "@/components/MoreBelow";
 import { NotHearingMark } from "@/components/TopBar";
+import { useBarFit } from "@/components/useBarFit";
 import "./listening-artboard.css";
 
 // The listening screen (#20 hearing, #21 judging, #7/#16 showing; slice 07).
@@ -1337,7 +1338,15 @@ export function ListeningScreen() {
     for (const el of [bodyRef.current, rootRef.current, document.scrollingElement])
       el?.scrollTo({ top: 0, behavior: "instant" });
   }, [levelState.level, problemShowing]);
+
+  // Issue 413, the designer's one rule: every word of a warning or a problem card fits above the bar, or the words
+  // scroll with the "More below" pill; the bar is un-pinned only where pinning leaves too few lines.
+  const cardRef = useRef<HTMLDivElement>(null);
   const cardEndRef = useRef<HTMLSpanElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const cardShown = cleared && connectPhase === "connected" && !afterCall && (problemShowing || levelState.level !== "ok");
+  const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : levelState.level;
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: barRef }, [cardShown, cardName, notHearing, bottomBar]);
 
   if (!cleared) return null;
 
@@ -1416,6 +1425,7 @@ export function ListeningScreen() {
               onFalseAlarm={onFalseAlarm}
               saving={saving}
               after={afterCall}
+              cardRef={cardRef}
               endRef={cardEndRef}
             />
             <div className="notes-placeholder" data-testid="notes-saved-hint">
@@ -1489,9 +1499,13 @@ export function ListeningScreen() {
           </div>
         ) : null}
       </div>
-      {listeningProblem && connected && !connectFailed && !afterCall && levelState.level === "ok" ? (
-        <div className="listen-more">
-          <MoreBelow key={listeningProblem.kind} target={cardEndRef} scroller={bodyRef} />
+      {cardShown && barFit !== "fits" ? (
+        <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
+          {barFit === "pinned" ? (
+            <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
+          ) : (
+            <MoreBelow key={`${cardName}-page`} target={barRef} />
+          )}
         </div>
       ) : null}
       {/* Owner: the live words stay clearly visible while listening — the last two
@@ -1555,7 +1569,7 @@ export function ListeningScreen() {
           ) : stopChip ? (
             /* V4-4: on STOP the bottom bar swaps Stop for I hung up (olive) and Call <name>
                (outline), half width each; with no trusted person set I hung up goes full width. */
-            <div key="stop-bar" className="listen-bar v4-stop-bar" data-testid="listen-bar">
+            <div key="stop-bar" ref={barRef} className="listen-bar v4-stop-bar" data-testid="listen-bar">
               <button
                 key="i-hung-up"
                 type="button"
@@ -1578,7 +1592,7 @@ export function ListeningScreen() {
               ) : null}
             </div>
           ) : (
-          <div className="listen-bar" data-testid="listen-bar">
+          <div ref={barRef} className="listen-bar" data-testid="listen-bar">
             {calmChip ? (
               <span className="bar-status" data-testid="bar-status">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

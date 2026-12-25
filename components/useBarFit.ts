@@ -23,25 +23,35 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 /** Whole lines of text inside `el` that end between `top` and `bottom`. */
 function linesBetween(el: HTMLElement, top: number, bottom: number): number {
-  const ends: number[] = [];
+  const seen: DOMRect[] = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.textContent?.trim()) continue;
     range.selectNodeContents(node);
     for (const r of range.getClientRects())
-      if (r.width > 1 && r.top >= top - 1 && r.bottom <= bottom + 0.5) ends.push(r.bottom);
+      if (r.width > 1 && r.top >= top - 1 && r.bottom <= bottom + 0.5) seen.push(r);
   }
-  // Pieces of one line (bold, links) end within a few pixels of each other.
-  return ends.sort((a, b) => a - b).filter((y, i) => i === 0 || y - ends[i - 1] > 8).length;
+  // Words side by side are one line, whatever their sizes ("STOP" and "Hang up now.").
+  let lines = 0;
+  let last: DOMRect | null = null;
+  for (const r of seen.sort((a, b) => a.bottom - b.bottom)) {
+    if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) lines += 1;
+    last = r;
+  }
+  return lines;
 }
 
 /**
  * Writes `data-bar-fit` on `layout`; the page's CSS lays out each of the three.
  * `scroller` holds the words above the bar; `words` is the part whose lines are counted.
+ * `end` marks where the words end, for a box that holds more than them (a call's notes);
+ * without it, everything in the box has to fit. `bar`, for a screen that sometimes has none:
+ * with no bar there is nothing to un-pin.
  */
 export function useBarFit(
-  { layout, scroller, words }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>>,
+  { layout, scroller, words, end, bar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
+    Partial<Record<"end" | "bar", RefObject<HTMLElement | null>>>,
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
@@ -50,23 +60,31 @@ export function useBarFit(
     const root = layout.current;
     const box = scroller.current;
     const text = words.current;
-    if (!root || !box || !text) return;
+    if (!root || !box || !text) return setFit("fits");
     const html = document.documentElement;
 
     const measure = () => {
       const pageY = window.scrollY;
       const boxY = box.scrollTop;
-      const hides = () => box.scrollHeight - box.clientHeight > 1;
+      const hides = () =>
+        end?.current
+          ? end.current.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom + 1
+          : box.scrollHeight - box.clientHeight > 1;
       let next: BarFit = "fits";
       root.dataset.barFit = next;
+      box.scrollTop = 0;
       if (hides()) {
         root.dataset.barFit = next = "pinned";
-        box.scrollTop = 0;
         const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
-        const pill = Math.max(44, 16 * scale * 1.2 + PILL_PAD_PX) + PILL_GAP_PX;
+        const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + PILL_PAD_PX) + PILL_GAP_PX;
         const area = box.getBoundingClientRect();
-        if (linesBetween(text, area.top, area.bottom - pill) < MIN_LINES) root.dataset.barFit = next = "unpinned";
+        const canUnpin = !bar || !!bar.current;
+        if (canUnpin && linesBetween(text, area.top, area.bottom - pill) < MIN_LINES) root.dataset.barFit = next = "unpinned";
       }
+      // For a page whose words are narrower than the screen: where the pill and its fade go.
+      const at = text.getBoundingClientRect();
+      root.style.setProperty("--words-left", `${at.left}px`);
+      root.style.setProperty("--words-width", `${at.width}px`);
       // Measuring must not move what the person is reading.
       box.scrollTop = boxY;
       if (window.scrollY !== pageY) window.scrollTo({ top: pageY, behavior: "instant" });
@@ -86,9 +104,14 @@ export function useBarFit(
     // Text size, language and fonts change the size of the words.
     const observer = new ResizeObserver(measure);
     observer.observe(text);
+    // The bar can grow with the text while the words, at their cap, stay the same size.
+    const settings = new MutationObserver(measure);
+    settings.observe(html, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
     window.addEventListener("resize", onResize);
     return () => {
+      delete root.dataset.barFit;
       observer.disconnect();
+      settings.disconnect();
       window.removeEventListener("resize", onResize);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable; the caller names what changes the bar

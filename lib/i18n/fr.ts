@@ -387,7 +387,7 @@ export const fr: Messages = {
     },
     hungUpMeta: "Vous avez raccroché",
     falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte. Merci de me l'avoir signalé.",
-    bankTodo: "Si vous avez partagé des informations, appelez votre banque au numéro inscrit sur votre carte.",
+    bankTodo: "Si vous avez partagé des informations, veuillez appeler votre banque au numéro inscrit sur votre carte.",
     callNameLabel: "Nom de l'appel",
     changeName: "Modifier le nom",
     more: "Plus",
@@ -452,7 +452,7 @@ export const fr: Messages = {
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
     v4: {
       watchFor: "À SURVEILLER",
-      watchCalm: "Si j'entends quelque chose, je vous le dirai ici même. Rien d'autre à l'écran ne bougera.",
+      watchCalm: "Si j'entends quelque chose, je vous le dirai ici même.",
       theySaid: "CE QU'ILS ONT DIT",
       metaSample: (date: string) => `Appel d'exemple · ${date}`,
       metaCall: (date: string) => date,
