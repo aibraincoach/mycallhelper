@@ -419,11 +419,17 @@ test.describe("345 STOP person line on a sample", () => {
       await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
       const bar = page.getByTestId("practice-bar");
       await bar.scrollIntoViewIfNeeded();
+      // The bar can be taller than a short screen at 200%, so what must hold
+      // is that its top is reached on screen, with no sideways scroll.
       const m = await page.evaluate(() => {
         const r = document.querySelector('[data-testid="practice-bar"]')!.getBoundingClientRect();
-        return { inView: r.top >= -1 && r.bottom <= window.innerHeight + 1 };
+        return {
+          topIn: r.top >= -1 && r.top <= window.innerHeight + 1,
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        };
       });
-      expect(m.inView, `${size.width}x${size.height} at 200%: bar reached by scrolling`).toBe(true);
+      expect(m.overflowX, `${size.width}x${size.height} at 200%: no sideways scroll`).toBeLessThanOrEqual(0);
+      expect(m.topIn, `${size.width}x${size.height} at 200%: bar reached by scrolling`).toBe(true);
     }
   });
 });
