@@ -4,7 +4,8 @@ import { APP, midWordBreaks, proofPath, seedSettings, waitForHydration } from ".
 // Mic step (board Missing-C frame 10): top bar with round back, "Step 1 of 2", ? and Aa;
 // Literata title "Let me hear the call."; the lead line with bold Allow; the two-paragraph
 // privacy notice (#344) above a grey sample of the browser prompt
-// (Use your microphone? Block / Allow); the olive "Allow the microphone" button at the bottom
+// (Use your microphone? Block / Allow), hidden on phones under 860px tall and at 175%+;
+// the olive "Allow the microphone" button pinned at the bottom in a 64px bar (#406)
 // with the underlined "I pressed Block by mistake" link under it.
 // No mid-word breaks at 175-200% on phones, including 320x568 200%.
 
@@ -24,12 +25,9 @@ test.describe("mic step", () => {
     await expect(title).toHaveText("Let me hear the call.");
     expect(await title.evaluate((el) => getComputedStyle(el).fontFamily.toLowerCase())).toContain("literata");
     await expect(page.getByTestId("allow-microphone-screen").locator("p").first()).toContainText("Your browser will ask to use the microphone. Press Allow.");
-    // Grey sample of the browser prompt.
+    // Grey sample of the browser prompt (hidden on phones under 860px tall, per #406).
     const sample = page.getByTestId("allow-prompt-sample");
-    await expect(sample).toBeVisible();
-    await expect(sample).toContainText("Use your microphone?");
-    await expect(sample).toContainText("Block");
-    await expect(sample).toContainText("Allow");
+    await expect(sample).toBeHidden();
     // Privacy notice (#344): sent, then why, above the drawing.
     const note = page.getByTestId("allow-quiet-note");
     await expect(note).toHaveText(
@@ -62,7 +60,11 @@ test.describe("mic step", () => {
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator("h1")).toHaveText("Let me hear the call.");
-    await expect(page.getByTestId("allow-prompt-sample")).toBeVisible();
+    const wideSample = page.getByTestId("allow-prompt-sample");
+    await expect(wideSample).toBeVisible();
+    await expect(wideSample).toContainText("Use your microphone?");
+    await expect(wideSample).toContainText("Block");
+    await expect(wideSample).toContainText("Allow");
     await expect(page.getByTestId("allow-quiet-note")).toBeVisible();
     await expect(page.getByTestId("allow-continue")).toBeVisible();
     await page.screenshot({ path: proofPath("micstep/laptop-mic-step.png") });
@@ -96,8 +98,10 @@ test.describe("mic step", () => {
     });
   }
 
+  // PR #406 corrections 1-2: on phones under 500px wide the bar stays pinned at the
+  // bottom with a 64px button, and the drawing hides on phones under 860px tall.
   for (const vp of [{ width: 375, height: 667 }, { width: 360, height: 640 }, { width: 320, height: 568 }] as const) {
-    test(`${vp.width}x${vp.height} 100%: short phone, the button follows the text below the notice`, async ({
+    test(`${vp.width}x${vp.height} 100%: pinned bar, 64px button, drawing hidden`, async ({
       page,
     }) => {
       await page.setViewportSize(vp);
@@ -105,19 +109,54 @@ test.describe("mic step", () => {
       await page.goto(`${APP}allow-microphone`);
       await waitForHydration(page);
       await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByTestId("allow-prompt-sample")).toBeHidden();
       const m = await page.evaluate(() => {
-        const why = document.querySelector('[data-testid="allow-notice-why"]')!.getBoundingClientRect();
-        const sample = document.querySelector('[data-testid="allow-prompt-sample"]')!.getBoundingClientRect();
+        const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!;
         const btn = document.querySelector('[data-testid="allow-continue"]')!.getBoundingClientRect();
-        return { whyBottom: why.bottom, btnTop: btn.top, btnHeight: btn.height, gap: btn.top - sample.bottom };
+        const bcs = getComputedStyle(bar);
+        return {
+          barBottom: bar.getBoundingClientRect().bottom,
+          barPadTop: bcs.paddingTop,
+          barBorderTop: bcs.borderTopWidth,
+          btnHeight: btn.height,
+          btnBottom: btn.bottom,
+          viewport: window.innerHeight,
+        };
       });
-      expect(m.btnTop, "the button sits below the notice").toBeGreaterThanOrEqual(m.whyBottom - 0.5);
+      expect(m.barBottom, "the bar is pinned to the bottom").toBeGreaterThanOrEqual(m.viewport - 1);
       expect(m.btnHeight, "the button is 64px tall").toBeGreaterThanOrEqual(63.5);
-      // 16px content gap plus the 24px action padding above the button.
-      expect(m.gap, "24px gap above the button").toBeGreaterThanOrEqual(39.5);
+      expect(m.btnHeight, "the button is 64px tall").toBeLessThanOrEqual(64.5);
+      expect(m.barPadTop, "16px padding above the button").toBe("16px");
+      expect(m.barBorderTop, "1px hairline on top of the bar").toBe("1px");
+      expect(m.btnBottom, "the button is on screen").toBeLessThanOrEqual(m.viewport);
     });
   }
 
+  // PR #406 correction 4: at 360x640 and 100% the screen fits with no scroll.
+  test("360x640 100%: everything fits with the button on screen, no page scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    const m = await page.evaluate(() => {
+      const why = document.querySelector('[data-testid="allow-notice-why"]')!.getBoundingClientRect();
+      const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!.getBoundingClientRect();
+      return {
+        whyBottom: why.bottom,
+        barTop: bar.top,
+        scroll: document.documentElement.scrollHeight - window.innerHeight,
+        scrollX: document.documentElement.scrollWidth - window.innerWidth,
+        viewport: window.innerHeight,
+      };
+    });
+    expect(m.whyBottom, "the notice ends above the bar").toBeLessThanOrEqual(m.barTop);
+    expect(m.scroll, "no page scroll").toBeLessThanOrEqual(1);
+    expect(m.scrollX, "no sideways scroll").toBeLessThanOrEqual(0);
+  });
+
+  // PR #406: at 175%+ the drawing hides and the bar stays pinned, so the long notice
+  // scrolls above it; no words are hidden or cut off.
   for (const vp of [
     { width: 390, height: 844 },
     { width: 360, height: 780 },
@@ -125,37 +164,31 @@ test.describe("mic step", () => {
   ])
     for (const step of [3, 4] as const) {
       const pct = step === 3 ? 175 : 200;
-      test(`${vp.width}x${vp.height} ${pct}%: no mid-word breaks, nothing clipped, button below the content`, async ({ page }) => {
+      test(`${vp.width}x${vp.height} ${pct}%: drawing hidden, bar pinned, nothing clipped`, async ({ page }) => {
         await page.setViewportSize(vp);
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(`${APP}allow-microphone`);
         await waitForHydration(page);
         await page.evaluate(() => document.fonts.ready);
+        await expect(page.getByTestId("allow-prompt-sample")).toBeHidden();
         const m = await page.evaluate(() => {
+          const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!;
           const btn = document.querySelector('[data-testid="allow-continue"]')!;
           const note = document.querySelector('[data-testid="allow-quiet-note"]')!;
-          const sample = document.querySelector('[data-testid="allow-prompt-sample"]')!;
-          const title = document.querySelector("h1")!;
           const br = btn.getBoundingClientRect();
           const nr = note.getBoundingClientRect();
-          const sr = sample.getBoundingClientRect();
-          const tr = title.getBoundingClientRect();
           return {
-            overlapSample: br.top < sr.bottom - 0.5 && br.bottom > sr.top + 0.5,
+            barBottom: bar.getBoundingClientRect().bottom,
+            btnHeight: br.height,
             overlapNote: br.top < nr.bottom - 0.5 && br.bottom > nr.top + 0.5,
-            titleIn: tr.top >= -0.5 && tr.left >= -0.5 && tr.right <= window.innerWidth + 0.5,
-            btnIn: br.left >= -0.5 && br.right <= window.innerWidth + 0.5,
             scrollX: document.documentElement.scrollWidth - window.innerWidth,
-            btnTop: br.top,
-            noteBottom: nr.bottom,
+            viewport: window.innerHeight,
           };
         });
-        expect(m.overlapSample, "the button does not cover the prompt sample").toBe(false);
-        expect(m.overlapNote, "the button does not cover the muted line").toBe(false);
-        expect(m.titleIn, "the title is inside the screen width").toBe(true);
-        expect(m.btnIn, "the button is inside the screen width").toBe(true);
+        expect(m.barBottom, "the bar stays pinned to the bottom").toBeGreaterThanOrEqual(m.viewport - 1);
+        expect(m.btnHeight, "the button stays 64px tall").toBeGreaterThanOrEqual(63.5);
+        expect(m.overlapNote, "the button does not cover the notice").toBe(false);
         expect(m.scrollX, "no sideways scroll").toBe(0);
-        expect(m.btnTop, "the button sits below the content").toBeGreaterThanOrEqual(m.noteBottom - 0.5);
         expect(await midWordBreaks(page), "no mid-word breaks").toEqual([]);
         if (vp.width === 320 && step === 4) {
           await page.screenshot({ path: proofPath("micstep/phone-320x568-200.png") });

@@ -123,7 +123,8 @@ test.describe("allow microphone (Granola follow-up)", () => {
   test.use({ returningVisitor: true });
 
   test("mic step (Missing-C frame 10): grey prompt sample, muted privacy line, olive button, Block link", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    // The drawing hides on phones under 860px tall (#406), so this runs tall enough to show it.
+    await page.setViewportSize({ width: 390, height: 900 });
     await page.goto(`${APP}allow-microphone`);
     await waitForHydration(page);
     const sample = page.getByTestId("allow-prompt-sample");
