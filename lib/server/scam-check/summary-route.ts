@@ -28,8 +28,6 @@ export type SummaryLogEntry = {
   fellBack: boolean;
   /** What Nexus did on this summary, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
-  /** #326: how many reasons carry a checked fact. Never an id or the call text. */
-  facts: number;
 };
 
 export type SummaryRouteDeps = {
@@ -95,7 +93,6 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
     status: statusOf(outcome),
     fellBack: outcome.fellBack ?? false,
     nexusStatus: outcome.nexusStatus ?? null,
-    facts: reasons.filter((r) => r.fact).length,
   });
 
   if (!outcome.ok || !outcome.result) return json({ ok: false, error: "service_unavailable" }, 503);

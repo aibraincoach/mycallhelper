@@ -231,12 +231,8 @@ export const FACTS: readonly Fact[] = [
     sourceUrl: "https://antifraudcentre-centreantifraude.ca/scams-fraudes/extortion-extorsion-eng.htm",
     sourceQuote: "Law enforcement will never demand payment and will not threaten arrest by email or phone.",
     checkedOn: "2026-12-25",
-    // One word off the V1 table: no "money" here. The plan's own test says
-    // "Grandma, the police are holding me, I need money for bail" gives no
-    // police fact, and the simulation table pins those cells at zero; with
-    // "money", 40 bail-call replies gain this fact. One-word revert if wanted.
-    ask: ["pay", "payment", "fine", "arrest"],
-    who: ["police", "officer", "detective", "constable", "warrant"],
+    ask: ["pay", "payment", "fine", "arrest", "arrested", "warrant"],
+    who: ["police", "officer", "detective", "constable", "rcmp"],
   },
   {
     id: "gift-cards-not-payment",

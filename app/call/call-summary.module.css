@@ -515,7 +515,7 @@
 
 /* 326: the fact's source line under the Warning signs list. */
 .factSource {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   color: var(--color-sc-muted);
   margin: var(--space-1) 0 0;
 }

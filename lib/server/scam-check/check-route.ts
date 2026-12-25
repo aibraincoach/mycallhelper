@@ -38,8 +38,6 @@ export type CheckLogEntry = {
   fellBack: boolean;
   /** What Nexus did on this check, so every 429/402 is visible after the one-time alarm. */
   nexusStatus: string | null;
-  /** #326: how many reasons carry a checked fact. Never an id or the call text. */
-  facts: number;
 };
 
 export type CheckRouteDeps = {
@@ -108,7 +106,6 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
     status: statusOf(result),
     fellBack: result.fellBack,
     nexusStatus: result.nexusStatus ?? null,
-    facts: reasons.filter((r) => r.fact).length,
   });
 
   if (!result.ok) return json({ ok: false, seq, error: "service_unavailable" }, 503);

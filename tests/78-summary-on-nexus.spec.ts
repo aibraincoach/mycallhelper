@@ -252,7 +252,7 @@ test.describe("the route's log line", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).title).toBe(SUMMARY.title);
     expect(logs).toHaveLength(1);
-    expect(Object.keys(logs[0]).sort()).toEqual(["facts", "fellBack", "latencyMs", "nexusStatus", "provider", "servedModel", "status", "t"]);
+    expect(Object.keys(logs[0]).sort()).toEqual(["fellBack", "latencyMs", "nexusStatus", "provider", "servedModel", "status", "t"]);
     expect(logs[0]).toMatchObject({ provider: "astra", fellBack: true, nexusStatus: "rate_limited", status: "ok", servedModel: "astra" });
     expect(JSON.stringify(logs[0])).not.toMatch(/your code|1234/);
   });

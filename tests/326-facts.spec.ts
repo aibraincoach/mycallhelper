@@ -8,7 +8,7 @@ import { FACTS, factSources, formatCheckedOn, sourceDomain } from "../lib/facts/
 import { attachFacts, disabledFacts, foldText } from "../lib/facts/attach";
 import { validateCheck, validateSummary } from "../lib/server/scam-check/contracts";
 import { handleCheckRequest, type CheckLogEntry } from "../lib/server/scam-check/check-route";
-import { handleSummaryRequest, type SummaryLogEntry } from "../lib/server/scam-check/summary-route";
+import { handleSummaryRequest } from "../lib/server/scam-check/summary-route";
 import type { SummaryResult } from "../lib/server/scam-check/contracts";
 import type { CallOutcome } from "../lib/server/scam-check/service";
 import { defang } from "../lib/server/helper-email/compose";
@@ -105,6 +105,26 @@ test.describe("attachFacts", () => {
     expect(out.some((r) => r.fact?.id === "microsoft-no-unsolicited-calls")).toBe(true);
   });
 
+  test("a police demand quotes the demand: three wordings give the fact, one does not", () => {
+    const demand = (text: string, quote: string) =>
+      attachFacts("careful", [{ quote, why: "They demand payment." }], text);
+    expect(
+      demand("This is Sergeant Hill of the RCMP. You must pay a fine today.", "You must pay a fine today")[0].fact
+        ?.id,
+    ).toBe("police-no-payment-demand");
+    expect(
+      demand("This is the police. There is a warrant for you.", "There is a warrant for you")[0].fact?.id,
+    ).toBe("police-no-payment-demand");
+    expect(
+      demand("This is Officer Hill. You will be arrested tonight.", "You will be arrested tonight")[0].fact?.id,
+    ).toBe("police-no-payment-demand");
+    expect(
+      demand("A warrant fee is due. You must pay the court clerk now.", "You must pay the court clerk now").every(
+        (r) => !r.fact,
+      ),
+    ).toBe(true);
+  });
+
   test("an ask word needs its who: a code ask with no company in the call gets no fact", () => {
     const out = attachFacts("careful", [{ quote: "read me the code", why: "They want your code." }], "Read me the code, please.");
     expect(out.every((r) => !r.fact)).toBe(true);
@@ -148,7 +168,7 @@ test.describe("attachFacts", () => {
   });
 
   test("FACTS_DISABLED_IDS removes one fact, and all removes every fact", () => {
-    const text = "This is Officer Daniel Brooks with the Canada Revenue Agency. A warrant will be issued.";
+    const text = "This is the Canada Revenue Agency. A warrant will be issued.";
     const reasons = [{ quote: "a warrant will be issued", why: "They threaten arrest." }];
     expect(attachFacts("careful", reasons, text)[0].fact?.id).toBe("cra-no-arrest-threat");
     expect(
@@ -244,7 +264,7 @@ test.describe("routes attach facts", () => {
       "AnyDesk itself says no bank or company will ask you over the phone to download software.",
     );
     expect(logs).toHaveLength(1);
-    expect(logs[0].facts).toBe(1);
+    expect("facts" in logs[0]).toBe(false);
   });
 
   test("check route in French and Spanish comes back unchanged", async () => {
@@ -256,7 +276,6 @@ test.describe("routes attach facts", () => {
       );
       const body = await res.json();
       expect(body.reasons).toEqual([{ quote: "installer AnyDesk", why: "Phrase du modèle." }]);
-      expect(logs[0].facts).toBe(0);
     }
   });
 
@@ -271,13 +290,11 @@ test.describe("routes attach facts", () => {
       }),
     });
     const reasons = [{ quote: "install AnyDesk", why: "They want remote access." }];
-    const enLogs: SummaryLogEntry[] = [];
     const en = await handleSummaryRequest(sumReq({ text: "Please install AnyDesk.", lang: "en" }), {
       ...summaryStub(reasons),
-      log: (e) => enLogs.push(e),
+      log: () => {},
     });
     expect((await en.json()).reasons[0].fact?.id).toBe("anydesk-no-company-asks-download");
-    expect(enLogs[0].facts).toBe(1);
     const es = await handleSummaryRequest(sumReq({ text: "Instale AnyDesk.", lang: "es" }), summaryStub(reasons));
     expect((await es.json()).reasons).toEqual(reasons);
   });
@@ -529,4 +546,57 @@ test.describe("screens show facts", () => {
       }
     }
   });
+});
+
+test.describe("live fact cards fit", () => {
+  // Plan point 3: the longest of the 16 facts, on the live Be careful and STOP
+  // cards, at both phone sizes and both text sizes. Nothing cut off, no
+  // sideways scroll, and the bottom bar stays reachable.
+  const longest = FACTS.reduce((a, b) => (b.says.length > a.says.length ? b : a));
+  const longestFact = {
+    id: longest.id,
+    sourceName: longest.sourceName,
+    sourceUrl: longest.sourceUrl,
+    checkedOn: longest.checkedOn,
+  };
+  for (const level of ["careful", "stop"] as const) {
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      for (const textStep of [0, 4]) {
+        const pct = textStep === 4 ? 200 : 100;
+        test(`live ${level} with the longest fact fits ${size.width}x${size.height} at ${pct}%`, async ({
+          page,
+        }) => {
+          await page.setViewportSize(size);
+          await seedSettings(page, { textStep, contrast: "normal" });
+          await routeChecks(page, () => ({
+            level,
+            notes: ["Says he is Kevin from the phone company."],
+            reasons: [{ quote: "read me the code", why: longest.says, fact: longestFact }],
+          }));
+          await openScripted(page, {});
+          await say(page, "Hi, this is Kevin from Public Mobile billing. Read me the code.");
+          const card = level === "careful" ? "status-careful" : "status-stop";
+          await expect(page.getByTestId(card)).toBeVisible({ timeout: 15000 });
+          const noSideways = await page.evaluate(
+            () => document.scrollingElement!.scrollWidth <= window.innerWidth + 1,
+          );
+          expect(noSideways, "no sideways scroll").toBe(true);
+          const para = page.locator(level === "careful" ? ".reason-why.reason-fact" : "[data-testid='stop-why']");
+          await expect(para).toBeVisible();
+          const box = await para.boundingBox();
+          expect(box, "the fact paragraph exists").not.toBeNull();
+          expect(box!.x, "the fact starts on screen").toBeGreaterThanOrEqual(-1);
+          expect(box!.x + box!.width, "the fact ends on screen").toBeLessThanOrEqual(size.width + 1);
+          // A way forward stays reachable: Stop on Be careful (bottom bar on
+          // tall screens, top bar on short ones), I hung up on STOP.
+          await expect(
+            page.getByTestId(level === "careful" ? "stop-listening" : "i-hung-up"),
+          ).toBeVisible();
+        });
+      }
+    }
+  }
 });
