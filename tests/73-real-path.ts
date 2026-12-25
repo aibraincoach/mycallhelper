@@ -112,8 +112,17 @@ export async function installFakeCall(page: Page, options: { wakeLock?: boolean 
       constructor() {
         fake.pcs.push(this);
       }
-      addTrack() {
-        return {};
+      /** What is being sent now. Every real browser's sender has replaceTrack (issue 415). */
+      sender: { track: MediaStreamTrack | null; replaceTrack(t: MediaStreamTrack | null): Promise<void> } | null = null;
+      addTrack(track: MediaStreamTrack) {
+        const sender = {
+          track: track as MediaStreamTrack | null,
+          async replaceTrack(t: MediaStreamTrack | null) {
+            sender.track = t;
+          },
+        };
+        this.sender = sender;
+        return sender;
       }
       createDataChannel() {
         return this.dc;
