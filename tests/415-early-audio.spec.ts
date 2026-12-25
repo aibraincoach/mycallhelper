@@ -102,28 +102,81 @@ test("an engine that runs but delivers nothing sends the microphone directly", a
   await installFakeCall(page);
   await installStopSpy(page);
   await page.addInitScript(() => {
-    // The engine runs, but no frame ever reaches the holder: the holder's own
-    // source (the first one built) is fed silence, so the worklet never
-    // reports "started". The session's own level meter is left alone.
-    const w = window as unknown as { __silentDest?: MediaStreamAudioDestinationNode };
-    let first = true;
+    // The engine runs, but nothing at all reaches the holder: only the holder
+    // loads a worklet, so only its context gets a source that delivers no
+    // frames. The session's own level meter is left alone.
+    const w = window as unknown as {
+      __holders: WeakSet<AudioWorklet>;
+      __started: boolean;
+    };
+    w.__holders = new WeakSet();
+    w.__started = false;
+    const add = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = function (this: AudioWorklet, ...a: [string]) {
+      w.__holders.add(this);
+      return add.apply(this, a as unknown as [string, Record<string, string>?]);
+    };
     const orig = AudioContext.prototype.createMediaStreamSource;
     AudioContext.prototype.createMediaStreamSource = function (this: AudioContext, stream: MediaStream) {
-      if (first) {
-        first = false;
-        w.__silentDest = this.createMediaStreamDestination();
-        return orig.call(this, w.__silentDest.stream);
-      }
+      if (w.__holders.has(this.audioWorklet))
+        return { connect() {}, disconnect() {} } as unknown as MediaStreamAudioSourceNode;
       return orig.call(this, stream);
     };
+    // The holder flips its own flag on this message; record it too, so the
+    // run log shows whether the holder ever counted as started.
+    const desc = Object.getOwnPropertyDescriptor(MessagePort.prototype, "onmessage")!;
+    Object.defineProperty(MessagePort.prototype, "onmessage", {
+      configurable: true,
+      get(this: MessagePort) { return desc.get!.call(this); },
+      set(this: MessagePort, handler: ((e: MessageEvent) => void) | null) {
+        const wrapped = handler
+          ? (e: MessageEvent) => {
+              if (e.data === "started") w.__started = true;
+              return handler.call(this, e);
+            }
+          : null;
+        desc.set!.call(this, wrapped);
+      },
+    });
   });
   await routeFakeCall(page, sampleReply);
+  // The fake sender records nothing, so give it a replaceTrack that does:
+  // the direct path swaps the hold's track for the microphone's own.
+  await page.evaluate(() => {
+    const w = window as unknown as { __senderTracks: MediaStreamTrack[] };
+    w.__senderTracks = [];
+    const proto = window.RTCPeerConnection.prototype as unknown as {
+      addTrack(t: MediaStreamTrack, s: MediaStream): unknown;
+    };
+    const origAdd = proto.addTrack;
+    proto.addTrack = function (t: MediaStreamTrack, s: MediaStream) {
+      const sender = origAdd.call(this, t, s);
+      return {
+        ...(typeof sender === "object" && sender !== null ? sender : {}),
+        replaceTrack: (nt: MediaStreamTrack) => {
+          w.__senderTracks.push(nt);
+          return Promise.resolve();
+        },
+      };
+    };
+  });
 
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
   expect(await micStopped(page), "the direct microphone stays open").toBe(0);
+  const proof = await page.evaluate(() => {
+    const w = window as unknown as {
+      __senderTracks: MediaStreamTrack[];
+      __fake: { tracks: MediaStreamTrack[] };
+      __started: boolean;
+    };
+    const last = w.__senderTracks.at(-1);
+    return { direct: !!last && w.__fake.tracks.includes(last), started: w.__started };
+  });
+  console.log(`2b started=${proof.started} direct=${proof.direct}`);
+  expect(proof.direct, "the microphone's own track is sent").toBe(true);
 });
 
 test("Cancel while connecting empties the hold; the next press hears at once", async ({ page }) => {
