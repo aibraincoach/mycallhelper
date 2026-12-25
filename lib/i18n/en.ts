@@ -320,6 +320,11 @@ export const en = {
     blockedLink: "I pressed Block by mistake",
   },
 
+  /** Issue 406: the "More below" pill on the microphone step. */
+  pageScroll: {
+    moreBelow: "More below",
+  },
+
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */
   problems: {
     pageTitle: "When something goes wrong",

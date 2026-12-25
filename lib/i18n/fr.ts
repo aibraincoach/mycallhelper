@@ -304,6 +304,10 @@ export const fr: Messages = {
     blockedLink: "J'ai appuyé sur Bloquer par erreur",
   },
 
+  pageScroll: {
+    moreBelow: "Lire la suite",
+  },
+
   problems: {
     pageTitle: "En cas de problème",
     tryAgain: "Réessayer",

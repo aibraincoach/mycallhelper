@@ -213,6 +213,7 @@ export const esReviewed: ReviewedFlags = {
   "allowMicrophone.privacy.notes": false,
   "allowMicrophone.privacy.internet": false,
   "allowMicrophone.morePrivacy": false,
+  "pageScroll.moreBelow": false,
     "allowMicrophone.blockedLink": false,
   "problems.pageTitle": true,
   "problems.tryAgain": true,

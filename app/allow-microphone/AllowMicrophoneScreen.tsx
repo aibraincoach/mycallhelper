@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
 import { markStartIntent } from "@/lib/listening/start-intent";
+import { MoreBelow } from "@/components/MoreBelow";
 import styles from "./allow-microphone.module.css";
 
 // Mic step (board Missing-C frame 10): Literata title, the lead line, a two-paragraph muted
@@ -18,8 +19,18 @@ export function AllowMicrophoneScreen() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  // Designer Q17 addition: a 48px fade at the bottom of the words scroll area
-  // in the proposal cells, hidden once the person has scrolled to the end.
+  // Issue 406 (More below): the Allow button is the pill's target in the cells
+  // where the button isn't pinned; the blocked message scrolls into view there.
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const blockedRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // Only where the page itself scrolls; elsewhere the message is in the pinned bar.
+    if (blocked && document.documentElement.scrollHeight > window.innerHeight + 1) {
+      blockedRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [blocked]);
+  // Proposal cells kept for 125% short screens and 175/200% at 760px and up:
+  // the words scroll under their own fade while the bar stays pinned.
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(false);
   useEffect(() => {
@@ -86,8 +97,8 @@ export function AllowMicrophoneScreen() {
             </div>
           </div>
         </div>
-        {/* Proposal (designer Q17): in the affected cells the Block link scrolls with the
-            words, at the end of them; only the button stays pinned. Hidden elsewhere. */}
+        {/* Proposal cells kept above: the Block link at the end of the scrolling
+            words, and the fade under them. Hidden everywhere else. */}
         {!blocked ? (
           <button
             type="button"
@@ -98,8 +109,6 @@ export function AllowMicrophoneScreen() {
             {a.blockedLink}
           </button>
         ) : null}
-        {/* Designer Q17 addition: 48px fade at the bottom of the scrolling words,
-            in the proposal cells only; hidden once scrolled to the end. */}
         <div
           className={styles.scrollFade}
           data-testid="allow-scroll-fade"
@@ -109,7 +118,7 @@ export function AllowMicrophoneScreen() {
       </div>
       <div className={styles.actionBar}>
         {blocked ? (
-          <p className={styles.blocked} role="alert" data-testid="allow-blocked">
+          <p className={styles.blocked} role="alert" data-testid="allow-blocked" ref={blockedRef}>
             {a.blocked}
           </p>
         ) : null}
@@ -119,6 +128,7 @@ export function AllowMicrophoneScreen() {
           onClick={() => void onContinue()}
           disabled={busy}
           data-testid="allow-continue"
+          ref={continueRef}
         >
           {blocked ? t.problems.tryAgain : a.continue}
         </button>
@@ -133,6 +143,7 @@ export function AllowMicrophoneScreen() {
           </button>
         ) : null}
       </div>
+      <MoreBelow target={continueRef} />
     </div>
   );
 }

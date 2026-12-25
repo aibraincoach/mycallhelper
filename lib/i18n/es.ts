@@ -299,6 +299,10 @@ export const es: Messages = {
     blockedLink: "Pulsé Bloquear por error",
   },
 
+  pageScroll: {
+    moreBelow: "Más abajo",
+  },
+
   problems: {
     pageTitle: "Cuando algo sale mal",
     tryAgain: "Intentar de nuevo",

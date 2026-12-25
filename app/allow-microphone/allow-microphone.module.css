@@ -284,11 +284,10 @@
   }
 }
 
-/* Proposal (designer Q17): in these cells the title, the lead and the notice all scroll
-   together, the Block link comes at the end of those words, and only the button stays
-   pinned. 175% and 200% on phones under 500px; 150% on short phones; 125% on very
-   short phones (measured 320x568 at 125% shows 2.0 lines; 360x640 shows 4.9). */
-@media (max-width: 499.98px) {
+/* Proposal kept for 175/200% at 760px tall and up: the bar stays pinned with the
+   button, the head scrolls under its own fade, and the Block link rides with
+   the words. Under 760px the More below pill takes over instead. */
+@media (max-width: 499.98px) and (min-height: 759.98px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .micHead {
     position: static;
   }
@@ -308,36 +307,53 @@
     height: 48px;
     margin-top: -48px;
     pointer-events: none;
-    background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--color-page));
+    background: linear-gradient(to bottom, transparent, var(--color-page));
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .scrollFade[data-hidden="true"] {
     opacity: 0;
   }
 }
+/* Issue 406 (More below): in these cells the button isn't pinned: the page scrolls
+   and the pill takes the person down. 175% and 200% on phones under 500px and
+   under 760px tall; 150% on short phones. */
+@media (max-width: 499.98px) and (max-height: 759.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .micLayout {
+    height: auto;
+    overflow: visible;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .micScroll {
+    flex: none;
+    overflow: visible;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .micHead {
+    position: static;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .actionBar {
+    padding-top: 0;
+    border-top: none;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .continue {
+    scroll-margin-bottom: 12px;
+  }
+}
 @media (max-width: 499.98px) and (max-height: 699.98px) {
+  :global([data-text-step="2"]) .micLayout {
+    height: auto;
+    overflow: visible;
+  }
+  :global([data-text-step="2"]) .micScroll {
+    flex: none;
+    overflow: visible;
+  }
   :global([data-text-step="2"]) .micHead {
     position: static;
   }
-  :global([data-text-step="2"]) .actionBar .blockedLink {
-    display: none;
+  :global([data-text-step="2"]) .actionBar {
+    padding-top: 0;
+    border-top: none;
   }
-  :global([data-text-step="2"]) .scrollLink {
-    display: block;
-  }
-  :global([data-text-step="2"]) .scrollFade {
-    display: block;
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    flex: none;
-    align-self: stretch;
-    height: 48px;
-    margin-top: -48px;
-    pointer-events: none;
-    background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--color-page));
-  }
-  :global([data-text-step="2"]) .scrollFade[data-hidden="true"] {
-    opacity: 0;
+  :global([data-text-step="2"]) .continue {
+    scroll-margin-bottom: 12px;
   }
 }
 @media (max-width: 499.98px) and (max-height: 599.98px) {
@@ -360,7 +376,7 @@
     height: 48px;
     margin-top: -48px;
     pointer-events: none;
-    background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--color-page));
+    background: linear-gradient(to bottom, transparent, var(--color-page));
   }
   :global([data-text-step="1"]) .scrollFade[data-hidden="true"] {
     opacity: 0;
