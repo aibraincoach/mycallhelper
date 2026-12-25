@@ -682,8 +682,18 @@ export function ListeningScreen() {
     sourceRef.current?.stop();
     sourceRef.current = null;
     listeningBarStore.set(null);
-    if (typeof window !== "undefined" && window.history.length > 1) router.back();
-    else router.push("/my-calls");
+    const leave = () => {
+      if (window.history.length > 1) router.back();
+      else router.push("/my-calls");
+    };
+    // Issue 415: a call that never connected heard nothing, so My calls must not list it
+    // ("No warning signs" would be untrue). A resumed call that has words is kept.
+    const call = callRef.current;
+    if (call && !everConnectedRef.current && !call.fullText && !call.notes.length) {
+      callRef.current = null;
+      sessionStorage.removeItem(ACTIVE_CALL_KEY);
+      void deleteCall(call.id).catch(() => {}).finally(leave);
+    } else leave();
   }, [router]);
 
   // Open the audio source and the call, then connect.
