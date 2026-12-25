@@ -379,7 +379,7 @@ export const fr: Messages = {
     },
     hungUpMeta: "Vous avez raccroché",
     falseAlarmHeading: "Vous avez indiqué que cet avertissement était une fausse alerte. Merci de me l'avoir signalé.",
-    bankTodo: "Si vous avez partagé des informations, veuillez appeler votre banque au numéro inscrit sur votre carte.",
+    bankTodo: "Si vous avez partagé des informations, appelez votre banque au numéro inscrit sur votre carte.",
     callNameLabel: "Nom de l'appel",
     changeName: "Modifier le nom",
     more: "Plus",
