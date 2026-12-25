@@ -328,11 +328,11 @@ export const fr: Messages = {
     },
     c: {
       title: "J'ai perdu la connexion Internet",
-      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
+      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, raccrochez et rappelez à un numéro de confiance.",
     },
     d: {
       title: "Un problème est survenu de notre côté",
-      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
+      text: "Je ne peux pas vous conseiller pour le moment. Si vous avez un doute sur cet appel, raccrochez et rappelez à un numéro de confiance.",
     },
     e: {
       title: "Ce navigateur ne peut pas écouter",
@@ -486,7 +486,7 @@ export const fr: Messages = {
       title: "J'ai arrêté d'écouter pour l'instant",
       startAgain: "Recommencer",
       max: "J'écoute pendant 45 minutes à la fois. Veuillez appuyer sur Recommencer pour continuer.",
-      trust: "Si vous avez un doute sur cet appel, veuillez raccrocher et rappeler à un numéro de confiance.",
+      trust: "Si vous avez un doute sur cet appel, raccrochez et rappelez à un numéro de confiance.",
       quiet: `Je n'ai pas entendu d'appel pendant 10 minutes. Quand vous êtes en appel, veuillez appuyer sur Recommencer.`,
     },
     hearing: {

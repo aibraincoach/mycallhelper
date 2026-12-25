@@ -18,11 +18,13 @@ const scrollDown = (page: Page): Promise<number> =>
   page.evaluate(() => {
     const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
     body.scrollTop = body.scrollHeight;
-    return body.scrollTop;
+    // Issue 413: where STOP's bar is un-pinned (a phone on its side), the page scrolls instead.
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    return Math.max(body.scrollTop, window.scrollY);
   });
 
 const bodyScroll = (page: Page): Promise<number> =>
-  page.evaluate(() => document.querySelector<HTMLElement>("[data-listening-body]")!.scrollTop);
+  page.evaluate(() => Math.max(document.querySelector<HTMLElement>("[data-listening-body]")!.scrollTop, window.scrollY));
 
 for (const [width, height] of [
   [390, 844],

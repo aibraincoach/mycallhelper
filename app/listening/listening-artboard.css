@@ -837,6 +837,22 @@
     min-height: 0;
   }
 }
+/* A phone on its side (designer, PR 434): every card hugs its words; there is no room to spare. */
+@media (max-width: 999.98px) and (max-height: 500px) and (orientation: landscape) {
+  body .listening[data-level] :is(.v4-warn, .v4-card) {
+    min-height: 0;
+  }
+}
+/* Calm and Be careful too (designer, PR 418; issue 417): the same edges as STOP, hugging their words. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 600px) and (max-height: 699.98px) {
+  :is([data-text-step="0"], [data-text-step="1"]) .listening:not([data-level="stop"]) .listening-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  :is([data-text-step="0"], [data-text-step="1"]) .listening:not([data-level="stop"]) :is(.v4-warn, .v4-card) {
+    min-height: 0;
+  }
+}
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 599.98px) {
   .listening {
     --short-column: 1120px;
@@ -2145,10 +2161,16 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
     gap: 4px;
   }
 }
+/* Spanish on the smallest phones: the buzz keeps its words and gives up its picture to the label. */
+@media (max-width: 340px) {
+  html:lang(es) .v4-buzz svg {
+    display: none;
+  }
+}
 .v4-pill-mark {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: 0.9em;
+  height: 0.9em;
 }
 
 /* Header: meta line + Literata title. */
@@ -2440,8 +2462,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening .bar-status-off .bar-status-mark {
   display: block;
   flex: none;
-  width: 1em;
-  height: 1em;
+  width: 0.9em;
+  height: 0.9em;
 }
 .listening .listen-timer {
   font-family: "Atkinson Hyperlegible", Arial, sans-serif;
@@ -2667,6 +2689,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listening .v4-card.v4-in,
 .listening .note.v4-in {
   animation: v4-fade 0.6s ease-out both !important;
+}
+/* Issue 413: STOP is the one card that can't wait. It is there at once, at full colour. */
+.listening .v4-stop.v4-in {
+  animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .listening .v4-card.v4-in,
@@ -3155,42 +3181,158 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   }
 }
 
-/* Short screens at 100% on STOP (planner 17:44Z + 17:57Z): the whole call screen scrolls
-   like 175-200%, so the meta line and title scroll away with the body (nothing fixed at
-   the top over the notes), the red card keeps its full height and rounded bottom edge
-   (no inner scroll in the advice box), the notes keep their height under the card, and
-   the bottom bar sticks to the bottom of the screen with I hung up. At scroll 0 the
-   STOP + "Hang up now." headline and the bottom bar are on screen without scrolling. */
+/* Short screens at 100 and 125% on STOP: the call body scrolls like at 150-200%, so the red card
+   and the notes keep their height (planner 17:44Z). Issue 413: only the body scrolls, not the
+   whole screen, so one rule finds the end of the words above the bar at every size. */
 @media (max-height: 700px) {
-  [data-text-step="0"] .listening[data-level="stop"],
-  [data-text-step="1"] .listening[data-level="stop"] {
+  :is([data-text-step="0"], [data-text-step="1"]) .listening[data-level="stop"] .listening-body {
     overflow-y: auto;
   }
-  [data-text-step="0"] .listening[data-level="stop"] .listening-body,
-  [data-text-step="1"] .listening[data-level="stop"] .listening-body {
-    flex: none;
-    overflow: visible;
-    padding-bottom: 0;
-  }
-  [data-text-step="0"] .listening[data-level="stop"] .advice.advice-stop,
-  [data-text-step="1"] .listening[data-level="stop"] .advice.advice-stop {
-    max-height: none;
-    overflow: visible;
-  }
-  [data-text-step="0"] .listening[data-level="stop"] .notes,
-  [data-text-step="1"] .listening[data-level="stop"] .notes {
+  :is([data-text-step="0"], [data-text-step="1"]) .listening[data-level="stop"] .notes {
     flex: none;
   }
-  [data-text-step="0"] .listening[data-level="stop"] .note-scroll,
-  [data-text-step="1"] .listening[data-level="stop"] .note-scroll {
+  :is([data-text-step="0"], [data-text-step="1"]) .listening[data-level="stop"] .note-scroll {
     overflow: visible;
   }
-  [data-text-step="0"] .listening[data-level="stop"] .listen-bar,
-  [data-text-step="1"] .listening[data-level="stop"] .listen-bar {
-    position: sticky;
-    bottom: 0;
-    background: var(--color-page);
-    z-index: 2;
+}
+
+/* ==== Issue 413: a warning's words are never hidden under the bar ======================
+   Designer, Dec 25: either every word of the card fits above the bar, or the words scroll behind
+   a fade with the "More below" pill. The bar is un-pinned only where fewer than three lines would
+   show. components/useBarFit.ts measures which, and writes data-bar-fit while a warning shows. */
+/* Capped to the screen (globals.css, data-fits), STOP scrolled inside itself or lay over the notes. */
+.listening[data-level="stop"][data-bar-fit] .advice.advice-stop {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+/* Where the words end: the last line's bottom edge, not the card's. Takes no room of its own. */
+.listening .v4-card-end {
+  flex: none;
+  order: 99;
+  width: 1px;
+  height: 8px;
+  margin-top: calc(-8px - var(--v4-stop-gap));
+  pointer-events: none;
+}
+.listening .v4-careful .v4-card-end {
+  margin-top: -16px;
+}
+/* Pinned: the card and the notes share one scroll above the bar. */
+.listening[data-bar-fit="pinned"] .listening-body {
+  overflow-y: auto;
+}
+.listening[data-bar-fit="pinned"] .notes,
+.listening[data-bar-fit="unpinned"] .notes {
+  flex: none;
+}
+.listening[data-bar-fit="pinned"] .note-scroll,
+.listening[data-bar-fit="unpinned"] .note-scroll {
+  overflow: visible;
+}
+.listening .listen-more {
+  position: relative;
+  flex: none;
+  width: var(--words-width);
+  height: 0;
+  margin: 0 0 0 var(--words-left);
+  --more-fade: var(--color-v4-red);
+}
+.listening .listen-more[data-for="careful"] {
+  --more-fade: var(--color-v4-amber-wash);
+}
+.listening .listen-more[data-for^="problem"] {
+  --more-fade: var(--color-surface);
+}
+.listening .listen-more[data-row="on"] {
+  --more-fade: var(--color-page);
+}
+.listening .v4-not-hearing {
+  position: relative;
+}
+.listening .v4-not-hearing .v4-card-end {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+}
+.listening .listen-more[data-for="stop"] button {
+  border-color: transparent;
+  background: var(--color-page);
+}
+/* Un-pinned: the page scrolls. The bar comes straight after the card, before the notes. */
+html:has(.listening[data-bar-fit="unpinned"]),
+body:has(.listening[data-bar-fit="unpinned"]) {
+  overflow: visible;
+}
+.listening[data-bar-fit="unpinned"] {
+  height: auto;
+  min-height: calc(100dvh - var(--bar-height));
+  overflow: visible;
+}
+.listening[data-bar-fit="unpinned"] .listen-more > div {
+  left: var(--words-left);
+  right: auto;
+  width: var(--words-width);
+}
+.listening[data-bar-fit="unpinned"] .listening-body {
+  display: contents;
+}
+.listening[data-bar-fit="unpinned"] .listening-body > * {
+  order: 2;
+  width: min(100% - 32px, 688px);
+  margin-left: auto;
+  margin-right: auto;
+}
+.listening[data-bar-fit="unpinned"] .listening-body > .advice {
+  order: 0;
+}
+.listening[data-bar-fit="unpinned"] .listen-bar {
+  order: 1;
+  border-top: none;
+}
+/* Sizes from 175%, on phones: no words get smaller than at 150%, so all keep their 150% size;
+   Be careful may reach its 40px cap. */
+@media (max-width: 399.98px) {
+  [data-text-step="3"] .listening .v4-stop-word,
+  [data-text-step="4"] .listening .v4-stop-word {
+    font-size: calc(46px * 1.5);
+  }
+  [data-text-step="3"] .listening .v4-stop-hangup,
+  [data-text-step="4"] .listening .v4-stop-hangup {
+    font-size: calc(23px * 1.5);
+  }
+  [data-text-step="3"] .listening .v4-careful-head,
+  [data-text-step="4"] .listening .v4-careful-head {
+    font-size: 40px;
+  }
+  [data-text-step="3"] .listening .v4-stop-quote-text,
+  [data-text-step="4"] .listening .v4-stop-quote-text {
+    font-size: calc(19px * 1.5);
+  }
+  [data-text-step="3"] .listening .v4-stop-why,
+  [data-text-step="4"] .listening .v4-stop-why,
+  [data-text-step="3"] .listening .v4-careful .reason-quote,
+  [data-text-step="4"] .listening .v4-careful .reason-quote,
+  [data-text-step="3"] .listening .v4-careful-todo,
+  [data-text-step="4"] .listening .v4-careful-todo {
+    font-size: calc(18px * 1.5);
+  }
+  [data-text-step="3"] .listening .v4-careful .reason-why,
+  [data-text-step="4"] .listening .v4-careful .reason-why {
+    font-size: calc(17px * 1.5);
+  }
+  [data-text-step="3"] .listening .v4-stop-quote-label,
+  [data-text-step="4"] .listening .v4-stop-quote-label,
+  [data-text-step="3"] .listening .v4-stop-call,
+  [data-text-step="4"] .listening .v4-stop-call,
+  [data-text-step="3"] .listening .v4-stop-email,
+  [data-text-step="4"] .listening .v4-stop-email,
+  [data-text-step="3"] .listening .v4-stop [data-testid="stop-email-status"],
+  [data-text-step="4"] .listening .v4-stop [data-testid="stop-email-status"],
+  [data-text-step="3"] .listening .v4-stop-false,
+  [data-text-step="4"] .listening .v4-stop-false {
+    font-size: calc(15px * 1.5);
   }
 }
 
@@ -3220,9 +3362,4 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   :is([data-text-step="3"], [data-text-step="4"]) .listening .problem-card .v4-card-end {
     margin-top: calc(-8px - var(--space-1));
   }
-}
-.listening .listen-more {
-  position: relative;
-  flex: none;
-  height: 0;
 }

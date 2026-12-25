@@ -323,11 +323,11 @@ export const es: Messages = {
     },
     c: {
       title: "Perdí la conexión a internet",
-      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
+      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
     },
     d: {
       title: "Algo salió mal de nuestro lado",
-      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
+      text: "No puedo darle consejos en este momento. Si tiene dudas sobre esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
     },
     e: {
       title: "Este navegador no puede escuchar",
@@ -481,7 +481,7 @@ export const es: Messages = {
       title: "Dejé de escuchar por ahora",
       startAgain: "Empezar de nuevo",
       max: "Escucho durante 45 minutos seguidos. Por favor presione Empezar de nuevo para seguir.",
-      trust: "Si tiene dudas sobre esta llamada, por favor cuelgue y vuelva a llamar a un número de confianza.",
+      trust: "Si tiene dudas sobre esta llamada, cuelgue y vuelva a llamar a un número de confianza.",
       quiet: "No escuché ninguna llamada durante 10 minutos. Cuando esté en una llamada, por favor presione Empezar de nuevo.",
     },
     hearing: {

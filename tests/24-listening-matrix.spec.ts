@@ -605,6 +605,40 @@ test.describe("short wide shared container", () => {
     });
   }
 
+  // Designer, PR 418 and issue 417: calm and Be careful have STOP's edges too, and hug their words.
+  for (const state of [
+    { name: "calm", lines: 1, testId: "tip-card" },
+    { name: "Be careful", lines: 2, testId: "status-careful" },
+  ])
+    for (const step of [
+      { pct: 100, textStep: 0 },
+      { pct: 125, textStep: 1 },
+      { pct: 200, textStep: 4 },
+    ] as const)
+      test(`${state.name} 1151x691 at ${step.pct}%: the card has the top bar's edges and hugs its words`, async ({ page }) => {
+        await page.setViewportSize({ width: 1151, height: 691 });
+        await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+        await routeChecks(page, sampleReply);
+        await openScripted(page, { helper: SARAH });
+        for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
+        await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const m = await page.getByTestId(state.testId).evaluate((card) => {
+          const c = card.getBoundingClientRect();
+          const words = document.createRange();
+          let end = 0;
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            words.selectNodeContents(n);
+            for (const r of words.getClientRects()) if (r.width > 2) end = Math.max(end, r.bottom);
+          }
+          const pill = document.querySelector('[data-testid="listening-pill"]')!.getBoundingClientRect();
+          return { left: c.left - pill.left, empty: c.bottom - end };
+        });
+        expect(Math.abs(m.left), JSON.stringify(m)).toBeLessThanOrEqual(1);
+        expect(m.empty, JSON.stringify(m)).toBeLessThanOrEqual(32);
+      });
+
   test("1151x691 at 200%: STOP card spans the bar, nothing moves", async ({ page }) => {
     // 4 replaced (STOP across both columns, plan checks 1-3): the card runs
     // from the bar's left edge (the pill) to its right edge (the last button).
