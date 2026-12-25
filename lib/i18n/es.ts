@@ -352,10 +352,8 @@ export const es: Messages = {
 
   sampleEnd: {
     practice: "Era una llamada de práctica.",
-    realLine: "En una llamada real hago lo mismo: escribo notas y muestro ALTO si piden un código, dinero o su pantalla.",
+    realLine: "En una llamada real, guardo notas como estas para usted.",
     startReal: "Empezar una llamada real",
-    readNotes: "Leer las notas de práctica",
-    notNow: "Ahora no",
   },
 
   summary: {
@@ -401,6 +399,8 @@ export const es: Messages = {
     sendLabel: (name: string) => `Enviar por correo a ${name}`,
     sending: "Enviando…",
     sendFailed: "No se pudo enviar. Inténtelo de nuevo.",
+    sampleEmail: (name: string) => `En una llamada real, le enviaría un correo a ${name} ahora.`,
+    sampleNoPerson: "En una llamada real, le recordaría que llame a alguien de confianza.",
   },
 
   demo: {
@@ -428,7 +428,6 @@ export const es: Messages = {
       goBack: "Volver",
       cancel: "Cancelar",
     },
-    sampleTitle: "Llamada de ejemplo: la compañía telefónica",
     stopButton: "Parar",
     hangUpRule: "Cuelgue si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o su pantalla.",
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
@@ -439,7 +438,6 @@ export const es: Messages = {
       metaSample: (date: string) => `Llamada de ejemplo · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Escucha detenida",
-      sampleTitle: "Llamada de \"la compañía telefónica\"",
       stop: {
         word: "ALTO",
         buzz: "1 vibración suave",

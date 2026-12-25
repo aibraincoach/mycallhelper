@@ -6,7 +6,6 @@ import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { CallNotFound } from "./CallNotFound";
-import { PracticeEnd } from "./SampleEnd";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -99,10 +98,6 @@ export function CallScreen() {
   // Issue 204: when the email went, if this device couldn't store it (the email still went).
   const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
-  const [showPracticeNotes, setShowPracticeNotes] = useState(false);
-  useEffect(() => {
-    setShowPracticeNotes(false);
-  }, [id]);
   const [writing, setWriting] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
@@ -417,7 +412,9 @@ export function CallScreen() {
   };
 
   const showWriting =
-    !!call && helper !== undefined && (writing || (writingParam && !call.title && !call.summaryFailed));
+    !!call &&
+    helper !== undefined &&
+    (writing || (writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed));
   useEffect(() => {
     if (showWriting) {
       shownWritingRef.current = true;
@@ -446,16 +443,6 @@ export function CallScreen() {
     );
   }
 
-  // V3 sample call end: the practice-call screen comes first; "Read the practice notes"
-  // opens the saved notes/summary underneath.
-  if (call.demo && !showPracticeNotes) {
-    return (
-      <PracticeEnd
-        onStartReal={() => void startRealCall()}
-        onReadNotes={() => setShowPracticeNotes(true)}
-      />
-    );
-  }
 
   const showFailureBanner = call.summaryFailed || (!call.title && call.fullText.length > 0);
   const nothingHeard = !call.fullText.trim();
@@ -658,7 +645,10 @@ export function CallScreen() {
       {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
       <p className={styles.metaLine} data-testid="call-facts">
         <span>{formatCallFacts(call.startTime, call.length, t)}</span>
-        {helperCanEmail && summaryEmailSent ? (
+        {call.demo ? (
+          // Issue 345: on a sample the meta line says what it is, not who it was emailed to.
+          <span data-testid="sample-meta">{` · ${t.myCalls.sampleTitle}`}</span>
+        ) : helperCanEmail && summaryEmailSent ? (
           <>
             <span aria-hidden="true">{" · "}</span>
             {/* F5: one polite status region for the emailed line. */}
@@ -676,6 +666,21 @@ export function CallScreen() {
           </>
         ) : null}
       </p>
+
+      {/* Issue 345: the sample ends on this saved call, with one bar saying it was practice. */}
+      {call.demo ? (
+        <div className={styles.practiceBar} data-testid="practice-bar">
+          <p className={styles.practiceLine1}>{t.sampleEnd.practice}</p>
+          <p className={styles.practiceLine2}>{t.sampleEnd.realLine}</p>
+          <button
+            type="button"
+            className={styles.practiceStart}
+            onClick={() => void startRealCall()}
+          >
+            {t.sampleEnd.startReal}
+          </button>
+        </div>
+      ) : null}
 
       <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
         <div className={styles.verdictHead}>

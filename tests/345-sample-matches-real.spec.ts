@@ -1,0 +1,327 @@
+import { expect, test } from "./fixtures";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import {
+  openScripted,
+  routeChecks,
+  sampleReply,
+  SAMPLE_LINES,
+  SARAH,
+  say,
+} from "./listening-script";
+
+// Issue #345: a sample ends on the same saved call a real call would, so the
+// sample's saved call matches a real product one. Keyless: scripted sample
+// source, stubbed /api/check. No paid calls: every route that could send mail
+// is counted, and samples must send none.
+
+async function seedHelper(page: import("@playwright/test").Page, helper: unknown) {
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(async (h) => {
+    const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+    await db.setHelper(h);
+  }, helper);
+}
+
+async function seedCall(page: import("@playwright/test").Page, id: string, demo: true | undefined) {
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(
+    async ({ callId, isDemo }) => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      await db.putCall({
+        id: callId,
+        startTime: new Date().toISOString(),
+        length: 120,
+        title: isDemo ? "Sample call" : "Call from 555-0123",
+        about: isDemo ? [] : ["Thursday at 2 pm"],
+        notes: ["First note."],
+        fullText: "Full call text.",
+        verdict: "careful",
+        reasons: [{ quote: "read me the code", why: "They want your code." }],
+        todoStates: {},
+        falseAlarm: false,
+        hungUp: true,
+        ...(isDemo ? { demo: true } : {}),
+      });
+    },
+    { callId: id, isDemo: demo },
+  );
+}
+
+test.describe("345 saved call titles", () => {
+  test("title Sample call, meta Sample call date, in both contrasts", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const contrast of ["normal", "high"] as const) {
+      await seedSettings(page, { textStep: 0, contrast });
+      await seedCall(page, `sample-title-${contrast}`, true);
+      await page.goto(`${APP}call?id=sample-title-${contrast}`);
+      await waitForHydration(page);
+      await expect(page.getByTestId("call-title")).toHaveText("Sample call");
+      const meta = await page.getByTestId("call-facts").textContent();
+      expect(meta ?? "", `meta names the sample (${contrast})`).toMatch(/Sample call · /);
+    }
+  });
+});
+
+/** Route stubs for a full keyless sample drive: stubbed checks, stubbed summary. */
+async function stubSample(page: import("@playwright/test").Page) {
+  await routeChecks(page, sampleReply);
+  await page.route("**/api/summary", (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, title: "Sample call", about: [], verdict: "stop", reasons: [], todo: [] }),
+    }),
+  );
+}
+
+/** Open a scripted sample directly (no /demo press). */
+async function openSample(page: import("@playwright/test").Page) {
+  await page.goto(`${APP}listening?demoSample=1&audioSource=script`);
+  await page.getByTestId("listening-pill").waitFor();
+  await page.waitForFunction(
+    () => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript,
+  );
+}
+
+/**
+ * Press a demo link (so the start page is remembered), wait for the press to
+ * land on /listening, then load the scripted sample in the same tab and drive
+ * it to STOP. The second load is a full page load, so the remembered start
+ * must come from the tab copy, not module memory.
+ */
+/** Drive the scripted sample already on screen to STOP. */
+async function driveToStop(page: import("@playwright/test").Page) {
+  for (const line of SAMPLE_LINES) await say(page, line);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+}
+
+async function startSampleFrom(page: import("@playwright/test").Page, link: import("@playwright/test").Locator) {
+  await link.click();
+  await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+  await openSample(page);
+  await driveToStop(page);
+  await page.getByTestId("i-hung-up").click();
+  await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+}
+
+test.describe("345 back arrow", () => {
+  test("from My calls: the saved call goes back to My calls", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await startSampleFrom(page, page.getByTestId("try-sample-call"));
+    await page.getByTestId("top-bar-my-calls").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+  });
+
+  test("from Help: the saved call goes back to Help", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await stubSample(page);
+    await page.goto(`${APP}help`);
+    await waitForHydration(page);
+    await startSampleFrom(page, page.getByRole("link", { name: "Try a sample call" }).first());
+    const back = page.getByTestId("top-bar-my-calls");
+    await expect(back).toHaveAttribute("aria-label", "Back");
+    await back.click();
+    await expect(page).toHaveURL(/\/help$/);
+  });
+
+  test("from the demo page: the saved call goes back to the front page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await stubSample(page);
+    await page.goto(`${APP}demo`);
+    await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+    await openSample(page);
+    await driveToStop(page);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId("top-bar-my-calls").click();
+    await expect(page).toHaveURL(new RegExp(`^${APP}$`));
+  });
+
+  test("from the front page: the saved call goes back to the front page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await stubSample(page);
+    await page.goto(APP);
+    await waitForHydration(page);
+    await startSampleFrom(page, page.getByTestId("try-sample-call"));
+    await page.getByTestId("top-bar-my-calls").click();
+    await expect(page).toHaveURL(new RegExp(`^${APP}$`));
+  });
+
+  test("after a reload: the saved call still goes back to My calls", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await startSampleFrom(page, page.getByTestId("try-sample-call"));
+    await page.reload();
+    await waitForHydration(page);
+    await page.getByTestId("top-bar-my-calls").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+  });
+
+  test("with a person: the saved call goes back to My calls", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seedHelper(page, SARAH);
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await startSampleFrom(page, page.getByTestId("try-sample-call"));
+    await page.getByTestId("top-bar-my-calls").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+  });
+
+  test("a real call goes back to My calls", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seedCall(page, "real-back-1", undefined);
+    await page.goto(`${APP}call?id=real-back-1`);
+    await waitForHydration(page);
+    await page.getByTestId("top-bar-my-calls").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+  });
+});
+
+test.describe("345 STOP person line on a sample", () => {
+  test("with a person who has an email: the sample email line, and no post", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    let posted = 0;
+    await page.route("**/api/helper-email", (r) => {
+      posted += 1;
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
+    });
+    await seedHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "" });
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByTestId("try-sample-call").click();
+    await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+    await openSample(page);
+    await driveToStop(page);
+    await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
+    expect(posted, "samples never send the helper email").toBe(0);
+  });
+
+  test("with no person: the reminder instead of Call someone you trust, and no post", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    let posted = 0;
+    await page.route("**/api/helper-email", (r) => {
+      posted += 1;
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
+    });
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByTestId("try-sample-call").click();
+    await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+    await openSample(page);
+    await driveToStop(page);
+    await expect(page.getByTestId("stop-call-trust")).toHaveText(
+      "On a real call, I'd remind you to call someone you trust.",
+    );
+    expect(posted, "samples never send the helper email").toBe(0);
+  });
+
+  test("with a person who has no email: no person line", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seedHelper(page, { name: "Sarah", email: "", phone: "" });
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByTestId("try-sample-call").click();
+    await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+    await openSample(page);
+    await driveToStop(page);
+    await expect(page.getByTestId("stop-email-status")).toHaveCount(0);
+    await expect(page.getByTestId("stop-call-trust")).toHaveCount(0);
+  });
+
+  test("STOP with the longest line is never cut off at 390x844 and 320x568, 100% and 200%", async ({ page }) => {
+    const longWhy =
+      "They asked for the code from the back of the card plus the three numbers on the front and then your online banking password twice.";
+    const longReply: import("./listening-script").ReplyFor = () => ({
+      level: "stop",
+      reasons: [{ quote: "read me the code", why: longWhy }],
+      notes: ["Says he is Kevin."],
+      jumpNewest: true,
+    });
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ]) {
+      for (const textStep of [0, 4] as const) {
+        await page.setViewportSize(size);
+        await seedSettings(page, { textStep, contrast: "normal" });
+        await routeChecks(page, longReply);
+        await openSample(page);
+        await say(page, "Hi, this is Kevin from the phone company. Read me the code.");
+        await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByTestId("stop-why")).toContainText(longWhy.slice(0, 40));
+        await page.getByTestId("stop-why").scrollIntoViewIfNeeded();
+        const m = await page.evaluate(() => {
+          const why = document.querySelector('[data-testid="stop-why"]')!.getBoundingClientRect();
+          const el = document.querySelector('[data-testid="stop-why"]') as HTMLElement;
+          return {
+            whyIn: why.top >= -1 && why.bottom <= window.innerHeight + 1,
+            clipped: el.scrollHeight - el.clientHeight,
+            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+        expect(m.overflowX, `${size.width}x${size.height} step ${textStep}: no sideways scroll`).toBeLessThanOrEqual(0);
+        expect(m.clipped, `${size.width}x${size.height} step ${textStep}: why text not clipped`).toBeLessThanOrEqual(1);
+        expect(m.whyIn, `${size.width}x${size.height} step ${textStep}: why fully on screen`).toBe(true);
+      }
+    }
+  });
+});
+
+test.describe("345 real beside sample, English only", () => {
+  test("same STOP, only the person line differs; the sample sends nothing", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    let posted = 0;
+    await page.route("**/api/helper-email", (r) => {
+      posted += 1;
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "x" }) });
+    });
+    await seedHelper(page, { name: "Sarah", email: "sarah@example.com", phone: "" });
+    // Real call first: the real email line, and it posts.
+    await routeChecks(page, sampleReply);
+    await openScripted(page);
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at");
+    expect(posted, "the real call sends the helper email").toBe(1);
+    // Then the sample: the sample line instead, and it posts nothing more.
+    await stubSample(page);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByTestId("try-sample-call").click();
+    await expect(page).toHaveURL(/\/listening/, { timeout: 15_000 });
+    await openSample(page);
+    await driveToStop(page);
+    await expect(page.getByTestId("stop-email-status")).toHaveText("On a real call, I'd email Sarah now.");
+    expect(posted, "the sample sends nothing more").toBe(1);
+  });
+
+  test("the problem try-again button keeps its name", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(`${APP}problem?kind=f`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("problem-try-again")).toHaveText("Try again");
+  });
+});

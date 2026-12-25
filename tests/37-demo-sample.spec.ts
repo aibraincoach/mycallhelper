@@ -121,9 +121,9 @@ test.describe("slice 11 sample demo", () => {
     await page.goto(`${APP}/demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
     const title = page.locator(".listen-title");
-    await expect(title).toHaveText("Sample call: the phone company", { timeout: 60_000 });
+    await expect(title).toHaveText("Listening", { timeout: 60_000 });
     await page.waitForTimeout(11_000);
-    await expect(title).toHaveText("Sample call: the phone company");
+    await expect(title).toHaveText("Listening");
     await expect(page.getByTestId("status-quiet")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("Turn up your phone");
   });

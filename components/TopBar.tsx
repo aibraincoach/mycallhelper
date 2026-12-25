@@ -22,6 +22,7 @@ import {
   writeSettings,
   type Settings,
 } from "@/lib/settings";
+import { sampleReturnStore } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 
 function SoundWaveMark({ animated = false }: { animated?: boolean }) {
@@ -293,6 +294,11 @@ export function TopBar({ variant }: TopBarProps = {}) {
   // While listening (packet §3/§4.4): no "My calls" button (nobody leaves a call by
   // accident), and "Stop listening" before the readability controls on short screens.
   const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  // Issue 345: right after a sample ends, the saved call's back arrow goes
+  // where the sample started.
+  const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
+  const backHref = sampleReturn?.ended === true ? sampleReturn.href : "/my-calls";
+  const backLabel = backHref === "/my-calls" ? t.topBar.backToMyCalls : t.help.backLabel;
 
   if (listening) {
     const problem = listening.problem ?? null;
@@ -428,9 +434,9 @@ export function TopBar({ variant }: TopBarProps = {}) {
       >
         <div className={styles.left}>
           <Link
-            href="/my-calls"
+            href={backHref}
             className={styles.roundBack}
-            aria-label={t.topBar.backToMyCalls}
+            aria-label={backLabel}
             data-testid="top-bar-my-calls"
           >
             <span className={styles.roundBackFace} aria-hidden="true">

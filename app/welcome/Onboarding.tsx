@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { useT } from "@/lib/i18n/react";
@@ -67,6 +68,7 @@ export function Onboarding() {
               onClick={() => {
                 markFirstVisitDone();
                 primeDemoAudio();
+                rememberSampleStart(window.location.pathname);
               }}
             >
               {t.myCalls.trySample}
