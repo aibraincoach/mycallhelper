@@ -1072,14 +1072,12 @@
   }
 }
 @media (max-width: 599.98px) {
-  /* Always the screen height, so the hook can measure: in fits the column
-     centres, exactly as the hero does today. */
-  .onboarding .hero {
-    height: 100%;
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
+  /* The hero is a flex column exactly the screen height (base rule above), so
+     the hook can measure: the intro takes the free space with the words
+     scrolling above the bar. Content stays top-aligned, as today. */
   .onboarding .intro {
-    height: 100%;
+    flex: 1 1 auto;
+    height: auto;
   }
   .introScroll {
     flex: 0 1 auto;
@@ -1102,9 +1100,9 @@
   }
   .onboarding[data-bar-fit="unpinned"] .hero {
     height: auto;
-    grid-template-rows: auto auto;
   }
   .onboarding[data-bar-fit="unpinned"] .intro {
+    flex: none;
     height: auto;
     overflow: visible;
   }
@@ -1120,13 +1118,7 @@
   }
 }
 
-/* While everything fits the phones centre the column, as the hero does today.
-   Tablets stay top-aligned. */
-@media (max-width: 599.98px) {
-  .onboarding[data-bar-fit="fits"] .intro {
-    justify-content: center;
-  }
-}
+/* Content stays top-aligned in every state, as today. */
 
 /* Pinned bar, on phones under 500px wide: "Try a sample call" full width 64px tall,
    "Start on a real call" full width outlined 56px. 12px between them (space-3: 10px

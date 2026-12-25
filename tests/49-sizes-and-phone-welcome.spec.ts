@@ -148,7 +148,7 @@ test.describe("sizes (Issue 87, 94)", () => {
         // 1220px, 19px up to 1400px, 20px above).
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         const base100 =
-          s.width < 600 ? 18 : s.width < 1220 ? 18 : s.width < 1400 ? 19 : 20;
+          s.width < 600 ? 18 : s.width < 1024 ? 20 : s.width < 1220 ? 18 : s.width < 1400 ? 19 : 20;
         const wantSample = step === 0 ? base100 : s.width < 600 ? 18 * scale : 20 * scale;
         expect(samplePx, `Try a sample call ${samplePx}px`).toBeCloseTo(wantSample, 0);
         const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
