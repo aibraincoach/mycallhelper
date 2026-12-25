@@ -26,6 +26,16 @@
   gap: var(--space-4);
 }
 
+/* Correction 3 (PR 406): the title and lead stay fixed above the scroll area; only the
+   notice (and the drawing, where shown) scrolls. */
+.micHead {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
 .title {
   margin: 0;
   font-family: var(--font-display);
@@ -212,36 +222,14 @@
   }
 }
 
-/* 175%+ text on phones: the page flows (content then the button below it, not pinned) so
-   nothing is clipped; the page scrolls when it doesn't fit. On phones under 500px wide
-   the correction block below re-pins the bar at every text size. */
-@media (max-width: 599.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .micLayout {
-    height: auto;
-    min-height: calc(100dvh - var(--bar-height));
-    overflow: visible;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .micScroll {
-    flex: none;
-    overflow: visible;
-  }
-}
+/* The bar stays pinned with an internal notice scroll at every text size (correction 3,
+   PR 406): the old 175% flow rule that unpinned it lived here and is gone. */
 
-/* Designer Dec 25 (PR #406 corrections 1-4): on phones under 500px wide the action bar
-   stays pinned at the bottom at every text size and height (this re-pins the 175% flow
-   rule above). 16px padding with a 1px hairline on top; full-width 64px olive button
-   (the text is already calc(22px * scale)); the Block link sits 12px under it. */
+/* Designer Dec 25 (PR 406 corrections 1-2): on phones under 500px wide the action bar
+   stays pinned at the bottom at every text size and height. 16px padding with a 1px
+   hairline on top; full-width 64px olive button (the text is already calc(22px * scale));
+   the Block link sits 12px under it (the bar's own gap). */
 @media (max-width: 499.98px) {
-  :global([data-text-step]) .micLayout {
-    height: calc(100dvh - var(--bar-height));
-    min-height: 0;
-    overflow: hidden;
-  }
-  :global([data-text-step]) .micScroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-  }
   .actionBar {
     padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--color-card-border);
@@ -249,6 +237,30 @@
   .continue {
     width: 100%;
     min-height: 64px;
+  }
+}
+
+/* Designer Dec 25 (PR 406 correction, 400-499px phones): absorb MAIN.page's own padding
+   with negative margins so the page is exactly the screen height with the bar on screen.
+   Title and sides stay as on main here; phones under 400px get their own values below. */
+@media (min-width: 400px) and (max-width: 499.98px) {
+  .micLayout {
+    margin-top: -16px;
+    margin-bottom: -32px;
+  }
+}
+
+/* Designer Dec 25 (PR 406 correction 1): on phones under 400px wide the column is 20px
+   each side, 24px above the title and 12px under the lead line. The negative margins
+   absorb MAIN.page's own padding, so the page is exactly the screen height with no outer
+   scroll and the whole notice shows at 360x640. */
+@media (max-width: 399.98px) {
+  .micLayout {
+    /* width:auto (not the base 100%) so the negative side margins widen the box. */
+    width: auto;
+    margin: -16px -32px -32px;
+    padding: 24px 20px 0;
+    gap: 12px;
   }
 }
 
@@ -262,16 +274,5 @@
 @media (max-width: 599.98px) {
   :global(:is([data-text-step="3"], [data-text-step="4"])) .promptSample {
     display: none;
-  }
-}
-
-/* Correction 3: tighter top on phones under 700px tall (tuned so 360x640 at 100% fits
-   with the button on screen and no page scroll). */
-@media (max-width: 599.98px) and (max-height: 699.98px) {
-  .micLayout {
-    padding-top: 8px;
-  }
-  .notice {
-    margin-top: -4px;
   }
 }

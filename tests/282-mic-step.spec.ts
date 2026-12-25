@@ -175,12 +175,19 @@ test.describe("mic step", () => {
           const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!;
           const btn = document.querySelector('[data-testid="allow-continue"]')!;
           const note = document.querySelector('[data-testid="allow-quiet-note"]')!;
+          const scroller = document.querySelector('[data-testid="allow-scroll"]')!;
           const br = btn.getBoundingClientRect();
           const nr = note.getBoundingClientRect();
+          const sr = scroller.getBoundingClientRect();
+          // Only the on-screen slice of the notice counts: tall content scrolls
+          // under the pinned bar by design, clipped by the scroll container.
+          const visTop = Math.max(nr.top, sr.top);
+          const visBottom = Math.min(nr.bottom, sr.bottom);
           return {
             barBottom: bar.getBoundingClientRect().bottom,
             btnHeight: br.height,
-            overlapNote: br.top < nr.bottom - 0.5 && br.bottom > nr.top + 0.5,
+            overlapNote:
+              visTop < visBottom - 0.5 && br.top < visBottom - 0.5 && br.bottom > visTop + 0.5,
             scrollX: document.documentElement.scrollWidth - window.innerWidth,
             viewport: window.innerHeight,
           };
@@ -190,6 +197,14 @@ test.describe("mic step", () => {
         expect(m.overlapNote, "the button does not cover the notice").toBe(false);
         expect(m.scrollX, "no sideways scroll").toBe(0);
         expect(await midWordBreaks(page), "no mid-word breaks").toEqual([]);
+        // Correction 3: only the notice scrolls; the title and lead stay fixed.
+        await page.evaluate(() => {
+          const s = document.querySelector('[data-testid="allow-scroll"]')!;
+          s.scrollTop = s.scrollHeight;
+        });
+        const titleBox = await page.locator("h1").boundingBox();
+        expect(titleBox, "the title stays fixed").not.toBeNull();
+        expect(titleBox!.y, "the title stays fixed above the scrolled notice").toBeGreaterThanOrEqual(-0.5);
         if (vp.width === 320 && step === 4) {
           await page.screenshot({ path: proofPath("micstep/phone-320x568-200.png") });
         }

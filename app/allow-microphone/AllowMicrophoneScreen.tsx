@@ -41,13 +41,16 @@ export function AllowMicrophoneScreen() {
 
   return (
     <div className={styles.micLayout} data-testid="allow-microphone-screen">
-      <div className={styles.micScroll}>
+      {/* Correction 3 (PR 406): the title and lead stay fixed; only the notice scrolls. */}
+      <div className={styles.micHead}>
         <h1 className={styles.title}>{a.title}</h1>
         <p className={styles.lead}>
           {a.lead.before}
           <b>{a.lead.bold}</b>
           {a.lead.after}
         </p>
+      </div>
+      <div className={styles.micScroll} data-testid="allow-scroll">
         {/* The privacy notice: two short paragraphs above the drawing, directly after the lead. */}
         <div className={styles.notice}>
           <p className={styles.quietNote} data-testid="allow-quiet-note">
