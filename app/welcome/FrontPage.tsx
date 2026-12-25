@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 import styles from "./front.module.css";
 
@@ -25,6 +26,7 @@ export function FrontPage() {
   const toSample = () => {
     markFirstVisitDone();
     primeDemoAudio();
+    rememberSampleStart(window.location.pathname);
   };
   const toApp = () => markFirstVisitDone();
 

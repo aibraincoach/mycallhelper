@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 import styles from "./help.module.css";
 
@@ -179,7 +180,7 @@ export function HelpScreen() {
                         href={item.cta.href}
                         className={styles.pill}
                         data-testid={`help-cta-${item.id}`}
-                        onClick={item.cta.isSample ? () => primeDemoAudio() : undefined}
+                        onClick={item.cta.isSample ? () => { primeDemoAudio(); rememberSampleStart(window.location.pathname); } : undefined}
                       >
                         {item.cta.label}
                       </Link>
@@ -233,7 +234,7 @@ export function HelpScreen() {
               href={current.cta.href}
               className={styles.pill}
               data-testid={`help-wide-cta-${current.id}`}
-              onClick={current.cta.isSample ? () => primeDemoAudio() : undefined}
+              onClick={current.cta.isSample ? () => { primeDemoAudio(); rememberSampleStart(window.location.pathname); } : undefined}
             >
               {current.cta.label}
             </Link>

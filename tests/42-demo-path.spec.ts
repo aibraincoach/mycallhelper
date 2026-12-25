@@ -125,9 +125,8 @@ test.describe("levels on the sample path (scripted, no paid calls)", () => {
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
     await page.screenshot({ path: "proof/demo-path/after/levels-stop.png" });
     await page.getByTestId("i-hung-up").click();
-    await expect(page.getByTestId("sample-end")).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId("sample-end-read-notes").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("practice-bar")).toBeVisible();
     await page.screenshot({ path: "proof/demo-path/after/levels-summary.png", fullPage: true });
     await page.getByTestId("top-bar-my-calls").click();
     await expect(page.getByTestId("call-row").first()).toContainText("Sample call");
