@@ -15,11 +15,18 @@ type SampleReturn = {
 
 const STORAGE_KEY = "mch.sampleReturn";
 
-let state: SampleReturn | null = null;
+// undefined until the first read in this page load; getSnapshot must return a
+// cached value or React re-renders in a loop.
+let state: SampleReturn | null | undefined;
 const listeners = new Set<() => void>();
 
 function notify() {
   listeners.forEach((l) => l());
+}
+
+function current(): SampleReturn | null {
+  if (state === undefined) state = readStored();
+  return state;
 }
 
 function readStored(): SampleReturn | null {
@@ -48,9 +55,9 @@ export function rememberSampleStart(pathname: string) {
 
 /** Call just before a sample's router.push to its saved call. */
 export function sampleEnded() {
-  const current = state ?? readStored();
-  if (current) {
-    state = { ...current, ended: true };
+  const now = current();
+  if (now) {
+    state = { ...now, ended: true };
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -62,7 +69,7 @@ export function sampleEnded() {
 
 /** Call when a real call starts, and when My calls opens. */
 export function clearSampleReturn() {
-  if (state ?? readStored()) {
+  if (current()) {
     state = null;
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
@@ -74,7 +81,7 @@ export function clearSampleReturn() {
 }
 
 export const sampleReturnStore = {
-  get: (): SampleReturn | null => state ?? (typeof window === "undefined" ? null : readStored()),
+  get: (): SampleReturn | null => (typeof window === "undefined" ? state ?? null : current()),
   subscribe(listener: () => void) {
     listeners.add(listener);
     return () => listeners.delete(listener);
