@@ -353,21 +353,45 @@ for (const c of AUDIT_CELLS) {
           for (let i = 0; i < 12; i++) {
             if ((await box.getAttribute("data-shown")) === "false") break;
             // 4. The last whole line above the pill stays on screen after each press.
-            await page.evaluate(() => {
+            // The point 70px above the pill can land in a paragraph gap, so walk
+            // up in 8px steps to the nearest words element (never the top bar).
+            const before = await page.evaluate(() => {
               document.querySelectorAll("[data-mch-mark]").forEach((e) => e.removeAttribute("data-mch-mark"));
               const pillTop = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect().top;
-              const el = document.elementFromPoint(window.innerWidth / 2, pillTop - 70);
-              el?.closest("p,h1,h2,li,button")?.setAttribute("data-mch-mark", "1");
+              const cx = window.innerWidth / 2;
+              for (let y = pillTop - 70; y > 0; y -= 8) {
+                const found = document.elementFromPoint(cx, y)?.closest("p,h1,h2,li,button");
+                if (found && !found.closest('[data-testid="top-bar"]')) {
+                  found.setAttribute("data-mch-mark", "1");
+                  break;
+                }
+              }
+              const scroller = document.querySelector('[data-testid="allow-scroll"]')!;
+              const pageScrolls = document.documentElement.scrollHeight - window.innerHeight > 1;
+              const barBottom = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom;
+              return { pillTop, barBottom, pos: pageScrolls ? window.scrollY : scroller.scrollTop, pageScrolls };
             });
             await btn.click();
             await page.waitForTimeout(250);
-            const kept = await page.evaluate(() => {
+            const after = await page.evaluate((wasPage) => {
+              const scroller = document.querySelector('[data-testid="allow-scroll"]')!;
+              const pageScrolls = document.documentElement.scrollHeight - window.innerHeight > 1;
               const el = document.querySelector("[data-mch-mark]");
-              if (!el) return null;
-              const r = el.getBoundingClientRect();
-              return r.bottom > 0 && r.top < window.innerHeight;
-            });
-            expect(kept, `press ${i + 1}: the last line above the pill stays on screen`).toBe(true);
+              const kept = el ? el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < window.innerHeight : null;
+              return {
+                kept,
+                pos: wasPage && pageScrolls ? window.scrollY : !wasPage && !pageScrolls ? scroller.scrollTop : null,
+              };
+            }, before.pageScrolls);
+            expect(after.kept, `press ${i + 1}: the last line above the pill stays on screen`).toBe(true);
+            // 4b. No skipped lines: the words move by at most the room that
+            // was above the pill, so nothing hidden under it passes off the top.
+            if (after.pos !== null) {
+              expect(
+                after.pos - before.pos,
+                `press ${i + 1}: the words move by at most the room above the pill`,
+              ).toBeLessThanOrEqual(before.pillTop - before.barBottom + 1);
+            }
           }
           expect(await box.getAttribute("data-shown"), "the pill hides at the end").toBe("false");
           const end = await page.evaluate(() => {
