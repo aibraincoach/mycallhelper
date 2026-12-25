@@ -257,9 +257,13 @@ function isMoreBelowCell(w: number, h: number, step: number): boolean {
   return false;
 }
 
-// Proposal kept: 125% on very short phones.
+// Proposal kept: 125% on very short phones; and 175%/200% on phones 760px
+// or taller, where the signed b0ee5c9 keeps the scrolling words with the Block
+// link among them and only the button pinned.
 function isKeptCell(w: number, h: number, step: number): boolean {
-  return step === 1 && w < 500 && h < 600;
+  if (step === 1 && w < 500 && h < 600) return true;
+  if ((step === 3 || step === 4) && w < 500 && h >= 760) return true;
+  return false;
 }
 
 const AUDIT_CELLS: ReadonlyArray<{ w: number; h: number; steps: readonly number[] }> = [
@@ -407,7 +411,10 @@ for (const c of AUDIT_CELLS) {
             return r.top >= -0.5 && r.bottom <= window.innerHeight + 0.5;
           });
           expect(end, "Allow is fully on screen").toBe(true);
-          expect(await box.getAttribute("data-shown"), "the pill hides").toBe("false");
+          // The pill hides right after the focus scroll; read it until it settles.
+          await expect
+            .poll(async () => box.getAttribute("data-shown"), { timeout: 10_000 })
+            .toBe("false");
           const pillFocused = await page.evaluate(() => !!document.activeElement?.closest?.('[data-testid="more-below"]'));
           expect(pillFocused, "the pill never takes focus").toBe(false);
           await expect(box, "the pill is hidden from the accessibility tree").toHaveAttribute("aria-hidden", "true");
@@ -452,7 +459,7 @@ for (const c of AUDIT_CELLS) {
           }
         }
       } else if (isKeptCell(c.w, c.h, step)) {
-        test(`${name}: kept 125% proposal — fade, scroll link, pinned bar`, async ({ page }) => {
+        test(`${name}: kept proposal — fade, scroll link, pinned bar`, async ({ page }) => {
           await openMic(page, cell);
           // The 125% short proposal stays: bar pinned with the button, scrolling
           // words under their own fade, Block link with the words.
