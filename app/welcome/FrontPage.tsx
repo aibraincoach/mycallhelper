@@ -1,11 +1,37 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 import styles from "./front.module.css";
+/** Issue 430 (designer ruling): numbers never break inside. Words with a digit
+    ride in a nowrap span; two numeric-ish words in a row join with a no-break
+    space ("2 210" stays one number). Words around them wrap as usual. */
+/** Issue 430 (designer ruling): a visible web address may break after a dot or
+    slash. The <wbr> marks the spot; overflow-wrap keeps working as fallback. */
+function breakableAddress(text: string) {
+  const out: ReactNode[] = [];
+  text.split(/([./]+)/).forEach((part, i) => {
+    if (!part) return;
+    out.push(<span key={i}>{part}</span>);
+    if (/^[./]+$/.test(part)) out.push(<wbr key={`w${i}`} />);
+  });
+  return out;
+}
+
+const NUMISH = /[0-9$€£¥%]/;
+function unbrokenNumbers(text: string) {
+  const tokens = text.split(/\s+/);
+  const out: ReactNode[] = [];
+  tokens.forEach((tok, i) => {
+    if (i > 0) out.push(NUMISH.test(tokens[i - 1]) && NUMISH.test(tok) ? "\u00A0" : " ");
+    out.push(/\d/.test(tok) ? <span key={i} className={styles.nw}>{tok}</span> : tok);
+  });
+  return out;
+}
 
 /**
  * The front page at /. The product overview that lived on antiscamtools.tech until it was taken
@@ -131,12 +157,12 @@ export function FrontPage() {
         <ul className={styles.stats}>
           {stats.map((stat) => (
             <li key={stat.href + stat.value} className={styles.stat} data-testid="front-stat">
-              <p className={styles.statValue}>{stat.value}</p>
-              <p className={styles.statLabel}>{stat.label}</p>
+              <p className={styles.statValue}>{unbrokenNumbers(stat.value)}</p>
+              <p className={styles.statLabel}>{unbrokenNumbers(stat.label)}</p>
               <p className={styles.statSource}>
                 {f.sourceLabel}{" "}
                 <a href={stat.href} target="_blank" rel="noopener noreferrer">
-                  {stat.source}
+                  {breakableAddress(stat.source)}
                 </a>
               </p>
             </li>
@@ -186,7 +212,7 @@ export function FrontPage() {
           <ul className={styles.reportList}>
             <li>
               <strong>{f.us.label}</strong> {f.us.before}{" "}
-              <a href="https://reportfraud.ftc.gov">{f.us.link}</a> {f.us.middle}{" "}
+              <a href="https://reportfraud.ftc.gov">{breakableAddress(f.us.link)}</a> {f.us.middle}{" "}
               <a href="tel:+18779083360" className={styles.nw}>
                 {f.us.phone}
               </a>
