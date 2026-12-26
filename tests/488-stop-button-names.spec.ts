@@ -148,14 +148,16 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
       const m = await measure(page, ["i-hung-up", "stop-call"]);
       measurements.push({ cell, ...m });
       const [hung, call] = m.actions;
+      const sideBySideMultiline = !m.stacked && m.actions.some((action) => action.labelLines > 1);
       for (const action of m.actions) {
         if (action.cut > 0.5) failures.push(`${cell}: ${action.id} clips ${action.cut.toFixed(1)}px (${action.lost})`);
         if (action.clearance < 11.5) failures.push(`${cell}: ${action.id} has only ${action.clearance.toFixed(1)}px beside letters`);
-        if (action.labelLines > 1 && action.radius !== 24) failures.push(`${cell}: ${action.id} multi-line radius ${action.radius}`);
+        const expectedRadius = sideBySideMultiline || action.labelLines > 1 ? 24 : 999;
+        if (action.radius !== expectedRadius) failures.push(`${cell}: ${action.id} radius ${action.radius}, expected ${expectedRadius}`);
         if (!action.inView) failures.push(`${cell}: ${action.id} outside first view`);
       }
       if (m.fit !== "fits" && m.fit !== "pinned") failures.push(`${cell}: bar is ${m.fit}`);
-      if (m.fit === "pinned" && m.visibleLines < 3 && !m.stacked && !m.stackFallback) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
+      if (m.fit === "pinned" && m.visibleLines < 3) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
       if (m.pageOverflow > 0) failures.push(`${cell}: page overflows sideways ${m.pageOverflow}px`);
       if (hung.text !== words.hungUp || call.text !== `${words.call.short}${name}`.trim()) failures.push(`${cell}: action words changed`);
       const hungMaxLines = m.stacked || hung.natural <= m.available / 2 ? 1 : 2;
@@ -167,7 +169,6 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
         if (Math.max(hung.natural, call.natural) <= m.available / 2 - 1 && Math.abs(hung.width - call.width) > 0.5) failures.push(`${cell}: unequal halves despite both fitting`);
         if (call.nameLineCount > 2 && !m.stackFallback) failures.push(`${cell}: name takes ${call.nameLineCount} lines beside I hung up`);
       } else {
-        if (m.fit === "pinned" && m.visibleLines < 3) failures.push(`${cell}: stack leaves only ${m.visibleLines} card lines`);
         if (Math.abs(hung.left - call.left) > 0.5 || Math.abs(hung.right - call.right) > 0.5 || Math.abs(call.top - hung.bottom - 8) > 0.5) failures.push(`${cell}: incorrect stack edges, order or gap`);
       }
       if (width >= 1000 && height < 700 && (Math.abs(hung.left - m.cardLeft!) > 1 || Math.abs(call.right - m.cardRight!) > 1)) failures.push(`${cell}: bar does not share card edges`);

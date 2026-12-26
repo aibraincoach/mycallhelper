@@ -2867,6 +2867,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
     padding-inline: var(--space-1);
   }
 }
+/* Side-by-side STOP actions share their corners as well as their height. */
+.listening .v4-stop-bar:not([data-stack="true"]):has(> [data-lines="2"]) > :is(.v4-bar-primary, .v4-bar-outline),
 .listening :is(.v4-bar-primary, .v4-bar-outline)[data-lines="2"] {
   border-radius: 24px;
 }
