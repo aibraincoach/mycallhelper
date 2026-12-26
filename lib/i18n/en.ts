@@ -429,6 +429,7 @@ export const en = {
     tabEverything: "Everything said",
     aboutTitle: "What the call was about",
     warningsTitle: "Warning signs I heard",
+    moreWarnings: (n: number) => `And ${n} more in Everything said`,
     todoTitle: "What to do now",
     deleteCall: "Delete this call",
     deleteConfirmText: "Delete this call? This can't be undone, so please be sure.",
@@ -616,7 +617,6 @@ export const en = {
       everythingLabel: "Everything that was said",
       voicesNote: "I can't tell voices apart on a speakerphone, so I don't say who said what.",
       empty: "Notes appear here as people talk.",
-      jumpToNewest: "Jump to newest",
     },
   },
 

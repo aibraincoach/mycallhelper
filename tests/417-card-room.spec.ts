@@ -1,0 +1,60 @@
+import { expect, test } from "./fixtures";
+import { FACTS } from "../lib/facts/facts";
+import { proofPath, seedSettings } from "./helpers";
+import { openScripted, routeChecks, SARAH, say } from "./listening-script";
+
+// Issue 417 (designer, Dec 26): on a large screen the calm and Be careful cards keep the room our company
+// facts need, not a fixed height that leaves them half empty; the notes stay still when a fact comes.
+const LINES = ["Hello, how are you today?", "Hi, this is Kevin from billing. It will be cut off today if you hang up."];
+const NOTES = ["Asks how you are.", "Says it will be cut off today."];
+/** The fact in the middle of the list by length, as a usual one. */
+const USUAL = [...FACTS].sort((a, b) => a.says.length - b.says.length)[Math.floor(FACTS.length / 2)];
+
+for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [390, 844, 0]] as const)
+  test(`the cards keep room for our facts and no more, ${width}x${height}, ${100 + step * 25}%`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await seedSettings(page, { textStep: step, contrast: "normal" });
+    await routeChecks(page, (text) =>
+      text.includes(LINES[1])
+        ? { level: "careful", notes: NOTES, reasons: [{ quote: "It will be cut off today if you hang up", why: USUAL.says, fact: { id: USUAL.id, sourceName: USUAL.sourceName, sourceUrl: USUAL.sourceUrl, checkedOn: USUAL.checkedOn } }], highlight: 1 }
+        : { level: "ok", notes: NOTES.slice(0, 1), reasons: [], highlight: null },
+    );
+    await openScripted(page, { helper: SARAH });
+    await say(page, LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(1);
+    await page.waitForTimeout(700);
+    /** The card on the screen, what its words need, and how many of the facts fit in the room it has. */
+    const look = (facts: string[]) =>
+      page.evaluate((facts) => {
+        const card = [...document.querySelectorAll<HTMLElement>('[data-testid="status-careful"], [data-testid="tip-card"]')].find((el) => el.getClientRects().length)!;
+        const need = (why?: string) => {
+          const copy = card.cloneNode(true) as HTMLElement;
+          copy.style.cssText = `position:absolute;visibility:hidden;min-height:0;height:auto;animation:none;width:${card.getBoundingClientRect().width}px`;
+          copy.querySelectorAll<HTMLElement>(".reason").forEach((el) => (el.style.minHeight = ""));
+          if (why) copy.querySelector(".reason-why")!.textContent = why;
+          card.parentElement!.append(copy);
+          const h = copy.getBoundingClientRect().height;
+          copy.remove();
+          return h;
+        };
+        const room = card.getBoundingClientRect().height;
+        return { room, empty: Math.round(room - need()), fit: facts.filter((f) => need(f) <= room + 0.5).length, most: Math.max(need(), ...facts.map((f) => need(f))), notes: Math.round(document.querySelector(".v4-said-label")!.getBoundingClientRect().top) };
+      }, facts);
+    const calm = await look([]);
+    const upright = width < 500;
+    if (step === 0) await page.screenshot({ path: proofPath(`417-calm-${width}x${height}.png`) });
+    await say(page, LINES[1]);
+    await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("note")).toHaveCount(2);
+    await page.waitForTimeout(700);
+    const careful = await look(FACTS.map((f) => f.says));
+    if (step === 0) await page.screenshot({ path: proofPath(`417-careful-fact-${width}x${height}.png`) });
+    console.log(`417 ${width}x${height} ${100 + step * 25}%`, JSON.stringify({ calm, careful, of: FACTS.length }));
+    // On a phone the note and the live words leave the card less than that (issue 465).
+    if (upright) return;
+    expect(careful.room, "one height for both cards").toBe(calm.room);
+    expect(careful.room, "no more room than the longest fact or the calm words need").toBeLessThanOrEqual(Math.max(careful.most, calm.most) + 2);
+    if (step === 0) expect(calm.empty, "little empty room in the calm card").toBeLessThanOrEqual(40);
+    expect(careful.fit, "nine in ten of the facts fit, counted from the list").toBeGreaterThanOrEqual(Math.ceil(FACTS.length * 0.9));
+    expect(careful.notes, "the notes keep their place when a fact comes").toBe(calm.notes);
+  });

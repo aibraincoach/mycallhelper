@@ -585,6 +585,12 @@
   list-style: disc;
 }
 
+/* Designer (PR 484): how many didn't fit in the list. */
+.warningsList .moreWarnings {
+  list-style: none;
+  color: var(--color-sc-muted);
+}
+
 .reasonQuote {
   font-style: italic;
 }

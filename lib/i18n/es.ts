@@ -394,6 +394,7 @@ export const es: Messages = {
     tabEverything: "Todo lo dicho",
     aboutTitle: "De qué se trató la llamada",
     warningsTitle: "Señales de alerta que escuché",
+    moreWarnings: (n: number) => `Y ${n} más en Todo lo dicho`,
     todoTitle: "Qué hacer ahora",
     deleteCall: "Eliminar esta llamada",
     deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer, así que por favor asegúrese.",
@@ -563,7 +564,6 @@ export const es: Messages = {
       everythingLabel: "Todo lo que se dijo",
       voicesNote: "No puedo distinguir las voces en un altavoz, así que no digo quién dijo qué.",
       empty: "Las notas aparecerán aquí mientras hablan.",
-      jumpToNewest: "Ir a la más reciente",
     },
   },
 

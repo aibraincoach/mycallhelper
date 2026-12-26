@@ -1661,16 +1661,6 @@ main.page:has(.listening) {
   margin: auto 0 0;
 }
 
-.jump-newest {
-  position: absolute;
-  right: var(--space-4);
-  bottom: var(--space-4);
-  color: var(--color-surface);
-  background: var(--color-text);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
-  padding: var(--space-2) var(--space-4);
-}
-
 /* §0 drop steps, applied live (PM decisions 1 and 5; lib/listening/fit.ts). */
 .listening.drop-hearing .hearing-line,
 .listening.drop-calm-line .calm-line,
