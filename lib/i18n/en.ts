@@ -262,12 +262,12 @@ export const en = {
     startListening: "Start listening",
     onCallTip: "On a call? Please turn on your phone's speaker, put it next to this screen, then press Start listening.",
     yourHelper: "Your helper:",
-    /** Warm boards (issue 236, designer ruling): the brown person row at the top of My calls. */
-    yourPerson: "Someone to call for help",
-    personButton: "Your person",
-    addPerson: "Add someone to call for help",
-    addPersonWhy: "I can email them when a call looks like a scam.",
-    addPersonWhyNoEmail: "I'll show their name on the red screen so you can call them.",
+    /** The brown row says what the person is for. */
+    personAdd: "Add someone to call",
+    personAddCall: "If a call sounds like a scam, I'll tell you to call them.",
+    personAddEmail: "If a call sounds like a scam, I'll email them.",
+    personSavedCall: "Your person to call if a call sounds like a scam.",
+    personSavedEmail: "Your person to email if a call sounds like a scam.",
     change: "Change",
     noHelper: "No helper set up.",
     addHelper: "Add a helper",
@@ -375,6 +375,7 @@ export const en = {
 
   notFound: {
     title: "I can't find this page.",
+    line: "This page isn't here. The link may be old or typed wrong.",
     /** Issue 282: the band below the 404 message. */
     bandTitle: "Hear how it works in one minute.",
   },
@@ -706,7 +707,7 @@ export const en = {
       },
       person: {
         q: "How do I add my person?",
-        p1: { before: "Go to ", bold1: "My calls", mid: " and press ", bold2: "Your person", after: " at the top." },
+        p1: { before: "Go to ", bold1: "My calls", mid: " and press ", bold2: "Add someone to call", after: ", under the title." },
         p2: { before: "Type their name and email, then press ", bold: "Save", after: "." },
         p3: "If a call sounds like a scam, I email them so they can check on you.",
       },

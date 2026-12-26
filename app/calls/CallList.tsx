@@ -8,14 +8,17 @@ import styles from "@/app/my-calls/my-calls.module.css";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
+import type { RefObject } from "react";
 
 type Props = {
   calls: CallRecord[];
   searchQuery: string;
   now?: Date;
+  /** A 1px mark at the very top of the first call row, for the list pill to watch. */
+  firstRowTopRef?: RefObject<HTMLSpanElement | null> | null;
 };
 
-export function CallList({ calls, searchQuery, now }: Props) {
+export function CallList({ calls, searchQuery, now, firstRowTopRef }: Props) {
   const t = useT();
   if (!calls.length) {
     if (searchQuery.trim()) {
@@ -48,8 +51,11 @@ export function CallList({ calls, searchQuery, now }: Props) {
         <section key={group.heading} className={styles.callDayGroup} data-testid="call-day-group">
           {showDayHeadings ? <h3 className={styles.callDayHeading}>{group.heading}</h3> : null}
           <ul className={styles.callDayRows}>
-            {group.calls.map((call) => (
+            {group.calls.map((call, index) => (
               <li key={call.id}>
+                {firstRowTopRef && group === groups[0] && index === 0 ? (
+                  <span ref={firstRowTopRef} className={styles.firstRowTop} data-testid="first-row-top" aria-hidden="true" />
+                ) : null}
                 <CallRow call={call} now={now} showDay={showDayHeadings} />
               </li>
             ))}

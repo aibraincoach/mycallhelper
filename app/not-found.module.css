@@ -1,5 +1,6 @@
 /* Granola 404 (issue 282): full top bar kept; serif message 120px from the top, centred,
-   black pill 24px below; the olive band sits below the fold and the page scrolls. */
+   black pill 24px below; the olive band starts 48px under the pill. The page scrolls
+   only where the hero plus the band don't fit; then a More below pill leads down. */
 
 .nfPage {
   width: 100%;
@@ -7,13 +8,15 @@
 }
 
 .nfHero {
-  min-height: calc(100dvh - var(--bar-height));
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: var(--space-5);
   padding-top: calc(120px - var(--bar-height));
+  padding-inline: var(--space-4);
+  /* Designer (404): the olive box starts 48px under Go to My calls, at every size. */
+  padding-bottom: calc(var(--space-6) + var(--space-4));
   box-sizing: border-box;
 }
 
@@ -24,7 +27,17 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.12;
-  font-size: calc(56px * var(--text-scale));
+  font-size: min(calc(56px * var(--text-scale)), 56px);
+  color: var(--color-ink);
+}
+
+.nfLine {
+  /* 12px under the headline; the hero's own 24px gap sits above the button. */
+  margin: calc(var(--space-3) - var(--space-5)) 0 0;
+  max-width: 34em;
+  box-sizing: border-box;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.45;
   color: var(--color-ink);
 }
 
@@ -39,11 +52,15 @@
   background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;
-  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-size: calc(20px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+  /* Designer: a label only wraps between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 .nfButton:focus-visible,
@@ -52,13 +69,21 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The band: olive-green, radius 24, margin 64px 40px; a white card inside with 40px padding. */
+/* The band: olive-green, radius 24, margin 64px 40px; a white card inside with 40px padding.
+   Designer (404): no top margin of its own; the hero's 48px puts it under the pill. */
 .nfBand {
-  margin: calc(var(--space-6) * 2) calc(var(--space-6) + var(--space-2));
+  margin: 0 calc(var(--space-6) + var(--space-2)) calc(var(--space-6) * 2);
   padding: var(--space-5);
   border-radius: var(--radius-404-band);
   background: var(--color-404-band);
   box-sizing: border-box;
+}
+
+/* What the More below pill watches: the very end of the olive box. */
+.nfBandEnd {
+  display: block;
+  width: 1px;
+  height: 1px;
 }
 
 .nfBandCard {
@@ -93,27 +118,39 @@
   background: var(--color-404-olive);
   color: var(--color-on-brand);
   font-family: inherit;
-  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-size: calc(20px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+  /* Designer: a label only wraps between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 @media (max-width: 499.98px) {
   .nfTitle {
-    font-size: calc(36px * var(--text-scale));
+    font-size: min(calc(36px * var(--text-scale)), 48px);
+  }
+  .nfBandTitle {
+    font-size: min(calc(40px * var(--text-scale)), 48px);
   }
 }
 
 /* Narrowest phones: keep the band card's copy readable without a mid-word break. */
 @media (max-width: 399.98px) {
+  .nfTitle {
+    font-size: min(calc(36px * var(--text-scale)), 40px);
+  }
   .nfBandTitle {
     font-size: min(calc(40px * var(--text-scale)), 40px);
   }
 }
 
-@media (max-width: 359.98px) {
+/* Designer (issue 375): on every phone under 500px wide, at every text size,
+   the olive band uses the 320 values: 16px outside, 12px olive, 24px white. */
+@media (max-width: 499.98px) {
   .nfBand {
     margin-left: var(--space-4);
     margin-right: var(--space-4);

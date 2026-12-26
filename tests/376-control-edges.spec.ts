@@ -22,6 +22,7 @@ const BLACK = "rgb(0, 0, 0)"; // every edge in high contrast
 const OLIVE = "rgb(70, 82, 26)"; // --color-brand, normal contrast
 const DISABLED = "rgb(138, 133, 121)"; // --color-control-disabled
 const CARD_EDGE = "rgb(230, 231, 225)"; // --color-card-border, left alone
+const PEOPLE = "rgb(94, 67, 41)"; // --color-people, the person row's own edge
 const WHITE = "rgb(255, 255, 255)";
 const DARK_INK = "rgb(74, 75, 70)"; // --color-ink-muted: words on a disabled control
 
@@ -149,7 +150,7 @@ test.describe("376 control edges", () => {
       await page.goto(MY_CALLS);
       await waitForHydration(page);
       await expectEdge(page, "round button", '[class*="roundButton"]', want, CONTROL, ["roundButton"], minSide);
-      await expectEdge(page, "person button", '[class*="personButton"]', want, CONTROL, ["personButton"], minSide);
+      await expectEdge(page, "person row", '[class*="personRow"]', contrast === "normal" ? PEOPLE : want, CONTROL, ["personRow"], minSide);
       // Cards are untouched: warm grey in normal contrast, black in high.
       const card = await styleOf(page, '[class*="callDayRows"]');
       expect(card.color, "card edge left alone").toBe(contrast === "normal" ? CARD_EDGE : BLACK);

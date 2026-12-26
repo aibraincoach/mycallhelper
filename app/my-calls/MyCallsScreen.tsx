@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CallList } from "@/app/calls/CallList";
@@ -12,6 +12,7 @@ import { canListen, fixtureName, microphonePermission } from "@/lib/listening/au
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
+import { MoreBelow } from "@/components/MoreBelow";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { GreenWaveIcon } from "./icons";
 import { useT } from "@/lib/i18n/react";
@@ -30,6 +31,8 @@ export function MyCallsScreen() {
   // Issue 282: search opens in place from the round search button at every width.
   const [isPhone, setIsPhone] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const firstRowTopRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 499.98px)");
@@ -101,7 +104,17 @@ export function MyCallsScreen() {
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
   const showPerson = !loading && (hasCalls || !!helper);
-  const why = emailLive ? m.addPersonWhy : m.addPersonWhyNoEmail;
+  // The row names what the person is for. With no address on file (for example
+  // saved while email was off) nothing would be sent, so the row uses the
+  // "call" words.
+  const personLine1 = helper ? helper.name : m.personAdd;
+  const personLine2 = helper
+    ? emailLive && helper.email.trim()
+      ? m.personSavedEmail
+      : m.personSavedCall
+    : emailLive
+      ? m.personAddEmail
+      : m.personAddCall;
   const oRows = t.welcome.onboarding.rows;
   const emptySteps = [
     { key: "speaker", title: oRows.speaker.title, line: oRows.speaker.line },
@@ -117,7 +130,7 @@ export function MyCallsScreen() {
   );
 
   return (
-    <div className={styles.shell} data-testid="my-calls-screen">
+    <div className={styles.shell} data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"}>
       {/* Granola home: serif title top-left, search, "Your person" and Start listening on the
           right (Aa floats beside them). On phones Start listening is pinned at the bottom.
           On empty My calls, the person button stays hidden until the first call exists. */}
@@ -154,19 +167,6 @@ export function MyCallsScreen() {
                   <span className="visually-hidden">{m.searchLabel}</span>
                 </button>
               ) : null}
-              {showPerson ? (
-                <Link
-                  href="/welcome?mode=edit"
-                  className={styles.personButton}
-                  data-testid="helper-line"
-                  data-has-person={helper ? "true" : "false"}
-                >
-                  <span aria-hidden="true">{m.personButton}</span>
-                  <span className="visually-hidden">
-                    {helper ? ` — ${m.yourPerson} ${helper.name}` : ` — ${m.addPerson} ${why}`}
-                  </span>
-                </Link>
-              ) : null}
               {!isPhone ? <span className={styles.startInline} data-testid="start-card">{startButton}</span> : null}
             </div>
           ) : null}
@@ -194,8 +194,36 @@ export function MyCallsScreen() {
           {startButton}
         </section>
       ) : null}
-      <div className={styles.scrollArea} data-testid="call-list">
-        {!loading && hasCalls ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
+      <div className={styles.scrollArea} data-testid="call-list" ref={listRef}>
+        {/* One brown row says what the person is for. It is the first item of the
+            scrolling list, so it scrolls away with the calls. It shows when there
+            are calls or a saved person, never while searching. */}
+        {showPerson && !searchOpen ? (
+          <Link
+            href="/welcome?mode=edit"
+            className={styles.personRow}
+            data-testid="helper-line"
+            data-has-person={helper ? "true" : "false"}
+          >
+            <span className={styles.personCircle} aria-hidden="true">
+              {helper ? helper.name.trim().charAt(0).toUpperCase() : "+"}
+            </span>
+            <span className={styles.personText}>
+              <span className={styles.personLine1}>{personLine1}</span>
+              <span className={styles.personLine2}>{personLine2}</span>
+            </span>
+            <span className={styles.personChev} aria-hidden="true">›</span>
+            {helper ? <span className="visually-hidden">{m.change}</span> : null}
+          </Link>
+        ) : null}
+        {!loading && hasCalls ? (
+          <CallList
+            calls={filtered}
+            searchQuery={search}
+            now={listNow}
+            firstRowTopRef={showPerson && !searchOpen ? firstRowTopRef : null}
+          />
+        ) : null}
         {!loading && !hasCalls ? (
           <p className={styles.emptySampleRow}>
             {/* #80: create the sample's audio inside the press (needed on Safari). */}
@@ -205,6 +233,13 @@ export function MyCallsScreen() {
           </p>
         ) : null}
       </div>
+      {/* The list pill: only while the person row shows and there are calls to
+          reach. It may lie over the row's second line; nothing moves. */}
+      {showPerson && !searchOpen && !loading && hasCalls ? (
+        <div className={styles.pillAnchor}>
+          <MoreBelow target={firstRowTopRef} scroller={listRef} />
+        </div>
+      ) : null}
     </div>
   );
 }

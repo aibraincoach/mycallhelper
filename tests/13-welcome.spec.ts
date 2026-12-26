@@ -164,8 +164,8 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await save.click();
 
   await expect(page).toHaveURL(/\/my-calls$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
   expect(await getHelper(page)).toEqual({
     name: "Sarah",
     email: "sarah@example.com",
@@ -322,8 +322,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their name").fill("Sarah Lee");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/my-calls$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   // 2. Issue 282 item 6: the how-to link moved to Help; the top-bar "?" opens Help, and the
   //    top-bar "My calls" button returns.
@@ -334,8 +334,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page).toHaveURL(/\/my-calls$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   // 3. Clearing every field and saving removes the helper (clearHelper).
   await openFrom("helper-line");
@@ -343,7 +343,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their email").fill("");
   await page.getByLabel("Their phone number (optional)").fill("");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call for help");
+  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call");
+  await expect(page.getByTestId("helper-line")).toContainText("If a call sounds like a scam, I'll email them.");
   expect(await getHelper(page)).toBeUndefined();
 
   // 4. "Add a helper": edit mode with empty fields; saving stores the helper.
@@ -355,8 +356,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   // Edit mode never touches the first-visit flag.
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
@@ -527,10 +528,10 @@ test.describe("P8: every rendered button and link does what its label says", () 
   await page.goto(MY_CALLS);
   exercised.push("My calls reload after sample demo entry");
 
-  // Once the first call exists, "Your person" appears and opens Welcome edit mode.
-  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  // Once the first call exists, the "Add someone to call" row appears and opens Welcome edit mode.
+  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call");
   await page.getByTestId("helper-line").click();
-  exercised.push("Add someone to call for help -> Welcome edit mode");
+  exercised.push("Add someone to call -> Welcome edit mode");
   await expect(page).toHaveURL(/mode=edit$/);
   await page.getByTestId("top-bar-my-calls").click();
   exercised.push("Top bar My calls -> My calls");
@@ -551,8 +552,8 @@ test.describe("P8: every rendered button and link does what its label says", () 
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save" }).click();
   exercised.push("Save changes -> stores helper, My calls");
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   await page.getByTestId("helper-line").click();
   exercised.push("Change -> Welcome edit mode, prefilled");
