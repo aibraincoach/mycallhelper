@@ -112,6 +112,16 @@ for (const lang of ["en", "fr", "es"] as const)
         }, step);
         await page.waitForTimeout(250);
         const cell = `${lang} ${width}x${height} ${100 + step * 25}%`;
+        const look = await page.evaluate(() => {
+          const button = document.querySelector<HTMLElement>('[data-testid="demo-start-button"]')!;
+          const range = document.createRange();
+          range.selectNodeContents(button.querySelector("span")!);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.width);
+          const hint = button.nextElementSibling!;
+          return { hint: parseFloat(getComputedStyle(hint).fontSize), color: getComputedStyle(hint).color, wrap: getComputedStyle(button.querySelector("span")!).textWrap, uneven: Math.min(...lines) / Math.max(...lines), over: hint.scrollWidth - hint.clientWidth };
+        });
+        expect.soft(look, `${cell}: the volume line grows with the text; the label wraps evenly`).toMatchObject({ hint: [15, 18.75, 22, 22, 22][step], color: "rgb(74, 75, 70)", wrap: "balance", over: 0 });
+        expect.soft(look.uneven, `${cell}: no short last line`).toBeGreaterThan(0.4);
         const hidden = (await under()) > 2;
         await expect.soft(pill, `${cell}: the pill shows exactly when words are hidden`).toHaveCount(hidden ? 1 : 0);
         if (!hidden || !(await pill.count())) continue;
