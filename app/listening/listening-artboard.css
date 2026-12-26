@@ -2656,7 +2656,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .listening .v4-note-why {
   display: block;
   margin-top: 4px;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: max(0.875em, 15px);
   font-weight: 400;
   color: var(--color-ink-muted);

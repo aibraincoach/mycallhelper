@@ -82,7 +82,7 @@ async function checkRenderedFonts(page: Page, cell: string) {
   }
 }
 
-const STATES = ["connecting", "connection-failed", "say-this", "calm", "quiet", "careful", "stop", "problem-c", "problem-d", "problem-f", "stopped", "after-call", "problem-a", "problem-b"] as const;
+const STATES = ["connecting", "connection-failed", "say-this", "calm", "quiet", "careful", "careful-own-line", "stop", "problem-c", "problem-d", "problem-f", "stopped", "after-call", "problem-a", "problem-b"] as const;
 
 for (const lang of ["en", "fr", "es"] as const) {
   for (const state of STATES) {
@@ -90,7 +90,13 @@ for (const lang of ["en", "fr", "es"] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: 0, contrast: "normal" });
       if (lang !== "en") await previewLang(page, lang);
-      await routeChecks(page, sampleReply);
+      await routeChecks(page, (text) => {
+        const reply = sampleReply(text);
+        if (state === "careful-own-line" && reply.level === "careful") {
+          return { ...reply, reasons: [...(reply.reasons ?? []), { quote: "keep this secret from your family", why: "A trustworthy caller will not ask you to hide the call." }] };
+        }
+        return reply;
+      });
       const standalone = state === "problem-a" || state === "problem-b";
       let card: string;
       if (standalone) {
@@ -115,9 +121,11 @@ for (const lang of ["en", "fr", "es"] as const) {
         if (state === "quiet") {
           await page.evaluate(() => window.__myCallHelperScript!.hearing("quiet"));
           card = "status-quiet";
-        } else if (state === "careful") {
+        } else if (state === "careful" || state === "careful-own-line") {
+          if (state === "careful-own-line") await say(page, "You must keep this secret from your family.");
           await say(page, SAMPLE_LINES[1]);
           card = "status-careful";
+          if (state === "careful-own-line") await expect(page.locator(".v4-note-why")).toHaveText("A trustworthy caller will not ask you to hide the call.");
         } else if (state === "stop" || state === "after-call") {
           await say(page, SAMPLE_LINES[4]);
           card = "status-stop";
