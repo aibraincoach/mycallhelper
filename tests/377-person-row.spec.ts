@@ -309,6 +309,84 @@ test.describe("377 person row", () => {
     await expect(page.getByTestId("more-below")).toHaveCount(0);
   });
 
+  // Designer: on laptops the person row is as wide as the call rows.
+  for (const c of [
+    { name: "1280x800", width: 1280, height: 800 },
+    { name: "768x1024", width: 768, height: 1024 },
+  ] as const) {
+    for (const step of [0, 4] as const) {
+      test(`person row ${c.name} ${step === 0 ? "100" : "200"}%: same edges as the call card`, async ({ page }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await seed(page, call(`p-edges-${c.name}-${step}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+        const m = await page.evaluate(() => {
+          const row = document.querySelector('[data-testid="helper-line"]')!.getBoundingClientRect();
+          const card = document.querySelector('[data-testid="call-day-group"] ul')!.getBoundingClientRect();
+          return { left: row.left - card.left, right: card.right - row.right };
+        });
+        const cell = `person row ${c.name} step ${step}`;
+        expect(Math.abs(m.left), `${cell}: same left edge`).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.right), `${cell}: same right edge`).toBeLessThanOrEqual(1);
+      });
+    }
+  }
+
+  // The anchor takes no room: same list height with and without it, and it sits
+  // exactly on the list's end.
+  for (const c of [
+    { name: "390x844", width: 390, height: 844 },
+    { name: "1280x800", width: 1280, height: 800 },
+  ] as const) {
+    test(`list pill ${c.name}: anchor takes no room`, async ({ page }) => {
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await seedSettings(page, { textStep: 0, contrast: "normal" });
+      await seed(page, call(`p-anchor-${c.name}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      const h1 = await page.evaluate(() => {
+        const list = document.querySelector('[data-testid="call-list"]')!;
+        const anchor = list.nextElementSibling!;
+        return {
+          listH: list.getBoundingClientRect().height,
+          seam: anchor.getBoundingClientRect().top - list.getBoundingClientRect().bottom,
+        };
+      });
+      expect(h1.seam, "anchor exactly on the list end").toBeLessThanOrEqual(1);
+      await page.evaluate(() => {
+        document.querySelector('[data-testid="call-list"]')!.nextElementSibling!.remove();
+      });
+      const h2 = await page.evaluate(
+        () => document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect().height,
+      );
+      expect(h2, "list keeps its height without the anchor").toBeCloseTo(h1.listH, 0);
+    });
+  }
+
+  // Designer: the last call scrolls fully clear of the fade, 24px of bottom padding.
+  for (const c of [
+    { name: "320x568", width: 320, height: 568 },
+    { name: "390x844", width: 390, height: 844 },
+  ] as const) {
+    for (const step of [0, 4] as const) {
+      test(`last call ${c.name} ${step === 0 ? "100" : "200"}%: 24px clear of the list end`, async ({ page }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        for (let i = 0; i < 6; i++) {
+          await seed(page, call(`p-last-${c.name}-${step}-${i}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+        }
+        await page.evaluate(() => {
+          const list = document.querySelector('[data-testid="call-list"]') as HTMLElement;
+          list.scrollTop = list.scrollHeight;
+        });
+        const m = await page.evaluate(() => {
+          const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+          const rows = [...document.querySelectorAll('[data-testid="call-row"]')];
+          const last = rows[rows.length - 1]!.getBoundingClientRect();
+          return list.bottom - last.bottom;
+        });
+        expect(m, "last call 24px above the list end").toBeGreaterThanOrEqual(23);
+      });
+    }
+  }
+
   for (const lang of ["fr", "es"] as const) {
     test(`${lang}: the row uses the draft words`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
