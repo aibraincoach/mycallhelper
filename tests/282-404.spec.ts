@@ -164,7 +164,6 @@ test.describe("404 band", () => {
       });
     }
   }
-}
 
 for (const c of [
   { name: "320x568", width: 320, height: 568 },
@@ -210,4 +209,5 @@ for (const c of [
       expect(m.bad, `404 buttons ${c.name} 200% ${lang}: split words`).toEqual([]);
     });
   }
+}
 });
