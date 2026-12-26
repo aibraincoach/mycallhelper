@@ -333,7 +333,8 @@ test.describe("demo start screen", () => {
       expect(m.radius).toBe("999px");
       expect(m.h).toBeGreaterThanOrEqual(64);
       expect(m.label).toBe("Start the practice call");
-      expect(m.hintSize).toBeCloseTo(17, 0);
+      // Designer (PR 478): it grows with the text, 17px to 22px.
+      expect(m.hintSize).toBeCloseTo(step === 4 ? 22 : 17, 0);
       expect(m.buttonIn, `step ${step}: Start button on screen`).toBe(true);
       expect(m.overflow, `step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
       // Issue 475: the label holds its size from 150% on (issue 472's rule), so at 200% it takes two lines.
