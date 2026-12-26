@@ -101,8 +101,10 @@ test.describe("My calls phone (item 5)", () => {
     expect(m.status.weight).toBe("700");
     expect(m.status.border).toBe("0px");
     expect(m.status.radius).toBe("0px");
-    expect(m.dot.w).toBe("8px");
-    expect(m.dot.h).toBe("8px");
+    expect(parseFloat(m.dot.w), "dot is 0.55em of the label").toBeGreaterThan(m.status.size * 0.55 - 0.7);
+    expect(parseFloat(m.dot.w), "dot is 0.55em of the label").toBeLessThan(m.status.size * 0.55 + 0.7);
+    expect(parseFloat(m.dot.h), "dot is 0.55em of the label").toBeGreaterThan(m.status.size * 0.55 - 0.7);
+    expect(parseFloat(m.dot.h), "dot is 0.55em of the label").toBeLessThan(m.status.size * 0.55 + 0.7);
     expect(m.dot.radius).toBe("50%");
     expect(m.heading.size).toBeCloseTo(15, 0);
     expect(m.heading.weight).toBe("700");
