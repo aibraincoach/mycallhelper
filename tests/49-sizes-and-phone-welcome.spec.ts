@@ -114,7 +114,7 @@ test.describe("sizes (Issue 87, 94)", () => {
         const inputPx = await searchInput.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         expect(inputPx, `search input ${inputPx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         await expect(page.getByTestId("call-search-hint")).toHaveCount(0);
-        // Close search again so the title row (and "Your person") is back.
+        // Close search again so the title row (and the person row) is back.
         await page.getByRole("button", { name: "Cancel" }).click();
         for (const c of withCall) {
           if (c.name === "Start listening" && s.width < 500 && step === 4) continue;

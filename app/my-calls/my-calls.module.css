@@ -90,35 +90,117 @@
   line-height: 1;
 }
 
-/* Issue 263 gap (c): once the first call exists (or a person is saved), "Your person" sits
-   beside search and Aa as a Granola pill. */
-.personButton {
+/* One brown row says what the person is for: the first item of the scrolling list. */
+.personRow {
+  display: flex;
   flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-card);
-  color: var(--color-ink);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 8px 0 4px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--color-sheet);
+  border: var(--rule-control) solid var(--color-people);
+  color: var(--color-people);
+  font-family: var(--font-family);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.personRow[data-has-person="true"] {
+  background: var(--color-people-wash);
+  border: none;
+}
+.personCircle {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-family);
-  font-size: calc(var(--font-body) * var(--text-scale));
+  border-radius: 50%;
+  border: var(--rule-control) solid var(--color-people);
+  /* Designer ruling: the circle grows with the text to 56px; its letter stays half. */
+  width: min(calc(36px * var(--text-scale)), 56px);
+  height: min(calc(36px * var(--text-scale)), 56px);
+  font-size: min(calc(18px * var(--text-scale)), 28px);
   font-weight: 700;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
+  align-self: flex-start;
+}
+.personRow[data-has-person="true"] .personCircle {
+  border: none;
+  background: var(--color-people);
+  color: var(--color-sheet);
+  font-family: var(--font-display);
+}
+.personText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.personLine1 {
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.personLine2 {
+  font-size: calc(16px * var(--text-scale));
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.personChev {
+  flex: none;
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1;
+}
+/* Designer ruling: line 2 stays at every text size and wraps freely. */
+/* What the list pill watches: the very top of the first call row. The -1px takes
+   back its own height, so nothing moves. */
+.firstRowTop {
+  display: block;
+  width: 1px;
+  height: 1px;
+  margin-bottom: -1px;
 }
 
-.personButton:hover {
-  color: var(--color-ink);
+/* The list pill's place, straight after the list: centred, its bottom edge 12px
+   above Start listening on phones, at the list's bottom on wide screens. The
+   anchor takes no room (the shell gap is taken back), so the list keeps its
+   height pill or no pill. Nothing moves. The fade ends in the list's own
+   background, not the page colour. */
+.pillAnchor {
+  position: relative;
+  flex: none;
+  height: 0;
+  width: 100%;
+  margin-top: calc(-1 * var(--space-4));
+  --more-fade: var(--color-list-bg);
 }
 
-.personButton > span[aria-hidden] {
-  font-size: 16px;
-  line-height: 1.2;
+@media (min-width: 500px) {
+  .pillAnchor {
+    margin-top: calc(-1 * var(--space-5));
+  }
+}
+
+/* The pill has no 12px of its own here: its bottom edge sits on the list's end,
+   12px above the button, and the fade rises over the list. */
+.pillAnchor [data-testid="more-below"] {
+  top: calc(-1 * var(--pill-h, 44px));
+  padding-bottom: 0;
+}
+
+/* High contrast: white row, 2px black edge, black text and circle. */
+:global([data-contrast="high"]) .personRow {
+  background: var(--color-sheet);
+  border: 2px solid var(--color-ink);
+}
+:global([data-contrast="high"]) .personRow[data-has-person="true"] .personCircle {
+  background: var(--color-ink);
 }
 
 /* Empty My calls: clear the floating "?" and Aa buttons when no header actions sit next to the title. */
@@ -422,9 +504,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  /* 4px of room so the focus ring on the first/last row is not clipped. */
-  padding: var(--space-1);
-  margin: calc(-1 * var(--space-1));
+  /* 4px of room so the focus ring on the first/last row is not clipped, plus the
+     list fade's 24px at the top so the first row never starts half faded. The
+     last call clears the fade by the same 24px at the bottom. */
+  padding: calc(var(--space-1) + var(--space-3)) var(--space-1) var(--space-5);
+  margin: calc(-1 * (var(--space-1) + var(--space-3))) calc(-1 * var(--space-1)) calc(-1 * var(--space-1));
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -677,7 +761,6 @@
 
 /* High-contrast edges for the cards and chips. */
 :global([data-contrast="high"]) .roundButton,
-:global([data-contrast="high"]) .personButton,
 :global([data-contrast="high"]) .callRow,
 :global([data-contrast="high"]) .callDayRows,
 :global([data-contrast="high"]) .dateTile {
@@ -688,7 +771,7 @@
 @media (max-width: 599.98px) {
   .shell {
     /* Clearance for the pinned button at every text size (it grows with --text-scale), plus the
-       safe area. */
+       safe area. Only the empty and loading screens reach this now. */
     padding-bottom: calc(112px * var(--text-scale) + var(--space-6) + env(safe-area-inset-bottom, 0px));
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .shell {
@@ -704,6 +787,26 @@
     padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(to bottom, transparent 0, var(--color-list-bg) 35%);
   }
+  /* Designer: while the call list shows, Start listening joins the normal flow
+     as the shell's last item instead of guessing the button's height in shell
+     padding. Same left, right and bottom edge (24px plus the safe area); the
+     list box ends exactly 12px above the button's top at every size. No
+     gradient over the list: the list has its own fade. Empty, loading and
+     600px-and-wider layouts are untouched. */
+  .shell[data-has-calls="true"] {
+    padding-bottom: 0;
+    /* The focus ring of Start listening needs its 6px at the sides. */
+    overflow: visible;
+  }
+  .shell[data-has-calls="true"] .startCard {
+    position: static;
+    order: 1;
+    flex: none;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-2);
+    padding: var(--space-3) var(--space-5) env(safe-area-inset-bottom, 0px);
+    background: none;
+  }
+
   .onCallTip {
     display: none;
   }
@@ -722,6 +825,15 @@
   :global(:is([data-text-step="3"], [data-text-step="4"])) .startButton svg {
     width: 24px;
     height: 24px;
+  }
+}
+
+/* French and Spanish have 12px page sides on phones under 400px (globals.css), not 16. */
+@media (max-width: 399px) {
+  :global(html:lang(fr)) .shell[data-has-calls="true"] .startCard,
+  :global(html:lang(es)) .shell[data-has-calls="true"] .startCard {
+    margin-left: calc(-1 * var(--space-3));
+    margin-right: calc(-1 * var(--space-3));
   }
 }
 

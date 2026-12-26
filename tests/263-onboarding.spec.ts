@@ -500,7 +500,7 @@ test.describe("How to use this and empty My calls", () => {
     await expect(page.getByRole("heading", { level: 1, name: "My calls" })).toBeVisible();
   });
 
-  test("empty My calls hides search and Your person; a saved call shows both", async ({ page }) => {
+  test("empty My calls hides search and the person row; a saved call shows both", async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.goto(MY_CALLS);
     await waitForHydration(page);
@@ -530,7 +530,7 @@ test.describe("How to use this and empty My calls", () => {
     const person = page.getByTestId("helper-line");
     await expect(person).toBeVisible();
     await expect(person).toHaveAttribute("href", /\/welcome\?mode=edit$/);
-    await expect(person.locator('[aria-hidden="true"]')).toHaveText("Your person");
+    await expect(person).toContainText("Add someone to call");
     // Issue 282: search opens in place from the round button.
     await expect(page.getByTestId("call-search")).toHaveCount(0);
     await page.getByTestId("search-button").click();
@@ -552,7 +552,11 @@ test.describe("French and Spanish behind the review flags", () => {
       "welcome.onboarding.rows.notes.line",
       "welcome.onboarding.rows.stop.title",
       "welcome.onboarding.rows.stop.line",
-      "myCalls.personButton",
+      "myCalls.personAdd",
+      "myCalls.personAddCall",
+      "myCalls.personAddEmail",
+      "myCalls.personSavedCall",
+      "myCalls.personSavedEmail",
     ] as const;
     for (const lang of ["fr", "es"] as const) {
       for (const key of newKeys) expect(REVIEWED[lang][key as keyof (typeof REVIEWED)["fr"]], `${lang} ${key}`).toBe(false);
