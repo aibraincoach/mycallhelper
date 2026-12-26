@@ -532,9 +532,8 @@
 }
 
 /* Designer (issue 451): when the two tabs don't fit one row, they become two
-   full-width rows in a 16px group. The stacked flag is measured in CallScreen,
-   so it follows the real width of the words, not a text-size list. The track
-   keeps its token (#ecede7, white in high contrast) instead of #ECEBE4. */
+   full-width rows in a 16px group. Measured in components/SavedTabs.tsx,
+   so it follows the real width of the words. The track keeps its own colour token. */
 .tabs[data-stacked="true"] {
   display: flex;
   align-self: stretch;
