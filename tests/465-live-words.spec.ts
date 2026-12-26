@@ -88,6 +88,8 @@ const read = (page: Page) =>
         const note = [...document.querySelectorAll('[data-testid="note"]')].pop();
         return !!list && !!note && edge - list.getBoundingClientRect().top + Math.max(0, spare) >= note.getBoundingClientRect().height;
       })(),
+      // The notes scroll with the card, older ones first, and not in a box of their own.
+      onePage: getComputedStyle(q('[data-testid="note-scroll"]') ?? box).overflowY === "visible",
       waits: !!q('[data-testid="more-below"][data-place="wait"]'),
       count: strips.length,
       strip: root.dataset.strip,
@@ -140,9 +142,10 @@ for (const lang of ["en", "fr", "es"] as const)
           // Be careful keeps calm's height (PR 476), so there: not where the card's spare height is the cause.
           if (m.pinned && m.noteCut > 0) {
             if (!card.startsWith("careful")) expect.soft(m.spare, `${cell}: ${m.noteCut}px of the newest note hidden while the card keeps empty space`).toBeLessThanOrEqual(1);
-            // At 175 and 200% the call scrolls as one page (V4), older notes first: there the pill is the answer.
+            // At large text (V4), on phones from 150%, the call scrolls as one page, older notes first: there the
+            // pill is the answer (checked above), also where the newest note alone would fit.
             // French and Spanish notes can take a line more than the usual note Be careful leaves room for: the pill too.
-            else if (step <= 2 && lang === "en") expect.soft(m.couldFit, `${cell}: ${m.noteCut}px of the newest note hidden, and ${m.spare}px of empty card would show it`).toBe(false);
+            else if (step <= 2 && lang === "en" && !m.onePage) expect.soft(m.couldFit, `${cell}: ${m.noteCut}px of the newest note hidden, and ${m.spare}px of empty card would show it`).toBe(false);
           }
         }
       console.log(`465 ${card} ${lang}`, table.join(" "));
