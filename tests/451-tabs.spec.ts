@@ -91,6 +91,115 @@ for (const c of CELLS) {
   }
 }
 
+// Issue 454: the measure runs when the tabs appear and goes back to one row.
+// (a) Named cells: 390x844 at 100% en is one row, 320x568 at 200% en is stacked.
+test("tabs 390x844 100% en is one row", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await seed(page);
+  await page.goto(`${APP}call?id=tabs-1`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const list = page.getByTestId("call-summary").getByRole("tablist");
+  await expect(list).toHaveAttribute("data-stacked", "false");
+  const tops = await list.getByRole("tab").evaluateAll((btns) =>
+    btns.map((b) => Math.round(b.getBoundingClientRect().top)),
+  );
+  expect(Math.abs(tops[0] - tops[1]), "one row as today").toBeLessThanOrEqual(1);
+});
+
+test("tabs 320x568 200% en is stacked", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seed(page);
+  await page.goto(`${APP}call?id=tabs-1`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const list = page.getByTestId("call-summary").getByRole("tablist");
+  await expect(list).toHaveAttribute("data-stacked", "true");
+  const m = await list.evaluate((el) => {
+    const btns = [...el.querySelectorAll('[role="tab"]')] as HTMLElement[];
+    const rs = btns.map((b) => b.getBoundingClientRect());
+    return { tops: rs.map((r) => Math.round(r.top)), heights: rs.map((r) => r.height) };
+  });
+  expect(Math.abs(m.tops[0] - m.tops[1]), "two rows").toBeGreaterThan(10);
+  for (const [i, h] of m.heights.entries()) {
+    expect(h, `row ${i} at least 48px tall`).toBeGreaterThanOrEqual(48);
+  }
+});
+
+// (b) One page, no reload: 200% stacked -> 100% one row -> 200% stacked.
+test("tabs unstack on the same page when the text gets smaller", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seed(page);
+  await page.goto(`${APP}call?id=tabs-1`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const list = page.getByTestId("call-summary").getByRole("tablist");
+  await expect(list).toHaveAttribute("data-stacked", "true");
+  await page.evaluate(() => {
+    document.documentElement.dataset.textStep = "0";
+  });
+  await expect(list).toHaveAttribute("data-stacked", "false");
+  await page.evaluate(() => {
+    document.documentElement.dataset.textStep = "4";
+  });
+  await expect(list).toHaveAttribute("data-stacked", "true");
+});
+
+// (c) 390x844 at 200% stacked, then 1366x768 on the same page: one row.
+test("tabs unstack on the same page when the window gets wider", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seed(page);
+  await page.goto(`${APP}call?id=tabs-1`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const list = page.getByTestId("call-summary").getByRole("tablist");
+  await expect(list).toHaveAttribute("data-stacked", "true");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(list).toHaveAttribute("data-stacked", "false");
+  const tops = await list.getByRole("tab").evaluateAll((btns) =>
+    btns.map((b) => Math.round(b.getBoundingClientRect().top)),
+  );
+  expect(Math.abs(tops[0] - tops[1]), "one row as today").toBeLessThanOrEqual(1);
+});
+
+// (d) High contrast stacked: the selected tab matches one row today.
+test("tabs high contrast stacked matches one row", async ({ page }) => {
+  const pair = async () => {
+    const list = page.getByTestId("call-summary").getByRole("tablist");
+    return list.evaluate((el) => {
+      const btns = [...el.querySelectorAll('[role="tab"]')] as HTMLElement[];
+      const sel = btns.find((b) => b.getAttribute("aria-selected") === "true")!;
+      const unsel = btns.find((b) => b.getAttribute("aria-selected") === "false")!;
+      const props = (b: HTMLElement) => {
+        const cs = getComputedStyle(b);
+        return [cs.backgroundColor, cs.color, cs.fontWeight, cs.borderTopWidth, cs.boxShadow].join("|");
+      };
+      return { stacked: el.getAttribute("data-stacked"), sel: props(sel), unsel: props(unsel) };
+    });
+  };
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "high" });
+  await seed(page);
+  await page.goto(`${APP}call?id=tabs-1`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const stackedPair = await pair();
+  expect(stackedPair.stacked, "stacked at 320x568 200%").toBe("true");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "high" });
+  await page.goto(`${APP}call?id=tabs-1`);
+  await waitForHydration(page);
+  const rowPair = await pair();
+  expect(rowPair.stacked, "one row at 390x844 100%").toBe("false");
+  expect(stackedPair.sel, "selected differs from unselected when stacked").not.toBe(stackedPair.unsel);
+  expect(stackedPair.sel, "stacked selected matches one row").toBe(rowPair.sel);
+  expect(stackedPair.unsel, "stacked unselected matches one row").toBe(rowPair.unsel);
+});
+
 test("tabs pictures", async ({ page }) => {
   for (const [w, h, step, name] of [
     [390, 844, 0, "390x844-100"],
