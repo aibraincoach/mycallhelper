@@ -17,8 +17,11 @@ export function NotFound() {
   const goRef = useRef<HTMLAnchorElement>(null);
   const sampleRef = useRef<HTMLAnchorElement>(null);
   const bandEndRef = useRef<HTMLSpanElement>(null);
+  const bandRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   // Stable, so MoreBelow doesn't subscribe again.
   const buttons = useMemo(() => [goRef, sampleRef], []);
+  const panel = useMemo<[typeof bandRef, typeof cardRef]>(() => [bandRef, cardRef], []);
   return (
     <div className={styles.nfPage} data-testid="not-found">
       <section className={styles.nfHero}>
@@ -28,8 +31,8 @@ export function NotFound() {
           {t.callNotFound.goToMyCalls}
         </Link>
       </section>
-      <section className={styles.nfBand} data-testid="not-found-band">
-        <div className={styles.nfBandCard}>
+      <section ref={bandRef} className={styles.nfBand} data-testid="not-found-band">
+        <div ref={cardRef} className={styles.nfBandCard}>
           <p data-testid="not-found-band-title" className={styles.nfBandTitle}>{t.notFound.bandTitle}</p>
           <Link ref={sampleRef} href="/demo" className={styles.nfBandButton} data-testid="not-found-sample" onClick={() => {primeDemoAudio(); rememberSampleStart(window.location.pathname)}}>
             {t.myCalls.trySample}
@@ -37,7 +40,7 @@ export function NotFound() {
         </div>
         <span ref={bandEndRef} className={styles.nfBandEnd} aria-hidden="true" />
       </section>
-      <MoreBelow target={bandEndRef} buttons={buttons} />
+      <MoreBelow target={bandEndRef} buttons={buttons} panel={panel} />
     </div>
   );
 }

@@ -18,8 +18,10 @@ const MIN_ROOM_PX = 56;
  * positioned parent. A target taller than the box must be its last line, not the whole block.
  * With `buttons` (for a page that scrolls as a whole; keep the array stable), the page's own buttons
  * are never dimmed or covered: see the effect that places it.
+ * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
+ * the border, in the box's own background; the border keeps its full strength.
  */
-export function MoreBelow({ target, scroller, buttons }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; buttons?: RefObject<HTMLElement | null>[] }) {
+export function MoreBelow({ target, scroller, buttons, panel }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; buttons?: RefObject<HTMLElement | null>[]; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -91,6 +93,7 @@ export function MoreBelow({ target, scroller, buttons }: { target: RefObject<HTM
       } else {
         frame.style.top = "";
       }
+      if (panel?.[0].current && panel[1].current) fadeInside(frame, panel[0].current, panel[1].current);
       // From one side of a button to the other it fades in, rather than sliding over the button.
       if (moved && Math.abs(button.getBoundingClientRect().top - before) > FADE_PX) frame.animate?.([{ opacity: 0 }, { opacity: 1 }], 160);
     };
@@ -106,7 +109,7 @@ export function MoreBelow({ target, scroller, buttons }: { target: RefObject<HTM
       window.removeEventListener("scroll", place);
       window.removeEventListener("resize", place);
     };
-  }, [buttons, shown]);
+  }, [buttons, panel, shown]);
 
   if (shown === null) return null;
 
@@ -132,6 +135,21 @@ export function MoreBelow({ target, scroller, buttons }: { target: RefObject<HTM
       </button>
     </div>
   );
+}
+
+/** Cuts the page's fade off at the box's top edge, and shows the box's own fade inside its border. */
+function fadeInside(frame: HTMLElement, outside: HTMLElement, inside: HTMLElement) {
+  const f = frame.getBoundingClientRect();
+  const fadeTop = f.bottom - parseFloat(getComputedStyle(frame, "::before").height);
+  const css = getComputedStyle(inside);
+  const line = parseFloat(css.borderTopWidth) || 0;
+  const b = inside.getBoundingClientRect();
+  const round = Math.max(0, (parseFloat(css.borderTopLeftRadius) || 0) - line);
+  const edges = [b.top + line - fadeTop, f.right - b.right + line, f.bottom - b.bottom + line, b.left + line - f.left];
+  frame.dataset.panel = "true";
+  frame.style.setProperty("--panel-fade", css.backgroundColor);
+  frame.style.setProperty("--panel-clip", `inset(${edges.map((e) => `${e}px`).join(" ")} round ${round}px)`);
+  frame.style.setProperty("--page-clip", `inset(0 0 ${Math.max(0, f.bottom - outside.getBoundingClientRect().top)}px 0)`);
 }
 
 /**

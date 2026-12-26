@@ -124,3 +124,82 @@ test("404 pill: pressing it walks down to the end without skipping a line", asyn
   }
   await expect(page.getByTestId("more-below")).toHaveAttribute("data-shown", "false");
 });
+
+/** The colours in a screenshot at the given points, read in a page of their own. */
+async function colours(page: Page, points: [number, number][]): Promise<string[]> {
+  const png = (await page.screenshot({ animations: "disabled" })).toString("base64");
+  const reader = await page.context().newPage();
+  try {
+    return await reader.evaluate(
+      async ({ png, points }) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(image, 0, 0);
+        return points.map(([x, y]) => `rgb(${[...ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data].slice(0, 3).join(", ")})`);
+      },
+      { png, points },
+    );
+  } finally {
+    await reader.close();
+  }
+}
+
+// Designer, Dec 26 (PR 450): inside the box the fade stays within its border, in the box's own
+// background, and the green sides keep their full strength down to the screen's edge.
+for (const contrast of ["normal", "high"] as const) {
+  for (const size of [SIZES[1], SIZES[3], SIZES[0]]) {
+    test(`404 fade ${size.width}x${size.height} 200% ${contrast}: the box's border is never faded`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedSettings(page, { textStep: 4, contrast });
+      await page.goto(`${APP}missing-page`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByTestId("more-below")).toBeVisible();
+      const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      let faded = 0;
+      for (let y = 0; y <= max; y += 60) {
+        await page.evaluate((to) => window.scrollTo({ top: to, behavior: "instant" }), y);
+        await page.waitForTimeout(250);
+        const m = await page.evaluate(() => {
+          const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]')!;
+          const band = document.querySelector<HTMLElement>('[data-testid="not-found-band"]')!;
+          const card = band.firstElementChild as HTMLElement;
+          const [f, b, c] = [frame, band, card].map((el) => el.getBoundingClientRect());
+          const line = band.clientLeft;
+          return {
+            shown: getComputedStyle(frame).visibility === "visible",
+            start: f.bottom - parseFloat(getComputedStyle(frame, "::before").height),
+            end: Math.min(f.bottom, window.innerHeight),
+            top: b.top + 30,
+            left: (b.left + line + c.left) / 2,
+            right: (b.right - line + c.right) / 2,
+            band: getComputedStyle(band).backgroundColor,
+            card: getComputedStyle(card).backgroundColor,
+            // Just inside the card's own border.
+            inside: c.left + card.clientLeft + 3,
+            cardLine: line ? c.left + card.clientLeft / 2 : null,
+            cardTop: c.top + 30,
+            ink: getComputedStyle(card).borderLeftColor,
+          };
+        });
+        if (!m.shown) continue;
+        const rows = [m.start + 4, (m.start + m.end) / 2, m.end - 2].filter((r) => r > m.top && r > 80);
+        if (!rows.length) continue;
+        faded += 1;
+        const sides = await colours(page, rows.flatMap((r): [number, number][] => [[m.left, r], [m.right, r]]));
+        expect(new Set(sides), `scrolled ${y}: the box's sides`).toEqual(new Set([m.band]));
+        if (m.end - 2 > m.cardTop) {
+          const [inside, line] = await colours(page, [[m.inside, m.end - 2], [m.cardLine ?? m.inside, m.end - 2]]);
+          expect(inside, `scrolled ${y}: the fade ends in the box's own background`).toBe(m.card);
+          if (m.cardLine) expect(line, `scrolled ${y}: the card's black line`).toBe(m.ink);
+        }
+      }
+      expect(faded, "the fade lay over the box somewhere").toBeGreaterThan(0);
+    });
+  }
+}
