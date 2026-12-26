@@ -84,13 +84,17 @@ for (const c of WIDTHS) {
         m = await page.evaluate(() => {
           const t = document.querySelector('[data-testid="call-title"]')!;
           const b = document.querySelector('[data-testid="call-more"]')!.getBoundingClientRect();
+          // A text rect is the font's own box, taller than the line: shrink
+          // each rect to its line before comparing with the button.
+          const lh = parseFloat(getComputedStyle(t).lineHeight);
           const r = document.createRange();
           r.selectNodeContents(t);
           let right = 0;
           let band = 0;
           for (const x of r.getClientRects()) {
             right = Math.max(right, x.right);
-            if (x.top < b.bottom && x.bottom > b.top) band = Math.max(band, x.right);
+            const cut = Math.max(0, (x.height - lh) / 2);
+            if (x.top + cut < b.bottom + 1 && x.bottom - cut > b.top - 1) band = Math.max(band, x.right);
           }
           return {
             right: Math.round(right),
