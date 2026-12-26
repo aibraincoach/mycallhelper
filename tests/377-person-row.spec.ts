@@ -251,6 +251,59 @@ test.describe("377 person row", () => {
     }
   }
 
+  // Designer ruling 2: at 320x568 and 200% the row fills the list view, so a pill
+  // leads to the first call. It sits 12px above Start listening, never over it;
+  // pressing it brings the first call's top into view and the pill goes away.
+  for (const lang of ["en", "fr", "es"] as const) {
+    for (const saved of [true, false] as const) {
+      test(`list pill 320x568 200% ${lang} ${saved ? "saved" : "no person"}: pill shows, press reaches the first call`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await seedSettings(page, { textStep: 4, contrast: "normal" });
+        if (lang !== "en") await previewLang(page, lang);
+        const helper = saved ? { name: "Sarah", email: "sarah@example.com", phone: "" } : null;
+        for (const id of [`p-pill-${lang}-${saved}-1`, `p-pill-${lang}-${saved}-2`, `p-pill-${lang}-${saved}-3`]) {
+          await seed(page, call(id), helper, true);
+        }
+        const pill = page.getByTestId("more-below");
+        await expect(pill).toHaveAttribute("data-shown", "true");
+        const gap = await page.evaluate(() => {
+          const p = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();
+          const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
+          const overlap = start.bottom > p.top && start.top < p.bottom && start.right > p.left && start.left < p.right;
+          return { gap: start.top - p.bottom, overlap };
+        });
+        expect(gap.overlap, "pill never over Start listening").toBe(false);
+        expect(gap.gap, "pill 12px above Start listening").toBeGreaterThanOrEqual(11);
+        await pill.locator("button").click();
+        await expect(pill).toHaveAttribute("data-shown", "false");
+        const reached = await page.evaluate(() => {
+          const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+          const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
+          return top.top >= list.top - 1 && top.top <= list.bottom + 1;
+        });
+        expect(reached, "first call top in view after the press").toBe(true);
+      });
+    }
+  }
+
+  for (const step of [0, 4] as const) {
+    test(`list pill 390x844 ${step === 0 ? "100" : "200"}%: no pill, the first call is in view`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await seed(page, call(`p-nopill-${step}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      await expect(page.getByTestId("call-row").first()).toBeVisible();
+      await expect(page.getByTestId("more-below")).toHaveCount(0);
+    });
+  }
+
+  test("list pill with no calls: no pill", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await seed(page, null, { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+    await expect(page.getByTestId("helper-line")).toBeVisible();
+    await expect(page.getByTestId("more-below")).toHaveCount(0);
+  });
+
   for (const lang of ["fr", "es"] as const) {
     test(`${lang}: the row uses the draft words`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });

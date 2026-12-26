@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CallList } from "@/app/calls/CallList";
@@ -12,6 +12,7 @@ import { canListen, fixtureName, microphonePermission } from "@/lib/listening/au
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
+import { MoreBelow } from "@/components/MoreBelow";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { GreenWaveIcon } from "./icons";
 import { useT } from "@/lib/i18n/react";
@@ -30,6 +31,8 @@ export function MyCallsScreen() {
   // Issue 282: search opens in place from the round search button at every width.
   const [isPhone, setIsPhone] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const firstRowTopRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 499.98px)");
@@ -191,7 +194,7 @@ export function MyCallsScreen() {
           {startButton}
         </section>
       ) : null}
-      <div className={styles.scrollArea} data-testid="call-list">
+      <div className={styles.scrollArea} data-testid="call-list" ref={listRef}>
         {/* One brown row says what the person is for. It is the first item of the
             scrolling list, so it scrolls away with the calls. It shows when there
             are calls or a saved person, never while searching. */}
@@ -213,7 +216,14 @@ export function MyCallsScreen() {
             {helper ? <span className="visually-hidden">{m.change}</span> : null}
           </Link>
         ) : null}
-        {!loading && hasCalls ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
+        {!loading && hasCalls ? (
+          <CallList
+            calls={filtered}
+            searchQuery={search}
+            now={listNow}
+            firstRowTopRef={showPerson && !searchOpen ? firstRowTopRef : null}
+          />
+        ) : null}
         {!loading && !hasCalls ? (
           <p className={styles.emptySampleRow}>
             {/* #80: create the sample's audio inside the press (needed on Safari). */}
@@ -223,6 +233,13 @@ export function MyCallsScreen() {
           </p>
         ) : null}
       </div>
+      {/* The list pill: only while the person row shows and there are calls to
+          reach. It may lie over the row's second line; nothing moves. */}
+      {showPerson && !searchOpen && !loading && hasCalls ? (
+        <div className={styles.pillAnchor}>
+          <MoreBelow target={firstRowTopRef} scroller={listRef} />
+        </div>
+      ) : null}
     </div>
   );
 }

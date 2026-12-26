@@ -159,6 +159,22 @@
   line-height: 1;
 }
 /* Designer ruling: line 2 stays at every text size and wraps freely. */
+/* What the list pill watches: the very top of the first call row. */
+.firstRowTop {
+  display: block;
+  width: 1px;
+  height: 1px;
+}
+
+/* The list pill's place, straight after the list: centred, 12px above Start
+   listening on phones, at the list's bottom on wide screens. Nothing moves. */
+.pillAnchor {
+  position: relative;
+  flex: none;
+  height: 0;
+  width: 100%;
+}
+
 /* High contrast: white row, 2px black edge, black text and circle. */
 :global([data-contrast="high"]) .personRow {
   background: var(--color-sheet);
