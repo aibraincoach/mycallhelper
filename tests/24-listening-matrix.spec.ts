@@ -333,13 +333,16 @@ for (const surface of SURFACES)
             // bottom bar stay fixed and visible; the newest note and every STOP line are
             // reachable by scroll and never behind the bottom bar; nothing clipped sideways
             // (checked above).
-            // The call body scrolls under the fixed header and bar.
-            // Issue 413: on a short screen at 100% STOP no longer scrolls the whole screen. When it all
-            // fits, the notes scroll beside or under it; what must be reachable is checked below.
-            const scrolls = await page.evaluate(() =>
-              ["[data-listening-body]", '[data-testid="note-scroll"]', '[data-testid="listening"]'].some((s) => /auto|scroll/.test(getComputedStyle(document.querySelector<HTMLElement>(s)!).overflowY)),
-            );
-            if (!scrolls) failures.push("nothing on the call screen scrolls");
+            // Issue 413: the call body scrolls under the fixed header and bar, on short screens at 100%
+            // too. Un-pinned, the page scrolls. If a warning fits, the notes may scroll on their own.
+            const scroller = await page.evaluate(() => {
+              const fit = document.querySelector<HTMLElement>('[data-testid="listening"]')!.dataset.barFit ?? "none";
+              const moves = (s: string) => /auto|scroll/.test(getComputedStyle(document.querySelector<HTMLElement>(s)!).overflowY);
+              const page = [document.documentElement, document.body].every((e) => getComputedStyle(e).overflowY !== "hidden");
+              const ok = fit === "unpinned" ? page : moves("[data-listening-body]") || (fit === "fits" && moves('[data-testid="note-scroll"]'));
+              return { fit, ok };
+            });
+            if (!scroller.ok) failures.push(`nothing scrolls (bar: ${scroller.fit})`);
             if (!(await page.getByTestId("listening-pill").isVisible())) failures.push("top bar pill not visible at 175-200%");
             if (m.barShown && !(await page.getByTestId("listen-bar").isVisible())) failures.push("bottom bar not visible at 175-200%");
             const reachable = async (loc: import("@playwright/test").Locator) => {
