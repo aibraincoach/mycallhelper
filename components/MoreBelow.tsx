@@ -113,7 +113,7 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: {
 /** What a person sees of a control: a plain text link is its words, not the empty touch area around them. */
 function shapeOf(el: HTMLElement): DOMRect {
   const css = getComputedStyle(el);
-  const plain = el.tagName !== "INPUT" && parseFloat(css.borderTopWidth) === 0 && css.backgroundColor === "rgba(0, 0, 0, 0)";
+  const plain = el.tagName !== "INPUT" && parseFloat(css.borderTopWidth) === 0 && /^rgba.*, 0\)$/.test(css.backgroundColor);
   if (!plain || !el.textContent?.trim()) return el.getBoundingClientRect();
   const words = document.createRange();
   words.selectNodeContents(el);
