@@ -192,7 +192,9 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
   const edit = await tabSequence(page, 10);
   const editForm = edit.filter((s) => !/My calls|: Aa$/.test(s));
-  expect(editForm.slice(0, 5)).toEqual([
+  // Issue 468: the Help link is a stop ahead of the form.
+  expect(editForm.slice(0, 6)).toEqual([
+    "a: ?",
     "input: Their name",
     "input: Their email",
     "input: Their phone number (optional)",

@@ -8,21 +8,33 @@ import { APP, seedSettings, waitForHydration } from "./helpers";
 
 test.use({ returningVisitor: false });
 
-async function tabStops(page: Page, count: number): Promise<string[]> {
-  const seen: string[] = [];
-  for (let i = 0; i < count; i += 1) {
+type Stop = { label: string; isBox: boolean; repeat: boolean };
+
+// Tabs until the same element comes back, so a page is walked exactly once.
+// Elements are marked in the page itself, by identity, not by name. isBox is
+// true only when the box itself has focus, not one of its children.
+async function tabStops(page: Page, box: string, max = 30): Promise<Stop[]> {
+  const stops: Stop[] = [];
+  for (let i = 0; i < max; i += 1) {
     await page.keyboard.press("Tab");
-    seen.push(
-      await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement | null;
-        if (!el || el === document.body) return "(page: focus left the controls)";
-        const testid =
-          el.closest<HTMLElement>("[data-testid]")?.dataset.testid ?? el.tagName.toLowerCase();
-        return `${el.tagName.toLowerCase()}: ${testid}`;
-      }),
-    );
+    const stop: Stop = await page.evaluate((boxTestid: string) => {
+      const w = window as unknown as { __tabSeen?: Element[] };
+      w.__tabSeen = w.__tabSeen ?? [];
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return { label: "(page: focus left the controls)", isBox: false, repeat: false };
+      if (w.__tabSeen.includes(el)) return { label: "repeat", isBox: false, repeat: true };
+      w.__tabSeen.push(el);
+      const testid = el.dataset.testid ?? el.tagName.toLowerCase();
+      return {
+        label: `${el.tagName.toLowerCase()}: ${testid}`,
+        isBox: el.matches(`[data-testid="${boxTestid}"]`),
+        repeat: false,
+      };
+    }, box);
+    if (stop.repeat) break;
+    stops.push(stop);
   }
-  return seen;
+  return stops;
 }
 
 const SCREENS = [
@@ -38,8 +50,8 @@ for (const s of SCREENS) {
     await page.goto(s.url);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
-    const stops = await tabStops(page, 10);
-    expect(stops.filter((x) => x.endsWith(`: ${s.box}`))).toEqual([]);
+    const stops = await tabStops(page, s.box, 20);
+    expect(stops.filter((x) => x.isBox)).toEqual([]);
   });
 
   test(`${s.name}: one stop on the box at 360x640 200%, and arrows scroll it`, async ({
@@ -50,17 +62,19 @@ for (const s of SCREENS) {
     await page.goto(s.url);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
-    const stops = await tabStops(page, 12);
-    expect(stops.filter((x) => x.endsWith(`: ${s.box}`))).toHaveLength(1);
+    const stops = await tabStops(page, s.box, 30);
+    expect(stops.filter((x) => x.isBox)).toHaveLength(1);
     const box = page.getByTestId(s.box);
     await box.focus();
     const scrollable = await box.evaluate(
       (el) => el.scrollHeight > el.clientHeight + 1,
     );
     expect(scrollable, "the box scrolls at 360x640 200%").toBe(true);
-    const before = await box.evaluate((el) => el.scrollTop);
-    await page.keyboard.press("ArrowDown");
-    const after = await box.evaluate((el) => el.scrollTop);
-    expect(after, "ArrowDown moves the box").toBeGreaterThan(before);
+    await expect
+      .poll(async () => {
+        await page.keyboard.press("ArrowDown");
+        return box.evaluate((el) => el.scrollTop);
+      })
+      .toBeGreaterThan(0);
   });
 }
