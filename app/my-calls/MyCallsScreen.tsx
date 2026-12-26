@@ -237,7 +237,7 @@ export function MyCallsScreen() {
           reach. It may lie over the row's second line; nothing moves. */}
       {showPerson && !searchOpen && !loading && hasCalls ? (
         <div className={styles.pillAnchor}>
-          <MoreBelow target={firstRowTopRef} scroller={listRef} />
+          <MoreBelow target={firstRowTopRef} scroller={listRef} over />
         </div>
       ) : null}
     </div>

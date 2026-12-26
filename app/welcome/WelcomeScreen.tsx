@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -59,12 +59,6 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   const actionsRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const formEndRef = useRef<HTMLSpanElement>(null);
-  const phoneRef = useRef<HTMLInputElement>(null);
-  const personFirstNameRef = useRef<HTMLInputElement>(null);
-  const notNowRef = useRef<HTMLAnchorElement>(null);
-  // What "More below" never lies over: the boxes, and the two buttons where they follow the form.
-  const boxes = useMemo(() => [nameRef, emailRef, phoneRef, personFirstNameRef], []);
-  const boxesAndButtons = useMemo(() => [...boxes, saveRef, notNowRef], [boxes]);
   /** Height of the pinned bar; 0 where it follows the form instead. */
   const [dockH, setDockH] = useState<number | null>(null);
 
@@ -251,7 +245,6 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                 </p>
                 <input
                   id={phoneId}
-                  ref={phoneRef}
                   name="phone"
                   type="tel"
                   autoComplete="off"
@@ -271,7 +264,6 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   </p>
                   <input
                     id={personNameId}
-                    ref={personFirstNameRef}
                     name="personFirstName"
                     type="text"
                     autoComplete="given-name"
@@ -300,9 +292,9 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               </section>
 
               {dockH === null ? null : dockH > 0 ? (
-                <MoreBelow key="pinned" target={formEndRef} dock={dockH} buttons={boxes} />
+                <MoreBelow key="pinned" target={formEndRef} dock={dockH} />
               ) : (
-                <MoreBelow key="flow" target={saveRef} buttons={boxesAndButtons} />
+                <MoreBelow key="flow" target={saveRef} />
               )}
 
               <div
@@ -323,7 +315,6 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   {w.save}
                 </button>
                 <Link
-                  ref={notNowRef}
                   href="/my-calls"
                   className={styles.notNow}
                   data-testid="welcome-not-now"

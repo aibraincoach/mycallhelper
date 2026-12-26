@@ -5,7 +5,7 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 
 // Issue 444, the designer's rule for every card of a call but STOP: every word shows, or the words
 // scroll with "More below". Once they do, and the newest note can't be seen, the pill reads
-// "Notes below". It never lies over a button. In calm, Stop listening is always on screen.
+// "Notes below". It sits above a button in its way (issue 461). In calm, Stop listening is always on screen.
 // And at every size at least two lines of the newest note can be reached: on short screens the
 // notes used to be squeezed to nothing, with no way to scroll to them.
 
@@ -20,10 +20,17 @@ type P = import("@playwright/test").Page;
 
 const pillOf = (page: P) => page.locator('[data-testid="more-below"][data-shown="true"] button');
 
-/** Presses the pill until it goes away, and returns what it read each time. */
+/** Presses the pill until it goes away, and returns what it read each time. Where it waits, over a cut
+ *  button with no room clear of the card's words (PR 470), the person scrolls, and so does this. */
 async function walk(page: P) {
   const labels: string[] = [];
-  while (labels.length < 12 && (await pillOf(page).count())) {
+  while (labels.length < 40 && (await pillOf(page).count())) {
+    if (await page.locator('[data-testid="more-below"][data-place="wait"]').count()) {
+      labels.push("(scroll)");
+      await page.evaluate(() => [document.querySelector("[data-listening-body]")!, document.scrollingElement!].forEach((el) => (el.scrollTop += 40)));
+      await page.waitForTimeout(80);
+      continue;
+    }
     labels.push((await pillOf(page).textContent())!);
     await pillOf(page).click();
     await page.waitForTimeout(400);
@@ -54,8 +61,8 @@ async function measure(page: P, card: string) {
       below: last > floor + 1.5,
       label: pill?.closest('[data-shown="true"]') ? pill.textContent : null,
       noteSeen: Math.max(rect(note).top, rect(note.closest('[data-testid="note-scroll"]')!).top) < floor - 1,
-      overButton: !!p && [...document.querySelectorAll("[data-listening-body] :is(button, a), .listen-bar :is(button, a)")]
-        .map(rect).some((r) => r.width > 0 && r.left < p.right + 24 && r.right > p.left - 24 && r.top < p.bottom && r.bottom > p.top),
+      overButton: !!p && getComputedStyle(pill!).visibility === "visible" && [...document.querySelectorAll("[data-listening-body] :is(button, a), .listen-bar :is(button, a)")]
+        .map(rect).some((r) => r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top),
       stopOnScreen: stop.height > 0 && stop.bottom <= innerHeight + 1 && stop.top >= 0,
       fit: q("listening")!.dataset.barFit,
     };
@@ -117,17 +124,18 @@ for (const lang of ["en", "fr", "es"] as const)
             expect.soft(m.sideways, `${cell}: no word is cut at the side`).toEqual([]);
             // The end mark lies on the card's last pixels, so within 4px of the edge either answer is right.
             if (Math.abs(m.past) <= 4 && m.label === MORE[lang]) m.below = true;
-            const want = m.below ? MORE[lang] : !m.noteSeen && !m.overButton ? NOTES[lang] : null;
+            const want = m.below ? MORE[lang] : !m.noteSeen ? NOTES[lang] : null;
+            expect.soft(m.overButton, `${cell}: the pill lies over no button`).toBe(false);
             expect.soft(m.label, `${cell}: the pill says what is hidden`).toBe(want);
             if (state === "calm") expect.soft(m.stopOnScreen, `${cell}: Stop listening is on screen`).toBe(true);
             const labels = m.label ? await walk(page) : [];
             const end = await measure(page, card);
             expect.soft(end.label, `${cell}: pressing the pill gets to the end`).toBe(null);
-            expect.soft(end.noteSeen || end.overButton, `${cell}: the pill leads to the newest note`).toBe(true);
+            expect.soft(end.noteSeen, `${cell}: the pill leads to the newest note`).toBe(true);
             const note = await noteReach(page);
             expect.soft(note.shows, `${cell}: two lines of the newest note can be reached`).toBeGreaterThanOrEqual(note.needs);
             expect.soft(note.onTop, `${cell}: nothing lies over the note`).toBe(true);
-            console.log("444", cell, m.fit, labels.join(", ") || "-", end.noteSeen ? "" : "BUTTON", `${note.shows}/${note.needs}`);
+            console.log("444", cell, m.fit, labels.join(", ") || "-", `${note.shows}/${note.needs}`);
           }
       });
 

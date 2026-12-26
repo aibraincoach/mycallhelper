@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
@@ -36,6 +36,9 @@ export function ProblemScreen() {
   const endRef = useRef<HTMLSpanElement>(null);
   const tryAgainRef = useRef<HTMLButtonElement>(null);
   const myCallsRef = useRef<HTMLAnchorElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  // Stable, so MoreBelow doesn't subscribe again.
+  const panel = useMemo<[typeof cardRef, typeof cardRef]>(() => [cardRef, cardRef], []);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, [kind]);
   // A tab stop only while the box scrolls itself; when everything fits, or the
   // page scrolls, it would do nothing. Kept while focused so focus is never lost.
@@ -75,13 +78,13 @@ export function ProblemScreen() {
       >
         <h1 className={styles.pageTitle}>{t.problems.pageTitle}</h1>
         <div className={styles.words} data-testid="problem-words" ref={wordsRef}>
-          <ProblemPanel kind={kind} announce={announce.kind === kind ? announce.n : 0} />
+          <ProblemPanel cardRef={cardRef} kind={kind} announce={announce.kind === kind ? announce.n : 0} />
         </div>
         <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
       </div>
       {fit === "pinned" ? (
         <div className={styles.pillAnchor}>
-          <MoreBelow target={endRef} scroller={scrollRef} />
+          <MoreBelow target={endRef} scroller={scrollRef} panel={panel} />
         </div>
       ) : null}
       {/* Item 9 (board Missing-D frames 14a-14e): Try again is full width BELOW the card,
@@ -110,7 +113,7 @@ export function ProblemScreen() {
         </Link>
       </div>
       {fit === "unpinned" ? (
-        <MoreBelow target={problemsCopy(t)[kind].tryAgain ? tryAgainRef : myCallsRef} />
+        <MoreBelow target={problemsCopy(t)[kind].tryAgain ? tryAgainRef : myCallsRef} panel={panel} />
       ) : null}
     </div>
   );

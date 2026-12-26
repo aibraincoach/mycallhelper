@@ -3261,7 +3261,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listening .listen-more[data-for="ok"] {
   --more-fade: var(--color-brand-tint);
 }
-.listening .listen-more > [data-kind="notes"] {
+.listening .listen-more > [data-kind="notes"]:not([data-place="above"]) {
   --more-fade: var(--color-page);
 }
 /* No room for two lines of a note under the card (components/MoreBelow.tsx): one scroll. */
@@ -3292,6 +3292,11 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   left: 0;
   margin: 0;
 }
+/* Designer (PR 450): a box's side lines keep their full strength, so the fade starts inside them. */
+.listening .listen-more:not([data-row="on"]):is([data-for^="problem"], [data-for="careful"]) > [data-kind="card"],
+[data-contrast="high"] .listening .listen-more[data-for="ok"] > [data-kind="card"] {
+  --fade-side: 3px;
+}
 .listening .listen-more[data-for="stop"] button {
   border-color: transparent;
   background: var(--color-page);
@@ -3310,6 +3315,11 @@ body:has(.listening[data-bar-fit="unpinned"]) {
   left: var(--words-left);
   right: auto;
   width: var(--words-width);
+}
+/* Over a cut button the pill is part of the page, placed from .listen-more itself. */
+.listening[data-bar-fit="unpinned"] .listen-more > div[data-place="above"] {
+  left: 0;
+  width: 100%;
 }
 .listening[data-bar-fit="unpinned"] .listening-body {
   display: contents;
