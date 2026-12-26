@@ -107,6 +107,14 @@ test.describe("startup failures and slow network", () => {
     await expect(failed).toContainText("Check your internet, then press Try again.");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     await expect(page.getByTestId("session-stopped")).toHaveCount(0);
+    // Issue 455: its heading stops at 40px under 400px wide, 44px from there.
+    for (const [width, want] of [[390, [22, 27.5, 33, 38.5, 40]], [430, [22, 27.5, 33, 38.5, 44]], [1366, [22, 27.5, 33, 38.5, 44]]] as const)
+      for (const [step, size] of want.entries()) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+        const got = await failed.getByRole("heading").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(got, `heading ${width} step ${step}`).toBeCloseTo(size, 1);
+      }
     const list = await pcs(page);
     expect(list).toHaveLength(1);
     expect(list[0].closed, "the failed start closed its connection").toBe(true);

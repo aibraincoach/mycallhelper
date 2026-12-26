@@ -1,8 +1,7 @@
 // Issues 452 + 455, allow-microphone with Block: the blocked view's buttons
 // ("Try again", "I pressed Block by mistake", Back) never split a word.
 // Needs the denied prompt, so it lives in its own file with the DENY flags.
-// One test per language: the page opens once per width, then the text step
-// changes live inside. Code and tests, no runs yet.
+// Code and tests, no runs yet.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -19,28 +18,7 @@ const WIDTHS = [
 
 const LANGS = ["en", "fr", "es"] as const;
 type Lang = (typeof LANGS)[number];
-const BUTTON_STEPS = [0, 2, 4] as const;
-const ALL_STEPS = [0, 1, 2, 3, 4] as const;
-
-async function setLiveStep(page: Page, step: number) {
-  await page.evaluate((s: number) => {
-    try {
-      const raw = window.localStorage.getItem("mch.settings");
-      const cur = raw ? JSON.parse(raw) : {};
-      window.localStorage.setItem(
-        "mch.settings",
-        JSON.stringify({ ...cur, textStep: s, contrast: "normal" }),
-      );
-    } catch {
-      // about:blank: nothing to seed.
-    }
-    document.documentElement.setAttribute("data-text-step", String(s));
-    return (async () => {
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      await document.fonts.ready;
-    })();
-  }, step);
-}
+const STEPS = [0, 2, 4] as const;
 
 async function wordFaults(page: Page): Promise<{ bad: string[]; checked: number }> {
   return page.evaluate(() => {
@@ -86,30 +64,26 @@ async function wordFaults(page: Page): Promise<{ bad: string[]; checked: number 
   });
 }
 
-for (const lang of LANGS) {
-  test(`allow-microphone Block ${lang}: every word on one line, inside its button`, async ({
-    page,
-  }) => {
-    for (const c of WIDTHS) {
-      await page.setViewportSize({ width: c.width, height: c.height });
-      await seedSettings(page, { textStep: 0, contrast: "normal" });
-      if (lang !== "en") await previewLang(page, lang);
-      await noPaidCalls(page);
-      await page.goto(MY_CALLS);
-      await waitForHydration(page);
-      await page.getByTestId("start-card").getByRole("button").first().click();
-      await expect(page).toHaveURL(/\/allow-microphone$/);
-      await page.getByTestId("allow-continue").click();
-      await expect(page.getByTestId("allow-blocked")).toBeVisible();
-      for (const step of ALL_STEPS) {
-        await setLiveStep(page, step);
-        if ((BUTTON_STEPS as readonly number[]).includes(step)) {
-          const tag = `Block ${c.name} ${lang} step ${step}`;
-          const { bad, checked } = await wordFaults(page);
-          expect.soft(checked, `${tag}: at least one button checked`).toBeGreaterThan(0);
-          expect.soft(bad, `${tag}: split or sticking-out words`).toEqual([]);
-        }
-      }
+for (const c of WIDTHS) {
+  for (const lang of LANGS) {
+    for (const step of STEPS) {
+      test(`allow-microphone Block ${c.name} ${100 + step * 25}% ${lang}: every word on one line, inside its button`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        if (lang !== "en") await previewLang(page, lang);
+        await noPaidCalls(page);
+        await page.goto(MY_CALLS);
+        await waitForHydration(page);
+        await page.getByTestId("start-card").getByRole("button").first().click();
+        await expect(page).toHaveURL(/\/allow-microphone$/);
+        await page.getByTestId("allow-continue").click();
+        await expect(page.getByTestId("allow-blocked")).toBeVisible();
+        const { bad, checked } = await wordFaults(page);
+        expect(checked, "at least one button checked").toBeGreaterThan(0);
+        expect(bad, `Block ${c.name} ${lang} step ${step}`).toEqual([]);
+      });
     }
-  });
+  }
 }

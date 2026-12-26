@@ -1,19 +1,11 @@
 // Issues 452 + 455: no button splits a word in the middle, and capped headings
 // follow one ladder (40px under 400px wide, 48px from 400 to 499px, 56px up).
-// One test per screen and language: the page opens once per width, then the
-// window size and text step change live inside. Code and tests, no runs yet.
+// Code and tests, no runs yet. Compared with main by the PM's runs.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
-import { installFakeCall, routeFakeCall } from "./73-real-path";
 import { previewLang, seed, seededCalls } from "./i18n-helpers";
-import {
-  SAMPLE_LINES,
-  SAMPLE_NOTES,
-  sampleReply,
-  type ReplyFor,
-} from "./listening-script";
 
 const WIDTHS = [
   { name: "320x568", width: 320, height: 568 },
@@ -23,55 +15,52 @@ const WIDTHS = [
   { name: "768x1024", width: 768, height: 1024 },
   { name: "1366x768", width: 1366, height: 768 },
 ] as const;
-type Cell = (typeof WIDTHS)[number];
-
-const HEAD_WIDTHS = [
-  { name: "390x844", width: 390, height: 844 },
-  { name: "430x932", width: 430, height: 932 },
-  { name: "1366x768", width: 1366, height: 768 },
-] as const;
 
 const LANGS = ["en", "fr", "es"] as const;
 type Lang = (typeof LANGS)[number];
-// Buttons: 100%, 150%, 200%. Headings: every step, exact size plus never smaller.
-const BUTTON_STEPS = [0, 2, 4] as const;
-const ALL_STEPS = [0, 1, 2, 3, 4] as const;
+// 100%, 150%, 200%: textStep 0, 2, 4.
+const STEPS = [0, 2, 4] as const;
 const SCALES = [1, 1.25, 1.5, 1.75, 2];
 
 const capFor = (width: number) => (width < 400 ? 40 : width < 500 ? 48 : 56);
 
-async function gotoFresh(page: Page, url: string, lang: Lang, c: Cell) {
-  await page.setViewportSize({ width: c.width, height: c.height });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
+async function gotoReady(
+  page: Page,
+  url: string,
+  lang: Lang,
+  step: number,
+) {
+  await seedSettings(page, { textStep: step, contrast: "normal" });
   if (lang !== "en") await previewLang(page, lang);
   await page.goto(url);
   await waitForHydration(page);
   await page.evaluate(() => document.fonts.ready);
 }
 
-// The app's own text-size mechanism, without a reload: the step attribute drives
-// --text-scale, two frames let it apply, fonts.ready settles web fonts.
-async function setLiveStep(page: Page, step: number) {
-  await page.evaluate((s: number) => {
-    try {
-      const raw = window.localStorage.getItem("mch.settings");
-      const cur = raw ? JSON.parse(raw) : {};
-      window.localStorage.setItem(
-        "mch.settings",
-        JSON.stringify({ ...cur, textStep: s, contrast: "normal" }),
-      );
-    } catch {
-      // about:blank: nothing to seed.
-    }
-    document.documentElement.setAttribute("data-text-step", String(s));
-    return (async () => {
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      await document.fonts.ready;
-    })();
-  }, step);
+/** The sample start screen shows only where the browser holds sound back until a press. */
+async function holdAudioUntilPress(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const Orig = window.AudioContext;
+    let pressed = false;
+    window.addEventListener("click", (e) => {
+      if (e.isTrusted) pressed = true;
+    }, true);
+    window.AudioContext = class extends Orig {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        if (!pressed) void super.suspend();
+      }
+      get state(): AudioContextState {
+        return pressed ? super.state : "suspended";
+      }
+      resume(): Promise<void> {
+        return pressed ? super.resume() : new Promise(() => {});
+      }
+    } as typeof AudioContext;
+  });
 }
 
-async function wordFaults(
+async function buttonWordFaults(
   page: Page,
   scope: string,
 ): Promise<{ bad: string[]; checked: number }> {
@@ -79,14 +68,16 @@ async function wordFaults(
     const bad: string[] = [];
     let checked = 0;
     const root = scopeSel ? document.querySelector(scopeSel) ?? document : document;
-    for (const el of [...root.querySelectorAll("button, a")] as HTMLElement[]) {
+    const els = [...root.querySelectorAll("button, a")] as HTMLElement[];
+    for (const el of els) {
       if (el.closest('[data-testid="call-row"], [data-testid="helper-line"]')) continue;
       const bb = el.getBoundingClientRect();
       if (bb.width === 0 || bb.height === 0) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === "hidden" || cs.display === "none") continue;
       if (el.tagName === "A") {
-        const btnLike = cs.textDecorationLine === "none" || parseFloat(cs.minHeight) >= 40;
+        const btnLike =
+          cs.textDecorationLine === "none" || parseFloat(cs.minHeight) >= 40;
         if (!btnLike) continue;
       }
       const label = (el.innerText ?? "").replace(/\s+/g, " ").trim();
@@ -97,6 +88,8 @@ async function wordFaults(
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let node: Text | null;
       while ((node = walker.nextNode() as Text | null)) {
+        // Words for screen readers only sit in a 1px box.
+        if (node.parentElement!.getBoundingClientRect().width <= 2) continue;
         const text = node.textContent ?? "";
         let at = 0;
         for (const w of text.split(/\s+/)) {
@@ -121,70 +114,24 @@ async function wordFaults(
   }, scope);
 }
 
-type Heading = {
-  locator: string;
-  base: (width: number) => number;
-  cap?: (width: number) => number;
-};
-
-type Screen = {
+type ButtonPage = {
   name: string;
   url: (lang: Lang) => string;
   langs?: readonly Lang[];
-  widths?: readonly Cell[];
-  needsCalls?: boolean;
+  before?: (page: Page) => Promise<void>;
   setup?: (page: Page) => Promise<void>;
   scope?: string;
-  headings?: Heading[];
+  needsCalls?: boolean;
 };
 
-async function screenTest(page: Page, s: Screen, c: Cell, lang: Lang) {
-  if (s.needsCalls) {
-    const calls = seededCalls(lang);
-    await seed(page, { helper: null, calls: [calls.stop, calls.careful, calls.ok] });
-  }
-  await gotoFresh(page, s.url(lang), lang, c);
-  if (s.setup) await s.setup(page);
-  let prev = -1;
-  for (const step of ALL_STEPS) {
-    await setLiveStep(page, step);
-    const tag = `${s.name} ${c.name} ${lang} step ${step}`;
-    if ((BUTTON_STEPS as readonly number[]).includes(step)) {
-      const { bad, checked } = await wordFaults(page, s.scope ?? "");
-      expect.soft(checked, `${tag}: at least one button checked`).toBeGreaterThan(0);
-      expect.soft(bad, `${tag}: split or sticking-out words`).toEqual([]);
-    }
-    for (const h of s.headings ?? []) {
-      if (!HEAD_WIDTHS.some((x) => x.name === c.name)) continue;
-      const size = await page
-        .locator(h.locator)
-        .first()
-        .evaluate((el) => parseFloat(getComputedStyle(el as Element).fontSize));
-      const expected = Math.min(h.base(c.width) * SCALES[step], (h.cap ?? capFor)(c.width));
-      expect.soft(size, `${tag} ${h.locator}: exact size`).toBeCloseTo(expected, 0);
-      expect.soft(size, `${tag} ${h.locator}: never smaller`).toBeGreaterThanOrEqual(prev - 0.5);
-      prev = size;
-    }
-  }
-}
-
-const SCREENS: Screen[] = [
+const BUTTON_PAGES: ButtonPage[] = [
   { name: "start", url: () => `${APP}welcome` },
-  {
-    name: "helper-form",
-    url: () => `${APP}welcome?mode=edit`,
-    headings: [{ locator: "h1", base: () => 32 }],
-  },
-  {
-    name: "my-calls-empty",
-    url: () => MY_CALLS,
-    headings: [{ locator: "h1", base: () => 40 }],
-  },
+  { name: "helper-form", url: () => `${APP}welcome?mode=edit` },
+  { name: "my-calls-empty", url: () => MY_CALLS },
   {
     name: "my-calls-with-calls",
     url: () => MY_CALLS,
     needsCalls: true,
-    headings: [{ locator: "h1", base: () => 40 }],
   },
   {
     name: "my-calls-searching",
@@ -195,125 +142,216 @@ const SCREENS: Screen[] = [
       await page.getByTestId("call-search-input").fill("call");
     },
   },
-  {
-    name: "allow-microphone",
-    url: () => `${APP}allow-microphone`,
-    headings: [{ locator: "h1", base: () => 32 }],
-  },
+  { name: "allow-microphone", url: () => `${APP}allow-microphone` },
   {
     name: "saved-call",
     url: (lang) => `${APP}call?id=${encodeURIComponent(seededCalls(lang).stop.id)}`,
     needsCalls: true,
-    headings: [{ locator: '[data-testid="call-title"]', base: (w) => (w < 500 ? 30 : 40) }],
   },
   {
     name: "sample-start",
     url: () => `${APP}demo`,
-    headings: [{ locator: "h1", base: () => 40 }],
+    before: holdAudioUntilPress,
+    setup: (page) => page.getByTestId("demo-start-screen").waitFor(),
   },
-  {
-    name: "help",
-    url: () => `${APP}help`,
-    headings: [{ locator: "h1", base: (w) => (w < 500 ? 34 : 44) }],
-  },
-  {
-    name: "page-not-found",
-    url: () => `${APP}missing-page`,
-    headings: [
-      { locator: '[data-testid="not-found"] h1', base: (w) => (w < 500 ? 36 : 56) },
-      { locator: '[data-testid="not-found-band-title"]', base: () => 40 },
-    ],
-  },
+  { name: "help", url: () => `${APP}help` },
   {
     name: "call-not-found",
     url: () => `${APP}call?id=nope`,
-    headings: [{ locator: '[data-testid="call-not-found"] h1', base: () => 32 }],
   },
+  ...(["a", "b", "c", "d", "e"] as const).map((kind) => ({
+    name: `problem-${kind}`,
+    url: () => `${APP}problem?kind=${kind}`,
+  })),
   {
     name: "text-settings",
     url: () => MY_CALLS,
     langs: ["en"] as const,
     setup: async (page) => {
-      await page.getByRole("button", { name: "Text size, contrast, and language" }).click();
+      await page
+        .getByRole("button", { name: "Text size, contrast, and language" })
+        .click();
     },
   },
 ];
 
-test.describe("452 buttons + 455 headings, one test per screen and language", () => {
-  for (const s of SCREENS.filter((x) => x.name !== "page-not-found")) {
-    for (const lang of s.langs ?? LANGS) {
-      test(`${s.name} ${lang}: words whole in every button; headings on the ladder`, async ({
-        page,
-      }) => {
-        for (const c of WIDTHS) await screenTest(page, s, c, lang);
+async function buttonCell(
+  page: Page,
+  p: ButtonPage,
+  lang: Lang,
+) {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (p.needsCalls) {
+    const calls = seededCalls(lang);
+    await seed(page, { helper: null, calls: [calls.stop, calls.careful, calls.ok] });
+  }
+  await p.before?.(page);
+  await gotoReady(page, p.url(lang), lang, 0);
+  if (p.setup) await p.setup(page);
+  // One load per page and language: the size and the text step change in place.
+  for (const c of WIDTHS)
+    for (const step of STEPS) {
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+      await page.waitForTimeout(100);
+      const { bad, checked } = await buttonWordFaults(page, p.scope ?? "");
+      expect.soft(checked, `${p.name} ${c.name}: at least one button checked`).toBeGreaterThan(0);
+      expect.soft(bad, `${p.name} ${c.name} ${100 + step * 25}% ${lang}`).toEqual([]);
+    }
+}
+
+test.describe("452 buttons: no word split in any button", () => {
+  test.describe("page-not-found", () => {
+    test.use({ allowedConsoleErrors: [/404/] });
+    for (const lang of LANGS)
+      test(`page-not-found ${lang}: every word on one line, inside its button`, async ({ page }) => {
+        await buttonCell(page, { name: "page-not-found", url: () => `${APP}missing-page` }, lang);
       });
+  });
+  for (const lang of LANGS)
+    for (const p of BUTTON_PAGES) {
+      if (p.langs && !(p.langs as readonly string[]).includes(lang)) continue;
+      test(`${p.name} ${lang}: every word on one line, inside its button`, async ({ page }) => {
+        await buttonCell(page, p, lang);
+      });
+    }
+});
+
+const HEAD_WIDTHS = [
+  { name: "390x844", width: 390, height: 844 },
+  { name: "430x932", width: 430, height: 932 },
+  { name: "1366x768", width: 1366, height: 768 },
+] as const;
+
+type Heading = {
+  name: string;
+  url: (lang: Lang) => string;
+  locator: string;
+  base: (width: number) => number;
+  cap?: (width: number) => number;
+  needsCalls?: boolean;
+  before?: (page: Page) => Promise<void>;
+};
+
+const HEADINGS: Heading[] = [
+  { name: "mic", url: () => `${APP}allow-microphone`, locator: "h1", base: () => 32 },
+  {
+    name: "saved-call",
+    url: (lang) => `${APP}call?id=${encodeURIComponent(seededCalls(lang).stop.id)}`,
+    locator: '[data-testid="call-title"]',
+    base: (w) => (w < 500 ? 30 : 40),
+    needsCalls: true,
+  },
+  { name: "my-calls", url: () => MY_CALLS, locator: "h1", base: () => 40 },
+  { name: "sample-start", url: () => `${APP}demo`, locator: '[data-testid="demo-start-screen"] h1', base: () => 40, before: holdAudioUntilPress },
+  {
+    name: "help",
+    url: () => `${APP}help`,
+    locator: "h1",
+    base: (w) => (w < 500 ? 34 : 44),
+  },
+  {
+    name: "page-not-found",
+    url: () => `${APP}missing-page`,
+    locator: '[data-testid="not-found"] h1',
+    base: (w) => (w < 500 ? 36 : 56),
+  },
+  {
+    name: "page-not-found-band",
+    url: () => `${APP}missing-page`,
+    locator: '[data-testid="not-found-band-title"]',
+    base: () => 40,
+  },
+  {
+    name: "call-not-found",
+    url: () => `${APP}call?id=nope`,
+    locator: '[data-testid="call-not-found"] h1',
+    base: () => 32,
+  },
+  {
+    name: "problem",
+    url: () => `${APP}problem?kind=a`,
+    locator: "h1",
+    base: () => 24,
+    cap: (w) => Math.min(capFor(w), 48),
+  },
+  {
+    name: "helper-form",
+    url: () => `${APP}welcome?mode=edit`,
+    locator: "h1",
+    base: () => 32,
+  },
+];
+
+test.describe("455 headings: one ladder, never smaller", () => {
+  test("the saved call's title keeps its size while it is edited", async ({ page }) => {
+    const calls = seededCalls("en");
+    await seed(page, { helper: null, calls: [calls.stop] });
+    await gotoReady(page, `${APP}call?id=${encodeURIComponent(calls.stop.id)}`, "en", 0);
+    const sizes: number[][] = [[], []];
+    const read = async (i: number, sel: string) => {
+      for (const c of HEAD_WIDTHS)
+        for (let step = 0; step <= 4; step += 1) {
+          await page.setViewportSize({ width: c.width, height: c.height });
+          await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          sizes[i].push(await page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+        }
+    };
+    await read(0, '[data-testid="call-title"]');
+    await page.getByTestId("call-more").click();
+    await page.getByTestId("change-name").click();
+    await expect(page.getByTestId("call-title-input")).toBeVisible();
+    await read(1, '[data-testid="call-title-input"]');
+    expect(sizes[1]).toEqual(sizes[0]);
+  });
+  for (const c of HEAD_WIDTHS) {
+    for (const lang of LANGS) {
+      for (const h of HEADINGS) {
+        if (h.name.startsWith("page-not-found")) continue;
+        test(`${h.name} ${c.name} ${lang}: exact size, never smaller than the step before`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width: c.width, height: c.height });
+          let prev = -1;
+          if (h.needsCalls) await seed(page, { helper: null, calls: [seededCalls(lang).stop] });
+          await h.before?.(page);
+          await gotoReady(page, h.url(lang), lang, 0);
+          for (let step = 0; step <= 4; step += 1) {
+            await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+            const size = await page.locator(h.locator).filter({ visible: true }).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+            const expected = Math.min(h.base(c.width) * SCALES[step], (h.cap ?? capFor)(c.width));
+            expect(size, `${h.name} ${c.name} ${lang} step ${step}`).toBeCloseTo(expected, 0);
+            expect(size, `${h.name} ${c.name} ${lang} step ${step} not smaller`).toBeGreaterThanOrEqual(prev - 0.5);
+            prev = size;
+          }
+        });
+      }
     }
   }
 
   test.describe("page-not-found", () => {
     test.use({ allowedConsoleErrors: [/404/] });
-    for (const lang of LANGS) {
-      test(`page-not-found ${lang}: words whole in every button; headings on the ladder`, async ({
-        page,
-      }) => {
-        const s = SCREENS.find((x) => x.name === "page-not-found")!;
-        for (const c of WIDTHS) await screenTest(page, s, c, lang);
-      });
-    }
-  });
-
-  const growingReply: ReplyFor = (text) => {
-    const reply = sampleReply(text);
-    if (reply.level === "stop") return reply;
-    const heard = SAMPLE_LINES.filter((line) => text.includes(line)).length;
-    return { ...reply, notes: SAMPLE_NOTES.slice(0, Math.max(1, heard)) };
-  };
-
-  // Couldn't-connect title: min(22px * step, 44px), 40px under 400px wide.
-  for (const lang of LANGS) {
-    test(`could-not-connect ${lang}: exact size, never smaller than the step before`, async ({
-      page,
-    }) => {
-      for (const c of HEAD_WIDTHS) {
-        await page.setViewportSize({ width: c.width, height: c.height });
-        await seedSettings(page, { textStep: 0, contrast: "normal" });
-        if (lang !== "en") await previewLang(page, lang);
-        await installFakeCall(page);
-        await routeFakeCall(page, growingReply);
-        await page.route("https://api.openai.com/v1/realtime/calls", (route) => route.abort());
-        await page.goto(MY_CALLS);
-        await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
-        await page.goto(`${APP}listening`);
-        const failed = page.getByTestId("listen-connect-failed");
-        await expect(failed).toBeVisible({ timeout: 15_000 });
-        const head = failed.getByRole("heading");
-        let prev = -1;
-        for (const step of ALL_STEPS) {
-          await setLiveStep(page, step);
-          const size = await head.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-          const expected = Math.min(22 * SCALES[step], c.width < 400 ? 40 : 44);
-          const tag = `could-not-connect ${c.name} ${lang} step ${step}`;
-          expect.soft(size, `${tag}: exact size`).toBeCloseTo(expected, 0);
-          expect.soft(size, `${tag}: never smaller`).toBeGreaterThanOrEqual(prev - 0.5);
-          prev = size;
+    for (const c of HEAD_WIDTHS) {
+      for (const lang of LANGS) {
+        for (const h of HEADINGS.filter((x) => x.name.startsWith("page-not-found"))) {
+          test(`${h.name} ${c.name} ${lang}: exact size, never smaller than the step before`, async ({
+            page,
+          }) => {
+            await page.setViewportSize({ width: c.width, height: c.height });
+            let prev = -1;
+            await gotoReady(page, h.url(lang), lang, 0);
+            for (let step = 0; step <= 4; step += 1) {
+              await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+              const size = await page.locator(h.locator).filter({ visible: true }).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+              const expected = Math.min(h.base(c.width) * SCALES[step], (h.cap ?? capFor)(c.width));
+              expect(size, `${h.name} ${c.name} ${lang} step ${step}`).toBeCloseTo(expected, 0);
+              expect(size, `${h.name} ${c.name} ${lang} step ${step} not smaller`).toBeGreaterThanOrEqual(prev - 0.5);
+              prev = size;
+            }
+          });
         }
       }
-    });
-  }
-
-  for (const kind of ["a", "b", "c", "d", "e"] as const) {
-    for (const lang of LANGS) {
-      test(`problem-${kind} ${lang}: words whole in every button`, async ({ page }) => {
-        const s: Screen = {
-          name: `problem-${kind}`,
-          url: () => `${APP}problem?kind=${kind}`,
-          headings:
-            kind === "a"
-              ? [{ locator: "h1", base: () => 24, cap: (w) => Math.min(capFor(w), 48) }]
-              : [],
-        };
-        for (const c of WIDTHS) await screenTest(page, s, c, lang);
-      });
     }
-  }
+  });
 });

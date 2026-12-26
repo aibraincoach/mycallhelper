@@ -110,6 +110,10 @@
   font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
   white-space: nowrap;
 }
+/* These labels are wider than the button on one line: they wrap between words (issue 452). */
+:global(html:is([lang="fr"], [lang="es"]):is([data-text-step="3"], [data-text-step="4"])) .startButton {
+  white-space: normal;
+}
 
 .play {
   flex: none;

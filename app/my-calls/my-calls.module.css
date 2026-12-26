@@ -845,6 +845,14 @@
   }
 }
 
+/* The smallest phones: "Empezar a escuchar" is wider than the button on one line, so it wraps
+   between words (issue 452). */
+@media (max-width: 359.98px) {
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .startButton {
+    white-space: normal;
+  }
+}
+
 /* Designer (issue 449): on phones under 400px wide at 175% and 200% the row
    stacks. The date tile stays on top, left-aligned, at its normal size; the
    title, time line and status take the full row width under it. */

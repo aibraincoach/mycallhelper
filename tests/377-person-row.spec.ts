@@ -483,14 +483,16 @@ test.describe("377 person row", () => {
     { name: "320x568", width: 320, height: 568 },
     { name: "360x640", width: 360, height: 640 },
   ] as const) {
-    for (const step of [0, 4] as const) {
-      test(`empty ${c.name} step ${step}: steps clear of the fixed button`, async ({ page }) => {
+    for (const [step, lang] of [[0, "en"], [4, "en"], [4, "es"]] as const) {
+      test(`empty ${c.name} step ${step} ${lang}: steps clear of the fixed button`, async ({ page }) => {
         await page.setViewportSize({ width: c.width, height: c.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
+        if (lang !== "en") await previewLang(page, lang);
         await seed(page, null, null, true);
         await page.evaluate(() => {
-          const list = document.querySelector('[data-testid="call-list"]') as HTMLElement;
-          list.scrollTop = list.scrollHeight;
+          // Long steps scroll in a box of their own.
+          let el: HTMLElement | null = document.querySelector('[data-testid="call-list-empty"] li');
+          for (; el; el = el.parentElement) el.scrollTop = el.scrollHeight;
         });
         const m = await page.evaluate(() => {
           const steps = [...document.querySelectorAll('[data-testid="call-list-empty"] li')];
@@ -499,7 +501,7 @@ test.describe("377 person row", () => {
           const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
           return { stepBottom: last.bottom, sampleBottom: sample.bottom, startTop: start.top };
         });
-        const cell = `empty ${c.name} step ${step}`;
+        const cell = `empty ${c.name} step ${step} ${lang}`;
         expect(m.stepBottom, `${cell}: last step clear`).toBeLessThanOrEqual(m.startTop);
         expect(m.sampleBottom, `${cell}: sample link clear`).toBeLessThanOrEqual(m.startTop);
       });
