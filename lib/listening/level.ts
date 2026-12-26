@@ -18,7 +18,7 @@
 //     model's notes) never erase it.
 
 import type { Reason } from "@/lib/server/scam-check/contracts";
-import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { en } from "@/lib/i18n";
 import { addReasons, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
 
@@ -83,19 +83,26 @@ export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""
   if (state.dismissedAt !== null && replyLevel !== "ok") {
     // PM decision C: only a warning sign spoken after the press may raise it again.
     const after = judgedText.slice(state.dismissedAt);
-    const fresh = reply.reasons.some((r) => isVerbatimQuote(r.quote, after));
+    const fresh = reply.reasons.some((r) => r.quote && isQuoteInText(r.quote, after));
     if (!fresh) replyLevel = "ok";
   }
+  // Issue 384 (designer, 2026-12-26): a quote that is not in the text this check was given is
+  // never shown or kept — the model's own words never become a quote. The reason and level stay.
+  // A missing judged text keeps the quotes: blanking every quote would wipe real ones.
+  const reasons = reply.reasons.map((r) => {
+    if (!r.quote || !judgedText) return r;
+    return isQuoteInText(r.quote, judgedText) ? r : { ...r, quote: "" };
+  });
   const level = maxLevel(state.level, replyLevel);
   const next: LevelState = { ...state, level, highest: maxLevel(state.highest, level) };
   if (reply.seq > state.notesSeq) {
     next.notes = reply.notes;
-    next.reasons = reply.reasons;
+    next.reasons = reasons;
     next.highlight = reply.highlight;
     next.notesSeq = reply.seq;
   }
   // Issue 477: every reason heard while the warning is up, not only this reply's.
-  if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : reply, judgedText, state.dismissedAt ?? 0, seen));
+  if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : { ...reply, reasons }, judgedText, state.dismissedAt ?? 0, seen));
   return next;
 }
 

@@ -4,6 +4,7 @@ import { PERSON_FIRST_NAME_SEND_MAX } from "@/lib/helper-email/person-name";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { shownVerdict, uncheckedCall } from "@/lib/summary/display";
 import { heardNothing } from "@/lib/calls/heard-nothing";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import {
   getCall,
   markHelperEmailFailed,
@@ -112,7 +113,11 @@ async function sendOnce(
       verdict: outcome?.verdict ?? shownVerdict(call),
       reasons: (outcome?.reasons ?? call.reasons)
         .slice(0, HELPER_EMAIL_LIMITS.reasons)
-        .map((r) => ({ quote: r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars), why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars) })),
+        // Issue 384: a quote not in the call's words is never emailed; the reason still is.
+        .map((r) => ({
+          quote: r.quote && isQuoteInText(r.quote, fresh.fullText) ? r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars) : "",
+          why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars),
+        })),
       ...(title ? { title } : {}),
     },
     ...(firstName ? { person: { firstName } } : {}),

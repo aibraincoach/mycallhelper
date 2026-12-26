@@ -29,6 +29,7 @@ import { sessionFetch } from "@/lib/session/client";
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
 import { startAfterReply, startForSend } from "./check-segment";
 import { applyReply, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 
 export const CHECK_ROUTE = "/api/check";
 /** How often the trigger is evaluated while idle (the interval itself is 2.5 s). */
@@ -195,7 +196,13 @@ export function createCheckClient(
             now(),
           );
           if (raised.level !== state.level) {
-            state = { ...raised, reasons: reply.reasons?.length ? reply.reasons : state.reasons };
+            // Issue 384: a late reply may raise the level, but a quote that is not in the
+            // text this check was given stays blank. Putting the raw reply reasons back
+            // would show the model's words as a quote.
+            const lateReasons = (reply.reasons ?? []).map((r) =>
+              r.quote && isQuoteInText(r.quote, sentText) ? r : { ...r, quote: "" },
+            );
+            state = { ...raised, reasons: lateReasons.length ? lateReasons : state.reasons };
             callbacks.onLevel(state);
           }
           ok = true;
