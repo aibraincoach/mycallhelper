@@ -270,10 +270,15 @@ test.describe("377 person row", () => {
           const p = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();
           const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
           const overlap = start.bottom > p.top && start.top < p.bottom && start.right > p.left && start.left < p.right;
-          return { gap: start.top - p.bottom, overlap };
+          const frame = document.querySelector('[data-testid="more-below"]')!;
+          const fade = getComputedStyle(frame, "::before").backgroundImage;
+          const behind = getComputedStyle(document.body).backgroundColor;
+          return { gap: start.top - p.bottom, overlap, fade, behind };
         });
         expect(gap.overlap, "pill never over Start listening").toBe(false);
         expect(gap.gap, "pill 12px above Start listening").toBeGreaterThanOrEqual(11);
+        // The fade ends in the background behind the list, not the page colour.
+        expect(gap.fade, "fade ends in the list background").toContain(gap.behind.slice(4, -1));
         await pill.locator("button").click();
         await expect(pill).toHaveAttribute("data-shown", "false");
         const reached = await page.evaluate(() => {

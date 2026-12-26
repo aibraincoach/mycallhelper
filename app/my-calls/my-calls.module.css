@@ -169,12 +169,14 @@
 }
 
 /* The list pill's place, straight after the list: centred, 12px above Start
-   listening on phones, at the list's bottom on wide screens. Nothing moves. */
+   listening on phones, at the list's bottom on wide screens. Nothing moves.
+   The fade ends in the list's own background, not the page colour. */
 .pillAnchor {
   position: relative;
   flex: none;
   height: 0;
   width: 100%;
+  --more-fade: var(--color-list-bg);
 }
 
 /* High contrast: white row, 2px black edge, black text and circle. */
