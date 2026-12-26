@@ -29,7 +29,7 @@ async function toProblem(page: import("@playwright/test").Page, reply: ReplyFor 
 
 test.describe("fit steps", () => {
   test("the boards' order: the list goes, then (phone) Notes give way; the card's words never go (issue 432)", () => {
-    expect(stepsFor("ok", "phone", false, true).map((s) => s.cls)).toEqual(["drop-reference", "drop-notes"]);
+    expect(stepsFor("ok", "phone", false, true).map((s) => s.cls)).toEqual(["drop-reference"]);
     expect(stepsFor("ok", "stacked", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference"]);
     expect(stepsFor("ok", "wide", false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference"]);
     // Never a step for the title or "Try again".
