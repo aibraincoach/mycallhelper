@@ -166,6 +166,44 @@ test("tabs unstack on the same page when the window gets wider", async ({ page }
   expect(Math.abs(tops[0] - tops[1]), "one row as today").toBeLessThanOrEqual(1);
 });
 
+// Issue 454 follow-up: the group's own padding counts, so near the switch the
+// tabs never wrap inside the pill. At 100% en, narrow 1px at a time over the
+// last 20px: every width is one row XOR stacked.
+test("tabs switch cleanly with no wrapped pill", async ({ page }) => {
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await seed(page);
+  const settle = () =>
+    page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  const read = () =>
+    page.getByTestId("call-summary").getByRole("tablist").evaluate((el) => {
+      const btns = [...el.querySelectorAll('[role="tab"]')] as HTMLElement[];
+      const tops = btns.map((b) => Math.round(b.getBoundingClientRect().top));
+      return { stacked: el.getAttribute("data-stacked"), oneRow: Math.abs(tops[0] - tops[1]) <= 1 };
+    });
+  // Find the switch coarsely from a width that fits one row.
+  await page.setViewportSize({ width: 500, height: 800 });
+  await page.goto(`${APP}call?id=tabs-1`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  let w = 500;
+  for (let i = 0; i < 25; i++) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await settle();
+    if ((await read()).stacked === "true") break;
+    w -= 10;
+  }
+  expect(w, "a switch width exists above 260px").toBeGreaterThan(260);
+  for (let x = w + 20; x >= w - 2; x--) {
+    await page.setViewportSize({ width: x, height: 800 });
+    await settle();
+    const m = await read();
+    expect(
+      (m.stacked === "false") === m.oneRow,
+      `width ${x}: one row XOR stacked (stacked=${m.stacked} oneRow=${m.oneRow})`,
+    ).toBe(true);
+  }
+});
+
 // (d) High contrast stacked: the selected tab matches one row today.
 test("tabs high contrast stacked matches one row", async ({ page }) => {
   const pair = async () => {

@@ -41,9 +41,10 @@ export function SavedTabs({
       const btns = [...el.querySelectorAll("button")];
       const need = btns.reduce((n, b) => n + b.scrollWidth, 0) + gap * Math.max(0, btns.length - 1);
       const parent = el.parentElement as HTMLElement | null;
-      const pCS = parent ? getComputedStyle(parent) : null;
-      const avail = parent ? parent.clientWidth - parseFloat(pCS!.paddingLeft) - parseFloat(pCS!.paddingRight) : el.clientWidth - pad;
-      el.dataset.stacked = need > avail + 1 ? "true" : "false";
+      if (!parent) return;
+      const pCS = getComputedStyle(parent);
+      const avail = parent.clientWidth - parseFloat(pCS.paddingLeft) - parseFloat(pCS.paddingRight);
+      el.dataset.stacked = need + pad > avail ? "true" : "false";
     };
     measure();
     const html = document.documentElement;
