@@ -57,8 +57,8 @@ function linesBetween(el: HTMLElement, top: number, bottom: number): number {
  * A button or link with `data-fit-key` keeps keyboard focus when a new state moves it.
  */
 export function useBarFit(
-  { layout, scroller, words, end, bar, lead, strip = false }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
-    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean },
+  { layout, scroller, words, end, bar, lead, strip = false, prepareBar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
+    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; prepareBar?: (bar: HTMLElement, allowStack?: boolean) => boolean },
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
@@ -94,6 +94,8 @@ export function useBarFit(
       let next: BarFit = "fits";
       root.dataset.barFit = next;
       if (strip) root.dataset.strip = root.dataset.stripLines ?? "2";
+      // Settle STOP action widths before counting the lines above the bar.
+      const keepPinned = bar?.current && prepareBar?.(bar.current);
       box.scrollTop = 0;
       if (hides()) {
         root.dataset.barFit = next = "pinned";
@@ -120,7 +122,11 @@ export function useBarFit(
           }
         // The strip gave its room and the words fit after all.
         if (strip && !hides()) root.dataset.barFit = next = "fits";
-        const canUnpin = !bar || !!bar.current;
+        // A stacked STOP bar must leave three card lines. Restore the side-by-side actions
+        // when it cannot, while keeping both pinned (designer, issue 488).
+        if (keepPinned && bar?.current && tooFew()) prepareBar?.(bar.current, false);
+        if (keepPinned && !hides()) root.dataset.barFit = next = "fits";
+        const canUnpin = !keepPinned && (!bar || !!bar.current);
         if (next === "pinned" && canUnpin && tooFew()) {
           if (lead?.current) {
             root.dataset.barFit = next = "split";
@@ -175,12 +181,14 @@ export function useBarFit(
     // How many lines the live words may have is settled elsewhere (lib/listening/use-warning-room.ts).
     if (strip) settings.observe(root, { attributes: true, attributeFilter: ["data-strip-lines"] });
     window.addEventListener("resize", onResize);
+    if (prepareBar) document.fonts.addEventListener("loadingdone", measure);
     return () => {
       delete root.dataset.barFit;
       delete root.dataset.strip;
       observer.disconnect();
       settings.disconnect();
       window.removeEventListener("resize", onResize);
+      if (prepareBar) document.fonts.removeEventListener("loadingdone", measure);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable; the caller names what changes the bar
   }, deps);

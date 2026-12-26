@@ -815,12 +815,6 @@
     padding-right: 0;
     gap: 12px;
   }
-  /* Equal however thick their borders are; a single button fills the bar. */
-  body .listening .listen-bar.v4-stop-bar {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
   :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening {
     --short-column: 1120px;
     --short-side: 32px;
@@ -2846,26 +2840,35 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   overflow-wrap: normal;
   overflow: hidden;
 }
-.listening .v4-stop-bar .v4-bar-outline {
-  flex-direction: column;
+.listening :is(.v4-stop-bar, .v4-after-bar):has(> :nth-child(2)) {
+  display: grid;
+  align-items: stretch;
+  align-content: center;
+  grid-template-columns: var(--action-columns, repeat(2, minmax(0, 1fr)));
+}
+.listening .v4-action-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
 }
 .listening .v4-stop-call-name {
-  max-width: 100%;
   overflow-wrap: anywhere;
 }
-/* A short name keeps equal-width actions; a longer name can take the room
-   it needs. Reserve space for I hung up and the bar's margins and gap. */
-.listening .v4-stop-bar:has(.v4-bar-outline) {
-  display: grid;
-  grid-template-columns: minmax(min-content, 1fr) minmax(max-content, 1fr);
+.listening [data-name-line="true"] .v4-stop-call-name {
+  display: block;
 }
-.listening .v4-stop-bar .v4-bar-outline {
-  max-width: min(460px, calc(100vw - 176px));
+.listening[data-level="stop"] .listen-bar.v4-stop-bar[data-stack="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
 }
-@media (max-width: 399.98px) {
-  .listening .v4-stop-bar :is(.v4-bar-primary, .v4-bar-outline) {
-    padding-inline: var(--space-2);
+/* The localized narrow page already supplies 12px of each 16px side. */
+@media (max-width: 399px) {
+  html:is(:lang(fr), :lang(es)) .listening .listen-bar.v4-stop-bar {
+    padding-inline: var(--space-1);
   }
+}
+.listening :is(.v4-bar-primary, .v4-bar-outline)[data-lines="2"] {
+  border-radius: 24px;
 }
 
 .listening .v4-bar-primary {

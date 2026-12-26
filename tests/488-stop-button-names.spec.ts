@@ -7,8 +7,9 @@ import { previewLang } from "./i18n-helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 import { messages } from "../lib/i18n";
 
-const NAMES = ["Christopher", "Margaret", "Jo", "Alexanderchristophermontgomery"];
-const SIZES = [[320, 568], [360, 640], [390, 844], [844, 390]] as const;
+const LONG_NAME = "Alexanderchristophermontgomery";
+const NAMES = ["Christopher", "Margaret", "Jo", "Sarah", LONG_NAME];
+const SIZES = [[320, 568], [360, 640], [390, 844], [844, 390], [1151, 691], [1366, 480]] as const;
 const LANGUAGES = ["en", "fr", "es"] as const;
 const CONTRASTS = ["normal", "high"] as const;
 const STEPS = [0, 1, 2, 3, 4] as const;
@@ -36,6 +37,11 @@ async function measure(page: Page, ids: string[]) {
       const bottom = rect.bottom - parseFloat(css.borderBottomWidth);
       const range = document.createRange();
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const border = parseFloat(css.borderLeftWidth);
+      const radius = Math.min(parseFloat(css.borderTopLeftRadius), rect.width / 2, rect.height / 2);
+      const innerRadius = Math.max(0, radius - border);
+      let clearance = Infinity;
+      const lineTops = new Set<number>();
       let cut = 0;
       let lost = "";
       let labelTop: number | null = null;
@@ -53,7 +59,11 @@ async function measure(page: Page, ids: string[]) {
           range.setStart(node, i);
           range.setEnd(node, i + 1);
           const r = range.getBoundingClientRect();
-          const outside = Math.max(left - r.left, r.right - right, top - r.top, r.bottom - bottom, 0);
+          lineTops.add(Math.round(r.top));
+          clearance = Math.min(clearance, r.left - left, right - r.right);
+          const depth = Math.max(0, Math.min(innerRadius, r.top - top, bottom - r.bottom));
+          const inset = innerRadius - Math.sqrt(innerRadius ** 2 - (innerRadius - depth) ** 2);
+          const outside = Math.max(left + inset - r.left, r.right - (right - inset), top - r.top, r.bottom - bottom, 0);
           cut = Math.max(cut, outside);
           if (outside > 0.5) lost += node.textContent![i];
         }
@@ -69,9 +79,13 @@ async function measure(page: Page, ids: string[]) {
         context.font = `${nameStyle.fontWeight} ${nameStyle.fontSize} ${nameStyle.fontFamily}`;
         naturalNameWidth = context.measureText(nameElement.textContent!).width;
       }
-      const smallestSidePadding = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-2"));
-      return { id, text: el.textContent!.replace(/\s+/g, " ").trim(), cut, lost, labelTop, nameTop, width: rect.width, height: rect.height,
-        nameLineCount, naturalNameWidth, minimumPaddingRoom: el.clientWidth - 2 * smallestSidePadding,
+      const context = document.createElement("canvas").getContext("2d")!;
+      context.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+      const text = el.textContent!.replace(/\s+/g, " ").trim();
+      const natural = context.measureText(text).width + 24 + 2 * border;
+      return { id, text, cut, lost, labelTop, nameTop, width: rect.width, height: rect.height,
+        left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, natural, clearance, radius: parseFloat(css.borderTopLeftRadius), labelLines: lineTops.size,
+        nameLineCount, naturalNameWidth, minimumPaddingRoom: el.clientWidth - 24,
         font: css.fontSize, weight: css.fontWeight,
         inView: rect.left >= -0.5 && rect.right <= innerWidth + 0.5 && rect.top >= -0.5 && rect.bottom <= innerHeight + 0.5 };
     });
@@ -99,7 +113,12 @@ async function measure(page: Page, ids: string[]) {
       if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) visibleLines += 1;
       last = r;
     }
-    return { actions, fit: root.dataset.barFit, visibleLines, pageOverflow: document.documentElement.scrollWidth - innerWidth };
+    const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]')!;
+    const barRect = bar.getBoundingClientRect();
+    const css = getComputedStyle(bar);
+    const cardRect = card?.getBoundingClientRect();
+    const available = barRect.width - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - parseFloat(css.columnGap);
+    return { actions, available, stacked: bar.dataset.stack === "true", stackFallback: bar.dataset.stackFallback === "true", cardLeft: cardRect?.left, cardRight: cardRect?.right, fit: root.dataset.barFit, visibleLines, pageOverflow: document.documentElement.scrollWidth - innerWidth };
   }, ids);
 }
 
@@ -131,17 +150,32 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
       const [hung, call] = m.actions;
       for (const action of m.actions) {
         if (action.cut > 0.5) failures.push(`${cell}: ${action.id} clips ${action.cut.toFixed(1)}px (${action.lost})`);
+        if (action.clearance < 11.5) failures.push(`${cell}: ${action.id} has only ${action.clearance.toFixed(1)}px beside letters`);
+        if (action.labelLines > 1 && action.radius !== 24) failures.push(`${cell}: ${action.id} multi-line radius ${action.radius}`);
         if (!action.inView) failures.push(`${cell}: ${action.id} outside first view`);
       }
       if (m.fit !== "fits" && m.fit !== "pinned") failures.push(`${cell}: bar is ${m.fit}`);
-      if (m.fit === "pinned" && m.visibleLines < 3) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
+      if (m.fit === "pinned" && m.visibleLines < 3 && !m.stacked && !m.stackFallback) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
       if (m.pageOverflow > 0) failures.push(`${cell}: page overflows sideways ${m.pageOverflow}px`);
       if (hung.text !== words.hungUp || call.text !== `${words.call.short}${name}`.trim()) failures.push(`${cell}: action words changed`);
-      if (call.labelTop === null || call.nameTop === null || call.nameTop <= call.labelTop + 2) failures.push(`${cell}: Call and name share the same line`);
-      if (name !== NAMES[3] && call.nameLineCount !== 1) failures.push(`${cell}: a familiar short name breaks inside the word`);
+      const hungMaxLines = m.stacked || hung.natural <= m.available / 2 ? 1 : 2;
+      if (hung.labelLines > hungMaxLines) failures.push(`${cell}: primary action takes ${hung.labelLines} lines (maximum ${hungMaxLines})`);
+      if (lang === "en" && name === LONG_NAME && width === 320 && step === 4 && !m.stacked && !m.stackFallback) failures.push(`${cell}: long name should stack at 200% when the primary keeps its line`);
+      if (!m.stacked) {
+        if (Math.abs(hung.height - call.height) > 0.5) failures.push(`${cell}: unequal action heights`);
+        if (hung.natural + call.natural <= m.available - 1 && (hung.labelLines !== 1 || call.labelLines !== 1)) failures.push(`${cell}: labels wrap despite both fitting`);
+        if (Math.max(hung.natural, call.natural) <= m.available / 2 - 1 && Math.abs(hung.width - call.width) > 0.5) failures.push(`${cell}: unequal halves despite both fitting`);
+        if (call.nameLineCount > 2 && !m.stackFallback) failures.push(`${cell}: name takes ${call.nameLineCount} lines beside I hung up`);
+      } else {
+        if (m.fit === "pinned" && m.visibleLines < 3) failures.push(`${cell}: stack leaves only ${m.visibleLines} card lines`);
+        if (Math.abs(hung.left - call.left) > 0.5 || Math.abs(hung.right - call.right) > 0.5 || Math.abs(call.top - hung.bottom - 8) > 0.5) failures.push(`${cell}: incorrect stack edges, order or gap`);
+      }
+      if (width >= 1000 && height < 700 && (Math.abs(hung.left - m.cardLeft!) > 1 || Math.abs(call.right - m.cardRight!) > 1)) failures.push(`${cell}: bar does not share card edges`);
+      if (width === 360 && step === 0 && lang === "en" && ["Sarah", "Jo"].includes(name) && (call.labelLines !== 1 || call.height !== 56 || hung.height !== 56)) failures.push(`${cell}: short name should keep 56px buttons`);
+      if (name !== LONG_NAME && call.nameLineCount !== 1) failures.push(`${cell}: a familiar short name breaks inside the word`);
       if (call.nameLineCount > 1 && call.naturalNameWidth <= call.minimumPaddingRoom + 0.5) failures.push(`${cell}: name breaks despite fitting at the smallest side padding`);
       const stage = process.env.STOP_NAMES_PROOF;
-      if (stage && lang === "en" && contrast === "normal" && (name === NAMES[0] || name === NAMES[3]) && width <= 360 && (step === 0 || step === 4)) {
+      if (stage && lang === "en" && contrast === "normal" && ((name === NAMES[0] || name === LONG_NAME) && width <= 360 && (step === 0 || step === 4 || m.stacked && width === 320) || name === "Sarah" && width === 360 && step === 0)) {
         await page.screenshot({ path: `proof/488-stop-button-names/${stage}-${name}-${width}x${height}-${100 + step * 25}.png`, animations: "disabled" });
       }
     }
@@ -186,7 +220,13 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) {
         const cell = `${lang} ${contrast} ${width}x${height} ${100 + step * 25}%`;
         const m = await measure(page, ids);
         measurements.push({ cell, ...m });
-        for (const action of m.actions) if (action.cut > 0.5) failures.push(`${cell}: ${action.id} clips ${action.cut.toFixed(1)}px (${action.lost})`);
+        for (const action of m.actions) {
+          if (action.cut > 0.5) failures.push(`${cell}: ${action.id} clips ${action.cut.toFixed(1)}px (${action.lost})`);
+          if (action.clearance < 11.5) failures.push(`${cell}: ${action.id} has only ${action.clearance.toFixed(1)}px beside letters`);
+          if (action.labelLines > 1 && action.radius !== 24) failures.push(`${cell}: ${action.id} multi-line radius ${action.radius}`);
+          if (action.labelLines > 2) failures.push(`${cell}: ${action.id} takes more than two lines`);
+        }
+        if (m.actions.length === 2 && Math.abs(m.actions[0].height - m.actions[1].height) > 0.5) failures.push(`${cell}: unequal after-call heights`);
       }
     }
     saveMeasurements( `${lang}-${contrast}-after`, measurements);
