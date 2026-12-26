@@ -161,11 +161,14 @@ export function shownNotes(state: LevelState): ShownNote[] {
  * afterwards; the warning signs heard before the press are kept. The verdict
  * stays the highest level reached; screens show a false alarm as Be careful.
  */
-export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean } {
+export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean; checked?: boolean } {
   const dismissed = state.dismissedAt !== null && state.level === "ok";
   return {
     verdict: state.highest,
     reasons: dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, MOST_REASONS),
     falseAlarm: dismissed,
+    // Issue 378: remember that a check answered, so a saved "ok" is never shown for a call
+    // that was never checked. Omitted when none answered, so an earlier true is kept.
+    ...(state.notesSeq >= 0 ? { checked: true } : {}),
   };
 }

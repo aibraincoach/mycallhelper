@@ -111,7 +111,7 @@ test.describe("R1 bank to-do (#75)", () => {
     await putCall(page, record("r1-careful", { verdict: "careful", todoStates: { "Check the caller's number.": false } }));
     await openSummary(page, "r1-careful");
     await expect(todoItems(page)).toHaveText(["Check the caller's number."]);
-    await putCall(page, record("r1-ok", { verdict: "ok", reasons: [], todoStates: {} }));
+    await putCall(page, record("r1-ok", { verdict: "ok", reasons: [], todoStates: {}, summaryFailed: false }));
     await openSummary(page, "r1-ok");
     await expect(todoSection(page)).toHaveCount(0);
   });

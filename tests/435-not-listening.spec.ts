@@ -50,9 +50,20 @@ for (const kind of ["c", "d"] as const)
     await expect(row(page)).toHaveCount(0);
     await settled(page);
     await page.screenshot({ path: proofPath(`435-not-listening/calm-${kind}.png`) });
+    let releaseCheck: (() => void) | null = null;
+    await page.route("**/api/check", async (route) => {
+      if (!releaseCheck) await new Promise<void>((resolve) => (releaseCheck = resolve));
+      await route.fallback();
+    });
     await page.getByTestId("listening-try-again").click();
     await expect(pill(page)).toHaveText("Listening");
     await expect(page.locator(".listen-title")).toHaveText("Listening");
+    // Issue 379: Try again starts a new connection, so the bar says Checking… until a check answers.
+    await expect(page.getByTestId("bar-status")).toHaveText("Checking…");
+    // The check client sends again only when the words change.
+    await say(page, "Thank you for calling.");
+    await expect.poll(() => releaseCheck !== null, { timeout: 10_000 }).toBe(true);
+    releaseCheck!();
     await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
   });
 

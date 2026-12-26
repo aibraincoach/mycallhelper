@@ -245,7 +245,7 @@ test.describe("saved call laptop", () => {
       bodySize: 18,
       meta: expect.stringMatching(/^(Today|Yesterday), .+ · 6 minutes$/),
     });
-    await seed(page, { ...CALL, id: "s282-ok", verdict: "ok", reasons: [], hungUp: false, helperEmailedAt: undefined });
+    await seed(page, { ...CALL, id: "s282-ok", verdict: "ok", reasons: [], hungUp: false, helperEmailedAt: undefined, summaryFailed: false });
     expect(await read()).toEqual({
       verdict: "ok",
       bg: "rgb(232, 242, 234)",

@@ -290,6 +290,8 @@ export const en = {
       stop: "Scam warning",
       /** Issue 420: a call where the app heard no words never looks safe. */
       none: "Nothing heard",
+      /** Issue 378: a call that heard words but was never checked never looks safe. */
+      notChecked: "Not checked",
     },
   },
 
@@ -407,6 +409,11 @@ export const en = {
       line: "I couldn't hear any words on this call, so I can't tell you if it was safe. If you're unsure, please call the company on the number on their website or your bill.",
       tip: "Next time, please put your phone on speaker, next to this screen.",
     },
+    /** Issue 378 (designer, 2026-12-26): words heard, but no check and no summary answered. */
+    unchecked: {
+      heading: "I couldn't check this call",
+      line: "I heard the words, but I couldn't check them for warning signs. Please read Everything said. If anything worried you, please call the company on a number you trust.",
+    },
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },
       careful: { heading: "Be careful", body: "Some things in this call were warning signs. See below." },
@@ -504,6 +511,8 @@ export const en = {
       notListening: "Not listening",
       /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
       notChecking: "Not checking",
+      /** Issue 379 (designer, 2026-12-26): before the first check answers. */
+      checking: "Checking…",
       /** Issue 435: the row under Be careful and STOP. */
       cantHearNow: "I can't hear the call right now.",
       stop: {
