@@ -10,7 +10,7 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 
 type Lang = "en" | "fr" | "es";
 const SENTENCE = "“Just so you know, this call is being recorded.”";
-const SIZES = [[320, 568], [360, 640], [390, 844], [412, 732], [844, 390], [1151, 691], [1366, 768]] as const;
+const SIZES = [[320, 568], [360, 640], [390, 844], [412, 732], [844, 390], [1151, 691], [1366, 480], [1366, 768]] as const;
 
 async function open(page: Page, width: number, height: number, textStep: 0 | 1 | 2 | 3 | 4, lang: Lang = "en", contrast: "normal" | "high" = "normal") {
   await page.setViewportSize({ width, height });

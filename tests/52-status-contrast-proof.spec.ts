@@ -1,5 +1,5 @@
 import path from "node:path";
-import { test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say } from "./listening-script";
 
@@ -69,12 +69,13 @@ test.describe("status contrast proof: token side effects (high contrast)", () =>
       await page.setViewportSize({ width: size.width, height: size.height });
       await seedSettings(page, { textStep: size.step, contrast: "high" });
       await routeChecks(page, () => ({ level: "ok", notes: ["Says he is Kevin from the phone company."] }));
-      await openScripted(page, { helper: SARAH });
+      await openScripted(page, { helper: SARAH, reminder: true });
       await say(page, "Hi, this is Kevin from the phone company.");
       await page.getByTestId("note").first().waitFor();
-      // The calm status card itself (the reminder takes its place until "I said it").
+      // The calm card itself (the reminder takes its place until "I said it").
+      await expect(page.getByTestId("tip-card")).toHaveCount(0);
       await page.getByRole("button", { name: "I said it" }).click();
-      await page.getByTestId("status-ok").waitFor();
+      await page.getByTestId("tip-card").waitFor();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: path.join(OUT, `listening-calm-${size.id}-hc.png`) });
       await page.getByTestId("top-bar").screenshot({ path: path.join(OUT, `top-bar-listening-${size.id}-hc.png`) });
