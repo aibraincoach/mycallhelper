@@ -1,0 +1,380 @@
+import fs from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { expect, test } from "./fixtures";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { endMic, hear, installFakeCall, openRealListening, routeFakeCall, setHidden } from "./73-real-path";
+
+// Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same warning
+// card at once, before reconnecting; the pill says "Not listening" while it reconnects; if it
+// can't reconnect the warning still stays and the problem card waits under it; the warning
+// leaves only through "I hung up", "This is a false alarm", or the person ending the call.
+// Also the three #381 checks as regression tests (PM call, 2026-12-26): at STOP, a dropped
+// connection, an ended microphone and the 45-minute limit each show the Not hearing row, keep
+// the warning, and Try again restarts listening with the warning kept.
+
+const MIN = 60_000;
+
+const stopReply = (text: string) => {
+  const t = text.toLowerCase();
+  if (t.includes("read me the code") || t.includes("install anydesk")) {
+    return {
+      level: "stop" as const,
+      notes: ["Asks me to read him the code he texted."],
+      reasons: [{ quote: "Read me the code we just texted you", why: "That code unlocks your account. Keep it private." }],
+      highlight: 0,
+    };
+  }
+  if (t.includes("cut off today")) {
+    return {
+      level: "careful" as const,
+      notes: ["Says my account will be cut off today."],
+      reasons: [{ quote: "it will be cut off today", why: "Real companies don't rush you like this." }],
+      highlight: 0,
+    };
+  }
+  return { level: "ok" as const, notes: ["Says he is Kevin from the phone company."] };
+};
+
+async function seedHelper(page: import("@playwright/test").Page): Promise<void> {
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async (helper) => {
+    const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.setHelper(helper);
+  }, SARAH);
+}
+
+async function openRealToLevel(page: import("@playwright/test").Page, level: "careful" | "stop"): Promise<void> {
+  await installFakeCall(page);
+  await routeFakeCall(page, stopReply);
+  await seedHelper(page);
+  await openRealListening(page);
+  await page.locator('[data-testid="said-it"]').click({ timeout: 10_000 }).catch(() => {});
+  const lines = level === "stop" ? SAMPLE_LINES : SAMPLE_LINES.slice(0, 2);
+  for (const line of lines) await hear(page, line);
+  await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(500);
+}
+
+test.describe("382 reload during a warning", () => {
+  test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/] });
+
+  test("382 STOP: the warning shows at once on reload, the pill says Not listening, and both stay when reconnect fails", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "stop");
+
+    let release: (() => void) | null = null;
+    await page.route("**/api/transcription/secret", async (route) => {
+      if (!release) await new Promise<void>((resolve) => (release = resolve));
+      await route.fulfill({ status: 502, body: "" });
+    });
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+
+    // At once, before the reconnect finishes: the same STOP card.
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("status-stop")).toContainText("Hang up now.");
+    // The pill says "Not listening" while reconnecting.
+    await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
+    await expect(page.getByTestId("top-connecting")).toHaveCount(0);
+    // The warning's own bar: I hung up and Call Sarah are there while reconnecting.
+    await expect(page.getByTestId("i-hung-up")).toBeVisible();
+    await expect(page.getByTestId("stop-call")).toBeVisible();
+
+    // The reconnect fails: the warning stays, and the problem card waits under it.
+    release!();
+    await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await expect(page.getByTestId("connect-try-again")).toBeVisible();
+    // Both STOP buttons are still there after the failed reconnect.
+    await expect(page.getByTestId("i-hung-up")).toBeVisible();
+    await expect(page.getByTestId("stop-call")).toBeVisible();
+    const order = await page.evaluate(() => {
+      const warning = document.querySelector('[data-testid="status-stop"]')!.getBoundingClientRect().top;
+      const failed = document.querySelector('[data-testid="listen-connect-failed"]')!.getBoundingClientRect().top;
+      return warning < failed;
+    });
+    expect(order, "the warning card is above the problem card").toBe(true);
+  });
+
+  test("382 Be careful: the warning shows at once on reload and stays after the reconnect succeeds", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "careful");
+
+    let release: (() => void) | null = null;
+    await page.route("**/api/transcription/secret", async (route) => {
+      if (!release) await new Promise<void>((resolve) => (release = resolve));
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "held-secret" }) });
+    });
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+    await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
+    // Be careful's own bar (the status and Stop) is there while reconnecting.
+    await expect(page.getByTestId("bar-status")).toHaveText("Be careful");
+    await expect(page.getByTestId("stop-listening")).toBeVisible();
+
+    release!();
+    await expect(page.getByTestId("listening-pill")).toHaveText("Listening", { timeout: 20_000 });
+    await expect(page.getByTestId("status-careful")).toBeVisible();
+    await expect(page.getByTestId("bar-status")).toHaveText("Be careful");
+    await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0);
+  });
+
+  test("382 Be careful: the warning and its bar stay when the reconnect fails", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "careful");
+
+    let release: (() => void) | null = null;
+    await page.route("**/api/transcription/secret", async (route) => {
+      if (!release) await new Promise<void>((resolve) => (release = resolve));
+      await route.fulfill({ status: 502, body: "" });
+    });
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+    await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 5_000 });
+    release!();
+    await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("status-careful")).toBeVisible();
+    await expect(page.getByTestId("bar-status")).toHaveText("Be careful");
+    await expect(page.getByTestId("stop-listening")).toBeVisible();
+  });
+
+  test("382 small screens: STOP card, its words and both buttons stay in view while reconnecting and after it fails; no jump when it connects", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    // Default to a temp folder. A proof run that wants the mission folder or proof/382 sets MCH_382_PICS.
+    const pics = process.env.MCH_382_PICS ?? path.join(tmpdir(), "mch-382-pics");
+    fs.mkdirSync(pics, { recursive: true });
+    const report: Array<Record<string, unknown>> = [];
+    for (const [w, h] of [[320, 568], [390, 844]] as const) {
+      for (const step of [0, 4]) {
+        const cell = `${w}x${h}-${100 + step * 25}%`;
+        await page.setViewportSize({ width: w, height: h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await openRealToLevel(page, "stop");
+
+        let release: (() => void) | null = null;
+        let hold = true;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (hold && !release) await new Promise<void>((resolve) => (release = resolve));
+          await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+        const look = () =>
+          page.evaluate(() => {
+            const r = (sel: string) => {
+              const el = document.querySelector<HTMLElement>(sel);
+              if (!el) return null;
+              const b = el.getBoundingClientRect();
+              const vis = b.height > 0 && b.width > 0 && getComputedStyle(el).visibility !== "hidden";
+              return {
+                top: Math.round(b.top * 10) / 10,
+                bottom: Math.round(b.bottom * 10) / 10,
+                inView: vis && b.top >= -1 && b.bottom <= innerHeight + 1,
+                startsInView: vis && b.top >= -1 && b.top < innerHeight,
+              };
+            };
+            const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+            return {
+              stop: r('[data-testid="status-stop"]'),
+              hungUp: r('[data-testid="i-hung-up"]'),
+              call: r('[data-testid="stop-call"]'),
+              connectingCard: r('[data-testid="listen-connecting"]'),
+              failed: r('[data-testid="listen-connect-failed"]'),
+              tryAgain: r('[data-testid="connect-try-again"]'),
+              pillShown: pill?.dataset.shown === "true",
+              vh: innerHeight,
+            };
+          });
+        const connecting = await look();
+        await page.screenshot({ path: `${pics}/382-${cell}-reconnecting.png`, fullPage: true });
+        // STOP's words start in view and both buttons are in view while reconnecting. At 200%
+        // on the smallest phone the card itself is taller than the screen, so its end and the
+        // problem card are below: More below must say so.
+        expect(connecting.stop?.startsInView, `${cell}: STOP card starts in view while reconnecting`).toBe(true);
+        expect(connecting.hungUp?.inView, `${cell}: I hung up in view while reconnecting`).toBe(true);
+        expect(connecting.call?.inView, `${cell}: Call Sarah in view while reconnecting`).toBe(true);
+        if (!connecting.stop?.inView || !connecting.connectingCard?.inView) {
+          expect(connecting.pillShown, `${cell}: More below shows when something is hidden`).toBe(true);
+        }
+
+        // The reconnect fails: the warning and both buttons stay; the problem card waits under it.
+        release!();
+        hold = false;
+        await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
+        await page.waitForTimeout(300);
+        const failed = await look();
+        await page.screenshot({ path: `${pics}/382-${cell}-failed.png`, fullPage: true });
+        expect(failed.stop?.startsInView, `${cell}: STOP card starts in view after failed reconnect`).toBe(true);
+        expect(failed.hungUp?.inView, `${cell}: I hung up in view after failed reconnect`).toBe(true);
+        expect(failed.call?.inView, `${cell}: Call Sarah in view after failed reconnect`).toBe(true);
+        if (!failed.stop?.inView || !failed.failed?.inView || !failed.tryAgain?.inView) {
+          expect(failed.pillShown, `${cell}: More below shows when something is hidden`).toBe(true);
+        }
+        report.push({ cell, connecting, failed });
+        await page.unroute("**/api/transcription/secret");
+      }
+    }
+    fs.writeFileSync(`${pics}/382-small-screens.json`, JSON.stringify(report, null, 2) + "\n");
+  });
+
+  test("382 no jump when the reconnect succeeds (390x844, 100%)", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "stop");
+    let release: (() => void) | null = null;
+    await page.route("**/api/transcription/secret", async (route) => {
+      if (!release) await new Promise<void>((resolve) => (release = resolve));
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "held-secret" }) });
+    });
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+    const rect = () =>
+      page.evaluate(() => {
+        const b = document.querySelector('[data-testid="status-stop"]')!.getBoundingClientRect();
+        const h = document.querySelector('[data-testid="i-hung-up"]')!.getBoundingClientRect();
+        return { stopTop: Math.round(b.top), stopBottom: Math.round(b.bottom), buttonTop: Math.round(h.top) };
+      });
+    const during = await rect();
+    release!();
+    await expect(page.getByTestId("listening-pill")).toHaveText("Listening", { timeout: 20_000 });
+    await page.waitForTimeout(500);
+    const after = await rect();
+    expect(after, "the STOP card and its buttons do not move when it connects").toEqual(during);
+  });
+
+  test("382 top bar while reconnecting with a restored warning: no sideways overflow and nothing overlaps (320 and 360, 100 and 200%, STOP and Be careful)", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    for (const level of ["stop", "careful"] as const) {
+      for (const w of [320, 360]) {
+        for (const step of [0, 4]) {
+          const cell = `${level} ${w}x568-${100 + step * 25}%`;
+          await page.setViewportSize({ width: w, height: 568 });
+          await seedSettings(page, { textStep: step, contrast: "normal" });
+          // A fresh call each cell: the previous cell's active call must not resume.
+          await page.goto(APP);
+          await page.evaluate(() => sessionStorage.clear());
+          await openRealToLevel(page, level);
+          await page.route("**/api/transcription/secret", () => new Promise(() => {}));
+          await page.reload();
+          await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+          await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 5_000 });
+          await page.waitForTimeout(300);
+          const m = await page.evaluate(() => {
+            const bar = document.querySelector<HTMLElement>('[data-testid="top-bar"]')!;
+            const sel =
+              '[data-testid="listening-pill"], [data-testid="top-connecting"], [data-testid="buzz-indicator"], [data-testid="stop-listening"], [data-testid="cancel-connecting"], [data-testid="text-size-trigger"]';
+            const controls = [...bar.querySelectorAll<HTMLElement>(sel)].filter((el) => el.getBoundingClientRect().width > 0);
+            const rects = controls.map((el) => ({ id: el.dataset.testid ?? "", ...el.getBoundingClientRect().toJSON() }));
+            const overlaps: string[] = [];
+            for (let i = 0; i < rects.length; i += 1)
+              for (let j = i + 1; j < rects.length; j += 1) {
+                const a = rects[i];
+                const b = rects[j];
+                if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) overlaps.push(`${a.id} x ${b.id}`);
+              }
+            const all = [...bar.querySelectorAll<HTMLElement>("*")].map((el) => el.getBoundingClientRect());
+            return {
+              scrollWidth: document.documentElement.scrollWidth,
+              innerWidth,
+              overflowRight: Math.max(...rects.map((r) => r.right), ...all.map((r) => r.right)) - innerWidth,
+              overlaps,
+              cancel: !!document.querySelector('[data-testid="cancel-connecting"]'),
+              topStop: !!document.querySelector('[data-testid="stop-listening"]'),
+              bottomBar: !!document.querySelector('[data-testid="listen-bar"]'),
+            };
+          });
+          expect(m.scrollWidth, `${cell}: no sideways overflow`).toBeLessThanOrEqual(m.innerWidth);
+          expect(m.overflowRight, `${cell}: nothing past the right edge`).toBeLessThanOrEqual(1);
+          expect(m.overlaps, `${cell}: nothing overlaps in the top bar`).toEqual([]);
+          expect(m.cancel, `${cell}: Cancel stays out of the top bar`).toBe(false);
+          // Be careful keeps a Stop while reconnecting on a short screen (top bar); STOP has its own bar.
+          if (level === "careful") expect(m.topStop, `${cell}: Stop is there for Be careful`).toBe(true);
+          else expect(m.bottomBar, `${cell}: STOP's own bar is there`).toBe(true);
+          await page.unroute("**/api/transcription/secret");
+        }
+      }
+    }
+  });
+
+  test("382 This is a false alarm after a reload clears the warning", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "stop");
+
+    await page.route("**/api/transcription/secret", () => new Promise(() => {}));
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+    await page.getByTestId("false-alarm").click();
+    await expect(page.getByTestId("status-stop")).toHaveCount(0, { timeout: 10_000 });
+  });
+});
+
+test.describe("381 regression: hearing stops during STOP", () => {
+  test.use({ allowedConsoleErrors: [/503|502|Failed to load resource|net::ERR_FAILED/] });
+
+  async function stopWithScripted(page: import("@playwright/test").Page): Promise<void> {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routeChecks(page, stopReply);
+    await openScripted(page, { helper: SARAH });
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("listening")).toHaveAttribute("data-level", "stop", { timeout: 15_000 });
+    await page.waitForTimeout(600);
+  }
+
+  test("381 dropped connection: Not hearing row shows, warning stays, Try again restarts listening", async ({ page }) => {
+    test.setTimeout(90_000);
+    await stopWithScripted(page);
+    await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
+    await expect(page.getByTestId("not-hearing")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await page.getByTestId("not-hearing-try-again").click();
+    await expect(page.getByTestId("not-hearing")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+  });
+
+  test("381 microphone ended: Not hearing row shows, warning stays, Try again restarts listening", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "stop");
+    await setHidden(page, true);
+    await endMic(page);
+    await setHidden(page, false);
+    await expect(page.getByTestId("not-hearing")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await page.getByTestId("not-hearing-try-again").click();
+    await expect(page.getByTestId("not-hearing")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+  });
+
+  test("381 45-minute limit: Not hearing row shows, warning stays, Try again (Start again) restarts listening", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install();
+    await stopWithScripted(page);
+    await page.clock.fastForward(45 * MIN);
+    await expect(page.getByTestId("not-hearing")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await page.getByTestId("not-hearing-try-again").click();
+    await expect(page.getByTestId("not-hearing")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+  });
+});

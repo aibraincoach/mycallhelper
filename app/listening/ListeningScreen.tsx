@@ -319,6 +319,9 @@ export function ListeningScreen() {
   // Issue 435: the one answer to "is the app hearing the call?". When only the advice fails
   // (a d from the check) the words still come in, so that is not in here.
   const notHearing = connectPhase === "connected" && !afterCall && (micStopped || sessionDown || !!stopped);
+  // Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same warning
+  // at once, before reconnecting; the pill says "Not listening" while it reconnects.
+  const restoredWarning = connectPhase !== "connected" && levelState.level !== "ok";
   const shownProblemRef = useRef<ListeningProblemKind | null>(null);
   shownProblemRef.current = shownProblem;
   const retryingRef = useRef(false);
@@ -1058,9 +1061,22 @@ export function ListeningScreen() {
   // when the failed card replaces the connecting bar.
   useEffect(() => {
     if (!cleared) return;
-    if (connectPhase === "connecting") cancelRef.current?.focus();
-    else if (connectPhase === "failed") retryButtonRef.current?.focus();
-  }, [cleared, connectPhase]);
+    if (connectPhase === "connecting") {
+      // Issue 382: with a restored warning there is no Cancel to focus; focus goes where it does
+      // after a failed reconnect (the warning's own button, in view).
+      if (restoredWarning) {
+        const target = document.querySelector<HTMLElement>('[data-testid="i-hung-up"], [data-testid="stop-listening"]');
+        (target ?? cancelRef.current)?.focus({ preventScroll: true });
+      } else cancelRef.current?.focus();
+    } else if (connectPhase === "failed") {
+      // Issue 382: with a restored warning, keep the person at the warning (its own button, in
+      // view), never scrolled down to Try again under it.
+      if (restoredWarning) {
+        const target = document.querySelector<HTMLElement>('[data-testid="i-hung-up"], [data-testid="stop-listening"]');
+        (target ?? retryButtonRef.current)?.focus({ preventScroll: true });
+      } else retryButtonRef.current?.focus();
+    }
+  }, [cleared, connectPhase, restoredWarning]);
 
   // A failed Try again gives focus back to Try again when it re-enables (a disabled button
   // loses focus), unless the person has moved on to something else.
@@ -1161,11 +1177,14 @@ export function ListeningScreen() {
     const stoppedElapsedMs = stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
     const connectingOn = connectPhase === "connecting";
     const connectFailedOn = connectPhase === "failed";
+    // Issue 382: while reconnecting or after a failed reconnect with a restored warning, the
+    // pill says "Not listening".
+    const notHearingOn = notHearing || restoredWarning;
     if (
       bar &&
       (!!bar.stopShowing !== stopShowing ||
         (bar.problem ?? null) !== shownProblem ||
-        !!bar.notHearing !== notHearing ||
+        !!bar.notHearing !== notHearingOn ||
         (bar.problemAnnouncement ?? "") !== announcement ||
         !!bar.stopped !== stoppedOn ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
@@ -1177,7 +1196,7 @@ export function ListeningScreen() {
         ...bar,
         stopShowing,
         problem: shownProblem,
-        notHearing,
+        notHearing: notHearingOn,
         problemAnnouncement: announcement,
         stopped: stoppedOn,
         stoppedElapsedMs,
@@ -1186,7 +1205,7 @@ export function ListeningScreen() {
         connectFailed: connectFailedOn,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notHearing, announcement, stopped, bottomBar, connectPhase, afterCall]);
+  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, bottomBar, connectPhase, afterCall]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1420,6 +1439,8 @@ export function ListeningScreen() {
   // and never in calm: Stop stays on screen.
   const cardRef = useRef<HTMLDivElement>(null);
   const cardEndRef = useRef<HTMLSpanElement>(null);
+  // Issue 382: the end of the connecting/problem card under a restored warning, for "More below".
+  const connectEndRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const noBarRef = useRef<HTMLDivElement>(null);
   const afterBarRef = useRef<HTMLDivElement>(null);
@@ -1441,7 +1462,9 @@ export function ListeningScreen() {
       window.removeEventListener("resize", measure);
     };
   }, [!!afterCall, afterCall?.held, afterCall?.opening, t.listening.v4.after]);
-  const cardShown = cleared && connectPhase === "connected" && !afterCall;
+  // Issue 382: while a restored warning is on screen (reconnecting or failed reconnect), the
+  // card, its fit and "More below" work as when connected, so nothing jumps when it connects.
+  const cardShown = cleared && (connectPhase === "connected" || restoredWarning) && !afterCall;
   // The live words, on every screen of a call but STOP.
   const liveShown = cardShown && levelState.level !== "stop";
   const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
@@ -1469,7 +1492,9 @@ export function ListeningScreen() {
   const f = t.format;
   const metaLine = metaDate === null ? null : isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
   // Issue 435: a call with no title of its own never says "Listening" while the app can't hear.
-  const plainTitle = notHearing ? t.listening.v4.notListening : words.listening;
+  // Issue 382: while reconnecting with a restored warning, the same title as the connected
+  // screen ("Not listening"), so the card does not jump when it connects.
+  const plainTitle = notHearing || restoredWarning ? t.listening.v4.notListening : words.listening;
   // Issue 379 (designer, 2026-12-26): in calm, "Checking…" until a check has answered in this
   // session; "Not checking" 20 seconds after the first words with no answer; then the tick.
   const calmSpace = levelState.level === "ok" && !problemShowing && !quietCard;
@@ -1514,11 +1539,11 @@ export function ListeningScreen() {
             ? t.listening.v4.after.realTitle
             : isDemo
               ? plainTitle
-              : connected
+              : connected || restoredWarning
                 ? callRef.current?.title?.trim() || plainTitle
                 : words.connecting.title}
         </h1>
-        {connecting && !isDemo ? (
+        {connecting && !isDemo && !restoredWarning ? (
           <p className="listen-tell-them" data-testid="connecting-tell-them">
             {words.connecting.tellThem}
           </p>
@@ -1572,10 +1597,37 @@ export function ListeningScreen() {
             />
           </>
         ) : (
-          /* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing
+          <>
+          {/* Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same
+              warning card at once, before reconnecting, and it stays if the reconnect fails; the
+              problem card waits under it. It leaves only through "I hung up", "This is a false
+              alarm", or the person ending the call. */}
+          {restoredWarning ? (
+            <AdvicePanel
+              state={levelState}
+              problem={null}
+              notHearing={null}
+              helper={helper}
+              personSet={personSet}
+              stopEmail={stopEmail}
+              showReminder={false}
+              justSaid={justSaid}
+              quiet={false}
+              onSaidIt={onSaidIt}
+              onHungUp={() => void endListening(true)}
+              onFalseAlarm={onFalseAlarm}
+              saving={saving}
+              after={afterCall}
+              live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
+              cardRef={cardRef}
+              endRef={cardEndRef}
+            />
+          ) : null}
+          {/* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing
              jumps when it connects): five grey bars pulsing, "Connecting…" and the hint, then
-             the failed card after 15 s or any error. Never claims to hear the call. */
+             the failed card after 15 s or any error. Never claims to hear the call. */}
           <section
+            ref={connectEndRef}
             className="notes listen-connect-area"
             data-notes
             aria-label={words.notes.label}
@@ -1622,6 +1674,7 @@ export function ListeningScreen() {
               </div>
             )}
           </section>
+          </>
         )}
         {justConnected ? (
           <div className="listen-connect-leaving" aria-hidden="true" data-testid="listen-connect-leaving">
@@ -1629,10 +1682,14 @@ export function ListeningScreen() {
           </div>
         ) : null}
       </div>
-      {cardShown && (levelState.level !== "stop" || barFit !== "fits") ? (
+      {cardShown && (levelState.level !== "stop" || restoredWarning || barFit !== "fits") ? (
         <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
           {levelState.level !== "stop" ? (
             <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
+          ) : restoredWarning ? (
+            /* Issue 382: under a restored STOP card the connecting/problem card is the last thing
+               in the body; "More below" points at its end, not at the STOP card's own end. */
+            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} />
           ) : barFit === "pinned" ? (
             <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
           ) : (
@@ -1645,8 +1702,11 @@ export function ListeningScreen() {
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
           pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
           initial connect fails so the problem card is the only message. */}
-      {(bottomBar || (connected && stopChip) || afterCall) && !connectFailed ? (
-        connected ? (
+      {/* Issue 382: with a restored warning the warning's own bar shows while reconnecting and
+          after a failed reconnect (STOP: I hung up + Call Sarah; Be careful: the status bar with
+          Stop), the same as when connected. */}
+      {(restoredWarning ? stopChip || bottomBar : (bottomBar || (connected && stopChip) || afterCall) && !connectFailed) ? (
+        connected || restoredWarning ? (
           afterCall ? (
             /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
             <div key="after-bar" ref={afterBarRef} className="listen-bar v4-after-bar" data-testid="listen-bar">

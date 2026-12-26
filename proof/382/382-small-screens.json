@@ -1,0 +1,274 @@
+[
+  {
+    "cell": "320x568-100%",
+    "connecting": {
+      "stop": {
+        "top": 111.5,
+        "bottom": 509.6,
+        "inView": true,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": {
+        "top": 525.6,
+        "bottom": 645,
+        "inView": false,
+        "startsInView": true
+      },
+      "failed": null,
+      "tryAgain": null,
+      "pillShown": true,
+      "vh": 568
+    },
+    "failed": {
+      "stop": {
+        "top": 111.5,
+        "bottom": 509.6,
+        "inView": true,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": null,
+      "failed": {
+        "top": 525.6,
+        "bottom": 634.8,
+        "inView": false,
+        "startsInView": true
+      },
+      "tryAgain": {
+        "top": 646.8,
+        "bottom": 702.8,
+        "inView": false,
+        "startsInView": false
+      },
+      "pillShown": true,
+      "vh": 568
+    }
+  },
+  {
+    "cell": "320x568-200%",
+    "connecting": {
+      "stop": {
+        "top": 131,
+        "bottom": 747.2,
+        "inView": false,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": {
+        "top": 763.2,
+        "bottom": 882.5,
+        "inView": false,
+        "startsInView": false
+      },
+      "failed": null,
+      "tryAgain": null,
+      "pillShown": true,
+      "vh": 568
+    },
+    "failed": {
+      "stop": {
+        "top": 131,
+        "bottom": 747.2,
+        "inView": false,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 494.5,
+        "bottom": 550.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": null,
+      "failed": {
+        "top": 763.2,
+        "bottom": 908.5,
+        "inView": false,
+        "startsInView": false
+      },
+      "tryAgain": {
+        "top": 920.5,
+        "bottom": 976.5,
+        "inView": false,
+        "startsInView": false
+      },
+      "pillShown": true,
+      "vh": 568
+    }
+  },
+  {
+    "cell": "390x844-100%",
+    "connecting": {
+      "stop": {
+        "top": 146.7,
+        "bottom": 490.7,
+        "inView": true,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": {
+        "top": 564.6,
+        "bottom": 684,
+        "inView": true,
+        "startsInView": true
+      },
+      "failed": null,
+      "tryAgain": null,
+      "pillShown": false,
+      "vh": 844
+    },
+    "failed": {
+      "stop": {
+        "top": 146.7,
+        "bottom": 490.7,
+        "inView": true,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": null,
+      "failed": {
+        "top": 513.5,
+        "bottom": 599.2,
+        "inView": true,
+        "startsInView": true
+      },
+      "tryAgain": {
+        "top": 611.2,
+        "bottom": 667.2,
+        "inView": true,
+        "startsInView": true
+      },
+      "pillShown": false,
+      "vh": 844
+    }
+  },
+  {
+    "cell": "390x844-200%",
+    "connecting": {
+      "stop": {
+        "top": 197.4,
+        "bottom": 740.1,
+        "inView": true,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": {
+        "top": 756.1,
+        "bottom": 875.5,
+        "inView": false,
+        "startsInView": true
+      },
+      "failed": null,
+      "tryAgain": null,
+      "pillShown": true,
+      "vh": 844
+    },
+    "failed": {
+      "stop": {
+        "top": 197.4,
+        "bottom": 740.1,
+        "inView": true,
+        "startsInView": true
+      },
+      "hungUp": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "call": {
+        "top": 770.5,
+        "bottom": 826.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "connectingCard": null,
+      "failed": {
+        "top": 756.1,
+        "bottom": 911.5,
+        "inView": false,
+        "startsInView": true
+      },
+      "tryAgain": {
+        "top": 923.5,
+        "bottom": 979.5,
+        "inView": false,
+        "startsInView": false
+      },
+      "pillShown": true,
+      "vh": 844
+    }
+  }
+]
