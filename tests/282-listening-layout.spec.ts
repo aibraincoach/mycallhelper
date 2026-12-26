@@ -80,7 +80,7 @@ test.describe("issue 282 item 2: Listening phone 390x844", () => {
     expect(m.noteTop).toBeLessThanOrEqual(12);
     expect(m.noteBottom!).toBeLessThan(m.scrollBottom - 50);
     // The newest note is the hero and is never faded: no mask at the top with no older notes.
-    expect(m.noteStyle).toEqual({ size: "21px", weight: "700", color: "rgb(19, 20, 15)" });
+    expect(m.noteStyle).toEqual({ size: "18px", weight: "700", color: "rgb(26, 26, 23)" }); // V4 (PR #323)
     expect(m.mask).toBe("none");
   });
 
@@ -114,7 +114,7 @@ test.describe("issue 282 item 2: Listening phone 390x844", () => {
 });
 
 test.describe("issue 282 item 3: Listening laptop 1440x900", () => {
-  test("one centred 720px column, the phone's one hang-up line, notes from the top, transcript rows in the strip, bottom bar stays", async ({
+  test("one centred 720px column, calm card rule, notes from the top, live words in order, bottom bar stays", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -128,18 +128,17 @@ test.describe("issue 282 item 3: Listening laptop 1440x900", () => {
     const m = await page.evaluate(() => {
       const head = document.querySelector<HTMLElement>('[data-testid="listen-head"]')!.getBoundingClientRect();
       const body = document.querySelector<HTMLElement>('[data-listening-body]')!.getBoundingClientRect();
-      const rule = document.querySelector<HTMLElement>('[data-testid="hangup-rule"]')!;
+      const rule = document.querySelector<HTMLElement>('[data-testid="tip-card"] .v4-tip-rule')!;
       const title = document.querySelector<HTMLElement>(".listen-title")!.getBoundingClientRect();
       const notes = document.querySelector<HTMLElement>('[data-testid="notes"]')!.getBoundingClientRect();
       const scroll = document.querySelector<HTMLElement>('[data-testid="note-scroll"]')!;
       const note = document.querySelector<HTMLElement>('[data-testid="note"]')!;
       const rs = getComputedStyle(rule);
       const rr = rule.getBoundingClientRect();
-      const stripRows = [...document.querySelectorAll<HTMLElement>('[data-testid="live-strip"] [data-testid="transcript-row"]')];
-      const stripText = stripRows[0]?.querySelector<HTMLElement>('[data-testid="transcript-text"]');
-      const stripTime = stripRows[0]?.querySelector<HTMLElement>('[data-testid="transcript-time"]');
+      const strip = document.querySelector<HTMLElement>('[data-testid="live-strip"]')!;
+      const stripText = strip.querySelector<HTMLElement>('[data-testid="live-words"]')!;
       const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
-      const label = document.querySelector<HTMLElement>(".live-label");
+      const label = strip.querySelector<HTMLElement>(".said-now-label");
       return {
         titleText: document.querySelector<HTMLElement>(".listen-title")!.innerText.trim(),
         labelSize: label ? getComputedStyle(label).fontSize : null,
@@ -157,35 +156,34 @@ test.describe("issue 282 item 3: Listening laptop 1440x900", () => {
         ruleText: rule.innerText.replace(/\s+/g, " ").trim(),
         ruleSize: rs.fontSize,
         ruleColor: rs.color,
-        ruleLines: rr.height / parseFloat(rs.lineHeight),
+        ruleWeight: rs.fontWeight,
         ruleVisible: rr.width > 0 && rr.height > 0,
         order: { titleBottom: title.bottom, ruleTop: rr.top, ruleBottom: rr.bottom, notesTop: notes.top },
         justify: getComputedStyle(scroll).justifyContent,
         noteTop: note.getBoundingClientRect().top - scroll.getBoundingClientRect().top,
-        stripRows: stripRows.length,
-        stripTexts: [...document.querySelectorAll<HTMLElement>('[data-testid="live-strip"] [data-testid="transcript-text"]')].map((e) => e.innerText),
-        stripBg: stripText ? getComputedStyle(stripText).backgroundColor : null,
-        stripFont: stripText ? getComputedStyle(stripText).fontSize : null,
-        stripTimeWidth: stripTime ? stripTime.getBoundingClientRect().width : null,
+        stripText: stripText.innerText,
+        stripBg: getComputedStyle(strip).backgroundColor,
+        stripFont: getComputedStyle(stripText).fontSize,
+        stripVisible: strip.getBoundingClientRect().height > 0,
         barVisible: !!bar && bar.getBoundingClientRect().height > 0,
         pageScroll: document.documentElement.scrollHeight - window.innerHeight,
       };
     });
     // Issue 282 audit item 2: the live title is "Listening" when the caller is not known.
     expect(m.titleText).toBe("Listening");
-    // Hero note: Atkinson 700 24px ink on laptop; the Said just now label is 15px.
-    expect(m.noteStyle).toEqual({ size: "24px", weight: "700", color: "rgb(19, 20, 15)" });
+    // V4 (PR #323): newest note is Atkinson 700 18px ink; PR #476 keeps the live label at 15px.
+    expect(m.noteStyle).toEqual({ size: "18px", weight: "700", color: "rgb(26, 26, 23)" });
     expect(m.labelSize).toBe("15px");
     expect(m.headWidth).toBeLessThanOrEqual(720.5);
     expect(Math.abs(m.headCenter - m.vw / 2)).toBeLessThanOrEqual(2);
     expect(m.bodyWidth).toBeLessThanOrEqual(720.5);
     expect(Math.abs(m.bodyCenter - m.vw / 2)).toBeLessThanOrEqual(2);
-    // The phone's one line replaces the 4-bullet list: exact words, 17px muted, one line.
+    // The rule is now part of the calm card: 19px bold ink (PR #323).
     expect(m.ruleVisible).toBe(true);
     expect(m.ruleText).toBe("Hang up if they ask for a code, a password, a card number, gift cards, or your screen.");
-    expect(m.ruleSize).toBe("17px");
-    expect(m.ruleColor).toBe("rgb(74, 75, 70)");
-    expect(m.ruleLines).toBeLessThan(1.5);
+    expect(m.ruleSize).toBe("19px");
+    expect(m.ruleColor).toBe("rgb(26, 26, 23)");
+    expect(m.ruleWeight).toBe("700");
     await expect(page.getByTestId("reference-card")).toHaveCount(0);
     // V3 item 2: the date and Notes chips are gone during a call; the notes follow the rule.
     await expect(page.getByTestId("date-chip")).toHaveCount(0);
@@ -194,12 +192,11 @@ test.describe("issue 282 item 3: Listening laptop 1440x900", () => {
     expect(m.order.notesTop).toBeGreaterThanOrEqual(m.order.ruleBottom - 0.5);
     expect(["flex-start", "flow-start"]).toContain(m.justify);
     expect(m.noteTop).toBeLessThanOrEqual(12);
-    // "Said just now" uses the issue 281 rows (two rows, time gutter + list-tint box).
-    expect(m.stripRows).toBe(2);
-    expect(m.stripTexts).toEqual([SAMPLE_LINES[0], SAMPLE_LINES[1]]);
-    expect(m.stripBg).toBe("rgb(241, 242, 237)");
-    expect(m.stripFont).toBe("17px");
-    expect(m.stripTimeWidth).toBe(40);
+    // Issue #465 / PR #476: live words flow in order on white, with no time gutter.
+    expect(m.stripVisible).toBe(true);
+    expect(m.stripText).toBe([SAMPLE_LINES[0], SAMPLE_LINES[1]].join(" "));
+    expect(m.stripBg).toBe("rgb(255, 255, 255)");
+    expect(m.stripFont).toBe("18px");
     expect(m.barVisible).toBe(true);
     expect(m.pageScroll).toBeLessThanOrEqual(1);
   });
@@ -268,12 +265,12 @@ test.describe("V3 item 2: Say this first never returns after I said it", () => {
   });
 });
 
-test.describe("V3 item 3: Be careful is the calm card, never full-screen amber", () => {
+test.describe("V4 item 2: Be careful is a bounded amber card, never full-screen amber", () => {
   for (const view of [
     { name: "laptop", width: 1440, height: 900 },
     { name: "phone", width: 390, height: 844 },
   ] as const) {
-    test(`${view.name}: card colours, 6px edge, radius 16, Atkinson 800 30/36 heading, why and 19px bold to-do`, async ({ page }) => {
+    test(`${view.name}: card colours, 2px edge, radius 16, Atkinson 700 26px heading, why and 18px bold to-do`, async ({ page }) => {
       await page.setViewportSize({ width: view.width, height: view.height });
       await seedSettings(page, { textStep: 0, contrast: "normal" });
       await routeChecks(page, () => ({
@@ -289,7 +286,7 @@ test.describe("V3 item 3: Be careful is the calm card, never full-screen amber",
       const m = await page.evaluate(() => {
         const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
         const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
-        const title = card.querySelector<HTMLElement>(".careful-title")!;
+        const title = card.querySelector<HTMLElement>(".v4-careful-head")!;
         const quote = card.querySelector<HTMLElement>(".reason-quote")!;
         const why = card.querySelector<HTMLElement>(".reason-why")!;
         const todo = card.querySelector<HTMLElement>(".what-to-do")!;
@@ -321,15 +318,15 @@ test.describe("V3 item 3: Be careful is the calm card, never full-screen amber",
       // Never full-screen amber: the page stays white and only the card is pale amber.
       expect(m.rootBg).toBe("rgb(255, 255, 255)");
       expect(m.bodyBg).toBe("rgb(255, 255, 255)");
-      expect(m.card).toEqual({ bg: "rgb(253, 243, 220)", edgeColor: "rgb(178, 107, 0)", edgeWidth: "6px", radius: "16px" });
+      // PR #324: V4 amber wash, 2px amber edge and 26px bold heading.
+      expect(m.card).toEqual({ bg: "rgb(251, 241, 221)", edgeColor: "rgb(166, 106, 0)", edgeWidth: "2px", radius: "16px" });
       expect(m.title.family).toContain("atkinson");
-      const wide = view.width >= 700;
-      expect(m.title).toMatchObject({ size: wide ? "36px" : "30px", lineHeight: wide ? "43.2px" : "36px", weight: "800", color: "rgb(107, 65, 0)" });
+      expect(m.title).toMatchObject({ size: "26px", lineHeight: "31.2px", weight: "700", color: "rgb(110, 68, 0)" });
       expect(m.quote.text).toBe('They said: “it will be cut off today”');
-      expect(m.why).toEqual({ text: "Real companies don't rush you like this.", color: "rgb(74, 75, 70)" });
+      expect(m.why).toEqual({ text: "Real companies don't rush you like this.", color: "rgb(62, 59, 53)" });
       expect(m.todo).toEqual({
         text: "Don't give out any information. Ask who they are and say you'll call back.",
-        size: "19px",
+        size: "18px",
         weight: "700",
       });
       expect(m.barStatus).toBe("Be careful");

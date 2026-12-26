@@ -98,7 +98,7 @@ test.describe("slice 11 sample demo", () => {
   });
 
   test("/demo starts a demo call on the listening screen", async ({ page }) => {
-    await page.goto(`${APP}/demo`);
+    await page.goto(`${APP}demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
     await expect(page.getByTestId("listening")).toBeVisible({ timeout: 60_000 });
     await expect
@@ -118,7 +118,7 @@ test.describe("slice 11 sample demo", () => {
   });
 
   test("sample playback never blames the phone on silent gaps", async ({ page }) => {
-    await page.goto(`${APP}/demo`);
+    await page.goto(`${APP}demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
     const title = page.locator(".listen-title");
     await expect(title).toHaveText("Listening", { timeout: 60_000 });
@@ -129,14 +129,14 @@ test.describe("slice 11 sample demo", () => {
   });
 
   test("empty My calls shows Try a sample call", async ({ page }) => {
-    await page.goto(`${APP}/`);
+    await page.goto(MY_CALLS);
     await expect(page.getByTestId("try-sample-call")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("try-sample-call")).toHaveText("Try a sample call");
   });
 
   test("demo sample plays out loud once, then stops (#248)", async ({ page }) => {
     await installAudioSpy(page);
-    await page.goto(`${APP}/demo`);
+    await page.goto(`${APP}demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
     await expect(page.getByTestId("listening")).toBeVisible({ timeout: 60_000 });
     // A real source with real energy reaches the speakers on a running context.
@@ -153,7 +153,7 @@ test.describe("slice 11 sample demo", () => {
     await expect.poll(async () => (await audioSpy(page)).active, { timeout: 30_000 }).toBe(0);
     // A second demo replaces the first: still never two at once. A full
     // navigation re-runs the init script, so the spy counts the second demo alone.
-    await page.goto(`${APP}/demo`);
+    await page.goto(`${APP}demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
     await expect.poll(async () => (await audioSpy(page)).destConnectCalls, { timeout: 60_000 }).toBeGreaterThan(0);
     expect((await audioSpy(page)).maxConcurrent).toBe(1);

@@ -197,7 +197,7 @@ test.describe("slice 12 wave A — static layout proof (#10)", () => {
 
   test.describe("my-calls", () => {
     test.use({ returningVisitor: true });
-    defineLayoutMatrix("my-calls", APP, "start-card", {
+    defineLayoutMatrix("my-calls", MY_CALLS, "start-card", {
       beforeNavigate: seedIndexedDb,
     });
   });
@@ -224,7 +224,7 @@ test.describe("slice 12 wave A — static layout proof (#10)", () => {
 
   test.describe("my-calls-empty", () => {
     test.use({ returningVisitor: true });
-    defineLayoutMatrix("my-calls-empty", APP, "call-list-empty", { combos: R4_COMBOS });
+    defineLayoutMatrix("my-calls-empty", MY_CALLS, "call-list-empty", { combos: R4_COMBOS });
   });
 
   test.describe("welcome-edit", () => {
@@ -250,7 +250,7 @@ test.describe("slice 12 wave A — static layout proof (#10)", () => {
 
   test.describe("text-size-panel", () => {
     test.use({ returningVisitor: true });
-    defineLayoutMatrix("text-size-panel", APP, "start-card", {
+    defineLayoutMatrix("text-size-panel", MY_CALLS, "start-card", {
       combos: R4_COMBOS,
       // The panel exists only where the controls are folded behind "Text size".
       afterNavigate: async (page) => {

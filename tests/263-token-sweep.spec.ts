@@ -30,13 +30,21 @@ async function oldColours(page: Page): Promise<string[]> {
       if (el.closest('[data-testid="not-found-sample"]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      // Issue 278: the front-page primary pill intentionally uses olive #46521A.
-      const isFrontPrimaryPill = el.getAttribute("data-testid") === "welcome-try-sample";
+      // PR #298 (V3): olive #46521A is the primary action fill across the app.
+      // Match the actual primary controls; other uses of the old palette still fail.
+      const isPrimaryPill = el.matches(
+        '[data-testid="welcome-try-sample"], [data-testid="start-card"] button, ' +
+        '[data-testid="allow-continue"], [data-testid="problem-try-again"], ' +
+        '[data-testid="call-not-found-go"], [data-testid="not-found-go"], ' +
+        '[data-testid="practice-bar"] button, [data-testid="demo-start-button"]'
+      );
       const cs = getComputedStyle(el);
       for (const p of props) {
         const v = (cs as unknown as Record<string, string>)[p] ?? "";
         for (const k of Object.keys(old)) {
-          if (isFrontPrimaryPill && k === "70, 82, 26" && p === "backgroundColor") continue;
+          if (isPrimaryPill && k === "70, 82, 26" && p === "backgroundColor") continue;
+          // #345, PR #412: the practice notice on the saved sample uses the olive wash.
+          if (el.matches('[data-testid="practice-bar"]') && k === "238, 240, 223" && p === "backgroundColor") continue;
           // Issue 376: #6e685c is the approved control edge now (see
           // tests/376-control-edges.spec.ts). It stays an old colour
           // everywhere except on the border of a control (button, a,

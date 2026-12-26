@@ -23,7 +23,8 @@ test("§4.3 copy; the service failing to start -> the connecting failed card, no
   await expect(
     page.getByText("Your browser will ask to use the microphone. Press Allow."),
   ).toBeVisible();
-  await expect(page.locator("main button")).toHaveText(["Allow the microphone"]);
+  // PR #352 (board Missing-C frame 10), then #406: the Block help has two layout copies; only one is exposed.
+  await expect(page.locator("main").getByRole("button")).toHaveText(["Allow the microphone", "I pressed Block by mistake"]);
   await page.screenshot({ path: proofPath("allow-microphone.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Allow the microphone" }).click();
@@ -34,8 +35,11 @@ test("§4.3 copy; the service failing to start -> the connecting failed card, no
   await expect(failed).toBeVisible();
   await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
   await expect(failed).toContainText("Check your internet, then press Try again.");
-  await expect(failed.getByTestId("connect-try-again")).toBeVisible();
-  await expect(failed.getByTestId("connect-go-back")).toBeVisible();
+  // PR #349 (frame 12): the actions sit below the white problem card.
+  await expect(failed.getByRole("button")).toHaveCount(0);
+  const actions = failed.locator("..");
+  await expect(actions.getByTestId("connect-try-again")).toBeVisible();
+  await expect(actions.getByTestId("connect-go-back")).toBeVisible();
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
   await expect(page.getByTestId("listening-pill")).toHaveCount(0);
   await expect(page.getByTestId("stop-listening")).toHaveCount(0);
@@ -83,8 +87,10 @@ test("'Stop listening' -> 'Saving…' -> summary flow (slice 08)", async ({ page
   expect(call.length).toBeGreaterThanOrEqual(0);
   expect(Object.keys(call).sort()).toEqual(
     // Issue 148 (slice 42): lastActiveAt, the resume cut-off. Slice 49: lang, the call's language.
-    ["about", "demo", "falseAlarm", "fullText", "hungUp", "id", "lang", "lastActiveAt", "length", "notes", "reasons", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
+    ["about", "demo", "falseAlarm", "fullText", "hungUp", "id", "lang", "lastActiveAt", "length", "notes", "reasons", "segments", "startTime", "summaryFailed", "title", "todoStates", "verdict"].sort(),
   );
+  // Issue #281: the transcript also persists each completed turn as a segment.
+  expect(call.segments).toEqual([{ at: 0, text: "Caller: Hi, this is a saved line for the summary test." }]);
 });
 
 // The listening top bar fits: the pill, "Stop listening" and the readability

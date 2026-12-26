@@ -260,10 +260,17 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
 
     await holdSaves(page);
     await page.getByTestId("i-hung-up").click();
-    await expect(page.getByTestId("i-hung-up")).toBeDisabled();
+    // V4-5 (PR #348): the after-call card replaces the hang-up control at
+    // once, while the save proceeds in parallel. Navigation still waits for it.
+    await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+    await expect(page).toHaveURL(/\/listening/);
     await scriptProblem(page, "d");
     await page.waitForTimeout(1_000);
     await expectNoProblemShown(page);
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await expect(page).toHaveURL(/\/listening/);
 
     await releaseSaves(page);
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
@@ -276,10 +283,17 @@ test.describe("issue 205: no problem shows while a hang-up saves", () => {
 
     await holdSaves(page);
     await page.getByTestId("i-hung-up").click();
-    await expect(page.getByTestId("i-hung-up")).toBeDisabled();
+    // V4-5 (PR #348): the after-call card replaces the hang-up control at
+    // once, while the save proceeds in parallel. Navigation still waits for it.
+    await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+    await expect(page).toHaveURL(/\/listening/);
     await release(page, false);
     await page.waitForTimeout(1_000);
     await expectNoProblemShown(page);
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await expect(page).toHaveURL(/\/listening/);
 
     await releaseSaves(page);
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
