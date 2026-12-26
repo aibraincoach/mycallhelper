@@ -494,10 +494,11 @@ test.describe("377 person row", () => {
   }
 
   // The 6px focus ring (3 width + 3 offset) sits inside the viewport, unclipped.
-  test("empty 390x844: start ring inside the viewport", async ({ page }) => {
+  // With calls the button sits in the page flow, where .shell could cut it.
+  test("390x844 with calls: start ring not cut", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
-    await seed(page, null, null, true);
+    await seed(page, call("p-ring"), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
     const btn = page.getByTestId("my-calls-screen").locator('button[class*="startButton"]');
     // Keyboard focus, so :focus-visible matches.
     for (let k = 0; k < 12; k++) {
