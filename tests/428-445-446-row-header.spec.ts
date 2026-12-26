@@ -86,17 +86,49 @@ for (const c of WIDTHS) {
           const r = document.createRange();
           r.selectNodeContents(t);
           let right = 0;
-          for (const x of r.getClientRects()) right = Math.max(right, x.right);
-          return { right: Math.round(right), moreLeft: Math.round(b.left), sideways: document.documentElement.scrollWidth - innerWidth };
+          let band = 0;
+          for (const x of r.getClientRects()) {
+            right = Math.max(right, x.right);
+            if (x.top < b.bottom && x.bottom > b.top) band = Math.max(band, x.right);
+          }
+          return {
+            right: Math.round(right),
+            band: Math.round(band),
+            moreLeft: Math.round(b.left),
+            sideways: document.documentElement.scrollWidth - innerWidth,
+          };
         });
         const cell = `${c.width} step ${step} ${TITLES[i]}`;
         expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
         expect(m.right, `${cell}: no title text past the screen edge`).toBeLessThanOrEqual(c.width);
-        expect(m.right, `${cell}: no title text under the button`).toBeLessThanOrEqual(m.moreLeft);
+        expect(m.band, `${cell}: no title text under the button`).toBeLessThanOrEqual(m.moreLeft);
         await expect(page.getByTestId("call-title"), `${cell}: screen reader name unchanged`).toHaveAccessibleName(TITLES[i]);
       }
     });
   }
+}
+
+// 100% with the LONG title: two lines or more, row at least the button's height.
+for (const c of [
+  { name: "320x568", width: 320, height: 568 },
+  { name: "390x844", width: 390, height: 844 },
+] as const) {
+  test(`trio ${c.name} 100%: long title wraps, row holds the button`, async ({ page }) => {
+    await page.setViewportSize({ width: c.width, height: c.height });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seed(page);
+    await page.goto(`${APP}call?id=trio-long`);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    const title = page.getByTestId("call-title");
+    const more = page.getByTestId("call-more");
+    const [tb, mb] = await Promise.all([title.boundingBox(), more.boundingBox()]);
+    expect(tb && mb, "title and more button visible").toBeTruthy();
+    const line = parseFloat(await title.evaluate((el) => getComputedStyle(el).fontSize));
+    expect(tb!.height, "title wraps to two lines or more").toBeGreaterThan(line * 1.4);
+    expect(tb!.height, "title row at least as tall as the button").toBeGreaterThanOrEqual(mb!.height);
+    expect(mb!.y, "more button stays on the title row").toBeLessThan(tb!.y + tb!.height);
+  });
 }
 
 // #428 and #445, plus the fitting-number check in three languages.
