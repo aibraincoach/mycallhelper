@@ -293,48 +293,6 @@ export function TopBar({ variant }: TopBarProps = {}) {
     setHydrated(true);
   }, []);
 
-  // The app name hides, measured, when its words would come within 8px of the
-  // first button: the one-row state is forced first, so the flag cannot stick
-  // either way, and nothing is decided from a size list. The clipped words
-  // stay the brand's accessible name; the mark and the buttons keep their size.
-  useLayoutEffect(() => {
-    const header = headerRef.current;
-    const brand = brandRef.current;
-    const words = brandTextRef.current;
-    const right = rightRef.current;
-    if (!header || !brand || !words || !right) return;
-    const measure = () => {
-      header.dataset.markOnly = "false";
-      if (!brand.isConnected) return;
-      const first = right.firstElementChild?.getBoundingClientRect();
-      if (!first || first.width === 0) return;
-      const end = words.getBoundingClientRect();
-      if (end.width === 0 && brand.getBoundingClientRect().width === 0) return;
-      header.dataset.markOnly = first.left - end.right < 8 ? "true" : "false";
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(brand);
-    ro.observe(right);
-    const settings = new MutationObserver(measure);
-    settings.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-text-step", "data-contrast", "lang"],
-    });
-    let dead = false;
-    document.fonts?.ready.then(() => {
-      if (!dead) measure();
-    }).catch(() => {});
-    window.addEventListener("resize", measure);
-    return () => {
-      dead = true;
-      ro.disconnect();
-      settings.disconnect();
-      window.removeEventListener("resize", measure);
-      delete header.dataset.markOnly;
-    };
-  });
-
   // The inline head script already applied the stored settings before paint;
   // this brings the controls in line with them.
   useEffect(() => {
@@ -358,6 +316,52 @@ export function TopBar({ variant }: TopBarProps = {}) {
   const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
   const backHref = sampleReturn?.ended === true ? sampleReturn.href : "/my-calls";
   const backLabel = backHref === "/my-calls" ? t.topBar.backToMyCalls : t.help.backLabel;
+
+  const inCall = listening !== null;
+
+  // The app name hides, measured, when its words would come within 8px of the
+  // first button: the one-row state is forced first, so the flag cannot stick
+  // either way, and nothing is decided from a size list. The clipped words
+  // stay the brand's accessible name; the mark and the buttons keep their size.
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const brand = brandRef.current;
+    const words = brandTextRef.current;
+    const right = rightRef.current;
+    if (!header || !brand || !words || !right) return;
+    const measure = () => {
+      header.dataset.markOnly = "false";
+      if (!brand.isConnected) return;
+      const first = right.firstElementChild?.getBoundingClientRect();
+      if (!first || first.width === 0) return;
+      if (brand.getBoundingClientRect().width === 0) return;
+      // The box can shrink while its one line runs on past it: measure the line, not the box.
+      const end = words.getBoundingClientRect().left + words.scrollWidth;
+      header.dataset.markOnly = first.left - end < 8 ? "true" : "false";
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(brand);
+    ro.observe(right);
+    const settings = new MutationObserver(measure);
+    settings.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-text-step", "data-contrast", "lang"],
+    });
+    let dead = false;
+    document.fonts?.ready.then(() => {
+      if (!dead) measure();
+    }).catch(() => {});
+    window.addEventListener("resize", measure);
+    return () => {
+      dead = true;
+      ro.disconnect();
+      settings.disconnect();
+      window.removeEventListener("resize", measure);
+      delete header.dataset.markOnly;
+    };
+    // The bar is another element, or has other buttons, only when one of these changes.
+  }, [pathname, resolved, firstVisitDone, inCall]);
 
   if (listening) {
     const problem = listening.problem ?? null;

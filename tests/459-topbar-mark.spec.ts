@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { APP, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
+import { FIRST_VISIT_KEY } from "@/lib/firstVisit";
 
 // The app name touches the first button on narrow phones. Measured, not a width
 // list: when the words would come within 8px of the first button, only the mark
@@ -32,11 +33,15 @@ for (const p of PAGES) {
           const brand = page.getByTestId("top-bar-brand");
           if ((await brand.count()) === 0 || !(await brand.isVisible())) {
             // No brand on this bar (narrow Help): nothing to hide.
-            await expect(header.getByTestId("top-bar-title")).toHaveCount(0);
+            await expect(header.getByTestId("top-bar-title")).toBeHidden();
             return;
           }
           const m = await header.evaluate((el) => {
-            const words = el.querySelector('[data-testid="top-bar-title"]')!.getBoundingClientRect();
+            // The line of words itself: its box can be narrower than the words.
+            const title = el.querySelector('[data-testid="top-bar-title"]')!;
+            const range = document.createRange();
+            range.selectNodeContents(title);
+            const words = range.getBoundingClientRect();
             const right = el.lastElementChild as HTMLElement;
             const first = right.firstElementChild!.getBoundingClientRect();
             const mark = el.querySelector("svg")!.getBoundingClientRect();
@@ -44,6 +49,7 @@ for (const p of PAGES) {
               markOnly: el.getAttribute("data-mark-only"),
               gap: first.left - words.right,
               wordsW: words.width,
+              shownW: title.parentElement!.getBoundingClientRect().width,
               markW: mark.width,
               markH: mark.height,
             };
@@ -53,7 +59,7 @@ for (const p of PAGES) {
           expect(m.markW, `${cell}: mark keeps its width`).toBeCloseTo(c.width < 420 ? 20 : 26, 0);
           expect(m.markH, `${cell}: mark keeps its height`).toBeCloseTo(c.width < 420 ? 20 : 26, 0);
           if (m.markOnly === "true") {
-            expect(m.wordsW, `${cell}: words hidden, mark only`).toBeLessThanOrEqual(2);
+            expect(m.shownW, `${cell}: words hidden, mark only`).toBeLessThanOrEqual(2);
             await expect(brand).toContainText("My Call Helper");
           } else {
             expect(m.wordsW, `${cell}: words visible`).toBeGreaterThan(10);
@@ -86,3 +92,33 @@ test("topbar buttons never shrink when the text grows", async ({ page }) => {
     expect(widths[1][i], `button ${i} never shrinks at 200%`).toBeGreaterThanOrEqual(w - 1);
   }
 });
+
+// After the first visit "My calls" is in the bar too: that is where the words ran into it.
+for (const width of [320, 360, 390]) {
+  for (const step of [0, 4] as const) {
+    test(`topbar with My calls ${width} step ${step}: words clear or mark only`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await page.addInitScript((key) => localStorage.setItem(key, "1"), FIRST_VISIT_KEY);
+      await page.goto(`${APP}welcome?mode=edit`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
+      const m = await page.getByTestId("top-bar").evaluate((el) => {
+        const title = el.querySelector('[data-testid="top-bar-title"]')!;
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        const first = el.lastElementChild!.firstElementChild!.getBoundingClientRect();
+        return {
+          markOnly: el.getAttribute("data-mark-only"),
+          gap: first.left - range.getBoundingClientRect().right,
+          mark: el.querySelector("svg")!.getBoundingClientRect().width,
+        };
+      });
+      console.log("459", width, step, JSON.stringify(m));
+      expect(m.mark).toBeCloseTo(20, 0);
+      if (m.markOnly !== "true") expect(m.gap, "words 8px clear of My calls").toBeGreaterThanOrEqual(8);
+      if (width === 320) expect(m.markOnly, "no room for the words at 320").toBe("true");
+    });
+  }
+}
