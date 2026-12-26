@@ -53,7 +53,14 @@ export function SavedTabs({
     el.querySelectorAll("button").forEach((b) => ro.observe(b));
     const settings = new MutationObserver(measure);
     settings.observe(html, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
+    // A web font that arrives after stacking changes no size, so nothing would
+    // measure again.
+    let dead = false;
+    document.fonts?.ready.then(() => {
+      if (!dead) measure();
+    }).catch(() => {});
     return () => {
+      dead = true;
       ro.disconnect();
       settings.disconnect();
     };
