@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
 import { formatNoteTime } from "@/lib/listening/top-bar-store";
 
@@ -27,7 +28,43 @@ type Props = {
   hidden?: boolean;
 };
 
+function Row({ segment, before, quotes }: { segment: TranscriptSegment; before?: TranscriptSegment; quotes: string[] }) {
+  const quoted = quotes.length > 0 && quotes.some((quote) => isVerbatimQuote(quote, segment.text));
+  // A pause of 6 seconds or more between turns opens the rows apart.
+  const paused = !!before && segment.at - before.at >= 6;
+  const cls = [
+    "transcript-row",
+    quoted ? "transcript-row-quoted" : "",
+    paused ? "transcript-row-pause" : "",
+    segment.live ? "transcript-row-live" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <li className={cls} data-testid="transcript-row" data-quoted={quoted ? "true" : "false"} data-live={segment.live ? "true" : undefined}>
+      <span className="transcript-time" data-testid="transcript-time">
+        {formatNoteTime(segment.at)}
+      </span>
+      <span className="transcript-text" data-testid="transcript-text">
+        {segment.text}
+      </span>
+    </li>
+  );
+}
+
+const same = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** The finished turns. Late in a long call there are hundreds: a new word must not draw them all again. */
+const FinishedRows = memo(
+  function FinishedRows({ segments, quotes }: { segments: TranscriptSegment[]; quotes: string[] }) {
+    return segments.map((segment, i) => <Row key={i} segment={segment} before={segments[i - 1]} quotes={quotes} />);
+  },
+  (a, b) => same(a.segments, b.segments) && same(a.quotes, b.quotes),
+);
+
 export function TranscriptRows({ segments, quotes = [], voicesNote, className, testId = "transcript", hidden }: Props) {
+  const last = segments[segments.length - 1];
+  const finished = last?.live ? segments.slice(0, -1) : segments;
   return (
     <div className={`transcript${className ? ` ${className}` : ""}`} data-testid={testId} hidden={hidden}>
       {voicesNote ? (
@@ -35,37 +72,10 @@ export function TranscriptRows({ segments, quotes = [], voicesNote, className, t
           {voicesNote}
         </p>
       ) : null}
-      {segments.length ? (
+      {last ? (
         <ol className="transcript-rows" data-testid="transcript-rows">
-          {segments.map((segment, i) => {
-            const quoted = quotes.length > 0 && quotes.some((quote) => isVerbatimQuote(quote, segment.text));
-            // A pause of 6 seconds or more between turns opens the rows apart.
-            const paused = i > 0 && segment.at - segments[i - 1].at >= 6;
-            const cls = [
-              "transcript-row",
-              quoted ? "transcript-row-quoted" : "",
-              paused ? "transcript-row-pause" : "",
-              segment.live ? "transcript-row-live" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <li
-                key={i}
-                className={cls}
-                data-testid="transcript-row"
-                data-quoted={quoted ? "true" : "false"}
-                data-live={segment.live ? "true" : undefined}
-              >
-                <span className="transcript-time" data-testid="transcript-time">
-                  {formatNoteTime(segment.at)}
-                </span>
-                <span className="transcript-text" data-testid="transcript-text">
-                  {segment.text}
-                </span>
-              </li>
-            );
-          })}
+          <FinishedRows segments={finished} quotes={quotes} />
+          {last.live ? <Row segment={last} before={finished[finished.length - 1]} quotes={quotes} /> : null}
         </ol>
       ) : null}
     </div>

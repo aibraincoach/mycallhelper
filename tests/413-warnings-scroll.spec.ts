@@ -124,7 +124,7 @@ for (const [level, width, height, textStep] of [
 }
 
 test("no pill when the whole Be careful card already shows", async ({ page }) => {
-  await open(page, 360, 640, 3);
+  await open(page, 390, 844, 1); // at 360x640, 175% the live words (issue 465) leave it a line short
   await upTo(page, "careful");
   await expect(page.locator(".v4-card-end")).toBeInViewport();
   await expect(pill(page)).toBeHidden();
@@ -207,7 +207,8 @@ for (const level of ["careful", "stop", "problem", "quiet"] as const) {
         const m = await page.evaluate((id) => {
           const card = document.querySelector(`[data-testid="${id}"]`)!;
           // Short windows have no bar on Be careful: Stop is in the top bar there.
-          const bar = document.querySelector('[data-testid="listen-bar"]')?.getBoundingClientRect() ?? new DOMRect(0, innerHeight, 1, 0);
+          const under = [...document.querySelectorAll('[data-testid="live-strip"], [data-testid="listen-bar"]')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0);
+          const bar = under.length ? new DOMRect(0, under[0].top, 1, under[under.length - 1].bottom - under[0].top) : new DOMRect(0, innerHeight, 1, 0);
           const more = document.querySelector('[data-testid="more-below"][data-shown="true"]:not([data-kind="notes"]) button');
           const fit = document.querySelector<HTMLElement>(".listening")!.dataset.barFit!;
           const body = document.querySelector("[data-listening-body]")!.getBoundingClientRect();

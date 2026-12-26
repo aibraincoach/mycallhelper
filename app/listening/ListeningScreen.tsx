@@ -18,6 +18,7 @@ import { INITIAL_LEVEL_STATE, callOutcome, type LevelState } from "@/lib/listeni
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
+import { useWarningRoom } from "@/lib/listening/use-warning-room";
 import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
@@ -28,7 +29,8 @@ import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display"
 import { AdvicePanel, type AfterCallUi, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
 import { NotesPanel } from "./NotesPanel";
-import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
+import type { TranscriptSegment } from "@/components/TranscriptRows";
+import { LiveWords } from "./LiveWords";
 import { localeOf, messages, type Lang } from "@/lib/i18n";
 import { dayHeading } from "@/lib/calls/group-by-day";
 import { formatClockTime } from "@/lib/time/clock";
@@ -226,7 +228,6 @@ export function ListeningScreen() {
   const retryWasBusyRef = useRef(false);
   const connectRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justConnectedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const liveRef = useRef<HTMLDivElement | null>(null);
   const [saving, setSaving] = useState(false);
   // V4-5: after I hung up or Stop the screen shows the after-call card and countdown.
   const [afterCall, setAfterCall] = useState<(AfterCallUi & { url: string }) | null>(null);
@@ -1265,14 +1266,8 @@ export function ListeningScreen() {
   const allSegments: TranscriptSegment[] = partial
     ? [...segments, { at: elapsedNow, text: partial, live: true }]
     : segments;
-  // The strip shows the last two segments (the turn still being spoken joins at the end).
-  const liveSegments = allSegments.slice(-2);
   const highlightQuotes =
     levelState.level === "careful" || levelState.level === "stop" ? levelState.reasons.map((r) => r.quote) : [];
-  useLayoutEffect(() => {
-    const el = liveRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [allSegments.length, partial]);
 
   // V4 meta line: "Sample call · Today, 10:30 AM" (sample) or "Today, 10:30 AM" (real call).
   // Computed on the client only (SSR is UTC; the person's local time would mismatch).
@@ -1354,9 +1349,25 @@ export function ListeningScreen() {
   const barRef = useRef<HTMLDivElement>(null);
   const noBarRef = useRef<HTMLDivElement>(null);
   const cardShown = cleared && connectPhase === "connected" && !afterCall;
+  // The live words, on every screen of a call but STOP.
+  const liveShown = cardShown && levelState.level !== "stop";
   const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
   const calmCard = cardName === "ok" || cardName === "say-this";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef }, [cardShown, cardName, showReminder, notHearing, bottomBar]);
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown]);
+  const v4 = t.listening.v4;
+  useWarningRoom(
+    rootRef,
+    {
+      on: liveShown,
+      level: levelState.level,
+      card: cardName,
+      words: {
+        rowText: v4.cantHearNow, rowButton: t.problems.tryAgain, watchFor: v4.watchFor, rule: t.listening.hangUpRule, calm: v4.watchCalm,
+        title: words.advice.careful.title, theySaid: words.advice.careful.theySaid, todo: words.advice.careful.todo.long,
+      },
+    },
+    `${fitKey}|${barFit}|${levelState.notes.length}`,
+  );
 
   if (!cleared) return null;
 
@@ -1377,6 +1388,7 @@ export function ListeningScreen() {
       data-level={levelState.level}
       data-reminder="off"
       data-say-this={showReminder ? "on" : undefined}
+      data-stacked={(showReminder && (problemShowing || quietCard)) || (notHearing && levelState.level === "careful") ? "on" : undefined}
       data-problem={problemShowing ? "on" : "off"}
       data-quiet-card={quietCard ? "on" : "off"}
       data-mic={micStopped ? "stopped" : "on"}
@@ -1442,6 +1454,7 @@ export function ListeningScreen() {
               onFalseAlarm={onFalseAlarm}
               saving={saving}
               after={afterCall}
+              live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
               cardRef={cardRef}
               endRef={cardEndRef}
             />
@@ -1527,18 +1540,8 @@ export function ListeningScreen() {
           )}
         </div>
       ) : null}
-      {/* Owner: the live words stay clearly visible while listening — the last two
-          segments as the same rows as Everything said (issue 281). */}
-      {false && connected && liveSegments.length && levelState.level !== "stop" ? (
-        <div className="listen-live" data-testid="listen-live">
-          <span className="live-label" aria-hidden="true">
-            {words.notes.saidJustNow}
-          </span>
-          <div ref={liveRef} className="live-strip" role="log" aria-label={words.notes.saidJustNow} data-testid="live-strip">
-            <TranscriptRows segments={liveSegments} quotes={highlightQuotes} />
-          </div>
-        </div>
-      ) : null}
+      {/* Owner (issues 250, 465): the words as they are spoken, above the bottom bar. */}
+      {liveShown ? <LiveWords place="bar" segments={allSegments} muted={notHearing} /> : null}
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
           pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
           initial connect fails so the problem card is the only message. */}

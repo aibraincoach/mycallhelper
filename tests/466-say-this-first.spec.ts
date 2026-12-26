@@ -102,7 +102,7 @@ for (const contrast of ["normal", "high"] as const)
     // A 1.5px line is drawn as 1px or 1.5px, depending on the screen.
     expect(m.card.filter((_, i) => i !== 1)).toEqual(["rgb(255, 255, 255)", high ? "rgb(0, 0, 0)" : "rgb(110, 104, 92)", "16px", "20px"]);
     expect(parseFloat(m.card[1])).toBeGreaterThanOrEqual(high ? 3 : 1);
-    expect(m.label).toEqual(["13px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)"]);
+    expect(m.label).toEqual(["15px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)"]);
     expect(m.line).toBe("26px");
     expect(m.button).toEqual(["20px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)", "rgb(255, 255, 255)", 56]);
     for (const [width, line] of [[390, "40px"], [430, "48px"], [1366, "52px"]] as const) {
@@ -125,14 +125,17 @@ for (const lang of ["en", "fr", "es"] as const)
       for (const [width, height] of SIZES)
         for (const step of [0, 1, 2, 3, 4]) {
           await page.setViewportSize({ width, height });
-          await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          await page.evaluate((s) => {
+            document.documentElement.dataset.textStep = String(s);
+            // The last cell scrolled down to "I said it". Back up first, so the pill has time to follow.
+            document.querySelector("[data-listening-body]")!.scrollTop = 0;
+          }, step);
           await page.waitForTimeout(180);
           const cell = `${state} ${lang} ${width}x${height} ${100 + step * 25}%`;
           const m = await page.evaluate(() => {
             const q = (sel: string) => document.querySelector<HTMLElement>(sel);
             const root = q('[data-testid="listening"]')!;
             const box = q("[data-listening-body]")!;
-            box.scrollTop = 0;
             // Short windows have no bottom bar: Stop listening is at the top.
             const bar = q('[data-testid="listen-bar"]')?.getBoundingClientRect();
             const stop = [...document.querySelectorAll('[data-testid="stop-listening"]')].map((b) => b.getBoundingClientRect()).find((b) => b.width > 2)!;

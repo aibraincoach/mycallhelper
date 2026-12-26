@@ -557,6 +557,7 @@ export const es: Messages = {
       chipNotes: "Notas ▾",
       chipEverything: "Todo lo dicho ▾",
       saidJustNow: "DICHO AHORA",
+      saidNothingYet: "Verá las palabras aquí.",
       tabNotes: "Notas",
       tabEverything: "Todo lo dicho",
       everythingLabel: "Todo lo que se dijo",

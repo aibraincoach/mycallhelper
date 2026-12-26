@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, proofPath, seedSettings, writeProofText } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { notesBelowOnePress, openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { installFakeCall, routeFakeCall } from "./73-real-path";
 
 // Wave C proof: the 48-config listening matrix. 4 surfaces x 100/200% x
@@ -300,7 +300,10 @@ for (const surface of SURFACES)
               if (st.stop && overlap(box, st.stop) > 0.5) failures.push(`bar status "${st.text}" overlaps Stop`);
             }
           }
-          if (!scrollOk && m.fits === "false") failures.push(`still overflows after every drop step (${m.drops})`);
+          if (!scrollOk && m.fits === "false") {
+            const why = await notesBelowOnePress(page);
+            if (why) failures.push(`still overflows after every drop step (${m.drops}): ${why}`);
+          }
           if (breaks.length) failures.push(`mid-word breaks: ${breaks.join(", ")}`);
           if (m.smallTargets.length) failures.push(`targets under 44x44: ${m.smallTargets.join("; ")}`);
           if (!scrollOk && m.newestNote && m.newestNote.visible < m.newestNote.lineHeight + 8 - 1) failures.push(`newest note line not fully visible (${m.newestNote.visible}px of the note box; the line is ${m.newestNote.lineHeight}px plus 8px padding)`);

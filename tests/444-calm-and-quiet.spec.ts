@@ -46,7 +46,9 @@ async function measure(page: P, card: string) {
     const unpinned = q("listening")!.dataset.barFit === "unpinned";
     // Short screens have no bottom bar: Stop listening is in the top bar there. Un-pinned, the
     // bar follows the card and the page scrolls.
-    const floor = unpinned || !bar ? innerHeight : rect(bar).top;
+    // The live words (issue 465) are pinned above the bar, unless they went under the card.
+    const strip = /^[12]$/.test(q("listening")!.dataset.strip ?? "") ? q("live-strip") : null;
+    const floor = unpinned ? innerHeight : strip ? rect(strip).top : bar ? rect(bar).top : innerHeight;
     const words = [...q(id)!.querySelectorAll<HTMLElement>(":is(h2, p, div, a, button, span):not([aria-hidden])")]
       .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()));
     const last = unpinned && bar ? rect(bar).bottom : Math.max(...words.map((el) => rect(el).bottom));
@@ -60,7 +62,11 @@ async function measure(page: P, card: string) {
       past: last - floor,
       below: last > floor + 1.5,
       label: pill?.closest('[data-shown="true"]') ? pill.textContent : null,
-      noteSeen: Math.max(rect(note).top, rect(note.closest('[data-testid="note-scroll"]')!).top) < floor - 1,
+      // The end of the newest note (designer, issue 465), or of the notes' own scrolling box.
+      noteSeen: (() => {
+        const own = note.closest<HTMLElement>('[data-testid="note-scroll"]')!;
+        return (getComputedStyle(own).overflowY === "visible" ? rect(note).bottom : Math.min(rect(note).bottom, rect(own).bottom)) <= floor + 1;
+      })(),
       overButton: !!p && getComputedStyle(pill!).visibility === "visible" && [...document.querySelectorAll("[data-listening-body] :is(button, a), .listen-bar :is(button, a)")]
         .map(rect).some((r) => r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top),
       stopOnScreen: stop.height > 0 && stop.bottom <= innerHeight + 1 && stop.top >= 0,
@@ -139,9 +145,10 @@ for (const lang of ["en", "fr", "es"] as const)
           }
       });
 
-test("calm at 390x844, 200%: no pill before the first note, Notes below with it, gone when it is scrolled to", async ({ page }) => {
+// At 200% the live words (issue 465) leave the card short: "More below" comes first there.
+test("calm at 390x844, 175%: no pill before the first note, Notes below with it, gone when it is scrolled to", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await seedSettings(page, { textStep: 4, contrast: "high" });
+  await seedSettings(page, { textStep: 3, contrast: "high" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await expect(page.getByTestId("tip-card")).toBeVisible();
