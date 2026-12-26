@@ -76,11 +76,12 @@
 
 .field input {
   width: 100%;
-  min-height: calc(56px * var(--text-scale));
-  padding: var(--space-2) var(--space-4);
+  /* Designer (PR 458): one line of its own text, and 12px above and below it. */
+  min-height: max(48px, calc(1.4em + 24px));
+  padding: var(--space-3) var(--space-4);
   font: inherit;
   font-size: calc(19px * var(--text-scale));
-  line-height: 1.25;
+  line-height: 1.4;
   color: var(--color-ink);
   background: var(--color-sheet);
   border: var(--rule-control) solid var(--color-control-border);
@@ -90,8 +91,8 @@
 /* A focused box scrolls in with its label, clear of the top bar. */
 .field input {
   scroll-margin-top: calc(var(--font-body) * var(--text-scale) * 1.6);
-  /* Clear of the "More below" pill too: 56px at most, its 12px gap and a little air. */
-  scroll-margin-bottom: 76px;
+  /* Clear of the "More below" pill and its fade too. */
+  scroll-margin-bottom: 84px;
 }
 
 .field input:focus-visible {

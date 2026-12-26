@@ -20,7 +20,7 @@ test.describe("person form (Welcome edit mode)", () => {
   test.use({ returningVisitor: true });
 
   // Missing-C frame 16 (Your person): Save is the olive pill, full width, with Not now under it.
-  test("Granola values: serif 32 title, muted 18 why, 17 bold labels, 56px white boxes radius 12, olive pill Save, Not now link", async ({
+  test("Granola values: serif 32 title, muted 18 why, 17 bold labels, one-line white boxes radius 12, olive pill Save, Not now link", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -74,7 +74,9 @@ test.describe("person form (Welcome edit mode)", () => {
     expect(m.why.color).toBe("rgb(74, 75, 70)");
     expect(m.label.size).toBeCloseTo(17, 0);
     expect(m.label.weight).toBe("700");
-    expect(m.input.h).toBeGreaterThanOrEqual(56);
+    // Designer (PR 458): one line of 19px text and 12px above and below.
+    expect(m.input.h).toBeGreaterThanOrEqual(50);
+    expect(m.input.h).toBeLessThanOrEqual(56);
     expect(m.input.radius).toBe("12px");
     expect(m.input.border).toBe("1px solid rgb(110, 104, 92)");
     expect(m.input.bg).toBe("rgb(255, 255, 255)");

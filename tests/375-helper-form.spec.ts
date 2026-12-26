@@ -48,6 +48,7 @@ for (const [width, height] of SIZES) {
           inputs: px("form input"),
           buttons: px('[data-testid="welcome-save"], [data-testid="welcome-not-now"]'),
           boxes: Math.min(...inputs.map((el) => el.getBoundingClientRect().height)),
+          tallest: Math.max(...inputs.map((el) => el.getBoundingClientRect().height)),
           hintsShown: [...document.querySelectorAll("[data-hint]")].every((el) => el.getClientRects().length > 0),
           sideways: document.documentElement.scrollWidth - innerWidth,
           pinned,
@@ -68,7 +69,10 @@ for (const [width, height] of SIZES) {
         expect(sizes.length, `${cell}: ${name}`).toBeGreaterThan(0);
         for (const s of sizes) expect(s, `${cell}: ${name}`).toBeCloseTo(base * scale, 1);
       }
-      expect(m.boxes, `${cell}: the boxes grow`).toBeGreaterThanOrEqual(56 * scale - 0.5);
+      // Designer (PR 458): one line of its own text and 12px above and below, never under 48px.
+      const line = Math.max(48, 1.4 * 19 * scale + 24);
+      expect(m.boxes, `${cell}: the boxes grow`).toBeGreaterThanOrEqual(line - 0.5);
+      expect(m.tallest, `${cell}: one line tall, not many`).toBeLessThanOrEqual(line + 6);
       expect(m.hintsShown, `${cell}: every hint shows`).toBe(true);
       expect(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
       if (m.pinned) {
@@ -77,6 +81,34 @@ for (const [width, height] of SIZES) {
         if (m.last > 1) expect(m.pill, `${cell}: words are hidden, so the pill shows`).toBe(true);
         if (m.last < -8) expect(m.pill, `${cell}: all of it shows, so no pill`).toBe(false);
       } else expect(m.pill, `${cell}: the pill until Save shows`).toBe(!m.barIn);
+      // Wherever the form is scrolled to, the pill and its fade never lie over a box or button, and the
+      // pill sits 12px above a box that is cut.
+      const faults = await page.evaluate(async () => {
+        const out: string[] = [];
+        const root = document.documentElement;
+        for (let y = 0; y <= root.scrollHeight - innerHeight; y += 23) {
+          scrollTo({ top: y, behavior: "instant" });
+          await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+          const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+          if (!frame || frame.dataset.shown !== "true" || getComputedStyle(frame).visibility !== "visible") continue;
+          const bar = document.querySelector<HTMLElement>('[data-testid="welcome-actions"]')!;
+          const edge = bar.dataset.dock === "flow" ? innerHeight : bar.getBoundingClientRect().top;
+          const p = frame.querySelector("button")!.getBoundingClientRect();
+          const end = frame.getBoundingClientRect().bottom;
+          const start = end - parseFloat(getComputedStyle(frame, "::before").height);
+          for (const el of document.querySelectorAll("form input, form button:not([tabindex='-1']), form a")) {
+            if (bar.contains(el) && bar.dataset.dock !== "flow") continue;
+            const b = el.getBoundingClientRect();
+            const what = el.getAttribute("name") ?? el.getAttribute("data-testid");
+            if (b.bottom > p.top && b.top < p.bottom) out.push(`${y}: pill over ${what}`);
+            else if (b.bottom > start + 1 && b.top < end - 1) out.push(`${y}: fade over ${what}`);
+            if (b.top < edge && b.bottom > edge + 1 && Math.abs(b.top - p.bottom - 12) > 1) out.push(`${y}: pill ${Math.round(b.top - p.bottom)}px above ${what}`);
+          }
+          if (Math.abs((p.left + p.right) / 2 - root.clientWidth / 2) > 1) out.push(`${y}: pill not centred`);
+        }
+        return out;
+      });
+      expect(faults, cell).toEqual([]);
       // A focused box is clear of the bar and the pill.
       for (const input of await page.locator("form input").all()) {
         await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
