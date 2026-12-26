@@ -2467,7 +2467,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   flex: 1;
   font-family: var(--font-family);
   font-size: calc(16px * min(var(--text-scale), 1.25));
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-v4-olive-ink);
 }
 .listening .bar-status-stop {
