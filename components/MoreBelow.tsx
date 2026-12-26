@@ -6,13 +6,22 @@ import styles from "./more-below.module.css";
 
 /** Taller than one line of words at 200% on a phone, so no line is skipped. */
 const OVERLAP_PX = 64;
+/** As in more-below.module.css: under the pill, and the fade above it. */
+const GAP_PX = 12;
+const FADE_PX = 24;
+/** Less than this between two buttons, and the pill waits. */
+const MIN_ROOM_PX = 56;
 
 /**
  * A fade and a "More below" pill at the bottom of the screen while `target` is still below it.
  * With `scroller`, the same at the bottom of that box: put it straight after the box, in a
  * positioned parent. A target taller than the box must be its last line, not the whole block.
+ * With `buttons` (for a page that scrolls as a whole; keep the array stable), the page's own buttons
+ * are never dimmed or covered: see the effect that places it.
+ * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
+ * the border, in the box's own background; the border keeps its full strength.
  */
-export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null> }) {
+export function MoreBelow({ target, scroller, buttons, panel }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; buttons?: RefObject<HTMLElement | null>[]; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -51,6 +60,57 @@ export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement 
     return () => observer.disconnect();
   }, [target, scroller]);
 
+  // Designer, Dec 26 (PR 450): where a button is cut by the screen's edge, or lies where the pill and
+  // fade would be, both stop 12px above and at that button's top edge. There they are part of the
+  // page, so they scroll with the button instead of chasing it. With no room for the pill between
+  // that button and the one before it, the pill waits: the cut button is the sign.
+  useLayoutEffect(() => {
+    const frame = box.current;
+    const button = pill.current;
+    if (!buttons?.length || !frame || !button) return;
+    const place = () => {
+      const height = button.offsetHeight;
+      const before = button.getBoundingClientRect().top;
+      const safe = parseFloat(getComputedStyle(frame).getPropertyValue("--safe")) || 0;
+      const fadeTop = window.innerHeight - safe - GAP_PX - height - FADE_PX;
+      const all = buttons
+        .map((r) => r.current?.getBoundingClientRect())
+        .filter((r): r is DOMRect => !!r && r.width > 0)
+        .sort((x, y) => x.top - y.top);
+      const at = all.findLastIndex((r) => r.top < window.innerHeight && r.bottom > fadeTop);
+      let next = "rest";
+      if (at >= 0) {
+        const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        const above = Math.max(bar, all[at - 1]?.bottom ?? 0);
+        next = all[at].top - above < Math.max(MIN_ROOM_PX, height + GAP_PX) ? "wait" : "above";
+      }
+      const moved = frame.dataset.place !== next;
+      frame.dataset.place = next;
+      if (next === "above") {
+        frame.style.top ||= "0px";
+        const off = all[at].top - frame.getBoundingClientRect().bottom;
+        if (Math.abs(off) > 0.5) frame.style.top = `${parseFloat(frame.style.top) + off}px`;
+      } else {
+        frame.style.top = "";
+      }
+      if (panel?.[0].current && panel[1].current) fadeInside(frame, panel[0].current, panel[1].current);
+      // From one side of a button to the other it fades in, rather than sliding over the button.
+      if (moved && Math.abs(button.getBoundingClientRect().top - before) > FADE_PX) frame.animate?.([{ opacity: 0 }, { opacity: 1 }], 160);
+    };
+    place();
+    // Text size, language and window changes all change one of these sizes.
+    const sizes = new ResizeObserver(place);
+    sizes.observe(document.body);
+    for (const r of buttons) if (r.current) sizes.observe(r.current);
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [buttons, panel, shown]);
+
   if (shown === null) return null;
 
   const scrollOn = () => {
@@ -75,6 +135,21 @@ export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement 
       </button>
     </div>
   );
+}
+
+/** Cuts the page's fade off at the box's top edge, and shows the box's own fade inside its border. */
+function fadeInside(frame: HTMLElement, outside: HTMLElement, inside: HTMLElement) {
+  const f = frame.getBoundingClientRect();
+  const fadeTop = f.bottom - parseFloat(getComputedStyle(frame, "::before").height);
+  const css = getComputedStyle(inside);
+  const line = parseFloat(css.borderTopWidth) || 0;
+  const b = inside.getBoundingClientRect();
+  const round = Math.max(0, (parseFloat(css.borderTopLeftRadius) || 0) - line);
+  const edges = [b.top + line - fadeTop, f.right - b.right + line, f.bottom - b.bottom + line, b.left + line - f.left];
+  frame.dataset.panel = "true";
+  frame.style.setProperty("--panel-fade", css.backgroundColor);
+  frame.style.setProperty("--panel-clip", `inset(${edges.map((e) => `${e}px`).join(" ")} round ${round}px)`);
+  frame.style.setProperty("--page-clip", `inset(0 0 ${Math.max(0, f.bottom - outside.getBoundingClientRect().top)}px 0)`);
 }
 
 /**
