@@ -31,6 +31,13 @@ async function seed(
   );
   await page.reload();
   await waitForHydration(page);
+  // The list, the row and the fonts arrive after hydration: measure only once they are in place.
+  if (call) await page.getByTestId("call-row").first().waitFor();
+  if (call && helper) await page.getByTestId("helper-line").waitFor();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  });
 }
 
 function call(id: string): Record<string, unknown> {
@@ -414,17 +421,23 @@ test.describe("377 person row", () => {
               // The scroll box reaches 4px past the list for focus rings.
               gap: start.top - (list.bottom - 4),
               pageScroll: document.documentElement.scrollHeight - window.innerHeight,
+              sideways: document.documentElement.scrollWidth - window.innerWidth,
+              left: start.left,
+              right: window.innerWidth - start.right,
             };
           });
           const cell = `list gap ${c.name} step ${step} ${lang}`;
           expect(Math.abs(m.gap - 12), `${cell}: list ends 12px above the button`).toBeLessThanOrEqual(1);
           expect(m.pageScroll, `${cell}: the page itself never scrolls`).toBeLessThanOrEqual(1);
+          expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
+          expect(m.left, `${cell}: left edge as on main`).toBeCloseTo(24, 0);
+          expect(m.right, `${cell}: right edge as on main`).toBeCloseTo(24, 0);
         });
       }
     }
   }
 
-  // Main's button edges, kept exactly: 20px side insets, 24px above the viewport
+  // Main's button edges, kept exactly: 24px side insets, 24px above the viewport
   // bottom (headless safe area is 0). Height grows with the text by design.
   for (const c of [
     { name: "320x568", width: 320, height: 568 },
@@ -442,8 +455,8 @@ test.describe("377 person row", () => {
           return { left: b.left, right: window.innerWidth - b.right, bottom: window.innerHeight - b.bottom };
         });
         const cell = `start button ${c.name} step ${step}`;
-        expect(m.left, `${cell}: left edge`).toBeCloseTo(20, 0);
-        expect(m.right, `${cell}: right edge`).toBeCloseTo(20, 0);
+        expect(m.left, `${cell}: left edge`).toBeCloseTo(24, 0);
+        expect(m.right, `${cell}: right edge`).toBeCloseTo(24, 0);
         expect(m.bottom, `${cell}: bottom edge`).toBeCloseTo(24, 0);
       });
     }

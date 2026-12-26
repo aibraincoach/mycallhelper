@@ -828,6 +828,15 @@
   }
 }
 
+/* French and Spanish have 12px page sides on phones under 400px (globals.css), not 16. */
+@media (max-width: 399px) {
+  :global(html:lang(fr)) .shell[data-has-calls="true"] .startCard,
+  :global(html:lang(es)) .shell[data-has-calls="true"] .startCard {
+    margin-left: calc(-1 * var(--space-3));
+    margin-right: calc(-1 * var(--space-3));
+  }
+}
+
 
 @media (max-width: 599.98px) {
   :global(html[lang="fr"]:is([data-text-step="3"], [data-text-step="4"])) .startButton,
