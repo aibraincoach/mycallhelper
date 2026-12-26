@@ -14,6 +14,7 @@
   text-align: center;
   gap: var(--space-5);
   padding-top: calc(120px - var(--bar-height));
+  padding-inline: var(--space-4);
   box-sizing: border-box;
 }
 
@@ -32,7 +33,6 @@
   /* 12px under the headline; the hero's own 24px gap sits above the button. */
   margin: calc(var(--space-3) - var(--space-5)) 0 0;
   max-width: 34em;
-  padding: 0 var(--space-4);
   box-sizing: border-box;
   font-size: calc(18px * var(--text-scale));
   line-height: 1.45;

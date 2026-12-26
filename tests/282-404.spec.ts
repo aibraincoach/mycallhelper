@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
+import { previewLang } from "./i18n-helpers";
 
 // Issue 282 item 8: the 404 keeps the full top bar, puts "I can't find this page." in Literata
 // 400 56px (36px phones) 120px from the top with the 18px line 12px below and the black pill
@@ -73,7 +74,7 @@ test.describe("404 band", () => {
     expect(m.line.text).toBe("This page isn't here. The link may be old or typed wrong.");
     expect(m.line.size).toBeCloseTo(18, 0);
     expect(m.pill.gap).toBeCloseTo(24, 0);
-    expect(m.pill.bg).toBe("rgb(19, 20, 15)");
+    expect(m.pill.bg).toBe("rgb(70, 82, 26)");
     expect(m.pill.radius).toBe("999px");
     expect(m.band.bg).toBe("rgb(201, 214, 91)");
     expect(m.band.radius).toBe("24px");
@@ -132,4 +133,35 @@ test.describe("404 band", () => {
     expect(m.band).toBeGreaterThan(568);
     expect(await midWordBreaks(page)).toEqual([]);
   });
+
+  for (const c of [
+    { name: "320x568", width: 320, height: 568 },
+    { name: "390x844", width: 390, height: 844 },
+  ] as const) {
+    for (const lang of ["en", "fr", "es"] as const) {
+      test(`404 ${c.name} 200% ${lang}: 16px clear at both sides, no sideways scroll`, async ({ page }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: 4, contrast: "normal" });
+        if (lang !== "en") await previewLang(page, lang);
+        await page.goto(`${APP}missing-page`);
+        await waitForHydration(page);
+        await page.evaluate(() => document.fonts.ready);
+        const m = await page.evaluate(() => {
+          const q = (sel: string) => document.querySelector(`[data-testid="not-found"] ${sel}`)!.getBoundingClientRect();
+          const t = q("h1");
+          const l = q("p");
+          const b = q("a");
+          return {
+            left: Math.min(t.left, l.left, b.left),
+            right: Math.max(t.right, l.right, b.right),
+            sideways: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+        const cell = `404 ${c.name} 200% ${lang}`;
+        expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
+        expect(m.left, `${cell}: 16px clear on the left`).toBeGreaterThanOrEqual(16);
+        expect(m.right, `${cell}: 16px clear on the right`).toBeLessThanOrEqual(c.width - 16);
+      });
+    }
+  }
 });

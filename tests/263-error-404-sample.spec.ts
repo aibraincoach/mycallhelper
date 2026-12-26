@@ -146,6 +146,7 @@ test.describe("404 / not found", () => {
       const bandBtn = card.querySelector("a")!;
       const r = wrap.getBoundingClientRect();
       const tr = title.getBoundingClientRect();
+      const lr = wrap.querySelector("p")!.getBoundingClientRect();
       const br = btn.getBoundingClientRect();
       return {
         align: getComputedStyle(wrap.firstElementChild!).alignItems,
@@ -153,7 +154,8 @@ test.describe("404 / not found", () => {
         weight: cs.fontWeight,
         size: parseFloat(cs.fontSize),
         titleTop: tr.top,
-        pillGap: br.top - tr.bottom,
+        lineGap: lr.top - tr.bottom,
+        pillGap: br.top - lr.bottom,
         bg: bcs.backgroundColor,
         color: bcs.color,
         radius: bcs.borderTopLeftRadius,
@@ -192,6 +194,7 @@ test.describe("404 / not found", () => {
     expect(m.weight).toBe("400");
     expect(m.size).toBeCloseTo(36, 0);
     expect(m.titleTop).toBeCloseTo(120, 0);
+    expect(m.lineGap).toBeCloseTo(12, 0);
     expect(m.pillGap).toBeCloseTo(24, 0);
     // V3 olive primaries: the Go to My calls pill is the brand olive with white text.
     expect(m.bg).toBe("rgb(70, 82, 26)");
