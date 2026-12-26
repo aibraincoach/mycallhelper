@@ -17,37 +17,47 @@ test.describe("live transcript strip", () => {
     await page.waitForFunction(() => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript);
   });
 
-  test("finished words appear as notes, in order, none lost", async ({ page }) => {
-    // V4-1 (issue 318) retired the live strip: the words heard live show up as
-    // notes instead. Same promise: everything heard lands, in order, none lost.
-    await expect(page.getByTestId("note")).toHaveCount(0);
+  test("partial words appear while spoken, then stay as finished rows, in order", async ({ page }) => {
+    // Nothing heard yet: no strip.
+    await expect(page.getByTestId("live-strip")).toHaveCount(0);
+    const t0 = Date.now();
+    await sayPartial(page, "Hi, this is Kevin");
+    await expect(
+      page.getByTestId("live-strip").getByTestId("transcript-text").filter({ hasText: "Hi, this is Kevin" }),
+    ).toBeVisible({ timeout: 10_000 });
+    // Words land within about a second or two of speech (issue #250).
+    expect(Date.now() - t0).toBeLessThan(2000);
     await say(page, "Hi, this is Kevin from the phone company.");
-    await say(page, "There is a problem with my bill.");
-    const notes = page.getByTestId("note");
-    await expect(notes).toHaveCount(2, { timeout: 10_000 });
-    const lines = await notes.allInnerTexts();
+    await sayPartial(page, "There is a problem");
+    await expect(
+      page.getByTestId("live-strip").getByTestId("transcript-text").filter({ hasText: "There is a problem" }),
+    ).toBeVisible({ timeout: 10_000 });
+    // Issue 281: the strip shows the last two segments as two rows, never one run-on line.
+    const rows = page.getByTestId("live-strip").getByTestId("transcript-row");
+    await expect(rows).toHaveCount(2);
+    const lines = await rows.getByTestId("transcript-text").allInnerTexts();
     expect(lines.length).toBe(2);
     expect(lines[0]).toContain("Kevin from the phone company");
     expect(lines[1]).toContain("There is a problem");
   });
 
-  test("the notes are the demo call's own log region", async ({ page }) => {
-    await say(page, "Hello?");
-    const notes = page.getByTestId("notes");
-    await expect(notes).toBeVisible({ timeout: 10_000 });
-    await expect(notes).toContainText("Hello?");
+  test("the strip is the demo call's own log region", async ({ page }) => {
+    await sayPartial(page, "Hello?");
+    const strip = page.getByTestId("live-strip");
+    await expect(strip).toBeVisible({ timeout: 10_000 });
+    await expect(strip).toHaveAttribute("role", "log");
   });
 
-  test("the notes stick to the newest line when they overflow", async ({ page }) => {
+  test("the strip sticks to its newest line when it overflows", async ({ page }) => {
     await say(page, SAMPLE_LINES[0]);
     await say(page, SAMPLE_LINES[1]);
     await sayPartial(
       page,
       "As a loyal customer you get a fifty dollar credit and I need you to confirm your full name and home address so I can update the account right now today",
     );
-    const scroll = page.getByTestId("note-scroll");
-    await expect(page.getByTestId("note")).toHaveCount(2, { timeout: 10_000 });
-    const stuck = await scroll.evaluate((el) => ({
+    const strip = page.getByTestId("live-strip");
+    await expect(strip).toBeVisible({ timeout: 10_000 });
+    const stuck = await strip.evaluate((el) => ({
       overflow: el.scrollHeight - el.clientHeight,
       atBottom: el.scrollTop + el.clientHeight >= el.scrollHeight - 2,
     }));
@@ -55,58 +65,90 @@ test.describe("live transcript strip", () => {
     expect(stuck.atBottom).toBe(true);
   });
 
-  test("V3: no date or Notes chip during a call; the words show once, as a note", async ({ page }) => {
+  test("V3: no date or Notes chip during a call; the live strip shows the words once", async ({ page }) => {
     await say(page, SAMPLE_LINES[0]);
+    await sayPartial(page, "Still speaking right now");
+    await expect(page.getByTestId("live-strip")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("date-chip")).toHaveCount(0);
     await expect(page.getByTestId("notes-chip")).toHaveCount(0);
-    // V4-1 retired the strip: the heard words show once, as a note.
-    const notes = page.getByTestId("note");
-    await expect(notes).toHaveCount(1, { timeout: 10_000 });
-    await expect(notes.first()).toContainText(SAMPLE_LINES[0]);
+    await expect(page.getByTestId("live-strip")).toContainText("Still speaking right now");
     // The word-for-word rows are still there for the saved call, but hidden on the live screen.
     await expect(page.getByTestId("full-text")).toBeHidden();
   });
 
-  test("issue 281: two finished segments are two notes in order, never one run-on line", async ({ page }) => {
+  test("issue 281: the strip is two transcript rows in the exact row style, 1px top hairline", async ({ page }) => {
     await say(page, "Hello, this is Kevin.");
     await say(page, "I have a question about my bill.");
-    // V4-1 retired the strip's exact row style with it: the same promise now is
-    // two notes, in order. Note styling itself is proven in the squint suites.
-    const notes = page.getByTestId("note");
-    await expect(notes).toHaveCount(2, { timeout: 10_000 });
-    const lines = await notes.allInnerTexts();
-    expect(lines.length).toBe(2);
-    expect(lines[0]).toContain("Hello, this is Kevin");
-    expect(lines[1]).toContain("question about my bill");
+    await sayPartial(
+      page,
+      "As a loyal customer you get a fifty dollar credit and I need you to confirm your full name and home address so I can update the account right now today",
+    );
+    const strip = page.getByTestId("live-strip");
+    await expect(strip).toBeVisible({ timeout: 10_000 });
+    const m = await strip.evaluate((el) => {
+      const outer = getComputedStyle(el.parentElement!);
+      const rows = [...el.querySelectorAll<HTMLElement>('[data-testid="transcript-row"]')];
+      const text = el.querySelector<HTMLElement>('[data-testid="transcript-text"]')!;
+      const time = el.querySelector<HTMLElement>('[data-testid="transcript-time"]')!;
+      const ts = getComputedStyle(text);
+      const tm = getComputedStyle(time);
+      return {
+        rows: rows.length,
+        borderTopWidth: outer.borderTopWidth,
+        borderTopColor: outer.borderTopColor,
+        bg: ts.backgroundColor,
+        color: ts.color,
+        weight: ts.fontWeight,
+        fontSize: parseFloat(ts.fontSize),
+        radius: ts.borderTopLeftRadius,
+        timeFamily: tm.fontFamily.toLowerCase(),
+        timeWeight: tm.fontWeight,
+        timeSize: tm.fontSize,
+        timeColor: tm.color,
+        timeVariant: tm.fontVariantNumeric,
+        timeWidth: time.getBoundingClientRect().width,
+        overflow: el.scrollHeight - el.clientHeight,
+      };
+    });
+    expect(m.rows).toBe(2);
+    expect(m.borderTopWidth).toBe("1px");
+    expect(m.borderTopColor).toBe("rgb(230, 231, 225)");
+    expect(m.bg).toBe("rgb(241, 242, 237)");
+    expect(m.color).toBe("rgb(19, 20, 15)");
+    expect(m.weight).toBe("400");
+    expect(m.fontSize).toBe(17);
+    expect(m.radius).toBe("12px");
+    expect(m.timeFamily).toContain("literata");
+    expect(m.timeWeight).toBe("500");
+    expect(m.timeSize).toBe("14px");
+    expect(m.timeColor).toBe("rgb(74, 75, 70)");
+    expect(m.timeVariant).toBe("tabular-nums");
+    expect(m.timeWidth).toBe(40);
+    expect(m.overflow).toBeGreaterThan(0);
   });
 
-  test("designer ruling: under 400px at 175%+ the words still arrive as a note", async ({ page }) => {
+  test("designer ruling: strip is hidden under 400px wide at 175%+", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: SARAH });
-    // V4-1 retired the strip, so there is nothing to hide: the promise is that no
-    // word is lost at large text. The finished segment lands as a note.
-    await say(page, "Hi, this is Kevin from the phone company.");
-    const notes = page.getByTestId("note");
-    await expect(notes).toHaveCount(1, { timeout: 10_000 });
-    await expect(notes.first()).toContainText("Kevin from the phone company");
-    await expect(page.getByTestId("live-strip")).toHaveCount(0);
+    await sayPartial(page, "Hi, this is Kevin from the phone company");
+    await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+    await expect(page.getByTestId("live-strip")).toBeHidden();
   });
 
   for (const height of [520, 560] as const) {
-    test(`designer follow-up: words still arrive as a note on short landscape screens at 175%+ (1180x${height})`, async ({
+    test(`designer follow-up: strip is hidden on short landscape screens at 175%+ (1180x${height})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 1180, height });
       await seedSettings(page, { textStep: 4, contrast: "normal" });
       await routeChecks(page, sampleReply);
       await openScripted(page, { helper: SARAH });
-      await say(page, "Hi, this is Kevin from the phone company.");
+      await sayPartial(page, "Hi, this is Kevin from the phone company");
       await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
-      await expect(page.getByTestId("note").first()).toContainText("Kevin from the phone company");
-      await expect(page.getByTestId("live-strip")).toHaveCount(0);
-      await expect(page.getByTestId("listen-live")).toHaveCount(0);
+      await expect(page.getByTestId("live-strip")).toBeHidden();
+      await expect(page.getByTestId("listen-live")).toBeHidden();
     });
   }
 
