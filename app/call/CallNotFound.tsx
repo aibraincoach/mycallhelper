@@ -19,8 +19,8 @@ export function CallNotFound() {
   const endRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLAnchorElement>(null);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, []);
-  // The scroll box is a tab stop only while it scrolls; in fits state it would
-  // be a stop that does nothing. Kept while focused so focus is never lost.
+  // A tab stop only while the box scrolls itself; when everything fits, or the
+  // page scrolls, it would do nothing. Kept while focused so focus is never lost.
   const [boxHeld, setBoxHeld] = useState(false);
   return (
     <div className={styles.wrap} data-testid="call-not-found" ref={layoutRef}>
@@ -28,7 +28,7 @@ export function CallNotFound() {
         className={styles.scroll}
         data-testid="call-not-found-scroll"
         ref={scrollRef}
-        tabIndex={fit === "fits" && !boxHeld ? undefined : 0}
+        tabIndex={fit === "pinned" || fit === "split" || boxHeld ? 0 : undefined}
         onFocus={(e) => {
           if (e.target === e.currentTarget) setBoxHeld(true);
         }}

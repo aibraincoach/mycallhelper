@@ -37,8 +37,8 @@ export function ProblemScreen() {
   const tryAgainRef = useRef<HTMLButtonElement>(null);
   const myCallsRef = useRef<HTMLAnchorElement>(null);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, [kind]);
-  // The scroll box is a tab stop only while it scrolls; in fits state it would
-  // be a stop that does nothing. Kept while focused so focus is never lost.
+  // A tab stop only while the box scrolls itself; when everything fits, or the
+  // page scrolls, it would do nothing. Kept while focused so focus is never lost.
   const [boxHeld, setBoxHeld] = useState(false);
 
   const tryAgain = async () => {
@@ -63,7 +63,7 @@ export function ProblemScreen() {
         className={styles.scroll}
         data-testid="problem-scroll"
         ref={scrollRef}
-        tabIndex={fit === "fits" && !boxHeld ? undefined : 0}
+        tabIndex={fit === "pinned" || fit === "split" || boxHeld ? 0 : undefined}
         onFocus={(e) => {
           if (e.target === e.currentTarget) setBoxHeld(true);
         }}
