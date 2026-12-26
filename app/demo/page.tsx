@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart, sampleReturnStore } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
+import { HugLabel } from "@/components/HugLabel";
+import { MoreBelow } from "@/components/MoreBelow";
 import styles from "./demo.module.css";
 
 /** How long /demo waits for the browser to start audio by itself before asking for a press. */
@@ -20,6 +22,11 @@ export default function DemoEntryPage() {
   const d = useT().demo;
   const router = useRouter();
   const [needsPress, setNeedsPress] = useState(false);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const ticksEndRef = useRef<HTMLLIElement>(null);
+  /** Height of the pinned button's bar; 0 where the button follows the words. */
+  const [dock, setDock] = useState<number | null>(null);
 
   useEffect(() => {
     let done = false;
@@ -51,6 +58,20 @@ export default function DemoEntryPage() {
     };
   }, [router]);
 
+  useLayoutEffect(() => {
+    const pin = pinRef.current;
+    if (!pin) return;
+    const measure = () => setDock(getComputedStyle(pin).position === "fixed" ? pin.offsetHeight : 0);
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(pin);
+    window.addEventListener("resize", measure);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [needsPress]);
+
   if (!needsPress) return null;
 
   return (
@@ -58,8 +79,8 @@ export default function DemoEntryPage() {
       <h1 className={styles.title}>{d.title}</h1>
       <p className={styles.lede}>{d.lede}</p>
       <ul className={styles.ticks}>
-        {d.ticks.map((tick) => (
-          <li key={tick} className={styles.tick}>
+        {d.ticks.map((tick, i) => (
+          <li key={tick} ref={i === d.ticks.length - 1 ? ticksEndRef : undefined} className={styles.tick}>
             <svg className={styles.check} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
               <path d="M5 12.5l4.5 4.5L19 7" />
             </svg>
@@ -67,8 +88,10 @@ export default function DemoEntryPage() {
           </li>
         ))}
       </ul>
-      <div className={styles.pin}>
+      {dock === null ? null : <MoreBelow key={dock > 0 ? "pinned" : "flow"} target={dock > 0 ? ticksEndRef : startRef} dock={dock} />}
+      <div className={styles.pin} ref={pinRef}>
         <button
+          ref={startRef}
           type="button"
           className={styles.startButton}
           data-testid="demo-start-button"
@@ -80,7 +103,7 @@ export default function DemoEntryPage() {
           <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.play}>
             <path d="M7 4.5v15l12.5-7.5z" />
           </svg>
-          <span>{d.start}</span>
+          <HugLabel>{d.start}</HugLabel>
         </button>
         <p className={styles.hint}>{d.hint}</p>
       </div>
