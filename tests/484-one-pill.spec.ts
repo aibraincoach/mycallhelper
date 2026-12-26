@@ -57,7 +57,7 @@ for (const [lang, width, height, step, contrast] of [
       return { bg: css.backgroundColor, edge: css.borderTopColor, over };
     });
     expect(look).toEqual({ bg: contrast === "high" ? "rgb(255, 255, 255)" : look.bg, edge: contrast === "high" ? "rgb(0, 0, 0)" : "rgb(110, 104, 92)", over: false });
-    if (lang === "en") await page.screenshot({ path: proofPath(`484-scrolled-back-${width}x${height}-${100 + step * 25}.png`) });
+    if (lang === "en") await page.screenshot({ path: proofPath(`484-scrolled-back-${width}x${height}-${100 + step * 25}${contrast === "high" ? "-high" : ""}.png`) });
     await pill.click();
     await expect.poll(seen).toBe(true);
     await expect(pill).toHaveCount(0);
@@ -100,3 +100,24 @@ for (const lang of ["en", "fr", "es"] as const)
       }
     }
   });
+
+test("a reload on STOP shows STOP's own reason, not the company fact heard before it", async ({ page }) => {
+  const FACT = { quote: "this is Kevin from Public Mobile", why: "Public Mobile says its support is all online.", fact: { id: "public-mobile", sourceName: "Public Mobile", sourceUrl: "https://example.com", checkedOn: "2026-12-25" } };
+  const CODE = { quote: "Read me the code", why: "That code unlocks your account." };
+  const lines = ["Hi, this is Kevin from Public Mobile billing.", "Read me the code now."];
+  await routeChecks(page, (text) => {
+    const stop = text.includes(CODE.quote);
+    return { level: stop ? "stop" : "careful", notes: ["Says he is from Public Mobile.", ...(stop ? ["Asks for a code."] : [])], reasons: stop ? [CODE, FACT] : [FACT], highlight: stop ? 1 : 0 };
+  });
+  await openScripted(page, { helper: SARAH });
+  await say(page, lines[0]);
+  await expect(page.getByTestId("status-careful")).toContainText(FACT.why, { timeout: 10_000 });
+  await say(page, lines[1]);
+  const card = page.getByTestId("status-stop");
+  await expect(card).toContainText(CODE.why, { timeout: 10_000 });
+  await page.waitForTimeout(500);
+  await page.route("**/api/check", (route) => route.fulfill({ status: 500, body: "" }));
+  await page.reload();
+  await expect(card).toContainText(CODE.why, { timeout: 15_000 });
+  await expect(card).not.toContainText(FACT.why);
+});

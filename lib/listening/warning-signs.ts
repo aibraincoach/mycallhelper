@@ -133,9 +133,13 @@ export function addReasons(
   return { signs, onCard: card?.id ?? null };
 }
 
-/** The latest reply's reasons, then the others heard since the warning began; at most `most`, checked facts first. */
-export function everyReason(reasons: Reason[], signs: Sign[], most = Infinity): Reason[] {
+/**
+ * The latest reply's reasons, then the others heard since the warning began, checked facts first. On STOP the
+ * reason it shows, the first of `reasons`, stays first: a list cut short never loses it (issue 97), and a reload shows it again.
+ */
+export function everyReason(reasons: Reason[], signs: Sign[], stop: boolean): Reason[] {
   const now = new Set(reasons.map((r) => clean(r.quote)));
   const all = [...reasons, ...signs.filter((s) => !s.quotes.some((q) => now.has(q))).map((s) => s.reason)];
-  return [...all.filter((r) => r.fact), ...all.filter((r) => !r.fact)].slice(0, most);
+  const shown = stop && reasons.length ? all.splice(0, 1) : [];
+  return [...shown, ...all.filter((r) => r.fact), ...all.filter((r) => !r.fact)];
 }

@@ -110,7 +110,7 @@ export function falseAlarm(state: LevelState, textLength = 0, note: string = FAL
     ...state,
     level: "ok",
     dismissedAt: textLength,
-    reasonsAtDismiss: state.reasons.length || state.signs.length ? everyReason(state.reasons, state.signs) : state.reasonsAtDismiss,
+    reasonsAtDismiss: state.reasons.length || state.signs.length ? everyReason(state.reasons, state.signs, state.level === "stop") : state.reasonsAtDismiss,
     ...NO_SIGNS,
     ownNotes: [...state.ownNotes, { after: state.notes.length, text: note }],
   };
@@ -165,10 +165,10 @@ export function shownNotes(state: LevelState): ShownNote[] {
  */
 export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; moreReasons?: number; falseAlarm: boolean } {
   const dismissed = state.dismissedAt !== null && state.level === "ok";
-  const all = dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs);
+  const all = dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, state.level === "stop");
   return {
     verdict: state.highest,
-    reasons: everyReason(all, [], MOST_REASONS),
+    reasons: all.slice(0, MOST_REASONS),
     // How many didn't fit in the list (designer, PR 484); none: not set.
     moreReasons: Math.max(0, all.length - MOST_REASONS) + (state.uncounted ?? 0) || undefined,
     falseAlarm: dismissed,

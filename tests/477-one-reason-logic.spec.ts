@@ -105,3 +105,20 @@ test("STOP is untouched: its first reason, one tag, no extra lines", () => {
   expect(s.reasons[0]).toEqual(CUT);
   expect(lines(s)).toEqual(N2);
 });
+
+test("the reason STOP shows stays first in the saved call, however many company facts came before it (issue 97)", () => {
+  const text = "alpha bravo charlie delta echo foxtrot. Read me the code we texted you.";
+  const facts = text.split(".")[0].split(" ").map((quote) => ({ quote, why: "w", fact: fact(quote) }) as Reason);
+  const code: Reason = { quote: "Read me the code we texted you", why: "That code unlocks your account." };
+  let s = say(INITIAL_LEVEL_STATE, 1, facts, ["Says many names."], 0, text.split(".")[0]);
+  s = say(s, 2, [code, facts[5]], ["Says many names.", "Asks for a code."], 1, text, "stop");
+  for (const state of [s, falseAlarm(s, text.length)]) {
+    expect(callOutcome(state).reasons.map((r) => r.quote)).toEqual([code.quote, "foxtrot", "alpha", "bravo", "charlie"]);
+    expect(callOutcome(state).moreReasons).toBe(2);
+  }
+  // A reload reads the saved list: STOP shows its first reason.
+  const saved = callOutcome(s).reasons;
+  expect(callOutcome({ ...INITIAL_LEVEL_STATE, level: "stop", highest: "stop", reasons: saved, uncounted: 2 })).toMatchObject({ reasons: saved, moreReasons: 2 });
+  // On Be careful there is no such reason: the facts come first.
+  expect(callOutcome(say(INITIAL_LEVEL_STATE, 1, [code, ...facts], ["n"], 0, text)).reasons.every((r) => r.fact)).toBe(true);
+});

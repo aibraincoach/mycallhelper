@@ -109,6 +109,15 @@ test("keptReasons #97: at most five, in-call first", () => {
   expect(got.map((r) => r.quote)).toEqual(["one", "two", "three", "four", "five"]);
 });
 
+test("keptReasons #97: a company fact from the summary never pushes out the reason STOP showed", () => {
+  const text = `one two three four five. ${TEXT}`;
+  const withFact = (quote: string) => ({ quote, why: "w", fact: { id: quote, sourceName: "x", sourceUrl: "https://example.com", checkedOn: "2026-12-25" } });
+  const heard = [CODE, ...["one", "two", "three", "four"].map(withFact)];
+  const got = reasonsAfterSummary(call({ fullText: text, reasons: heard }), [withFact("five")], "stop", "stop");
+  expect(got.reasons[0]).toEqual(CODE);
+  expect(got).toMatchObject({ more: 1, reasons: { length: MAX_KEPT_REASONS } });
+});
+
 test("keptReasons #97: a false alarm keeps the reasons on screen at the press first", () => {
   expect(keptReasons(call({ falseAlarm: true }), [LESSER], "stop", "careful")).toEqual([CODE, LESSER]);
 });

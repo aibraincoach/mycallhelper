@@ -320,7 +320,7 @@ export const MAX_KEPT_REASONS = 5;
  * - A summary reason whose quote is not in the call text is dropped (#78; the
  *   in-call check's own rule).
  * - Every reason heard during the call stays (#97, issue 477), then the summary's
- *   own that quote other words, at most 5, checked facts kept first. `more` counts the rest.
+ *   own that quote other words, at most 5: the reason STOP showed, checked facts, the others. `more` counts the rest.
  * - A call that is calm in the end has only the genuine summary reasons.
  */
 export function reasonsAfterSummary(
@@ -332,9 +332,10 @@ export function reasonsAfterSummary(
   const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
   if (mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return { reasons: verified, more: 0 };
   const { signs } = addReasons(NO_SIGNS, { reasons: [...call.reasons, ...verified], notes: [], highlight: null }, call.fullText);
+  const all = everyReason(call.reasons, signs, inCallVerdict === "stop");
   return {
-    reasons: everyReason([], signs, MAX_KEPT_REASONS),
-    more: Math.max(0, signs.length - MAX_KEPT_REASONS) + (call.moreReasons ?? 0),
+    reasons: all.slice(0, MAX_KEPT_REASONS),
+    more: Math.max(0, all.length - MAX_KEPT_REASONS) + (call.moreReasons ?? 0),
   };
 }
 
