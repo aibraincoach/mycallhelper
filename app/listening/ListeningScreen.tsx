@@ -14,11 +14,12 @@ import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/lis
 import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
 import { endCall, newListeningWrites } from "@/lib/listening/end-call";
 import { formatElapsed, listeningBarStore } from "@/lib/listening/top-bar-store";
-import { INITIAL_LEVEL_STATE, callOutcome, type LevelState } from "@/lib/listening/level";
+import { INITIAL_LEVEL_STATE, callOutcome, cardReason, shownNotes, type LevelState } from "@/lib/listening/level";
+import { addReasons, type Signs } from "@/lib/listening/warning-signs";
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
-import { useWarningRoom } from "@/lib/listening/use-warning-room";
+import { useTallestReason, useWarningRoom } from "@/lib/listening/use-warning-room";
 import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
@@ -49,6 +50,7 @@ import "./listening-artboard.css";
 
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
 const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
+const SIGNS_KEY = (id: string) => `mch.signs.${id}`; // sessionStorage: every reason of the warning on screen (issue 477)
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
 /**
  * Slice 47: a "Try again" that has heard nothing back by now has failed. Just past the check's
@@ -96,6 +98,20 @@ function newCallRecord(lang: Lang = "en"): CallRecord {
     falseAlarm: false,
     hungUp: false,
   };
+}
+
+/** What the notes under a warning say, to know when they change (issue 477: reasons can be added there). */
+const noteLines = (state: LevelState) => JSON.stringify([shownNotes(state).map((n) => [n.text, n.careful]), state.reasons]);
+
+/** Issue 477: after a reload, the reasons as they were on screen; from the saved call if this tab has none. */
+function restoredSigns(call: CallRecord): Signs {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(SIGNS_KEY(call.id)) ?? "null") as Signs | null;
+    if (kept?.signs.length) return kept;
+  } catch {
+    /* an unreadable entry: from the saved call */
+  }
+  return addReasons({ signs: [], onCard: null }, { reasons: call.reasons, notes: call.notes, highlight: null }, call.fullText);
 }
 
 /** This tab's active call, if a reload may resume it. Reads only; creates and deletes nothing. */
@@ -793,6 +809,7 @@ export function ListeningScreen() {
           reasons: dismissed ? [] : call.reasons,
           reasonsAtDismiss: dismissed ? call.reasons : [],
           dismissedAt: dismissed ? call.fullText.length : null,
+          ...(dismissed || call.verdict === "ok" ? {} : restoredSigns(call)),
         };
         outcomeWrittenRef.current = JSON.stringify(callOutcome(levelRef.current));
         shownRef.current = levelRef.current;
@@ -863,8 +880,11 @@ export function ListeningScreen() {
         // warning ahead of one pending notes state, at least 3 s apart.
         const shown = shownRef.current;
         const warningChanged =
-          next.level !== shown.level || JSON.stringify(next.reasons) !== JSON.stringify(shown.reasons);
-        const notesAdded = next.notes.length > shown.notes.length;
+          next.level !== shown.level ||
+          (next.level === "careful"
+            ? JSON.stringify(cardReason(next)) !== JSON.stringify(cardReason(shown))
+            : JSON.stringify(next.reasons) !== JSON.stringify(shown.reasons));
+        const notesAdded = next.notes.length > shown.notes.length || (next.level === "careful" && noteLines(next) !== noteLines(shown));
         const pump = () => {
           queueTimerRef.current = null;
           const pending = pendingRef.current;
@@ -894,7 +914,9 @@ export function ListeningScreen() {
           lastChangeAtRef.current = Date.now();
         } else if (warningChanged || notesAdded) {
           if (warningChanged) {
-            pendingRef.current.warning = notesAdded ? { ...next, notes: next.notes.slice(0, shown.notes.length) } : next;
+            pendingRef.current.warning = notesAdded
+              ? { ...next, notes: next.notes.slice(0, shown.notes.length), signs: next.signs.filter((s) => s.id === next.onCard || shown.signs.some((was) => was.id === s.id)) }
+              : next;
             pendingRef.current.notes = notesAdded ? next : null;
           } else if (notesAdded) {
             pendingRef.current.notes = next;
@@ -917,6 +939,11 @@ export function ListeningScreen() {
           if (key !== outcomeWrittenRef.current) {
             outcomeWrittenRef.current = key;
             void writesRef.current.track(setCallOutcome(call.id, outcome));
+          }
+          try {
+            sessionStorage.setItem(SIGNS_KEY(call.id), JSON.stringify({ signs: next.signs, onCard: next.onCard } satisfies Signs));
+          } catch {
+            /* storage is full or off: a reload uses the saved call */
           }
         }
       },
@@ -1235,7 +1262,7 @@ export function ListeningScreen() {
     }
   }
   const fitKey = [
-    JSON.stringify(levelState.reasons),
+    JSON.stringify([levelState.reasons, levelState.signs, levelState.onCard]),
     helper?.phone ?? "",
     showReminder,
     shownProblem ?? "",
@@ -1267,7 +1294,7 @@ export function ListeningScreen() {
     ? [...segments, { at: elapsedNow, text: partial, live: true }]
     : segments;
   const highlightQuotes =
-    levelState.level === "careful" || levelState.level === "stop" ? levelState.reasons.map((r) => r.quote) : [];
+    levelState.level === "careful" ? [...levelState.reasons, ...levelState.signs.map((s) => s.reason)].map((r) => r.quote) : levelState.level === "stop" ? levelState.reasons.map((r) => r.quote) : [];
 
   // V4 meta line: "Sample call · Today, 10:30 AM" (sample) or "Today, 10:30 AM" (real call).
   // Computed on the client only (SSR is UTC; the person's local time would mismatch).
@@ -1368,6 +1395,7 @@ export function ListeningScreen() {
     },
     `${fitKey}|${barFit}|${levelState.notes.length}`,
   );
+  useTallestReason(cardRef, levelState.level === "careful", cardReason(levelState)?.quote ?? "");
 
   if (!cleared) return null;
 
@@ -1468,6 +1496,7 @@ export function ListeningScreen() {
               quotes={highlightQuotes}
               voicesNote={words.notes.voicesNote}
               times={noteTimesRef.current}
+              startedAt={callStartIso}
               view="notes"
             />
           </>

@@ -20,6 +20,7 @@
 import type { Reason } from "@/lib/server/scam-check/contracts";
 import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
 import { en } from "@/lib/i18n";
+import { addReasons, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
 
 export type Level = "ok" | "careful" | "stop";
 
@@ -32,7 +33,10 @@ export function maxLevel(a: Level, b: Level): Level {
   return RANK[b] > RANK[a] ? b : a;
 }
 
-export type LevelState = {
+/** As in lib/db.ts (MAX_KEPT_REASONS), which needs a browser. */
+const MOST_REASONS = 5;
+
+export type LevelState = Signs & {
   level: Level;
   notes: string[];
   reasons: Reason[];
@@ -67,13 +71,14 @@ export const INITIAL_LEVEL_STATE: LevelState = {
   ownNotes: [],
   highest: "ok",
   reasonsAtDismiss: [],
+  ...NO_SIGNS,
 };
 
 /**
  * Apply one check reply. Never lowers the level. `judgedText` is the running
  * text the reply was judged on (needed after a false alarm).
  */
-export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""): LevelState {
+export function applyReply(state: LevelState, reply: CheckReply, judgedText = "", seen: number | null = null): LevelState {
   let replyLevel = reply.level;
   if (state.dismissedAt !== null && replyLevel !== "ok") {
     // PM decision C: only a warning sign spoken after the press may raise it again.
@@ -89,6 +94,8 @@ export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""
     next.highlight = reply.highlight;
     next.notesSeq = reply.seq;
   }
+  // Issue 477: every reason heard while the warning is up, not only this reply's.
+  if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : reply, judgedText, state.dismissedAt ?? 0, seen));
   return next;
 }
 
@@ -101,22 +108,49 @@ export function falseAlarm(state: LevelState, textLength = 0, note: string = FAL
     ...state,
     level: "ok",
     dismissedAt: textLength,
-    reasonsAtDismiss: state.reasons.length ? state.reasons : state.reasonsAtDismiss,
+    reasonsAtDismiss: state.reasons.length || state.signs.length ? everyReason(state.reasons, state.signs, MOST_REASONS) : state.reasonsAtDismiss,
+    ...NO_SIGNS,
     ownNotes: [...state.ownNotes, { after: state.notes.length, text: note }],
   };
 }
 
-/** The notes to show: the model's notes with the app's own notes at their place. */
-export function shownNotes(state: LevelState): Array<{ text: string; own: boolean; modelIndex: number | null }> {
-  const out: Array<{ text: string; own: boolean; modelIndex: number | null }> = [];
-  const own = [...state.ownNotes].sort((a, b) => a.after - b.after);
+/** The reason on the Be careful card (issue 477). */
+export function cardReason(state: LevelState): Reason | undefined {
+  return state.signs.find((s) => s.id === state.onCard)?.reason ?? state.reasons[0];
+}
+
+export type ShownNote = {
+  text: string;
+  own: boolean;
+  modelIndex: number | null;
+  /** Issue 477: tagged Be careful. */
+  careful?: boolean;
+  /** Issue 477: a reason that no note tells, in a line of its own; `seen` is when it came. */
+  said?: { reason: Reason; seen: number | null };
+};
+
+/** The notes to show: the model's notes, with the app's own notes and lines at their place. */
+export function shownNotes(state: LevelState): ShownNote[] {
+  const out: ShownNote[] = [];
+  const own: Array<{ after: number; note: ShownNote }> = state.ownNotes.map((n) => ({ after: n.after, note: { text: n.text, own: true, modelIndex: null } }));
+  const tagged = new Set<number>();
+  if (state.level === "careful") {
+    if (state.highlight !== null) tagged.add(state.highlight);
+    for (const sign of state.signs) {
+      const at = sign.note === null ? -1 : findNote(state.notes, sign.note);
+      if (at >= 0) tagged.add(at);
+      else if (sign.id !== state.onCard)
+        own.push({ after: sign.after, note: { text: sign.reason.quote, own: false, modelIndex: null, careful: true, said: { reason: sign.reason, seen: sign.seen } } });
+    }
+  }
+  own.sort((a, b) => a.after - b.after);
   let k = 0;
   for (let i = 0; i <= state.notes.length; i += 1) {
     while (k < own.length && Math.min(own[k].after, state.notes.length) === i) {
-      out.push({ text: own[k].text, own: true, modelIndex: null });
+      out.push(own[k].note);
       k += 1;
     }
-    if (i < state.notes.length) out.push({ text: state.notes[i], own: false, modelIndex: i });
+    if (i < state.notes.length) out.push({ text: state.notes[i], own: false, modelIndex: i, ...(tagged.has(i) ? { careful: true } : {}) });
   }
   return out;
 }
@@ -131,7 +165,7 @@ export function callOutcome(state: LevelState): { verdict: Level; reasons: Reaso
   const dismissed = state.dismissedAt !== null && state.level === "ok";
   return {
     verdict: state.highest,
-    reasons: dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : state.reasons,
+    reasons: dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, MOST_REASONS),
     falseAlarm: dismissed,
   };
 }

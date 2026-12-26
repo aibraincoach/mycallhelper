@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, ty
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import { splitFirstName } from "@/lib/listening/first-name";
-import type { Level, LevelState } from "@/lib/listening/level";
+import { cardReason, type Level, type LevelState } from "@/lib/listening/level";
 import { problemsCopy, type ListeningProblemKind } from "@/lib/listening/problems";
 import { en } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
@@ -280,6 +280,7 @@ function Calm({
 function Careful({ state, cardRef, endRef }: Pick<Props, "state" | "cardRef" | "endRef">) {
   const c = useT().listening.advice.careful;
   const f = useT().format;
+  const r = cardReason(state);
   // V4-2 (issue 318): the tip card becomes an amber card of the same size in the same
   // warning space: warning triangle + "Be careful", the quote, the why, bold advice.
   return (
@@ -292,18 +293,17 @@ function Careful({ state, cardRef, endRef }: Pick<Props, "state" | "cardRef" | "
           </svg>
           {c.title}
         </h2>
-        {state.reasons.length ? (
+        {/* Issue 477: one reason; the others are tagged in the notes. */}
+        {r ? (
           <div className="reason" data-testid="reason">
-            {state.reasons.map((r, i) => (
-              <div key={i} className="reason-item">
-                <p className="reason-quote">
-                  {c.theySaid}
-                  <b>{f.quote(r.quote)}</b>
-                </p>
-                {/* 326: a fact takes the reason's place; it reads 17px with a 12px gap. */}
-                <p className={r.fact ? "reason-why reason-fact" : "reason-why"}>{r.why}</p>
-              </div>
-            ))}
+            <div className="reason-item">
+              <p className="reason-quote">
+                {c.theySaid}
+                <b>{f.quote(r.quote)}</b>
+              </p>
+              {/* 326: a fact takes the reason's place; it reads 17px with a 12px gap. */}
+              <p className={r.fact ? "reason-why reason-fact" : "reason-why"}>{r.why}</p>
+            </div>
           </div>
         ) : null}
         <p className="what-to-do v4-careful-todo">

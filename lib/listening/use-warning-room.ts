@@ -118,3 +118,38 @@ export function useWarningRoom(
     };
   }, [rootRef, on, level, card, contentKey]);
 }
+
+/**
+ * While a Be careful card is up it never gets shorter, whichever reason it shows (designer, issue 477): the
+ * reason keeps the room of the tallest one before it. The room is on the card's own element, so it is gone in
+ * the same instant as the card. A new screen or text size starts again from the reason that is showing.
+ */
+export function useTallestReason(cardRef: RefObject<HTMLElement | null>, on: boolean, reason: string): void {
+  const kept = useRef({ screen: "", before: 0, reason: "", height: 0 });
+  useLayoutEffect(() => {
+    const el = on ? cardRef.current?.querySelector<HTMLElement>(".reason") : null;
+    if (!el) {
+      kept.current = { screen: "", before: 0, reason: "", height: 0 };
+      return;
+    }
+    const html = document.documentElement;
+    const hold = () => {
+      const screen = [window.innerWidth, window.innerHeight, html.dataset.textStep, html.dataset.contrast, html.lang].join("|");
+      const was = kept.current;
+      const before = was.screen !== screen ? 0 : was.reason === reason ? was.before : Math.max(was.before, was.height);
+      // Its own words' height: the box itself may be holding room.
+      const height = el.firstElementChild?.getBoundingClientRect().height ?? 0;
+      kept.current = { screen, before, reason, height };
+      const room = before > height ? `${before}px` : "";
+      if (el.style.minHeight !== room) el.style.minHeight = room;
+    };
+    hold();
+    const sizes = new ResizeObserver(hold);
+    if (el.firstElementChild) sizes.observe(el.firstElementChild);
+    window.addEventListener("resize", hold);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener("resize", hold);
+    };
+  }, [cardRef, on, reason]);
+}
