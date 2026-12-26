@@ -7,8 +7,8 @@ import { formatNoteTime } from "@/lib/listening/top-bar-store";
 import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
-// if the person scrolls up, the panel stops following and "Jump to newest"
-// appears until they tap it. Older lines fade at the top edge. The tab switch
+// if the person scrolls up, the panel stops following and "Notes below"
+// (components/MoreBelow.tsx) shows; at the end of the notes it follows again. Older lines fade at the top edge. The tab switch
 // shows the word-for-word text; on phones at 175%+ during a warning the
 // switch is hidden (CSS) and the Notes view is forced.
 
@@ -35,7 +35,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const stopLabel = useT().listening.v4.stop.word;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
-  const [following, setFollowing] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
 
@@ -105,20 +104,12 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
       followRef.current = true;
-      setFollowing(true);
+      userRef.current = false;
     } else if (userRef.current) {
       followRef.current = false;
-      setFollowing(false);
     } else if (followRef.current) {
       follow();
     }
-  };
-
-  const jump = () => {
-    userRef.current = false;
-    followRef.current = true;
-    setFollowing(true);
-    follow();
   };
 
   return (
@@ -220,11 +211,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
           hidden={view !== "all"}
         />
       </div>
-      {!following ? (
-        <button type="button" className="button jump-newest" onClick={jump} data-testid="jump-newest">
-          {words.jumpToNewest}
-        </button>
-      ) : null}
     </section>
   );
 }

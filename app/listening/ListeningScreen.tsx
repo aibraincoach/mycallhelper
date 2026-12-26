@@ -104,10 +104,10 @@ function newCallRecord(lang: Lang = "en"): CallRecord {
 const noteLines = (state: LevelState) => JSON.stringify([shownNotes(state).map((n) => [n.text, n.careful]), state.reasons]);
 
 /** Issue 477: after a reload, the reasons as they were on screen; from the saved call if this tab has none. */
-function restoredSigns(call: CallRecord): Signs {
+function restoredSigns(call: CallRecord): Signs & { uncounted?: number } {
   try {
     const kept = JSON.parse(sessionStorage.getItem(SIGNS_KEY(call.id)) ?? "null") as Signs | null;
-    if (kept?.signs.length) return kept;
+    if (kept?.signs.length) return { ...kept, uncounted: 0 };
   } catch {
     /* an unreadable entry: from the saved call */
   }
@@ -809,6 +809,7 @@ export function ListeningScreen() {
           reasons: dismissed ? [] : call.reasons,
           reasonsAtDismiss: dismissed ? call.reasons : [],
           dismissedAt: dismissed ? call.fullText.length : null,
+          uncounted: call.moreReasons,
           ...(dismissed || call.verdict === "ok" ? {} : restoredSigns(call)),
         };
         outcomeWrittenRef.current = JSON.stringify(callOutcome(levelRef.current));

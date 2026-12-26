@@ -399,6 +399,7 @@ export const fr: Messages = {
     tabEverything: "Tout ce qui s'est dit",
     aboutTitle: "De quoi parlait l'appel",
     warningsTitle: "Signes d'alerte que j'ai entendus",
+    moreWarnings: (n: number) => `Et ${n} ${n <= 1 ? "autre" : "autres"} dans Tout ce qui s'est dit`,
     todoTitle: "Que faire maintenant",
     deleteCall: "Supprimer cet appel",
     deleteConfirmText: "Supprimer cet appel? C'est irréversible, alors assurez-vous-en, s'il vous plaît.",
@@ -568,7 +569,6 @@ export const fr: Messages = {
       everythingLabel: "Tout ce qui a été dit",
       voicesNote: "Je ne peux pas distinguer les voix sur un haut-parleur, alors je ne dis pas qui a dit quoi.",
       empty: "Les notes apparaîtront ici pendant la conversation.",
-      jumpToNewest: "Aller à la plus récente",
     },
   },
 

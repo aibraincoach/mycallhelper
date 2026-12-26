@@ -380,9 +380,9 @@
     overflow-wrap: normal;
     hyphens: none;
   }
-  /* Buttons: the 40px cap too (problem Try again, I said it, STOP buttons, Jump to newest). */
-  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false, .jump-newest),
-  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false, .jump-newest) {
+  /* Buttons: the 40px cap too (problem Try again, I said it, STOP buttons). */
+  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false),
+  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false) {
     font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
     overflow-wrap: normal;
     hyphens: none;
