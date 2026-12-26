@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -59,6 +59,9 @@ export function Onboarding() {
   const sampleRef = useRef<HTMLAnchorElement>(null);
   const leadRef = useRef<HTMLParagraphElement>(null);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef, lead: leadRef }, []);
+  // A tab stop only while the box scrolls itself; when everything fits, or the
+  // page scrolls, it would do nothing. Kept while focused so focus is never lost.
+  const [boxHeld, setBoxHeld] = useState(false);
 
   // In the split state this button is among the words. The one in the bar stays in the page,
   // hidden by the styles, because the other states are measured with it there.
@@ -110,7 +113,13 @@ export function Onboarding() {
             className={styles.introScroll}
             data-testid="welcome-scroll"
             ref={scrollRef}
-            tabIndex={0}
+            tabIndex={fit === "pinned" || fit === "split" || boxHeld ? 0 : undefined}
+            onFocus={(e) => {
+              if (e.target === e.currentTarget) setBoxHeld(true);
+            }}
+            onBlur={(e) => {
+              if (e.target === e.currentTarget) setBoxHeld(false);
+            }}
             role="region"
             aria-label={o.headline}
           >
