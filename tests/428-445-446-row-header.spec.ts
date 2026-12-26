@@ -94,7 +94,7 @@ for (const c of WIDTHS) {
           for (const x of r.getClientRects()) {
             right = Math.max(right, x.right);
             const cut = Math.max(0, (x.height - lh) / 2);
-            if (x.top + cut < b.bottom + 1 && x.bottom - cut > b.top - 1) band = Math.max(band, x.right);
+            if (x.top + cut < b.bottom - 1 && x.bottom - cut > b.top + 1) band = Math.max(band, x.right);
           }
           return {
             right: Math.round(right),
