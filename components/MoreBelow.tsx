@@ -217,7 +217,7 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
       const floor = bar ? window.innerHeight : Math.min(area.getBoundingClientRect().bottom, window.innerHeight);
       const last = (bar ?? end).current?.getBoundingClientRect().bottom ?? 0;
       const note = newestNote(area);
-      const next = last > floor + 1 ? "card" : note && noteEnd(note) > floor + 1 ? "notes" : null;
+      const next = last > floor + 1 ? "card" : note && noteHidden(note, floor) ? "notes" : null;
       setKind(next);
       if (next) setLabel(next);
       // The card's words all show then: "Notes below" waits rather than lie on them over a cut button.
@@ -261,6 +261,12 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
     if (!area) return;
     const note = newestNote(area);
     if (kind === "notes" && note) {
+      // To the end of the notes' own box: from there it follows new notes again.
+      const own = ownScroll(note);
+      if (own && own.scrollTop + own.clientHeight < own.scrollHeight - 4) {
+        own.scrollTop = own.scrollHeight;
+        if (own.getBoundingClientRect().bottom <= (bar ? window.innerHeight : area.getBoundingClientRect().bottom) + 1) return;
+      }
       const room = bar ? window.innerHeight : area.clientHeight;
       const start = bar ? parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0 : area.getBoundingClientRect().top;
       const tall = note.offsetHeight > room;
@@ -299,9 +305,14 @@ function newestNote(area: HTMLElement): HTMLElement | null {
   return all[all.length - 1] ?? null;
 }
 
-/** Where the note ends, or the notes' own scrolling box if it cuts the note first. */
-function noteEnd(note: HTMLElement): number {
+/** The notes' own scrolling box, when they scroll there and not with the card. */
+function ownScroll(note: HTMLElement): HTMLElement | null {
   const own = note.closest<HTMLElement>('[data-testid="note-scroll"]');
-  const end = note.getBoundingClientRect().bottom;
-  return own && getComputedStyle(own).overflowY !== "visible" ? Math.min(end, own.getBoundingClientRect().bottom) : end;
+  return own && getComputedStyle(own).overflowY !== "visible" ? own : null;
+}
+
+/** The end of the note is past the bottom edge, or below the notes' own box after scrolling back there. */
+function noteHidden(note: HTMLElement, floor: number): boolean {
+  const own = ownScroll(note)?.getBoundingClientRect().bottom ?? floor;
+  return note.getBoundingClientRect().bottom > Math.min(floor, own) + 1 || own > floor + 1;
 }

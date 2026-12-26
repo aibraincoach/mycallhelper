@@ -87,7 +87,7 @@ export function addReasons(
       const start = at < 0 ? base + heard.length : base + at;
       const end = start + quote.length;
       const shared = (s: Sign) => (Math.min(end, s.end) - Math.max(start, s.start)) / Math.min(end - start, s.end - s.start);
-      known = signs.find((s) => shared(s) >= 0.5);
+      known = at < 0 ? undefined : signs.find((s) => shared(s) >= 0.5);
       // One with its own, other fact is a reason of its own.
       if (known?.reason.fact && reason.fact) known = undefined;
       if (!known) {
@@ -133,16 +133,9 @@ export function addReasons(
   return { signs, onCard: card?.id ?? null };
 }
 
-/** The latest reply's reasons, then the others heard since the warning began; at most `most`, checked facts kept first. */
-export function everyReason(reasons: Reason[], signs: Sign[], most: number): Reason[] {
+/** The latest reply's reasons, then the others heard since the warning began; at most `most`, checked facts first. */
+export function everyReason(reasons: Reason[], signs: Sign[], most = Infinity): Reason[] {
   const now = new Set(reasons.map((r) => clean(r.quote)));
   const all = [...reasons, ...signs.filter((s) => !s.quotes.some((q) => now.has(q))).map((s) => s.reason)];
-  let over = all.length - most;
-  if (over <= 0) return all;
-  return all.filter((r, i) => {
-    const left = all.slice(i + 1).filter((x) => !x.fact).length;
-    if (r.fact || over <= left) return true;
-    over -= 1;
-    return false;
-  }).slice(0, most);
+  return [...all.filter((r) => r.fact), ...all.filter((r) => !r.fact)].slice(0, most);
 }

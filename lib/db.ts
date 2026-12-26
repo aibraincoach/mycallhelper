@@ -12,6 +12,7 @@ import type { ContrastMode } from "./settings";
 import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
 import { isVerbatimQuote } from "./server/scam-check/rules";
+import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -44,6 +45,8 @@ export type CallRecord = {
   segments?: CallSegment[];
   verdict: Verdict;
   reasons: CallReason[];
+  /** How many more warning signs there were than `reasons` keeps (designer, PR 484). */
+  moreReasons?: number;
   /** Checkbox state for each "what to do next" item, keyed by item text. */
   todoStates: Record<string, boolean>;
   falseAlarm: boolean;
@@ -282,7 +285,7 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
 /** Persist in-call verdict before navigating to summary (slice 07 wave C). */
 export async function setCallOutcome(
   callId: string,
-  outcome: { verdict: Verdict; reasons: CallReason[]; falseAlarm: boolean },
+  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean },
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
@@ -309,43 +312,33 @@ export type SummaryFields = {
   todo: string[];
 };
 
-const VERDICT_RANK: Record<Verdict, number> = { ok: 0, careful: 1, stop: 2 };
-
 /** At most this many warning signs are kept when in-call and summary reasons are combined (#97). */
 export const MAX_KEPT_REASONS = 5;
-
-const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /**
  * The warning signs to keep after a summary.
  * - A summary reason whose quote is not in the call text is dropped (#78; the
  *   in-call check's own rule).
- * - When the in-call verdict is higher than the summary's (#97), the stored
- *   verdict is the in-call one, so its reasons are kept and listed first,
- *   followed by genuine summary reasons that repeat no quote, at most 5 in all.
- * - Otherwise: the genuine summary reasons; if none remain and the call is
- *   still Be careful or Scam warning, the in-call reasons (#78).
+ * - Every reason heard during the call stays (#97, issue 477), then the summary's
+ *   own that quote other words, at most 5, checked facts kept first. `more` counts the rest.
+ * - A call that is calm in the end has only the genuine summary reasons.
  */
-export function keptReasons(
+export function reasonsAfterSummary(
   call: CallRecord,
   summaryReasons: CallReason[],
   inCallVerdict: Verdict,
   summaryVerdict: Verdict,
-): CallReason[] {
+): { reasons: CallReason[]; more: number } {
   const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
-  if (VERDICT_RANK[inCallVerdict] > VERDICT_RANK[summaryVerdict] && call.reasons.length) {
-    const seen = new Set(call.reasons.map((r) => quoteKey(r.quote)));
-    const extra = verified.filter((r) => {
-      const key = quoteKey(r.quote);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    return [...call.reasons, ...extra].slice(0, MAX_KEPT_REASONS);
-  }
-  if (verified.length || mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return verified;
-  return call.reasons;
+  if (mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return { reasons: verified, more: 0 };
+  const { signs } = addReasons(NO_SIGNS, { reasons: [...call.reasons, ...verified], notes: [], highlight: null }, call.fullText);
+  return {
+    reasons: everyReason([], signs, MAX_KEPT_REASONS),
+    more: Math.max(0, signs.length - MAX_KEPT_REASONS) + (call.moreReasons ?? 0),
+  };
 }
+
+export const keptReasons = (...args: Parameters<typeof reasonsAfterSummary>): CallReason[] => reasonsAfterSummary(...args).reasons;
 
 /** Merge a successful summary into the call (packet §4.7 / slice 08). */
 export async function applySummary(callId: string, summary: SummaryFields, inCallVerdict: Verdict): Promise<void> {
@@ -357,12 +350,14 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   const base = normalizeCall(existing);
   const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
   const verdict = mergeVerdict(inCallVerdict, summary.verdict);
+  const kept = reasonsAfterSummary(base, summary.reasons, inCallVerdict, summary.verdict);
   store.put({
     ...base,
     title: summary.title,
     about: summary.about,
     verdict,
-    reasons: keptReasons(base, summary.reasons, inCallVerdict, summary.verdict),
+    reasons: kept.reasons,
+    moreReasons: kept.more || undefined,
     todoStates,
     summaryFailed: false,
   });

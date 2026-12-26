@@ -72,11 +72,17 @@ test("a note keeps its tag when the check rewords it; a reason whose note is gon
 test("the saved call keeps every reason, five at most, checked facts first to stay", () => {
   let s = say(INITIAL_LEVEL_STATE, 1, [COMPANY, CUT], N1, 2, T1);
   s = say(s, 2, [CREDIT], N2, 3, T2);
-  expect(callOutcome(s).reasons).toEqual([CREDIT, COMPANY, CUT]);
+  expect(callOutcome(s).reasons).toEqual([COMPANY, CREDIT, CUT]);
+  expect(callOutcome(s).moreReasons).toBeUndefined();
   const plain = ["Hi", "a problem", "your account", "a loyal customer", "give you"].map((quote) => ({ quote, why: "w" }));
   s = say(s, 3, plain, N2, 3, T2);
   expect(callOutcome(s).reasons).toHaveLength(5);
-  expect(callOutcome(s).reasons).toContainEqual(COMPANY);
+  expect(callOutcome(s).reasons[0]).toEqual(COMPANY);
+  // Designer (PR 484): the rest is counted, through a false alarm and a reload too.
+  const all = new Set(s.signs.map((x) => x.id)).size;
+  expect(callOutcome(s).moreReasons).toBe(all - 5);
+  expect(callOutcome(falseAlarm(s, T2.length)).moreReasons).toBe(all - 5);
+  expect(callOutcome({ ...INITIAL_LEVEL_STATE, level: "careful", highest: "careful", reasons: plain, uncounted: 2 }).moreReasons).toBe(2);
 });
 
 test("a false alarm clears the tags and lines; only words said after it count, and nothing comes back", () => {
