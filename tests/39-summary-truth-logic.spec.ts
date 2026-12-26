@@ -20,7 +20,7 @@ test("callOutcome: dismissed and calm at the end is a false alarm, keeping the s
   s = falseAlarm(s, TEXT.length);
   s = applyReply(s, reply(2, "ok", []), `${TEXT} Okay.`); // a later reply clears the reasons
   expect(s.reasons).toEqual([]);
-  expect(callOutcome(s)).toEqual({ verdict: "stop", reasons: [CODE], falseAlarm: true });
+  expect(callOutcome(s)).toEqual({ verdict: "stop", reasons: [CODE], falseAlarm: true, checked: true });
 });
 
 test("callOutcome: dismissed then raised again by a fresh sign is not a false alarm", () => {
@@ -29,12 +29,12 @@ test("callOutcome: dismissed then raised again by a fresh sign is not a false al
   s = falseAlarm(s, TEXT.length);
   const text = `${TEXT} Now install AnyDesk.`;
   s = applyReply(s, reply(2, "stop", [CODE, fresh]), text);
-  expect(callOutcome(s)).toEqual({ verdict: "stop", reasons: [CODE, fresh], falseAlarm: false });
+  expect(callOutcome(s)).toEqual({ verdict: "stop", reasons: [CODE, fresh], falseAlarm: false, checked: true });
 });
 
 test("callOutcome: never dismissed is unchanged", () => {
   const s = applyReply(INITIAL_LEVEL_STATE, reply(1, "careful", [CODE]), TEXT);
-  expect(callOutcome(s)).toEqual({ verdict: "careful", reasons: [CODE], falseAlarm: false });
+  expect(callOutcome(s)).toEqual({ verdict: "careful", reasons: [CODE], falseAlarm: false, checked: true });
 });
 
 test("shownVerdict and verdictCopy: a false alarm is Be careful with the packet heading", () => {

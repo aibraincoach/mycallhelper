@@ -34,10 +34,10 @@ async function seed(page: import("@playwright/test").Page): Promise<void> {
       };
       let i = 0;
       for (const title of titles) {
-        await db.putCall({ ...base, id: `trio-z${i}`, title, fullText: "Hello.", notes: ["Hi."], verdict: "ok" });
+        await db.putCall({ ...base, id: `trio-z${i}`, title, fullText: "Hello.", notes: ["Hi."], verdict: "ok", summaryFailed: false });
         i += 1;
       }
-      await db.putCall({ ...base, id: "trio-long", title: long, fullText: "Hello? Are you there?", notes: ["Said hello."], verdict: "ok" });
+      await db.putCall({ ...base, id: "trio-long", title: long, fullText: "Hello? Are you there?", notes: ["Said hello."], verdict: "ok", summaryFailed: false });
       await db.putCall({ ...base, id: "trio-silent", title: "Call from 555-0142", fullText: "", notes: [], verdict: "ok" });
     },
     { titles: TITLES, long: LONG },

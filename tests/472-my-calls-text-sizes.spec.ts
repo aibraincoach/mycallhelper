@@ -19,7 +19,7 @@ async function open(page: Page, kind: Kind, lang: string) {
       const db = (window as unknown as { __myCallHelperDb: { putCall(c: object): Promise<void>; setHelper(h: object): Promise<void> } }).__myCallHelperDb;
       const at = new Date(Date.now() - 3_600_000).toISOString();
       for (const [id, title] of [["s-1", "Kevin from the phone company"], ["s-2", "Pharmacy"]])
-        await db.putCall({ id, title, startTime: at, length: 60, about: [], notes: ["First note."], fullText: "Hello there.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false });
+        await db.putCall({ id, title, startTime: at, length: 60, about: [], notes: ["First note."], fullText: "Hello there.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false, summaryFailed: false });
       await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "" });
     });
     await page.reload();

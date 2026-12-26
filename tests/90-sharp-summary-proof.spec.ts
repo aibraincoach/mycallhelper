@@ -28,7 +28,7 @@ const base = {
   hungUp: true,
 };
 const CALLS = [
-  { ...base, id: "calm", title: 'Call from "Dr. Patel\'s office"', about: ["Appointment confirmed for Friday at 10 am."], verdict: "ok", reasons: [] },
+  { ...base, id: "calm", title: 'Call from "Dr. Patel\'s office"', about: ["Appointment confirmed for Friday at 10 am."], verdict: "ok", reasons: [], summaryFailed: false },
   {
     ...base,
     id: "careful",

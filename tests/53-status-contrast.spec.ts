@@ -12,7 +12,7 @@ const base = { notes: ["Says he is Kevin."], fullText: "Hi, this is Kevin.", tod
 const CALLS = [
   { ...base, id: "c-stop", title: "Billing call", about: ["Said my account would be cut off."], verdict: "stop", reasons: [{ quote: "read me the code", why: "That code unlocks your account." }], hungUp: true },
   { ...base, id: "c-careful", title: "Bank card call", about: ["Said my card was blocked."], verdict: "careful", reasons: [{ quote: "your card is blocked", why: "Banks don't call to say this." }], hungUp: false },
-  { ...base, id: "c-ok", title: "Dr. Patel's office", about: ["Appointment moved."], verdict: "ok", reasons: [], hungUp: false },
+  { ...base, id: "c-ok", title: "Dr. Patel's office", about: ["Appointment moved."], verdict: "ok", reasons: [], hungUp: false, summaryFailed: false },
 ];
 
 async function seed(page: import("@playwright/test").Page, contrast: "normal" | "high") {

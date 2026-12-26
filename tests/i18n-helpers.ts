@@ -68,6 +68,7 @@ export function seededCalls(lang: "en" | "fr" | "es") {
       verdict: "ok" as const,
       reasons: [],
       todoStates: {},
+      summaryFailed: false,
     },
     falseAlarm: {
       ...base,

@@ -65,6 +65,8 @@ const CONNECT_SLOW_MS = 8_000;
 const CONNECT_FAIL_MS = 15_000;
 /** The connected cross-fade (bars turn green and fade into the live screen); none under reduced motion. */
 const CONNECT_FADE_MS = 240;
+/** Issue 379 (designer, 2026-12-26): with no check answered 20 seconds after the first words, the bar says "Not checking". */
+const CHECK_WAIT_MS = 20_000;
 
 type ConnectPhase = "connecting" | "connected" | "failed";
 
@@ -269,6 +271,14 @@ export function ListeningScreen() {
   const restartingRef = useRef(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
+  // Issue 379 (designer, 2026-12-26): the bottom bar says "Checking…" until a check has
+  // answered in this session, then "Not checking" 20 seconds after the first words.
+  const [checkAnswered, setCheckAnswered] = useState(false);
+  const checkAnsweredRef = useRef(false);
+  const [wordsHeard, setWordsHeard] = useState(false);
+  const wordsHeardRef = useRef(false);
+  const [checkWaitOver, setCheckWaitOver] = useState(false);
+  const checkWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesWrittenRef = useRef(0);
   /** Issue 242: seconds from the call start for each note, aligned with its index. */
   const noteTimesRef = useRef<number[]>([]);
@@ -347,6 +357,17 @@ export function ListeningScreen() {
   );
   const restartMicrophoneRef = useRef<() => Promise<"ok" | "failed" | "superseded">>(async () => "superseded");
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
+  // Issue 379: start the 20-second "no check answered" clock at the first words heard.
+  const armCheckWait = useCallback(() => {
+    if (wordsHeardRef.current) return;
+    wordsHeardRef.current = true;
+    setWordsHeard(true);
+    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
+    checkWaitTimerRef.current = setTimeout(() => {
+      checkWaitTimerRef.current = null;
+      if (!checkAnsweredRef.current) setCheckWaitOver(true);
+    }, CHECK_WAIT_MS);
+  }, []);
   // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
   // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
   const connectRunRef = useRef(0);
@@ -358,6 +379,14 @@ export function ListeningScreen() {
     const source = sourceRef.current;
     const call = callRef.current;
     if (!source || !call) return false;
+    // Issue 379: a new connection starts with no check answered in this session yet.
+    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
+    checkWaitTimerRef.current = null;
+    checkAnsweredRef.current = false;
+    setCheckAnswered(false);
+    wordsHeardRef.current = false;
+    setWordsHeard(false);
+    setCheckWaitOver(false);
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
@@ -377,6 +406,8 @@ export function ListeningScreen() {
           void writesRef.current.track(appendFullText(call.id, clean, atSeconds));
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true);
+          // Issue 379: the 20-second "no check answered" clock runs from the first words.
+          armCheckWait();
         },
         onPartial: (_id: string, live: string) => {
           if (!current()) return;
@@ -384,6 +415,8 @@ export function ListeningScreen() {
           setPartial(partialRef.current);
           // The in-progress turn is part of the running text the check sees.
           checkRef.current?.updateText(runningText(), false);
+          // Issue 379: the 20-second "no check answered" clock starts on the first partial words too.
+          if (partialRef.current) armCheckWait();
         },
         // Issue 199's stale-session guard first (a superseded session can't seed the next
         // reconnect), then issue 197's seeding: the state on screen, for the next monitor.
@@ -454,6 +487,8 @@ export function ListeningScreen() {
       // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
       // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
       setSessionStart(Date.now());
+      // Issue 379: after a reconnect with words already heard, the check for them starts now.
+      if (textRef.current.trim() || partialRef.current.trim()) armCheckWait();
       connectPhaseRef.current = "connected";
       setConnectPhase("connected");
       connectRetryingRef.current = false;
@@ -491,7 +526,7 @@ export function ListeningScreen() {
       setProblem(kind);
       return false;
     }
-  }, [endRetry]);
+  }, [endRetry, armCheckWait]);
 
   // Designer connecting state: "Try again" on the failed card. The card stays until it really
   // connects; the button says "Trying again…" with aria-busy while the attempt runs.
@@ -874,6 +909,16 @@ export function ListeningScreen() {
     const client = createCheckClient(
       {
       onLevel: (next) => {
+        // Issue 379: a check answered in this session; the bar may now say "No warning signs".
+        if (next.notesSeq >= 0 && !checkAnsweredRef.current) {
+          checkAnsweredRef.current = true;
+          setCheckAnswered(true);
+          setCheckWaitOver(false);
+          if (checkWaitTimerRef.current) {
+            clearTimeout(checkWaitTimerRef.current);
+            checkWaitTimerRef.current = null;
+          }
+        }
         levelRef.current = next;
         // V4-3: queue the visible change so warnings and new lines never land together.
         // STOP is never held back: it shows at once, with its notes (the causing line and
@@ -987,6 +1032,7 @@ export function ListeningScreen() {
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
       if (justConnectedTimerRef.current) clearTimeout(justConnectedTimerRef.current);
+      if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
     },
     [],
   );
@@ -1424,7 +1470,12 @@ export function ListeningScreen() {
   const metaLine = metaDate === null ? null : isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
   // Issue 435: a call with no title of its own never says "Listening" while the app can't hear.
   const plainTitle = notHearing ? t.listening.v4.notListening : words.listening;
-  const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
+  // Issue 379 (designer, 2026-12-26): in calm, "Checking…" until a check has answered in this
+  // session; "Not checking" 20 seconds after the first words with no answer; then the tick.
+  const calmSpace = levelState.level === "ok" && !problemShowing && !quietCard;
+  const calmChip = calmSpace && checkAnswered;
+  const checkingChip = calmSpace && !checkAnswered && !(wordsHeard && checkWaitOver);
+  const notCheckingChip = calmSpace && !checkAnswered && wordsHeard && checkWaitOver;
   const stopChip = levelState.level === "stop";
   const connected = connectPhase === "connected";
   const connecting = connectPhase === "connecting";
@@ -1669,6 +1720,15 @@ export function ListeningScreen() {
                   <path d="M5 12l5 5 9-10" />
                 </svg>
                 {a.calm.title.short}
+              </span>
+            ) : checkingChip ? (
+              <span className="bar-status bar-status-checking" data-testid="bar-status">
+                {t.listening.v4.checking}
+              </span>
+            ) : notCheckingChip ? (
+              <span className="bar-status bar-status-off" data-testid="bar-status">
+                <NotHearingMark className="bar-status-mark" />
+                {t.listening.v4.notChecking}
               </span>
             ) : stopChip ? (
               <span className="bar-status bar-status-stop" data-testid="bar-status">

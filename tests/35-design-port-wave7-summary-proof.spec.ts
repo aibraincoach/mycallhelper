@@ -27,6 +27,7 @@ const CALLS = {
     todoStates: { "Write the new time on your calendar.": false },
     falseAlarm: false,
     hungUp: false,
+    summaryFailed: false,
   },
   careful: {
     id: "wave7-proof-careful",

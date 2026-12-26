@@ -276,6 +276,7 @@ export const fr: Messages = {
       careful: "Attention",
       stop: "Alerte à la fraude",
       none: "Rien entendu",
+      notChecked: "Pas vérifié",
     },
   },
 
@@ -381,6 +382,10 @@ export const fr: Messages = {
       line: "Je n'ai entendu aucun mot pendant cet appel, alors je ne peux pas vous dire s'il était sans danger. En cas de doute, veuillez appeler l'entreprise au numéro indiqué sur son site Web ou sur votre facture.",
       tip: "La prochaine fois, veuillez mettre votre téléphone sur haut-parleur, à côté de cet écran.",
     },
+    unchecked: {
+      heading: "Je n'ai pas pu vérifier cet appel",
+      line: "J'ai entendu les mots, mais je n'ai pas pu vérifier s'ils étaient des signes d'alerte. Veuillez lire « Tout ce qui s'est dit ». Si quelque chose vous inquiète, veuillez appeler l'entreprise à un numéro en qui vous avez confiance.",
+    },
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },
       careful: { heading: "Attention", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
@@ -464,6 +469,7 @@ export const fr: Messages = {
       notListening: "Pas à l'écoute",
       /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
       notChecking: "Pas de vérification",
+      checking: "Vérification…",
       /** Issue 435: the row under Be careful and STOP. */
       cantHearNow: "Je n'entends pas l'appel en ce moment.",
       stop: {

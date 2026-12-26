@@ -51,6 +51,8 @@ export type CallRecord = {
   hungUp: boolean;
   /** Set when the summary route failed after listening ended. */
   summaryFailed?: boolean;
+  /** Issue 378: a check answered during the call. Missing: no check answered (never checked). */
+  checked?: boolean;
   /** Slice 11: sample demo calls must not trigger helper email. */
   demo?: boolean;
   /** ISO timestamp when the helper was emailed successfully (STOP or summary). */

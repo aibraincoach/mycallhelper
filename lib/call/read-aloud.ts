@@ -1,7 +1,7 @@
 import type { CallRecord } from "@/lib/db";
 import { en, localeOf, type Messages } from "@/lib/i18n";
 import { heardNothing } from "@/lib/calls/heard-nothing";
-import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+import { shownVerdict, todoItems, uncheckedCall, verdictCopy } from "@/lib/summary/display";
 
 /**
  * Plain text for speechSynthesis on the summary tab (packet §4.7), in screen
@@ -15,6 +15,11 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   // Issue 420: a call with no words reads the new heading and line, not the verdict.
   if (shown === "ok" && heardNothing(call)) {
     parts.push(t.summary.noWords.heading, t.summary.noWords.line, t.summary.noWords.tip);
+    return parts.join(". ");
+  }
+  // Issue 378: words heard but never checked: the heading and line, never "No warning signs".
+  if (uncheckedCall(call)) {
+    parts.push(t.summary.unchecked.heading, t.summary.unchecked.line);
     return parts.join(". ");
   }
   const verdict = verdictCopy(call, t);
