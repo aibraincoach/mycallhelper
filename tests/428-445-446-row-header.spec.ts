@@ -2,60 +2,126 @@ import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
 
-// Trio #428 (more button stays on a wrapped title row), #445 (status ring and
-// dots 0.55em of the label, 1.5px ring edge) and #446 (phone numbers in titles
-// stay whole): 320x568 and 390x844 at 200% in en, fr and es.
+// Trio #428 (more button stays on the title row), #445 (status ring and dots
+// 0.55em of the label, 1.5px ring edge) and #446 (phone numbers in titles move
+// whole, breaking only wider than a line). Numbers matrix from the PM's probe:
+// 6 titles at 320, 360 and 390 wide, 100, 150 and 200%.
 
-const TITLE = "Call about your account at 1-888-495-8501 being cut off today, please stay on the line";
+const TITLES = [
+  "Call from 1-888-495-8501",
+  "Call from +1 (416) 555-0123",
+  "Call from 555-0123",
+  "Reference 4502 8871 2290 1175 from the bank",
+  "Order AB12345678901234567890",
+  "Says you owe $1,250.00 by 5:00",
+];
+const LONG = "Call about your account at 1-888-495-8501 being cut off today, please stay on the line";
 
 async function seed(page: import("@playwright/test").Page): Promise<void> {
   await page.goto(MY_CALLS);
   await waitForHydration(page);
-  await page.evaluate(async (title) => {
-    const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
-    const base = {
-      startTime: new Date().toISOString(),
-      length: 60,
-      about: [],
-      reasons: [],
-      todoStates: {},
-      falseAlarm: false,
-      hungUp: false,
-    };
-    await db.putCall({ ...base, id: "trio-long", title, fullText: "Hello? Are you there?", notes: ["Said hello."], verdict: "ok" });
-    await db.putCall({ ...base, id: "trio-silent", title: "Call from 555-0142", fullText: "", notes: [], verdict: "ok" });
-  }, TITLE);
+  await page.evaluate(
+    async ({ titles, long }: { titles: string[]; long: string }) => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+      const base = {
+        startTime: new Date().toISOString(),
+        length: 60,
+        about: [],
+        reasons: [],
+        todoStates: {},
+        falseAlarm: false,
+        hungUp: false,
+      };
+      let i = 0;
+      for (const title of titles) {
+        await db.putCall({ ...base, id: `trio-z${i}`, title, fullText: "Hello.", notes: ["Hi."], verdict: "ok" });
+        i += 1;
+      }
+      await db.putCall({ ...base, id: "trio-long", title: long, fullText: "Hello? Are you there?", notes: ["Said hello."], verdict: "ok" });
+      await db.putCall({ ...base, id: "trio-silent", title: "Call from 555-0142", fullText: "", notes: [], verdict: "ok" });
+    },
+    { titles: TITLES, long: LONG },
+  );
 }
 
-const CELLS = [
+const WIDTHS = [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+] as const;
+const STEPS = [0, 2, 4] as const;
+
+for (const c of WIDTHS) {
+  for (const step of STEPS) {
+    test(`numbers ${c.width}x${c.height} step ${step}: nothing past the edge or under the button`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await seed(page);
+      // The list: every row's text inside the screen, no sideways scroll.
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      let m = await page.evaluate(() => {
+        let right = 0;
+        for (const e of [...document.querySelectorAll('[data-testid="call-row"]')]) {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          for (const x of r.getClientRects()) right = Math.max(right, x.right);
+        }
+        return { right: Math.round(right), sideways: document.documentElement.scrollWidth - innerWidth };
+      });
+      expect(m.sideways, "no sideways scroll on the list").toBe(0);
+      expect(m.right, "no row text past the screen edge").toBeLessThanOrEqual(c.width);
+      // A number that fits a line is on one line.
+      const rowNum = page.getByTestId("call-row").filter({ hasText: "555-0123" }).getByText("555-0123", { exact: true });
+      expect(await rowNum.evaluate((el) => el.getClientRects().length), "fitting number on one line").toBe(1);
+      // Each saved page: nothing past the edge, none under the button.
+      for (let i = 0; i < TITLES.length; i++) {
+        await page.goto(`${APP}call?id=trio-z${i}`);
+        await waitForHydration(page);
+        m = await page.evaluate(() => {
+          const t = document.querySelector('[data-testid="call-title"]')!;
+          const b = document.querySelector('[data-testid="call-more"]')!.getBoundingClientRect();
+          const r = document.createRange();
+          r.selectNodeContents(t);
+          let right = 0;
+          for (const x of r.getClientRects()) right = Math.max(right, x.right);
+          return { right: Math.round(right), moreLeft: Math.round(b.left), sideways: document.documentElement.scrollWidth - innerWidth };
+        });
+        const cell = `${c.width} step ${step} ${TITLES[i]}`;
+        expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
+        expect(m.right, `${cell}: no title text past the screen edge`).toBeLessThanOrEqual(c.width);
+        expect(m.right, `${cell}: no title text under the button`).toBeLessThanOrEqual(m.moreLeft);
+        await expect(page.getByTestId("call-title"), `${cell}: screen reader name unchanged`).toHaveAccessibleName(TITLES[i]);
+      }
+    });
+  }
+}
+
+// #428 and #445, plus the fitting-number check in three languages.
+for (const c of [
   { name: "320x568", width: 320, height: 568 },
   { name: "390x844", width: 390, height: 844 },
-] as const;
-
-for (const c of CELLS) {
+] as const) {
   for (const lang of ["en", "fr", "es"] as const) {
-    test(`trio ${c.name} ${lang}: button on the title row, 0.55em dots, whole numbers`, async ({ page }) => {
+    test(`trio ${c.name} ${lang} 200%: button on the title row, 0.55em dots`, async ({ page }) => {
       await page.setViewportSize({ width: c.width, height: c.height });
       await seedSettings(page, { textStep: 4, contrast: "normal" });
       if (lang !== "en") await previewLang(page, lang);
       await seed(page);
-
-      // #428 + #446 on the saved page.
       await page.goto(`${APP}call?id=trio-long`);
       await waitForHydration(page);
       await page.evaluate(() => document.fonts.ready);
       const title = page.getByTestId("call-title");
       const more = page.getByTestId("call-more");
-      const boxes = await Promise.all([title.boundingBox(), more.boundingBox()]);
-      const [tb, mb] = boxes;
+      const [tb, mb] = await Promise.all([title.boundingBox(), more.boundingBox()]);
       expect(tb && mb, "title and more button visible").toBeTruthy();
       const line = parseFloat(await title.evaluate((el) => getComputedStyle(el).fontSize));
       expect(tb!.height, "title wraps to two lines or more").toBeGreaterThan(line * 1.4);
       expect(mb!.y, "more button stays on the title row").toBeLessThan(tb!.y + tb!.height);
-      const num = title.getByText("1-888-495-8501");
+      const num = title.getByText("1-888-495-8501", { exact: true });
       expect(await num.evaluate((el) => el.getClientRects().length), "phone number on one line").toBe(1);
-
-      // #445 + #446 on My calls.
       await page.goto(MY_CALLS);
       await waitForHydration(page);
       const silent = page.getByTestId("call-row").filter({ hasText: "Call from 555-0142" });
@@ -69,9 +135,6 @@ for (const c of CELLS) {
       expect(dotW, "dot is 0.55em of the label").toBeGreaterThan(labelPx * 0.55 - 0.7);
       expect(dotW, "dot is 0.55em of the label").toBeLessThan(labelPx * 0.55 + 0.7);
       expect(edge, "ring edge is 1.5px").toBe("1.5px");
-      const long = page.getByTestId("call-row").filter({ hasText: "1-888" });
-      const rowNum = long.getByText("1-888-495-8501");
-      expect(await rowNum.evaluate((el) => el.getClientRects().length), "row phone number on one line").toBe(1);
       await page.screenshot({ path: proofPath(`428-445-446/mycalls-${c.name}-${lang}.png`) });
       await page.goto(`${APP}call?id=trio-long`);
       await waitForHydration(page);

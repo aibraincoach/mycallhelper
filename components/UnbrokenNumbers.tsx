@@ -1,17 +1,31 @@
 import type { ReactNode } from "react";
+import styles from "./UnbrokenNumbers.module.css";
 
-/** Designer ruling (issues 430, 446): numbers never break inside. Words with a
-    digit ride in a nowrap span; two numeric-ish words in a row join with a
-    no-break space, so "1-888-495-8501" can never split at a hyphen. Words
-    around them wrap as usual. */
-const NUMISH = /[0-9$€£¥%]/;
-
+/** Designer ruling (issues 430, 446): a number moves to the next line whole
+    when it fits on a line; it breaks only when wider than a whole line, at a
+    hyphen first, then anywhere. Neighbouring numbers ride in ONE span with a
+    normal space, so "+1 (416) 555-0123" moves as one and can still break when
+    it is too wide. Nothing gets smaller, cut or ellipsised. */
 export function unbrokenNumbers(text: string): ReactNode[] {
-  const tokens = text.split(/\s+/);
-  const out: ReactNode[] = [];
-  tokens.forEach((tok, i) => {
-    if (i > 0) out.push(NUMISH.test(tokens[i - 1]) && NUMISH.test(tok) ? " " : " ");
-    out.push(/\d/.test(tok) ? <span key={i} style={{ whiteSpace: "nowrap" }}>{tok}</span> : tok);
+  const units: ReactNode[] = [];
+  let run: string[] = [];
+  const flush = (key: string) => {
+    if (run.length) {
+      units.push(
+        <span key={key} className={styles.num}>
+          {run.join(" ")}
+        </span>,
+      );
+      run = [];
+    }
+  };
+  text.split(/\s+/).forEach((tok, i) => {
+    if (/\d/.test(tok)) run.push(tok);
+    else {
+      flush(`n${i}`);
+      units.push(tok);
+    }
   });
-  return out;
+  flush("n-last");
+  return units.flatMap((u, i) => (i === 0 ? [u] : [" ", u]));
 }
