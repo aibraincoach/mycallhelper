@@ -183,25 +183,27 @@ function Calm({
     <div className="v4-warn" data-testid="warning-space">
       {problem?.kind === "stopped" ? <StoppedCard stopped={problem} cardRef={cardRef} endRef={endRef} /> : problem ? <ProblemCard problem={problem} cardRef={cardRef} endRef={endRef} /> : null}
       {!problem && quiet ? (
-        <div className="problem-card status-quiet" data-testid="status-quiet">
+        <div ref={cardRef} className="problem-card status-quiet" data-testid="status-quiet">
           <h2 className="problem-title">
             <span>{q.title}</span>
           </h2>
           {/* Item 9 (frame 13): the "I can't check for warning signs..." line is its own muted line. */}
           <p className="status-quiet-text">
-            <span className="status-quiet-fix">{q.fix}</span>
+            <span className="status-quiet-fix">{q.fix}</span>{" "}
             <span className="status-quiet-why">{q.why}</span>
           </p>
           <Link href="/help#cant-hear" className="quiet-more-help" data-testid="quiet-more-help">
             {t.help.moreHelp}
           </Link>
+          <span ref={endRef} className="v4-card-end" aria-hidden="true" />
         </div>
       ) : null}
       {!problem && !quiet ? (
-        <div className="v4-card v4-tip v4-in" data-testid="tip-card">
+        <div ref={cardRef} className="v4-card v4-tip v4-in" data-testid="tip-card">
           <div className="v4-tip-label">{t.listening.v4.watchFor}</div>
           <p className="v4-tip-rule">{t.listening.hangUpRule}</p>
           <p className="v4-tip-calm">{t.listening.v4.watchCalm}</p>
+          <span ref={endRef} className="v4-card-end" aria-hidden="true" />
         </div>
       ) : null}
     </div>

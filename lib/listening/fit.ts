@@ -68,13 +68,11 @@ export const PHONE_CALM_DROPS: readonly DropStep[] = [
 /**
  * Slice 31 (#91, boards design/fixes/*Problem*): a problem in the status slot during calm.
  * First the "Hang up if..." list goes (on a tablet or laptop it is one sentence first, board
- * PadPProblemXL), then on a phone the Notes give way so the card has the screen (board
- * PhoneProblemXL). Issue 432: no word of the card ever goes, least of all "hang up and call
+ * PadPProblemXL). The notes stay, after the card (issue 444). Issue 432: no word of the card ever goes, least of all "hang up and call
  * back". What still doesn't fit scrolls, with "More below".
  */
 export const PROBLEM_DROPS: readonly DropStep[] = [
   { cls: "drop-reference", label: "“Hang up if...” card" },
-  { cls: "drop-notes", label: "Notes", phoneOnly: true },
 ];
 export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
   { cls: "short-reference", label: "“Hang up if...” card as one sentence" },
@@ -84,15 +82,11 @@ export const WIDE_PROBLEM_DROPS: readonly DropStep[] = [
 /**
  * Slice 57 (issue 178): calm while the app can't hear the call. The quiet card takes the
  * status card's place and never goes; it fits as the problem card does: the "Hang up if..."
- * card first (one sentence first on a tablet or laptop), then on a phone the Notes.
+ * card first (one sentence first on a tablet or laptop). The notes stay (issue 444).
  */
 export const QUIET_DROPS: readonly DropStep[] = [
   { cls: "drop-reference", label: "“Hang up if...” card" },
-  { cls: "drop-notes", label: "Notes", phoneOnly: true },
-  // PM ruling 05:55Z: the second sentence goes and the action stays; then, last resort, the
-  // text whole. Never the heading.
-  { cls: "short-quiet", label: "quiet text: first sentence (the action) only" },
-  { cls: "drop-quiet-text", label: "quiet text, whole (last resort)" },
+  // Issue 432: no word of the card ever goes. What still doesn't fit scrolls, with "More below".
 ];
 export const WIDE_QUIET_DROPS: readonly DropStep[] = [
   { cls: "short-reference", label: "“Hang up if...” card as one sentence" },
