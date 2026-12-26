@@ -92,6 +92,7 @@
 
 /* One brown row says what the person is for: the first item of the scrolling list. */
 .personRow {
+  position: relative; /* holds its hidden "Change", which would stretch the page from below */
   display: flex;
   flex: none;
   align-items: center;
@@ -239,16 +240,26 @@
    Steps scale with --text-scale like the front-page body; at 175%+ the secondary links cap
    at 28px so 360x780 200% stays on one screen. */
 .emptySteps {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+  flex: none;
 }
 
-/* The steps list scrolls when it overflows, so Chrome makes it a Tab stop: name it (aria-label
-   "How it works") and give it the app's focus ring. */
-.emptySteps:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--focus-ring-offset);
+/* Issue 467: "More below" on the empty page, at the end of the list, like the pill over the calls.
+   Its anchor takes no room. */
+.emptyPill {
+  position: relative;
+  flex: none;
+  height: 0;
+  width: 100%;
+  margin-top: calc(-1 * var(--space-4));
+  --more-fade: var(--color-list-bg);
+}
+.emptyPill [data-testid="more-below"][data-place="rest"] {
+  padding-bottom: 0;
+}
+@media (min-width: 500px) {
+  .emptyPill {
+    margin-top: calc(-1 * var(--space-5));
+  }
 }
 
 .emptyStepList {
@@ -767,7 +778,7 @@
 @media (max-width: 599.98px) {
   .shell {
     /* Clearance for the pinned button at every text size (it grows with --text-scale), plus the
-       safe area. Only the empty and loading screens reach this now. */
+       safe area. Only the loading screen reaches this now. */
     padding-bottom: calc(112px * var(--text-scale) + var(--space-6) + env(safe-area-inset-bottom, 0px));
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .shell {
@@ -787,14 +798,14 @@
      as the shell's last item instead of guessing the button's height in shell
      padding. Same left, right and bottom edge (24px plus the safe area); the
      list box ends exactly 12px above the button's top at every size. No
-     gradient over the list: the list has its own fade. Empty, loading and
-     600px-and-wider layouts are untouched. */
-  .shell[data-has-calls="true"] {
+     gradient over the list: the list has its own fade. The empty page is the
+     same (issue 467); loading and 600px-and-wider layouts are untouched. */
+  .shell:is([data-has-calls="true"], [data-empty="true"]) {
     padding-bottom: 0;
     /* The focus ring of Start listening needs its 6px at the sides. */
     overflow: visible;
   }
-  .shell[data-has-calls="true"] .startCard {
+  .shell:is([data-has-calls="true"], [data-empty="true"]) .startCard {
     position: static;
     order: 1;
     flex: none;
@@ -826,8 +837,8 @@
 
 /* French and Spanish have 12px page sides on phones under 400px (globals.css), not 16. */
 @media (max-width: 399px) {
-  :global(html:lang(fr)) .shell[data-has-calls="true"] .startCard,
-  :global(html:lang(es)) .shell[data-has-calls="true"] .startCard {
+  :global(html:lang(fr)) .shell:is([data-has-calls="true"], [data-empty="true"]) .startCard,
+  :global(html:lang(es)) .shell:is([data-has-calls="true"], [data-empty="true"]) .startCard {
     margin-left: calc(-1 * var(--space-3));
     margin-right: calc(-1 * var(--space-3));
   }

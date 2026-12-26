@@ -310,12 +310,12 @@ test.describe("377 person row", () => {
     });
   }
 
-  test("list pill with no calls: no pill", async ({ page }) => {
+  test("list pill with no calls: only the empty page's own pill", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await seed(page, null, { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
     await expect(page.getByTestId("helper-line")).toBeVisible();
-    await expect(page.getByTestId("more-below")).toHaveCount(0);
+    await expect(page.getByTestId("more-below")).toHaveCount(1); // issue 467: it leads to step 3
   });
 
   // Designer: on laptops the person row is as wide as the call rows.
@@ -476,15 +476,15 @@ test.describe("377 person row", () => {
     await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
   });
 
-  // Empty My calls keeps main's fixed bar and clearance byte for byte, so these
-  // numbers are main's: with the content scrolled to its end, the last step
+  // The empty page has the calls page's button in the flow since issue 467:
+  // with the content scrolled to its end, the last step
   // and Try a sample call stay clear of Start listening.
   for (const c of [
     { name: "320x568", width: 320, height: 568 },
     { name: "360x640", width: 360, height: 640 },
   ] as const) {
     for (const [step, lang] of [[0, "en"], [4, "en"], [4, "es"]] as const) {
-      test(`empty ${c.name} step ${step} ${lang}: steps clear of the fixed button`, async ({ page }) => {
+      test(`empty ${c.name} step ${step} ${lang}: steps clear of Start listening`, async ({ page }) => {
         await page.setViewportSize({ width: c.width, height: c.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         if (lang !== "en") await previewLang(page, lang);

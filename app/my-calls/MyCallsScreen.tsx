@@ -33,6 +33,7 @@ export function MyCallsScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const firstRowTopRef = useRef<HTMLSpanElement>(null);
+  const emptyEndRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 499.98px)");
@@ -103,6 +104,7 @@ export function MyCallsScreen() {
   const loading = helper === undefined || calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
+  const empty = !loading && !hasCalls;
   const showPerson = !loading && (hasCalls || !!helper);
   // The row names what the person is for. With no address on file (for example
   // saved while email was off) nothing would be sent, so the row uses the
@@ -130,7 +132,7 @@ export function MyCallsScreen() {
   );
 
   return (
-    <div className={styles.shell} data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"}>
+    <div className={styles.shell} data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"} data-empty={empty ? "true" : undefined}>
       {/* Granola home: serif title top-left, search, "Your person" and Start listening on the
           right (Aa floats beside them). On phones Start listening is pinned at the bottom.
           On empty My calls, the person button stays hidden until the first call exists. */}
@@ -172,29 +174,30 @@ export function MyCallsScreen() {
           ) : null}
         </div>
       )}
-      {!loading && !hasCalls ? (
-        <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
-          <ol className={styles.emptyStepList}>
-            {emptySteps.map((step, index) => (
-              <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
-                <span className={styles.emptyStepNum} aria-hidden="true">
-                  {index + 1}
-                </span>
-                <div className={styles.emptyStepText}>
-                  <p className={styles.emptyStepTitle}>{step.title}</p>
-                  <p className={styles.emptyStepLine}>{step.line}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
       {isPhone ? (
         <section className={styles.startCard} data-testid="start-card">
           {startButton}
         </section>
       ) : null}
       <div className={styles.scrollArea} data-testid="call-list" ref={listRef}>
+        {/* Issue 467: the three steps scroll with everything else, so the pill can say there is more. */}
+        {!loading && !hasCalls ? (
+          <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
+            <ol className={styles.emptyStepList}>
+              {emptySteps.map((step, index) => (
+                <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
+                  <span className={styles.emptyStepNum} aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <div className={styles.emptyStepText}>
+                    <p className={styles.emptyStepTitle}>{step.title}</p>
+                    <p className={styles.emptyStepLine}>{step.line}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
         {/* One brown row says what the person is for. It is the first item of the
             scrolling list, so it scrolls away with the calls. It shows when there
             are calls or a saved person, never while searching. */}
@@ -230,6 +233,7 @@ export function MyCallsScreen() {
             <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => {primeDemoAudio(); rememberSampleStart(window.location.pathname)}}>
               {m.trySample}
             </Link>
+            <span ref={emptyEndRef} className={styles.firstRowTop} aria-hidden="true" />
           </p>
         ) : null}
       </div>
@@ -238,6 +242,11 @@ export function MyCallsScreen() {
       {showPerson && !searchOpen && !loading && hasCalls ? (
         <div className={styles.pillAnchor}>
           <MoreBelow target={firstRowTopRef} scroller={listRef} over />
+        </div>
+      ) : null}
+      {empty ? (
+        <div className={styles.emptyPill}>
+          <MoreBelow target={emptyEndRef} scroller={listRef} />
         </div>
       ) : null}
     </div>
