@@ -20,6 +20,7 @@ import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
 import { useTallestReason, useWarningRoom } from "@/lib/listening/use-warning-room";
+import { fitActions } from "@/lib/listening/fit-actions";
 import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
@@ -1375,12 +1376,31 @@ export function ListeningScreen() {
   const cardEndRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const noBarRef = useRef<HTMLDivElement>(null);
+  const afterBarRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = afterBarRef.current;
+    if (!bar) return;
+    const measure = () => fitActions(bar);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    const settings = new MutationObserver(measure);
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
+    document.fonts.addEventListener("loadingdone", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      settings.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [!!afterCall, afterCall?.held, afterCall?.opening, t.listening.v4.after]);
   const cardShown = cleared && connectPhase === "connected" && !afterCall;
   // The live words, on every screen of a call but STOP.
   const liveShown = cardShown && levelState.level !== "stop";
   const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
   const calmCard = cardName === "ok" || cardName === "say-this";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown]);
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, spareDate: levelState.level === "stop", prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop]);
   const v4 = t.listening.v4;
   useWarningRoom(
     rootRef,
@@ -1578,7 +1598,7 @@ export function ListeningScreen() {
         connected ? (
           afterCall ? (
             /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
-            <div key="after-bar" className="listen-bar v4-after-bar" data-testid="listen-bar">
+            <div key="after-bar" ref={afterBarRef} className="listen-bar v4-after-bar" data-testid="listen-bar">
               {afterCall.held || afterCall.opening ? (
                 <button
                   key="after-see"
@@ -1588,7 +1608,7 @@ export function ListeningScreen() {
                   disabled={afterCall.opening}
                   data-testid="after-see"
                 >
-                  {t.listening.v4.after.seeSummary}
+                  <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
                 </button>
               ) : (
                 <>
@@ -1603,7 +1623,7 @@ export function ListeningScreen() {
                     }}
                     data-testid="after-stay"
                   >
-                    {t.listening.v4.after.stayHere}
+                    <span className="v4-action-label">{t.listening.v4.after.stayHere}</span>
                   </button>
                   <button
                     key="after-open"
@@ -1612,7 +1632,7 @@ export function ListeningScreen() {
                     onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
                     data-testid="after-open"
                   >
-                    {t.listening.v4.after.openNow}
+                    <span className="v4-action-label">{t.listening.v4.after.openNow}</span>
                   </button>
                 </>
               )}
@@ -1629,7 +1649,7 @@ export function ListeningScreen() {
                 disabled={saving}
                 data-testid="i-hung-up"
               >
-                {saving ? a.stop.saving : a.stop.hungUp}
+                <span className="v4-action-label">{saving ? a.stop.saving : a.stop.hungUp}</span>
               </button>
               {personSet && helper?.phone ? (
                 <a
@@ -1637,8 +1657,7 @@ export function ListeningScreen() {
                   href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
                   data-testid="stop-call"
                 >
-                  {a.stop.call.short}
-                  {splitFirstName(helper.name).first}
+                  <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
                 </a>
               ) : null}
             </div>

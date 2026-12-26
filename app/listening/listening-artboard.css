@@ -815,12 +815,6 @@
     padding-right: 0;
     gap: 12px;
   }
-  /* Equal however thick their borders are; a single button fills the bar. */
-  body .listening .listen-bar.v4-stop-bar {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
   :is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening {
     --short-column: 1120px;
     --short-side: 32px;
@@ -2833,17 +2827,60 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   justify-content: center;
   min-height: 56px;
   min-width: 0;
-  padding: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border-radius: 999px;
   font-family: var(--font-family);
   font-size: calc(18px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
+.listening :is(.v4-stop-bar, .v4-after-bar):has(> :nth-child(2)) {
+  display: grid;
+  align-items: stretch;
+  align-content: center;
+  grid-template-columns: var(--action-columns, repeat(2, minmax(0, 1fr)));
+}
+.listening .v4-action-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.listening .v4-stop-call-name {
+  overflow-wrap: anywhere;
+}
+.listening [data-name-line="true"] .v4-stop-call-name {
+  display: block;
+}
+.listening[data-level="stop"] .listen-bar.v4-stop-bar[data-stack="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+/* Fewer than three lines of the warning would show: the date line goes first (designer, PR 489). */
+.listening[data-level="stop"][data-date-line="off"] .v4-meta {
+  display: none;
+}
+/* The names took the room of the warning's third line: the bar gives back its own. */
+.listening .listen-bar.v4-stop-bar[data-tight="true"] {
+  padding-block: var(--space-2);
+}
+/* The localized narrow page already supplies 12px of each 16px side. */
+@media (max-width: 399px) {
+  html:is(:lang(fr), :lang(es)) .listening .listen-bar.v4-stop-bar {
+    padding-inline: var(--space-1);
+  }
+}
+/* Side-by-side STOP actions share their corners as well as their height. */
+.listening .v4-stop-bar:not([data-stack="true"]):has(> [data-lines="2"]) > :is(.v4-bar-primary, .v4-bar-outline),
+.listening :is(.v4-bar-primary, .v4-bar-outline)[data-lines="2"] {
+  border-radius: 24px;
+}
+
 .listening .v4-bar-primary {
   border: none;
   background: var(--color-v4-olive);
