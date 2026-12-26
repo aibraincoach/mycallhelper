@@ -458,6 +458,8 @@ test.describe("Welcome: the person's first name", () => {
     }, call);
     await page.goto(`${APP}call?id=${call.id}`);
     await waitForHydration(page);
+    // The email button lives in the '...' menu (issue 282).
+    await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     await expect.poll(() => posted.length).toBe(1);
     expect(posted[0].trigger).toBe("summary");
