@@ -567,9 +567,10 @@
 }
 
 .statusDot {
+  /* Designer follow-up (#445): 0.55em of the label, so the dot grows with text. */
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 0.55em;
+  height: 0.55em;
   border-radius: 50%;
   background: currentColor;
 }

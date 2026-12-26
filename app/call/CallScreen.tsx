@@ -6,6 +6,7 @@ import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import { CallNotFound } from "./CallNotFound";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
@@ -564,7 +565,7 @@ export function CallScreen() {
           </div>
         ) : (
           <h1 className={styles.title} data-testid="call-title" ref={titleRef} tabIndex={-1}>
-            {call.title || t.myCalls.untitled}
+            {unbrokenNumbers(call.title || t.myCalls.untitled)}
           </h1>
         )}
           {!editingTitle ? (

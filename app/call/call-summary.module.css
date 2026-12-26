@@ -165,7 +165,9 @@
 
 /* Serif title (issue 282): Literata 400, 40px on laptop and 30px on phones. */
 .title {
-  flex: 1 1 auto;
+  /* Issue 428: zero basis, so a two-line title wraps inside the leftover width
+     and the more button stays on the title row instead of dropping below it. */
+  flex: 1 1 0;
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.01em;
