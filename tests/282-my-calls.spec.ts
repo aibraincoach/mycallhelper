@@ -177,9 +177,11 @@ test.describe("My calls laptop (item 6)", () => {
     expect(m.start.bg).toBe(m.brand);
     expect(m.start.radius).toBe("999px");
     expect(m.start.text).toBe("Start listening");
-    // The person row (~76px plus its 8px and 4px margins, one 16px list gap) is the
-    // first item of the scrolling list, so the title-to-first-group distance grows by 4.
-    expect(m.listGap).toBeCloseTo(110, -1);
+    // The person row is the first item of the scrolling list. Title row bottom to
+    // first group top: 0 (16px shell gap minus the list's 16px top pull) + 16 list
+    // padding + 8 row margin + 72 row (22.5 + 4 + 21.6 words + 24 padding) + 4 row
+    // margin + 16 list gap + 0 (first heading margin-top 0) = 116.
+    expect(m.listGap).toBeCloseTo(116, 0);
     expect(m.howCount).toBe(0);
     expect(m.scrollArea.overflowY).toBe("auto");
     expect(m.scrollArea.mask).toContain("linear-gradient");
