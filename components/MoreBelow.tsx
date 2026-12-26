@@ -126,9 +126,9 @@ function shapeOf(el: HTMLElement): DOMRect {
  * for the pill between that one and the one before, the pill waits: the cut one is the sign.
  * Where the whole page scrolls, the pill is part of the page while it is there, so it moves with the
  * button instead of chasing it. Words marked `data-pill-keep` (STOP's own, designer, issue 461) are
- * kept clear there like the one before. In a scrolling box (`area`) it moves up from the box's bottom edge.
+ * kept clear there like the one before; so is every word in `words`. In a scrolling box (`area`) it moves up from the box's bottom edge.
  */
-function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | null, dock = 0) {
+function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | null, dock = 0, words: HTMLElement | null = null) {
   const height = pill.offsetHeight;
   const was = pill.getBoundingClientRect().top;
   const safe = area ? 0 : parseFloat(getComputedStyle(frame).getPropertyValue("--safe")) || 0;
@@ -142,7 +142,7 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
   const at = all.findLastIndex((r) => r.top < edge && r.bottom > edge - safe - GAP_PX - height - FADE_PX);
   let next = "rest";
   if (at >= 0) {
-    const kept = [...(area ?? document).querySelectorAll("[data-pill-keep]")].map((el) => el.getBoundingClientRect().bottom).filter((y) => y <= all[at].top + 1);
+    const kept = [...(area ?? document).querySelectorAll("[data-pill-keep]")].map((el) => el.getBoundingClientRect().bottom).concat(words ? lineEnds(words) : []).filter((y) => y <= all[at].top + 1);
     const room = all[at].top - Math.max(top, all[at - 1]?.bottom ?? 0, ...kept);
     next = room < Math.max(MIN_ROOM_PX, height + GAP_PX) ? "wait" : "above";
     // The fade is taller than the pill: it stops short of the one before, too.
@@ -162,6 +162,18 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
   }
   // From one side of a button to the other it fades in, rather than sliding over the button.
   if (moved && Math.abs(pill.getBoundingClientRect().top - was) > FADE_PX) frame.animate?.([{ opacity: 0 }, { opacity: 1 }], 160);
+}
+
+/** Where each line of words in `el` ends. */
+function lineEnds(el: HTMLElement): number[] {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const ends: number[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) if (r.width > 2) ends.push(r.bottom);
+  }
+  return ends;
 }
 
 /** Cuts the page's fade off at the box's top edge, and shows the box's own fade inside its border. */
@@ -208,7 +220,9 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
       const next = last > floor + 1 ? "card" : note && noteTop(note) >= floor - 1 ? "notes" : null;
       setKind(next);
       if (next) setLabel(next);
-      if (box.current && pill.current) placeClear(box.current, pill.current, bar ? null : area);
+      // The card's words all show then: "Notes below" waits rather than lie on them over a cut button.
+      const card = next === "notes" ? area.querySelector<HTMLElement>('[data-testid="advice"]') : null;
+      if (box.current && pill.current) placeClear(box.current, pill.current, bar ? null : area, 0, card);
     };
     const soon = () => {
       frame ||= requestAnimationFrame(measure);

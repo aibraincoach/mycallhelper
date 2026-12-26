@@ -188,6 +188,36 @@ test("STOP at 100% on a 360x640 phone: a Try again out of sight has the pill", a
   await expect(page.locator('[data-testid="more-below"][data-shown="true"] button')).toBeVisible();
 });
 
+// PR 470: over a cut button "Notes below" lies on none of the card's words: they could all be read
+// before the pill came, so it waits. "More below" may, because words are hidden then anyway.
+const NOTE_SIZES = [[320, 568], [360, 640], [360, 780], [375, 667], [390, 844], [412, 732], [430, 932], [667, 375], [844, 390], [768, 1024], [1151, 691], [1366, 480], [1366, 768]] as const;
+for (const lang of ["en", "fr", "es"] as const)
+  for (const card of ["quiet", "problem", "careful, not hearing"] as const)
+    test(`"Notes below" over a cut button lies on no card word: ${card}, ${lang}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await openCard(page, card, lang);
+      for (const [width, height] of NOTE_SIZES)
+        for (const step of [0, 1, 2, 3, 4]) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          await page.waitForTimeout(90);
+          const covered = await page.evaluate(() => {
+            const frame = document.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"][data-kind="notes"][data-place="above"]');
+            if (!frame) return [];
+            const p = frame.querySelector("button")!.getBoundingClientRect();
+            const walk = document.createTreeWalker(document.querySelector('[data-testid="advice"]')!, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            const hit: string[] = [];
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              range.selectNodeContents(n);
+              if ([...range.getClientRects()].some((r) => r.width > 2 && r.top < p.bottom - 1 && r.bottom > p.top + 1 && r.left < p.right && r.right > p.left)) hit.push(n.textContent!.trim());
+            }
+            return hit;
+          });
+          expect.soft(covered, `${card} ${lang} ${width}x${height} ${100 + step * 25}%`).toEqual([]);
+        }
+    });
+
 // Designer (issue 461): on every bordered card the fade starts inside the border. The side line looks
 // the same with the pill's fade and without it.
 for (const contrast of ["normal", "high"] as const)
