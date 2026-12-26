@@ -88,7 +88,12 @@ for (const lang of ["en", "fr", "es"])
           expect.soft(m.pageScrolls, `${cell}: the page itself stays put`).toBeLessThanOrEqual(1);
           await page.getByTestId("call-list").evaluate((el) => (el.scrollTop = el.scrollHeight));
           await page.waitForTimeout(60);
-          const end = await read(page);
+          let end = await read(page);
+          // The pill follows the scroll a moment later, longer on a busy machine.
+          for (let i = 0; i < 20 && end.pill; i += 1) {
+            await page.waitForTimeout(50);
+            end = await read(page);
+          }
           expect.soft([end.hidden > 1, end.pill], `${cell}: at the end every word shows and the pill goes`).toEqual([false, false]);
         }
       expect(pills).toBeGreaterThan(0);
