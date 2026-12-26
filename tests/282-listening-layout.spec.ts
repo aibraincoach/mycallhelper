@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { seedSettings } from "./helpers";
+import { proofPath, seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, type ReplyFor } from "./listening-script";
 
 // Issue 282 items 2 and 3: the Listening screen on a phone (notes start right under the
@@ -212,14 +212,29 @@ test.describe("issue 282 item 3: Listening laptop 1440x900", () => {
       const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
       const head = document.querySelector<HTMLElement>('[data-testid="listen-head"]')!.getBoundingClientRect();
       return {
-        fits: root.dataset.fits,
+        cardEnd: root.querySelector(".v4-card")!.getBoundingClientRect().bottom,
+        strip: root.querySelector('[data-testid="live-strip"]')!.getBoundingClientRect().top,
+        cardWhole: root.dataset.barFit,
         pageScroll: document.documentElement.scrollHeight - window.innerHeight,
         headWidth: head.width,
         headCenter: (head.left + head.right) / 2,
         vw: window.innerWidth,
       };
     });
-    expect(m.fits).toBe("true");
+    // The card is whole. The live words (issue 465) leave the newest note too little room here, so
+    // "Notes below" says so, and pressing it brings the whole note above them.
+    expect(m.cardWhole).toBe("fits");
+    expect(m.cardEnd).toBeLessThanOrEqual(m.strip);
+    const room = () => page.getByTestId("note").last().evaluate((el) => document.querySelector('[data-testid="live-strip"]')!.getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+    const pill = page.locator('[data-testid="more-below"][data-shown="true"] button');
+    expect(await room(), "the note does not fit").toBeLessThan(0);
+    await expect(pill).toHaveText("Notes below ↓");
+    await expect(pill).toBeVisible();
+    await page.screenshot({ path: proofPath("282-laptop-200-notes-below.png") });
+    await pill.click();
+    await expect.poll(room, "the whole note above the live words").toBeGreaterThanOrEqual(-1);
+    await expect(pill).toHaveCount(0);
+    expect(await page.getByTestId("note").last().evaluate((el) => el.getBoundingClientRect().top - document.querySelector("[data-listening-body]")!.getBoundingClientRect().top), "from its first line").toBeGreaterThanOrEqual(0);
     expect(m.pageScroll).toBeLessThanOrEqual(1);
     expect(m.headWidth).toBeLessThanOrEqual(720.5);
     expect(Math.abs(m.headCenter - m.vw / 2)).toBeLessThanOrEqual(2);

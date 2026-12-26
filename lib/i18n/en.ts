@@ -610,6 +610,7 @@ export const en = {
       chipNotes: "Notes ▾",
       chipEverything: "Everything said ▾",
       saidJustNow: "SAID JUST NOW",
+      saidNothingYet: "Words will show here as they're spoken.",
       tabNotes: "Notes",
       tabEverything: "Everything said",
       everythingLabel: "Everything that was said",

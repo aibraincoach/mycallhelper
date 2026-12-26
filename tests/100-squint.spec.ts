@@ -204,7 +204,8 @@ function clipAbove(rect: Rect | null, bar: Rect | null): Rect | null {
  *  without clipping, the bar's controls (including the exempt black Stop pill) are
  *  measured as "notes". */
 async function notesAboveBarRect(page: Page): Promise<Rect | null> {
-  return clipAbove(await testIdRect(page, "notes"), await testIdRect(page, "listen-bar"));
+  // Issue 465: the live words lie above the bar and over the notes too.
+  return clipAbove(await testIdRect(page, "notes"), (await testIdRect(page, "live-strip")) ?? (await testIdRect(page, "listen-bar")));
 }
 
 /** Bottom-bar rival with the black Stop pill excluded: status chip + timer. */
@@ -593,7 +594,7 @@ test("squint sabotage calm: jet-black notes panel fails restraint", async ({ pag
       '[data-testid="notes"], [data-testid="notes"] * { background: #000000 !important; color: #ffffff !important; border-color: #000000 !important; font-weight: 900 !important; }',
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const w = await loudness(page, await page.screenshot(), { notes: await testIdRect(page, "notes") });
+  const w = await loudness(page, await page.screenshot(), { notes: await notesAboveBarRect(page) });
   expect(w.notes, `black-notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
 });
 
@@ -603,7 +604,7 @@ test("squint sabotage calm: solid red notes panel fails restraint", async ({ pag
     content: '[data-testid="notes"], [data-testid="notes"] * { background: #cc0000 !important; color: #ffffff !important; }',
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const w = await loudness(page, await page.screenshot(), { notes: await testIdRect(page, "notes") });
+  const w = await loudness(page, await page.screenshot(), { notes: await notesAboveBarRect(page) });
   expect(w.notes, `red-notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
 });
 

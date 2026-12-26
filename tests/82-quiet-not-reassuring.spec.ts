@@ -208,10 +208,12 @@ test.describe("calm + quiet: the quiet card, never 'No warning signs'", () => {
         // Issue 432: the whole text, in every cell. Where it doesn't fit, the card scrolls with "More below".
         await expect(card.locator(".status-quiet-fix")).toBeVisible();
         await expect(card.locator(".status-quiet-why")).toBeVisible();
-        const more = page.getByTestId("more-below").locator("button");
+        // "More below" only: "Notes below" can show while the card itself fits (issue 465).
+        const more = page.locator('[data-testid="more-below"][data-kind="card"][data-shown="true"] button');
         const pinned = (await page.getByTestId("listening").getAttribute("data-bar-fit")) !== "fits";
         await expect(more).toBeVisible({ visible: pinned });
-        if (textStep === 0 || vp.width === 390) expect(pinned, "it all fits here").toBe(false);
+        // At 390 and 200% the live words (issue 465) take the last of the room: "More below", checked above.
+        if (textStep === 0) expect(pinned, "it all fits here").toBe(false);
         // The action sentence is visible and whole in every cell: its exact words, inside
         // the card and the screen, nothing cut off.
         const fix = card.locator(".status-quiet-fix");

@@ -562,6 +562,7 @@ export const fr: Messages = {
       chipNotes: "Notes ▾",
       chipEverything: "Tous les mots ▾",
       saidJustNow: "DIT À L'INSTANT",
+      saidNothingYet: "Les mots s'afficheront ici.",
       tabNotes: "Notes",
       tabEverything: "Tous les mots",
       everythingLabel: "Tout ce qui a été dit",

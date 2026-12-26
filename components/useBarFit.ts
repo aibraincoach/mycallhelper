@@ -51,11 +51,14 @@ function linesBetween(el: HTMLElement, top: number, bottom: number): number {
  * without it, everything in the box has to fit. `bar`, for a screen that sometimes has none:
  * with no bar there is nothing to un-pin. `lead`, for a page that has a split state: the words
  * before the button that moves, the only lines counted there.
+ * `strip`, for the call screen: the live words are part of the pinned bar (designer, issue 250). Where
+ * too few lines would show, `data-strip` on `layout` goes from 2 lines to 1, then to "flow": it leaves
+ * the bar for the scroll. Only then is the bar itself un-pinned.
  * A button or link with `data-fit-key` keeps keyboard focus when a new state moves it.
  */
 export function useBarFit(
-  { layout, scroller, words, end, bar, lead }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
-    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>>,
+  { layout, scroller, words, end, bar, lead, strip = false }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
+    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean },
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
@@ -90,14 +93,34 @@ export function useBarFit(
           : box.scrollHeight - box.clientHeight > 1;
       let next: BarFit = "fits";
       root.dataset.barFit = next;
+      if (strip) root.dataset.strip = "2";
       box.scrollTop = 0;
       if (hides()) {
         root.dataset.barFit = next = "pinned";
         const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
         const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + PILL_PAD_PX) + PILL_GAP_PX;
-        const area = box.getBoundingClientRect();
+        const tooFew = () => {
+          const area = box.getBoundingClientRect();
+          return linesBetween(text, area.top, area.bottom - pill) < MIN_LINES;
+        };
+        // Over a button or link the edge cuts, the pill sits higher (issue 461): count the lines above that.
+        const stripTooFew = () => {
+          const area = box.getBoundingClientRect();
+          const cut = [...text.querySelectorAll<HTMLElement>("button, a")]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.height > 0 && r.top < area.bottom && r.bottom > area.bottom + 1)
+            .map((r) => r.top);
+          return linesBetween(text, area.top, Math.min(area.bottom, ...cut) - pill) < MIN_LINES;
+        };
+        if (strip)
+          for (const less of ["1", "flow"]) {
+            if (!hides() || !stripTooFew()) break;
+            root.dataset.strip = less;
+          }
+        // The strip gave its room and the words fit after all.
+        if (strip && !hides()) root.dataset.barFit = next = "fits";
         const canUnpin = !bar || !!bar.current;
-        if (canUnpin && linesBetween(text, area.top, area.bottom - pill) < MIN_LINES) {
+        if (next === "pinned" && canUnpin && tooFew()) {
           if (lead?.current) {
             root.dataset.barFit = next = "split";
             const roomier = box.getBoundingClientRect();
@@ -108,8 +131,17 @@ export function useBarFit(
       }
       // For a page whose words are narrower than the screen: where the pill and its fade go.
       const at = text.getBoundingClientRect();
+      const edge = root.getBoundingClientRect().left;
       root.style.setProperty("--words-left", `${at.left}px`);
+      // The same, from the layout's own edge: French and Spanish pages have sides on small phones.
+      root.style.setProperty("--words-inset", `${at.left - edge}px`);
       root.style.setProperty("--words-width", `${at.width}px`);
+      if (strip) {
+        // The live words are as wide as the cards' column, which a short card doesn't fill on a wide screen.
+        const column = (text.closest("[data-advice]") ?? text).getBoundingClientRect();
+        root.style.setProperty("--strip-inset", `${column.left - edge}px`);
+        root.style.setProperty("--strip-width", `${column.width}px`);
+      }
       // Measuring must not move what the person is reading.
       box.scrollTop = boxY;
       if (window.scrollY !== pageY) window.scrollTo({ top: pageY, behavior: "instant" });
@@ -142,6 +174,7 @@ export function useBarFit(
     window.addEventListener("resize", onResize);
     return () => {
       delete root.dataset.barFit;
+      delete root.dataset.strip;
       observer.disconnect();
       settings.disconnect();
       window.removeEventListener("resize", onResize);

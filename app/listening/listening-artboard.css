@@ -3255,7 +3255,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   flex: none;
   width: var(--words-width);
   height: 0;
-  margin: 0 0 0 var(--words-left);
+  margin: 0 0 0 var(--words-inset);
   --more-fade: var(--color-v4-red);
 }
 .listening .listen-more[data-for="ok"] {
@@ -3493,4 +3493,120 @@ body:has(.listening[data-bar-fit="unpinned"]) {
   font-size: min(calc(18px * var(--text-scale)), 24px);
   line-height: 1.4;
   color: var(--color-g-muted);
+}
+
+/* Issue 465 (designer on issue 250): "Said just now", the words as they are spoken, above the bottom
+   bar, as wide as the cards. It never moves; the newest words are always on its last line. */
+.listening[data-strip] {
+  --said-size: min(calc(18px * var(--text-scale)), 24px);
+  --said-label: min(calc(13px * var(--text-scale)), 18px);
+  --said-lines: 2;
+  /* 12px above and below, the hairline, the label and its 4px, the lines. */
+  --said-h: calc(29px + 1.3 * var(--said-label) + var(--said-lines) * 1.4 * var(--said-size));
+}
+.listening[data-strip="1"] {
+  --said-lines: 1;
+}
+/* Its room comes out of the empty space kept under a short card, so the newest note stays in view. */
+.listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
+  min-height: calc(var(--v4-warn-h) - var(--said-h));
+}
+/* With a problem card under it, it keeps none. Be careful never does: the "I can't hear" row can
+   come under it at any time, and the warning must not change size then (issue 435). */
+.listening[data-stacked="on"]:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card),
+.listening[data-level="careful"]:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
+  min-height: 0;
+}
+@media (max-height: 699.98px) {
+  .listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
+    min-height: 0;
+  }
+}
+.listening .said-now {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--strip-width);
+  margin: 0 0 0 var(--strip-inset);
+  padding: 12px 0;
+  border-top: 1px solid var(--color-g-line);
+  background: var(--color-page);
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+}
+.listening .said-now[data-place="bar"]:last-child {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.listening .said-now[data-place="flow"],
+.listening[data-strip="flow"] .said-now[data-place="bar"] {
+  display: none;
+}
+.listening[data-strip="flow"] .said-now[data-place="flow"] {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+}
+@media (max-height: 499.98px) {
+  .listening[data-strip] {
+    --said-lines: 1;
+  }
+}
+.listening .said-now-label {
+  margin: 0 0 4px;
+  font-size: var(--said-label);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-g-muted);
+}
+.listening .said-now-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(var(--said-lines) * 1.4 * var(--said-size));
+  overflow: hidden;
+}
+.listening .said-now-view[data-over="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 12px;
+  background: linear-gradient(to bottom, var(--color-page), transparent);
+}
+/* One line is the newest words themselves: never faded. */
+.listening[data-strip="1"] .said-now-view::before {
+  display: none;
+}
+@media (max-height: 499.98px) {
+  .listening .said-now-view::before {
+    display: none;
+  }
+}
+.listening .said-now-words {
+  flex: none;
+  margin: 0;
+  font-size: var(--said-size);
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.listening .said-now-live,
+.listening .said-now[data-muted="true"] .said-now-words {
+  color: var(--color-g-muted);
+}
+[data-contrast="high"] .listening .said-now {
+  border-top: 2px solid var(--color-v4-line);
+}
+[data-contrast="high"] .listening .said-now-live:not(.said-now-none) {
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+}
+/* Short wide windows: under both columns, in the container the bar shares. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 699.98px) {
+  .listening .said-now[data-place="bar"] {
+    align-self: center;
+    width: calc(min(100%, var(--short-column, 720px)) - 2 * var(--short-side, 16px));
+    margin: 0;
+  }
 }

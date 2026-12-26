@@ -125,14 +125,17 @@ for (const lang of ["en", "fr", "es"] as const)
       for (const [width, height] of SIZES)
         for (const step of [0, 1, 2, 3, 4]) {
           await page.setViewportSize({ width, height });
-          await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          await page.evaluate((s) => {
+            document.documentElement.dataset.textStep = String(s);
+            // The last cell scrolled down to "I said it". Back up first, so the pill has time to follow.
+            document.querySelector("[data-listening-body]")!.scrollTop = 0;
+          }, step);
           await page.waitForTimeout(180);
           const cell = `${state} ${lang} ${width}x${height} ${100 + step * 25}%`;
           const m = await page.evaluate(() => {
             const q = (sel: string) => document.querySelector<HTMLElement>(sel);
             const root = q('[data-testid="listening"]')!;
             const box = q("[data-listening-body]")!;
-            box.scrollTop = 0;
             // Short windows have no bottom bar: Stop listening is at the top.
             const bar = q('[data-testid="listen-bar"]')?.getBoundingClientRect();
             const stop = [...document.querySelectorAll('[data-testid="stop-listening"]')].map((b) => b.getBoundingClientRect()).find((b) => b.width > 2)!;

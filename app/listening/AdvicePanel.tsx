@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import { splitFirstName } from "@/lib/listening/first-name";
@@ -74,6 +74,8 @@ type Props = {
   onHungUp: () => void;
   onFalseAlarm: () => void;
   saving: boolean;
+  /** Issue 465: the live words, when there is no room for them above the bar. */
+  live?: ReactNode;
   /** V4-5: after hanging up (or Stop) the card shows the countdown to the summary. */
   after?: { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean } | null;
 };
@@ -498,6 +500,7 @@ export function AdvicePanel(props: Props) {
       {!props.after && level === "careful" ? <Careful state={props.state} cardRef={props.cardRef} endRef={row ? undefined : props.endRef} /> : null}
       {!props.after && level === "stop" ? <Stop {...props} endRef={row ? undefined : props.endRef} /> : null}
       {row ? <NotHearingRow {...row} endRef={props.endRef} /> : null}
+      {props.live}
     </section>
   );
 }

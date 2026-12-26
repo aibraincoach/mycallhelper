@@ -194,7 +194,7 @@ function fadeInside(frame: HTMLElement, outside: HTMLElement, inside: HTMLElemen
 /**
  * The same pill for a call's cards other than STOP, where notes follow the card (designer, Dec 26,
  * issue 444): "More below" while card words are past the bottom edge, else "Notes below" while
- * there is a note and the newest one doesn't show. One pill at a time, never over a button. `bar` is given when it follows the card and the whole page scrolls.
+ * there is a note and the end of the newest one doesn't show (designer, issue 465). One pill at a time, never over a button. `bar` is given when it follows the card and the whole page scrolls.
  */
 export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", RefObject<HTMLElement | null>> & { bar?: RefObject<HTMLElement | null> }) {
   const words = useT().pageScroll;
@@ -217,7 +217,7 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
       const floor = bar ? window.innerHeight : Math.min(area.getBoundingClientRect().bottom, window.innerHeight);
       const last = (bar ?? end).current?.getBoundingClientRect().bottom ?? 0;
       const note = newestNote(area);
-      const next = last > floor + 1 ? "card" : note && noteTop(note) >= floor - 1 ? "notes" : null;
+      const next = last > floor + 1 ? "card" : note && noteEnd(note) > floor + 1 ? "notes" : null;
       setKind(next);
       if (next) setLabel(next);
       // The card's words all show then: "Notes below" waits rather than lie on them over a cut button.
@@ -262,8 +262,10 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
     const note = newestNote(area);
     if (kind === "notes" && note) {
       const room = bar ? window.innerHeight : area.clientHeight;
-      note.scrollIntoView({ block: note.offsetHeight > room ? "start" : "nearest" });
-      return;
+      const start = bar ? parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0 : area.getBoundingClientRect().top;
+      const tall = note.offsetHeight > room;
+      // A note taller than the view: from its first line, then on to its end.
+      if (!tall || note.getBoundingClientRect().top > start + 1) return note.scrollIntoView({ block: tall ? "start" : "nearest" });
     }
     const top = bar ? parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0 : area.getBoundingClientRect().top;
     const seen = (pill.current?.getBoundingClientRect().top ?? window.innerHeight) - top;
@@ -281,15 +283,14 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
 
 /**
  * Notes scroll in a box of their own that takes the room the card leaves. Where that is less than
- * two lines of a note, they join the card's scroll instead: squeezed to nothing, they could never
- * be read. Decided afresh each time, with the scroll position kept.
+ * the newest note needs, they join the card's scroll instead, where "Notes below" leads to all of it. Decided afresh each time, with the scroll position kept.
  */
 function flowNotes(area: HTMLElement) {
   const at = area.scrollTop;
   delete area.dataset.notesFlow;
   const note = newestNote(area);
   const own = note?.closest<HTMLElement>('[data-testid="note-scroll"]');
-  if (note && own && own.clientHeight < Math.min(note.offsetHeight, 2 * parseFloat(getComputedStyle(note).lineHeight) || 48)) area.dataset.notesFlow = "on";
+  if (note && own && own.clientHeight + 1 < note.offsetHeight) area.dataset.notesFlow = "on";
   if (area.scrollTop !== at) area.scrollTop = at;
 }
 
@@ -298,8 +299,9 @@ function newestNote(area: HTMLElement): HTMLElement | null {
   return all[all.length - 1] ?? null;
 }
 
-/** Where the note starts to show: the notes can scroll in a box of their own, which may itself be below. */
-function noteTop(note: HTMLElement): number {
+/** Where the note ends, or the notes' own scrolling box if it cuts the note first. */
+function noteEnd(note: HTMLElement): number {
   const own = note.closest<HTMLElement>('[data-testid="note-scroll"]');
-  return Math.max(note.getBoundingClientRect().top, own?.getBoundingClientRect().top ?? 0);
+  const end = note.getBoundingClientRect().bottom;
+  return own && getComputedStyle(own).overflowY !== "visible" ? Math.min(end, own.getBoundingClientRect().bottom) : end;
 }

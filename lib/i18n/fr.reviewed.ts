@@ -395,6 +395,7 @@ export const frReviewed: ReviewedFlags = {
   "listening.notes.chipNotes": false,
   "listening.notes.chipEverything": false,
   "listening.notes.saidJustNow": false,
+  "listening.notes.saidNothingYet": false,
   "listening.notes.tabNotes": true,
   "listening.notes.tabEverything": true,
   "listening.notes.everythingLabel": true,
