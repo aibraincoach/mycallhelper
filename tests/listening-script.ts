@@ -88,9 +88,25 @@ export async function openScripted(page: Page, options: { helper?: { name: strin
   await page.getByTestId("listening-pill").waitFor();
   await page.waitForFunction(() => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript);
   if (options.reminder) return;
-  // Not a click: focus and the pointer stay where a test expects them.
-  await page.getByTestId("said-it").evaluate((b: HTMLElement) => b.click());
-  await page.getByTestId("tip-card").waitFor();
+  // The same call opened again remembers "I said it", or is already at a warning. A new call must
+  // show the reminder, so this fails if it has neither. Pressed in the page, not with a click: focus
+  // and the pointer stay where a test expects them.
+  await page
+    .waitForFunction(
+      () => {
+        const button = document.querySelector<HTMLElement>('[data-testid="said-it"]');
+        button?.click();
+        const call = sessionStorage.getItem("mch.activeCall");
+        const said = !!call && sessionStorage.getItem(`mch.saidIt.${call}`) === "1";
+        return !!button || said || !!document.querySelector('[data-testid="status-careful"], [data-testid="status-stop"]');
+      },
+      undefined,
+      { timeout: 15_000 },
+    )
+    .catch(() => {
+      throw new Error('openScripted: this call shows no "Say this first" card, and "I said it" was never pressed in it');
+    });
+  await page.locator('[data-testid="tip-card"], [data-testid="status-careful"], [data-testid="status-stop"]').first().waitFor();
 }
 
 export async function say(page: Page, line: string): Promise<void> {
