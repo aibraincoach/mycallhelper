@@ -276,7 +276,7 @@ test.describe("377 person row", () => {
           return { gap: start.top - p.bottom, overlap, fade, behind };
         });
         expect(gap.overlap, "pill never over Start listening").toBe(false);
-        expect(gap.gap, "pill 12px above Start listening").toBeGreaterThanOrEqual(11);
+        expect(Math.abs(gap.gap - 12), "pill bottom 12px above Start listening").toBeLessThanOrEqual(1);
         // The fade ends in the background behind the list, not the page colour.
         expect(gap.fade, "fade ends in the list background").toContain(gap.behind.slice(4, -1));
         // A row taller than the list needs more than one press.
@@ -399,6 +399,81 @@ test.describe("377 person row", () => {
       });
     }
   }
+
+  // Designer: the list box ends exactly 12px above Start listening's top at every
+  // size and text step, and the page itself never scrolls. Start listening sits
+  // in the normal flow now, so no number guesses its height.
+  for (const c of [
+    { name: "320x568", width: 320, height: 568 },
+    { name: "360x640", width: 360, height: 640 },
+    { name: "390x844", width: 390, height: 844 },
+    { name: "430x932", width: 430, height: 932 },
+    { name: "560x900", width: 560, height: 900 },
+  ] as const) {
+    for (const step of [0, 1, 2, 3, 4] as const) {
+      for (const lang of ["en", "fr", "es"] as const) {
+        test(`list gap ${c.name} step ${step} ${lang}: 12px above Start listening, page still`, async ({ page }) => {
+          await page.setViewportSize({ width: c.width, height: c.height });
+          await seedSettings(page, { textStep: step, contrast: "normal" });
+          if (lang !== "en") await previewLang(page, lang);
+          for (const id of [`p-gap-${c.name}-${step}-${lang}-1`, `p-gap-${c.name}-${step}-${lang}-2`]) {
+            await seed(page, call(id), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+          }
+          const m = await page.evaluate(() => {
+            const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+            const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
+            return {
+              gap: start.top - list.bottom,
+              pageScroll: document.documentElement.scrollHeight - window.innerHeight,
+            };
+          });
+          const cell = `list gap ${c.name} step ${step} ${lang}`;
+          expect(Math.abs(m.gap - 12), `${cell}: list ends 12px above the button`).toBeLessThanOrEqual(1);
+          expect(m.pageScroll, `${cell}: the page itself never scrolls`).toBeLessThanOrEqual(1);
+        });
+      }
+    }
+  }
+
+  // Main's button edges, kept exactly: 20px side insets, 24px above the viewport
+  // bottom (headless safe area is 0). Height grows with the text by design.
+  for (const c of [
+    { name: "320x568", width: 320, height: 568 },
+    { name: "360x640", width: 360, height: 640 },
+    { name: "390x844", width: 390, height: 844 },
+    { name: "430x932", width: 430, height: 932 },
+    { name: "560x900", width: 560, height: 900 },
+  ] as const) {
+    for (const step of [0, 4] as const) {
+      test(`start button ${c.name} step ${step}: same edges as main`, async ({ page }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await seed(page, call(`p-btn-${c.name}-${step}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+        const m = await page.evaluate(() => {
+          const b = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
+          return { left: b.left, right: window.innerWidth - b.right, bottom: window.innerHeight - b.bottom };
+        });
+        const cell = `start button ${c.name} step ${step}`;
+        expect(m.left, `${cell}: left edge`).toBeCloseTo(20, 0);
+        expect(m.right, `${cell}: right edge`).toBeCloseTo(20, 0);
+        expect(m.bottom, `${cell}: bottom edge`).toBeCloseTo(24, 0);
+      });
+    }
+  }
+
+  // Keyboard order is the DOM order on main and here: the start card precedes
+  // the list, so Tab from the last call leaves the page content, as on main.
+  test("keyboard: tab from the last call leaves the page content", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    for (let i = 0; i < 3; i++) {
+      await seed(page, call(`p-tab-${i}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+    }
+    const rows = page.getByTestId("call-row");
+    await rows.last().focus();
+    await page.keyboard.press("Tab");
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  });
 
   for (const lang of ["fr", "es"] as const) {
     test(`${lang}: the row uses the draft words`, async ({ page }) => {

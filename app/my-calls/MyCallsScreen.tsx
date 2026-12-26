@@ -130,7 +130,7 @@ export function MyCallsScreen() {
   );
 
   return (
-    <div className={styles.shell} data-testid="my-calls-screen">
+    <div className={styles.shell} data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"}>
       {/* Granola home: serif title top-left, search, "Your person" and Start listening on the
           right (Aa floats beside them). On phones Start listening is pinned at the bottom.
           On empty My calls, the person button stays hidden until the first call exists. */}

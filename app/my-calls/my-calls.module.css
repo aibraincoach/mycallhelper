@@ -787,6 +787,24 @@
     padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(to bottom, transparent 0, var(--color-list-bg) 35%);
   }
+  /* Designer: while the call list shows, Start listening joins the normal flow
+     as the shell's last item instead of guessing the button's height in shell
+     padding. Same left, right and bottom edge (24px plus the safe area); the
+     list box ends exactly 12px above the button's top at every size. No
+     gradient over the list: the list has its own fade. Empty, loading and
+     600px-and-wider layouts are untouched. */
+  .shell[data-has-calls="true"] {
+    padding-bottom: 0;
+  }
+  .shell[data-has-calls="true"] .startCard {
+    position: static;
+    order: 1;
+    flex: none;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-2);
+    padding: var(--space-3) var(--space-5) env(safe-area-inset-bottom, 0px);
+    background: none;
+  }
+
   .onCallTip {
     display: none;
   }
@@ -840,5 +858,13 @@
   :global(:is([data-text-step="3"], [data-text-step="4"])) .callRow {
     padding-left: var(--space-2);
     padding-right: var(--space-2);
+  }
+}
+
+/* From 500px up the page sides are 32px, so the in-flow button keeps its 20px inset. */
+@media (min-width: 500px) and (max-width: 599.98px) {
+  .shell[data-has-calls="true"] .startCard {
+    margin-left: calc(-1 * var(--space-6));
+    margin-right: calc(-1 * var(--space-6));
   }
 }
