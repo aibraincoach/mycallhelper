@@ -462,6 +462,7 @@ export const esReviewed: ReviewedFlags = {
   "help.items.recorded.q": false,
   "help.items.recorded.p1": false,
     "help.items.recorded.p3": false,
+  "help.items.recorded.sayThisIntro": false,
   "help.items.person.q": false,
   "help.items.person.p1.before": false,
   "help.items.person.p1.bold1": false,
