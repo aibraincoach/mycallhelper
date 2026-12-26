@@ -8,8 +8,9 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./lis
 import { messages } from "../lib/i18n";
 
 const LONG_NAME = "Alexanderchristophermontgomery";
-const NAMES = ["Christopher", "Margaret", "Jo", "Sarah", LONG_NAME];
-const SIZES = [[320, 568], [360, 640], [390, 844], [844, 390], [1151, 691], [1366, 480]] as const;
+const TITLED_NAME = "Dr. Anne-Marie";
+const NAMES = ["Christopher", "Margaret", "Jo", "Sarah", TITLED_NAME, LONG_NAME];
+const SIZES = [[320, 500], [360, 500], [390, 500], [320, 568], [360, 640], [390, 844], [844, 390], [1151, 691], [1366, 480]] as const;
 const LANGUAGES = ["en", "fr", "es"] as const;
 const CONTRASTS = ["normal", "high"] as const;
 const STEPS = [0, 1, 2, 3, 4] as const;
@@ -157,7 +158,9 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
         if (!action.inView) failures.push(`${cell}: ${action.id} outside first view`);
       }
       if (m.fit !== "fits" && m.fit !== "pinned") failures.push(`${cell}: bar is ${m.fit}`);
-      if (m.fit === "pinned" && m.visibleLines < 3) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
+      // On a phone 500px high the 30-letter name leaves STOP and "Hang up now." above the pill.
+      const least = name === LONG_NAME && height === 500 ? 2 : 3;
+      if (m.fit === "pinned" && m.visibleLines < least) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
       if (m.pageOverflow > 0) failures.push(`${cell}: page overflows sideways ${m.pageOverflow}px`);
       if (hung.text !== words.hungUp || call.text !== `${words.call.short}${name}`.trim()) failures.push(`${cell}: action words changed`);
       const hungMaxLines = m.stacked || hung.natural <= m.available / 2 ? 1 : 2;
@@ -173,11 +176,11 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
       }
       if (width >= 1000 && height < 700 && (Math.abs(hung.left - m.cardLeft!) > 1 || Math.abs(call.right - m.cardRight!) > 1)) failures.push(`${cell}: bar does not share card edges`);
       if (width === 360 && step === 0 && lang === "en" && ["Sarah", "Jo"].includes(name) && (call.labelLines !== 1 || call.height !== 56 || hung.height !== 56)) failures.push(`${cell}: short name should keep 56px buttons`);
-      if (name !== LONG_NAME && call.nameLineCount !== 1) failures.push(`${cell}: a familiar short name breaks inside the word`);
+      if (name !== LONG_NAME && call.nameLineCount > name.split(/[\s-]+/).length) failures.push(`${cell}: a familiar short name breaks inside the word`);
       if (call.nameLineCount > 1 && call.naturalNameWidth <= call.minimumPaddingRoom + 0.5) failures.push(`${cell}: name breaks despite fitting at the smallest side padding`);
       const stage = process.env.STOP_NAMES_PROOF;
-      if (stage && lang === "en" && contrast === "normal" && ((name === NAMES[0] || name === LONG_NAME) && width <= 360 && (step === 0 || step === 4 || m.stacked && width === 320) || name === "Sarah" && width === 360 && step === 0)) {
-        await page.screenshot({ path: `proof/488-stop-button-names/${stage}-${name}-${width}x${height}-${100 + step * 25}.png`, animations: "disabled" });
+      if (stage && lang === "en" && contrast === "normal" && ((name === NAMES[0] || name === LONG_NAME) && width <= 360 && (step === 0 || step === 4 || m.stacked && width === 320) || name === "Sarah" && width === 360 && step === 0 || name === TITLED_NAME && width === 320 && height === 500 && step === 4)) {
+        await page.screenshot({ path: `proof/488-stop-button-names/${stage}-${name.replace(/\W+/g, "-")}-${width}x${height}-${100 + step * 25}.png`, animations: "disabled" });
       }
     }
     saveMeasurements( `${lang}-${contrast}-${name}`, measurements);

@@ -1,5 +1,5 @@
 /** Keep emergency actions legible, using the room and font actually on screen (issue 488). */
-const measured = new WeakMap<HTMLElement, { key: string; keepPinned: boolean }>();
+const measured = new WeakMap<HTMLElement, { key: string; short: boolean; grew: number }>();
 
 function lineCount(label: HTMLElement): number {
   const range = document.createRange();
@@ -15,9 +15,13 @@ function lineCount(label: HTMLElement): number {
   return lines.size;
 }
 
-/** Returns true when STOP must keep its stacked actions on screen. */
-export function fitActions(bar: HTMLElement, allowStack = true): boolean {
-  if (!bar.matches(".v4-stop-bar, .v4-after-bar")) return false;
+/**
+ * Returns how many px taller the actions are than with one-line labels; Infinity for a name so long
+ * that the bar always stays on screen. `short`: the warning needs the room, so nothing is stacked
+ * and the bar has 8px above and below its actions.
+ */
+export function fitActions(bar: HTMLElement, short = false): number {
+  if (!bar.matches(".v4-stop-bar, .v4-after-bar")) return 0;
   const actions = [...bar.querySelectorAll<HTMLElement>(":scope > :is(button, a)")];
   const labels = actions.map((action) => action.querySelector<HTMLElement>(".v4-action-label")!);
   const styles = actions.map((action) => getComputedStyle(action));
@@ -28,11 +32,13 @@ export function fitActions(bar: HTMLElement, allowStack = true): boolean {
     ...labels.map((label, i) => [label.textContent, styles[i].font, styles[i].paddingInline, styles[i].borderInlineWidth]),
   ]);
   const previous = measured.get(bar);
-  if (previous?.key === key && (allowStack || bar.dataset.stack !== "true")) return previous.keepPinned;
-  let keepPinned = false;
+  if (previous?.key === key && previous.short === short) return previous.grew;
+  let grew = 0;
 
   delete bar.dataset.stack;
   delete bar.dataset.stackFallback;
+  delete bar.dataset.tight;
+  if (short) bar.dataset.tight = "true";
   bar.style.removeProperty("--action-columns");
   for (const action of actions) {
     delete action.dataset.lines;
@@ -83,8 +89,8 @@ export function fitActions(bar: HTMLElement, allowStack = true): boolean {
       bar.style.setProperty("--action-columns", `minmax(0, ${leftWidth}px) minmax(0, 1fr)`);
     }
     if (right.name && lineCount(right.name) > 2) {
-      keepPinned = true;
-      if (allowStack) {
+      grew = Infinity;
+      if (!short) {
         bar.dataset.stack = "true";
         bar.style.removeProperty("--action-columns");
         delete actions[1].dataset.nameLine;
@@ -101,6 +107,10 @@ export function fitActions(bar: HTMLElement, allowStack = true): boolean {
   for (const [i, label] of labels.entries()) {
     if (lineCount(label) > 1) actions[i].dataset.lines = "2";
   }
-  measured.set(bar, { key, keepPinned });
-  return keepPinned;
+  if (actions.length) {
+    const tallest = Math.max(...actions.map((action) => action.getBoundingClientRect().height));
+    grew = Math.max(grew, Math.round(tallest - parseFloat(styles[0].minHeight)));
+  }
+  measured.set(bar, { key, short, grew });
+  return grew;
 }

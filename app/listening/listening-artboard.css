@@ -2861,6 +2861,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
+/* The names took the room of the warning's third line: the bar gives back its own. */
+.listening .listen-bar.v4-stop-bar[data-tight="true"] {
+  padding-block: var(--space-2);
+}
 /* The localized narrow page already supplies 12px of each 16px side. */
 @media (max-width: 399px) {
   html:is(:lang(fr), :lang(es)) .listening .listen-bar.v4-stop-bar {

@@ -58,7 +58,7 @@ function linesBetween(el: HTMLElement, top: number, bottom: number): number {
  */
 export function useBarFit(
   { layout, scroller, words, end, bar, lead, strip = false, prepareBar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
-    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; prepareBar?: (bar: HTMLElement, allowStack?: boolean) => boolean },
+    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; prepareBar?: (bar: HTMLElement, short?: boolean) => number },
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
@@ -95,15 +95,15 @@ export function useBarFit(
       root.dataset.barFit = next;
       if (strip) root.dataset.strip = root.dataset.stripLines ?? "2";
       // Settle STOP action widths before counting the lines above the bar.
-      const keepPinned = bar?.current && prepareBar?.(bar.current);
+      const grew = (bar?.current && prepareBar?.(bar.current)) || 0;
       box.scrollTop = 0;
       if (hides()) {
         root.dataset.barFit = next = "pinned";
         const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
         const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + PILL_PAD_PX) + PILL_GAP_PX;
-        const tooFew = () => {
+        const tooFew = (extra = 0) => {
           const area = box.getBoundingClientRect();
-          return linesBetween(text, area.top, area.bottom - pill) < MIN_LINES;
+          return linesBetween(text, area.top, area.bottom - pill + extra) < MIN_LINES;
         };
         // Over a button or link the edge cuts, the pill sits higher (issue 461): count the lines above that.
         const stripTooFew = () => {
@@ -122,12 +122,12 @@ export function useBarFit(
           }
         // The strip gave its room and the words fit after all.
         if (strip && !hides()) root.dataset.barFit = next = "fits";
-        // A stacked STOP bar must leave three card lines. Restore the side-by-side actions
-        // when it cannot, while keeping both pinned (designer, issue 488).
-        if (keepPinned && bar?.current && tooFew()) prepareBar?.(bar.current, false);
-        if (keepPinned && !hides()) root.dataset.barFit = next = "fits";
-        const canUnpin = !keepPinned && (!bar || !!bar.current);
-        if (next === "pinned" && canUnpin && tooFew()) {
+        // Labels on two or more lines made the bar taller: it gives back what it can, and it never
+        // leaves the screen for that growth alone (issue 488).
+        if (grew && bar?.current && tooFew()) prepareBar?.(bar.current, true);
+        if (grew && !hides()) root.dataset.barFit = next = "fits";
+        const canUnpin = !bar || !!bar.current;
+        if (next === "pinned" && canUnpin && tooFew(grew)) {
           if (lead?.current) {
             root.dataset.barFit = next = "split";
             const roomier = box.getBoundingClientRect();
