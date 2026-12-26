@@ -4,7 +4,7 @@
 .moreBelow {
   --safe: env(safe-area-inset-bottom, 0px);
   position: fixed;
-  inset: auto 0 0;
+  inset: auto 0 var(--dock, 0px); /* on top of a pinned bar, where there is one */
   z-index: 5; /* under the top bar and its Aa panel (10) */
   display: flex;
   justify-content: center;
@@ -22,7 +22,7 @@
 /* Designer (PR 450): over a cut button, part of the page, ending at the button's top edge
    (MoreBelow sets `top`). With no room between two buttons it waits. */
 .moreBelow[data-place="above"] { position: absolute; bottom: auto; padding-bottom: 12px; }
-.moreBelow[data-place="above"]::before { height: calc(var(--pill-h, 44px) + 36px); }
+.moreBelow[data-place="above"]::before { height: min(calc(var(--pill-h, 44px) + 36px), var(--room, 100vh)); }
 .moreBelow[data-place="wait"] { opacity: 0; visibility: hidden; }
 .moreBelow[data-place="wait"] .pill { pointer-events: none; }
 /* Designer (PR 450): inside a box on the page, the fade lies within its border and ends in the box's
@@ -36,7 +36,7 @@
   background: linear-gradient(to bottom, transparent, var(--panel-fade));
   clip-path: var(--panel-clip);
 }
-.moreBelow[data-panel][data-place="above"]::after { height: calc(var(--pill-h, 44px) + 36px); }
+.moreBelow[data-panel][data-place="above"]::after { height: min(calc(var(--pill-h, 44px) + 36px), var(--room, 100vh)); }
 .moreBelow[data-panel] .pill { z-index: 1; }
 /* At the bottom of a scrolling box, above a pinned bar: no safe area, the bar has it. */
 .moreBelow[data-in-box] { position: absolute; padding-bottom: 12px; }

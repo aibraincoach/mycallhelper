@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useT } from "@/lib/i18n/react";
 import styles from "./more-below.module.css";
 
@@ -16,12 +16,13 @@ const MIN_ROOM_PX = 56;
  * A fade and a "More below" pill at the bottom of the screen while `target` is still below it.
  * With `scroller`, the same at the bottom of that box: put it straight after the box, in a
  * positioned parent. A target taller than the box must be its last line, not the whole block.
- * With `buttons` (for a page that scrolls as a whole; keep the array stable), the page's own buttons
- * are never dimmed or covered: see the effect that places it.
+ * With `buttons` (for a page that scrolls as a whole; keep the array stable), the page's own buttons,
+ * links and text boxes are never dimmed or covered: see the effect that places it.
+ * `dock`: the height of a bar fixed to the bottom of the screen, which the pill sits on.
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
  * the border, in the box's own background; the border keeps its full strength.
  */
-export function MoreBelow({ target, scroller, buttons, panel }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; buttons?: RefObject<HTMLElement | null>[]; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
+export function MoreBelow({ target, scroller, buttons, dock = 0, panel }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; buttons?: RefObject<HTMLElement | null>[]; dock?: number; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -50,15 +51,15 @@ export function MoreBelow({ target, scroller, buttons, panel }: { target: RefObj
         // Both edges from the same moment: by now the layout can have moved on, and the observer
         // says nothing more about a target that stays out of view.
         // A pixel of slack: a box can end on a fraction that no scroll reaches.
-        const below = e.intersectionRatio < 0.99 && e.boundingClientRect.bottom > (e.rootBounds?.bottom ?? window.innerHeight) + 1;
+        const below = e.intersectionRatio < 0.99 && e.boundingClientRect.bottom > (e.rootBounds?.bottom ?? window.innerHeight - dock) + 1;
         setShown((was) => (below ? true : was === null ? null : false));
       },
       // Lines already scrolled past count as seen, so a fast scroll over the target can't be missed.
-      { root: scroller?.current ?? null, rootMargin: scroller ? "100000px 0px 0px 0px" : "0px", threshold: [0, 0.99, 1] },
+      { root: scroller?.current ?? null, rootMargin: scroller ? "100000px 0px 0px 0px" : `0px 0px ${-dock}px 0px`, threshold: [0, 0.99, 1] },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [target, scroller]);
+  }, [target, scroller, dock]);
 
   // Designer, Dec 26 (PR 450): where a button is cut by the screen's edge, or lies where the pill and
   // fade would be, both stop 12px above and at that button's top edge. There they are part of the
@@ -72,17 +73,21 @@ export function MoreBelow({ target, scroller, buttons, panel }: { target: RefObj
       const height = button.offsetHeight;
       const before = button.getBoundingClientRect().top;
       const safe = parseFloat(getComputedStyle(frame).getPropertyValue("--safe")) || 0;
-      const fadeTop = window.innerHeight - safe - GAP_PX - height - FADE_PX;
+      const edge = window.innerHeight - dock;
+      const fadeTop = edge - safe - GAP_PX - height - FADE_PX;
       const all = buttons
         .map((r) => r.current?.getBoundingClientRect())
         .filter((r): r is DOMRect => !!r && r.width > 0)
         .sort((x, y) => x.top - y.top);
-      const at = all.findLastIndex((r) => r.top < window.innerHeight && r.bottom > fadeTop);
+      const at = all.findLastIndex((r) => r.top < edge && r.bottom > fadeTop);
       let next = "rest";
       if (at >= 0) {
         const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
         const above = Math.max(bar, all[at - 1]?.bottom ?? 0);
-        next = all[at].top - above < Math.max(MIN_ROOM_PX, height + GAP_PX) ? "wait" : "above";
+        const room = all[at].top - above;
+        next = room < Math.max(MIN_ROOM_PX, height + GAP_PX) ? "wait" : "above";
+        // The fade is taller than the pill: it stops short of the box or button before, too.
+        frame.style.setProperty("--room", `${room}px`);
       }
       const moved = frame.dataset.place !== next;
       frame.dataset.place = next;
@@ -109,7 +114,7 @@ export function MoreBelow({ target, scroller, buttons, panel }: { target: RefObj
       window.removeEventListener("scroll", place);
       window.removeEventListener("resize", place);
     };
-  }, [buttons, panel, shown]);
+  }, [buttons, panel, shown, dock]);
 
   if (shown === null) return null;
 
@@ -122,7 +127,7 @@ export function MoreBelow({ target, scroller, buttons, panel }: { target: RefObj
   };
 
   return (
-    <div ref={box} className={styles.moreBelow} data-shown={shown} data-in-box={scroller ? "true" : undefined} data-testid="more-below" aria-hidden="true">
+    <div ref={box} className={styles.moreBelow} data-shown={shown} data-in-box={scroller ? "true" : undefined} style={dock ? ({ "--dock": `${dock}px` } as CSSProperties) : undefined} data-testid="more-below" aria-hidden="true">
       <button
         ref={pill}
         type="button"
