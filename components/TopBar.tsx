@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import styles from "./TopBar.module.css";
@@ -256,6 +256,10 @@ export function TopBar({ variant }: TopBarProps = {}) {
   // not read yet; the left side stays empty for that frame rather than flash
   // the wrong variant.
   const [firstVisitDone, setFirstVisitDone] = useState<boolean | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const brandRef = useRef<HTMLDivElement>(null);
+  const brandTextRef = useRef<HTMLDivElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setFirstVisitDone(isFirstVisitDone());
   }, [pathname]);
@@ -288,6 +292,48 @@ export function TopBar({ variant }: TopBarProps = {}) {
   useEffect(() => {
     setHydrated(true);
   }, []);
+
+  // The app name hides, measured, when its words would come within 8px of the
+  // first button: the one-row state is forced first, so the flag cannot stick
+  // either way, and nothing is decided from a size list. The clipped words
+  // stay the brand's accessible name; the mark and the buttons keep their size.
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const brand = brandRef.current;
+    const words = brandTextRef.current;
+    const right = rightRef.current;
+    if (!header || !brand || !words || !right) return;
+    const measure = () => {
+      header.dataset.markOnly = "false";
+      if (!brand.isConnected) return;
+      const first = right.firstElementChild?.getBoundingClientRect();
+      if (!first || first.width === 0) return;
+      const end = words.getBoundingClientRect();
+      if (end.width === 0 && brand.getBoundingClientRect().width === 0) return;
+      header.dataset.markOnly = first.left - end.right < 8 ? "true" : "false";
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(brand);
+    ro.observe(right);
+    const settings = new MutationObserver(measure);
+    settings.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-text-step", "data-contrast", "lang"],
+    });
+    let dead = false;
+    document.fonts?.ready.then(() => {
+      if (!dead) measure();
+    }).catch(() => {});
+    window.addEventListener("resize", measure);
+    return () => {
+      dead = true;
+      ro.disconnect();
+      settings.disconnect();
+      window.removeEventListener("resize", measure);
+      delete header.dataset.markOnly;
+    };
+  });
 
   // The inline head script already applied the stored settings before paint;
   // this brings the controls in line with them.
@@ -480,6 +526,7 @@ export function TopBar({ variant }: TopBarProps = {}) {
       className={onMyCalls ? `${styles.bar} ${styles.barMyCalls}` : onHelp ? `${styles.bar} ${styles.barHelp}` : styles.bar}
       data-testid="top-bar"
       data-hydrated={hydrated ? "true" : undefined}
+      ref={headerRef}
     >
       <div className={styles.left}>
         {onHelp ? (
@@ -499,17 +546,19 @@ export function TopBar({ variant }: TopBarProps = {}) {
           </div>
         ) : null}
         {/* Granola top bar: the wordmark (mark + name, Literata 400, 20px) on the left;
-            My calls, "?" Help and Aa on the right. */}
-        <div className={`${styles.brand} ${onHelp ? styles.brandWideOnly : ""}`}>
+            My calls, "?" Help and Aa on the right. The words hide, measured, when
+            they would come within 8px of the first button; the mark keeps its
+            size and stays named. */}
+        <div className={`${styles.brand} ${onHelp ? styles.brandWideOnly : ""}`} ref={brandRef} data-testid="top-bar-brand">
           <WordmarkMark />
-          <div className={styles.brandText}>
+          <div className={styles.brandText} ref={brandTextRef}>
             <span className={styles.title} data-testid="top-bar-title">
               {t.topBar.appName}
             </span>
           </div>
         </div>
       </div>
-      <div className={styles.right}>
+      <div className={styles.right} ref={rightRef}>
         {resolved === "back" ? (
           <Link href="/my-calls" className={`${styles.back} ${onHelp ? styles.backWideOnly : ""}`} data-testid="top-bar-my-calls">
             {t.topBar.myCalls}

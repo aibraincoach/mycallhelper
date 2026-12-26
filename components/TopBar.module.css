@@ -54,6 +54,21 @@
   color: var(--color-ink);
 }
 
+/* Designer: when the words would come within 8px of the first button, only
+   the mark shows. The clipped words stay the brand's accessible name; the mark
+   keeps its size and the buttons don't shrink. */
+.bar[data-mark-only="true"] .brandText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .barWelcome {
   height: auto;
   min-height: var(--bar-height);
