@@ -1,12 +1,15 @@
 "use client";
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { FACTS } from "@/lib/facts/facts";
 
 /** A usual note, with its "Be careful" tag: two lines, or three in a narrow column or at large text. */
 const usualNote = (width: number, scale: number) => (width / scale < 420 ? 3 : 2) * 24.3 * scale + 25.5;
 /** What a Be careful card usually quotes and says why, to know its height before it comes. Never shown. */
 const USUAL_QUOTE = "“it will be cut off today if you hang up”";
 const USUAL_WHY = "Real companies don't rush you like this.";
+/** The cards keep room for the company facts we have, but for the few longest ones (designer, issue 417). */
+const FACTS_THAT_FIT = 0.9;
 
 export type RoomWords = { rowText: string; rowButton: string; watchFor: string; rule: string; calm: string; title: string; theySaid: string; todo: string };
 
@@ -38,6 +41,9 @@ function heightAt(space: HTMLElement, el: HTMLElement): number {
  * Be careful card. Be careful takes over the height calm had, whatever note came with it, and "Notes
  * below" says what is hidden (designer, PR 476).
  *
+ * No more than the words can need, or the cards stand half empty on a large screen: the calm card's own height,
+ * or Be careful's with a fact from our list, whichever is taller. The facts are measured, so a new one counts.
+ *
  * Where two lines of live words would make the notes move and one makes them move less, there is one line,
  * from the start of the call. Both are settled once for a screen, text size and language.
  */
@@ -46,7 +52,7 @@ export function useWarningRoom(
   { on, level, card, words }: { on: boolean; level: string; card: string; words: RoomWords },
   contentKey: string,
 ): void {
-  const kept = useRef<{ key: string; lines: string; withRow: boolean; room: number; calm: boolean } | null>(null);
+  const kept = useRef<{ key: string; lines: string; withRow: boolean; room: number; need: number; calm: boolean } | null>(null);
   const said = useRef(words);
   said.current = words;
   useLayoutEffect(() => {
@@ -80,12 +86,13 @@ export function useWarningRoom(
       /** The room for the card with one line of live words; two take one line more. */
       const one = body.clientHeight + (strip === "2" ? line : 0) - top - heading - note;
       const row = heightAt(space, make("div", "v4-not-hearing", make("i", "v4-not-hearing-mark"), make("span", "", w.rowText), make("button", "", w.rowButton)));
-      const careful = heightAt(
+      const carefulWith = (why: string, whyClass: string) => heightAt(
         space,
         make("div", "v4-card v4-careful", make("h2", "v4-careful-head", make("i", "v4-not-hearing-mark"), w.title),
-          make("div", "reason", make("div", "reason-item", make("p", "reason-quote", w.theySaid, make("b", "", USUAL_QUOTE)), make("p", "reason-why", USUAL_WHY))),
+          make("div", "reason", make("div", "reason-item", make("p", "reason-quote", w.theySaid, make("b", "", USUAL_QUOTE)), make("p", whyClass, why))),
           make("p", "what-to-do v4-careful-todo", w.todo)),
       );
+      const careful = carefulWith(USUAL_WHY, "reason-why");
       const calm = heightAt(space, make("div", "v4-card v4-tip", make("div", "v4-tip-label", w.watchFor), make("p", "v4-tip-rule", w.rule), make("p", "v4-tip-calm", w.calm)));
 
       const most = parseFloat(getComputedStyle(root).getPropertyValue("--v4-warn-h")) || Infinity;
@@ -93,9 +100,10 @@ export function useWarningRoom(
       const lines = same?.lines ?? (moves(one) < moves(one - line) ? "1" : "2");
       const room = lines === "1" ? one : one - line;
       const withRow = room - row >= careful;
-      const now = Math.max(0, Math.floor(withRow ? room - row : room));
+      const need = same?.need ?? Math.ceil(Math.max(calm, careful, FACTS.map((f) => carefulWith(f.says, "reason-why reason-fact")).sort((a, b) => a - b)[Math.ceil(FACTS.length * FACTS_THAT_FIT) - 1]));
+      const now = Math.max(0, Math.min(need, Math.floor(withRow ? room - row : room)));
       const next = same && same.withRow === withRow ? Math.min(same.room, now) : now;
-      kept.current = { key, lines, withRow, room: next, calm: level !== "careful" };
+      kept.current = { key, lines, withRow, room: next, need, calm: level !== "careful" };
       root.style.setProperty("--warn-room", `${next}px`);
       if (root.dataset.stripLines !== lines) root.dataset.stripLines = lines;
     };
