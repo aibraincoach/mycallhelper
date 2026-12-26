@@ -2833,17 +2833,41 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   justify-content: center;
   min-height: 56px;
   min-width: 0;
-  padding: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border-radius: 999px;
   font-family: var(--font-family);
   font-size: calc(18px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
+.listening .v4-stop-bar .v4-bar-outline {
+  flex-direction: column;
+}
+.listening .v4-stop-call-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* A short name keeps equal-width actions; a longer name can take the room
+   it needs. Reserve space for I hung up and the bar's margins and gap. */
+.listening .v4-stop-bar:has(.v4-bar-outline) {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(max-content, 1fr);
+}
+.listening .v4-stop-bar .v4-bar-outline {
+  max-width: min(460px, calc(100vw - 176px));
+}
+@media (max-width: 399.98px) {
+  .listening .v4-stop-bar :is(.v4-bar-primary, .v4-bar-outline) {
+    padding-inline: var(--space-2);
+  }
+}
+
 .listening .v4-bar-primary {
   border: none;
   background: var(--color-v4-olive);

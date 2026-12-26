@@ -1637,8 +1637,8 @@ export function ListeningScreen() {
                   href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
                   data-testid="stop-call"
                 >
-                  {a.stop.call.short}
-                  {splitFirstName(helper.name).first}
+                  <span>{a.stop.call.short}</span>
+                  <span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span>
                 </a>
               ) : null}
             </div>
