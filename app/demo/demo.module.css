@@ -126,7 +126,7 @@
 .hint {
   margin: 0;
   /* Designer (PR 478): grows with the text. */
-  font-size: max(15px, min(calc(15px * var(--text-scale)), 22px));
+  font-size: min(calc(17px * var(--text-scale)), 22px);
   line-height: 1.35;
   color: var(--color-ink-muted);
 }
