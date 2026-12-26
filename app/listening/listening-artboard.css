@@ -2481,7 +2481,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 /* Issue 435: "Not listening" and "Not checking", in ink with the "!" mark. */
 .listening .bar-status-off {
-  gap: 6px;
+  gap: 8px;
   font-weight: 600;
   color: var(--color-ink);
 }
@@ -2651,6 +2651,18 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   gap: 4px;
   align-items: flex-start;
   min-width: 0;
+}
+/* Issue 477: a reason that no note tells has its own line, with why under it. */
+.listening .v4-note-why {
+  display: block;
+  margin-top: 4px;
+  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-size: max(0.875em, 15px);
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+[data-contrast="high"] .listening .v4-note-why {
+  color: var(--color-ink);
 }
 .listening .v4-note-tag {
   display: inline-block;
@@ -3426,7 +3438,7 @@ body:has(.listening[data-bar-fit="unpinned"]) {
 .listening .v4-say {
   align-items: flex-start;
   gap: 12px;
-  padding: 20px;
+  padding: 16px;
   border: var(--rule-control) solid var(--color-control-border);
   background: var(--color-surface);
   color: var(--color-ink);

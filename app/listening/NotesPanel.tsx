@@ -24,11 +24,14 @@ type Props = {
   times?: number[];
   /** Designer 18:51Z: the Notes chip in the header switches to Everything said. */
   view: "notes" | "all";
+  /** ISO time the call started, for the time of a reason's own line (issue 477). */
+  startedAt?: string;
 };
 
-export function NotesPanel({ state, segments, quotes, voicesNote, times, view }: Props) {
+export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt }: Props) {
   const words = useT().listening.notes;
-  const carefulLabel = useT().listening.advice.careful.title;
+  const { title: carefulLabel, theySaid } = useT().listening.advice.careful;
+  const f = useT().format;
   const stopLabel = useT().listening.v4.stop.word;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
@@ -139,11 +142,11 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
           notes.length ? (
             <ul className="note-list" data-testid="note-list">
               {notes.map((n, i) => {
-                const hotNote = state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight;
+                const hotNote = !!n.careful;
                 const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;
                 const newest = !hotNote && state.level === "ok" && i === notes.length - 1;
                 const cls = ["note", "v4-in", hotNote ? "note-hot" : "", stopNote ? "note-stop-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
-                const at = n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
+                const at = n.said ? (n.said.seen === null || !startedAt ? undefined : Math.max(0, Math.round((n.said.seen - Date.parse(startedAt)) / 1000))) : n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
                 return (
                 <li
                   key={i}
@@ -157,7 +160,15 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
                     </span>
                   ) : null}
                   <span className="note-body">
-                    {n.text}
+                    {n.said ? (
+                      <span data-testid="note-said">
+                        {theySaid}
+                        {f.quote(n.text)}
+                        <span className="v4-note-why">{n.said.reason.why}</span>
+                      </span>
+                    ) : (
+                      n.text
+                    )}
                     {hotNote ? (
                       <span className="v4-note-tag v4-note-tag-careful" data-testid="note-tag-careful">
                         {carefulLabel}

@@ -192,6 +192,7 @@ export function createCheckClient(
             state,
             { seq: -1, level: reply.level, notes: [], reasons: reply.reasons ?? [], highlight: null },
             sentText,
+            now(),
           );
           if (raised.level !== state.level) {
             state = { ...raised, reasons: reply.reasons?.length ? reply.reasons : state.reasons };
@@ -214,6 +215,7 @@ export function createCheckClient(
               highlight: highlight === null ? null : highlight + pinned.length,
             },
             sentText,
+            now(),
           );
           // After a cut the model no longer sees the quote that raised the level, so a
           // reply on a cut segment brings no reasons. Keep the warning signs on screen (and
