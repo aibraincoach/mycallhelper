@@ -9,38 +9,36 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SAR
 // and 200% a problem (c or d) shows in the warning space. V4 scrolls the call body at 175-200%
 // (data-fits=false by design): the invariants kept are nothing clipped sideways, no mid-word
 // breaks, the card text with the hang-up guidance, Try again (never behind the bottom bar) and
-// the newest note all reachable. The "Say this"/"I said it" reminder cells are RETIRED (feature
-// removed, planner ruling G4); the 1bc6e1a snapshot guard cells are RETIRED too (superseded by
+// the newest note all reachable. The "Say this first" cells are back (issue 466): the problem
+// goes under the reminder. The 1bc6e1a snapshot guard cells are RETIRED (superseded by
 // tests/56 problem matrix and these fit cells).
 
 type State = "c" | "d";
 type Contrast = "normal" | "high";
 
-async function open(page: Page, w: number, h: number, textStep: number, contrast: Contrast, state: State) {
+async function open(page: Page, w: number, h: number, textStep: number, contrast: Contrast, state: State, reminder: boolean) {
   await page.setViewportSize({ width: w, height: h });
   await seedSettings(page, { textStep, contrast });
   await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
+  await openScripted(page, { helper: SARAH, reminder });
   await say(page, SAMPLE_LINES[0]);
   await page.evaluate((k) => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem(k), state);
   await expect(page.getByTestId(`problem-${state}`)).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(900);
 }
 
-const CELLS: Array<{ w: number; h: number; step: number; state: State }> = [];
+const CELLS: Array<{ w: number; h: number; step: number; state: State; reminder: boolean }> = [];
 for (const [w, h] of [
   [320, 568],
   [320, 640],
 ] as const)
-  for (const step of [3, 4]) for (const state of ["c", "d"] as const) CELLS.push({ w, h, step, state });
-// V4 (G4): the "Say this"/"I said it" reminder is gone; its reminder cells are retired.
-
+  for (const step of [3, 4]) for (const state of ["c", "d"] as const) for (const reminder of [false, true]) CELLS.push({ w, h, step, state, reminder });
 
 for (const cell of CELLS)
   for (const contrast of ["normal", "high"] as const) {
-    const id = `${cell.w}x${cell.h}-s${cell.step}-${contrast}-${cell.state}`;
+    const id = `${cell.w}x${cell.h}-s${cell.step}-${contrast}-${cell.state}${cell.reminder ? "-reminder" : ""}`;
     test(`fits: ${id}`, async ({ page }) => {
-      await open(page, cell.w, cell.h, cell.step, contrast, cell.state);
+      await open(page, cell.w, cell.h, cell.step, contrast, cell.state, cell.reminder);
       const root = page.getByTestId("listening");
       const m = await page.evaluate(() => {
         const advice = document.querySelector<HTMLElement>("[data-advice]")!;
@@ -63,8 +61,6 @@ for (const cell of CELLS)
           ovx: document.documentElement.scrollWidth - innerWidth,
           title: box(".problem-title"),
           tryAgain: box(".problem-try-again"),
-          reminderLine: box(".reminder-line"),
-          saidIt: box(".reminder-button"),
           newest: box("[data-testid=note]:last-child"),
         };
       });
@@ -78,6 +74,13 @@ for (const cell of CELLS)
       await expect(page.locator('[data-testid="problem-' + cell.state + '"]')).toContainText(/hang up and call back/i);
       const body = page.locator("[data-listening-body]");
       expect(await body.evaluate((el) => getComputedStyle(el).overflowY)).toMatch(/auto|scroll/);
+      if (cell.reminder) {
+        const said = page.getByTestId("said-it");
+        await said.scrollIntoViewIfNeeded();
+        await expect(said, "I said it can be reached").toBeInViewport({ ratio: 0.99 });
+        expect((await said.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(page.getByTestId("recording-reminder")).toContainText("Just so you know, this call is being recorded.");
+      } else await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
       const tryAgain = page.getByRole("button", { name: "Try again" });
       await tryAgain.scrollIntoViewIfNeeded();
       const box = await page.evaluate(() => {
@@ -123,5 +126,5 @@ for (const cell of CELLS)
   }
 
 // Retired: the 1bc6e1a snapshot guard cells (stale since V3; superseded by tests/56 problem
-// matrix and the V4 fit cells above) and the reminder-only cells ("I said it" brings the Notes
-// back; 1366x480 with the reminder) — the reminder was removed in V4 (G4).
+// matrix and the V4 fit cells above). The reminder on its own, "I said it" and 1366x480 are in
+// tests/466-say-this-first.spec.ts.

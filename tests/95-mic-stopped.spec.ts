@@ -67,8 +67,8 @@ async function watchStatus(page: Page) {
 }
 const statusSets = (page: Page) => page.evaluate(() => (window as unknown as { __statusSets: string[] }).__statusSets);
 
-/** Calm with one note, then f on its card; returns the call id. */
-async function toCalmF(page: Page, v: (typeof VIEWPORTS)[number], contrast: "normal" | "high" = "normal"): Promise<string> {
+/** Calm with one note, then f on its card; returns the call id. `saidIt` presses "I said it" first (issue 466). */
+async function toCalmF(page: Page, v: (typeof VIEWPORTS)[number], contrast: "normal" | "high" = "normal", saidIt = false): Promise<string> {
   await page.setViewportSize({ width: v.width, height: v.height });
   await seedSettings(page, { textStep: v.textStep, contrast });
   await installFakeCall(page);
@@ -78,6 +78,10 @@ async function toCalmF(page: Page, v: (typeof VIEWPORTS)[number], contrast: "nor
   await expect(page.getByTestId("listening")).toHaveAttribute("data-level", "ok");
   await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-testid="note"]').length), { timeout: 10_000 }).toBe(1);
   const id = (await activeCallId(page))!;
+  if (saidIt) {
+    await page.getByTestId("said-it").evaluate((b: HTMLElement) => b.click());
+    await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  }
   await phoneStopsMic(page);
   await expect(page.getByTestId("problem-f")).toBeAttached({ timeout: 10_000 });
   await frames(page);
@@ -88,7 +92,7 @@ test.describe("f at calm: the card", () => {
   for (const v of VIEWPORTS)
     for (const contrast of ["normal", "high"] as const) {
       test(`${v.name} ${contrast}: the packet's row f words, Try again on screen, the pill says Problem`, async ({ page }) => {
-        const id = await toCalmF(page, v, contrast);
+        const id = await toCalmF(page, v, contrast, true);
         const card = page.getByTestId("problem-f");
         await expect(card.getByRole("heading", { level: 2 })).toHaveText(F.title);
         // Issues 413 and 432: the whole card shows, or "More below" does and leads to Try again.
@@ -140,6 +144,90 @@ test.describe("f at calm: the card", () => {
         await expect(again).toBeInViewport({ ratio: 0.99 });
       });
     }
+});
+
+/**
+ * The lines of `sel` that can be read now, by index, and how many there are. A line counts when the
+ * top and bottom of its letters are on screen with nothing over them (the bar, the pill, the end of the scroll box).
+ */
+const linesSeen = (page: Page, sel: string) =>
+  page.evaluate((sel) => {
+    const el = document.querySelector<HTMLElement>(sel)!;
+    const lines: { left: number; right: number; top: number; bottom: number }[] = [];
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(texts.currentNode);
+      for (const r of range.getClientRects()) {
+        if (r.width < 1) continue;
+        const same = lines.find((l) => Math.abs(l.top - r.top) < 4);
+        if (same) {
+          same.left = Math.min(same.left, r.left);
+          same.right = Math.max(same.right, r.right);
+        } else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      }
+    }
+    const on = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y);
+      return !!hit && (el.contains(hit) || hit.contains(el));
+    };
+    const seen = lines.flatMap((l, i) =>
+      [l.left + 3, (l.left + l.right) / 2, l.right - 3].every((x) => [0.2, 0.8].every((y) => on(x, l.top + y * (l.bottom - l.top)))) ? [i] : [],
+    );
+    return { seen, of: lines.length };
+  }, sel);
+
+// Issue 466: a stopped microphone while "Say this first" is still up. The card goes under it.
+test.describe("f at calm with the reminder still up", () => {
+  for (const v of VIEWPORTS)
+    test(`${v.name}: the title, every line and Try again come into view, by More below, and so does the note`, async ({ page }) => {
+      const id = await toCalmF(page, v);
+      await expect(page.getByTestId("recording-reminder")).toBeVisible();
+      await expect(page.getByTestId("problem-f").getByRole("heading", { level: 2 })).toHaveText(F.title);
+      await expect(page.locator('[data-testid="problem-f"] .problem-text')).toHaveText(F.text);
+      await page.waitForTimeout(400);
+      const more = page.getByTestId("more-below").locator("button");
+      const parts = {
+        title: '[data-testid="problem-f"] .problem-title',
+        text: '[data-testid="problem-f"] .problem-text',
+        again: '[data-testid="listening-try-again"]',
+      };
+      const read = { title: new Set<number>(), text: new Set<number>(), again: new Set<number>() };
+      const missing = async () => {
+        const left: string[] = [];
+        for (const k of ["title", "text", "again"] as const) {
+          const now = await linesSeen(page, parts[k]);
+          expect(now.of, `${k} has lines`).toBeGreaterThan(0);
+          now.seen.forEach((i) => read[k].add(i));
+          if (read[k].size < now.of) left.push(`${k} ${read[k].size}/${now.of}`);
+        }
+        return left;
+      };
+      let left = await missing();
+      let presses = 0;
+      for (let i = 0; i < 40 && left.length; i += 1) {
+        if (await more.isVisible()) {
+          await more.click();
+          presses += 1;
+          await page.waitForTimeout(400);
+        } else {
+          // Hidden words always have the pill, except where it waits for a button to pass (issue 461).
+          await expect(page.getByTestId("more-below"), `${left.join(", ")} hidden without More below`).toHaveAttribute("data-place", "wait");
+          await page.evaluate(() => [document.querySelector("[data-listening-body]")!, document.scrollingElement!].forEach((el) => (el.scrollTop += 40)));
+          await page.waitForTimeout(80);
+        }
+        left = await missing();
+      }
+      console.log(`f under the reminder ${v.name} | presses ${presses}`);
+      expect(left, "never came into view").toEqual([]);
+      await expect(page.getByTestId("listening-try-again")).toBeEnabled();
+      await page.getByTestId("note").last().evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(200);
+      expect((await linesSeen(page, '[data-testid="note"]')).seen.length, "the note can be read").toBeGreaterThan(0);
+      await expect(page.getByTestId("recording-reminder")).toBeAttached();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(await activeCallId(page)).toBe(id);
+    });
 });
 
 test.describe("f during Be careful and STOP: the pill, no card", () => {

@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
@@ -6,6 +7,20 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SAR
 // one change at a time, at least 3 seconds apart; a warning goes before the line that came
 // with it; under prefers-reduced-motion: reduce nothing fades, things just appear.
 
+const tipMotion = (page: Page) =>
+  page.getByTestId("tip-card").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { name: cs.animationName, dur: cs.animationDuration, timing: cs.animationTimingFunction };
+  });
+
+/** STOP, then "This is a false alarm": the calm card comes back. */
+async function calmAfterFalseAlarm(page: Page) {
+  await say(page, SAMPLE_LINES[4]);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("false-alarm").click();
+  await expect(page.getByTestId("tip-card")).toBeVisible();
+}
+
 test("reduced motion: no fade on the card or the note", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -13,12 +28,28 @@ test("reduced motion: no fade on the card or the note", async ({ page }) => {
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await page.getByTestId("tip-card").waitFor();
-  const tipAnim = await page.getByTestId("tip-card").evaluate((el) => getComputedStyle(el).animationName);
-  expect(tipAnim).toBe("none");
   await say(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1);
   const noteAnim = await page.getByTestId("note").first().evaluate((el) => getComputedStyle(el).animationName);
   expect(noteAnim).toBe("none");
+  // After "I said it" the calm card never fades, so look where it otherwise would.
+  await calmAfterFalseAlarm(page);
+  expect((await tipMotion(page)).name).toBe("none");
+});
+
+test("the calm card: no fade on \"I said it\", its own 0.6s fade when it comes back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH, reminder: true });
+  await page.getByTestId("said-it").click();
+  await expect(page.getByTestId("tip-card")).toBeVisible();
+  // Designer on issue 16: the person pressed the button, so the next card is simply there.
+  expect((await tipMotion(page)).name).toBe("none");
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1);
+  await calmAfterFalseAlarm(page);
+  expect(await tipMotion(page)).toEqual({ name: "v4-fade", dur: "0.6s", timing: "ease-out" });
 });
 
 test("motion: 0.6s opacity fade; warning first, its line 3 s later", async ({ page }) => {
@@ -27,13 +58,6 @@ test("motion: 0.6s opacity fade; warning first, its line 3 s later", async ({ pa
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await page.getByTestId("tip-card").waitFor();
-  const tipStyle = await page.getByTestId("tip-card").evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { name: cs.animationName, dur: cs.animationDuration, timing: cs.animationTimingFunction };
-  });
-  expect(tipStyle.name).toBe("v4-fade");
-  expect(tipStyle.dur).toBe("0.6s");
-  expect(tipStyle.timing).toBe("ease-out");
 
   // First line: note appears at once (no earlier change to wait for).
   await say(page, SAMPLE_LINES[0]);

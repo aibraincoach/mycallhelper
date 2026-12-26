@@ -43,6 +43,7 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/i18n/en:i-listen-for-45-minutes-at", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:i-couldn-t-hear-a-call", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:please-hang-up-if-anyone-asks", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:when-it-starts-please-tell-them", note: "Owner's courteous voice (issue 252), on the connecting screen (issue 466): keep" },
   { rule: "no-please", id: "lib/i18n/en:please-hang-up", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:please-hang-up-if-anyone-asks-2", note: "Slice 252 PM-approved courteous voice: keep" },
 ];
@@ -80,6 +81,8 @@ test("each check catches its sample and passes its counter-sample", () => {
     expect(check.hit({ id: "sample", kind: "literal", text: bad }), `${check.rule}: ${bad}`).toBe(true);
     expect(check.hit({ id: "sample", kind: "literal", text: good }), `${check.rule}: ${good}`).toBe(false);
   }
+  const labels = STYLE_CHECKS.find((c) => c.rule === "sentence-case-labels")!;
+  for (const text of ["SAY THIS FIRST", "WHAT THEY SAID"]) expect(labels.hit({ id: "sample", kind: "literal", text }), text).toBe(false);
 });
 
 for (const check of STYLE_CHECKS) {

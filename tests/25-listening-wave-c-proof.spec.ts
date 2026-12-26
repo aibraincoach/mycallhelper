@@ -46,7 +46,7 @@ test("reload mid-call keeps notes and text from storage", async ({ page }) => {
 test("after I hung up at a STOP raised again after a false alarm, the call is a Scam warning, not a false alarm", async ({ page }) => {
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
+  await openScripted(page, { helper: SARAH, reminder: true });
   for (const line of SAMPLE_LINES) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   await page.getByTestId("false-alarm").click();
@@ -57,6 +57,8 @@ test("after I hung up at a STOP raised again after a false alarm, the call is a 
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   const id = await activeCallId(page);
   await page.getByTestId("i-hung-up").click();
+  // V4-5: the summary opens after a countdown, or at once.
+  await page.getByTestId("after-open").click();
   await expect(page).toHaveURL(/\/call\?id=/);
   const call = (await storedCall(page, id)) as {
     verdict: string;
@@ -138,7 +140,6 @@ test("phone 360x780 100% calm: at least three full note lines are visible", asyn
   await routeChecks(page, three);
   await openScripted(page, { helper: SARAH });
   await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
   await expect(page.getByTestId("note")).toHaveCount(3);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const m = await page.evaluate(() => {

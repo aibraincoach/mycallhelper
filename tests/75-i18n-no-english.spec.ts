@@ -122,9 +122,10 @@ const SCREENS: Screen[] = [
     name: "listening calm (reminder)",
     run: async (page) => {
       await routeChecks(page, sampleReply);
-      await openScripted(page, { helper: SARAH_PHONE });
+      await openScripted(page, { helper: SARAH_PHONE, reminder: true });
       await say(page, SAMPLE_LINES[0]);
       await page.waitForSelector('[data-testid="listening"][data-level="ok"]');
+      await page.getByTestId("recording-reminder").waitFor();
       await page.getByTestId("note").first().waitFor();
     },
   },
@@ -132,9 +133,10 @@ const SCREENS: Screen[] = [
     name: "listening calm (said it)",
     run: async (page, lang) => {
       await routeChecks(page, sampleReply);
-      await openScripted(page, { helper: SARAH_PHONE });
+      await openScripted(page, { helper: SARAH_PHONE, reminder: true });
       await say(page, SAMPLE_LINES[0]);
       await page.getByRole("button", { name: t(lang).listening.advice.saidIt }).click();
+      await page.getByTestId("tip-card").waitFor();
       await page.getByTestId("note").first().waitFor();
     },
   },

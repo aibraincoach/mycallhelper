@@ -10,7 +10,8 @@ import { messages } from "../lib/i18n";
 // and text never shrinks (no new drop steps; the existing ladder in fit.ts runs on the
 // dictionary's words). Cells: 320x568, 360x640, 390x844 and iPad portrait, at
 // 100/150/175/200%, both contrasts.
-//   - listening: calm with the reminder, calm after "I said it", Be careful, STOP;
+//   - listening: "Say this first", calm after "I said it", Be careful, STOP. Every word stays inside its card or button, and what
+//     doesn't fit above the bar scrolls with the "More below" pill (issues 413 and 432);
 //   - listening with problem d (the longest c/d text);
 //   - pages: Welcome (first visit), My calls (helper line, the calls), the STOP summary.
 // A failing cell is a finding to report with its measurement (never fixed by shrinking);
@@ -34,10 +35,13 @@ const CONTRASTS = ["normal", "high"] as const;
 const KNOWN_FAILURES: Record<string, string> = {};
 
 type ListeningMeasure = {
-  screen: { cw: number; ch: number; sw: number; sh: number };
-  advice: { ch: number; sh: number };
-  fits: string;
   drops: string;
+  barFit: string;
+  /** How far the card's last words end below the bar, and whether the pill says so. */
+  hidden: number;
+  pill: boolean;
+  /** Words past the side of their own card or button. */
+  outside: string[];
   docOverflowX: number;
   pills: Array<{ text: string; h: number; lineH: number; out: number }>;
   stopWord: { sw: number; cw: number; right: number; adviceRight: number; font: string } | null;
@@ -52,10 +56,31 @@ async function measureListening(page: Page): Promise<ListeningMeasure> {
     const advice = root.querySelector<HTMLElement>("[data-advice]")!;
     const word = root.querySelector<HTMLElement>(".stop-word");
     const a = advice.getBoundingClientRect();
+    const card = root.querySelector<HTMLElement>('[data-testid="recording-reminder"], [data-testid="tip-card"], [data-testid="status-careful"], [data-testid="status-stop"], [data-testid^="problem-"]')!;
+    const rects = (el: Element) => {
+      const out: Array<{ text: string; r: DOMRect }> = [];
+      const range = document.createRange();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent?.trim()) continue;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) if (r.width > 2) out.push({ text: n.textContent.trim().slice(0, 40), r });
+      }
+      return out;
+    };
+    const barEl = document.querySelector('[data-testid="listen-bar"]');
+    const barTop = Math.min(barEl?.getBoundingClientRect().top ?? window.innerHeight, window.innerHeight);
+    const boxes = [card, ...document.querySelectorAll<HTMLElement>('[data-testid="listen-bar"] :is(button, a), [data-testid="top-bar"] button')].filter((b) => b.getBoundingClientRect().height > 0);
+    const outside = new Set<string>();
+    for (const box of boxes) {
+      const b = box.getBoundingClientRect();
+      for (const { text, r } of rects(box)) if (r.right > b.right + 0.5 || r.left < b.left - 0.5) outside.add(`"${text}" by ${Math.ceil(Math.max(r.right - b.right, b.left - r.left))}px`);
+    }
     return {
-      screen: { cw: root.clientWidth, ch: root.clientHeight, sw: root.scrollWidth, sh: root.scrollHeight },
-      advice: { ch: advice.clientHeight, sh: advice.scrollHeight },
-      fits: root.dataset.fits ?? "",
+      barFit: root.dataset.barFit ?? "",
+      hidden: Math.max(...rects(card).map(({ r }) => r.bottom)) - barTop,
+      pill: !!document.querySelector('[data-testid="more-below"][data-shown="true"]:not([data-kind="notes"])'),
+      outside: [...outside],
       drops: root.dataset.drops ?? "",
       docOverflowX: document.documentElement.scrollWidth - window.innerWidth,
       pills: [...root.querySelectorAll<HTMLElement>(".tab-pill")]
@@ -84,9 +109,8 @@ async function measureListening(page: Page): Promise<ListeningMeasure> {
 
 function listeningFailures(state: string, m: ListeningMeasure, breaks: string[]): string[] {
   const f: string[] = [];
-  if (m.screen.sh > m.screen.ch + 1 || m.screen.sw > m.screen.cw + 1) f.push(`${state}: screen clipped, content ${m.screen.sw}x${m.screen.sh} in ${m.screen.cw}x${m.screen.ch}`);
-  if (m.advice.sh > m.advice.ch + 1) f.push(`${state}: advice needs scrolling, ${m.advice.sh}px in ${m.advice.ch}px (${m.advice.sh - m.advice.ch}px over)`);
-  if (m.fits === "false") f.push(`${state}: still overflows after every drop step (${m.drops})`);
+  if (m.hidden > 1 && !m.pill) f.push(`${state}: ${Math.round(m.hidden)}px of words are under the bar with no "More below" (${m.barFit || "no rule"})`);
+  if (m.outside.length) f.push(`${state}: words outside their box: ${m.outside.join(", ")}`);
   if (m.docOverflowX > 0) f.push(`${state}: page scrolls sideways by ${m.docOverflowX}px`);
   for (const p of m.pills) {
     if (p.h > Math.max(44, p.lineH) + 1) f.push(`${state}: Notes pill "${p.text}" wraps (${Math.round(p.h)}px tall)`);
@@ -104,9 +128,9 @@ async function stopLinesShown(page: Page): Promise<string[]> {
   const f: string[] = [];
   for (const [what, loc] of [
     ["the STOP word", page.locator(".stop-word")],
-    ["Hang up", page.locator(".stop-line").first()],
+    ["Hang up", page.locator(".v4-stop-hangup").first()],
     ["I hung up", page.getByTestId("i-hung-up")],
-    ["the helper's number", page.getByText("416-555-0123")],
+    ["Call the helper", page.getByTestId("stop-call")],
     ["This is a false alarm", page.getByTestId("false-alarm")],
   ] as const) {
     if (!(await loc.isVisible())) f.push(`stop: never-dropped line missing: ${what}`);
@@ -146,6 +170,34 @@ for (const { lang, size, step, contrast } of CELLS) {
             await previewLang(page, lang);
           });
 
+          // Issue 466: "Say this first", then the calm card after "I said it".
+          test(`listening calm ${cell}`, async ({ page }) => {
+            const id = `calm-${cell}`;
+            if (KNOWN_FAILURES[id]) test.fail(true, KNOWN_FAILURES[id]);
+            await routeChecks(page, sampleReply);
+            await openScripted(page, { helper: SARAH_PHONE, reminder: true });
+            const failures: string[] = [];
+            const notes: string[] = [];
+            await say(page, SAMPLE_LINES[0]);
+            await expect(page.getByTestId("recording-reminder")).toBeVisible();
+            await page.getByTestId("note").first().waitFor({ state: "attached" });
+            for (const state of ["calm-reminder", "calm-said"]) {
+              if (state === "calm-said") {
+                await page.getByRole("button", { name: messages(lang).listening.advice.saidIt }).click();
+                await expect(page.getByTestId("tip-card")).toBeVisible();
+                await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+                await expect(page.getByTestId("note-scroll")).toBeVisible();
+              }
+              await page.waitForTimeout(300);
+              const m = await measureListening(page);
+              notes.push(`${state} bar ${m.barFit} hidden ${Math.round(m.hidden)}`);
+              failures.push(...listeningFailures(state, m, await midWordBreaksIntl(page)));
+              await page.screenshot({ path: proofPath(`49b-fit/${state}-${cell}.png`) });
+            }
+            record("calm", failures, notes.join("; "));
+            expect(failures, id).toEqual([]);
+          });
+
           test(`listening ${cell}`, async ({ page }) => {
             const id = `listening-${cell}`;
             if (KNOWN_FAILURES[id]) test.fail(true, KNOWN_FAILURES[id]);
@@ -156,21 +208,12 @@ for (const { lang, size, step, contrast } of CELLS) {
             const notes: string[] = [];
             const check = async (state: string) => {
               const m = await measureListening(page);
-              notes.push(`${state} drops "${m.drops}" advice ${m.advice.ch}/${m.advice.sh}${m.stopWord ? ` word ${m.stopWord.sw}/${m.stopWord.cw}` : ""}`);
+              notes.push(`${state} drops "${m.drops}" bar ${m.barFit} hidden ${Math.round(m.hidden)}${m.stopWord ? ` word ${m.stopWord.sw}/${m.stopWord.cw}` : ""}`);
               failures.push(...listeningFailures(state, m, await midWordBreaksIntl(page)));
               await page.screenshot({ path: proofPath(`49b-fit/${state}-${cell}.png`) });
             };
             await say(page, SAMPLE_LINES[0]);
-            await expect(page.getByTestId("recording-reminder")).toBeVisible();
-            // Designer ruling 16:35Z: on small phones at 175%+ the Notes may shrink to their tabs
-            // row while the advice needs the room; the notes keep being written (attached).
             await page.getByTestId("note").first().waitFor({ state: "attached" });
-            await check("calm-reminder");
-            await page.getByRole("button", { name: t.listening.advice.saidIt }).click();
-            await expect(page.getByTestId("status-ok")).toBeVisible();
-            // Calm without the reminder is not affected: the Notes are back.
-            await expect(page.getByTestId("note-scroll")).toBeVisible();
-            await check("calm-said");
             await say(page, SAMPLE_LINES[1]);
             await expect(page.getByTestId("status-careful")).toBeVisible();
             if (!(await page.getByTestId("status-careful").getByText(t.listening.advice.careful.title, { exact: true }).isVisible()))
@@ -178,7 +221,7 @@ for (const { lang, size, step, contrast } of CELLS) {
             await check("careful");
             for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
             await expect(page.getByTestId("status-stop")).toBeVisible();
-            await expect(page.locator(".stop-word")).toHaveText(t.listening.advice.stop.word);
+            await expect(page.locator(".stop-word")).toHaveText(t.listening.v4.stop.word);
             await page.waitForTimeout(300);
             await check("stop");
             failures.push(...(await stopLinesShown(page)));
@@ -195,25 +238,9 @@ for (const { lang, size, step, contrast } of CELLS) {
             await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("d"));
             await page.getByTestId("problem-d").waitFor();
             const m = await measureListening(page);
-            // Issue 444: the notes stay after the card, so the screen may scroll. The rule for the
-            // card (issue 432): every word shows above the bar, or the "More below" pill says so.
-            const own = { ...m, advice: { ch: 0, sh: 0 }, fits: "true" };
-            const failures = listeningFailures("problem-d", own, await midWordBreaksIntl(page));
-            const card = await page.getByTestId("problem-d").evaluate((el) => {
-              const range = document.createRange();
-              const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-              let end = 0;
-              for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-                if (!n.textContent?.trim()) continue;
-                range.selectNodeContents(n);
-                for (const box of range.getClientRects()) if (box.width > 2) end = Math.max(end, box.bottom);
-              }
-              const bar = document.querySelector('[data-testid="listen-bar"]')?.getBoundingClientRect().top ?? window.innerHeight;
-              return { hidden: end - Math.min(bar, window.innerHeight), more: !!document.querySelector('[data-testid="more-below"][data-shown="true"][data-kind="card"]') };
-            });
-            if (card.hidden > 1 && !card.more) failures.push(`problem-d: ${Math.round(card.hidden)}px of the card's words are out of view with no "More below"`);
+            const failures = listeningFailures("problem-d", m, await midWordBreaksIntl(page));
             await page.screenshot({ path: proofPath(`49b-fit/problem-d-${cell}.png`) });
-            record("problem", failures, `drops "${m.drops}" advice ${m.advice.ch}/${m.advice.sh}`);
+            record("problem", failures, `drops "${m.drops}" bar ${m.barFit} hidden ${Math.round(m.hidden)}`);
             expect(failures, id).toEqual([]);
           });
 

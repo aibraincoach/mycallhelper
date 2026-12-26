@@ -70,8 +70,11 @@ export async function routeChecks(page: Page, replyFor: ReplyFor, log: CheckLog 
   return log;
 }
 
-/** Optionally set a helper, then open the listening screen on the scripted source. */
-export async function openScripted(page: Page, options: { helper?: { name: string; email: string; phone: string } | null } = {}): Promise<void> {
+/**
+ * Optionally set a helper, then open the listening screen on the scripted source, a real call.
+ * "I said it" is pressed, so the calm card shows (issue 466); `reminder` leaves "Say this first" up.
+ */
+export async function openScripted(page: Page, options: { helper?: { name: string; email: string; phone: string } | null; reminder?: boolean } = {}): Promise<void> {
   if (options.helper !== undefined) {
     await page.goto(APP);
     await waitForHydration(page);
@@ -84,6 +87,26 @@ export async function openScripted(page: Page, options: { helper?: { name: strin
   await page.goto(`${APP}listening?audioSource=script`);
   await page.getByTestId("listening-pill").waitFor();
   await page.waitForFunction(() => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript);
+  if (options.reminder) return;
+  // The same call opened again remembers "I said it", or is already at a warning. A new call must
+  // show the reminder, so this fails if it has neither. Pressed in the page, not with a click: focus
+  // and the pointer stay where a test expects them.
+  await page
+    .waitForFunction(
+      () => {
+        const button = document.querySelector<HTMLElement>('[data-testid="said-it"]');
+        button?.click();
+        const call = sessionStorage.getItem("mch.activeCall");
+        const said = !!call && sessionStorage.getItem(`mch.saidIt.${call}`) === "1";
+        return !!button || said || !!document.querySelector('[data-testid="status-careful"], [data-testid="status-stop"]');
+      },
+      undefined,
+      { timeout: 15_000 },
+    )
+    .catch(() => {
+      throw new Error('openScripted: this call shows no "Say this first" card, and "I said it" was never pressed in it');
+    });
+  await page.locator('[data-testid="tip-card"], [data-testid="status-careful"], [data-testid="status-stop"]').first().waitFor();
 }
 
 export async function say(page: Page, line: string): Promise<void> {

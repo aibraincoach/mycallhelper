@@ -207,6 +207,8 @@ export function ListeningScreen() {
   const emailLive = useHelperEmailLive();
   const [emailFields, setEmailFields] = useState<{ helperEmailedAt?: string; helperEmailFailed?: boolean }>({});
   const [saidIt, setSaidIt] = useState(false);
+  // The calm card that takes the reminder's place on "I said it" is not announced.
+  const [justSaid, setJustSaid] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
   // Designer connecting state (4:02Z). "connected" at first so the scripted source and the
   // sample call (which resolve at once) never flash it; a real call sets "connecting" as soon
@@ -1140,10 +1142,14 @@ export function ListeningScreen() {
     if (call) void writesRef.current.track(appendNote(call.id, tRef.current.listening.falseAlarmNote));
   }, []);
 
+  useEffect(() => {
+    if (levelState.level !== "ok") setJustSaid(false);
+  }, [levelState.level]);
   const onSaidIt = useCallback(() => {
     const call = callRef.current;
     if (call) sessionStorage.setItem(SAID_IT_KEY(call.id), "1");
     setSaidIt(true);
+    setJustSaid(true);
   }, []);
 
   // PM 02:53Z: a dead microphone outranks the reminder. While the amber "I can't
@@ -1154,8 +1160,9 @@ export function ListeningScreen() {
   const problemShowing = (!!shownProblem || !!stopped) && levelState.level === "ok";
   // Designer 4:02Z: the Say this first card shows while connecting; once starting failed, the
   // failed card takes the room (it fits 360x780 at 200% with the reminder gone).
-  // V4 (issue 318): the tip card replaces the "Say this first" reminder; it is never shown.
-  const showReminder = false;
+  // Issue 466 (designer on issue 16): on a real call, until "I said it", it has the calm card's place;
+  // a problem or the quiet card goes under it. Be careful and STOP replace it. No one is on a sample.
+  const showReminder = !isDemo && !saidIt && levelState.level === "ok";
   // Slice 57 (issue 178): in calm, while quiet, the status card carries the quiet sentence
   // and the top line steps aside so it isn't on screen twice. Be careful and STOP keep theirs.
   const quietCard = levelState.level === "ok" && hearing === "quiet" && !problemShowing;
@@ -1347,9 +1354,9 @@ export function ListeningScreen() {
   const barRef = useRef<HTMLDivElement>(null);
   const noBarRef = useRef<HTMLDivElement>(null);
   const cardShown = cleared && connectPhase === "connected" && !afterCall;
-  const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : levelState.level;
-  const calmCard = cardName === "ok";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef }, [cardShown, cardName, notHearing, bottomBar]);
+  const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
+  const calmCard = cardName === "ok" || cardName === "say-this";
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef }, [cardShown, cardName, showReminder, notHearing, bottomBar]);
 
   if (!cleared) return null;
 
@@ -1368,7 +1375,8 @@ export function ListeningScreen() {
       className="listening"
       ref={rootRef}
       data-level={levelState.level}
-      data-reminder={showReminder ? "on" : "off"}
+      data-reminder="off"
+      data-say-this={showReminder ? "on" : undefined}
       data-problem={problemShowing ? "on" : "off"}
       data-quiet-card={quietCard ? "on" : "off"}
       data-mic={micStopped ? "stopped" : "on"}
@@ -1399,6 +1407,11 @@ export function ListeningScreen() {
                 ? callRef.current?.title?.trim() || plainTitle
                 : words.connecting.title}
         </h1>
+        {connecting && !isDemo ? (
+          <p className="listen-tell-them" data-testid="connecting-tell-them">
+            {words.connecting.tellThem}
+          </p>
+        ) : null}
       </header>
       {wakeTip ? (
         <p className="wake-tip" data-testid="wake-tip">
@@ -1421,7 +1434,8 @@ export function ListeningScreen() {
               helper={helper}
               personSet={personSet}
               stopEmail={stopEmail}
-              showReminder={false}
+              showReminder={showReminder}
+              justSaid={justSaid}
               quiet={quietCard}
               onSaidIt={onSaidIt}
               onHungUp={() => void endListening(true)}

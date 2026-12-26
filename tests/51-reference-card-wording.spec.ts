@@ -28,16 +28,21 @@ test("laptop: the same one line under the title, 17px muted, with card number (i
   await expect(page.getByTestId("status-ok")).toHaveCount(0);
 });
 
-test("phone: one line under the title, with card number", async ({ page }) => {
+test("phone: Say this first, then the calm card's one rule, with card number (issue 466)", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
-  await openScripted(page, { helper: SARAH });
-  const rule = page.getByTestId("hangup-rule");
+  await openScripted(page, { helper: SARAH, reminder: true });
+  // Designer on issue 16: the reminder takes the calm card's place until "I said it".
+  await expect(page.getByTestId("recording-reminder")).toBeVisible();
+  await expect(page.getByTestId("tip-card")).toHaveCount(0);
+  await expect(page.getByTestId("reference-card")).toHaveCount(0);
+  await page.getByTestId("said-it").click();
+  await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  const rule = page.locator('[data-testid="tip-card"] .v4-tip-rule');
   await expect(rule).toBeVisible();
   expect((await rule.innerText()).replace(/\s+/g, " ").trim()).toBe(SENTENCE);
   await expect(page.getByTestId("reference-card")).toHaveCount(0);
-  await expect(page.getByTestId("recording-reminder")).toBeVisible();
   // V3 item 2: the date chip and Notes chip are gone during a call.
   await expect(page.getByTestId("date-chip")).toHaveCount(0);
   await expect(page.getByTestId("notes-chip")).toHaveCount(0);

@@ -77,7 +77,7 @@ const SCREENS: Array<{ id: string; run: (p: import("@playwright/test").Page) => 
   { id: "welcome", run: async (p) => { await p.goto(`${APP}welcome`); await waitForHydration(p); } },
   { id: "my-calls", run: async (p) => { await seedCalls(p); await p.goto(MY_CALLS); await waitForHydration(p); await p.getByText("Dr. Patel's office").first().waitFor(); } },
   { id: "listening-calm", run: async (p) => { await routeChecks(p, reply); await openScripted(p, { helper: SARAH }); await say(p, LINES[0]); await p.getByTestId("note").first().waitFor(); } },
-  { id: "careful", run: async (p) => { await routeChecks(p, reply); await noEmail(p); await openScripted(p, { helper: SARAH }); await p.getByText("I said it").click(); for (const l of LINES.slice(0, 2)) await say(p, l); await p.getByTestId("status-careful").waitFor(); } },
+  { id: "careful", run: async (p) => { await routeChecks(p, reply); await noEmail(p); await openScripted(p, { helper: SARAH }); for (const l of LINES.slice(0, 2)) await say(p, l); await p.getByTestId("status-careful").waitFor(); } },
   { id: "stop", run: async (p) => { await routeChecks(p, reply); await noEmail(p); await openScripted(p, { helper: SARAH }); for (const l of LINES) await say(p, l); await p.getByTestId("status-stop").waitFor(); } },
   // The page the brand sample board draws (design/sample-start/PadLSampleBrand).
   { id: "sample-call", run: async (p) => { await holdAudioUntilPress(p); await p.goto(`${APP}demo`); await waitForHydration(p); await p.getByTestId("demo-start-button").waitFor(); } },
