@@ -9,7 +9,6 @@ import { MAX_SUMMARY_TEXT_CHARS, handleSummaryRequest } from "../lib/server/scam
 // No paid calls: the model is stubbed (node) or the route is refused (browser).
 
 const SUMMARY_GAP_LINE = "[Part of the call is not shown here.]";
-const NOTHING_HEARD = "I didn't hear anything on this call. If you were speaking with someone, please try again with the phone closer.";
 const BASE = "http://127.0.0.1:3110";
 const words = (n: number, seed = "w") => Array.from({ length: n }, (_, i) => `${seed}${i % 101}`).join(" ");
 
@@ -94,12 +93,16 @@ for (const width of [1280, 360]) {
   test.describe(`failed summary at ${width}`, () => {
     test.use({ viewport: { width, height: 900 }, allowedConsoleErrors: [/502|Bad Gateway|503|Service Unavailable/] });
 
-    test("R5: nothing said: 'I didn't hear anything on this call.', never 'saved below'", async ({ page }) => {
+    test("R5: nothing said: the silent card, never 'saved below'", async ({ page }) => {
       await seed(page, { ...CALL, id: `silent-${width}`, verdict: "ok", fullText: "" });
       await page.goto(`${APP}call?id=silent-${width}&writing=1`);
-      await expect(page.getByTestId("summary-failed")).toHaveText(NOTHING_HEARD, { timeout: 15_000 });
+      const card = page.getByTestId("verdict-card");
+      await expect(card.getByText("I didn't hear anything")).toBeVisible({ timeout: 15_000 });
+      expect(await card.getAttribute("data-verdict")).toBe("none");
+      await expect(page.getByTestId("summary-failed")).toHaveCount(0);
       await expect(page.getByText("saved below")).toHaveCount(0);
       await expect(page.getByTestId("failed-summary-full-text")).toHaveCount(0);
+      await expect(page.getByRole("tab")).toHaveCount(0);
       await page.screenshot({ path: `proof/long-call-summary/nothing-heard-${width}.png`, fullPage: true });
     });
   });

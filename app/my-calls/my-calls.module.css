@@ -586,6 +586,16 @@
   color: var(--color-stop);
 }
 
+/* Issue 420: "Nothing heard" — a hollow ring, never a safe-looking fill. */
+.statusNone {
+  color: var(--color-ink-muted);
+  font-weight: 600;
+}
+.statusNone .statusDot {
+  background: transparent;
+  border: 1.5px solid var(--color-control-border);
+}
+
 .footer {
   flex: none;
   padding-top: var(--space-2);
@@ -653,6 +663,14 @@
     overflow-wrap: normal;
     hyphens: none;
   }
+}
+
+/* Issue 420: high contrast keeps the hollow ring, in black. */
+:global([data-contrast="high"]) .statusNone {
+  color: var(--color-ink);
+}
+:global([data-contrast="high"]) .statusNone .statusDot {
+  border-color: var(--color-ink);
 }
 
 /* High-contrast edges for the cards and chips. */

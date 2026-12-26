@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
+import { heardNothing } from "@/lib/calls/heard-nothing";
 import { AudioSourceError, fixtureName, openFixture, openMicrophone, type AudioSource } from "@/lib/listening/audio-source";
 import { heldDemoAudio, openDemoSampleCall } from "@/lib/listening/demo-audio";
 import { clearSampleReturn, sampleEnded } from "@/lib/listening/sample-return";
@@ -698,10 +699,10 @@ export function ListeningScreen() {
       if (window.history.length > 1) router.back();
       else router.push("/my-calls");
     };
-    // Issue 415: a call that never connected heard nothing, so My calls must not list it
+    // Issues 419, 420: a call that never connected heard nothing, so My calls must not list it
     // ("No warning signs" would be untrue). A resumed call that has words is kept.
     const call = callRef.current;
-    if (call && !everConnectedRef.current && !call.fullText && !call.notes.length) {
+    if (call && !everConnectedRef.current && heardNothing(call)) {
       callRef.current = null;
       sessionStorage.removeItem(ACTIVE_CALL_KEY);
       void deleteCall(call.id).catch(() => {}).finally(leave);

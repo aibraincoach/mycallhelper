@@ -275,6 +275,7 @@ export const fr: Messages = {
       ok: "Aucun signe d'alerte",
       careful: "Attention",
       stop: "Alerte à la fraude",
+      none: "Rien entendu",
     },
   },
 
@@ -373,6 +374,11 @@ export const fr: Messages = {
     failed: "Je n'ai pas pu écrire le résumé de cet appel — je suis désolé. Tout ce qui a été dit est enregistré.",
     showEverythingSaid: "Afficher tout ce qui a été dit",
     nothingHeard: "Je n'ai rien entendu pendant cet appel. Si vous parliez avec quelqu'un, veuillez réessayer en rapprochant le téléphone.",
+    noWords: {
+      heading: "Je n'ai rien entendu",
+      line: "Je n'ai entendu aucun mot pendant cet appel, alors je ne peux pas vous dire s'il était sans danger. En cas de doute, veuillez appeler l'entreprise au numéro indiqué sur son site Web ou sur votre facture.",
+      tip: "La prochaine fois, veuillez mettre votre téléphone sur haut-parleur, à côté de cet écran.",
+    },
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },
       careful: { heading: "Attention", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },

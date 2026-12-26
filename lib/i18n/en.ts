@@ -288,6 +288,8 @@ export const en = {
       ok: "No warning signs",
       careful: "Be careful",
       stop: "Scam warning",
+      /** Issue 420: a call where the app heard no words never looks safe. */
+      none: "Nothing heard",
     },
   },
 
@@ -397,6 +399,12 @@ export const en = {
     showEverythingSaid: "Show everything that was said",
     /** Issue 77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
     nothingHeard: "I didn't hear anything on this call. If you were speaking with someone, please try again with the phone closer.",
+    /** Issue 420: a call where the app heard no words never looks safe. */
+    noWords: {
+      heading: "I didn't hear anything",
+      line: "I couldn't hear any words on this call, so I can't tell you if it was safe. If you're unsure, please call the company on the number on their website or your bill.",
+      tip: "Next time, please put your phone on speaker, next to this screen.",
+    },
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },
       careful: { heading: "Be careful", body: "Some things in this call were warning signs. See below." },
