@@ -98,11 +98,15 @@ for (const state of STATES) {
           }
           expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
           if (state === "first-visit") {
-            // #438: the real-call button is "Start on a real call".
-            expect(m.buttons.map((b) => b.name)).toEqual(["Try a sample call", "Start on a real call"]);
-            // At 100% on a phone the one main action fits the first screen.
+            // #438: the real-call button is "Start on a real call", and the scope
+            // also holds the "Questions? Read the help" link.
+            expect(m.buttons.map((b) => b.name)).toHaveLength(3);
+            expect(m.buttons.map((b) => b.name)).toEqual(
+              expect.arrayContaining(["Try a sample call", "Start on a real call", "Questions? Read the help"]),
+            );
+            // At 100% on a phone the two main actions fit the first screen.
             if (surface.name === "360x780" && step === 0) {
-              for (const b of m.buttons)
+              for (const b of m.buttons.filter((x) => x.name !== "Questions? Read the help"))
                 expect(b.inView, `${b.name} in view at 100% on a phone`).toBe(true);
             }
           }
@@ -248,8 +252,11 @@ for (const contrast of ["normal", "high"] as const) {
         `card-actions-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
         `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
-      // #438: the real-call button is "Start on a real call".
-      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call", "Start on a real call"]);
+      // #438: the real-call button is "Start on a real call", plus the help link.
+      expect(m.buttons.map((b) => b.label)).toHaveLength(3);
+      expect(m.buttons.map((b) => b.label)).toEqual(
+        expect.arrayContaining(["Try a sample call", "Start on a real call", "Questions? Read the help"]),
+      );
       for (const b of m.buttons) {
         expect(b.w).toBeGreaterThanOrEqual(44);
         expect(b.h).toBeGreaterThanOrEqual(44);
