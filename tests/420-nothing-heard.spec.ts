@@ -212,6 +212,7 @@ test.describe("420 nothing heard", () => {
           return {
             inside: at.left >= row.left && at.right <= row.right && at.top >= row.top && at.bottom <= row.bottom,
             sideways: document.documentElement.scrollWidth - innerWidth,
+            labelPx: parseFloat(getComputedStyle(el).fontSize),
             ring: { width: box.width, height: box.height, style: dot.borderTopStyle, edge: parseFloat(dot.borderTopWidth) >= 1, fill: dot.backgroundColor },
             color: dot.borderTopColor,
           };
@@ -219,7 +220,11 @@ test.describe("420 nothing heard", () => {
         // At this size the words take two lines, as "No warning signs" does; none may be cut.
         expect(seen.inside, "every word of the label is inside its row").toBe(true);
         expect(seen.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
-        expect(seen.ring, "a hollow 8px ring").toEqual({ width: 8, height: 8, style: "solid", edge: true, fill: "rgba(0, 0, 0, 0)" });
+        expect(seen.ring.width, "dot is 0.55em of the label").toBeGreaterThan(seen.labelPx * 0.55 - 0.7);
+        expect(seen.ring.width, "dot is 0.55em of the label").toBeLessThan(seen.labelPx * 0.55 + 0.7);
+        expect(seen.ring.height, "dot is 0.55em of the label").toBeGreaterThan(seen.labelPx * 0.55 - 0.7);
+        expect(seen.ring.height, "dot is 0.55em of the label").toBeLessThan(seen.labelPx * 0.55 + 0.7);
+        expect(seen.ring, "a hollow ring").toMatchObject({ style: "solid", edge: true, fill: "rgba(0, 0, 0, 0)" });
         if (contrast === "high") {
           expect(seen.color, "black ring").toBe("rgb(0, 0, 0)");
           await page.goto(`${APP}call?id=silent-6-${lang}-${contrast}`);
