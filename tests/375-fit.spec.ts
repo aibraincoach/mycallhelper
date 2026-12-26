@@ -101,6 +101,52 @@ for (const screen of [SCREENS[0], SCREENS[1], SCREENS[2]]) {
   });
 }
 
+// Where both buttons leave fewer than three lines, only the sample button stays pinned (designer, PR 438).
+test("start at 200% on small phones: one button pinned, the order as seen, focus kept", async ({ page }) => {
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`${APP}welcome`);
+  await waitForHydration(page);
+  await page.evaluate(() => document.fonts.ready);
+  const layout = page.getByTestId("welcome-onboarding");
+  const real = page.getByTestId("welcome-start-real-call");
+  const tabbed = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] :is(a, button)')]
+        .filter((el) => el.getClientRects().length && !el.closest('[data-testid="more-below"]'))
+        .map((el) => el.textContent!.trim()),
+    );
+  const [sample, start, help] = ["Try a sample call", "Start on a real call", "Questions? Read the help"];
+  for (const [width, height] of [[360, 640], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect(layout).toHaveAttribute("data-bar-fit", "split");
+    await expect(page.getByTestId("welcome-try-sample")).toBeInViewport({ ratio: 1 });
+    expect(await tabbed(), `${width}x${height}: order`).toEqual([start, help, sample]);
+    expect(await real.evaluate((el) => {
+      const words = document.querySelector('[data-testid="onboarding-subline"]')!.getBoundingClientRect();
+      const free = document.querySelector('[data-testid="onboarding-privacy"]')!.getBoundingClientRect();
+      const at = el.getBoundingClientRect();
+      return at.top >= words.bottom && at.bottom <= free.top && !!el.closest('[data-testid="welcome-scroll"]');
+    }), "after the words, above Free").toBe(true);
+  }
+  // Every change of state, both ways, with each button or link focused.
+  for (const id of ["welcome-start-real-call", "welcome-help-link", "welcome-try-sample"]) {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await expect(layout).toHaveAttribute("data-bar-fit", "split");
+    await page.getByTestId(id).focus();
+    for (const [height, step, state] of [[844, 4, "pinned"], [640, 4, "split"], [844, 0, "fits"], [844, 4, "pinned"], [640, 4, "split"], [640, 0, "fits"], [640, 4, "split"]] as const) {
+      await page.setViewportSize({ width: height === 844 ? 390 : 360, height });
+      await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+      await expect(layout).toHaveAttribute("data-bar-fit", state);
+      await page.waitForTimeout(100);
+      await expect(page.getByTestId(id), `${id} keeps focus in ${state}`).toBeFocused();
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(layout).toHaveAttribute("data-bar-fit", "pinned");
+  expect(await tabbed(), "both pinned: order").toEqual([help, sample, start]);
+});
+
 for (const screen of SCREENS) {
   for (const lang of ["en", "fr", "es"] as const) {
     test(`${screen.name}: nothing is hidden without the pill, ${lang}`, async ({ page }) => {
@@ -162,7 +208,7 @@ for (const screen of SCREENS) {
             expect.soft(m.pageHides, `${cell}: the bar is on screen`).toBe(false);
             expect.soft(m.pill, `${cell}: the pill only when words are hidden`).toBe(m.boxHides);
           }
-          if (m.fit === "pinned")
+          if (m.fit === "pinned" || m.fit === "split")
             expect.soft(m.lines, `${cell}: three lines above the pill`).toBeGreaterThanOrEqual(3);
           expect.soft(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
         }

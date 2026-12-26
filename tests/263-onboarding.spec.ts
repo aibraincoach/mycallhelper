@@ -259,7 +259,8 @@ test.describe("front page (first visit)", () => {
       expect(m.pillBottom).toBeLessThanOrEqual(844);
       expect(m.linkBottom).toBeLessThanOrEqual(844);
       expect(m.privacyBottom).toBeLessThanOrEqual(844);
-      expect(m.titleFont).toBeLessThanOrEqual(44);
+      // Exact, so 100% can't grow. At 200% the sentence under it doubles, so the headline grows a little.
+      expect(m.titleFont, `step ${step}: headline size`).toBe({ 0: 44, 3: 44, 4: 52 }[step]);
       expect(m.subVisible, `step ${step}: value line stays visible`).toBe(true);
       expect(m.subFirstVisible, `step ${step}: first sentence shown`).toBe(true);
       expect(m.subFirstText).toBe(SUBLINE_FIRST);

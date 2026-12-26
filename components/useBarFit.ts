@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, type DependencyList, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type RefObject } from "react";
 
 /**
  * How words share the screen with a button bar (designer, Dec 25, issues 406 and 413):
  * - fits: every word shows above the pinned bar.
  * - pinned: they don't, so the words scroll above the pinned bar, with the More below pill.
+ * - split: with both buttons pinned, fewer than three lines would show above the pill, so only the
+ *   first stays pinned and the second follows the words (start page only, see `lead`).
  * - unpinned: pinning would leave fewer than three lines above the pill, so the bar follows
  *   the words and the page scrolls, with the pill.
  * Decided by measuring, never by a list of sizes or languages.
  */
-export type BarFit = "fits" | "pinned" | "unpinned";
+export type BarFit = "fits" | "pinned" | "split" | "unpinned";
 
 const MIN_LINES = 3;
 /** The pill's gap to the bar, and the rest of its height around one line of its words. */
@@ -47,14 +49,29 @@ function linesBetween(el: HTMLElement, top: number, bottom: number): number {
  * `scroller` holds the words above the bar; `words` is the part whose lines are counted.
  * `end` marks where the words end, for a box that holds more than them (a call's notes);
  * without it, everything in the box has to fit. `bar`, for a screen that sometimes has none:
- * with no bar there is nothing to un-pin.
+ * with no bar there is nothing to un-pin. `lead`, for a page that has a split state: the words
+ * before the button that moves, the only lines counted there.
+ * A button or link with `data-fit-key` keeps keyboard focus when a new state moves it.
  */
 export function useBarFit(
-  { layout, scroller, words, end, bar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
-    Partial<Record<"end" | "bar", RefObject<HTMLElement | null>>>,
+  { layout, scroller, words, end, bar, lead }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
+    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>>,
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
+  const shown = useRef<BarFit>("fits");
+  const held = useRef<string | null>(null);
+
+  // The new state is on the page: if it moved the focused button or link, focus goes with it.
+  useIsoLayoutEffect(() => {
+    shown.current = fit;
+    const key = held.current;
+    held.current = null;
+    if (!key || (document.activeElement && document.activeElement !== document.body)) return;
+    for (const el of layout.current?.querySelectorAll<HTMLElement>(`[data-fit-key="${key}"]`) ?? [])
+      if (el.getClientRects().length) return el.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable
+  }, [fit]);
 
   useIsoLayoutEffect(() => {
     const root = layout.current;
@@ -64,6 +81,7 @@ export function useBarFit(
     const html = document.documentElement;
 
     const measure = () => {
+      const focused = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
       const pageY = window.scrollY;
       const boxY = box.scrollTop;
       const hides = () =>
@@ -79,7 +97,14 @@ export function useBarFit(
         const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + PILL_PAD_PX) + PILL_GAP_PX;
         const area = box.getBoundingClientRect();
         const canUnpin = !bar || !!bar.current;
-        if (canUnpin && linesBetween(text, area.top, area.bottom - pill) < MIN_LINES) root.dataset.barFit = next = "unpinned";
+        if (canUnpin && linesBetween(text, area.top, area.bottom - pill) < MIN_LINES) {
+          if (lead?.current) {
+            root.dataset.barFit = next = "split";
+            const roomier = box.getBoundingClientRect();
+            if (linesBetween(lead.current, roomier.top, roomier.bottom - pill) < MIN_LINES) next = "unpinned";
+          } else next = "unpinned";
+          root.dataset.barFit = next;
+        }
       }
       // For a page whose words are narrower than the screen: where the pill and its fade go.
       const at = text.getBoundingClientRect();
@@ -88,6 +113,13 @@ export function useBarFit(
       // Measuring must not move what the person is reading.
       box.scrollTop = boxY;
       if (window.scrollY !== pageY) window.scrollTo({ top: pageY, behavior: "instant" });
+      if (focused) {
+        if (next !== shown.current) held.current = focused.dataset.fitKey ?? null;
+        // A button hidden for a moment while measuring loses focus.
+        if (document.activeElement !== focused && focused.getClientRects().length) focused.focus({ preventScroll: true });
+        // Hidden in the new state: let go, so the effect above can pass focus on.
+        else if (!focused.getClientRects().length) focused.blur();
+      }
       setFit(next);
     };
 

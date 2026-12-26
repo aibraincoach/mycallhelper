@@ -49,14 +49,30 @@ export function Onboarding() {
   const callSarah = `${t.listening.advice.stop.call.short.replace(/:\s*$/, "").trim()} Sarah`;
 
   // Issue 375: at large text the words scroll above the pinned bar, with the pill while
-  // any are hidden; the bar un-pins only where fewer than three lines would show above
-  // the pill (components/useBarFit.ts).
+  // any are hidden. Where fewer than three lines would show above the pill, only the sample
+  // button stays pinned and "Start on a real call" follows the words; the bar un-pins fully
+  // only where even that leaves too few (components/useBarFit.ts).
   const layoutRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
   const sampleRef = useRef<HTMLAnchorElement>(null);
-  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, []);
+  const leadRef = useRef<HTMLParagraphElement>(null);
+  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef, lead: leadRef }, []);
+
+  // In the split state this button is among the words. The one in the bar stays in the page,
+  // hidden by the styles, because the other states are measured with it there.
+  const realCall = (here: boolean) => (
+    <button
+      type="button"
+      className={styles.onboardingRealCall}
+      data-testid={here ? "welcome-start-real-call" : undefined}
+      data-fit-key="real-call"
+      onClick={() => void startRealCall()}
+    >
+      {o.realCall}
+    </button>
+  );
 
   // When everything fits, these come after the buttons. When it doesn't, they join the words that
   // scroll, with the help link last. Same boxes and margins either way, so the choice can't flip.
@@ -80,7 +96,7 @@ export function Onboarding() {
       <p className={styles.onboardingPrivacy} data-testid="onboarding-privacy">
         {o.privacy}
       </p>
-      <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link">
+      <Link href="/help" className={styles.onboardingHelpLink} data-testid="welcome-help-link" data-fit-key="help">
         {t.help.frontLink}
       </Link>
     </div>
@@ -101,7 +117,7 @@ export function Onboarding() {
             <h1 className={styles.onboardingTitle}>{o.headline}</h1>
 
             <div className={styles.words} data-testid="welcome-words" ref={wordsRef}>
-              <p className={styles.onboardingSubline} data-testid="onboarding-subline">
+              <p className={styles.onboardingSubline} data-testid="onboarding-subline" ref={leadRef}>
                 <span data-testid="onboarding-subline-first">{subFirst}</span>
                 {subRest ? (
                   <span className={styles.onboardingSublineRest} data-testid="onboarding-subline-rest">
@@ -112,6 +128,7 @@ export function Onboarding() {
 
               {fit === "fits" ? null : (
                 <>
+                  {fit === "split" ? realCall(true) : null}
                   {how}
                   {meta}
                 </>
@@ -119,7 +136,7 @@ export function Onboarding() {
             </div>
             <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
           </div>
-          {fit === "pinned" ? (
+          {fit === "pinned" || fit === "split" ? (
             <div className={styles.pillAnchor}>
               <MoreBelow target={endRef} scroller={scrollRef} />
             </div>
@@ -139,14 +156,7 @@ export function Onboarding() {
               >
                 {t.myCalls.trySample}
               </Link>
-              <button
-                type="button"
-                className={styles.onboardingRealCall}
-                data-testid="welcome-start-real-call"
-                onClick={() => void startRealCall()}
-              >
-                {o.realCall}
-              </button>
+              {realCall(fit !== "split")}
             </div>
           </div>
           {fit === "fits" ? (

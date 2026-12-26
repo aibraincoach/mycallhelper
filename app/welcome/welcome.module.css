@@ -1037,7 +1037,9 @@
 /* ---- One screen (issue 375). components/useBarFit.ts picks the state; no sizes are listed. ----
    fits:     everything shows; the order is title, words, buttons, "Free...", help, picture.
    pinned:   the words scroll above the buttons, with "More below" while any are hidden.
-   unpinned: fewer than three lines would show, so the page scrolls and the buttons follow. */
+   split:    both buttons pinned would leave fewer than three lines, so "Start on a real call" goes
+             after the words, inside the scroll, and only "Try a sample call" is pinned.
+   unpinned: even that leaves fewer than three, so the page scrolls and the buttons follow. */
 
 /* The page is exactly the window: the top bar takes what it needs (it grows with the text) and
    the start page gets the rest. */
@@ -1242,10 +1244,10 @@ body:has(.onboarding[data-bar-fit="unpinned"]) :global(.page-enter),
 }
 
 /* The words' own spacing ends the scroll; the buttons follow it at once. */
-.onboarding:is([data-bar-fit="pinned"], [data-bar-fit="unpinned"]) .bar {
+.onboarding:not([data-bar-fit="fits"]) .bar {
   padding: var(--space-4) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
-.onboarding[data-bar-fit="pinned"] .bar {
+.onboarding:is([data-bar-fit="pinned"], [data-bar-fit="split"]) .bar {
   border-top: 1px solid var(--color-card-border);
 }
 .onboarding[data-bar-fit="unpinned"] .onboardingButton {
@@ -1253,13 +1255,13 @@ body:has(.onboarding[data-bar-fit="unpinned"]) :global(.page-enter),
 }
 /* The pinned bar on phones (designer, answer 12). 12px apart: 10px is off the spacing scale. */
 @media (max-width: 499.98px) {
-  .onboarding:is([data-bar-fit="pinned"], [data-bar-fit="unpinned"]) .actions {
+  .onboarding:not([data-bar-fit="fits"]) .actions {
     gap: var(--space-3);
   }
-  .onboarding:is([data-bar-fit="pinned"], [data-bar-fit="unpinned"]) .onboardingButton {
+  .onboarding:not([data-bar-fit="fits"]) .onboardingButton {
     min-height: 64px;
   }
-  .onboarding:is([data-bar-fit="pinned"], [data-bar-fit="unpinned"]) .onboardingRealCall {
+  .onboarding:not([data-bar-fit="fits"]) .onboardingRealCall {
     min-height: 56px;
   }
 }
@@ -1270,4 +1272,13 @@ body:has(.onboarding[data-bar-fit="unpinned"]) :global(.page-enter),
   :global([data-text-step="4"]) .onboarding .onboardingTitle {
     font-size: 52px;
   }
+}
+
+/* Split: the second button is in one place only, after the words. */
+.onboarding:not([data-bar-fit="split"]) .words .onboardingRealCall,
+.onboarding[data-bar-fit="split"] .bar .onboardingRealCall {
+  display: none;
+}
+.onboarding .words .onboardingRealCall {
+  margin-bottom: var(--space-2);
 }
