@@ -6,13 +6,20 @@ import styles from "./more-below.module.css";
 
 /** Taller than one line of words at 200% on a phone, so no line is skipped. */
 const OVERLAP_PX = 64;
+/** As in more-below.module.css: under the pill, and the fade above it. */
+const GAP_PX = 12;
+const FADE_PX = 24;
+/** Less than this between two buttons, and the pill waits. */
+const MIN_ROOM_PX = 56;
 
 /**
  * A fade and a "More below" pill at the bottom of the screen while `target` is still below it.
  * With `scroller`, the same at the bottom of that box: put it straight after the box, in a
  * positioned parent. A target taller than the box must be its last line, not the whole block.
+ * With `buttons` (for a page that scrolls as a whole; keep the array stable), the page's own buttons
+ * are never dimmed or covered: see the effect that places it.
  */
-export function MoreBelow({ target, scroller, avoid }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; avoid?: RefObject<HTMLElement | null>[] }) {
+export function MoreBelow({ target, scroller, buttons }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; buttons?: RefObject<HTMLElement | null>[] }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -51,46 +58,55 @@ export function MoreBelow({ target, scroller, avoid }: { target: RefObject<HTMLE
     return () => observer.disconnect();
   }, [target, scroller]);
 
-  // Designer (404): the pill waits while it would cover one of the avoided links. The
-  // fixed pill is compared with their real rects on scroll, resize, fonts and every show
-  // flip; data-avoided hides pill and fade exactly like shown=false, without touching the
-  // observer state, so the pill comes back by itself once the scroll clears the links.
-  useEffect(() => {
-    if (!avoid?.length) return;
+  // Designer, Dec 26 (PR 450): where a button is cut by the screen's edge, or lies where the pill and
+  // fade would be, both stop 12px above and at that button's top edge. There they are part of the
+  // page, so they scroll with the button instead of chasing it. With no room for the pill between
+  // that button and the one before it, the pill waits: the cut button is the sign.
+  useLayoutEffect(() => {
     const frame = box.current;
-    let dead = false;
-    const check = () => {
-      if (dead) return;
-      const p = pill.current?.getBoundingClientRect();
-      const hit =
-        !!p &&
-        p.width > 0 &&
-        avoid.some((r) => {
-          const b = r.current?.getBoundingClientRect();
-          return !!b && b.width > 0 && b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right;
-        });
-      if (frame) frame.dataset.avoided = hit ? "true" : "false";
+    const button = pill.current;
+    if (!buttons?.length || !frame || !button) return;
+    const place = () => {
+      const height = button.offsetHeight;
+      const before = button.getBoundingClientRect().top;
+      const safe = parseFloat(getComputedStyle(frame).getPropertyValue("--safe")) || 0;
+      const fadeTop = window.innerHeight - safe - GAP_PX - height - FADE_PX;
+      const all = buttons
+        .map((r) => r.current?.getBoundingClientRect())
+        .filter((r): r is DOMRect => !!r && r.width > 0)
+        .sort((x, y) => x.top - y.top);
+      const at = all.findLastIndex((r) => r.top < window.innerHeight && r.bottom > fadeTop);
+      let next = "rest";
+      if (at >= 0) {
+        const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        const above = Math.max(bar, all[at - 1]?.bottom ?? 0);
+        next = all[at].top - above < Math.max(MIN_ROOM_PX, height + GAP_PX) ? "wait" : "above";
+      }
+      const moved = frame.dataset.place !== next;
+      frame.dataset.place = next;
+      if (next === "above") {
+        frame.style.top ||= "0px";
+        const off = all[at].top - frame.getBoundingClientRect().bottom;
+        if (Math.abs(off) > 0.5) frame.style.top = `${parseFloat(frame.style.top) + off}px`;
+      } else {
+        frame.style.top = "";
+      }
+      // From one side of a button to the other it fades in, rather than sliding over the button.
+      if (moved && Math.abs(button.getBoundingClientRect().top - before) > FADE_PX) frame.animate?.([{ opacity: 0 }, { opacity: 1 }], 160);
     };
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    document.fonts?.ready.then(check).catch(() => {});
-    // Text size, contrast or language changes move the links; like
-    // components/useBarFit.ts, watch html and re-check after two frames.
-    const later = () =>
-      requestAnimationFrame(() => requestAnimationFrame(() => check()));
-    const settings = new MutationObserver(later);
-    settings.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-text-step", "data-contrast", "lang"],
-    });
+    place();
+    // Text size, language and window changes all change one of these sizes.
+    const sizes = new ResizeObserver(place);
+    sizes.observe(document.body);
+    for (const r of buttons) if (r.current) sizes.observe(r.current);
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
     return () => {
-      dead = true;
-      window.removeEventListener("scroll", check);
-      window.removeEventListener("resize", check);
-      settings.disconnect();
+      sizes.disconnect();
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
     };
-  }, [avoid, shown]);
+  }, [buttons, shown]);
 
   if (shown === null) return null;
 

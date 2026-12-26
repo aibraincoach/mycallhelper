@@ -264,7 +264,7 @@ for (const c of [
 
   // Designer (404): at 100% on these screens the whole page fits in English: no
   // scroll, no pill. French and Spanish overflow (longer words), so there the pill
-  // shows, or waits where it would cover a link.
+  // shows.
   for (const c of [
     { name: "390x844", width: 390, height: 844 },
     { name: "360x780", width: 360, height: 780 },
@@ -300,7 +300,8 @@ for (const c of [
           expect(m.overflow, `${cell}: whole page fits`).toBeLessThanOrEqual(1);
           await expect(page.getByTestId("more-below")).toHaveCount(0);
         } else if (m.bandBottom > m.innerH + 1) {
-          expect(m.shown === "true" || m.overlap, `${cell}: pill shows or waits over a link`).toBe(true);
+          expect(m.shown, `${cell}: pill shows`).toBe("true");
+          expect(m.overlap, `${cell}: pill clear of both links`).toBe(false);
         }
       });
     }
@@ -331,7 +332,7 @@ for (const c of [
         await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
         const state = await page.evaluate(() => {
           const frame = document.querySelector('[data-testid="more-below"]');
-          if (!frame || frame.getAttribute("data-shown") !== "true" || frame.getAttribute("data-avoided") === "true") return "hidden";
+          if (!frame || frame.getAttribute("data-shown") !== "true" || frame.getAttribute("data-place") === "wait") return "hidden";
           const p = frame.querySelector("button")!.getBoundingClientRect();
           const links = [...document.querySelectorAll('[data-testid="not-found-go"], [data-testid="not-found-sample"]')].map((a) => a.getBoundingClientRect());
           return links.some((b) => b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right) ? "OVERLAP" : "clear";
@@ -343,8 +344,7 @@ for (const c of [
   }
 
   // Designer (404): growing the text on the page from 100 to 200% without a reload.
-  // On a wide screen the pill shows clear of both links. At 390x844 it rightly
-  // waits where it would lie over Try a sample call, then shows once scrolled clear.
+  // The pill shows clear of both links. The phones are in 450-pill-above-buttons.spec.ts.
   test("404 grows 100 to 200% at 1366x768 without reload: pill shows, clear of both links", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
@@ -358,29 +358,11 @@ for (const c of [
     await expect(pill).toHaveAttribute("data-shown", "true");
     const state = await page.evaluate(() => {
       const frame = document.querySelector('[data-testid="more-below"]');
-      if (!frame || frame.getAttribute("data-shown") !== "true" || frame.getAttribute("data-avoided") === "true") return "hidden";
+      if (!frame || frame.getAttribute("data-shown") !== "true" || frame.getAttribute("data-place") === "wait") return "hidden";
       const p = frame.querySelector("button")!.getBoundingClientRect();
       const links = [...document.querySelectorAll('[data-testid="not-found-go"], [data-testid="not-found-sample"]')].map((a) => a.getBoundingClientRect());
       return links.some((b) => b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right) ? "OVERLAP" : "clear";
     });
     expect(state, "pill shows clear of both links").toBe("clear");
-  });
-
-  test("404 grows 100 to 200% at 390x844 without reload: pill waits over the link, then shows", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await seedSettings(page, { textStep: 0, contrast: "normal" });
-    await page.goto(`${APP}missing-page`);
-    await waitForHydration(page);
-    await page.evaluate(() => document.fonts.ready);
-    await expect(page.getByTestId("more-below")).toHaveCount(0);
-    await page.evaluate(() => {
-      document.documentElement.dataset.textStep = "4";
-    });
-    const pill = page.getByTestId("more-below");
-    await expect(pill).toHaveAttribute("data-shown", "true");
-    await expect(pill).toHaveAttribute("data-avoided", "true");
-    await page.evaluate(() => window.scrollBy(0, 150));
-    await expect(pill).toHaveAttribute("data-avoided", "false");
-    await expect(pill).toHaveAttribute("data-shown", "true");
   });
 });
