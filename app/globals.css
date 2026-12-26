@@ -565,6 +565,12 @@ body {
    ladder: 40px under 400px wide, 48px from 400 to 499px, 56px from 500px up.
    A heading already above its band keeps its 100% size. */
 button { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+/* Designer (PR 478): a button's label that takes two lines breaks into even ones. Links that look like
+   buttons too; not rows, tabs of text or plain links. */
+button,
+a:is([class*="utton"], [class*="primary"], [class*="secondary"], [class*="pill"], [class*="goToMyCalls"], [class*="notNow"], .v4-bar-outline) {
+  text-wrap: balance;
+}
 
 :root { --heading-cap: 56px; }
 @media (max-width: 499.98px) { :root { --heading-cap: 48px; } }

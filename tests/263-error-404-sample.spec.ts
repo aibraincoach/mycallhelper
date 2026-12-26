@@ -319,7 +319,7 @@ test.describe("demo start screen", () => {
           family: cs.fontFamily.toLowerCase(), weight: cs.fontWeight, size: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight),
           bg: bcs.backgroundColor, color: bcs.color, radius: bcs.borderTopLeftRadius, h: r.height,
           buttonIn: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth,
-          overflow: document.documentElement.scrollHeight - window.innerHeight, whiteSpace: bcs.whiteSpace,
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
           lines, label: label.textContent?.trim(), fits: btn.scrollWidth <= btn.clientWidth + 1,
           hintSize: parseFloat(getComputedStyle(hint).fontSize),
         };
@@ -333,12 +333,13 @@ test.describe("demo start screen", () => {
       expect(m.radius).toBe("999px");
       expect(m.h).toBeGreaterThanOrEqual(64);
       expect(m.label).toBe("Start the practice call");
-      expect(m.hintSize).toBeCloseTo(17, 0);
+      // Designer (PR 478): it grows with the text, 17px to 22px.
+      expect(m.hintSize).toBeCloseTo(step === 4 ? 22 : 17, 0);
       expect(m.buttonIn, `step ${step}: Start button on screen`).toBe(true);
       expect(m.overflow, `step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
-      expect(m.lines, `step ${step}: Start the practice call stays on one line`).toBe(1);
+      // Issue 475: the label holds its size from 150% on (issue 472's rule), so at 200% it takes two lines.
+      expect(m.lines, `step ${step}: Start the practice call's lines`).toBe(step === 4 ? 2 : 1);
       expect(m.fits, `step ${step}: label fits inside the pill`).toBe(true);
-      if (step === 4) expect(m.whiteSpace).toBe("nowrap");
     }
   });
 });

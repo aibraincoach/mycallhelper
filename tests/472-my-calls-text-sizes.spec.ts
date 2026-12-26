@@ -42,7 +42,7 @@ const read = (page: Page) =>
       .map((el) => [`${el.tagName} ${el.textContent!.trim().slice(0, 40)}`, px(el)] as [string, number]);
     const button = document.querySelector<HTMLElement>('[data-testid="start-card"] button')!;
     const icon = button.querySelector("svg")!.getBoundingClientRect();
-    const node = [...button.childNodes].find((n) => n.nodeType === 3)!;
+    const node = button.querySelector("span")!.firstChild!;
     const range = document.createRange();
     range.selectNodeContents(node);
     const words = range.getBoundingClientRect();
