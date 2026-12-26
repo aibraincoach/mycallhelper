@@ -126,3 +126,27 @@ export const SAMPLE_LINES = [
 ];
 
 export const SARAH = { name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" };
+
+/**
+ * Issue 465 (designer): where the card, the newest note and the live words don't all fit, the card shows
+ * whole, "Notes below" shows, and one press brings the whole note above the words. Says what is wrong, or "".
+ */
+export async function notesBelowOnePress(page: Page): Promise<string> {
+  const at = () =>
+    page.evaluate(() => {
+      const strip = [...document.querySelectorAll('[data-testid="live-strip"]')].find((e) => e.getClientRects().length);
+      const floor = (strip ?? document.querySelector('[data-testid="listen-bar"]'))?.getBoundingClientRect().top ?? innerHeight;
+      const top = document.querySelector("header")!.getBoundingClientRect().bottom;
+      const whole = (e: Element | null | undefined) => !!e && e.getBoundingClientRect().top >= top - 1 && e.getBoundingClientRect().bottom <= floor + 1;
+      return { card: whole(document.querySelector(".v4-card, [data-testid^='problem-'], [data-testid='session-stopped']")), note: whole([...document.querySelectorAll('[data-testid="note"]')].pop()) };
+    });
+  const pill = page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"] button');
+  if (!(await at()).card) return "the card is not whole";
+  if ((await pill.count()) !== 1) return "nothing says there are notes below";
+  await pill.click();
+  for (let i = 0; i < 30; i++) {
+    if ((await at()).note && !(await pill.count())) return "";
+    await page.waitForTimeout(100);
+  }
+  return "one press doesn't bring the whole newest note into view";
+}

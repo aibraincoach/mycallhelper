@@ -102,7 +102,7 @@ for (const contrast of ["normal", "high"] as const)
     // A 1.5px line is drawn as 1px or 1.5px, depending on the screen.
     expect(m.card.filter((_, i) => i !== 1)).toEqual(["rgb(255, 255, 255)", high ? "rgb(0, 0, 0)" : "rgb(110, 104, 92)", "16px", "20px"]);
     expect(parseFloat(m.card[1])).toBeGreaterThanOrEqual(high ? 3 : 1);
-    expect(m.label).toEqual(["13px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)"]);
+    expect(m.label).toEqual(["15px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)"]);
     expect(m.line).toBe("26px");
     expect(m.button).toEqual(["20px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)", "rgb(255, 255, 255)", 56]);
     for (const [width, line] of [[390, "40px"], [430, "48px"], [1366, "52px"]] as const) {

@@ -56,6 +56,25 @@ test.describe("live transcript strip", () => {
     expect([before.color, after.color]).toEqual(["rgb(74, 75, 70)", "rgb(19, 20, 15)"]);
   });
 
+  test("the strip fills from the top: one line of words sits right under the label, and nothing jumps", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const strip = page.getByTestId("live-strip");
+    const at = () =>
+      strip.evaluate((el) => {
+        const [w, v] = [el.querySelector('[data-testid="live-words"]')!, el.querySelector(".said-now-view")!].map((e) => e.getBoundingClientRect());
+        const label = el.querySelector(".said-now-label")!.getBoundingClientRect();
+        return { top: Math.round(w.top - v.top), under: Math.round(w.top - label.bottom), end: Math.round(v.bottom - w.bottom), strip: el.getBoundingClientRect().height };
+      });
+    await sayPartial(page, "Hi, this is Kevin");
+    await expect(strip.getByTestId("live-partial")).toHaveText("Hi, this is Kevin");
+    const one = await at();
+    expect([one.top, one.under]).toEqual([0, 4]);
+    expect(one.end, "the second line is still free").toBeGreaterThan(20);
+    await sayPartial(page, "Hi, this is Kevin from the phone company, how are you");
+    await expect(strip.getByTestId("live-partial")).toContainText("how are you");
+    expect(await at()).toEqual({ ...one, end: 0 });
+  });
+
   test("the newest words are always on the last line, and the strip never talks", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const strip = page.getByTestId("live-strip");
@@ -73,13 +92,13 @@ test.describe("live transcript strip", () => {
         end: Math.abs(words.getBoundingClientRect().bottom - view.getBoundingClientRect().bottom),
         lines: Math.round(view.clientHeight / parseFloat(getComputedStyle(words).lineHeight)),
         over: words.offsetHeight > view.clientHeight,
-        fade: getComputedStyle(view, "::before").height,
+        fade: getComputedStyle(view, "::before").content,
         hidden: el.getAttribute("aria-hidden"),
         live: !!el.closest('[role="log"]') || !!el.querySelector("[aria-live], [role]"),
         moves: words.getAnimations({ subtree: true }).length,
       };
     });
-    expect(m).toEqual({ end: 0, lines: 2, over: true, fade: "12px", hidden: "true", live: false, moves: 0 });
+    expect(m).toEqual({ end: 0, lines: 2, over: true, fade: "none", hidden: "true", live: false, moves: 0 });
     expect((await strip.boundingBox())!.height, "the strip never moves").toBe(height);
     // The word-for-word rows are still there for the saved call, but hidden on the live screen.
     await expect(page.getByTestId("full-text")).toBeHidden();
@@ -100,7 +119,7 @@ test.describe("live transcript strip", () => {
         };
       });
     expect(await read()).toEqual({
-      rule: ["1px", "rgb(230, 231, 225)"], pad: ["12px", "12px"], label: ["13px", "rgb(74, 75, 70)"], words: ["18px", "rgb(19, 20, 15)"],
+      rule: ["1px", "rgb(230, 231, 225)"], pad: ["12px", "12px"], label: ["15px", "rgb(74, 75, 70)"], words: ["18px", "rgb(19, 20, 15)"],
       live: ["rgb(74, 75, 70)", "none", "solid"],
     });
     await page.evaluate(() => (document.documentElement.dataset.textStep = "4"));

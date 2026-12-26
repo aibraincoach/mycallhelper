@@ -71,11 +71,13 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
     const root = rootRef.current;
     if (!root) return;
     let frame = 0;
-    let strip: string | undefined;
+    /** What the live words left: their lines, and the height kept for the card. */
+    const left = () => `${root.dataset.strip}|${root.style.getPropertyValue("--warn-room")}`;
+    let measured = "";
 
     const refit = () => {
       frame = 0;
-      strip = root.dataset.strip;
+      measured = left();
       // Measured afresh: "false" lays a problem card and the notes out in one scroll, which always
       // overflows, so it would never turn back to "true" (issue 465).
       delete root.dataset.fits;
@@ -147,11 +149,12 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
     // Drop steps use classes, not `hidden`, so a refit never triggers itself.
     const shown = new MutationObserver(schedule);
     shown.observe(root, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
-    // The live words settle their height after this ran (components/useBarFit.ts, issue 465).
+    // The live words settle their lines, and the card its height, after this ran (components/useBarFit.ts,
+    // lib/listening/use-warning-room.ts, issue 465).
     const words = new MutationObserver(() => {
-      if (root.dataset.strip !== strip) schedule();
+      if (left() !== measured) schedule();
     });
-    words.observe(root, { attributes: true, attributeFilter: ["data-strip"] });
+    words.observe(root, { attributes: true, attributeFilter: ["data-strip", "style"] });
     const queries = [window.matchMedia(PHONE_QUERY), window.matchMedia(WIDE_QUERY)];
     for (const q of queries) q.addEventListener("change", schedule);
     return () => {

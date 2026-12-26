@@ -18,6 +18,7 @@ import { INITIAL_LEVEL_STATE, callOutcome, type LevelState } from "@/lib/listeni
 import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/listening/scripted-listening";
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
+import { useWarningRoom } from "@/lib/listening/use-warning-room";
 import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
@@ -1353,6 +1354,20 @@ export function ListeningScreen() {
   const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
   const calmCard = cardName === "ok" || cardName === "say-this";
   const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown]);
+  const v4 = t.listening.v4;
+  useWarningRoom(
+    rootRef,
+    {
+      on: liveShown,
+      level: levelState.level,
+      card: cardName,
+      words: {
+        rowText: v4.cantHearNow, rowButton: t.problems.tryAgain, watchFor: v4.watchFor, rule: t.listening.hangUpRule, calm: v4.watchCalm,
+        title: words.advice.careful.title, theySaid: words.advice.careful.theySaid, todo: words.advice.careful.todo.long,
+      },
+    },
+    `${fitKey}|${barFit}|${levelState.notes.length}`,
+  );
 
   if (!cleared) return null;
 

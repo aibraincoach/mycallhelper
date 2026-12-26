@@ -1,0 +1,120 @@
+"use client";
+
+import { useLayoutEffect, useRef, type RefObject } from "react";
+
+/** A usual note, with its "Be careful" tag: two lines, or three in a narrow column or at large text. */
+const usualNote = (width: number, scale: number) => (width / scale < 420 ? 3 : 2) * 24.3 * scale + 25.5;
+/** What a Be careful card usually quotes and says why, to know its height before it comes. Never shown. */
+const USUAL_QUOTE = "“it will be cut off today if you hang up”";
+const USUAL_WHY = "Real companies don't rush you like this.";
+
+export type RoomWords = { rowText: string; rowButton: string; watchFor: string; rule: string; calm: string; title: string; theySaid: string; todo: string };
+
+/** An element with its children, for the hidden copies below. */
+function make(tag: string, className: string, ...children: (string | Node)[]): HTMLElement {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.append(...children);
+  return el;
+}
+
+/** The height a copy of `el` has where the card is, as wide as the card. */
+function heightAt(space: HTMLElement, el: HTMLElement): number {
+  el.style.cssText = `position: absolute; visibility: hidden; min-height: 0; animation: none; width: ${space.getBoundingClientRect().width}px`;
+  el.setAttribute("aria-hidden", "true");
+  space.parentElement!.append(el);
+  const height = el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginTop);
+  el.remove();
+  return height;
+}
+
+/**
+ * The least height of a call card while the live words show (issue 465), as `--warn-room` on the screen,
+ * and how many lines the live words may have (`data-strip-lines`, read by components/useBarFit.ts).
+ *
+ * Nothing moves when calm turns to Be careful (V4), and the live words take their room from space the
+ * cards don't use. So calm and Be careful get one height: as much as leaves room for the label and a usual
+ * note above the live words, and for the "I can't hear" row too (issue 435) where that still holds a usual
+ * Be careful card. Be careful takes over the height calm had, whatever note came with it, and "Notes
+ * below" says what is hidden (designer, PR 476).
+ *
+ * Where two lines of live words would make the notes move and one makes them move less, there is one line,
+ * from the start of the call. Both are settled once for a screen, text size and language.
+ */
+export function useWarningRoom(
+  rootRef: RefObject<HTMLElement | null>,
+  { on, level, card, words }: { on: boolean; level: string; card: string; words: RoomWords },
+  contentKey: string,
+): void {
+  const kept = useRef<{ key: string; lines: string; withRow: boolean; room: number; calm: boolean } | null>(null);
+  const said = useRef(words);
+  said.current = words;
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || !on) return;
+    const html = document.documentElement;
+
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const strip = root.dataset.strip;
+      const body = root.querySelector<HTMLElement>("[data-listening-body]");
+      const space = root.querySelector<HTMLElement>(".v4-warn");
+      const cards = root.querySelectorAll<HTMLElement>(".v4-warn, .v4-not-hearing");
+      const list = root.querySelector<HTMLElement>("[data-testid=note-scroll]");
+      const live = root.querySelector<HTMLElement>('.said-now[data-place="bar"] .said-now-words');
+      if (!body || !space || !list || !live || (strip !== "1" && strip !== "2")) return;
+      const key = [window.innerWidth, window.innerHeight, html.dataset.textStep, html.dataset.contrast, html.lang].join("|");
+      const same = kept.current?.key === key ? kept.current : null;
+      if (same?.calm && level === "careful") return void root.style.setProperty("--warn-room", `${same.room}px`);
+
+      const w = said.current;
+      const top = space.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+      // From the end of the last card, or the row under it, to the notes: the label and its gaps.
+      const heading = list.getBoundingClientRect().top - cards[cards.length - 1].getBoundingClientRect().bottom;
+      const notes = list.querySelectorAll<HTMLElement>("[data-testid=note]");
+      const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
+      const ends = getComputedStyle(list);
+      const note = Math.max(usualNote(space.getBoundingClientRect().width, scale), notes[notes.length - 1]?.getBoundingClientRect().height ?? 0) + parseFloat(ends.paddingTop) + parseFloat(ends.paddingBottom);
+      const line = parseFloat(getComputedStyle(live).lineHeight);
+      /** The room for the card with one line of live words; two take one line more. */
+      const one = body.clientHeight + (strip === "2" ? line : 0) - top - heading - note;
+      const row = heightAt(space, make("div", "v4-not-hearing", make("i", "v4-not-hearing-mark"), make("span", "", w.rowText), make("button", "", w.rowButton)));
+      const careful = heightAt(
+        space,
+        make("div", "v4-card v4-careful", make("h2", "v4-careful-head", make("i", "v4-not-hearing-mark"), w.title),
+          make("div", "reason", make("div", "reason-item", make("p", "reason-quote", w.theySaid, make("b", "", USUAL_QUOTE)), make("p", "reason-why", USUAL_WHY))),
+          make("p", "what-to-do v4-careful-todo", w.todo)),
+      );
+      const calm = heightAt(space, make("div", "v4-card v4-tip", make("div", "v4-tip-label", w.watchFor), make("p", "v4-tip-rule", w.rule), make("p", "v4-tip-calm", w.calm)));
+
+      const most = parseFloat(getComputedStyle(root).getPropertyValue("--v4-warn-h")) || Infinity;
+      const moves = (room: number) => Math.max(0, careful - Math.max(calm, Math.min(room, most)));
+      const lines = same?.lines ?? (moves(one) < moves(one - line) ? "1" : "2");
+      const room = lines === "1" ? one : one - line;
+      const withRow = room - row >= careful;
+      const now = Math.max(0, Math.floor(withRow ? room - row : room));
+      const next = same && same.withRow === withRow ? Math.min(same.room, now) : now;
+      kept.current = { key, lines, withRow, room: next, calm: level !== "careful" };
+      root.style.setProperty("--warn-room", `${next}px`);
+      if (root.dataset.stripLines !== lines) root.dataset.stripLines = lines;
+    };
+
+    // After a resize or a text step, the bar and the live words settle first.
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    const sizes = new ResizeObserver(schedule);
+    sizes.observe(root);
+    const settings = new MutationObserver(schedule);
+    settings.observe(html, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
+    // The live words settle on their lines after this ran.
+    settings.observe(root, { attributes: true, attributeFilter: ["data-strip"] });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      sizes.disconnect();
+      settings.disconnect();
+    };
+  }, [rootRef, on, level, card, contentKey]);
+}

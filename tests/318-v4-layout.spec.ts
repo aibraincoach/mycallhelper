@@ -132,8 +132,11 @@ for (const vp of [
     for (const [name, m] of [["careful", careful], ["stop", stop]] as const) {
       expect(m.titleTop, `title y in ${name}`).toBe(calm.titleTop);
       expect(m.warnTop, `warning space y in ${name}`).toBe(calm.warnTop);
-      expect(m.warnHeight, `warning space height in ${name}`).toBe(calm.warnHeight);
-      expect(m.notesTop, `notes label y in ${name}`).toBe(calm.notesTop);
+      // STOP is exempt (designer, PR 476): it replaces the whole card at once, and the live words go.
+      if (name !== "stop") {
+        expect(m.warnHeight, `warning space height in ${name}`).toBe(calm.warnHeight);
+        expect(m.notesTop, `notes label y in ${name}`).toBe(calm.notesTop);
+      }
       expect(m.barTop, `bottom bar y in ${name}`).toBe(calm.barTop);
       expect(m.barHeight, `bottom bar height in ${name}`).toBe(calm.barHeight);
     }

@@ -100,12 +100,16 @@ test.describe("issue 282 item 2: Listening phone 390x844", () => {
     expect(last!.y + last!.height).toBeLessThanOrEqual(m.scrollBottom + 1);
     // Once older notes are above, only the top edge fades (64px); the newest stays the hero.
     expect(m.mask).toContain("64px");
-    expect(m.noteStyle).toEqual({ size: "21px", weight: "700", color: "rgb(19, 20, 15)" });
+    expect(m.noteStyle).toEqual({ size: "18px", weight: "700", color: "rgb(26, 26, 23)" }); // V4 notes
+    // Issue 465: whole above the live words, so nothing has to point to it.
+    const strip = await page.getByTestId("live-strip").boundingBox();
+    expect(last!.y + last!.height).toBeLessThanOrEqual(strip!.y + 1);
+    await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
     const older = await page.getByTestId("note").first().evaluate((el) => {
       const cs = getComputedStyle(el);
       return { size: cs.fontSize, weight: cs.fontWeight, color: cs.color };
     });
-    expect(older).toEqual({ size: "18px", weight: "400", color: "rgb(74, 75, 70)" });
+    expect(older).toEqual({ size: "18px", weight: "400", color: "rgb(26, 26, 23)" });
   });
 });
 

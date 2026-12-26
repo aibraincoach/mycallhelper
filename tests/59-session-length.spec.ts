@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
-import { openScripted, routeChecks, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor } from "./listening-script";
+import { notesBelowOnePress, openScripted, routeChecks, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor } from "./listening-script";
 import { createHearingMonitor, QUIET_AFTER_MS } from "../lib/listening/hearing";
 import { createSessionLimit, MAX_LISTEN_MS, QUIET_STOP_MS, QUIET_STOP_ON } from "../lib/listening/session-limit";
 
@@ -539,7 +539,7 @@ test.describe("stopped card matrix", () => {
             expect(m.titleIn, "the title is inside the screen").toBe(true);
             expect(m.buttonIn, '"Start again" is inside the screen').toBe(true);
             expect(m.onTop, "nothing covers Start again").toBe(true);
-            expect(m.fits).toBe("true");
+            if (m.fits !== "true") expect(await notesBelowOnePress(page)).toBe("");
           } else {
             // V4: at 200% the call body scrolls under the fixed header and bar, so data-fits is
             // false and the card grows; the title and Start again are reachable by scroll and

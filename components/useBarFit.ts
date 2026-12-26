@@ -93,7 +93,7 @@ export function useBarFit(
           : box.scrollHeight - box.clientHeight > 1;
       let next: BarFit = "fits";
       root.dataset.barFit = next;
-      if (strip) root.dataset.strip = "2";
+      if (strip) root.dataset.strip = root.dataset.stripLines ?? "2";
       box.scrollTop = 0;
       if (hides()) {
         root.dataset.barFit = next = "pinned";
@@ -114,6 +114,7 @@ export function useBarFit(
         };
         if (strip)
           for (const less of ["1", "flow"]) {
+            if (root.dataset.strip === less) continue;
             if (!hides() || !stripTooFew()) break;
             root.dataset.strip = less;
           }
@@ -171,6 +172,8 @@ export function useBarFit(
     // The bar can grow with the text while the words, at their cap, stay the same size.
     const settings = new MutationObserver(measure);
     settings.observe(html, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
+    // How many lines the live words may have is settled elsewhere (lib/listening/use-warning-room.ts).
+    if (strip) settings.observe(root, { attributes: true, attributeFilter: ["data-strip-lines"] });
     window.addEventListener("resize", onResize);
     return () => {
       delete root.dataset.barFit;

@@ -3434,7 +3434,7 @@ body:has(.listening[data-bar-fit="unpinned"]) {
 }
 .listening .v4-say-label {
   margin: 0;
-  font-size: min(calc(13px * var(--text-scale)), 18px);
+  font-size: min(calc(15px * var(--text-scale)), 18px);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.04em;
@@ -3499,7 +3499,7 @@ body:has(.listening[data-bar-fit="unpinned"]) {
    bar, as wide as the cards. It never moves; the newest words are always on its last line. */
 .listening[data-strip] {
   --said-size: min(calc(18px * var(--text-scale)), 24px);
-  --said-label: min(calc(13px * var(--text-scale)), 18px);
+  --said-label: min(calc(15px * var(--text-scale)), 18px);
   --said-lines: 2;
   /* 12px above and below, the hairline, the label and its 4px, the lines. */
   --said-h: calc(29px + 1.3 * var(--said-label) + var(--said-lines) * 1.4 * var(--said-size));
@@ -3507,17 +3507,16 @@ body:has(.listening[data-bar-fit="unpinned"]) {
 .listening[data-strip="1"] {
   --said-lines: 1;
 }
-/* Its room comes out of the empty space kept under a short card, so the newest note stays in view. */
+/* Its room comes out of the empty space kept under a short card: one height for calm and Be careful, so
+   nothing moves when a warning comes (lib/listening/use-warning-room.ts). */
 .listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
-  min-height: calc(var(--v4-warn-h) - var(--said-h));
+  min-height: min(var(--v4-warn-h), var(--warn-room, 0px));
 }
-/* With a problem card under it, it keeps none. Be careful never does: the "I can't hear" row can
-   come under it at any time, and the warning must not change size then (issue 435). */
-.listening[data-stacked="on"]:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card),
-.listening[data-level="careful"]:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
+/* With a problem card under it, it keeps none. Nor in short windows, with the notes beside it (issue 418). */
+.listening[data-stacked="on"]:not([data-level="careful"]):is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
   min-height: 0;
 }
-@media (max-height: 699.98px) {
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 699.98px) {
   .listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
     min-height: 0;
   }
@@ -3565,26 +3564,10 @@ body:has(.listening[data-bar-fit="unpinned"]) {
   height: calc(var(--said-lines) * 1.4 * var(--said-size));
   overflow: hidden;
 }
-.listening .said-now-view[data-over="true"]::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  height: 12px;
-  background: linear-gradient(to bottom, var(--color-page), transparent);
-}
-/* One line is the newest words themselves: never faded. */
-.listening[data-strip="1"] .said-now-view::before {
-  display: none;
-}
-@media (max-height: 499.98px) {
-  .listening .said-now-view::before {
-    display: none;
-  }
-}
 .listening .said-now-words {
   flex: none;
-  margin: 0;
+  /* Fills from the top (designer, PR 476); once full there is no room to share, and the oldest line leaves. */
+  margin: 0 0 auto;
   font-size: var(--said-size);
   line-height: 1.4;
   font-weight: 400;
