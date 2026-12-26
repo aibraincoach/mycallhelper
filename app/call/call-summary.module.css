@@ -78,10 +78,13 @@
 
 /* Issue 282: the round "⋯" More button and its menu (Rename, Read aloud, Email, Delete). */
 .moreWrap {
-  /* Issue 428: pinned at the top right of the title row, over the reserve. */
+  /* Issue 428: pinned at the top right of the title row, over the reserve.
+     Flex, so the button centers in the wrap instead of sitting on a text
+     baseline that grows with the text. The menu stays absolute inside it. */
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
 }
 
 .moreButton {
