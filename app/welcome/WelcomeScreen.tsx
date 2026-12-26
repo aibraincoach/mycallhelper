@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
-import { decideHelperSave, type HelperFields } from "@/lib/helper";
+import { clampHelperName, decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import { MoreBelow } from "@/components/MoreBelow";
@@ -122,7 +122,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
         if (cancelled) return;
         if (helper)
           setFields({
-            name: helper.name,
+            name: clampHelperName(helper.name),
             email: helper.email,
             phone: helper.phone ?? "",
             personFirstName: helper.personFirstName ?? "",
@@ -138,7 +138,9 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   }, [editMode]);
 
   const update = (key: keyof Fields) => (value: string) => {
-    setFields((current) => ({ ...current, [key]: value }));
+    // Issue 233 / 479: preserve whole code points at the helper-email name limit.
+    const next = key === "name" ? clampHelperName(value) : value;
+    setFields((current) => ({ ...current, [key]: next }));
     if (error) setError(null);
     if (saveFailed) setSaveFailed(false);
   };

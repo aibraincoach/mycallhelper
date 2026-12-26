@@ -26,7 +26,8 @@ test.describe("R3 helper name: emoji and 5,000 characters", () => {
   });
 
   test("Welcome keeps a pasted 5,000-character name to 80 and saves an emoji name whole", async ({ page }) => {
-    await page.goto(`${APP}welcome`);
+    // PR #299: the helper form lives in edit mode.
+    await page.goto(`${APP}welcome?mode=edit`);
     await waitForHydration(page);
     const name = page.locator('input[name="name"]');
     await name.waitFor({ state: "visible", timeout: 10_000 });
@@ -45,6 +46,20 @@ test.describe("R3 helper name: emoji and 5,000 characters", () => {
       return (await db.getHelper())?.name ?? null;
     });
     expect(saved).toBe("Zoë 🎉");
+  });
+
+  test("Welcome cuts an already-saved long helper name to 80 whole characters on readback", async ({ page }) => {
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: { setHelper(helper: { name: string; email: string; phone: string }): Promise<void> } }).__myCallHelperDb;
+      await db.setHelper({ name: "😀".repeat(100), email: "helper@example.com", phone: "" });
+    });
+    await page.goto(`${APP}welcome?mode=edit`);
+    await waitForHydration(page);
+    const name = page.locator('input[name="name"]');
+    await expect(name).toBeEnabled();
+    expect(await name.inputValue()).toBe("😀".repeat(80));
   });
 
   test("the helper-email route counts code points: an 80-emoji name is sent whole, 81 is refused", async () => {

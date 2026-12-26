@@ -97,6 +97,48 @@ test("P2: the front-page copy is exact", async ({ page }) => {
   await page.screenshot({ path: proofPath("p2-welcome-copy.png"), fullPage: true });
 });
 
+test("P2: the edit form keeps all four input types and their accessible hint lines", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto(EDIT);
+  await waitForHydration(page);
+  const form = page.getByTestId("helper-form");
+  await expect(form.locator("input")).toHaveCount(4);
+  for (const [label, type, hint] of [
+    ["Their name", "text", "For example, Sarah"],
+    ["Their email", "email", "For example, name@example.com"],
+    ["Their phone number (optional)", "tel", "So you can call them"],
+    ["Your first name (optional)", "text", "So they know the email is about you"],
+  ] as const) {
+    const box = form.getByLabel(label);
+    await expect(box).toHaveAttribute("type", type);
+    await expect(box).not.toHaveAttribute("placeholder", /.*/);
+    await expect(box).toHaveAccessibleDescription(hint);
+    const id = await box.getAttribute("aria-describedby");
+    expect(id).toBeTruthy();
+    const hintLine = form.locator(`[id="${id}"]`);
+    await expect(hintLine).toHaveAttribute("data-hint");
+    await expect(hintLine).toHaveText(hint);
+    const sitsAbove = await box.evaluate((el) => {
+      const hint = document.getElementById(el.getAttribute("aria-describedby")!)!;
+      return hint.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + 0.5;
+    });
+    expect(sitsAbove, `${label}: its hint sits above the field`).toBe(true);
+  }
+});
+
+test("P4: typing in edit mode then Not now stores no helper", async ({ page }) => {
+  await page.goto(EDIT);
+  await waitForHydration(page);
+  await page.getByLabel("Their name").fill("Sarah");
+  await page.getByLabel("Their email").fill("sarah@example.com");
+  await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
+  await page.getByLabel("Your first name (optional)").fill("Zoë");
+  await page.getByTestId("welcome-not-now").click();
+  await expect(page).toHaveURL(/\/my-calls$/);
+  await waitForHydration(page);
+  expect(await getHelper(page)).toBeUndefined();
+});
+
 test("P3: a valid helper is stored and shown; an invalid email shows the error and stores nothing", async ({
   page,
 }) => {
