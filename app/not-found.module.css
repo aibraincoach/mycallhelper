@@ -24,7 +24,18 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.12;
-  font-size: calc(56px * var(--text-scale));
+  font-size: min(calc(56px * var(--text-scale)), 56px);
+  color: var(--color-ink);
+}
+
+.nfLine {
+  /* 12px under the headline; the hero's own 24px gap sits above the button. */
+  margin: calc(var(--space-3) - var(--space-5)) 0 0;
+  max-width: 34em;
+  padding: 0 var(--space-4);
+  box-sizing: border-box;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.45;
   color: var(--color-ink);
 }
 
@@ -39,7 +50,7 @@
   background: var(--color-brand);
   color: var(--color-sheet);
   font-family: inherit;
-  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-size: calc(20px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -93,7 +104,7 @@
   background: var(--color-404-olive);
   color: var(--color-on-brand);
   font-family: inherit;
-  font-size: min(calc(18px * var(--text-scale)), 24px);
+  font-size: calc(20px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -108,6 +119,9 @@
 
 /* Narrowest phones: keep the band card's copy readable without a mid-word break. */
 @media (max-width: 399.98px) {
+  .nfTitle {
+    font-size: min(calc(36px * var(--text-scale)), 40px);
+  }
   .nfBandTitle {
     font-size: min(calc(40px * var(--text-scale)), 40px);
   }

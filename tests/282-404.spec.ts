@@ -2,8 +2,8 @@ import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 282 item 8: the 404 keeps the full top bar, puts "I can't find this page." in Literata
-// 400 56px (36px phones) 120px from the top with the black pill 24px below, and the olive band
-// below the fold; 404 is the one page allowed to scroll.
+// 400 56px (36px phones) 120px from the top with the 18px line 12px below and the black pill
+// 24px under the line, and the olive band below the fold; 404 is the one page allowed to scroll.
 
 test.describe("404 band", () => {
   test.use({ allowedConsoleErrors: [/404/] });
@@ -16,6 +16,7 @@ test.describe("404 band", () => {
     await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
     const m = await page.evaluate(() => {
       const title = document.querySelector('[data-testid="not-found"] h1')!;
+      const line = document.querySelector('[data-testid="not-found"] p')!;
       const pill = document.querySelector('[data-testid="not-found"] a')!;
       const band = document.querySelector('[data-testid="not-found-band"]')!;
       const card = band.firstElementChild as HTMLElement;
@@ -32,8 +33,13 @@ test.describe("404 band", () => {
           size: parseFloat(tcs.fontSize),
           top: title.getBoundingClientRect().top,
         },
+        line: {
+          gap: line.getBoundingClientRect().top - title.getBoundingClientRect().bottom,
+          size: parseFloat(getComputedStyle(line).fontSize),
+          text: line.textContent?.trim(),
+        },
         pill: {
-          gap: pill.getBoundingClientRect().top - title.getBoundingClientRect().bottom,
+          gap: pill.getBoundingClientRect().top - line.getBoundingClientRect().bottom,
           bg: getComputedStyle(pill).backgroundColor,
           radius: getComputedStyle(pill).borderTopLeftRadius,
         },
@@ -63,6 +69,9 @@ test.describe("404 band", () => {
     expect(m.title.weight).toBe("400");
     expect(m.title.size).toBeCloseTo(36, 0);
     expect(m.title.top).toBeCloseTo(120, 0);
+    expect(m.line.gap).toBeCloseTo(12, 0);
+    expect(m.line.text).toBe("This page isn't here. The link may be old or typed wrong.");
+    expect(m.line.size).toBeCloseTo(18, 0);
     expect(m.pill.gap).toBeCloseTo(24, 0);
     expect(m.pill.bg).toBe("rgb(19, 20, 15)");
     expect(m.pill.radius).toBe("999px");

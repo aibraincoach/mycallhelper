@@ -374,6 +374,7 @@ export const en = {
 
   notFound: {
     title: "I can't find this page.",
+    line: "This page isn't here. The link may be old or typed wrong.",
     /** Issue 282: the band below the 404 message. */
     bandTitle: "Hear how it works in one minute.",
   },

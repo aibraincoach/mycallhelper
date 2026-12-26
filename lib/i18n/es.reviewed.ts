@@ -240,6 +240,7 @@ export const esReviewed: ReviewedFlags = {
   "callNotFound.text": false,
   "callNotFound.goToMyCalls": true,
   "notFound.title": false,
+  "notFound.line": false,
   "notFound.bandTitle": false,
   "sampleEnd.practice": false,
   "sampleEnd.realLine": false,
