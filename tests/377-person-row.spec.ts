@@ -167,6 +167,41 @@ test.describe("377 person row", () => {
     await expect(page.getByTestId("call-row").first()).toBeVisible();
   });
 
+  for (const c of [
+    { name: "390x844", width: 390, height: 844 },
+    { name: "1280x800", width: 1280, height: 800 },
+  ] as const) {
+    test(`person row ${c.name}: row top at least 24 below the list top, unscrolled`, async ({ page }) => {
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await seedSettings(page, { textStep: 0, contrast: "normal" });
+      await seed(page, call(`p-edge-${c.name}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      const m = await page.evaluate(() => {
+        const row = document.querySelector('[data-testid="helper-line"]')!.getBoundingClientRect();
+        const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+        return row.top - list.top;
+      });
+      expect(m, "row top clear of the list fade").toBeGreaterThanOrEqual(24);
+    });
+  }
+
+  for (const [step, circle] of [[0, 36], [2, 54], [4, 56]] as const) {
+    test(`person circle at ${step === 0 ? "100" : step === 2 ? "150" : "200"}%: ${circle}px, letter half of it`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await seed(page, call(`p-circle-${step}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      const m = await page.evaluate(() => {
+        const circleEl = document.querySelector('[data-testid="helper-line"] [class*="personCircle"]')!;
+        const r = circleEl.getBoundingClientRect();
+        const cs = getComputedStyle(circleEl);
+        return { w: r.width, h: r.height, letter: parseFloat(cs.fontSize), self: cs.alignSelf };
+      });
+      expect(m.w, "circle width").toBeCloseTo(circle, 0);
+      expect(m.h, "circle height").toBeCloseTo(circle, 0);
+      expect(m.letter * 2, "letter half the circle").toBeCloseTo(circle, 0);
+      expect(m.self, "circle top-aligned with the first line").toBe("flex-start");
+    });
+  }
+
   for (const lang of ["fr", "es"] as const) {
     test(`${lang}: the row uses the draft words`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
