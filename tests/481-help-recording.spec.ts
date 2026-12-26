@@ -8,7 +8,7 @@ import { messages } from "../lib/i18n";
 // of Help's recording answer, reusing the call's exact spoken line and rationale.
 const INTRO = {
   en: "When a call starts, I'll ask you to say: ",
-  fr: "Au début d'un appel, je vous demanderai de dire : ",
+  fr: "Au début d'un appel, je vous demanderai de dire\u00a0: ",
   es: "Cuando empiece una llamada, le pediré que diga: ",
 };
 
@@ -41,6 +41,7 @@ for (const lang of ["en", "fr", "es"] as const) {
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await expect(last, `${lang} ${width}px at ${100 + step * 25}%`).toHaveText(expected);
         await expect(last).toBeVisible();
+        expect(await last.textContent()).toBe(expected);
         const spill = await last.evaluate((el) => ({
           page: document.documentElement.scrollWidth - innerWidth,
           paragraph: el.scrollWidth - el.clientWidth,
