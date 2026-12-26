@@ -482,7 +482,7 @@
   padding: 0;
   color: var(--color-ink);
   font-family: inherit;
-  font-size: min(calc(16px * var(--text-scale)), 26px);
+  font-size: calc(16px * var(--text-scale));
   font-weight: 700;
   line-height: 1.25;
   text-decoration: underline;
@@ -797,10 +797,11 @@
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton,
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingRealCall {
-    font-size: min(calc(20px * var(--text-scale)), 32px);
+    font-size: calc(20px * var(--text-scale));
+    white-space: normal;
   }
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
-    font-size: min(calc(22px * var(--text-scale)), 34px);
+    font-size: calc(22px * var(--text-scale));
     margin: var(--space-3) 0 var(--space-4);
   }
 }
@@ -837,7 +838,7 @@
 
   .onboardingSubline {
     margin: var(--space-3) 0 var(--space-4);
-    font-size: 19px;
+    font-size: calc(19px * var(--text-scale));
     line-height: 1.32;
     max-width: none;
   }
@@ -853,14 +854,16 @@
     width: 100%;
     min-height: 54px;
     padding: var(--space-3) 0;
-    font-size: 18px;
+    font-size: calc(18px * var(--text-scale));
+    white-space: normal;
   }
 
   .onboardingRealCall {
     width: 100%;
     min-height: 50px;
     padding: var(--space-3) 0;
-    font-size: 18px;
+    font-size: calc(18px * var(--text-scale));
+    white-space: normal;
   }
 
   .metaRow {
@@ -872,13 +875,13 @@
 
   .onboardingPrivacy {
     margin: 0;
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
     line-height: 1.3;
     text-align: center;
   }
 
   .onboardingHelpLink {
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
 
   .how {
@@ -942,14 +945,17 @@
   }
 }
 
-/* Short phones at 100% (e.g. 360x700 or 390x780): tighten vertical padding so the tablet stays whole. */
+/* Short phones (e.g. 360x700 or 390x780): a little tighter, so one screen holds it at 100%. */
 @media (max-width: 599.98px) and (max-height: 790px) {
+  .onboarding {
+    padding-bottom: var(--space-1);
+  }
   .onboardingTitle {
     font-size: 38px;
   }
   .onboardingSubline {
     margin: var(--space-2) 0 var(--space-3);
-    font-size: 18px;
+    font-size: calc(18px * var(--text-scale));
   }
   .onboardingButton,
   .onboardingRealCall {
@@ -975,7 +981,7 @@
   }
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingSubline {
-    font-size: min(calc(19px * var(--text-scale)), 22px);
+    font-size: calc(19px * var(--text-scale));
     line-height: 1.25;
     margin: var(--space-3) 0 var(--space-4);
   }
@@ -987,15 +993,15 @@
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton {
     min-height: 60px;
     padding: var(--space-2) var(--space-4);
-    font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
-    white-space: nowrap;
+    font-size: calc(18px * var(--text-scale));
+    white-space: normal;
   }
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingRealCall {
     min-height: 60px;
     padding: var(--space-2) var(--space-4);
-    font-size: min(calc(20px * var(--text-scale)), 26px);
-    white-space: nowrap;
+    font-size: calc(18px * var(--text-scale));
+    white-space: normal;
   }
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .metaRow {
@@ -1007,12 +1013,12 @@
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingPrivacy {
     text-align: left;
     margin: 0;
-    font-size: min(calc(17px * var(--text-scale)), 22px);
+    font-size: calc(16px * var(--text-scale));
     line-height: 1.25;
   }
 
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingHelpLink {
-    font-size: 20px;
+    font-size: calc(16px * var(--text-scale));
     min-height: var(--control-min-size);
   }
 }
@@ -1025,6 +1031,254 @@
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingButton,
   :global(:is([data-text-step="3"], [data-text-step="4"])) .onboardingRealCall {
     padding: var(--space-2) var(--space-3);
-    font-size: min(calc(18px * var(--text-scale)), 22px);
   }
+}
+
+/* ---- One screen (issue 375). components/useBarFit.ts picks the state; no sizes are listed. ----
+   fits:     everything shows; the order is title, words, buttons, "Free...", help, picture.
+   pinned:   the words scroll above the buttons, with "More below" while any are hidden.
+   split:    both buttons pinned would leave fewer than three lines, so "Start on a real call" goes
+             after the words, inside the scroll, and only "Try a sample call" is pinned.
+   unpinned: even that leaves fewer than three, so the page scrolls and the buttons follow. */
+
+/* The page is exactly the window: the top bar takes what it needs (it grows with the text) and
+   the start page gets the rest. */
+body:has(.onboarding) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+body:has(.onboarding) > :global(header) {
+  flex: none;
+}
+body:has(.onboarding) :global(main.page),
+body:has(.onboarding) :global(.page-content),
+body:has(.onboarding) :global(.page-enter),
+.welcomeRoot:has(.onboarding),
+.welcomeRoot:has(.onboarding) > .welcomeScroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.welcomeRoot .onboarding {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+.onboarding .hero {
+  max-height: 100%;
+  min-height: 0;
+}
+.onboarding .intro {
+  max-height: 100%;
+  min-height: 0;
+}
+.onboarding .intro > * {
+  flex: none;
+}
+.onboarding .introScroll {
+  /* Room for the focus ring of the help link, which this box would cut off. */
+  --ring-room: 6px;
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+  width: calc(100% + 2 * var(--ring-room));
+  margin-inline: calc(-1 * var(--ring-room));
+  padding-inline: var(--ring-room);
+  overflow-y: auto;
+}
+.onboarding .introScroll > * {
+  flex: none;
+}
+.introScroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+.wordsEnd {
+  width: 1px;
+  height: 1px;
+  margin-top: -1px;
+}
+.pillAnchor {
+  position: relative;
+  height: 0;
+  width: 100%;
+}
+.bar {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The picture is whole or absent, never cut: in a box too short for it, it wraps to a second
+   column, out of sight. The empty first item is what it wraps after. */
+.picture {
+  /* Room for the frame's shadow, which this box would cut off; the gap keeps it out of sight
+     when the picture is. */
+  --shadow-room: 60px;
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  column-gap: calc(3 * var(--shadow-room));
+  min-width: 0;
+  max-height: calc(100% + 2 * var(--shadow-room));
+  margin: calc(-1 * var(--shadow-room));
+  padding: var(--shadow-room);
+  overflow: hidden;
+  pointer-events: none;
+}
+.picture::before {
+  content: "";
+  flex: none;
+  width: 100%;
+  height: 0;
+}
+
+/* One column: the words take what they need and the picture gets what is left. */
+@media (max-width: 1023.98px) {
+  .onboarding .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: stretch;
+    height: auto;
+  }
+  .onboarding .intro {
+    flex: 0 1 auto;
+  }
+  .picture {
+    flex: 0 100000 auto;
+    min-height: 0;
+  }
+}
+
+/* A phone on its side: like an upright phone, no steps strip and no picture. */
+@media (min-width: 600px) and (max-width: 1023.98px) and (max-height: 500px) {
+  .onboarding {
+    padding-top: var(--space-1);
+  }
+  .onboarding .hero {
+    max-width: none;
+  }
+  .onboardingSubline {
+    margin: var(--space-2) 0 var(--space-3);
+  }
+  .onboardingButton,
+  .onboardingRealCall {
+    min-height: 54px;
+    padding-block: var(--space-2);
+  }
+  .metaRow {
+    margin-top: 0;
+  }
+  .onboarding .how,
+  .onboarding .picture {
+    display: none;
+  }
+}
+
+/* The picture on phones (designer, issue 375 answers 7 and 14): at 100% only; under 800px tall the
+   STOP card alone, without "Call Sarah"; none under 640px tall or 360px wide. The whole picture
+   needs 820px, or 850px on phones under 390px wide, so up to there the short one shows too. */
+@media (max-width: 499.98px) and (max-height: 819.98px), (max-width: 389.98px) and (max-height: 849.98px) {
+  .tabletFrame {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .tabletNoteWrap,
+  .tabletStop .stopCallPill {
+    display: none;
+  }
+  .tabletStop {
+    margin: 0;
+  }
+}
+@media (max-width: 499.98px) and (max-height: 639.98px), (max-width: 359.98px) {
+  .picture {
+    display: none;
+  }
+}
+@media (max-width: 499.98px) {
+  :global([data-text-step]:not([data-text-step="0"])) .picture {
+    display: none;
+  }
+}
+
+/* Un-pinned: the whole chain grows and the page scrolls. */
+body:has(.onboarding[data-bar-fit="unpinned"]) {
+  height: auto;
+}
+body:has(.onboarding[data-bar-fit="unpinned"]) :global(main.page),
+body:has(.onboarding[data-bar-fit="unpinned"]) :global(.page-content),
+body:has(.onboarding[data-bar-fit="unpinned"]) :global(.page-enter),
+.welcomeRoot:has(.onboarding[data-bar-fit="unpinned"]),
+.welcomeRoot:has(.onboarding[data-bar-fit="unpinned"]) > .welcomeScroll,
+.welcomeRoot .onboarding[data-bar-fit="unpinned"] {
+  flex: none;
+}
+.onboarding[data-bar-fit="unpinned"] {
+  overflow: visible;
+}
+.onboarding[data-bar-fit="unpinned"] .hero,
+.onboarding[data-bar-fit="unpinned"] .intro {
+  height: auto;
+  max-height: none;
+}
+.onboarding[data-bar-fit="unpinned"] .intro,
+.onboarding[data-bar-fit="unpinned"] .introScroll {
+  flex: none;
+  overflow: visible;
+}
+.onboarding[data-bar-fit="unpinned"] .picture {
+  display: none;
+}
+
+/* The words' own spacing ends the scroll; the buttons follow it at once. */
+.onboarding:not([data-bar-fit="fits"]) .bar {
+  padding: var(--space-4) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+.onboarding:is([data-bar-fit="pinned"], [data-bar-fit="split"]) .bar {
+  border-top: 1px solid var(--color-card-border);
+}
+.onboarding[data-bar-fit="unpinned"] .onboardingButton {
+  scroll-margin-bottom: 12px;
+}
+/* The pinned bar on phones (designer, answer 12). 12px apart: 10px is off the spacing scale. */
+@media (max-width: 499.98px) {
+  .onboarding:not([data-bar-fit="fits"]) .actions {
+    gap: var(--space-3);
+  }
+  .onboarding:not([data-bar-fit="fits"]) .onboardingButton {
+    min-height: 64px;
+  }
+  .onboarding:not([data-bar-fit="fits"]) .onboardingRealCall {
+    min-height: 56px;
+  }
+}
+
+/* The sentence under it doubles at 200%, so the headline grows a little too and stays the louder of
+   the two (tests/100-squint). 52px still takes three lines from 390px wide. */
+@media (min-width: 390px) and (max-width: 499.98px) and (min-height: 790.02px) {
+  :global([data-text-step="4"]) .onboarding .onboardingTitle {
+    font-size: 52px;
+  }
+}
+
+/* Split: the second button is in one place only, after the words. */
+.onboarding:not([data-bar-fit="split"]) .words .onboardingRealCall,
+.onboarding[data-bar-fit="split"] .bar .onboardingRealCall {
+  display: none;
+}
+.onboarding .words .onboardingRealCall {
+  margin-bottom: var(--space-2);
 }

@@ -326,7 +326,8 @@ test("L2 Listening headings: h1, the warning, Notes", async ({ page }) => {
   expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 Notes"]);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
   await expect(page.getByTestId("listening-problem-status")).not.toBeEmpty();
-  expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 Notes"]);
+  // Since #435 a dropped session reads "Not listening", not "Listening".
+  expect(await headings()).toEqual(["h1 Not listening", "h2 Be careful", "h2 Notes"]);
 });
 
 // Retired: the V3 "warning titles as h2" before/after snapshot (its selectors .careful-title,

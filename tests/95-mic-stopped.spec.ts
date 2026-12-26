@@ -91,11 +91,16 @@ test.describe("f at calm: the card", () => {
         const id = await toCalmF(page, v, contrast);
         const card = page.getByTestId("problem-f");
         await expect(card.getByRole("heading", { level: 2 })).toHaveText(F.title);
-        await expect(card.getByRole("button", { name: "Try again" })).toBeInViewport({ ratio: 1 });
+        // Issues 413 and 432: the whole card shows, or "More below" does and leads to Try again.
+        const again = card.getByRole("button", { name: "Try again" });
+        const more = page.getByTestId("more-below").locator("button");
+        const inView = () => again.evaluate((b) => b.getBoundingClientRect().bottom <= window.innerHeight);
+        await expect.poll(async () => (await inView()) !== (await more.isVisible())).toBe(true);
+        const scrolls = await more.isVisible();
         await expect(pill(page)).toHaveAttribute("data-problem", "f");
         await expect(anyCard(page)).toHaveCount(1);
-        // While f shows there is no "No warning signs" status chip.
-        await expect(page.getByTestId("bar-status")).toHaveCount(0);
+        // While f shows the bottom bar never says "No warning signs".
+        await expect(page.getByText("No warning signs")).toHaveCount(0);
         const m = await page.evaluate(() => {
           const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
           const text = root.querySelector<HTMLElement>('[data-testid="problem-f"] .problem-text')!;
@@ -117,18 +122,22 @@ test.describe("f at calm: the card", () => {
         });
         await page.screenshot({ path: path.join(PROOF, `card-f-${v.name}-${contrast}.png`) });
         console.log(`card f ${v.name} ${contrast} | drops: ${m.drops || "none"} | fits ${m.fits} | text shown ${m.textShown}`);
-        // The words are the packet's, whole: f has no short form, so the text is all or (the PM's
-        // last resort for any problem card, review of PR 138) none, never cut.
+        // The words are the packet's, whole, at every size.
+        expect(m.textShown).toBe(true);
         expect(m.textContent).toBe(F.text);
         expect(m.drops.split(" "), "f never takes c and d's short text").not.toContain("short-problem");
-        if (m.textShown) expect(m.textIn, "the text is inside the screen").toBe(true);
+        if (!scrolls) expect(m.textIn, "the text is inside the screen").toBe(true);
         expect(m.titleIn, "the title is inside the screen").toBe(true);
-        expect(m.fits).toBe("true");
+        if (!scrolls) expect(m.fits).toBe("true");
         expect(m.pageScroll, "the page does not scroll").toBeLessThanOrEqual(1);
         expect(m.overflowX).toBeLessThanOrEqual(0);
         // Notes kept, same call.
         expect(await activeCallId(page)).toBe(id);
-        if (v.textStep === 0) expect(m.textShown, "at 100% the whole text shows").toBe(true);
+        for (let i = 0; i < 6 && (await more.isVisible()); i += 1) {
+          await more.click();
+          await page.waitForTimeout(300);
+        }
+        await expect(again).toBeInViewport({ ratio: 0.99 });
       });
     }
 });
@@ -149,12 +158,15 @@ test.describe("f during Be careful and STOP: the pill, no card", () => {
         await watchStatus(page);
         await phoneStopsMic(page);
         await expect(pill(page)).toHaveAttribute("data-problem", "f", { timeout: 10_000 });
-        await expect(pill(page)).toContainText("Problem");
+        await expect(pill(page)).toHaveText("Not listening");
         await frames(page);
         await expect(anyCard(page)).toHaveCount(0);
         await expect(page.getByTestId(`status-${level}`)).toBeAttached();
         await expect(page.getByTestId("listening")).toHaveAttribute("data-level", level);
-        await expect(page.getByTestId("bar-status")).toHaveCount(0);
+        await expect(page.getByText("No warning signs")).toHaveCount(0);
+        const row = page.getByTestId("not-hearing");
+        await expect(row).toContainText("I can't hear the call right now.");
+        await expect(row.getByRole("button", { name: "Try again" })).toBeEnabled();
         await expect.poll(() => statusSets(page)).toEqual([F.title]);
         expect(await activeCallId(page)).toBe(id);
         await page.screenshot({ path: path.join(PROOF, `pill-f-${level}-${v.name}.png`) });
@@ -312,7 +324,7 @@ test.describe("f's Try again", () => {
             .evaluate((el) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0);
           console.log(`failed text visible ${v.name}: ${failedTextVisible}`);
           expect(failedTextVisible, "the failed text shows where it fits").toBe(true);
-          await expect(page.getByTestId("bar-status")).toHaveCount(0);
+          await expect(page.getByText("No warning signs")).toHaveCount(0);
           expect(await statusSets(page), "the title is said again once").toEqual([F.title]);
           await page.screenshot({ path: path.join(PROOF, `try-again-f-failed-${v.name}.png`) });
         }

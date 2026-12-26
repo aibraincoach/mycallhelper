@@ -16,12 +16,12 @@ const SUBLINE_FIRST = "Put your phone on speaker next to this screen.";
 const SUBLINE =
   "Put your phone on speaker next to this screen. If the caller asks for money, a code or gift cards, I show STOP.";
 const REAL_CALL = "Start on a real call";
-const PRIVACY = "Free. Nothing is recorded.";
+const PRIVACY = "Free. I don't keep a recording.";
 
 test.describe("front page (first visit)", () => {
   test.use({ returningVisitor: false });
 
-  test("shows literal headline, olive + outline pills, Free. Nothing is recorded., one whole STOP tablet screen (>=20px text), and laptop steps strip", async ({
+  test("shows literal headline, olive + outline pills, Free. I don't keep a recording., one whole STOP tablet screen (>=20px text), and laptop steps strip", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -259,7 +259,8 @@ test.describe("front page (first visit)", () => {
       expect(m.pillBottom).toBeLessThanOrEqual(844);
       expect(m.linkBottom).toBeLessThanOrEqual(844);
       expect(m.privacyBottom).toBeLessThanOrEqual(844);
-      expect(m.titleFont).toBeLessThanOrEqual(44);
+      // Exact, so 100% can't grow. At 200% the sentence under it doubles, so the headline grows a little.
+      expect(m.titleFont, `step ${step}: headline size`).toBe({ 0: 44, 3: 44, 4: 52 }[step]);
       expect(m.subVisible, `step ${step}: value line stays visible`).toBe(true);
       expect(m.subFirstVisible, `step ${step}: first sentence shown`).toBe(true);
       expect(m.subFirstText).toBe(SUBLINE_FIRST);
@@ -268,19 +269,25 @@ test.describe("front page (first visit)", () => {
         expect(m.captureVisible, "100%: tablet frame shown").toBe(true);
       } else {
         expect(m.captureVisible, `step ${step}: tablet frame hidden on phone`).toBe(false);
-        expect(m.pillFont).toBeLessThanOrEqual(28);
+        // Issue 375: the buttons grow with the text now, 18px times the step.
+        expect(m.pillFont, `step ${step}: button text is 18px times the step`).toBeCloseTo(
+          18 * (1 + step * 0.25),
+          0,
+        );
         expect(m.pillH).toBeGreaterThanOrEqual(60);
       }
     }
 
-    // 360x780 at 175% and 200%: top bar, headline, full value line, pill, real-call pill,
-    // privacy line all on screen, in order.
+    // 360x780 at 175% and 200%: issue 375's rule. The words scroll above the pinned bar
+    // with the pill while any are hidden; the bar un-pins only where fewer than three
+    // lines would show above the pill. The privacy line now comes before the buttons.
     for (const step of [3, 4] as const) {
       await page.setViewportSize({ width: 360, height: 780 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await page.goto(WELCOME);
       await waitForHydration(page);
       await page.getByTestId("welcome-onboarding").waitFor();
+      await page.waitForTimeout(150);
       const order = await page.evaluate(() => {
         const r = (el: Element | null) => {
           const b = el!.getBoundingClientRect();
@@ -290,27 +297,48 @@ test.describe("front page (first visit)", () => {
           ["top-bar", document.querySelector('[data-testid="top-bar"]')],
           ["headline", document.querySelector("h1")],
           ["subline", document.querySelector('[data-testid="onboarding-subline"]')],
+          ["privacy", document.querySelector('[data-testid="onboarding-privacy"]')],
           ["pill", document.querySelector('[data-testid="welcome-try-sample"]')],
           ["real-call", document.querySelector('[data-testid="welcome-start-real-call"]')],
-          ["privacy", document.querySelector('[data-testid="onboarding-privacy"]')],
         ] as const;
         return {
           overflow: document.documentElement.scrollHeight - window.innerHeight,
+          fit: document.querySelector<HTMLElement>('[data-testid="welcome-onboarding"]')!.dataset.barFit!,
+          pillShown: !!document.querySelector('[data-testid="more-below"]'),
           subText: (document.querySelector<HTMLElement>('[data-testid="onboarding-subline"]')?.innerText ?? "").trim(),
           boxes: parts.map(([name, el]) => ({ name, ...r(el) })),
         };
       });
-      expect(order.overflow, `360x780 step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
       expect(order.subText).toBe(SUBLINE);
-      for (const b of order.boxes) {
-        expect(b.bottom, `${b.name} on screen at 360x780 step ${step}`).toBeLessThanOrEqual(780);
-        expect(b.top, `${b.name} on screen at 360x780 step ${step}`).toBeGreaterThanOrEqual(0);
-    }
-    for (let i = 1; i < order.boxes.length; i += 1) {
-      expect(order.boxes[i].top, `${order.boxes[i].name} after ${order.boxes[i - 1].name}`).toBeGreaterThanOrEqual(
-        order.boxes[i - 1].bottom - 1,
-      );
-    }
+      expect(order.pillShown, `360x780 step ${step}: the pill exactly when the bar pins`).toBe(order.fit !== "fits");
+      // In every state the words keep their order; the bar sits apart (pinned) or
+      // below (unpinned), so the buttons are checked on screen instead.
+      for (let i = 1; i <= 3; i += 1) {
+        expect(order.boxes[i].top, `${order.boxes[i].name} after ${order.boxes[i - 1].name}`).toBeGreaterThanOrEqual(
+          order.boxes[i - 1].bottom - 1,
+        );
+      }
+      if (order.fit !== "unpinned") {
+        expect(order.overflow, `360x780 step ${step}: no page scroll`).toBeLessThanOrEqual(0);
+        for (const b of order.boxes) {
+          expect(b.bottom, `${b.name} on screen at 360x780 step ${step}`).toBeLessThanOrEqual(780);
+          expect(b.top, `${b.name} on screen at 360x780 step ${step}`).toBeGreaterThanOrEqual(0);
+        }
+      } else {
+        // Unpinned: the page scrolls, so the buttons are reached at the bottom.
+        const bottom = await page.evaluate(() => {
+          scrollTo(0, document.documentElement.scrollHeight);
+          const r = (sel: string) => {
+            const b = document.querySelector(sel)!.getBoundingClientRect();
+            return { top: Math.round(b.top), bottom: Math.round(b.bottom) };
+          };
+          return [r('[data-testid="welcome-try-sample"]'), r('[data-testid="welcome-start-real-call"]')];
+        });
+        for (const [i, b] of bottom.entries()) {
+          expect(b.bottom, `button ${i} reached at 360x780 step ${step}`).toBeLessThanOrEqual(780);
+          expect(b.top, `button ${i} reached at 360x780 step ${step}`).toBeGreaterThanOrEqual(0);
+        }
+      }
     }
 
     // 1280x800 and 820x1180 at 100% and 200%: no scroll; How it works hides at 200% on laptop.

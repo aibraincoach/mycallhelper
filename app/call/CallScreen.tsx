@@ -6,6 +6,7 @@ import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import { CallNotFound } from "./CallNotFound";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
@@ -46,6 +47,7 @@ import {
   todoItems,
   verdictCopy,
 } from "@/lib/summary/display";
+import { heardNothing } from "@/lib/calls/heard-nothing";
 import { useT } from "@/lib/i18n/react";
 import { resolveClientLang } from "@/lib/i18n/client";
 import styles from "./call-summary.module.css";
@@ -449,6 +451,9 @@ export function CallScreen() {
   const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
   const shown = shownVerdict(call);
+  // Issue 420: the app heard no words, so the call never looks safe — but only
+  // when the stored verdict is "ok"; a saved warning always shows.
+  const silent = shown === "ok" && heardNothing(call);
   const verdict = verdictCopy(call, t);
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
   const todos = todoItems(call, t);
@@ -464,7 +469,9 @@ export function CallScreen() {
       data-testid="call-summary"
       data-demo={call.demo ? "true" : undefined}
     >
-      {showFailureBanner ? (
+      {/* Issue 420: the old "I didn't hear anything" banner is gone for these
+          calls, or the heading below would say it twice. */}
+      {showFailureBanner && !silent ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
             {nothingHeard ? s.nothingHeard : s.failed}
@@ -558,7 +565,7 @@ export function CallScreen() {
           </div>
         ) : (
           <h1 className={styles.title} data-testid="call-title" ref={titleRef} tabIndex={-1}>
-            {call.title || t.myCalls.untitled}
+            {unbrokenNumbers(call.title || t.myCalls.untitled)}
           </h1>
         )}
           {!editingTitle ? (
@@ -602,7 +609,8 @@ export function CallScreen() {
                   >
                     {reading ? s.stopReading : s.readAloud}
                   </button>
-                  {helperCanEmail && !summaryEmailSent && emailLive ? (
+                  {/* Issue 420: no "Email [name]" for a call the app heard nothing of. */}
+                  {helperCanEmail && !summaryEmailSent && emailLive && !silent ? (
                     <button
                       type="button"
                       role="menuitem"
@@ -645,6 +653,11 @@ export function CallScreen() {
 
       {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
       <p className={styles.metaLine} data-testid="call-facts">
+        {/* Issue 423: a sample titled from the call says so first; a title that
+            already is "Sample call" is not repeated. */}
+        {call.demo && call.title !== t.myCalls.sampleTitle ? (
+          <span data-testid="sample-label">{`${t.myCalls.sampleTitle} · `}</span>
+        ) : null}
         <span>{formatCallFacts(call.startTime, call.length, t)}</span>
         {/* Issue 345: on a sample the title already says what it is, so the meta
             line drops "Sample call" (and, as ever, who it was emailed to). */}
@@ -682,20 +695,29 @@ export function CallScreen() {
         </div>
       ) : null}
 
-      <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-        <div className={styles.verdictHead}>
-          <span className={styles.verdictIcon} aria-hidden="true">
-            <VerdictIcon verdict={shown} />
-          </span>
-          <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
-        </div>
-        <p className={styles.verdictBody}>
-          {shown === "stop" && call.hungUp && verdict.hungUpExtra
-            ? `${verdict.body} ${verdict.hungUpExtra}`
-            : verdict.body}
-        </p>
-      </section>
+      {silent ? (
+        <section className={styles.silentCard} data-verdict="none" data-testid="verdict-card">
+          <h2 className={styles.silentHeading}>{t.summary.noWords.heading}</h2>
+          <p className={styles.silentBody}>{t.summary.noWords.line}</p>
+          <p className={styles.silentBody} data-testid="silent-tip">{t.summary.noWords.tip}</p>
+        </section>
+      ) : (
+        <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
+          <div className={styles.verdictHead}>
+            <span className={styles.verdictIcon} aria-hidden="true">
+              <VerdictIcon verdict={shown} />
+            </span>
+            <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
+          </div>
+          <p className={styles.verdictBody}>
+            {shown === "stop" && call.hungUp && verdict.hungUpExtra
+              ? `${verdict.body} ${verdict.hungUpExtra}`
+              : verdict.body}
+          </p>
+        </section>
+      )}
 
+      {!silent ? (
       <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>
         <button
           type="button"
@@ -717,8 +739,9 @@ export function CallScreen() {
           {s.tabEverything}
         </button>
       </div>
+      ) : null}
 
-      {tab === "full" ? (
+      {silent ? null : tab === "full" ? (
         <TranscriptRows
           className={styles.fullText}
           testId="saved-full-text"

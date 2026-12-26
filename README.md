@@ -8,7 +8,7 @@ Put a phone call on speakerphone and My Call Helper:
 - **Warns about scams** as they happen — a pinned **STOP** when the conversation hits a known scam pattern, plus **what to do now**.
 - **Keeps call history**, so past calls and their notes can be reviewed later.
 
-Part of Anti-Scam Tools.
+Made by Hold On, Check First. Part of the AI Braintrust Foundation.
 
 The product spec (screens, copy, behavior, and data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
 

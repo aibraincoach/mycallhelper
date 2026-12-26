@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
-import { midWordBreaks, proofPath, seedSettings, writeProofText } from "./helpers";
+import { APP, midWordBreaks, proofPath, seedSettings, writeProofText } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { installFakeCall, routeFakeCall } from "./73-real-path";
 
 // Wave C proof: the 48-config listening matrix. 4 surfaces x 100/200% x
 // contrast off/on x the three states, on the live screen (scripted source and
@@ -243,8 +244,12 @@ for (const surface of SURFACES)
           }
           const em = m.fixed.email;
           if (state.name === "stop" && em) {
-            // V4 red card: the emailed line is small white text on the red card (15px), normal and HC.
-            const wantEmail = { color: "rgb(255, 255, 255)", font: "15px" };
+            // V4 red card: the emailed line is small white text on the red card (15px at 100%), normal and HC.
+            // It grows with the text. On phones under 400px wide, and on a phone on its side, it holds
+            // its 150% size from 175% on (designer, issue 413 and PR 439).
+            const holds = surface.width < 400 || (surface.width < 1000 && height <= 500 && surface.width > height);
+            const scale = [1, 1.25, 1.5, 1.75, 2][step.textStep];
+            const wantEmail = { color: "rgb(255, 255, 255)", font: `${15 * (holds ? Math.min(scale, 1.5) : scale)}px` };
             if (em.color !== wantEmail.color) failures.push(`STOP emailed line is ${em.color}, expected ${wantEmail.color}`);
             if (em.font !== wantEmail.font) failures.push(`STOP emailed line is ${em.font}, expected ${wantEmail.font}`);
             // Designer 00:39Z: a long name may wrap it to two lines, never more.
@@ -328,14 +333,19 @@ for (const surface of SURFACES)
             // bottom bar stay fixed and visible; the newest note and every STOP line are
             // reachable by scroll and never behind the bottom bar; nothing clipped sideways
             // (checked above).
-            // 175-200%: the call body scrolls under the fixed header and bar. Short-screen
-            // 100% STOP: the whole call screen scrolls, so the header scrolls away with it.
-            const bodyOy = await page.evaluate((rootScrolls) => getComputedStyle(document.querySelector<HTMLElement>(rootScrolls ? '[data-testid="listening"]' : "[data-listening-body]")!).overflowY, shortStop);
-            if (!/auto|scroll/.test(bodyOy)) failures.push(`call body does not scroll at 175-200% (overflow-y ${bodyOy})`);
+            // The call body scrolls under the fixed header and bar.
+            // Issue 413: on a short screen at 100% STOP no longer scrolls the whole screen. When it all
+            // fits, the notes scroll beside or under it; what must be reachable is checked below.
+            const scrolls = await page.evaluate(() =>
+              ["[data-listening-body]", '[data-testid="note-scroll"]', '[data-testid="listening"]'].some((s) => /auto|scroll/.test(getComputedStyle(document.querySelector<HTMLElement>(s)!).overflowY)),
+            );
+            if (!scrolls) failures.push("nothing on the call screen scrolls");
             if (!(await page.getByTestId("listening-pill").isVisible())) failures.push("top bar pill not visible at 175-200%");
             if (m.barShown && !(await page.getByTestId("listen-bar").isVisible())) failures.push("bottom bar not visible at 175-200%");
             const reachable = async (loc: import("@playwright/test").Locator) => {
               await loc.first().scrollIntoViewIfNeeded();
+              // The bar sticks over the page: a line behind it counts as "in view", so ask for the middle.
+              await loc.first().evaluate((el) => el.scrollIntoView({ block: "center" }));
               return loc.first().evaluate((el) => {
                 const r = el.getBoundingClientRect();
                 const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
@@ -437,3 +447,286 @@ for (const v of [
     expect(m.inBar).toBe(!v.bottom);
   });
 }
+
+// Issue 414: on wide short windows the card sits far left of the title and, at
+// 200%, notes run off the right edge. Calm and careful, 100% and 200%: the
+// title and card share a left edge within 10px; "What they said" and the notes
+// share a left edge within 2px with the label above; the newest note stays
+// inside the window. Checks 1 to 3 fail on main at 1366x630 (3 at 200%).
+test.describe("short wide window positions", () => {
+  // 1366x480 is back: at 600px and below the title is intentionally hidden and the
+  // sticky pill carries the state, so only the title check is skipped there — the
+  // label, the notes and the right-edge checks still apply.
+  for (const size of [
+    { width: 1366, height: 630 },
+    { width: 1366, height: 480 },
+    { width: 1151, height: 691 },
+    { width: 1000, height: 630 },
+  ]) {
+    for (const state of [
+      { name: "calm", lines: 1, testId: "tip-card" },
+      { name: "careful", lines: 2, testId: "status-careful" },
+    ]) {
+      for (const step of [
+        { pct: 100, textStep: 0 },
+        { pct: 200, textStep: 4 },
+      ]) {
+        test(`wide short ${size.width}x${size.height} ${state.name} at ${step.pct}%`, async ({ page }) => {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+          await routeChecks(page, sampleReply);
+          await openScripted(page, { helper: SARAH });
+          for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
+          await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const m = await page.evaluate(() => {
+            const titleEl = document.querySelector(".listen-title");
+            const title = titleEl ? titleEl.getBoundingClientRect() : null;
+            const card = document.querySelector("[data-advice]")!.getBoundingClientRect();
+            const said = document.querySelector(".v4-said-label");
+            const notes = document.querySelector("[data-notes]");
+            const all = [...document.querySelectorAll('[data-testid="note"]')];
+            const newest = all.length ? all[all.length - 1].getBoundingClientRect() : null;
+            const sr = said?.getBoundingClientRect();
+            const nr = notes?.getBoundingClientRect();
+            return {
+              titleCard: title ? Math.abs(title.left - card.left) : null,
+              saidNotes: sr && nr ? Math.abs(sr.left - nr.left) : null,
+              labelAbove: sr && nr ? sr.bottom <= nr.top + 1 : null,
+              newestRight: newest ? newest.right - window.innerWidth : null,
+            };
+          });
+          const cell = `${size.width}x${size.height} ${state.name} ${step.pct}%`;
+          if (size.height > 600) {
+            expect(m.titleCard, `${cell}: title and card share a left edge`).not.toBeNull();
+            expect(m.titleCard!).toBeLessThanOrEqual(10);
+          }
+          if (state.name === "careful") {
+            expect(m.saidNotes, `${cell}: said label and notes share a left edge`).not.toBeNull();
+            expect(m.saidNotes!).toBeLessThanOrEqual(2);
+            expect(m.labelAbove, `${cell}: said label sits above the notes`).toBe(true);
+          }
+          expect(m.newestRight, `${cell}: newest note stays inside the window`).not.toBeNull();
+          expect(m.newestRight!).toBeLessThanOrEqual(1);
+        });
+      }
+    }
+  }
+});
+
+// Issue 414 (designer's shared container): on wide short windows the bar, date,
+// title and both columns share one 1120px container with 32px sides: bar pill
+// and card share the left edge, Aa and the notes the right edge. STOP is one
+// card across both columns, in the same container. The failed card is centred.
+const CONTAINER_CELLS = [
+  { width: 1366, height: 480, pct: 100, textStep: 0 },
+  { width: 1151, height: 691, pct: 200, textStep: 4 },
+];
+
+test.describe("short wide shared container", () => {
+  // The failed-card test answers transcription/secret with 503 on purpose.
+  test.use({ allowedConsoleErrors: [/status of 503/] });
+  for (const size of CONTAINER_CELLS) {
+    test(`calm ${size.width}x${size.height} at ${size.pct}%: shared edges`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await seedSettings(page, { textStep: size.textStep, contrast: "normal" });
+      await routeChecks(page, sampleReply);
+      await openScripted(page, { helper: SARAH });
+      await say(page, SAMPLE_LINES[0]);
+      await expect(page.getByTestId("tip-card")).toBeVisible({ timeout: 10_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const m = await page.evaluate(() => {
+        const pill = document.querySelector('[data-testid="listening-pill"]')!.getBoundingClientRect();
+        const card = document.querySelector("[data-advice]")!.getBoundingClientRect();
+        const aa = document.querySelector('[data-testid="text-size-trigger"]')!.getBoundingClientRect();
+        const notes = document.querySelector("[data-notes]")!.getBoundingClientRect();
+        const said = document.querySelector(".v4-said-label")!.getBoundingClientRect();
+        return {
+          // 1. Pill and card share the left edge; Aa and the notes the right edge.
+          leftGap: Math.abs(pill.left - card.left),
+          rightGap: Math.abs(aa.right - notes.right),
+          // 2. "What they said" sits level with the card's top.
+          saidTop: Math.abs(said.top - card.top),
+        };
+      });
+      const cell = `${size.width}x${size.height} ${size.pct}%`;
+      expect(m.leftGap, `${cell}: pill and card share the left edge`).toBeLessThanOrEqual(2);
+      expect(m.rightGap, `${cell}: Aa and the notes share the right edge`).toBeLessThanOrEqual(2);
+      expect(m.saidTop, `${cell}: said label level with the card top`).toBeLessThanOrEqual(2);
+    });
+  }
+
+  test("1366x480: the failed card is centred", async ({ page }) => {
+    // 3. Fails on 2f69de0, where the failed card sat in the right-hand column.
+    await installFakeCall(page);
+    await routeFakeCall(page, sampleReply);
+    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 503, body: "{}" }));
+    await page.setViewportSize({ width: 1366, height: 480 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    if (!page.url().startsWith("http")) await page.goto(APP);
+    await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+    await page.goto(`${APP}listening`);
+    const card = page.getByTestId("listen-connect-failed");
+    await expect(card, "the failed card shows").toBeVisible({ timeout: 20_000 });
+    const m = await page.evaluate(() => {
+      const r = document.querySelector('[data-testid="listen-connect-failed"]')!.getBoundingClientRect();
+      return { centreGap: Math.abs(r.left + r.width / 2 - window.innerWidth / 2) };
+    });
+    expect(m.centreGap, "the failed card is centred").toBeLessThanOrEqual(2);
+  });
+
+  // Designer, PR 418: the bottom bar has the card's own edges, hairline included, with two equal
+  // buttons 12px apart; and the card hugs its words.
+  for (const size of [
+    { width: 1151, height: 691, pct: 100, textStep: 0 },
+    { width: 1151, height: 691, pct: 150, textStep: 2 },
+    { width: 1151, height: 691, pct: 200, textStep: 4 },
+    { width: 1366, height: 480, pct: 100, textStep: 0 },
+    { width: 1366, height: 480, pct: 200, textStep: 4 },
+    { width: 1000, height: 630, pct: 200, textStep: 4 },
+  ] as const) {
+    test(`STOP ${size.width}x${size.height} at ${size.pct}%: the bottom bar shares the card's edges`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await seedSettings(page, { textStep: size.textStep, contrast: "normal" });
+      await routeChecks(page, sampleReply);
+      await openScripted(page, { helper: SARAH });
+      for (const line of SAMPLE_LINES) await say(page, line);
+      await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const m = await page.evaluate(() => {
+        const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+        const card = rect('[data-testid="status-stop"]');
+        const bar = rect('[data-testid="listen-bar"]');
+        const [hung, call] = [...document.querySelectorAll('[data-testid="listen-bar"] :is(a, button)')].map((b) => b.getBoundingClientRect());
+        return {
+          hairline: [bar.left - card.left, bar.right - card.right],
+          buttons: [hung.left - card.left, call.right - card.right],
+          equal: hung.width - call.width,
+          gap: call.left - hung.right,
+          emptyRed: card.bottom - rect('[data-testid="false-alarm"]').bottom,
+        };
+      });
+      for (const d of [...m.hairline, ...m.buttons, m.equal]) expect(Math.abs(d), JSON.stringify(m)).toBeLessThanOrEqual(1);
+      expect(m.gap).toBeCloseTo(12, 0);
+      expect(m.emptyRed, "the card hugs its words").toBeLessThanOrEqual(32);
+    });
+  }
+
+  // Designer, PR 418 and issue 417: calm and Be careful have STOP's edges too, and hug their words.
+  for (const state of [
+    { name: "calm", lines: 1, testId: "tip-card" },
+    { name: "Be careful", lines: 2, testId: "status-careful" },
+  ])
+    for (const step of [
+      { pct: 100, textStep: 0 },
+      { pct: 125, textStep: 1 },
+      { pct: 200, textStep: 4 },
+    ] as const)
+      test(`${state.name} 1151x691 at ${step.pct}%: the card has the top bar's edges and hugs its words`, async ({ page }) => {
+        await page.setViewportSize({ width: 1151, height: 691 });
+        await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+        await routeChecks(page, sampleReply);
+        await openScripted(page, { helper: SARAH });
+        for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
+        await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const m = await page.getByTestId(state.testId).evaluate((card) => {
+          const c = card.getBoundingClientRect();
+          const words = document.createRange();
+          let end = 0;
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            words.selectNodeContents(n);
+            for (const r of words.getClientRects()) if (r.width > 2) end = Math.max(end, r.bottom);
+          }
+          const pill = document.querySelector('[data-testid="listening-pill"]')!.getBoundingClientRect();
+          return { left: c.left - pill.left, empty: c.bottom - end };
+        });
+        expect(Math.abs(m.left), JSON.stringify(m)).toBeLessThanOrEqual(1);
+        expect(m.empty, JSON.stringify(m)).toBeLessThanOrEqual(32);
+      });
+
+  test("1151x691 at 200%: STOP card spans the bar, nothing moves", async ({ page }) => {
+    // 4 replaced (STOP across both columns, plan checks 1-3): the card runs
+    // from the bar's left edge (the pill) to its right edge (the last button).
+    await page.setViewportSize({ width: 1151, height: 691 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("tip-card")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const before = await page.evaluate(() => {
+      const rect = (sel: string) => {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        return { top: r.top, left: r.left, right: r.right, bottom: r.bottom };
+      };
+      const buttons: Record<string, { top: number; left: number; right: number; bottom: number }> = {};
+      for (const b of document.querySelectorAll('[data-testid="top-bar"] button')) {
+        const name = b.getAttribute("data-testid");
+        if (name) buttons[name] = rect(`[data-testid="top-bar"] [data-testid="${name}"]`);
+      }
+      return { title: rect('[data-testid="listen-head"] h1'), buttons };
+    });
+    for (const line of SAMPLE_LINES.slice(1)) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const m = await page.evaluate(() => {
+      const rect = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, left: r.left, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+      };
+      const card = document.querySelector("[data-advice]")!;
+      const pill = document.querySelector('[data-testid="listening-pill"]')!;
+      // Hidden sheet buttons have empty rects; only placed buttons count.
+      const barButtons = [...document.querySelectorAll('[data-testid="top-bar"] button')].filter(
+        (b) => b.getBoundingClientRect().width > 0,
+      );
+      const title = rect(document.querySelector('[data-testid="listen-head"] h1')!);
+      const hung = rect(document.querySelector('[data-testid="i-hung-up"]')!);
+      const call = document.querySelector('[data-testid="stop-call"]');
+      return {
+        card: rect(card),
+        pill: rect(pill),
+        lastButtonRight: rect(barButtons[barButtons.length - 1]).right,
+        title,
+        hung,
+        call: call ? rect(call) : null,
+        viewportH: window.innerHeight,
+        viewportW: window.innerWidth,
+      };
+    });
+    // 1. The card's edges are the bar's edges.
+    expect(Math.abs(m.card.left - m.pill.left), "STOP card shares the bar's left edge").toBeLessThanOrEqual(2);
+    expect(Math.abs(m.card.right - m.lastButtonRight), "STOP card shares the bar's right edge").toBeLessThanOrEqual(2);
+    // 2. The title and the bar buttons that stay keep their place (1px).
+    // The Stop button itself is replaced by the buzz during STOP, by design.
+    expect(Math.abs(m.title.top - before.title.top), "title keeps its top").toBeLessThanOrEqual(1);
+    expect(Math.abs(m.title.left - before.title.left), "title keeps its left").toBeLessThanOrEqual(1);
+    const moved = await page.evaluate((prev) => {
+      const out: { name: string; dTop: number; dLeft: number }[] = [];
+      for (const [name, r] of Object.entries(prev)) {
+        const el = document.querySelector(`[data-testid="top-bar"] button[data-testid="${name}"]`);
+        if (!el) continue;
+        const b = el.getBoundingClientRect();
+        out.push({ name, dTop: Math.abs(b.top - r.top), dLeft: Math.abs(b.left - r.left) });
+      }
+      return out;
+    }, before.buttons);
+    expect(moved.length, "a staying bar button is compared").toBeGreaterThan(0);
+    for (const b of moved) {
+      expect(b.dTop, `bar button ${b.name} keeps its top`).toBeLessThanOrEqual(1);
+      expect(b.dLeft, `bar button ${b.name} keeps its left`).toBeLessThanOrEqual(1);
+    }
+    // 3. Nearly all of the card shows before scrolling; both STOP buttons are whole.
+    const visibleH = Math.min(m.card.bottom, m.viewportH) - Math.max(m.card.top, 0);
+    expect(visibleH / m.card.height, "at least 86% of the STOP card shows").toBeGreaterThanOrEqual(0.86);
+    for (const [name, b] of [["I hung up", m.hung], ["Call", m.call]] as const) {
+      expect(b, `${name} button shows`).not.toBeNull();
+      expect(b!.top, `${name} button top on screen`).toBeGreaterThanOrEqual(0);
+      expect(b!.bottom, `${name} button bottom on screen`).toBeLessThanOrEqual(m.viewportH);
+      expect(b!.left, `${name} button left on screen`).toBeGreaterThanOrEqual(0);
+      expect(b!.right, `${name} button right on screen`).toBeLessThanOrEqual(m.viewportW);
+    }
+  });
+});

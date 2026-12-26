@@ -421,7 +421,7 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
     await page.clock.fastForward(45 * MIN);
     await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
     await expect(pill).toHaveAttribute("data-stopped", "true");
-    await expect(pill).toContainText("Stopped");
+    await expect(pill).toHaveText("Not listening");
     // Start again opens: the black Listening pill is back, no stopped mark.
     await page.getByTestId("start-again").click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
@@ -435,10 +435,9 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
     await page.getByTestId("start-again").click();
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
     await expect(pill).not.toHaveAttribute("data-stopped", "true");
-    // V4 pill: during a problem the pill stays "Listening" (data-problem marks it); only a
-    // stopped session reads "Stopped listening".
+    // Issue 435: a failed Start again is still not hearing the call.
     await expect(pill).toHaveAttribute("data-problem", "d");
-    await expect(pill).toContainText("Listening");
+    await expect(pill).toHaveText("Not listening");
     // Try again succeeds: back to Listening, never stuck on Problem or Stopped.
     await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 5_000 });
@@ -557,6 +556,8 @@ test.describe("stopped card matrix", () => {
             expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
             const btn = page.getByTestId("session-stopped").getByRole("button", { name: "Start again" });
             await btn.scrollIntoViewIfNeeded();
+            // Issue 432: "More below" lay over the card's end; it goes once the end is on screen.
+            await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
             const b = await page.evaluate(() => {
               const el = document.querySelector<HTMLElement>('[data-testid="session-stopped"] button')!;
               const r = el.getBoundingClientRect();

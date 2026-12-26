@@ -17,11 +17,11 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("top-bar-help")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: "Questions" })).toBeVisible();
 
-    // 6 questions, no question 7 placeholder.
+    // 7 questions (#307).
     const buttons = page.locator('[data-testid^="help-q-"]');
-    await expect(buttons).toHaveCount(6);
+    await expect(buttons).toHaveCount(7);
     await expect(page.getByTestId("help-screen")).not.toContainText("OWNER TO WRITE");
-    await expect(page.getByTestId("help-screen")).not.toContainText("Who made this?");
+    await expect(page.getByTestId("help-q-who")).toHaveText("Who made this?");
 
     // Row height >= 52px; default first question open, fits 390x844 at 100%.
     const first = page.getByTestId("help-q-start");
@@ -83,7 +83,14 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("help-nav")).toBeVisible();
     await expect(page.getByTestId("help-nav-recorded")).toHaveAttribute("aria-current", "true");
     await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("Is it recorded?");
-    await expect(page.getByTestId("help-article")).toContainText("No. I don't keep the recording.");
+    await expect(page.getByTestId("help-article")).toContainText("I don't keep a recording.");
+    await expect(page.getByTestId("help-article")).toContainText(
+      "The sound goes to OpenAI, which turns it into words.",
+    );
+    await expect(page.getByTestId("help-article")).toContainText("We need this information in order to protect you.");
+    await expect(page.getByTestId("help-article")).toContainText(
+      "What I keep to improve is how long each check took and whether it worked, never your words.",
+    );
     await expect(page.getByTestId("help-article")).toContainText(
       "Still stuck? Ask your person, or try a sample call to see how it works.",
     );
@@ -99,6 +106,31 @@ test.describe("Help area (issue #283 / #279)", () => {
     await page.getByTestId("help-nav-start").click();
     await expect(page.getByTestId("help-article").getByRole("heading", { level: 1 })).toHaveText("How do I start?");
     await expect(page.getByTestId("help-wide-cta-start")).toHaveAttribute("href", /\/demo$/);
+  });
+
+  test("/help#who answers who made this (#307), on phone and laptop", async ({ page }) => {
+    const p1 = "It's made by Hold On, Check First, and it is part of the AI Braintrust Foundation.";
+    const p2 = "The foundation is Canadian. You can read about Hold On, Check First at holdoncheckfirst.org.";
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 800],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${HELP}#who`);
+      await waitForHydration(page);
+      await expect(page.getByTestId("help-q-who")).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByTestId("help-a-who")).toContainText(p1);
+      await expect(page.getByTestId("help-a-who")).toContainText(p2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    }
+
+    // At 200% on 360x780: no sideways scroll and no mid-word breaks.
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.goto(`${HELP}#who`);
+    await waitForHydration(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    expect(await midWordBreaks(page)).toEqual([]);
   });
 
   test("all entry links work and top-bar '?' hides on Listening and STOP", async ({ page }) => {

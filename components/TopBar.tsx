@@ -205,13 +205,25 @@ export function ListeningPill() {
 /**
  * V4 call screen (issue 318): the top-bar pill is a still green dot and "Listening" — no
  * sound bars, no animation, no timer (the timer lives in the bottom bar). While stopped it
- * reads "Stopped listening" with a square mark.
+ * reads "Stopped listening" with a square mark. Issue 435: whenever the app isn't hearing the
+ * call it reads "Not listening", at every level.
  */
+/** Issue 435: the ink "!" in a ring that takes the green dot's place. */
+export function NotHearingMark({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true" focusable="false">
+      <circle cx="10" cy="10" r="8.5" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 1.5 }} />
+      <path d="M10 5.5v5M10 14.2v.1" strokeWidth="2.6" />
+    </svg>
+  );
+}
+
 export function V4ListeningPill() {
   const t = useT();
   const listening = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
   if (!listening) return null;
-  const stopped = listening.stopped === true;
+  const notHearing = listening.notHearing === true;
+  const stopped = listening.stopped === true && !notHearing;
   return (
     <>
       <span
@@ -219,10 +231,11 @@ export function V4ListeningPill() {
         data-testid="listening-pill"
         data-sample-demo={listening.sampleDemo === true ? "true" : undefined}
         data-problem={listening.problem ?? undefined}
-        data-stopped={stopped ? "true" : undefined}
+        data-stopped={listening.stopped === true ? "true" : undefined}
+        data-not-hearing={notHearing ? "true" : undefined}
       >
-        <span className="v4-pill-dot" aria-hidden="true" />
-        <span>{stopped ? t.listening.v4.stopped : t.listening.listening}</span>
+        {notHearing ? <NotHearingMark className="v4-pill-mark" /> : <span className="v4-pill-dot" aria-hidden="true" />}
+        <span>{notHearing ? t.listening.v4.notListening : stopped ? t.listening.v4.stopped : t.listening.listening}</span>
       </span>
       {/* Always mounted while listening, so a problem that starts during Be careful or STOP
           (no card then) is announced once; empty otherwise (same rule as the V3 pill). */}

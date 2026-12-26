@@ -25,6 +25,8 @@ async function controlSizes(page: Page) {
   return page.evaluate(() => {
     const bar = document.querySelector('[data-testid="top-bar"]');
     return Array.from(document.querySelectorAll("button, label"))
+      // Issue 406: the More below pill is 16px text by design, like the Block link.
+      .filter((el) => !el.closest('[data-testid="more-below"]'))
       .filter((el) => el.getClientRects().length > 0 && !(bar && bar.contains(el)))
       .map((el) => ({
         name: (el as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
@@ -141,20 +143,22 @@ test.describe("sizes (Issue 87, 94)", () => {
         await waitForHydration(page);
         const sizes = await controlSizes(page);
         // Issue 278 (one-second test): olive Try a sample call pill + outline Start on a real call pill.
+        // Issue 375: exact sizes, from the CSS. Phones grow 18px with the step; wide
+        // screens grow 20px with the step, from their own 100% base (18px under
+        // 1220px, 19px up to 1400px, 20px above).
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        const minSample = step === 0 ? 18 : 28;
-        expect(samplePx, `Try a sample call ${samplePx}px`).toBeGreaterThanOrEqual(minSample - 0.1);
+        const base100 =
+          s.width < 600 ? 18 : s.width < 1024 ? 20 : s.width < 1220 ? 18 : s.width < 1400 ? 19 : 20;
+        const wantSample = step === 0 ? base100 : s.width < 600 ? 18 * scale : 20 * scale;
+        expect(samplePx, `Try a sample call ${samplePx}px`).toBeCloseTo(wantSample, 0);
         const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
           const title = el.querySelector("[class*='howRowTitle']");
           return title ? parseFloat(getComputedStyle(title).fontSize) : 0;
         });
         expect(rowPx, `How-it-works row ${rowPx}px`).toBeGreaterThanOrEqual(15 - 0.1);
         for (const c of sizes) {
-          if (c.name === "Try a sample call") {
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(minSample - 0.1);
-          } else if (c.name === "Start on a real call") {
-            const minLink = step === 0 ? 18 : s.width < 600 ? 26 : 32;
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(minLink - 0.1);
+          if (c.name === "Try a sample call" || c.name === "Start on a real call") {
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeCloseTo(wantSample, 0);
           } else if (c.name === "Questions? Read the help") {
             // Issue 283: 16px link under the privacy line (20px on phone 200%, 26px on wide 200%).
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(16 - 0.1);
@@ -202,16 +206,18 @@ test.describe("Welcome front page (issue 263)", () => {
         await waitForHydration(page);
         await page.getByTestId("welcome-onboarding").waitFor();
         const buttons = await page.evaluate(() =>
-          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a')).map((b) => {
-            const r = b.getBoundingClientRect();
-            return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
-          }),
+          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a'))
+            .filter((b) => b.getBoundingClientRect().width > 0 && !b.closest('[data-testid="more-below"]'))
+            .map((b) => {
+              const r = b.getBoundingClientRect();
+              return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
+            }),
         );
-        expect(buttons.map((b) => b.label)).toEqual([
-          "Try a sample call",
-          "Start on a real call",
-          "Questions? Read the help",
-        ]);
+        // Designer ruling (Dec 25, 22:57 UTC): the help link stays at every size. Issue 375: where the
+        // words scroll, it's the last of them, so it comes before the buttons.
+        const fits = (await page.getByTestId("welcome-onboarding").getAttribute("data-bar-fit")) === "fits";
+        const [help, ...actions] = ["Questions? Read the help", "Try a sample call", "Start on a real call"];
+        expect(buttons.map((b) => b.label)).toEqual(fits ? [...actions, help] : [help, ...actions]);
         for (const b of buttons) {
           expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
           expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);
