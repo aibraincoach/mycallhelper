@@ -1695,8 +1695,8 @@ export function ListeningScreen() {
         <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
           {restoredWarning ? (
             /* Issue 382: under a restored warning the connecting/problem card is the last thing
-               in the body; "More below" points at its end, and stays up while Try again or Go back is out of sight. */
-            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} revealControls />
+               in the body; "More below" points at its end. */
+            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} />
           ) : levelState.level !== "stop" ? (
             <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
           ) : barFit === "pinned" ? (

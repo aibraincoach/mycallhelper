@@ -1807,9 +1807,7 @@
 }
 .listening:is([data-connecting="true"], [data-connect-failed="true"]) .listen-connect-area {
   flex: none;
-}
-/* Be careful has no empty edge under its words. Leave a gap so More below covers no word. */
-.listening[data-level="careful"]:is([data-connecting="true"], [data-connect-failed="true"]) .listen-connect-area {
+  /* Room between the warning and the connect card, so More below covers no word. */
   margin-top: 56px;
 }
 
@@ -3373,7 +3371,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listening .listen-more[data-for="careful"] > [data-under="page"] {
   --more-fade: var(--color-page);
 }
-.listening .listen-more[data-for="stop"] > :not([data-under="page"]) button {
+.listening .listen-more[data-for="stop"] > :not([data-under="page"]) button,
+.listening .listen-more[data-for="careful"] > [data-under="card"] button {
   border-color: transparent;
   background: var(--color-page);
 }
@@ -3667,5 +3666,20 @@ body:has(.listening[data-bar-fit="unpinned"]) {
     align-self: center;
     width: calc(min(100%, var(--short-column, 720px)) - 2 * var(--short-side, 16px));
     margin: 0;
+  }
+}
+/* Short screen: the empty gap under the date makes room for More below.
+   The same gap stays after reconnect, so the warning does not jump. The app never scrolls it. */
+@media (max-height: 600px) {
+  .listening[data-level="stop"] .listening-body,
+  .listening[data-level="careful"] .listening-body {
+    padding-top: 0;
+  }
+  .listening[data-level="stop"] .advice.advice-stop,
+  .listening[data-level="careful"] .advice.advice-careful {
+    margin-top: 0;
+  }
+  .listening[data-level="stop"] .v4-stop {
+    padding-top: 6px;
   }
 }

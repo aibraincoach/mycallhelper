@@ -3,8 +3,8 @@
     "cell": "320x568-100%",
     "connecting": {
       "stop": {
-        "top": 80.5,
-        "bottom": 454.3,
+        "top": 81.5,
+        "bottom": 443.3,
         "inView": true,
         "startsInView": true
       },
@@ -21,8 +21,8 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 470.3,
-        "bottom": 589.7,
+        "top": 515.3,
+        "bottom": 634.7,
         "inView": false,
         "startsInView": true
       },
@@ -33,8 +33,8 @@
     },
     "failed": {
       "stop": {
-        "top": 80.5,
-        "bottom": 454.3,
+        "top": 81.5,
+        "bottom": 443.3,
         "inView": true,
         "startsInView": true
       },
@@ -52,14 +52,14 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 470.3,
-        "bottom": 579.5,
+        "top": 515.3,
+        "bottom": 624.5,
         "inView": false,
         "startsInView": true
       },
       "tryAgain": {
-        "top": 591.5,
-        "bottom": 647.5,
+        "top": 636.5,
+        "bottom": 692.5,
         "inView": false,
         "startsInView": false
       },
@@ -71,8 +71,8 @@
     "cell": "320x568-200%",
     "connecting": {
       "stop": {
-        "top": 87,
-        "bottom": 666.7,
+        "top": 101,
+        "bottom": 668.7,
         "inView": false,
         "startsInView": true
       },
@@ -89,8 +89,8 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 682.7,
-        "bottom": 802.1,
+        "top": 740.7,
+        "bottom": 860.1,
         "inView": false,
         "startsInView": false
       },
@@ -101,8 +101,8 @@
     },
     "failed": {
       "stop": {
-        "top": 87,
-        "bottom": 666.7,
+        "top": 101,
+        "bottom": 668.7,
         "inView": false,
         "startsInView": true
       },
@@ -120,14 +120,14 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 682.7,
-        "bottom": 828.1,
+        "top": 740.7,
+        "bottom": 886.1,
         "inView": false,
         "startsInView": false
       },
       "tryAgain": {
-        "top": 840.1,
-        "bottom": 896.1,
+        "top": 898.1,
+        "bottom": 954.1,
         "inView": false,
         "startsInView": false
       },
@@ -157,8 +157,8 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 506.7,
-        "bottom": 626.1,
+        "top": 562.7,
+        "bottom": 682.1,
         "inView": true,
         "startsInView": true
       },
@@ -188,18 +188,18 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 506.7,
-        "bottom": 592.5,
+        "top": 562.7,
+        "bottom": 648.5,
         "inView": true,
         "startsInView": true
       },
       "tryAgain": {
-        "top": 604.5,
-        "bottom": 660.5,
+        "top": 660.5,
+        "bottom": 716.5,
         "inView": true,
         "startsInView": true
       },
-      "pillShown": false,
+      "pillShown": true,
       "vh": 844
     }
   },
@@ -208,7 +208,7 @@
     "connecting": {
       "stop": {
         "top": 197.4,
-        "bottom": 674.4,
+        "bottom": 703.6,
         "inView": true,
         "startsInView": true
       },
@@ -225,9 +225,9 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 690.4,
-        "bottom": 809.8,
-        "inView": true,
+        "top": 775.6,
+        "bottom": 895,
+        "inView": false,
         "startsInView": true
       },
       "failed": null,
@@ -238,7 +238,7 @@
     "failed": {
       "stop": {
         "top": 197.4,
-        "bottom": 674.4,
+        "bottom": 703.6,
         "inView": true,
         "startsInView": true
       },
@@ -256,14 +256,14 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 690.4,
-        "bottom": 845.8,
+        "top": 775.6,
+        "bottom": 931,
         "inView": false,
         "startsInView": true
       },
       "tryAgain": {
-        "top": 857.8,
-        "bottom": 913.8,
+        "top": 943,
+        "bottom": 999,
         "inView": false,
         "startsInView": false
       },

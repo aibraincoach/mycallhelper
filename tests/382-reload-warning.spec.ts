@@ -398,7 +398,7 @@ test.describe("382 reload during a warning", () => {
               pillClass: pill?.className ?? "",
               fade,
               coversFalse: hits(words('[data-testid="false-alarm"]')),
-              coversEmail: hits(words('[data-testid="stop-call-helper"]')),
+              coversEmail: hits(words('[data-testid="stop-email-status"], [data-testid="stop-call-helper"]')),
               coversProblem: hits(words('[data-testid="listen-connect-failed"]')),
               coversHung: hits(document.querySelector('[data-testid="i-hung-up"]')?.getBoundingClientRect() ?? null),
               coversCall: hits(document.querySelector('[data-testid="stop-call"]')?.getBoundingClientRect() ?? null),
@@ -420,6 +420,7 @@ test.describe("382 reload during a warning", () => {
         await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toHaveCSS("opacity", "1");
         const connecting = await sign();
         expect(connecting.headSeen, `${cell}: warning heading stays in view while reconnecting`).toBe(true);
+        expect(connecting.scroll, `${cell}: the warning is not scrolled while reconnecting`).toBe(0);
         if (connecting.connectingSeen === false) {
           expect(connecting.pillVisible, `${cell}: More below shows while reconnecting and the connect card is cut ${JSON.stringify(connecting)}`).toBe(true);
         }
@@ -441,6 +442,7 @@ test.describe("382 reload during a warning", () => {
         await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toHaveCSS("opacity", "1");
         const failed = await sign();
         expect(failed.headSeen, `${cell}: warning heading stays in view after the failed reconnect`).toBe(true);
+        expect(failed.scroll, `${cell}: the warning is not scrolled after the failed reconnect`).toBe(0);
         if (failed.trySeen === false || failed.backSeen === false) {
           expect(failed.pillVisible, `${cell}: More below shows while Try again or Go back is out of sight ${JSON.stringify(failed)}`).toBe(true);
         }
@@ -453,9 +455,11 @@ test.describe("382 reload during a warning", () => {
           expect(failed.border, `${cell}: pill on the page keeps its edge after the failed reconnect`).toContain("110, 104, 92");
           expect(failed.fade, `${cell}: fade on the page is the page colour after the failed reconnect`).not.toContain("179, 38, 30");
         }
-        if (level === "stop" && w === 320 && failed.under === "card") {
-          expect(failed.border, `${cell}: pill on the red card has no edge`).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
-          expect(failed.fadeOff, `${cell}: no fade on the empty red edge ${JSON.stringify(failed)}`).toBe(true);
+        const cardBottom = await page.locator(level === "stop" ? ".v4-stop" : ".v4-careful").evaluate((el) => el.getBoundingClientRect().bottom);
+        if (failed.pillBottom !== null && failed.pillBottom <= cardBottom + 1) {
+          expect(failed.border, `${cell}: whole pill on the card has no edge ${JSON.stringify(failed)}`).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+        } else if (failed.pillVisible) {
+          expect(failed.border, `${cell}: pill with any part on the page keeps its edge ${JSON.stringify(failed)}`).toContain("110, 104, 92");
         }
         await page.screenshot({ path: `${pics}/382-${cell}-failed.png`, fullPage: true });
 
@@ -470,6 +474,91 @@ test.describe("382 reload during a warning", () => {
         expect(after.trySeen, `${cell}: Try again in view after the scroll`).toBe(true);
         expect(after.backSeen, `${cell}: Go back in view after the scroll`).toBe(true);
         expect(after.pillVisible, `${cell}: More below leaves once Try again and Go back are in view`).toBe(false);
+        await page.unroute("**/api/transcription/secret");
+      }
+    }
+  });
+
+  test("382 the warning stays put: no scroll of its own, and no jump when reconnect succeeds", async ({ page }) => {
+    test.setTimeout(240_000);
+    for (const level of ["stop", "careful"] as const) {
+      for (const [w, h, step] of [
+        [320, 568, 0],
+        [390, 844, 4],
+      ] as const) {
+        const cell = `${level}-${w}x${h}-${100 + step * 25}%`;
+        await page.setViewportSize({ width: w, height: h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await page.evaluate(() => sessionStorage.clear());
+        await openRealToLevel(page, level);
+
+        let release: (() => void) | null = null;
+        let hold = true;
+        let succeed = false;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (hold && !release) await new Promise<void>((resolve) => (release = resolve));
+          if (succeed) await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "held-secret" }) });
+          else await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        const card = level === "stop" ? "status-stop" : "status-careful";
+        await expect(page.getByTestId(card)).toBeVisible({ timeout: 5_000 });
+
+        const place = () =>
+          page.evaluate((id) => {
+            const body = document.querySelector<HTMLElement>(".listening-body")!;
+            const box = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.getBoundingClientRect();
+            const view = body.getBoundingClientRect();
+            return {
+              scroll: body.scrollTop,
+              cardTop: Math.round(box.top),
+              topInView: box.top >= view.top - 1 && box.top < view.bottom,
+            };
+          }, card);
+
+        const reloaded = await place();
+        expect(reloaded.scroll, `${cell}: scrollTop is 0 after reload`).toBe(0);
+        expect(reloaded.topInView, `${cell}: the card's top edge is in view after reload ${JSON.stringify(reloaded)}`).toBe(true);
+
+        release!();
+        hold = false;
+        await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
+        await page.waitForTimeout(300);
+        const failed = await place();
+        expect(failed.scroll, `${cell}: scrollTop is 0 after the failure`).toBe(0);
+        expect(failed.topInView, `${cell}: the card's top edge is in view after the failure ${JSON.stringify(failed)}`).toBe(true);
+
+        await page.evaluate(() => {
+          const body = document.querySelector<HTMLElement>(".listening-body")!;
+          body.scrollTop = 40;
+        });
+        await page.waitForTimeout(200);
+        await page.evaluate(() => {
+          document.querySelector<HTMLElement>(".listening-body")!.scrollTop = 0;
+        });
+        await page.waitForTimeout(250);
+        const back = await place();
+        expect(back.scroll, `${cell}: scroll back to 0 stays at 0`).toBe(0);
+        expect(back.topInView, `${cell}: the card's top edge is in view after scrolling back`).toBe(true);
+
+        // A fresh reload that then connects: the card does not jump.
+        succeed = true;
+        hold = true;
+        release = null;
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId(card)).toBeVisible({ timeout: 5_000 });
+        const during = await place();
+        expect(during.scroll, `${cell}: scrollTop is 0 while reconnecting`).toBe(0);
+        release!();
+        hold = false;
+        await expect(page.getByTestId("listening-pill")).toHaveText("Listening", { timeout: 20_000 });
+        await page.waitForTimeout(500);
+        const after = await place();
+        expect(after.cardTop, `${cell}: the card does not jump when the reconnect succeeds ${JSON.stringify({ during, after })}`).toBe(during.cardTop);
+        expect(after.scroll, `${cell}: scrollTop stays 0 when the reconnect succeeds`).toBe(0);
         await page.unroute("**/api/transcription/secret");
       }
     }
