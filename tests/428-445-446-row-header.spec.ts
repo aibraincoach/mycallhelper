@@ -183,6 +183,87 @@ for (const c of [
   }
 }
 
+// Issue 449: on phones under 400px wide at 175% and 200% the row stacks
+// (tile on top, body full width); below that the tile sits beside the title,
+// top-aligned. Search results use the same row.
+for (const c of [
+  { name: "320x568", width: 320, height: 568 },
+  { name: "390x844", width: 390, height: 844 },
+] as const) {
+  for (const step of [3, 4] as const) {
+    for (const lang of ["en", "fr", "es"] as const) {
+      test(`stacked ${c.name} ${step === 3 ? 175 : 200}% ${lang}: tile above, number whole`, async ({ page }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        if (lang !== "en") await previewLang(page, lang);
+        await seed(page);
+        await page.goto(MY_CALLS);
+        await waitForHydration(page);
+        await page.evaluate(() => document.fonts.ready);
+        const row = page.getByTestId("call-row").filter({ hasText: "1-888-495-8501" });
+        const m = await row.evaluate((el) => {
+          const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
+          const tile = q("dateTile");
+          const body = q("callRowBody");
+          let right = 0;
+          for (const x of el.getClientRects()) right = Math.max(right, x.right);
+          return {
+            tileBottom: tile.bottom,
+            tileLeft: tile.left,
+            bodyTop: body.top,
+            bodyLeft: body.left,
+            right: Math.round(right),
+            sideways: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+        const cell = `stacked ${c.name} ${lang}`;
+        expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
+        expect(m.tileBottom, `${cell}: tile above the title`).toBeLessThanOrEqual(m.bodyTop + 1);
+        expect(Math.abs(m.tileLeft - m.bodyLeft), `${cell}: tile left-aligned with the body`).toBeLessThanOrEqual(1);
+        expect(m.right, `${cell}: no row text past the screen edge`).toBeLessThanOrEqual(c.width);
+        const num = row.getByText("1-888-495-8501", { exact: true });
+        expect(await num.evaluate((el) => el.getClientRects().length), `${cell}: number on one line`).toBe(1);
+      });
+    }
+  }
+  test(`stacked ${c.name} 100/150%: tile top level with the text top`, async ({ page }) => {
+    for (const step of [0, 2] as const) {
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await seed(page);
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      const row = page.getByTestId("call-row").filter({ hasText: "1-888-495-8501" });
+      const m = await row.evaluate((el) => {
+        const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
+        const tile = q("dateTile");
+        const body = q("callRowBody");
+        return { tileTop: tile.top, bodyTop: body.top, tileBottom: tile.bottom, bodyBottom: body.bottom };
+      });
+      const cell = `${c.name} step ${step}`;
+      expect(Math.abs(m.tileTop - m.bodyTop), `${cell}: tile top level with the text top`).toBeLessThanOrEqual(1);
+      expect(m.tileBottom, `${cell}: tile beside the title, not above it`).toBeGreaterThan(m.bodyTop);
+    }
+  });
+}
+
+test("stacked search 320x568 200%: filtered row stacks too", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seed(page);
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.getByTestId("search-button").click();
+  await page.getByTestId("call-search-input").fill("1-888");
+  const rows = page.getByTestId("call-row");
+  await expect(rows).toHaveCount(1);
+  const m = await rows.first().evaluate((el) => {
+    const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
+    return { tileBottom: q("dateTile").bottom, bodyTop: q("callRowBody").top };
+  });
+  expect(m.tileBottom, "filtered row: tile above the title").toBeLessThanOrEqual(m.bodyTop + 1);
+});
+
 test("trio currency: '100 $' and '10 %' stay in the number's span", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
