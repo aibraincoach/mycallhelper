@@ -22,7 +22,7 @@ const MIN_ROOM_PX = 56;
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
  * the border, in the box's own background; the border keeps its full strength.
  */
-export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; over?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
+export function MoreBelow({ target, scroller, dock = 0, panel, over = false, revealControls = false }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; over?: boolean; revealControls?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -68,6 +68,8 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: {
     const area = scroller?.current ?? null;
     const place = () => {
       placeClear(frame, button, area, dock);
+      if (revealControls) seatHiddenControls(frame, button, area, dock);
+      markUnder(frame, button);
       if (panel?.[0].current && panel[1].current) fadeInside(frame, panel[0].current, panel[1].current);
     };
     place();
@@ -82,7 +84,7 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: {
       document.removeEventListener("scroll", place, { capture: true });
       window.removeEventListener("resize", place);
     };
-  }, [scroller, panel, shown, dock, over]);
+  }, [scroller, panel, shown, dock, over, revealControls]);
 
   if (shown === null) return null;
 
@@ -174,6 +176,91 @@ function lineEnds(el: HTMLElement): number[] {
     for (const r of range.getClientRects()) if (r.width > 2) ends.push(r.bottom);
   }
   return ends;
+}
+
+/** The pill follows the surface under its own middle: the warning card, or the page below it. */
+function markUnder(frame: HTMLElement, pill: HTMLElement) {
+  const card = document.querySelector<HTMLElement>(".listening .v4-stop, .listening .v4-careful");
+  if (!card) {
+    delete frame.dataset.under;
+    return;
+  }
+  const mid = pill.getBoundingClientRect();
+  const y = mid.top + mid.height / 2;
+  frame.dataset.under = y >= card.getBoundingClientRect().bottom - 1 ? "page" : "card";
+}
+
+function wordsOf(el: HTMLElement): DOMRect {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const box = range.getBoundingClientRect();
+  return box.height > 0 ? box : el.getBoundingClientRect();
+}
+
+function fullySeen(el: HTMLElement, top: number, floor: number) {
+  const r = el.getBoundingClientRect();
+  return r.height > 0 && r.top >= top - 1 && r.bottom <= floor + 1;
+}
+
+/**
+ * Designer (PR 495): while Try again or Go back is out of sight, More below stays visible.
+ * It sits on the empty edge under the warning, or on the gap under the card when that edge is short,
+ * and it covers no word and no control. The fade stays off when no words are behind the pill.
+ */
+function seatHiddenControls(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | null, dock: number) {
+  const tryAgain = document.querySelector<HTMLElement>('[data-testid="connect-try-again"]');
+  const goBack = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]');
+  const floor = area ? area.getBoundingClientRect().bottom : window.innerHeight - dock;
+  const top = area ? area.getBoundingClientRect().top : 0;
+  const waiting = [tryAgain, goBack].filter((el): el is HTMLElement => !!el);
+  const hidden = waiting.length ? waiting.some((el) => !fullySeen(el, top, floor)) : frame.dataset.shown === "true";
+  if (!hidden) return;
+
+  const card = document.querySelector<HTMLElement>(".listening .v4-stop, .listening .v4-careful");
+  if (!card) return;
+  const falseAlarm = document.querySelector<HTMLElement>('[data-testid="false-alarm"]');
+  const anchor = falseAlarm ? wordsOf(falseAlarm).bottom : card.getBoundingClientRect().bottom;
+  const height = pill.offsetHeight;
+  const need = height + 8;
+  const room = floor - anchor;
+  // Only the first view is nudged. A later scroll is the person's own.
+  if (room < need && area && area.scrollTop < 2) {
+    const head = document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head");
+    const headRoom = head ? head.getBoundingClientRect().top - top : 0;
+    const shift = Math.min(need - room, Math.max(0, headRoom - 4), Math.max(0, area.scrollHeight - area.clientHeight - area.scrollTop));
+    if (shift > 1) area.scrollTop += shift;
+  }
+  const cardBox = card.getBoundingClientRect();
+  const anchorNow = falseAlarm ? wordsOf(falseAlarm).bottom : cardBox.bottom;
+  const floorNow = area ? area.getBoundingClientRect().bottom : window.innerHeight - dock;
+  if (floorNow - anchorNow < height + 2) return;
+
+  // Prefer the empty edge under the warning. If the pill would hang past the card, use the gap under the card.
+  const pillTop = anchorNow + 4;
+  const pillBottom = pillTop + height;
+  if (pillBottom > floorNow + 1) return;
+  const onCard = pillBottom <= cardBox.bottom + 1;
+  const blocker = [...document.querySelectorAll<HTMLElement>("button, a[href]")].find((el) => {
+    if (frame.contains(el) || el.closest('[data-testid="top-bar"]')) return false;
+    const r = shapeOf(el);
+    return r.width > 2 && r.bottom > pillTop + 1 && r.top < pillBottom - 1;
+  });
+  if (blocker) return;
+
+  frame.dataset.place = "seat";
+  // No words sit behind the pill here: it starts under the warning's last words.
+  frame.dataset.fade = pillTop >= cardBox.bottom - 1 ? "on" : "off";
+  const edge = area ? (frame.parentElement?.getBoundingClientRect().bottom ?? floorNow) : window.innerHeight - dock;
+  const frameBottom = pillBottom + (parseFloat(getComputedStyle(frame).paddingBottom) || 0);
+  if (area) {
+    frame.style.top = "";
+    frame.style.bottom = `${edge - frameBottom}px`;
+  } else {
+    frame.style.bottom = "";
+    frame.style.top = `${parseFloat(frame.style.top || "0") + (pillBottom - pill.getBoundingClientRect().bottom)}px`;
+  }
+  frame.dataset.under = onCard ? "card" : "page";
+  markUnder(frame, pill);
 }
 
 /** Cuts the page's fade off at the box's top edge, and shows the box's own fade inside its border. */

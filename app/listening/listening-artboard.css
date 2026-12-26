@@ -1800,6 +1800,18 @@
 .listening-body {
   overflow: hidden;
 }
+/* A restored warning keeps the connect card under it. If that card is cut, the body scrolls
+   and the notes box keeps its full height, so More below can point at the real end. */
+.listening:is([data-connecting="true"], [data-connect-failed="true"]) .listening-body {
+  overflow-y: auto;
+}
+.listening:is([data-connecting="true"], [data-connect-failed="true"]) .listen-connect-area {
+  flex: none;
+}
+/* Be careful has no empty edge under its words. Leave a gap so More below covers no word. */
+.listening[data-level="careful"]:is([data-connecting="true"], [data-connect-failed="true"]) .listen-connect-area {
+  margin-top: 56px;
+}
 
 /* ---- Designer connecting state (4:02Z) ------------------------------------------------
    The same Listening shell (header, notes area, 88px bottom bar). Five grey bars mean "not
@@ -3356,7 +3368,12 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 [data-contrast="high"] .listening .listen-more[data-for="ok"] > [data-kind="card"] {
   --fade-side: 3px;
 }
-.listening .listen-more[data-for="stop"] button {
+/* Designer (PR 495): the fade and the pill follow what is under them where they sit. */
+.listening .listen-more[data-for="stop"] > [data-under="page"],
+.listening .listen-more[data-for="careful"] > [data-under="page"] {
+  --more-fade: var(--color-page);
+}
+.listening .listen-more[data-for="stop"] > :not([data-under="page"]) button {
   border-color: transparent;
   background: var(--color-page);
 }

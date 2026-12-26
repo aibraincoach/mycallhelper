@@ -1447,7 +1447,7 @@ export function ListeningScreen() {
   const cardRef = useRef<HTMLDivElement>(null);
   const cardEndRef = useRef<HTMLSpanElement>(null);
   // Issue 382: the end of the connecting/problem card under a restored warning, for "More below".
-  const connectEndRef = useRef<HTMLElement>(null);
+  const connectEndRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const noBarRef = useRef<HTMLDivElement>(null);
   const afterBarRef = useRef<HTMLDivElement>(null);
@@ -1635,7 +1635,6 @@ export function ListeningScreen() {
              jumps when it connects): five grey bars pulsing, "Connecting…" and the hint, then
              the failed card after 15 s or any error. Never claims to hear the call. */}
           <section
-            ref={connectEndRef}
             className="notes listen-connect-area"
             data-notes
             aria-label={words.notes.label}
@@ -1681,6 +1680,8 @@ export function ListeningScreen() {
                 </button>
               </div>
             )}
+            {/* The notes box can shrink and clip its end; this line is the real end More below watches. */}
+            <span ref={connectEndRef} className="v4-card-end" aria-hidden="true" />
           </section>
           </>
         )}
@@ -1692,12 +1693,12 @@ export function ListeningScreen() {
       </div>
       {cardShown && (levelState.level !== "stop" || restoredWarning || barFit !== "fits") ? (
         <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
-          {levelState.level !== "stop" ? (
+          {restoredWarning ? (
+            /* Issue 382: under a restored warning the connecting/problem card is the last thing
+               in the body; "More below" points at its end, and stays up while Try again or Go back is out of sight. */
+            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} revealControls />
+          ) : levelState.level !== "stop" ? (
             <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
-          ) : restoredWarning ? (
-            /* Issue 382: under a restored STOP card the connecting/problem card is the last thing
-               in the body; "More below" points at its end, not at the STOP card's own end. */
-            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} />
           ) : barFit === "pinned" ? (
             <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
           ) : (

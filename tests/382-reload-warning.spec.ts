@@ -270,12 +270,13 @@ test.describe("382 reload during a warning", () => {
             visibility: getComputedStyle(pill).visibility,
           })),
         );
-        if (cell === "390x844-200%") {
+        if (cell === "390x844-200%" || cell === "320x568-100%") {
           expect(
             connectingOpacity.some((p) => p.shown === "true" && p.place !== "wait" && p.opacity === "1"),
             `${cell}: More below is solid while reconnecting ${JSON.stringify(connectingOpacity)}`,
           ).toBe(true);
         }
+        await expect(page.getByTestId("status-stop")).toHaveCSS("opacity", "1");
         await page.screenshot({ path: `${pics}/382-${cell}-reconnecting.png`, fullPage: true });
         // STOP's words start in view and both buttons are in view while reconnecting. At 200%
         // on the smallest phone the card itself is taller than the screen, so its end and the
@@ -311,12 +312,13 @@ test.describe("382 reload during a warning", () => {
             visibility: getComputedStyle(pill).visibility,
           })),
         );
-        if (cell === "390x844-200%") {
+        if (cell === "390x844-200%" || cell === "320x568-100%") {
           expect(
             failedOpacity.some((p) => p.shown === "true" && p.place !== "wait" && p.opacity === "1"),
             `${cell}: More below is solid after the failed reconnect ${JSON.stringify(failedOpacity)}`,
           ).toBe(true);
         }
+        await expect(page.getByTestId("status-stop")).toHaveCSS("opacity", "1");
         await page.screenshot({ path: `${pics}/382-${cell}-failed.png`, fullPage: true });
         expect(failed.stop?.startsInView, `${cell}: STOP card starts in view after failed reconnect`).toBe(true);
         expect(failed.hungUp?.inView, `${cell}: I hung up in view after failed reconnect`).toBe(true);
@@ -329,6 +331,148 @@ test.describe("382 reload during a warning", () => {
       }
     }
     fs.writeFileSync(`${pics}/382-small-screens.json`, JSON.stringify(report, null, 2) + "\n");
+  });
+
+  test("382 More below stays up while Try again or Go back is out of sight, STOP and Be careful", async ({ page }) => {
+    test.setTimeout(240_000);
+    const pics = process.env.MCH_382_PICS ?? path.join(tmpdir(), "mch-382-pics");
+    fs.mkdirSync(pics, { recursive: true });
+    for (const level of ["stop", "careful"] as const) {
+      for (const [w, h, step] of [
+        [320, 568, 0],
+        [390, 844, 4],
+      ] as const) {
+        const cell = `${level}-${w}x${h}-${100 + step * 25}%`;
+        await page.setViewportSize({ width: w, height: h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await page.evaluate(() => sessionStorage.clear());
+        await openRealToLevel(page, level);
+        let release: (() => void) | null = null;
+        let hold = true;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (hold && !release) await new Promise<void>((resolve) => (release = resolve));
+          await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 5_000 });
+
+        const sign = () =>
+          page.evaluate((which) => {
+            const floorEl = document.querySelector<HTMLElement>(".listening-body");
+            const floor = floorEl ? floorEl.getBoundingClientRect().bottom : innerHeight;
+            const top = floorEl ? floorEl.getBoundingClientRect().top : 0;
+            const seen = (sel: string) => {
+              const el = document.querySelector<HTMLElement>(sel);
+              if (!el) return null;
+              const b = el.getBoundingClientRect();
+              return b.top >= top - 1 && b.bottom <= floor + 1;
+            };
+            const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+            const button = pill?.querySelector("button");
+            const words = (sel: string) => {
+              const el = document.querySelector<HTMLElement>(sel);
+              if (!el) return null;
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              return range.getBoundingClientRect();
+            };
+            const pillBox = button?.getBoundingClientRect() ?? null;
+            const hits = (box: DOMRect | null) =>
+              !!pillBox && !!box && pillBox.bottom > box.top + 1 && pillBox.top < box.bottom - 1 && pillBox.right > box.left + 1 && pillBox.left < box.right - 1;
+            const fade = pill ? getComputedStyle(pill, "::before").backgroundImage : "";
+            return {
+              trySeen: seen('[data-testid="connect-try-again"]'),
+              backSeen: seen('[data-testid="connect-go-back"]'),
+              connectingSeen: seen('[data-testid="listen-connecting"]'),
+              pillVisible: !!pill && pill.dataset.shown === "true" && pill.dataset.place !== "wait" && getComputedStyle(pill).opacity === "1" && getComputedStyle(pill).visibility === "visible",
+              under: pill?.dataset.under ?? "",
+              place: pill?.dataset.place ?? "",
+              fadeOff: pill?.dataset.fade === "off",
+              pillTop: pillBox ? Math.round(pillBox.top) : null,
+              pillBottom: pillBox ? Math.round(pillBox.bottom) : null,
+              scroll: floorEl?.scrollTop ?? null,
+              border: button ? getComputedStyle(button).borderTopColor : "",
+              borderWidth: button ? getComputedStyle(button).borderTopWidth : "",
+              pillClass: pill?.className ?? "",
+              fade,
+              coversFalse: hits(words('[data-testid="false-alarm"]')),
+              coversEmail: hits(words('[data-testid="stop-call-helper"]')),
+              coversProblem: hits(words('[data-testid="listen-connect-failed"]')),
+              coversHung: hits(document.querySelector('[data-testid="i-hung-up"]')?.getBoundingClientRect() ?? null),
+              coversCall: hits(document.querySelector('[data-testid="stop-call"]')?.getBoundingClientRect() ?? null),
+              headSeen: seen(which === "stop" ? ".v4-stop-head" : ".v4-careful-head"),
+            };
+          }, level);
+
+        const waitSolid = () =>
+          page.waitForFunction(() =>
+            [...document.querySelectorAll<HTMLElement>('[data-testid="more-below"]')].every((pill) => {
+              if (pill.dataset.shown !== "true") return true;
+              const cs = getComputedStyle(pill);
+              if (pill.dataset.place === "wait") return cs.opacity === "0";
+              return cs.opacity === "1" && cs.visibility === "visible";
+            }),
+          );
+
+        await waitSolid();
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toHaveCSS("opacity", "1");
+        const connecting = await sign();
+        expect(connecting.headSeen, `${cell}: warning heading stays in view while reconnecting`).toBe(true);
+        if (connecting.connectingSeen === false) {
+          expect(connecting.pillVisible, `${cell}: More below shows while reconnecting and the connect card is cut ${JSON.stringify(connecting)}`).toBe(true);
+        }
+        expect(connecting.coversFalse, `${cell}: pill covers This is a false alarm`).toBe(false);
+        expect(connecting.coversEmail, `${cell}: pill covers the email line`).toBe(false);
+        expect(connecting.coversHung, `${cell}: pill covers I hung up`).toBe(false);
+        expect(connecting.coversCall, `${cell}: pill covers Call Sarah`).toBe(false);
+        if (level === "stop" && w === 390 && connecting.under === "page") {
+          expect(connecting.border, `${cell}: pill on the page keeps its edge ${JSON.stringify(connecting)}`).toContain("110, 104, 92");
+          expect(connecting.fade, `${cell}: fade on the page is the page colour`).not.toContain("179, 38, 30");
+        }
+        await page.screenshot({ path: `${pics}/382-${cell}-reconnecting.png`, fullPage: true });
+
+        release!();
+        hold = false;
+        await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
+        await page.waitForTimeout(300);
+        await waitSolid();
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toHaveCSS("opacity", "1");
+        const failed = await sign();
+        expect(failed.headSeen, `${cell}: warning heading stays in view after the failed reconnect`).toBe(true);
+        if (failed.trySeen === false || failed.backSeen === false) {
+          expect(failed.pillVisible, `${cell}: More below shows while Try again or Go back is out of sight ${JSON.stringify(failed)}`).toBe(true);
+        }
+        expect(failed.coversFalse, `${cell}: pill covers This is a false alarm after the failed reconnect`).toBe(false);
+        expect(failed.coversEmail, `${cell}: pill covers the email line after the failed reconnect`).toBe(false);
+        expect(failed.coversProblem, `${cell}: pill covers the problem card words ${JSON.stringify(failed)}`).toBe(false);
+        expect(failed.coversHung, `${cell}: pill covers I hung up after the failed reconnect`).toBe(false);
+        expect(failed.coversCall, `${cell}: pill covers Call after the failed reconnect`).toBe(false);
+        if (level === "stop" && w === 390 && failed.under === "page") {
+          expect(failed.border, `${cell}: pill on the page keeps its edge after the failed reconnect`).toContain("110, 104, 92");
+          expect(failed.fade, `${cell}: fade on the page is the page colour after the failed reconnect`).not.toContain("179, 38, 30");
+        }
+        if (level === "stop" && w === 320 && failed.under === "card") {
+          expect(failed.border, `${cell}: pill on the red card has no edge`).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+          expect(failed.fadeOff, `${cell}: no fade on the empty red edge ${JSON.stringify(failed)}`).toBe(true);
+        }
+        await page.screenshot({ path: `${pics}/382-${cell}-failed.png`, fullPage: true });
+
+        // Scroll until both controls are in view. The pill then goes.
+        await page.evaluate(() => {
+          const body = document.querySelector<HTMLElement>(".listening-body");
+          const back = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]');
+          if (body && back) body.scrollTop += Math.max(0, back.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 8);
+        });
+        await page.waitForTimeout(250);
+        const after = await sign();
+        expect(after.trySeen, `${cell}: Try again in view after the scroll`).toBe(true);
+        expect(after.backSeen, `${cell}: Go back in view after the scroll`).toBe(true);
+        expect(after.pillVisible, `${cell}: More below leaves once Try again and Go back are in view`).toBe(false);
+        await page.unroute("**/api/transcription/secret");
+      }
+    }
   });
 
   test("382 no jump when the reconnect succeeds (390x844, 100%)", async ({ page }) => {

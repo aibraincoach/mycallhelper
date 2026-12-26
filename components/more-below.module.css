@@ -25,6 +25,9 @@
 .moreBelow[data-place="above"]::before { height: min(calc(var(--pill-h, 44px) + 36px), var(--room, 100vh)); }
 .moreBelow[data-place="wait"] { opacity: 0; visibility: hidden; }
 .moreBelow[data-place="wait"] .pill { pointer-events: none; }
+/* Designer (PR 495): on the empty edge under the warning, the pill is the sign and no words are faded. */
+.moreBelow[data-fade="off"]::before,
+.moreBelow[data-fade="off"]::after { display: none; }
 /* Designer (PR 450): inside a box on the page, the fade lies within its border and ends in the box's
    own background (MoreBelow measures the cuts). */
 .moreBelow[data-panel]::before { clip-path: var(--page-clip); }
