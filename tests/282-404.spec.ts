@@ -185,6 +185,7 @@ for (const c of [
       const m = await page.evaluate(() => {
         const bad: string[] = [];
         for (const btn of [...document.querySelectorAll('[data-testid="not-found"] a')]) {
+          const bb = btn.getBoundingClientRect();
           const node = btn.firstChild as Text | null;
           if (!node || node.nodeType !== Node.TEXT_NODE) continue;
           const text = node.textContent ?? "";
@@ -195,7 +196,11 @@ for (const c of [
             const r = document.createRange();
             r.setStart(node, start);
             r.setEnd(node, start + w.length);
-            if (r.getClientRects().length !== 1) bad.push(`${w} (${Math.round(r.getBoundingClientRect().width)}px)`);
+            const wr = r.getBoundingClientRect();
+            if (r.getClientRects().length !== 1) bad.push(`${w} (${Math.round(wr.width)}px of ${Math.round(bb.width)}px)`);
+            else if (wr.left < bb.left - 1 || wr.right > bb.right + 1) {
+              bad.push(`${w} (${Math.round(wr.width)}px of ${Math.round(bb.width)}px)`);
+            }
             at = start + w.length;
           }
         }
