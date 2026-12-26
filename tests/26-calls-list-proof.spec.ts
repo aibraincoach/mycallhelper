@@ -26,7 +26,7 @@ async function seedListProofCalls(page: import("@playwright/test").Page) {
         title: 'Call from "Doctor office"',
         about: ["Thursday appointment confirmed"],
         notes: [],
-        fullText: "",
+        fullText: "Hello, this is the doctor's office confirming your Thursday appointment.",
         verdict: "ok",
         reasons: [],
         todoStates: {},
