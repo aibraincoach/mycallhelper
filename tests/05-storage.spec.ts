@@ -40,7 +40,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
 
   await page.reload();
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
-  await expect(page.getByTestId("helper-line")).toContainText("Your person to call if a call sounds like a scam.");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   const readBack = await page.evaluate(async () => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;

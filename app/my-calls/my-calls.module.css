@@ -93,6 +93,7 @@
 /* One brown row says what the person is for: the first item of the scrolling list. */
 .personRow {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 12px;
   width: 100%;

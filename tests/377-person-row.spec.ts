@@ -202,6 +202,48 @@ test.describe("377 person row", () => {
     });
   }
 
+  // Designer: the scrolling list must never squash the row; every word stays
+  // inside its box, with or without a saved person, in all three languages.
+  for (const c of [
+    { name: "320x568", width: 320, height: 568 },
+    { name: "360x640", width: 360, height: 640 },
+    { name: "390x844", width: 390, height: 844 },
+  ] as const) {
+    for (const lang of ["en", "fr", "es"] as const) {
+      for (const saved of [true, false] as const) {
+        test(`person box ${c.name} 200% ${lang} ${saved ? "saved" : "no person"}: every word inside the row`, async ({ page }) => {
+          await page.setViewportSize({ width: c.width, height: c.height });
+          await seedSettings(page, { textStep: 4, contrast: "normal" });
+          if (lang !== "en") await previewLang(page, lang);
+          await seed(
+            page,
+            call(`p-box-${c.name}-${lang}-${saved}`),
+            saved ? { name: "Sarah", email: "sarah@example.com", phone: "" } : null,
+            true,
+          );
+          const m = await page.evaluate(() => {
+            const row = document.querySelector('[data-testid="helper-line"]')!;
+            const rr = row.getBoundingClientRect();
+            const line1 = row.querySelector('[class*="personLine1"]')!.getBoundingClientRect();
+            const line2 = row.querySelector('[class*="personLine2"]')!.getBoundingClientRect();
+            const rcs = getComputedStyle(row);
+            const pad = parseFloat(rcs.paddingTop) + parseFloat(rcs.paddingBottom);
+            return {
+              line1Top: line1.top - rr.top,
+              line2Bottom: rr.bottom - line2.bottom,
+              textPlusPad: line2.bottom - line1.top + pad,
+              rowH: rr.height,
+            };
+          });
+          const cell = `person box ${c.name} 200% ${lang} ${saved ? "saved" : "no person"}`;
+          expect(m.line1Top, `${cell}: line 1 inside the top`).toBeGreaterThanOrEqual(-1);
+          expect(m.line2Bottom, `${cell}: line 2 inside the bottom`).toBeGreaterThanOrEqual(-1);
+          expect(m.rowH, `${cell}: row holds its words plus padding`).toBeGreaterThanOrEqual(m.textPlusPad - 1);
+        });
+      }
+    }
+  }
+
   for (const lang of ["fr", "es"] as const) {
     test(`${lang}: the row uses the draft words`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
