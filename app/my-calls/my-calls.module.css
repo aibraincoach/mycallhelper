@@ -482,7 +482,8 @@
 
 .callRow {
   display: flex;
-  align-items: center;
+  /* Designer (issue 449): the tile stays beside the title, top-aligned. */
+  align-items: flex-start;
   gap: var(--space-3);
   min-height: 44px;
   padding: calc(var(--space-3) + 2px) var(--space-4);
@@ -567,9 +568,10 @@
 }
 
 .statusDot {
+  /* Designer follow-up (issue 445): 0.55em of the label, so the dot grows with text. */
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 0.55em;
+  height: 0.55em;
   border-radius: 50%;
   background: currentColor;
 }
@@ -732,5 +734,28 @@
     font-size: 28px;
     padding-left: var(--space-4);
     padding-right: var(--space-4);
+  }
+}
+
+/* Designer (issue 449): on phones under 400px wide at 175% and 200% the row
+   stacks. The date tile stays on top, left-aligned, at its normal size; the
+   title, time line and status take the full row width under it. */
+@media (max-width: 399.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .callRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .callRowBody {
+    width: 100%;
+  }
+}
+
+/* Designer (issue 449): on phones under 360px wide at 175% and 200%, the row's
+   side padding is 8px; the date tile moves with it. Page margin and the row's
+   top and bottom padding stay. */
+@media (max-width: 359.98px) {
+  :global(:is([data-text-step="3"], [data-text-step="4"])) .callRow {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
   }
 }
