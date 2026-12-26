@@ -7,9 +7,6 @@ import { openScripted, routeChecks, SARAH, say } from "./listening-script";
 // Slice 36 (#86): the Be careful screen beside its boards (design/fixes/*Careful*.png),
 // the same size, text step and call as each board.
 const OUT = path.join(__dirname, "..", "proof", "be-careful", "after");
-// #437 removed the drop and short steps, so every board keeps every word. These
-// are the four steps that must never appear again.
-const ORDER = ["drop-reason", "drop-careful-line", "short-todo", "drop-hearing"];
 
 const BOARDS = [
   { name: "PadLCareful", width: 1180, height: 740, step: 0 },
@@ -60,11 +57,10 @@ for (const b of BOARDS) {
       };
     });
     fs.writeFileSync(path.join(OUT, `${b.name}.json`), JSON.stringify(m));
-    // #437: no board drops or shortens a Be careful word any more.
-    expect(
-      m.drops.filter((c) => ORDER.includes(c)),
-      `${b.name} drops no Be careful words`,
-    ).toEqual([]);
+    // #437: a warning never gives up a word, at any size.
+    expect(m.drops, `${b.name} uses no drop or short step`).toEqual([]);
+    for (const words of [".reason-quote", ".reason-why", ".v4-careful-todo"])
+      await expect(page.locator(`[data-testid="status-careful"] ${words}`).first()).toBeVisible();
     // The quote and the icon, as drawn.
     await expect(page.getByTestId("reason")).toContainText("They said: “It'll be cut off today.”");
     await expect(page.locator('[data-testid="status-careful"] h2 svg')).toHaveAttribute("aria-hidden", "true");
