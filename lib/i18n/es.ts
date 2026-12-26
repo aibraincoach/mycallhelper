@@ -650,6 +650,7 @@ export const es: Messages = {
         q: "¿Se graba la llamada?",
         p1: "No guardo ninguna grabación. Solo escucho mientras esta página está abierta.",
         p3: "Sus notas se guardan en este dispositivo. Si agregó a una persona, mis correos a esa persona pueden citar la llamada. Esos correos pasan por una empresa llamada Resend.",
+        sayThisIntro: "Cuando empiece una llamada, le pediré que diga: ",
       },
       person: {
         q: "¿Cómo agrego a mi persona?",
