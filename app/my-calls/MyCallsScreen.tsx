@@ -101,9 +101,9 @@ export function MyCallsScreen() {
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
   const showPerson = !loading && (hasCalls || !!helper);
-  // Issue 377: the row under the title names its purpose. With no address on
-  // file (for example saved while email was off) nothing would be sent, so the
-  // row uses the "call" words.
+  // The row names what the person is for. With no address on file (for example
+  // saved while email was off) nothing would be sent, so the row uses the
+  // "call" words.
   const personLine1 = helper ? helper.name : m.personAdd;
   const personLine2 = helper
     ? emailLive && helper.email.trim()
@@ -169,26 +169,6 @@ export function MyCallsScreen() {
           ) : null}
         </div>
       )}
-      {/* Issue 377: one brown row under the title says what the person is for.
-          It shows when there are calls or a saved person, never while searching. */}
-      {showPerson && !searchOpen ? (
-        <Link
-          href="/welcome?mode=edit"
-          className={styles.personRow}
-          data-testid="helper-line"
-          data-has-person={helper ? "true" : "false"}
-        >
-          <span className={styles.personCircle} aria-hidden="true">
-            {helper ? helper.name.trim().charAt(0).toUpperCase() : "+"}
-          </span>
-          <span className={styles.personText}>
-            <span className={styles.personLine1}>{personLine1}</span>
-            <span className={styles.personLine2}>{personLine2}</span>
-          </span>
-          <span className={styles.personChev} aria-hidden="true">›</span>
-          {helper ? <span className="visually-hidden">{m.change}</span> : null}
-        </Link>
-      ) : null}
       {!loading && !hasCalls ? (
         <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
           <ol className={styles.emptyStepList}>
@@ -212,6 +192,27 @@ export function MyCallsScreen() {
         </section>
       ) : null}
       <div className={styles.scrollArea} data-testid="call-list">
+        {/* One brown row says what the person is for. It is the first item of the
+            scrolling list, so it scrolls away with the calls. It shows when there
+            are calls or a saved person, never while searching. */}
+        {showPerson && !searchOpen ? (
+          <Link
+            href="/welcome?mode=edit"
+            className={styles.personRow}
+            data-testid="helper-line"
+            data-has-person={helper ? "true" : "false"}
+          >
+            <span className={styles.personCircle} aria-hidden="true">
+              {helper ? helper.name.trim().charAt(0).toUpperCase() : "+"}
+            </span>
+            <span className={styles.personText}>
+              <span className={styles.personLine1}>{personLine1}</span>
+              <span className={styles.personLine2}>{personLine2}</span>
+            </span>
+            <span className={styles.personChev} aria-hidden="true">›</span>
+            {helper ? <span className="visually-hidden">{m.change}</span> : null}
+          </Link>
+        ) : null}
         {!loading && hasCalls ? <CallList calls={filtered} searchQuery={search} now={listNow} /> : null}
         {!loading && !hasCalls ? (
           <p className={styles.emptySampleRow}>

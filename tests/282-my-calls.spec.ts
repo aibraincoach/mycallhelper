@@ -146,7 +146,7 @@ test.describe("My calls laptop (item 6)", () => {
         shell: { w: sr.width, left: sr.left, right: sr.right },
         title: { family: tcs.fontFamily.toLowerCase(), size: parseFloat(tcs.fontSize) },
         search: { w: face.width, h: face.height, radius: getComputedStyle(searchBtn).borderTopLeftRadius, inTop: title.parentElement!.contains(searchBtn) },
-        person: { underTitle: (title.parentElement as HTMLElement).nextElementSibling === person, line1: person.querySelector('[class*="personLine1"]')?.textContent?.trim() },
+        person: { firstInList: list.firstElementChild === person, line1: person.querySelector('[class*="personLine1"]')?.textContent?.trim() },
         brand,
         start: {
           inTop: title.parentElement!.contains(start),
@@ -170,15 +170,16 @@ test.describe("My calls laptop (item 6)", () => {
     expect(m.search.w).toBeCloseTo(44, 0);
     expect(m.search.radius).toBe("50%");
     expect(m.search.inTop).toBe(true);
-    expect(m.person.underTitle).toBe(true);
+    expect(m.person.firstInList, "the person row is the first item of the scrolling list").toBe(true);
     expect(m.person.line1).toBe("Sarah");
     expect(m.start.inTop).toBe(true);
     // Missing-C frame 7: Start listening is the olive brand pill (compared to the token).
     expect(m.start.bg).toBe(m.brand);
     expect(m.start.radius).toBe("999px");
     expect(m.start.text).toBe("Start listening");
-    // Issue 377: the person row (~76px plus its 8px and 4px margins) sits between the title and the list.
-    expect(m.listGap).toBeCloseTo(106, -1);
+    // The person row (~76px plus its 8px and 4px margins, one 16px list gap) is the
+    // first item of the scrolling list, so the title-to-first-group distance grows by 4.
+    expect(m.listGap).toBeCloseTo(110, -1);
     expect(m.howCount).toBe(0);
     expect(m.scrollArea.overflowY).toBe("auto");
     expect(m.scrollArea.mask).toContain("linear-gradient");

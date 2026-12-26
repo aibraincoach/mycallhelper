@@ -262,7 +262,7 @@ export const en = {
     startListening: "Start listening",
     onCallTip: "On a call? Please turn on your phone's speaker, put it next to this screen, then press Start listening.",
     yourHelper: "Your helper:",
-    /** Issue 377: the brown row under the title says what it is for. */
+    /** The brown row says what the person is for. */
     personAdd: "Add someone to call",
     personAddCall: "If a call sounds like a scam, I'll tell you to call them.",
     personAddEmail: "If a call sounds like a scam, I'll email them.",

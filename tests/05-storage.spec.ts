@@ -25,7 +25,7 @@ test("a call and the helper round-trip, and notes survive a dropped page", async
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(MY_CALLS);
 
-  // Issue 377: the person row stays hidden on empty My calls until a call or helper exists.
+  // The person row stays hidden on empty My calls until a call or helper exists.
   await expect(page.getByTestId("helper-line")).toHaveCount(0);
 
   // Write through the app's own storage module.

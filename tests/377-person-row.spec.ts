@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
 
-// Issue 377: a brown row under the title says what the person is for. The old
+// A brown row, first in the scrolling list, says what the person is for. The old
 // "Your person" button is gone. French and Spanish are reviewer drafts.
 
 async function seed(
@@ -118,14 +118,24 @@ test.describe("377 person row", () => {
     await expect(page.getByTestId("helper-line")).toHaveCount(0);
   });
 
-  test("320x568 at 200%: line 2 hides, line 1 and the row stay short", async ({ page }) => {
+  test("320x568 at 200%: line 2 shows uncut, and scrolling the list moves the row away", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
-    await seed(page, call("p-small"), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+    const helper = { name: "Sarah", email: "sarah@example.com", phone: "" };
+    for (const id of ["p-small-1", "p-small-2", "p-small-3", "p-small-4"]) {
+      await seed(page, call(id), helper, true);
+    }
     const row = page.getByTestId("helper-line");
-    await expect(row.locator('[class*="personLine2"]')).toBeHidden();
-    const h = await row.evaluate((el) => el.getBoundingClientRect().height);
-    expect(h, "the row stays short without line 2").toBeLessThan(120);
+    const line2 = row.locator('[class*="personLine2"]');
+    await expect(line2).toBeVisible();
+    const cut = await line2.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(cut, "line 2 wraps instead of clipping").toBeLessThanOrEqual(1);
+    const list = page.getByTestId("call-list");
+    const top0 = await row.evaluate((el) => el.getBoundingClientRect().top);
+    await list.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect.poll(() => row.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(top0);
   });
 
   test("high contrast: white row, 2px black edge, black circle", async ({ page }) => {

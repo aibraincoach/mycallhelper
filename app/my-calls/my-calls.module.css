@@ -90,7 +90,7 @@
   line-height: 1;
 }
 
-/* Issue 377: one brown row under the title says what the person is for. */
+/* One brown row says what the person is for: the first item of the scrolling list. */
 .personRow {
   display: flex;
   align-items: center;
@@ -155,12 +155,7 @@
   font-weight: 700;
   line-height: 1;
 }
-/* Issue 377: on small phones at large text, line 2 hides so the row stays short. */
-@media (max-width: 499.98px) {
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .personLine2 {
-    display: none;
-  }
-}
+/* Designer ruling: line 2 stays at every text size and wraps freely. */
 /* High contrast: white row, 2px black edge, black text and circle. */
 :global([data-contrast="high"]) .personRow {
   background: var(--color-sheet);
