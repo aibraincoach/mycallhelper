@@ -275,23 +275,23 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
       {/* V4-4: solid red card in the warning space, white text: STOP + Hang up now., the
           lighter THEY SAID box with the quote, the why and "Your notes are still below." */}
       <div ref={cardRef} className="v4-card v4-stop v4-in" data-status-block data-testid="status-stop">
-        <h2 className="v4-stop-head">
+        <h2 className="v4-stop-head" data-pill-keep>
           <span className="v4-stop-word stop-word">{v.word}</span>
           <span className="v4-stop-hangup stop-line">
             {s.hangUp.long}
           </span>
         </h2>
         {reason?.quote ? (
-          <div className="v4-stop-quote" data-testid="stop-quote">
+          <div className="v4-stop-quote" data-pill-keep data-testid="stop-quote">
             <span className="v4-stop-quote-label">{s.theySaidLabel}</span>
             <p className="v4-stop-quote-text">{f.quote(reason.quote)}</p>
           </div>
         ) : null}
         <p className="v4-stop-why" data-testid="stop-why">
-          {reason?.why ? `${reason.why} ${v.notesBelow}` : `${s.codes.long} ${v.notesBelow}`}
+          <span data-pill-keep>{reason?.why || s.codes.long}</span> {v.notesBelow}
         </p>
         {!personSet ? (
-          <p className="v4-stop-call" data-testid="stop-call-trust">
+          <p className="v4-stop-call" data-pill-keep data-testid="stop-call-trust">
             {stopEmail.phase === "sampleNoPerson" ? e.sampleNoPerson : s.callSomeone}
           </p>
         ) : null}
@@ -311,7 +311,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           </HelperEmailStatus>
         ) : null}
         {stopEmail.phase === "call" ? (
-          <p className="v4-stop-email" data-testid="stop-call-helper">
+          <p className="v4-stop-email" data-pill-keep data-testid="stop-call-helper">
             {e.pleaseCall(stopEmail.helperName)}
           </p>
         ) : null}

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type Ref } from "react";
 import { problemsCopy, type ProblemCopy } from "@/lib/listening/problems";
 import type { ProblemKind } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
@@ -21,7 +21,10 @@ function ProblemBody({ kind, copy }: { kind: ProblemKind; copy: ProblemCopy }) {
 export function ProblemPanel({
   kind,
   announce = 0,
+  cardRef,
 }: {
+  /** The card's box: the pill's fade stays inside its border. */
+  cardRef?: Ref<HTMLElement>;
   kind: ProblemKind;
   /**
    * Review finding F3: raised each time Try again fails (issue 190: with this problem
@@ -40,7 +43,7 @@ export function ProblemPanel({
   }, [announce]);
 
   return (
-    <section className={styles.card} data-testid={`problem-${kind}`}>
+    <section ref={cardRef} className={styles.card} data-testid={`problem-${kind}`}>
       <h2 className={styles.cardTitle} ref={titleRef} tabIndex={-1} data-testid="problem-title">
         {copy.title}
       </h2>
