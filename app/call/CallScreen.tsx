@@ -110,6 +110,29 @@ export function CallScreen() {
   const summaryStarted = useRef(false);
   const stopReadingRef = useRef<(() => void) | null>(null);
   const fullTabRef = useRef<HTMLButtonElement>(null);
+  // Issue 451: the Summary / Everything said tabs stack only when the words
+  // don't fit one row. Measured, so French and Spanish labels switch on their
+  // own real width. A ResizeObserver is enough: any content, text-size, font
+  // or window change alters the tablist's box and re-runs the measure.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [tabsStacked, setTabsStacked] = useState(false);
+  useLayoutEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const gap = parseFloat(cs.columnGap || "0");
+      const btns = [...el.querySelectorAll("button")];
+      const need = btns.reduce((n, b) => n + b.scrollWidth, 0) + gap * Math.max(0, btns.length - 1);
+      setTabsStacked(need > el.clientWidth - pad + 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    el.querySelectorAll("button").forEach((b) => ro.observe(b));
+    return () => ro.disconnect();
+  }, []);
   // Slice 59 (issue 180, review F4): the name editor's save, its failure and the announcement.
   const [titleSaving, setTitleSaving] = useState(false);
   const [titleError, setTitleError] = useState(false);
@@ -718,7 +741,7 @@ export function CallScreen() {
       )}
 
       {!silent ? (
-      <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>
+      <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs} ref={tabsRef} data-stacked={tabsStacked ? "true" : "false"}>
         <button
           type="button"
           role="tab"
