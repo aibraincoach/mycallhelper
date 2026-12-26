@@ -20,10 +20,17 @@ type P = import("@playwright/test").Page;
 
 const pillOf = (page: P) => page.locator('[data-testid="more-below"][data-shown="true"] button');
 
-/** Presses the pill until it goes away, and returns what it read each time. */
+/** Presses the pill until it goes away, and returns what it read each time. Where it waits, over a cut
+ *  button with no room clear of the card's words (PR 470), the person scrolls, and so does this. */
 async function walk(page: P) {
   const labels: string[] = [];
-  while (labels.length < 12 && (await pillOf(page).count())) {
+  while (labels.length < 40 && (await pillOf(page).count())) {
+    if (await page.locator('[data-testid="more-below"][data-place="wait"]').count()) {
+      labels.push("(scroll)");
+      await page.evaluate(() => [document.querySelector("[data-listening-body]")!, document.scrollingElement!].forEach((el) => (el.scrollTop += 40)));
+      await page.waitForTimeout(80);
+      continue;
+    }
     labels.push((await pillOf(page).textContent())!);
     await pillOf(page).click();
     await page.waitForTimeout(400);
