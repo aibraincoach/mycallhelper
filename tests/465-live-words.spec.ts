@@ -151,22 +151,30 @@ for (const lang of ["en", "fr", "es"] as const)
     });
 
 for (const lang of ["en", "fr", "es"] as const)
-  test(`before the first word, the quiet line shows whole: ${lang}`, async ({ page }) => {
+  test(`before the first word, the quiet line shows whole, on one line: ${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     if (lang !== "en") await previewLang(page, lang);
     await routeChecks(page, sampleReply);
     await openScripted(page, { helper: SARAH });
     for (const [width, height] of SIZES)
-      for (const step of [0, 2, 4]) {
+      for (const step of [0, 1, 2, 3, 4]) {
         await page.setViewportSize({ width, height });
         await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
         await page.waitForTimeout(120);
         const over = await page.evaluate(() => {
           const view = [...document.querySelectorAll<HTMLElement>(".said-now-view")].find((v) => v.clientHeight)!;
-          return view.querySelector("p")!.offsetHeight - view.clientHeight;
+          const words = view.querySelector("p")!;
+          const range = document.createRange();
+          range.selectNodeContents(words);
+          const rows = new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top))).size;
+          return { cut: words.offsetHeight - view.clientHeight, rows, wide: Math.round(range.getBoundingClientRect().width), room: view.clientWidth };
         });
-        expect.soft(over, `${lang} ${width}x${height} ${100 + step * 25}%`).toBeLessThanOrEqual(1);
+        const cell = `${lang} ${width}x${height} ${100 + step * 25}%`;
+        expect.soft(over.cut, `${cell}: nothing cut`).toBeLessThanOrEqual(1);
+        // The strip has one line on some screens, and it's settled before the first word (designer, PR 476).
+        expect.soft(over.rows, `${cell}: one line (room ${over.room}px)`).toBe(1);
+        if (width === 320 && step === 4) console.log(`465 quiet line ${cell}: ${over.wide} of ${over.room}px`);
       }
   });
 

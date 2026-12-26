@@ -244,7 +244,7 @@ function assertBeatsAll(
   targetRect: Rect | null,
   w: Record<string, number>,
   rivals: string[],
-  opts?: { button?: boolean },
+  opts?: { button?: boolean; ratios?: Record<string, number> },
 ) {
   expect(targetRect, `${label}: ${targetName} missing or off-screen`).not.toBeNull();
   if (opts?.button && targetRect) {
@@ -255,10 +255,11 @@ function assertBeatsAll(
   expect(tVal, `${label}: ${targetName} loudness >= 0`).toBeGreaterThanOrEqual(0);
   for (const r of rivals) {
     if (w[r] < 0) continue; // rival hidden/absent on this viewport
+    const ratio = opts?.ratios?.[r] ?? RATIO;
     expect(
       tVal,
-      `${label}: ${targetName} (${tVal.toFixed(4)}) must beat ${r} (${w[r].toFixed(4)}) by ${RATIO}x (ratio ${(tVal / Math.max(w[r], 1e-6)).toFixed(2)}x) — weights ${JSON.stringify(w)}`,
-    ).toBeGreaterThan(w[r] * RATIO);
+      `${label}: ${targetName} (${tVal.toFixed(4)}) must beat ${r} (${w[r].toFixed(4)}) by ${ratio}x (ratio ${(tVal / Math.max(w[r], 1e-6)).toFixed(2)}x) — weights ${JSON.stringify(w)}`,
+    ).toBeGreaterThan(w[r] * ratio);
   }
 }
 
@@ -451,7 +452,12 @@ for (const cell of CELLS) {
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CALM_${cell.name}`, JSON.stringify(roundWeights(w)));
-    assertBeatsAll(`calm ${cell.name} newest note`, "newest", targetRect, w, ["olderNote", "bottomBar"]);
+    // Designer, PR 476: where every note shows whole, so the oldest isn't faded at the top, 1.17x is enough.
+    const everyNoteWhole = await page.getByTestId("note-scroll").evaluate((list) => {
+      const box = list.getBoundingClientRect();
+      return [...list.querySelectorAll('[data-testid="note"]')].every((n) => n.getBoundingClientRect().top >= box.top - 0.5 && n.getBoundingClientRect().bottom <= box.bottom + 0.5);
+    });
+    assertBeatsAll(`calm ${cell.name} newest note`, "newest", targetRect, w, ["olderNote", "bottomBar"], everyNoteWhole ? { ratios: { olderNote: 1.17 } } : undefined);
     expect(w.notes, `calm ${cell.name}: notes panel under ${NOTES_MAX} — ${JSON.stringify(roundWeights(w))}`).toBeLessThan(NOTES_MAX);
   });
 }

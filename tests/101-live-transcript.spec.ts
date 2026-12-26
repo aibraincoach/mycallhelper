@@ -21,7 +21,7 @@ test.describe("live transcript strip", () => {
     const strip = page.getByTestId("live-strip");
     // Before the first word: the label and one quiet line.
     await expect(strip).toContainText("SAID JUST NOW");
-    await expect(strip).toContainText("Words will show here as they're spoken.");
+    await expect(strip).toContainText("Words will show here.");
     const t0 = Date.now();
     await sayPartial(page, "Hi, this is Kevin");
     await expect(strip.getByTestId("live-partial")).toHaveText("Hi, this is Kevin");
