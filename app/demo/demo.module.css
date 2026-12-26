@@ -75,7 +75,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  /* Designer (issue 475): as on Start listening. */
+  gap: 0.4em;
   min-height: 64px;
   width: 100%;
   max-width: 420px;
@@ -85,7 +86,11 @@
   background: var(--color-brand);
   color: var(--color-on-brand);
   font: inherit;
-  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5));
+  /* As Start listening (issue 472): one cap, so the label never gets smaller as the text grows. It wraps
+     between words only. */
+  font-size: min(calc(var(--font-body) * var(--text-scale)), 32px);
+  overflow-wrap: normal;
+  hyphens: none;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -100,19 +105,6 @@
 .startButton:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
-}
-
-/* Designer follow-up: at 175%+ the label stays on one line. */
-:global(:is([data-text-step="3"], [data-text-step="4"])) .startButton {
-  gap: var(--space-2);
-  padding-left: var(--space-3);
-  padding-right: var(--space-3);
-  font-size: min(calc(var(--font-body) * var(--text-scale)), 28px);
-  white-space: nowrap;
-}
-/* These labels are wider than the button on one line: they wrap between words (issue 452). */
-:global(html:is([lang="fr"], [lang="es"]):is([data-text-step="3"], [data-text-step="4"])) .startButton {
-  white-space: normal;
 }
 
 .play {
@@ -173,13 +165,5 @@
   :global([data-text-step="3"]) .hint,
   :global([data-text-step="4"]) .hint {
     margin-top: var(--space-2);
-  }
-
-  /* Phones: the one-line pill keeps its side padding and icon gap tight enough for 320px. */
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .startButton {
-    gap: var(--space-1);
-    padding-left: var(--space-2);
-    padding-right: var(--space-2);
-    font-size: min(calc(var(--font-body) * var(--text-scale)), 25px);
   }
 }

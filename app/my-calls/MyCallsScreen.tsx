@@ -14,6 +14,7 @@ import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-r
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { MoreBelow } from "@/components/MoreBelow";
 import { markStartIntent } from "@/lib/listening/start-intent";
+import { HugLabel } from "@/components/HugLabel";
 import { GreenWaveIcon } from "./icons";
 import { useT } from "@/lib/i18n/react";
 import styles from "./my-calls.module.css";
@@ -127,7 +128,7 @@ export function MyCallsScreen() {
   const startButton = (
     <button type="button" className={styles.startButton} onClick={() => void startListening()}>
       <GreenWaveIcon className={styles.waveIcon} />
-      {m.startListening}
+      <HugLabel>{m.startListening}</HugLabel>
     </button>
   );
 
