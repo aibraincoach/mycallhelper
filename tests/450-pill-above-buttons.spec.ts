@@ -10,7 +10,7 @@ const SIZES = [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
   { width: 430, height: 932 },
-  { width: 1366, height: 768 },
+  { width: 1366, height: 600 },
   { width: 844, height: 390 },
 ];
 

@@ -214,7 +214,8 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: calc(var(--font-body) * var(--text-scale) * 40 / 22);
+  /* Designer: capped headings follow one ladder, 40px under 400px, 48px to 500px, 56px up. */
+  font-size: min(calc(var(--font-body) * var(--text-scale) * 40 / 22), var(--heading-cap));
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--color-ink);
@@ -223,8 +224,7 @@
 }
 
 /* Phones: when header actions are present (search / Your person), put them on their own row
-   above the title beside Aa so the title keeps full width and never wraps into Aa. At 175%+
-   the title caps at 40px. */
+   above the title beside Aa so the title keeps full width and never wraps into Aa. */
 @media (max-width: 499.98px) {
   .topRowWithActions {
     flex-direction: column-reverse;
@@ -232,10 +232,6 @@
   }
   .topRowWithActions .topActions {
     justify-content: flex-end;
-  }
-  :global(:is([data-text-step="3"], [data-text-step="4"])) .sectionTitle {
-    /* Designer 19:22Z: the title caps at 40px at 175%+. */
-    font-size: 40px;
   }
 }
 
@@ -846,6 +842,14 @@
     font-size: 28px;
     padding-left: var(--space-4);
     padding-right: var(--space-4);
+  }
+}
+
+/* The smallest phones: "Empezar a escuchar" is wider than the button on one line, so it wraps
+   between words (issue 452). */
+@media (max-width: 359.98px) {
+  :global(html[lang="es"]:is([data-text-step="3"], [data-text-step="4"])) .startButton {
+    white-space: normal;
   }
 }
 

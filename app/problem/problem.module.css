@@ -103,7 +103,8 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   margin: 0;
-  font-size: min(calc(24px * var(--text-scale)), 40px);
+  /* Designer: the problem headings stop at 48px from 400px up. */
+  font-size: min(calc(24px * var(--text-scale)), var(--heading-cap), 48px);
   line-height: 1.15;
   color: var(--color-ink);
 }
@@ -129,7 +130,8 @@
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.015em;
-  font-size: min(calc(24px * var(--text-scale)), 40px);
+  /* Designer: the problem headings stop at 48px from 400px up. */
+  font-size: min(calc(24px * var(--text-scale)), var(--heading-cap), 48px);
   line-height: 1.2;
   color: var(--color-ink);
   overflow-wrap: normal;
@@ -225,6 +227,10 @@
   color: var(--color-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 .goToMyCalls:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-ink);

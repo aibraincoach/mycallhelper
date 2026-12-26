@@ -561,6 +561,15 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Designer: no button splits a word in the middle, and capped headings follow one
+   ladder: 40px under 400px wide, 48px from 400 to 499px, 56px from 500px up.
+   A heading already above its band keeps its 100% size. */
+button { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+
+:root { --heading-cap: 56px; }
+@media (max-width: 499.98px) { :root { --heading-cap: 48px; } }
+@media (max-width: 399.98px) { :root { --heading-cap: 40px; } }
+
 /* Granola home (issue 263): My calls sits on the soft grey-green list background and fits
    the viewport (the call list scrolls inside). */
 body:has([data-testid="my-calls-screen"]) {

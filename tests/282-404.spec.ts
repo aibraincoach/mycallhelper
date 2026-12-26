@@ -343,26 +343,35 @@ for (const c of [
     });
   }
 
-  // Designer (404): growing the text on the page from 100 to 200% without a reload.
-  // The pill shows clear of both links. The phones are in 450-pill-above-buttons.spec.ts.
-  test("404 grows 100 to 200% at 1366x768 without reload: pill shows, clear of both links", async ({ page }) => {
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await seedSettings(page, { textStep: 0, contrast: "normal" });
-    await page.goto(`${APP}missing-page`);
-    await waitForHydration(page);
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => {
-      document.documentElement.dataset.textStep = "4";
+  // Designer (404): growing the text on the page from 100 to 200% without a reload. On a laptop it all
+  // still fits, since headings stop at 56px (issue 455). In a short window the pill shows, clear of
+  // both links. The phones are in 450-pill-above-buttons.spec.ts.
+  for (const [width, height, fits] of [[1366, 768, true], [1366, 600, false]] as const) {
+    test(`404 grows 100 to 200% at ${width}x${height} without reload: ${fits ? "all of it on screen, no pill" : "pill shows, clear of both links"}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await seedSettings(page, { textStep: 0, contrast: "normal" });
+      await page.goto(`${APP}missing-page`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => {
+        document.documentElement.dataset.textStep = "4";
+      });
+      await page.waitForTimeout(400);
+      const m = await page.evaluate(() => {
+        const box = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+        const shown = !!frame && frame.dataset.shown === "true" && getComputedStyle(frame).visibility === "visible";
+        const p = frame?.querySelector("button")!.getBoundingClientRect();
+        const links = [box("not-found-go"), box("not-found-sample")];
+        return {
+          shown,
+          overlap: shown && links.some((b) => b.bottom > p!.top && b.top < p!.bottom && b.right > p!.left && b.left < p!.right),
+          out: [box("not-found-band"), ...links].filter((b) => b.top < 0 || b.bottom > innerHeight + 0.5).length,
+        };
+      });
+      expect(m.shown, "the pill").toBe(!fits);
+      expect(m.overlap, "the pill over a link").toBe(false);
+      if (fits) expect(m.out, "band and links on screen").toBe(0);
     });
-    const pill = page.getByTestId("more-below");
-    await expect(pill).toHaveAttribute("data-shown", "true");
-    const state = await page.evaluate(() => {
-      const frame = document.querySelector('[data-testid="more-below"]');
-      if (!frame || frame.getAttribute("data-shown") !== "true" || frame.getAttribute("data-place") === "wait") return "hidden";
-      const p = frame.querySelector("button")!.getBoundingClientRect();
-      const links = [...document.querySelectorAll('[data-testid="not-found-go"], [data-testid="not-found-sample"]')].map((a) => a.getBoundingClientRect());
-      return links.some((b) => b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right) ? "OVERLAP" : "clear";
-    });
-    expect(state, "pill shows clear of both links").toBe("clear");
-  });
+  }
 });
