@@ -364,7 +364,8 @@ test.describe("Welcome: the person's first name", () => {
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByLabel("Your first name (optional)").fill("  Margaret ");
     await page.getByRole("button", { name: "Save" }).click();
-    await page.waitForURL(/\/$/);
+    // Saving the form lands on My calls (comment in WelcomeScreen.finish).
+    await page.waitForURL(/\/my-calls$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
 
@@ -409,7 +410,8 @@ test.describe("Welcome: the person's first name", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByRole("button", { name: "Save" }).click();
-    await page.waitForURL(/\/$/);
+    // Saving the form lands on My calls (comment in WelcomeScreen.finish).
+    await page.waitForURL(/\/my-calls$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
   });
