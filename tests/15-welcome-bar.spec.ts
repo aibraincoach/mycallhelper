@@ -56,8 +56,10 @@ for (const state of STATES) {
             const vw = window.innerWidth;
             const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"], [data-testid="welcome-onboarding"]')!;
             // Split state's bar twin is display:none, so it has no client rects and is left out here.
+            // The More below pill is a button by design, but it is not one of the page's
+            // actions, so names skip it (the 44px targets below still count it).
             const buttons = Array.from(scope.querySelectorAll<HTMLElement>("button, a"))
-              .filter((b) => b.getClientRects().length > 0)
+              .filter((b) => b.getClientRects().length > 0 && !b.closest('[data-testid="more-below"]'))
               .map((b) => {
                 const r = b.getBoundingClientRect();
                 return {
@@ -239,6 +241,7 @@ for (const contrast of ["normal", "high"] as const) {
           const r = b.getBoundingClientRect();
           return {
             label: b.innerText.replace(/\s+/g, " ").trim(),
+            pill: !!b.closest('[data-testid="more-below"]'),
             w: r.width,
             h: r.height,
             top: r.top,
@@ -253,8 +256,10 @@ for (const contrast of ["normal", "high"] as const) {
         `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
       // #438: the real-call button is "Start on a real call", plus the help link.
-      expect(m.buttons.map((b) => b.label)).toHaveLength(3);
-      expect(m.buttons.map((b) => b.label)).toEqual(
+      // The More below pill is left out of the names (44px targets still count it).
+      const labels = m.buttons.filter((b) => !b.pill).map((b) => b.label);
+      expect(labels).toHaveLength(3);
+      expect(labels).toEqual(
         expect.arrayContaining(["Try a sample call", "Start on a real call", "Questions? Read the help"]),
       );
       for (const b of m.buttons) {
