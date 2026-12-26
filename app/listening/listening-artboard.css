@@ -2137,7 +2137,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   border-radius: 999px;
   background: var(--color-v4-olive-wash);
   color: var(--color-v4-olive-ink);
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(16px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
@@ -2213,14 +2213,14 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-meta {
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(15px * var(--text-scale));
   line-height: 1.3;
   color: var(--color-v4-muted);
 }
 .listening .listen-title {
   margin: 4px 0 0;
-  font-family: Literata, Georgia, serif;
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: calc(26px * var(--text-scale));
   line-height: 1.2;
@@ -2282,7 +2282,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   color: var(--color-v4-ink);
 }
 .listening .v4-tip-label {
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -2290,7 +2290,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-tip-rule {
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(19px * var(--text-scale));
   line-height: 1.4;
   font-weight: 700;
@@ -2298,7 +2298,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-tip-calm {
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(17px * var(--text-scale));
   line-height: 1.4;
   color: var(--color-v4-soft);
@@ -2340,7 +2340,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   align-items: center;
   column-gap: 10px;
   margin-top: 12px;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(18px * var(--text-scale));
   line-height: 1.35;
   font-weight: 400;
@@ -2369,7 +2369,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   flex: none;
   margin: 0;
   padding: var(--v4-said-pad);
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -2413,7 +2413,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   padding: var(--v4-note-pad);
   border-radius: 10px;
   background: transparent;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(18px * var(--text-scale));
   line-height: 1.35;
   font-weight: 400;
@@ -2438,7 +2438,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   width: 38px;
   margin: 0;
   padding-top: var(--v4-time-pt);
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(15px * var(--text-scale));
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -2465,7 +2465,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .bar-status {
   flex: 1;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(16px * min(var(--text-scale), 1.25));
   font-weight: 700;
   color: var(--color-v4-olive-ink);
@@ -2492,7 +2492,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   height: 0.9em;
 }
 .listening .listen-timer {
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(19px * min(var(--text-scale), 1.25));
   font-weight: 400;
   color: var(--color-v4-ink);
@@ -2510,7 +2510,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   border-radius: 999px;
   background: var(--color-v4-ink);
   color: var(--color-page);
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(18px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
@@ -2583,7 +2583,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   align-items: center;
   gap: var(--v4-careful-head-gap);
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(26px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
@@ -2607,7 +2607,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-careful .reason-quote {
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(18px * var(--text-scale));
   line-height: 1.35;
   color: var(--color-v4-ink);
@@ -2630,14 +2630,14 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-careful .reason-why {
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(17px * var(--text-scale));
   line-height: 1.35;
   color: var(--color-v4-soft);
 }
 .listening .v4-careful-todo {
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(18px * var(--text-scale));
   line-height: 1.35;
   font-weight: 700;
@@ -2656,7 +2656,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   display: inline-block;
   padding: var(--v4-tag-pad);
   border-radius: 999px;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   line-height: 1.3;
@@ -2823,7 +2823,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   min-width: 0;
   padding: 0 var(--space-3);
   border-radius: 999px;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(18px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
@@ -2853,7 +2853,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   flex: 0 1 auto;
   min-width: min-content;
   color: var(--color-v4-red);
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(16px * min(var(--text-scale), 1.25));
   font-weight: 700;
   line-height: 1.2;
@@ -2902,7 +2902,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 
 /* V4-4: STOP is heavy sans bold per V4Phone (not Literata), at the board's 46px scaled. */
 .listening .v4-stop-word.stop-word {
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(46px * var(--text-scale));
   font-weight: 700;
   line-height: 1;
@@ -2922,7 +2922,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 /* V4-4: "Hang up now." is heavy sans bold per V4Phone (not the V3 Literata stop line). */
 .listening .v4-stop-hangup.stop-line {
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(23px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
@@ -2982,7 +2982,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   background: var(--color-v4-muted);
 }
 .listening .v4-after-title {
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(22px * var(--text-scale));
   font-weight: 700;
   line-height: 1.2;
@@ -2993,7 +2993,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 .listening .v4-after-line {
   margin: 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(18px * var(--text-scale));
   line-height: 1.4;
   color: var(--color-v4-ink);
@@ -3022,7 +3022,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: 24px;
   font-weight: 700;
   color: var(--color-v4-after-heading);
@@ -3033,14 +3033,14 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   gap: 8px;
 }
 .listening .v4-after-count-text {
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(19px * var(--text-scale));
   font-weight: 700;
   line-height: 1.25;
   color: var(--color-v4-ink);
 }
 .listening .v4-after-sub {
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: calc(17px * var(--text-scale));
   line-height: 1.35;
   color: var(--color-v4-soft);
@@ -3430,7 +3430,7 @@ body:has(.listening[data-bar-fit="unpinned"]) {
   border: var(--rule-control) solid var(--color-control-border);
   background: var(--color-surface);
   color: var(--color-ink);
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
 }
 .listening .v4-say-label {
   margin: 0;
@@ -3489,7 +3489,7 @@ body:has(.listening[data-bar-fit="unpinned"]) {
 }
 .listening .listen-tell-them {
   margin: var(--space-2) 0 0;
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
   font-size: min(calc(18px * var(--text-scale)), 24px);
   line-height: 1.4;
   color: var(--color-g-muted);
@@ -3529,7 +3529,7 @@ body:has(.listening[data-bar-fit="unpinned"]) {
   padding: 12px 0;
   border-top: 1px solid var(--color-g-line);
   background: var(--color-page);
-  font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+  font-family: var(--font-family);
 }
 .listening .said-now[data-place="bar"]:last-child {
   padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
