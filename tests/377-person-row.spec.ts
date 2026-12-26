@@ -126,6 +126,7 @@ test.describe("377 person row", () => {
       await seed(page, call(id), helper, true);
     }
     const row = page.getByTestId("helper-line");
+    await expect(row).toBeVisible();
     const line2 = row.locator('[class*="personLine2"]');
     await expect(line2).toBeVisible();
     const cut = await line2.evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -143,6 +144,7 @@ test.describe("377 person row", () => {
     await seedSettings(page, { textStep: 0, contrast: "high" });
     await seed(page, call("p-hc"), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
     const row = page.getByTestId("helper-line");
+    await expect(row).toBeVisible();
     const m = await row.evaluate((el) => {
       const cs = getComputedStyle(el);
       const circle = el.querySelector('[class*="personCircle"]')!;
@@ -162,6 +164,7 @@ test.describe("377 person row", () => {
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await seed(page, call("p-wide"), { name: "Sarah", email: "", phone: "" }, false);
     const row = page.getByTestId("helper-line");
+    await expect(row).toBeVisible();
     const w = await row.evaluate((el) => el.getBoundingClientRect().width);
     expect(w).toBeLessThanOrEqual(560.5);
     await expect(page.getByTestId("call-row").first()).toBeVisible();
@@ -175,6 +178,7 @@ test.describe("377 person row", () => {
       await page.setViewportSize({ width: c.width, height: c.height });
       await seedSettings(page, { textStep: 0, contrast: "normal" });
       await seed(page, call(`p-edge-${c.name}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      await expect(page.getByTestId("helper-line")).toBeVisible();
       const m = await page.evaluate(() => {
         const row = document.querySelector('[data-testid="helper-line"]')!.getBoundingClientRect();
         const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
@@ -189,16 +193,18 @@ test.describe("377 person row", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await seed(page, call(`p-circle-${step}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      await expect(page.getByTestId("helper-line")).toBeVisible();
       const m = await page.evaluate(() => {
         const circleEl = document.querySelector('[data-testid="helper-line"] [class*="personCircle"]')!;
         const r = circleEl.getBoundingClientRect();
+        const line1 = document.querySelector('[data-testid="helper-line"] [class*="personLine1"]')!.getBoundingClientRect();
         const cs = getComputedStyle(circleEl);
-        return { w: r.width, h: r.height, letter: parseFloat(cs.fontSize), self: cs.alignSelf };
+        return { w: r.width, h: r.height, letter: parseFloat(cs.fontSize), top: r.top - line1.top };
       });
       expect(m.w, "circle width").toBeCloseTo(circle, 0);
       expect(m.h, "circle height").toBeCloseTo(circle, 0);
       expect(m.letter * 2, "letter half the circle").toBeCloseTo(circle, 0);
-      expect(m.self, "circle top-aligned with the first line").toBe("flex-start");
+      expect(Math.abs(m.top), "circle top level with the first line").toBeLessThanOrEqual(1);
     });
   }
 
@@ -221,6 +227,7 @@ test.describe("377 person row", () => {
             saved ? { name: "Sarah", email: "sarah@example.com", phone: "" } : null,
             true,
           );
+          await expect(page.getByTestId("helper-line")).toBeVisible();
           const m = await page.evaluate(() => {
             const row = document.querySelector('[data-testid="helper-line"]')!;
             const rr = row.getBoundingClientRect();
