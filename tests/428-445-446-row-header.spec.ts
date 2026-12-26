@@ -200,7 +200,7 @@ for (const c of [
         await page.goto(MY_CALLS);
         await waitForHydration(page);
         await page.evaluate(() => document.fonts.ready);
-        const row = page.getByTestId("call-row").filter({ hasText: "1-888-495-8501" });
+        const row = page.getByTestId("call-row").filter({ hasText: "Call from 1-888-495-8501" });
         const m = await row.evaluate((el) => {
           const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
           const tile = q("dateTile");
@@ -223,6 +223,9 @@ for (const c of [
         expect(m.right, `${cell}: no row text past the screen edge`).toBeLessThanOrEqual(c.width);
         const num = row.getByText("1-888-495-8501", { exact: true });
         expect(await num.evaluate((el) => el.getClientRects().length), `${cell}: number on one line`).toBe(1);
+        if (c.name === "320x568" && step === 4 && lang === "en") {
+          await page.screenshot({ path: proofPath("428-445-446/mycalls-stacked-320x568-200.png") });
+        }
       });
     }
   }
@@ -233,7 +236,7 @@ for (const c of [
       await seed(page);
       await page.goto(MY_CALLS);
       await waitForHydration(page);
-      const row = page.getByTestId("call-row").filter({ hasText: "1-888-495-8501" });
+      const row = page.getByTestId("call-row").filter({ hasText: "being cut off today" });
       const m = await row.evaluate((el) => {
         const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
         const tile = q("dateTile");
@@ -256,12 +259,14 @@ test("stacked search 320x568 200%: filtered row stacks too", async ({ page }) =>
   await page.getByTestId("search-button").click();
   await page.getByTestId("call-search-input").fill("1-888");
   const rows = page.getByTestId("call-row");
-  await expect(rows).toHaveCount(1);
-  const m = await rows.first().evaluate((el) => {
-    const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
-    return { tileBottom: q("dateTile").bottom, bodyTop: q("callRowBody").top };
-  });
-  expect(m.tileBottom, "filtered row: tile above the title").toBeLessThanOrEqual(m.bodyTop + 1);
+  await expect(rows).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
+    const m = await rows.nth(i).evaluate((el) => {
+      const q = (part: string) => (el.querySelector(`[class*="${part}"]`) as HTMLElement).getBoundingClientRect();
+      return { tileBottom: q("dateTile").bottom, bodyTop: q("callRowBody").top };
+    });
+    expect(m.tileBottom, `filtered row ${i}: tile above the title`).toBeLessThanOrEqual(m.bodyTop + 1);
+  }
 });
 
 test("trio currency: '100 $' and '10 %' stay in the number's span", async ({ page }) => {
