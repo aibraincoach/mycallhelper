@@ -4,12 +4,13 @@ import { previewLang } from "./i18n-helpers";
 
 // Issue 282 item 8: the 404 keeps the full top bar, puts "I can't find this page." in Literata
 // 400 56px (36px phones) 120px from the top with the 18px line 12px below and the black pill
-// 24px under the line, and the olive band below the fold; 404 is the one page allowed to scroll.
+// 24px under the line, and the olive band 48px under the pill. The page scrolls only
+// where hero plus band don't fit; then a More below pill leads to the end of the box.
 
 test.describe("404 band", () => {
   test.use({ allowedConsoleErrors: [/404/] });
 
-  test("phone 390x844: full top bar, 36px title at 120px, pill 24px below, band below the fold", async ({ page }) => {
+  test("phone 390x844: full top bar, 36px title at 120px, pill 24px below, band 48px under the pill", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${APP}missing-page`);
     await waitForHydration(page);
@@ -19,6 +20,7 @@ test.describe("404 band", () => {
       const title = document.querySelector('[data-testid="not-found"] h1')!;
       const line = document.querySelector('[data-testid="not-found"] p')!;
       const pill = document.querySelector('[data-testid="not-found"] a')!;
+      const pillRect = pill.getBoundingClientRect();
       const band = document.querySelector('[data-testid="not-found-band"]')!;
       const card = band.firstElementChild as HTMLElement;
       const bandTitle = card.querySelector("p")!;
@@ -43,6 +45,7 @@ test.describe("404 band", () => {
           gap: pill.getBoundingClientRect().top - line.getBoundingClientRect().bottom,
           bg: getComputedStyle(pill).backgroundColor,
           radius: getComputedStyle(pill).borderTopLeftRadius,
+          bottom: pillRect.bottom,
         },
         band: {
           bg: bcs.backgroundColor,
@@ -78,9 +81,9 @@ test.describe("404 band", () => {
     expect(m.pill.radius).toBe("999px");
     expect(m.band.bg).toBe("rgb(201, 214, 91)");
     expect(m.band.radius).toBe("24px");
-    expect(m.band.margin).toBe("64px 16px");
-    expect(m.band.top, "band starts below the fold").toBeGreaterThan(m.innerH);
-    expect(m.scrollH, "the page scrolls to the band").toBeGreaterThan(m.innerH);
+    expect(m.band.margin).toBe("0px 16px 64px");
+    expect(m.band.top - m.pill.bottom, "band 48px under the pill").toBeCloseTo(48, 0);
+    expect(m.scrollH, "hero plus band fit at 390x844 100%").toBeLessThanOrEqual(m.innerH);
     expect(m.card.bg).toBe("rgb(255, 255, 255)");
     expect(m.card.radius).toBe("16px");
     expect(m.card.padding).toBe("24px");
@@ -112,7 +115,7 @@ test.describe("404 band", () => {
     }
   });
 
-  test("laptop 1280x800: 56px title, band margin 64px 40px", async ({ page }) => {
+  test("laptop 1280x800: 56px title, band on the first screen", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${APP}missing-page`);
     await waitForHydration(page);
@@ -132,11 +135,11 @@ test.describe("404 band", () => {
     expect(m.size).toBeCloseTo(56, 0);
     expect(m.top).toBeCloseTo(120, 0);
     expect(m.bandW).toBeCloseTo(m.innerW - 80, 0);
-    expect(m.bandTop).toBeGreaterThan(m.innerH);
+    expect(m.bandTop, "band on the first screen at 1280x800").toBeLessThan(m.innerH);
     expect(m.scrollX).toBe(0);
   });
 
-  test("320x568 200%: scrolls down without sideways scroll or mid-word breaks", async ({ page }) => {
+  test("320x568 200%: band 48px under the pill, scrolls down without sideways scroll or mid-word breaks", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.goto(`${APP}missing-page`);
@@ -145,11 +148,13 @@ test.describe("404 band", () => {
     const m = await page.evaluate(() => ({
       scrollX: document.documentElement.scrollWidth - window.innerWidth,
       scrollH: document.documentElement.scrollHeight - window.innerHeight,
-      band: document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect().top,
+      gap:
+        document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect().top -
+        document.querySelector('[data-testid="not-found-go"]')!.getBoundingClientRect().bottom,
     }));
     expect(m.scrollX).toBe(0);
     expect(m.scrollH).toBeGreaterThan(0);
-    expect(m.band).toBeGreaterThan(568);
+    expect(m.gap, "band 48px under the pill").toBeCloseTo(48, 0);
     expect(await midWordBreaks(page)).toEqual([]);
   });
 
@@ -229,4 +234,92 @@ for (const c of [
     });
   }
 }
+
+  // Designer (404): the olive box starts 48px under Go to My calls, every size.
+  for (const c of [
+    { name: "390x844", width: 390, height: 844 },
+    { name: "320x568", width: 320, height: 568 },
+    { name: "768x1024", width: 768, height: 1024 },
+    { name: "1440x900", width: 1440, height: 900 },
+  ] as const) {
+    for (const step of [0, 4] as const) {
+      for (const lang of ["en", "fr", "es"] as const) {
+        test(`404 gap ${c.name} ${step === 0 ? "100" : "200"}% ${lang}: band 48px under the pill`, async ({ page }) => {
+          await page.setViewportSize({ width: c.width, height: c.height });
+          await seedSettings(page, { textStep: step, contrast: "normal" });
+          if (lang !== "en") await previewLang(page, lang);
+          await page.goto(`${APP}missing-page`);
+          await waitForHydration(page);
+          await page.evaluate(() => document.fonts.ready);
+          const gap = await page.evaluate(() => {
+            const pill = document.querySelector('[data-testid="not-found-go"]')!.getBoundingClientRect();
+            const band = document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect();
+            return band.top - pill.bottom;
+          });
+          expect(gap, `404 gap ${c.name} ${lang}`).toBeCloseTo(48, 0);
+        });
+      }
+    }
+  }
+
+  // Designer (404): at 100% on these screens the whole page fits: no scroll, no pill.
+  for (const c of [
+    { name: "390x844", width: 390, height: 844 },
+    { name: "360x780", width: 360, height: 780 },
+    { name: "430x932", width: 430, height: 932 },
+  ] as const) {
+    for (const lang of ["en", "fr", "es"] as const) {
+      test(`404 fits ${c.name} 100% ${lang}: whole page on screen, no pill`, async ({ page }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: 0, contrast: "normal" });
+        if (lang !== "en") await previewLang(page, lang);
+        await page.goto(`${APP}missing-page`);
+        await waitForHydration(page);
+        await page.evaluate(() => document.fonts.ready);
+        const m = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
+          sideways: document.documentElement.scrollWidth - window.innerWidth,
+        }));
+        expect(m.sideways, "no sideways scroll").toBe(0);
+        expect(m.overflow, "whole page fits").toBeLessThanOrEqual(1);
+        await expect(page.getByTestId("more-below")).toHaveCount(0);
+      });
+    }
+  }
+
+  // Designer (404): at 390x844 200% the page scrolls; the box top is on the first
+  // screen, the pill shows, and it is gone at the end. It never covers a link.
+  for (const lang of ["en", "fr", "es"] as const) {
+    test(`404 scrolls 390x844 200% ${lang}: pill shows, then gone at the end`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await seedSettings(page, { textStep: 4, contrast: "normal" });
+      if (lang !== "en") await previewLang(page, lang);
+      await page.goto(`${APP}missing-page`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      const pill = page.getByTestId("more-below");
+      await expect(pill).toHaveAttribute("data-shown", "true");
+      const top = await page.evaluate(() => ({
+        bandTop: document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect().top,
+        innerH: window.innerHeight,
+      }));
+      expect(top.bandTop, "box top on the first screen").toBeLessThan(top.innerH);
+      // Ride down: wherever the pill shows, it covers neither link.
+      const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      expect(max, "page scrolls").toBeGreaterThan(0);
+      for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+        await page.evaluate((y) => window.scrollTo(0, y), max * f);
+        await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const state = await page.evaluate(() => {
+          const frame = document.querySelector('[data-testid="more-below"]');
+          if (!frame || frame.getAttribute("data-shown") !== "true" || frame.getAttribute("data-avoided") === "true") return "hidden";
+          const p = frame.querySelector("button")!.getBoundingClientRect();
+          const links = [...document.querySelectorAll('[data-testid="not-found-go"], [data-testid="not-found-sample"]')].map((a) => a.getBoundingClientRect());
+          return links.some((b) => b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right) ? "OVERLAP" : "clear";
+        });
+        expect(state, `no pill over a link at ${Math.round(f * 100)}% down`).not.toBe("OVERLAP");
+      }
+      await expect(pill).toHaveAttribute("data-shown", "false");
+    });
+  }
 });

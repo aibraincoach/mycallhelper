@@ -18,6 +18,13 @@
   height: calc(var(--pill-h, 44px) + 36px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(to bottom, transparent, var(--more-fade, var(--color-page)));
 }
+/* Designer (404): while the pill would cover an avoided link, it waits until clear. */
+.moreBelow[data-avoided="true"] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms, visibility 0s 160ms;
+}
+.moreBelow[data-avoided="true"] .pill { pointer-events: none; }
 /* At the bottom of a scrolling box, above a pinned bar: no safe area, the bar has it. */
 .moreBelow[data-in-box] { position: absolute; padding-bottom: 12px; }
 .moreBelow[data-in-box]::before { height: calc(var(--pill-h, 44px) + 36px); }

@@ -12,7 +12,7 @@ const OVERLAP_PX = 64;
  * With `scroller`, the same at the bottom of that box: put it straight after the box, in a
  * positioned parent. A target taller than the box must be its last line, not the whole block.
  */
-export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null> }) {
+export function MoreBelow({ target, scroller, avoid }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; avoid?: RefObject<HTMLElement | null>[] }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -50,6 +50,37 @@ export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement 
     observer.observe(el);
     return () => observer.disconnect();
   }, [target, scroller]);
+
+  // Designer (404): the pill waits while it would cover one of the avoided links. The
+  // fixed pill is compared with their real rects on scroll, resize, fonts and every show
+  // flip; data-avoided hides pill and fade exactly like shown=false, without touching the
+  // observer state, so the pill comes back by itself once the scroll clears the links.
+  useEffect(() => {
+    if (!avoid?.length) return;
+    const frame = box.current;
+    let dead = false;
+    const check = () => {
+      if (dead) return;
+      const p = pill.current?.getBoundingClientRect();
+      const hit =
+        !!p &&
+        p.width > 0 &&
+        avoid.some((r) => {
+          const b = r.current?.getBoundingClientRect();
+          return !!b && b.width > 0 && b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right;
+        });
+      if (frame) frame.dataset.avoided = hit ? "true" : "false";
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    document.fonts?.ready.then(check).catch(() => {});
+    return () => {
+      dead = true;
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, [avoid, shown]);
 
   if (shown === null) return null;
 

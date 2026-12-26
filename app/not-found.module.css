@@ -1,5 +1,6 @@
 /* Granola 404 (issue 282): full top bar kept; serif message 120px from the top, centred,
-   black pill 24px below; the olive band sits below the fold and the page scrolls. */
+   black pill 24px below; the olive band starts 48px under the pill. The page scrolls
+   only where the hero plus the band don't fit; then a More below pill leads down. */
 
 .nfPage {
   width: 100%;
@@ -7,7 +8,6 @@
 }
 
 .nfHero {
-  min-height: calc(100dvh - var(--bar-height));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -15,6 +15,8 @@
   gap: var(--space-5);
   padding-top: calc(120px - var(--bar-height));
   padding-inline: var(--space-4);
+  /* Designer (404): the olive box starts 48px under Go to My calls, at every size. */
+  padding-bottom: calc(var(--space-6) + var(--space-4));
   box-sizing: border-box;
 }
 
@@ -67,13 +69,21 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The band: olive-green, radius 24, margin 64px 40px; a white card inside with 40px padding. */
+/* The band: olive-green, radius 24, margin 64px 40px; a white card inside with 40px padding.
+   Designer (404): no top margin of its own; the hero's 48px puts it under the pill. */
 .nfBand {
-  margin: calc(var(--space-6) * 2) calc(var(--space-6) + var(--space-2));
+  margin: 0 calc(var(--space-6) + var(--space-2)) calc(var(--space-6) * 2);
   padding: var(--space-5);
   border-radius: var(--radius-404-band);
   background: var(--color-404-band);
   box-sizing: border-box;
+}
+
+/* What the More below pill watches: the very end of the olive box. */
+.nfBandEnd {
+  display: block;
+  width: 1px;
+  height: 1px;
 }
 
 .nfBandCard {
