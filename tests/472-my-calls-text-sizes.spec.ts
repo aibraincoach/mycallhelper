@@ -60,6 +60,10 @@ const read = (page: Page) =>
       start: px(button),
       link: link ? px(link) : null,
       icon: icon.width / px(button),
+      gap: parseFloat(css.columnGap) / px(button),
+      // On one line the label starts right after the gap; on two its box takes the width that is left.
+      shownGap: words.height < 1.5 * parseFloat(css.lineHeight) ? (words.left - icon.right) / px(button) : null,
+      offCentre: Math.abs((icon.top + icon.bottom) / 2 - (words.top + words.bottom) / 2),
       beside: icon.right <= words.left && icon.top < words.bottom && icon.bottom > words.top,
       split,
       height: b.height,
@@ -88,6 +92,9 @@ for (const lang of ["en", "fr", "es"])
           expect.soft(m.start, `${cell}: Start listening`).toBeCloseTo(Math.min((width < 500 ? 27 : 22) * scale, 32), 1);
           if (m.link !== null) expect.soft(m.link, `${cell}: Try a sample call`).toBeCloseTo(Math.min(22 * scale, 28), 1);
           expect.soft(m.icon, `${cell}: the icon is 0.9em`).toBeCloseTo(0.9, 1);
+          expect.soft(m.gap, `${cell}: the gap is 0.4em`).toBeCloseTo(0.4, 2);
+          if (m.shownGap !== null) expect.soft(m.shownGap, `${cell}: the gap as drawn`).toBeCloseTo(0.4, 1);
+          expect.soft(m.offCentre, `${cell}: the icon is centred on the label's lines`).toBeLessThanOrEqual(1.5);
           expect.soft(m.beside, `${cell}: the icon is left of the label`).toBe(true);
           expect.soft(m.split, `${cell}: words broken in the label`).toEqual([]);
           expect.soft(m.height, `${cell}: button height`).toBeGreaterThanOrEqual(56);
