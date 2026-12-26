@@ -7,11 +7,6 @@ import { openScripted, routeChecks, SARAH, say } from "./listening-script";
 // Slice 36 (#86): the Be careful screen beside its boards (design/fixes/*Careful*.png),
 // the same size, text step and call as each board.
 const OUT = path.join(__dirname, "..", "proof", "be-careful", "after");
-// G4: the drop level each board used (keys name the listening board each was made from).
-const LEVELS: Record<string, number> = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "..", "design", "fixes", "careful-levels.json"), "utf8"),
-);
-const ORDER = ["drop-reason", "drop-careful-line", "short-todo", "drop-hearing"];
 
 const BOARDS = [
   { name: "PadLCareful", width: 1180, height: 740, step: 0 },
@@ -62,14 +57,13 @@ for (const b of BOARDS) {
       };
     });
     fs.writeFileSync(path.join(OUT, `${b.name}.json`), JSON.stringify(m));
-    // V3 card (hit list item 3): the taller 30px heading and 19px to-do change the fit on the
-    // XL boards: LapCarefulXL now fits with no drops, PhoneCarefulXL needs the short to-do.
-    const V3_LEVELS: Record<string, number> = { LapCarefulXL: 0, PhoneCarefulXL: 3 };
-    const level = V3_LEVELS[b.name] ?? LEVELS[b.name.replace("Careful", "Listen")];
-    expect(m.drops, `${b.name} uses the drop level ${level}`).toEqual(ORDER.slice(0, level));
+    // #437: a warning never gives up a word, at any size.
+    expect(m.drops, `${b.name} uses no drop or short step`).toEqual([]);
+    for (const words of [".reason-quote", ".reason-why", ".v4-careful-todo"])
+      await expect(page.locator(`[data-testid="status-careful"] ${words}`).first()).toBeVisible();
     // The quote and the icon, as drawn.
-    if (level < 1) await expect(page.getByTestId("reason")).toContainText("They said: “It'll be cut off today.”");
-    await expect(page.locator(".careful-icon")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.getByTestId("reason")).toContainText("They said: “It'll be cut off today.”");
+    await expect(page.locator('[data-testid="status-careful"] h2 svg')).toHaveAttribute("aria-hidden", "true");
     const hot = page.locator(".note-hot");
     await expect(hot).toContainText("Says my account will be cut off today");
     await expect(hot).toHaveCSS("font-weight", "700");
