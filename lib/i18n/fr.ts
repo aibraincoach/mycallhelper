@@ -655,7 +655,7 @@ export const fr: Messages = {
         q: "Est-ce enregistré?",
         p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
         p3: "Vos notes sont gardées sur cet appareil. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
-        sayThisIntro: `Au début d'un appel, je vous demanderai de dire${NB}: `,
+        sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
       },
       person: {
         q: "Comment ajouter mon proche?",

@@ -7,9 +7,9 @@ import { messages } from "../lib/i18n";
 // Designer ruling, issue #466 / #481: the explanation is the last paragraph
 // of Help's recording answer, reusing the call's exact spoken line and rationale.
 const INTRO = {
-  en: "When a call starts, I'll ask you to say: ",
-  fr: "Au début d'un appel, je vous demanderai de dire\u00a0: ",
-  es: "Cuando empiece una llamada, le pediré que diga: ",
+  en: "Because I write down what is said, when a call starts I'll ask you to say: ",
+  fr: "Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire\u00a0: ",
+  es: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
 };
 
 for (const lang of ["en", "fr", "es"] as const) {
