@@ -143,6 +143,10 @@
   border-radius: 10px;
   text-decoration: none;
   white-space: nowrap;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 .back:focus-visible {
