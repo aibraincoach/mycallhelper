@@ -67,6 +67,9 @@
 }
 
 .titleRow {
+  /* Issue 428: the title is full width and the more button sits at the top
+     right over it. The button stays after the title in the DOM and Tab order. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -75,9 +78,13 @@
 
 /* Issue 282: the round "⋯" More button and its menu (Rename, Read aloud, Email, Delete). */
 .moreWrap {
-  position: relative;
-  flex: none;
-  margin-left: auto;
+  /* Issue 428: pinned at the top right of the title row, over the reserve.
+     Flex, so the button centers in the wrap instead of sitting on a text
+     baseline that grows with the text. The menu stays absolute inside it. */
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
 }
 
 .moreButton {
@@ -166,6 +173,8 @@
 /* Serif title (issue 282): Literata 400, 40px on laptop and 30px on phones. */
 .title {
   flex: 1 1 auto;
+  /* Level with the 44px button where the line is shorter than it. */
+  padding-top: max(0px, calc((44px - 1lh) / 2));
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.01em;
@@ -178,6 +187,15 @@
   /* Slice 34 (issue 125): a word wider than the screen wraps instead of
      running off it. Words that fit are never broken. */
   overflow-wrap: break-word;
+}
+
+/* Issue 428: the more button reserves its 56px on the title's first line only;
+   lines below use the full width. */
+.title::before {
+  content: "";
+  float: right;
+  width: 56px;
+  height: max(1lh, calc(22px + 0.5lh));
 }
 
 @media (max-width: 499.98px) {

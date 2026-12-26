@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
 import { sendHelperEmailForCall } from "../lib/helper-email/send-from-call";
 import type { CallRecord } from "../lib/db";
@@ -212,6 +212,7 @@ test.describe("420 nothing heard", () => {
           return {
             inside: at.left >= row.left && at.right <= row.right && at.top >= row.top && at.bottom <= row.bottom,
             sideways: document.documentElement.scrollWidth - innerWidth,
+            labelPx: parseFloat(getComputedStyle(el).fontSize),
             ring: { width: box.width, height: box.height, style: dot.borderTopStyle, edge: parseFloat(dot.borderTopWidth) >= 1, fill: dot.backgroundColor },
             color: dot.borderTopColor,
           };
@@ -219,11 +220,16 @@ test.describe("420 nothing heard", () => {
         // At this size the words take two lines, as "No warning signs" does; none may be cut.
         expect(seen.inside, "every word of the label is inside its row").toBe(true);
         expect(seen.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
-        expect(seen.ring, "a hollow 8px ring").toEqual({ width: 8, height: 8, style: "solid", edge: true, fill: "rgba(0, 0, 0, 0)" });
+        expect(seen.ring.width, "dot is 0.55em of the label").toBeGreaterThan(seen.labelPx * 0.55 - 0.7);
+        expect(seen.ring.width, "dot is 0.55em of the label").toBeLessThan(seen.labelPx * 0.55 + 0.7);
+        expect(seen.ring.height, "dot is 0.55em of the label").toBeGreaterThan(seen.labelPx * 0.55 - 0.7);
+        expect(seen.ring.height, "dot is 0.55em of the label").toBeLessThan(seen.labelPx * 0.55 + 0.7);
+        expect(seen.ring, "a hollow ring").toMatchObject({ style: "solid", edge: true, fill: "rgba(0, 0, 0, 0)" });
         if (contrast === "high") {
           expect(seen.color, "black ring").toBe("rgb(0, 0, 0)");
           await page.goto(`${APP}call?id=silent-6-${lang}-${contrast}`);
           await waitForHydration(page);
+          await expect(page.getByTestId("verdict-card")).toBeVisible();
           const edge = await page.evaluate(() => {
             const card = document.querySelector('[data-testid="verdict-card"]')!;
             return getComputedStyle(card).borderColor;
@@ -233,4 +239,64 @@ test.describe("420 nothing heard", () => {
       });
     }
   }
+});
+
+test.describe("420 pictures", () => {
+  const LONG = "Call about your account at 1-888-495-8501 being cut off today, please stay on the line";
+
+  async function seedPic(page: import("@playwright/test").Page, id: string, title: string): Promise<void> {
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async ({ id, title }) => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+      await db.putCall({
+        id,
+        startTime: new Date().toISOString(),
+        length: 60,
+        title,
+        about: [],
+        notes: [],
+        fullText: "",
+        verdict: "ok",
+        reasons: [],
+        todoStates: {},
+        falseAlarm: false,
+        hungUp: false,
+      });
+    }, { id, title });
+  }
+
+  test("call page 320x568 150% with a phone number title", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 2, contrast: "normal" });
+    await seedPic(page, "pic-num", "Call from 1-888-495-8501");
+    await page.goto(`${APP}call?id=pic-num`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("verdict-card")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: proofPath("420-nothing-heard/call-320x568-150.png"), fullPage: true });
+  });
+
+  for (const step of [0, 4] as const) {
+    test(`call page 390x844 ${step === 0 ? 100 : 200}% with a long title`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await seedPic(page, "pic-long", LONG);
+      await page.goto(`${APP}call?id=pic-long`);
+      await waitForHydration(page);
+      await expect(page.getByTestId("verdict-card")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: proofPath(`420-nothing-heard/call-390x844-long-${step === 0 ? 100 : 200}.png`), fullPage: true });
+    });
+  }
+
+  test("My calls 320x568 200%", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await seedPic(page, "pic-row", "Call from 1-888-495-8501");
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: proofPath("420-nothing-heard/mycalls-320x568-200.png"), fullPage: true });
+  });
 });

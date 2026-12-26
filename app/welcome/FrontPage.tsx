@@ -6,6 +6,7 @@ import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
+import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import styles from "./front.module.css";
 /** Issue 430 (designer ruling): numbers never break inside. Words with a digit
     ride in a nowrap span; two numeric-ish words in a row join with a no-break
@@ -22,16 +23,7 @@ function breakableAddress(text: string) {
   return out;
 }
 
-const NUMISH = /[0-9$€£¥%]/;
-function unbrokenNumbers(text: string) {
-  const tokens = text.split(/\s+/);
-  const out: ReactNode[] = [];
-  tokens.forEach((tok, i) => {
-    if (i > 0) out.push(NUMISH.test(tokens[i - 1]) && NUMISH.test(tok) ? "\u00A0" : " ");
-    out.push(/\d/.test(tok) ? <span key={i} className={styles.nw}>{tok}</span> : tok);
-  });
-  return out;
-}
+/* Issue 446: one shared numbers rule (components/UnbrokenNumbers). */
 
 /**
  * The front page at /. The product overview that lived on antiscamtools.tech until it was taken

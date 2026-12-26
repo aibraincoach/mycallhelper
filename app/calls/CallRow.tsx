@@ -10,6 +10,7 @@ import { listTitle } from "@/lib/calls/list-line";
 import { shownVerdict } from "@/lib/summary/display";
 import styles from "@/app/my-calls/my-calls.module.css";
 import { useT } from "@/lib/i18n/react";
+import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 
 const STATUS: Record<string, string> = {
   "verdict-ok": styles.statusOk,
@@ -39,7 +40,7 @@ export function CallRow({ call, now, showDay = true }: { call: CallRecord & { ab
         <span className={styles.dateDay}>{day}</span>
       </span>
       <span className={styles.callRowBody}>
-        <span className={styles.callRowTitle}>{listTitle(call, t)}</span>
+        <span className={styles.callRowTitle}>{unbrokenNumbers(listTitle(call, t))}</span>
         <span className={styles.callRowMeta}>{formatRowMeta(call.startTime, call.length, now, t, !showDay)}</span>
         <span className={`${styles.status} ${status}`} data-verdict={silent ? "none" : shown} data-testid="call-row-label">
           <span className={styles.statusDot} aria-hidden="true" />
