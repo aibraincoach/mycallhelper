@@ -21,7 +21,7 @@ export function NotFound() {
       </section>
       <section className={styles.nfBand} data-testid="not-found-band">
         <div className={styles.nfBandCard}>
-          <p className={styles.nfBandTitle}>{t.notFound.bandTitle}</p>
+          <p data-testid="not-found-band-title" className={styles.nfBandTitle}>{t.notFound.bandTitle}</p>
           <Link href="/demo" className={styles.nfBandButton} data-testid="not-found-sample" onClick={() => {primeDemoAudio(); rememberSampleStart(window.location.pathname)}}>
             {t.myCalls.trySample}
           </Link>

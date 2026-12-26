@@ -123,6 +123,9 @@
   .nfTitle {
     font-size: min(calc(36px * var(--text-scale)), 48px);
   }
+  .nfBandTitle {
+    font-size: min(calc(40px * var(--text-scale)), 48px);
+  }
 }
 
 /* Narrowest phones: keep the band card's copy readable without a mid-word break. */

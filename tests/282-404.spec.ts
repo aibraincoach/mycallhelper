@@ -95,16 +95,20 @@ test.describe("404 band", () => {
 
   test("430x932 headline stops growing at 48px", async ({ page }) => {
     const sizes: number[] = [];
+    const band: number[] = [];
     for (const step of [0, 1, 2, 3, 4] as const) {
       await page.setViewportSize({ width: 430, height: 932 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await page.goto(`${APP}missing-page`);
       await waitForHydration(page);
       sizes.push(await page.getByTestId("not-found").getByRole("heading", { level: 1 }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+      band.push(await page.getByTestId("not-found-band-title").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
     }
     expect(sizes.map((s) => Math.round(s))).toEqual([36, 45, 48, 48, 48]);
+    expect(band.map((s) => Math.round(s))).toEqual([40, 48, 48, 48, 48]);
     for (let i = 1; i < sizes.length; i++) {
       expect(sizes[i], `step ${i} never smaller than step ${i - 1}`).toBeGreaterThanOrEqual(sizes[i - 1]);
+      expect(band[i], `band step ${i} never smaller than step ${i - 1}`).toBeGreaterThanOrEqual(band[i - 1]);
     }
   });
 
