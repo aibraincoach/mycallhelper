@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { FACTS } from "@/lib/facts/facts";
+import { en } from "@/lib/i18n/en";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, sampleReply, say } from "./listening-script";
 
 // Issue 413: STOP is there at once. And the designer's one rule (components/useBarFit.ts): every
@@ -16,7 +17,8 @@ const withFact = (text: string) => {
   return { ...reply, reasons: (reply.reasons ?? []).map((x) => ({ ...x, why: LONGEST.says, fact: { id, sourceName, sourceUrl, checkedOn } })) };
 };
 
-const pill = (page: Page) => page.getByTestId("more-below").locator("button");
+// "More below" only: once the whole card shows, the same pill may read "Notes below" (issue 444).
+const pill = (page: Page) => page.locator('[data-testid="more-below"]:not([data-kind="notes"]) button');
 
 async function open(page: Page, width: number, height: number, textStep: 0 | 1 | 2 | 3 | 4, fact = false): Promise<void> {
   await page.setViewportSize({ width, height });
@@ -92,7 +94,7 @@ const readable = (page: Page, level: "careful" | "stop") =>
     }
     const unpinned = document.querySelector<HTMLElement>(".listening")!.dataset.barFit === "unpinned";
     const from = document.querySelector(unpinned ? '[data-testid="top-bar"]' : "[data-listening-body]")!.getBoundingClientRect();
-    const more = document.querySelector('[data-testid="more-below"][data-shown="true"] button');
+    const more = document.querySelector('[data-testid="more-below"][data-shown="true"]:not([data-kind="notes"]) button');
     return { tops, bottoms, from: unpinned ? from.bottom : from.top, pillTop: more?.getBoundingClientRect().top ?? null };
   }, `status-${level}`);
 
@@ -157,7 +159,7 @@ test("a jump past the end of the card hides the pill", async ({ page }) => {
   await expect(pill(page)).toBeHidden();
 });
 
-for (const level of ["careful", "stop", "problem"] as const) {
+for (const level of ["careful", "stop", "problem", "quiet"] as const) {
   test(`nothing in the ${level} card is hidden without the pill, at any size`, async ({ page }) => {
     test.setTimeout(120_000);
     await open(page, 390, 844, 0, true);
@@ -165,6 +167,10 @@ for (const level of ["careful", "stop", "problem"] as const) {
       await say(page, SAMPLE_LINES[0]);
       await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("d"));
       await expect(page.getByTestId("problem-d")).toBeVisible();
+    } else if (level === "quiet") {
+      await say(page, SAMPLE_LINES[0]);
+      await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"));
+      await expect(page.getByTestId("status-quiet")).toBeVisible();
     } else await upTo(page, level);
     // Every word, at every size: nothing is dropped or shortened to make the card fit.
     const words =
@@ -172,8 +178,10 @@ for (const level of ["careful", "stop", "problem"] as const) {
         ? ["Don't give out any information. Ask who they are and say you'll call back.", "They said:", LONGEST.says]
         : level === "stop"
           ? ["Hang up now.", "Read me the code we just texted you", "Your notes are still below.", "I emailed Sarah", "This is a false alarm"]
-          : ["hang up and call back", "Try again"];
-    const id = level === "problem" ? "problem-d" : `status-${level}`;
+          : level === "quiet"
+            ? [en.listening.quietCard.title, en.listening.quietCard.fix, en.listening.quietCard.why, en.help.moreHelp]
+            : ["hang up and call back", "Try again"];
+    const id = level === "problem" ? "problem-d" : level === "quiet" ? "status-quiet" : `status-${level}`;
     const seen = new Set<string>();
     for (const step of [0, 1, 2, 3, 4]) {
       await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
@@ -200,7 +208,7 @@ for (const level of ["careful", "stop", "problem"] as const) {
           const card = document.querySelector(`[data-testid="${id}"]`)!;
           // Short windows have no bar on Be careful: Stop is in the top bar there.
           const bar = document.querySelector('[data-testid="listen-bar"]')?.getBoundingClientRect() ?? new DOMRect(0, innerHeight, 1, 0);
-          const more = document.querySelector('[data-testid="more-below"][data-shown="true"] button');
+          const more = document.querySelector('[data-testid="more-below"][data-shown="true"]:not([data-kind="notes"]) button');
           const fit = document.querySelector<HTMLElement>(".listening")!.dataset.barFit!;
           const body = document.querySelector("[data-listening-body]")!.getBoundingClientRect();
           const top = fit === "unpinned" ? 0 : body.top;
@@ -232,7 +240,7 @@ for (const level of ["careful", "stop", "problem"] as const) {
           expect(m.barIn, `${cell}: the bar is on screen`).toBe(true);
           if (m.over > 1) expect(m.pill, `${cell}: ${m.over}px of words are hidden, so the pill shows`).toBe(true);
           // A line's box ends a few pixels below its letters.
-          if (m.over < -4) expect(m.pill, `${cell}: everything shows, so no pill`).toBe(false);
+          if (m.over < -4) expect(m.pill, `${cell}: everything shows, so no More below`).toBe(false);
         }
         if (m.fit === "pinned") expect(m.lines, `${cell}: three lines above the pill`).toBeGreaterThanOrEqual(3);
         expect(m.offCard, `${cell}: the fade is as wide as the card`).toBeLessThanOrEqual(1);

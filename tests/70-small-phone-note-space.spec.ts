@@ -21,28 +21,46 @@ async function noteSpace(page: import("@playwright/test").Page) {
   });
 }
 
-test("at 320x500 200% after I said it, the note keeps two lines and fits", async ({ page }) => {
+/** Scrolled to, the newest note is on screen and nothing lies over its first line. */
+async function noteInView(page: import("@playwright/test").Page) {
+  const note = page.getByTestId("note").last();
+  await note.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  expect(
+    await note.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, Math.max(r.top, 0) + 12);
+      return r.height > 0 && !!at && (el.contains(at) || at.contains(el));
+    }),
+    "the newest note can be read",
+  ).toBe(true);
+}
+
+test("at 320x500 200% the note keeps two lines and can be read", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
+  await expect(page.getByTestId("note").first()).toBeAttached({ timeout: 10_000 });
   await page.waitForTimeout(400);
   const root = page.getByTestId("listening");
-  await expect(root).toHaveAttribute("data-fits", "true");
+  // Issue 444: the card's words and the notes share one scroll here, with "More below".
+  await expect(root).toHaveAttribute("data-bar-fit", "pinned");
+  await expect(page.getByTestId("more-below").locator("button")).toBeVisible();
   const { area, need } = await noteSpace(page);
   expect(area).toBeGreaterThanOrEqual(need - 1);
+  await noteInView(page);
 });
 
-test("before the first note, the Say this first box stays and the screen fits (320x500 200%)", async ({ page }) => {
+test("before the first note, the tip card shows, with More below (320x500 200%)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await expect(page.getByTestId("note")).toHaveCount(0);
-  await expect(page.getByTestId("recording-reminder")).toBeVisible();
-  await expect(page.getByTestId("listening")).toHaveAttribute("data-fits", "true");
+  await expect(page.getByTestId("tip-card")).toBeVisible();
+  await expect(page.getByTestId("listening")).toHaveAttribute("data-bar-fit", "pinned");
+  await expect(page.getByTestId("more-below").locator("button")).toBeVisible();
 });
 
 test("while a problem shows, the quiet hearing state does not displace the problem card (320x500 200%)", async ({ page }) => {
@@ -51,7 +69,7 @@ test("while a problem shows, the quiet hearing state does not displace the probl
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
+  await expect(page.getByTestId("note").first()).toBeAttached({ timeout: 10_000 });
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
   const root = page.getByTestId("listening");
   await expect(root).toHaveAttribute("data-problem", "on");
@@ -59,16 +77,15 @@ test("while a problem shows, the quiet hearing state does not displace the probl
   await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
 });
 
-test("at 360x640 200% calm fits with the newest note visible", async ({ page }) => {
+test("at 360x640 200% in calm the newest note can be read", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await seedSettings(page, { textStep: 4, contrast: "high" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
   await say(page, SAMPLE_LINES[0]);
-  await page.getByRole("button", { name: "I said it" }).click();
+  await expect(page.getByTestId("note").first()).toBeAttached({ timeout: 10_000 });
   await page.waitForTimeout(400);
-  await expect(page.getByTestId("listening")).toHaveAttribute("data-fits", "true");
-  await expect(page.getByTestId("note")).toBeVisible();
+  await noteInView(page);
 });
 
 // S3 (PR 176's rule): the Notes h2 exists and is visually hidden at every size; the tabs say it.
