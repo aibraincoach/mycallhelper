@@ -120,7 +120,7 @@ test.describe("problem / error states", () => {
 test.describe("404 / not found", () => {
   test.use({ allowedConsoleErrors: [/404/] });
 
-  test("Granola 404: full top bar, serif 36 'I can't find this page.', olive pill, olive band below the fold", async ({ page }) => {
+  test("Granola 404: full top bar, serif 36 'I can't find this page.', olive pill, olive band 48px under the pill", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const res = await page.goto(`${APP}this-page-does-not-exist`);
     expect(res?.status()).toBe(404);
@@ -138,6 +138,7 @@ test.describe("404 / not found", () => {
       const cs = getComputedStyle(title);
       const btn = wrap.querySelector("a")!;
       const bcs = getComputedStyle(btn);
+      const br0 = btn.getBoundingClientRect();
       const band = document.querySelector('[data-testid="not-found-band"]')!;
       const bandCs = getComputedStyle(band);
       const card = band.firstElementChild as HTMLElement;
@@ -146,6 +147,7 @@ test.describe("404 / not found", () => {
       const bandBtn = card.querySelector("a")!;
       const r = wrap.getBoundingClientRect();
       const tr = title.getBoundingClientRect();
+      const lr = wrap.querySelector("p")!.getBoundingClientRect();
       const br = btn.getBoundingClientRect();
       return {
         align: getComputedStyle(wrap.firstElementChild!).alignItems,
@@ -153,7 +155,8 @@ test.describe("404 / not found", () => {
         weight: cs.fontWeight,
         size: parseFloat(cs.fontSize),
         titleTop: tr.top,
-        pillGap: br.top - tr.bottom,
+        lineGap: lr.top - tr.bottom,
+        pillGap: br.top - lr.bottom,
         bg: bcs.backgroundColor,
         color: bcs.color,
         radius: bcs.borderTopLeftRadius,
@@ -164,7 +167,7 @@ test.describe("404 / not found", () => {
           radius: bandCs.borderTopLeftRadius,
           margin: bandCs.margin,
           top: band.getBoundingClientRect().top,
-          belowFold: band.getBoundingClientRect().top > window.innerHeight,
+          gap: band.getBoundingClientRect().top - br0.bottom,
         },
         card: {
           bg: cardCs.backgroundColor,
@@ -192,6 +195,7 @@ test.describe("404 / not found", () => {
     expect(m.weight).toBe("400");
     expect(m.size).toBeCloseTo(36, 0);
     expect(m.titleTop).toBeCloseTo(120, 0);
+    expect(m.lineGap).toBeCloseTo(12, 0);
     expect(m.pillGap).toBeCloseTo(24, 0);
     // V3 olive primaries: the Go to My calls pill is the brand olive with white text.
     expect(m.bg).toBe("rgb(70, 82, 26)");
@@ -201,12 +205,12 @@ test.describe("404 / not found", () => {
     expect(m.centered).toBe(true);
     expect(m.band.bg).toBe("rgb(201, 214, 91)");
     expect(m.band.radius).toBe("24px");
-    expect(m.band.margin).toBe("64px 40px");
-    expect(m.band.belowFold, "band starts below the fold on 390x844").toBe(true);
-    expect(m.scrollH, "404 is the one page allowed to scroll").toBeGreaterThan(m.innerH);
+    expect(m.band.margin).toBe("0px 16px 64px");
+    expect(m.band.gap, "band 48px under the pill on 390x844").toBeCloseTo(48, 0);
+    expect(m.scrollH, "hero plus band fit at 390x844 100%").toBeLessThanOrEqual(m.innerH);
     expect(m.card.bg).toBe("rgb(255, 255, 255)");
     expect(m.card.radius).toBe("16px");
-    expect(m.card.padding).toBe("40px");
+    expect(m.card.padding).toBe("24px");
     expect(m.bandTitle.family).toContain("literata");
     expect(m.bandTitle.size).toBeCloseTo(40, 0);
     expect(m.bandTitle.text).toBe("Hear how it works in one minute.");
@@ -219,7 +223,7 @@ test.describe("404 / not found", () => {
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
-  test("laptop 404: Literata 56 title and the band below the fold", async ({ page }) => {
+  test("laptop 404: Literata 56 title and the band 48px under the pill", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${APP}no-such-page-here`);
     await waitForHydration(page);
@@ -238,13 +242,13 @@ test.describe("404 / not found", () => {
     });
     expect(m.size).toBeCloseTo(56, 0);
     expect(m.top).toBeCloseTo(120, 0);
-    expect(m.bandTop).toBeGreaterThan(m.innerH);
+    expect(m.bandTop, "band on the first screen at 1280x800").toBeLessThan(m.innerH);
     expect(m.bandW).toBeCloseTo(m.innerW - 80, 0);
     expect(m.scrollX).toBe(0);
   });
 
   for (const step of [0, 4] as const) {
-    test(`404 390x844 ${step === 0 ? "100" : "200"}%: band below the fold, the page scrolls`, async ({ page }) => {
+    test(`404 390x844 ${step === 0 ? "100" : "200"}%: band 48px under the pill`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await page.goto(`${APP}no-such-page-here`);
@@ -252,15 +256,13 @@ test.describe("404 / not found", () => {
       await expect(page.getByTestId("not-found")).toBeVisible();
       const m = await page.evaluate(() => {
         const band = document.querySelector('[data-testid="not-found-band"]')!;
+        const pill = document.querySelector('[data-testid="not-found-go"]')!.getBoundingClientRect();
         return {
-          overflow: document.documentElement.scrollHeight - window.innerHeight,
-          bandTop: band.getBoundingClientRect().top,
-          innerH: window.innerHeight,
+          gap: band.getBoundingClientRect().top - pill.bottom,
           scrollX: document.documentElement.scrollWidth - window.innerWidth,
         };
       });
-      expect(m.overflow, "404 scrolls").toBeGreaterThan(0);
-      expect(m.bandTop, "band starts below the fold").toBeGreaterThan(m.innerH);
+      expect(m.gap, "band 48px under the pill").toBeCloseTo(48, 0);
       expect(m.scrollX, "no sideways scroll").toBe(0);
     });
   }

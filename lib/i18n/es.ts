@@ -350,6 +350,7 @@ export const es: Messages = {
 
   notFound: {
     title: "No encuentro esta página.",
+    line: "Esta página no está aquí. Es posible que el enlace sea antiguo o esté mal escrito.",
     bandTitle: "Vea cómo funciona en un minuto.",
   },
 

@@ -355,6 +355,7 @@ export const fr: Messages = {
 
   notFound: {
     title: "Je ne trouve pas cette page.",
+    line: "Cette page n'existe pas. Le lien est peut-être ancien ou mal tapé.",
     bandTitle: "Découvrez comment ça fonctionne en une minute.",
   },
 
