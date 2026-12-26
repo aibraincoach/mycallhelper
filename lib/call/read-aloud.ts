@@ -1,5 +1,6 @@
 import type { CallRecord } from "@/lib/db";
 import { en, localeOf, type Messages } from "@/lib/i18n";
+import { heardNothing } from "@/lib/calls/heard-nothing";
 import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
 
 /**
@@ -11,6 +12,11 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   const parts: string[] = [];
   const shown = shownVerdict(call);
   if (call.title.trim()) parts.push(call.title.trim());
+  // Issue 420: a call with no words reads the new heading and line, not the verdict.
+  if (shown === "ok" && heardNothing(call)) {
+    parts.push(t.summary.noWords.heading, t.summary.noWords.line, t.summary.noWords.tip);
+    return parts.join(". ");
+  }
   const verdict = verdictCopy(call, t);
   parts.push(verdict.heading, verdict.body);
   if (shown === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);

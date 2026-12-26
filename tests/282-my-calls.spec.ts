@@ -26,7 +26,7 @@ async function seedCalls(page: Page, count = 3) {
           verdict: verdicts[i % 3],
           about: ["A call."],
           notes: [],
-          fullText: "",
+          fullText: i % 3 === 0 ? "Hello, this is Dr. Patel's office calling about your appointment." : "",
           reasons: [],
           todoStates: {},
           falseAlarm: false,
