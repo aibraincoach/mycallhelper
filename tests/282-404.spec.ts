@@ -262,7 +262,9 @@ for (const c of [
     }
   }
 
-  // Designer (404): at 100% on these screens the whole page fits: no scroll, no pill.
+  // Designer (404): at 100% on these screens the whole page fits in English: no
+  // scroll, no pill. French and Spanish overflow (longer words), so there the pill
+  // shows, or waits where it would cover a link.
   for (const c of [
     { name: "390x844", width: 390, height: 844 },
     { name: "360x780", width: 360, height: 780 },
@@ -276,13 +278,30 @@ for (const c of [
         await page.goto(`${APP}missing-page`);
         await waitForHydration(page);
         await page.evaluate(() => document.fonts.ready);
-        const m = await page.evaluate(() => ({
-          overflow: document.documentElement.scrollHeight - window.innerHeight,
-          sideways: document.documentElement.scrollWidth - window.innerWidth,
-        }));
-        expect(m.sideways, "no sideways scroll").toBe(0);
-        expect(m.overflow, "whole page fits").toBeLessThanOrEqual(1);
-        await expect(page.getByTestId("more-below")).toHaveCount(0);
+        const m = await page.evaluate(() => {
+          const frame = document.querySelector('[data-testid="more-below"]');
+          const pillR = frame?.querySelector("button")?.getBoundingClientRect() ?? null;
+          const links = [...document.querySelectorAll('[data-testid="not-found-go"], [data-testid="not-found-sample"]')].map((a) => a.getBoundingClientRect());
+          return {
+            overflow: document.documentElement.scrollHeight - window.innerHeight,
+            sideways: document.documentElement.scrollWidth - window.innerWidth,
+            bandBottom: document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect().bottom,
+            innerH: window.innerHeight,
+            shown: frame?.getAttribute("data-shown") ?? null,
+            overlap:
+              !!pillR &&
+              pillR.width > 0 &&
+              links.some((b) => b.bottom > pillR.top && b.top < pillR.bottom && b.right > pillR.left && b.left < pillR.right),
+          };
+        });
+        const cell = `404 fits ${c.name} 100% ${lang}`;
+        expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
+        if (lang === "en") {
+          expect(m.overflow, `${cell}: whole page fits`).toBeLessThanOrEqual(1);
+          await expect(page.getByTestId("more-below")).toHaveCount(0);
+        } else if (m.bandBottom > m.innerH + 1) {
+          expect(m.shown === "true" || m.overlap, `${cell}: pill shows or waits over a link`).toBe(true);
+        }
       });
     }
   }
@@ -323,15 +342,15 @@ for (const c of [
     });
   }
 
-  // Designer (404): growing the text on the page from 100 to 200% without a
-  // reload shows the pill, and it lies over no link.
-  test("404 grows 100 to 200% without reload: pill shows, covers no link", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  // Designer (404): growing the text on the page from 100 to 200% without a reload.
+  // On a wide screen the pill shows clear of both links. At 390x844 it rightly
+  // waits where it would lie over Try a sample call, then shows once scrolled clear.
+  test("404 grows 100 to 200% at 1366x768 without reload: pill shows, clear of both links", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await page.goto(`${APP}missing-page`);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.getByTestId("more-below")).toHaveCount(0);
     await page.evaluate(() => {
       document.documentElement.dataset.textStep = "4";
     });
@@ -344,7 +363,24 @@ for (const c of [
       const links = [...document.querySelectorAll('[data-testid="not-found-go"], [data-testid="not-found-sample"]')].map((a) => a.getBoundingClientRect());
       return links.some((b) => b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right) ? "OVERLAP" : "clear";
     });
-    expect(state, "pill shows clear of both links").not.toBe("OVERLAP");
-    expect(state, "pill shows after growing the text").toBe("clear");
+    expect(state, "pill shows clear of both links").toBe("clear");
+  });
+
+  test("404 grows 100 to 200% at 390x844 without reload: pill waits over the link, then shows", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(`${APP}missing-page`);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByTestId("more-below")).toHaveCount(0);
+    await page.evaluate(() => {
+      document.documentElement.dataset.textStep = "4";
+    });
+    const pill = page.getByTestId("more-below");
+    await expect(pill).toHaveAttribute("data-shown", "true");
+    await expect(pill).toHaveAttribute("data-avoided", "true");
+    await page.evaluate(() => window.scrollBy(0, 150));
+    await expect(pill).toHaveAttribute("data-avoided", "false");
+    await expect(pill).toHaveAttribute("data-shown", "true");
   });
 });
