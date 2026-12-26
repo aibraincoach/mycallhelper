@@ -20,7 +20,7 @@ const noEmail = (p: import("@playwright/test").Page) =>
   p.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
 
 const SCREENS = [
-  { id: "my-calls", url: APP, ready: "my-calls-screen" },
+  { id: "my-calls", url: MY_CALLS, ready: "my-calls-screen" },
   { id: "summary-ok", url: `${APP}call?id=s-ok`, ready: "verdict-card" },
   { id: "summary-careful", url: `${APP}call?id=s-careful`, ready: "verdict-card" },
   { id: "summary-stop", url: `${APP}call?id=s-stop`, ready: "verdict-card" },

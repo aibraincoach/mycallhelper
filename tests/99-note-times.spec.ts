@@ -26,14 +26,14 @@ test("note timestamps: notes show mm:ss and the call record keeps them", async (
     };
     return {
       noteTime: read('[data-testid="note-time"]'),
-      pill: read('[data-testid="listening-pill"]'),
+      timer: read('[data-testid="listening-timer"]'),
     };
   });
-  // Issue 278: note times and timers use Literata 500 tabular-nums; body digits use Inter Digits + Atkinson.
-  for (const name of ["noteTime", "pill"] as const) {
+  // PR #276 switched times to Atkinson tabular figures. V4 (PR #323) moved the timer into the bottom bar.
+  for (const name of ["noteTime", "timer"] as const) {
     const style = listeningTimes[name];
-    expect(style.family, `${name}: Literata`).toContain("literata");
-    expect(style.weight, `${name}: weight 500`).toBe("500");
+    expect(style.family, `${name}: Atkinson`).toContain("atkinson");
+    expect(style.weight, `${name}: weight 400`).toBe("400");
     expect(style.family, `${name}: not a mono face`).not.toContain("mono");
     expect(style.variant, `${name}: tabular figures`).toBe("tabular-nums");
   }

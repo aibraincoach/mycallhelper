@@ -33,7 +33,20 @@ async function englishOnPage(page: Page, list: string[]): Promise<string[]> {
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
       if (!parent || parent.closest("script, style, noscript, nextjs-portal")) continue;
-      const text = (node.textContent ?? "").trim();
+      // #446 / PR #449: React now renders titles as adjacent text nodes
+      // (with spans around numbers). Adjacent text is one string: compare it
+      // as a whole so a model-written "Call from ..." is not the dictionary
+      // label "Call". Single-node dictionary labels are still checked.
+      let previous = node.previousSibling;
+      while (previous?.nodeType === Node.COMMENT_NODE) previous = previous.previousSibling;
+      if (previous?.nodeType === Node.TEXT_NODE) continue;
+      let text = node.textContent ?? "";
+      for (let next = node.nextSibling; next; next = next.nextSibling) {
+        if (next.nodeType === Node.COMMENT_NODE) continue;
+        if (next.nodeType !== Node.TEXT_NODE) break;
+        text += next.textContent ?? "";
+      }
+      text = text.trim();
       if (set.has(text)) hits.push(`text "${text}" in <${parent.tagName.toLowerCase()}${parent.dataset.testid ? ` data-testid=${parent.dataset.testid}` : ""}>`);
     }
     for (const el of Array.from(document.body.querySelectorAll("*"))) {
@@ -44,6 +57,36 @@ async function englishOnPage(page: Page, list: string[]): Promise<string[]> {
     }
     return hits;
   }, list);
+}
+
+for (const split of [false, true]) {
+  test(`French saved call English scan detects an injected dictionary phrase (${split ? "split text nodes" : "one text node"})`, async ({ page }) => {
+    await previewLang(page, "fr");
+    const call = seededCalls("fr").stop;
+    await seed(page, { helper: SARAH_PHONE, calls: [call] });
+    await page.goto(`${APP}call?id=${call.id}`);
+    await waitForHydration(page);
+    await page.getByTestId("verdict-card").waitFor();
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("fr");
+    const list = needles("fr");
+    expect(await englishOnPage(page, list)).toEqual([]);
+    const phrase = en.myCalls.title;
+    expect(list).toContain(phrase);
+    await page.evaluate(({ phrase, split }) => {
+      const probe = document.createElement("p");
+      probe.dataset.testid = "english-scan-probe";
+      if (split) {
+        const at = phrase.indexOf(" ") + 1;
+        probe.append(document.createTextNode(phrase.slice(0, at)), document.createTextNode(phrase.slice(at)));
+      } else {
+        probe.textContent = phrase;
+      }
+      document.querySelector('[data-testid="verdict-card"]')!.append(probe);
+    }, { phrase, split });
+    expect(await englishOnPage(page, list)).toEqual([
+      `text "${phrase}" in <p data-testid=english-scan-probe>`,
+    ]);
+  });
 }
 
 type Screen = { name: string; firstVisit?: boolean; width?: number; run: (page: Page, lang: "fr" | "es") => Promise<void> };

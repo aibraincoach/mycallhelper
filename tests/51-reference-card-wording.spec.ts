@@ -2,26 +2,23 @@ import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
-// Designer 2:56: the calm screen is the Granola notes document. On iPad/laptop the "Hang up if
-// anyone asks for" list stays in the header; on phones it is one line under the title. The
-// green status card is removed; the "Say this first" box and notes fill the page.
+// V4 (issue #318, PR #323): the same rule is inside the calm tip card on every size.
 
 const SENTENCE = "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.";
 
-test("laptop: the same one line under the title, 17px muted, with card number (issue 282)", async ({ page }) => {
+test("laptop: the calm card rule, 19px bold, with card number (issue 318)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
   await openScripted(page, { helper: SARAH });
-  const rule = page.getByTestId("hangup-rule");
+  const rule = page.getByTestId("tip-card").locator(".v4-tip-rule");
   await expect(rule).toBeVisible();
   expect((await rule.innerText()).replace(/\s+/g, " ").trim()).toBe(SENTENCE);
   const style = await rule.evaluate((el) => {
     const cs = getComputedStyle(el);
-    return { size: cs.fontSize, color: cs.color };
+    return { size: cs.fontSize, color: cs.color, weight: cs.fontWeight };
   });
-  expect(style.size).toBe("17px");
-  expect(style.color).toBe("rgb(74, 75, 70)");
+  expect(style).toEqual({ size: "19px", color: "rgb(26, 26, 23)", weight: "700" });
   // The 4-bullet list is gone on every size.
   await expect(page.getByTestId("reference-card")).toHaveCount(0);
   await expect(page.locator(".ask-list")).toHaveCount(0);

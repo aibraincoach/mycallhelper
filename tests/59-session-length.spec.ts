@@ -556,8 +556,18 @@ test.describe("stopped card matrix", () => {
             expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
             const btn = page.getByTestId("session-stopped").getByRole("button", { name: "Start again" });
             await btn.scrollIntoViewIfNeeded();
-            // Issue 432: "More below" lay over the card's end; it goes once the end is on screen.
-            await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
+            // Issues #444 and #465: once the card ends, "More below" is gone, but
+            // "Notes below" must show if the newest note is still beyond the visible edge.
+            await expect(page.locator('[data-testid="more-below"][data-kind="card"][data-shown="true"]')).toHaveCount(0);
+            const notesPill = page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"]');
+            const noteBelow = () => page.getByTestId("note").last().evaluate((note) => {
+              const body = document.querySelector("[data-listening-body]")!.getBoundingClientRect();
+              const strip = document.querySelector('[data-testid="live-strip"]');
+              const edge = strip?.getClientRects().length ? strip.getBoundingClientRect().top : body.bottom;
+              return note.getBoundingClientRect().bottom > Math.min(edge, innerHeight) + 1;
+            });
+            await expect.poll(async () => (await notesPill.count()) === Number(await noteBelow())).toBe(true);
+            if (await notesPill.count()) await expect(notesPill.locator("button")).toHaveText("Notes below ↓");
             const b = await page.evaluate(() => {
               const el = document.querySelector<HTMLElement>('[data-testid="session-stopped"] button')!;
               const r = el.getBoundingClientRect();

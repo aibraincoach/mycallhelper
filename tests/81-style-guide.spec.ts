@@ -24,6 +24,16 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "sentence-case-labels", id: "lib/i18n/en:questions-read-the-help", note: "Main front-page link: keep" },
   { rule: "sentence-case-labels", id: "lib/i18n/en:when-your-browser-asks-press", note: "Main mic-step copy: keep" },
   { rule: "serial-comma", id: "lib/i18n/en:put-your-phone-on-speaker-next", note: "Main front-page copy: keep" },
+  // Issue 463, PM ruling Dec 26: keep the approved names, exact browser label and leading tick.
+  { rule: "sentence-case-labels", id: "lib/i18n/en:no-warning-signs", note: "Issue 463: tick before the first word; keep" },
+  { rule: "sentence-case-labels", id: "lib/i18n/en:ftc-report-to-congress-december-2025", note: "Issue 463: FTC, Congress and December are names; keep" },
+  { rule: "sentence-case-labels", id: "lib/i18n/en:ftc-report-to-congress-december-2025-2", note: "Issue 463: FTC, Congress and December are names; keep" },
+  { rule: "sentence-case-labels", id: "lib/i18n/en:canadian-anti-fraud-centre-march-2026", note: "Issue 463: Canadian Anti-Fraud Centre and March are names; keep" },
+  { rule: "sentence-case-labels", id: "lib/i18n/en:canadian-anti-fraud-centre-at", note: "Issue 463: Canadian Anti-Fraud Centre is its name; keep" },
+  { rule: "sentence-case-labels", id: "lib/i18n/en:i-pressed-block-by-mistake", note: "Issue 463: Block is the browser button's exact label; keep" },
+  { rule: "serial-comma", id: "lib/i18n/en:we-give-general-information-not-legal", note: "Issue 463: this is not a list; false hit" },
+  { rule: "serial-comma", id: "lib/i18n/en:a-kitchen-table-a-tablet-showing", note: "Issue 320, 17b8b9d: front page, owner's words; keep" },
+  { rule: "serial-comma", id: "lib/i18n/en:put-your-call-on-speaker-next", note: "Issue 320, 17b8b9d: front page, owner's words; keep" },
   // Slice 252 (issue 252) courteous voice: PM-approved English rows add "please" to asks.
   // docs/style.md conflict 6 is open for the designer; these stay until ruled.
   { rule: "no-please", id: "lib/i18n/en:on-a-call-please-turn-on", note: "Slice 252 PM-approved courteous voice: keep" },
