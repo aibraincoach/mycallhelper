@@ -55,6 +55,10 @@
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+  /* Designer: a label only wraps between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 .nfButton:focus-visible,
@@ -109,6 +113,10 @@
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+  /* Designer: a label only wraps between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 @media (max-width: 499.98px) {
@@ -127,7 +135,9 @@
   }
 }
 
-@media (max-width: 359.98px) {
+/* Designer (issue 375): on every phone under 500px wide, at every text size,
+   the olive band uses the 320 values: 16px outside, 12px olive, 24px white. */
+@media (max-width: 499.98px) {
   .nfBand {
     margin-left: var(--space-4);
     margin-right: var(--space-4);

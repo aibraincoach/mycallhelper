@@ -164,4 +164,45 @@ test.describe("404 band", () => {
       });
     }
   }
+}
+
+for (const c of [
+  { name: "320x568", width: 320, height: 568 },
+  { name: "360x640", width: 360, height: 640 },
+  { name: "390x844", width: 390, height: 844 },
+  { name: "430x932", width: 430, height: 932 },
+] as const) {
+  for (const lang of ["en", "fr", "es"] as const) {
+    test(`404 buttons ${c.name} 200% ${lang}: no word split in either button`, async ({ page }) => {
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await seedSettings(page, { textStep: 4, contrast: "normal" });
+      if (lang !== "en") await previewLang(page, lang);
+      await page.goto(`${APP}missing-page`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      // Every word of each button's label renders on exactly one line. If a
+      // French or Spanish word is wider than its button, that is reported here.
+      const m = await page.evaluate(() => {
+        const bad: string[] = [];
+        for (const btn of [...document.querySelectorAll('[data-testid="not-found"] a')]) {
+          const node = btn.firstChild as Text | null;
+          if (!node || node.nodeType !== Node.TEXT_NODE) continue;
+          const text = node.textContent ?? "";
+          let at = 0;
+          for (const w of text.split(/\s+/)) {
+            if (!w) continue;
+            const start = text.indexOf(w, at);
+            const r = document.createRange();
+            r.setStart(node, start);
+            r.setEnd(node, start + w.length);
+            if (r.getClientRects().length !== 1) bad.push(`${w} (${Math.round(r.getBoundingClientRect().width)}px)`);
+            at = start + w.length;
+          }
+        }
+        return { bad, sideways: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      expect(m.sideways, "no sideways scroll").toBe(0);
+      expect(m.bad, `404 buttons ${c.name} 200% ${lang}: split words`).toEqual([]);
+    });
+  }
 });
