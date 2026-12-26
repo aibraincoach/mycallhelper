@@ -38,6 +38,10 @@ type FakeWindow = {
       setState(s: string): void;
       emit(data: unknown): void;
     }>;
+    /** Issue 415: silence the microphone, and refuse the next N track switches. */
+    quiet: () => void;
+    replaceFails: number;
+    replaceTries: number;
     resumes: number;
     hidden: boolean;
     muted: boolean;
@@ -49,7 +53,7 @@ type FakeWindow = {
 export async function installFakeCall(page: Page, options: { wakeLock?: boolean } = {}): Promise<void> {
   await page.addInitScript((withWakeLock) => {
     const w = window as unknown as FakeWindow;
-    w.__fake = { gum: 0, tracks: [], pcs: [], resumes: 0, hidden: false, muted: false, item: 0 };
+    w.__fake = { quiet: () => {}, replaceFails: 0, replaceTries: 0, gum: 0, tracks: [], pcs: [], resumes: 0, hidden: false, muted: false, item: 0 };
     const fake = w.__fake;
 
     // Visibility, under the test's control.
@@ -86,6 +90,9 @@ export async function installFakeCall(page: Page, options: { wakeLock?: boolean 
         const track = dest.stream.getAudioTracks()[0];
         Object.defineProperty(track, "muted", { configurable: true, get: () => fake.muted });
         fake.tracks.push(track);
+        fake.quiet = () => {
+          gain.gain.value = 0;
+        };
         return dest.stream;
       };
     }
@@ -112,8 +119,22 @@ export async function installFakeCall(page: Page, options: { wakeLock?: boolean 
       constructor() {
         fake.pcs.push(this);
       }
-      addTrack() {
-        return {};
+      /** What is being sent now. Every real browser's sender has replaceTrack (issue 415). */
+      sender: { track: MediaStreamTrack | null; replaceTrack(t: MediaStreamTrack | null): Promise<void> } | null = null;
+      addTrack(track: MediaStreamTrack) {
+        const sender = {
+          track: track as MediaStreamTrack | null,
+          async replaceTrack(t: MediaStreamTrack | null) {
+            fake.replaceTries += 1;
+            if (fake.replaceFails > 0) {
+              fake.replaceFails -= 1;
+              throw new DOMException("refused", "InvalidModificationError");
+            }
+            sender.track = t;
+          },
+        };
+        this.sender = sender;
+        return sender;
       }
       createDataChannel() {
         return this.dc;

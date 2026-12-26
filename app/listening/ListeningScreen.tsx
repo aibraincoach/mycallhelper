@@ -349,10 +349,16 @@ export function ListeningScreen() {
   // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
   // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
   const connectRunRef = useRef(0);
+  // Issue 415: the in-flight attempt's controller. Aborting it empties the microphone
+  // hold of a start superseded while still opening, so nothing held plays on.
+  const connectAbortRef = useRef<AbortController | null>(null);
 
   // Start (or restart after c/d) the transcription session on the open source.
   const connect = useCallback(async (): Promise<boolean> => {
     const run = ++connectRunRef.current;
+    connectAbortRef.current?.abort();
+    const controller = new AbortController();
+    connectAbortRef.current = controller;
     const current = () => run === connectRunRef.current;
     const source = sourceRef.current;
     const call = callRef.current;
@@ -436,6 +442,8 @@ export function ListeningScreen() {
             // Issue 197: after Try again the new monitor starts from what the screen shows
             // (never reset to "hearing": that would claim to hear a silent room).
             initialHearing: hearingRef.current,
+            // Issue 415: superseding this attempt empties its microphone hold.
+            signal: controller.signal,
           });
       if (!current()) {
         // Superseded while it connected: close it; the newer attempt owns the screen.
@@ -685,6 +693,7 @@ export function ListeningScreen() {
             // Issue 195: a connect still pending closes its own session when it lands. Not
             // before finish: the live session's last words arrive through its callbacks.
             connectRunRef.current += 1;
+            connectAbortRef.current?.abort();
             listeningRef.current?.close();
             listeningRef.current = null;
           },
@@ -709,6 +718,7 @@ export function ListeningScreen() {
   // for where the person came from, closing the microphone and superseding the pending start.
   const goBack = useCallback(() => {
     connectRunRef.current += 1;
+    connectAbortRef.current?.abort();
     listeningRef.current?.close();
     listeningRef.current = null;
     sourceRef.current?.stop();
@@ -857,6 +867,7 @@ export function ListeningScreen() {
         if (startRunRef.current === run) spendStart();
       }, 0);
       connectRunRef.current += 1; // issue 195: a pending connect closes itself
+      connectAbortRef.current?.abort();
       listeningRef.current?.close();
       listeningRef.current = null;
       sourceRef.current?.stop();

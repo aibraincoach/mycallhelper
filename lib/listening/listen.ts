@@ -9,7 +9,41 @@
 
 import { sessionFetch } from "@/lib/session/client";
 import type { Lang } from "@/lib/i18n";
-import { startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
+import { EARLY_AUDIO_LOST, startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
+import { holdEarlyAudio, type EarlyAudio } from "./early-audio";
+
+/** Issue 415: microphones whose hold was lost once; the next start sends them directly. */
+const noHold = new WeakSet<MediaStream>();
+
+/** Rejection for a start superseded while it was still opening (unmount, Go back, a newer attempt). */
+function aborted(): Error {
+  const error = new Error("startListening: superseded while opening");
+  error.name = "AbortError";
+  return error;
+}
+
+function rejectOnAbort(signal: AbortSignal): Promise<never> {
+  return new Promise<never>((_, reject) => {
+    if (signal.aborted) reject(aborted());
+    else signal.addEventListener("abort", () => reject(aborted()), { once: true });
+  });
+}
+
+/**
+ * Issue 415: hold what is said while the connection opens, unless the start is
+ * superseded first. A hold that lands after its start was abandoned closes at once.
+ */
+async function startHold(stream: MediaStream, signal: AbortSignal | undefined): Promise<EarlyAudio | null> {
+  const pending = holdEarlyAudio(stream);
+  if (!signal) return pending;
+  // A hold that lands after its start was abandoned closes at once. If the abort
+  // lands after the hold resolved, the secret race below rejects and the catch
+  // in startListening closes it.
+  void pending.then((held) => {
+    if (signal.aborted) held?.close();
+  });
+  return Promise.race([pending, rejectOnAbort(signal)]);
+}
 import { createHearingMonitor, type Hearing } from "./hearing";
 import { cleanCompletedTranscript, collapseLeadingRepeat } from "./transcript-clean";
 import type { ProblemKind } from "./audio-source";
@@ -103,9 +137,24 @@ export async function startListening(
     lang?: Lang;
     /** Issue 197: what the screen shows now (a reconnect after Try again starts from it). */
     initialHearing?: Hearing;
+    /**
+     * Issue 415: a superseded start (unmount, Go back, hang-up, a newer attempt) aborts
+     * here. The hold empties and nothing held plays into the next session.
+     */
+    signal?: AbortSignal;
   } = {},
 ): Promise<Listening> {
-  const secret = await fetchClientSecret(options.lang);
+  // Hold what is said while the connection opens. The sample starts its own sound later instead.
+  const early = options.demoPlayback || noHold.has(stream) ? null : await startHold(stream, options.signal);
+  let secret: string;
+  try {
+    secret = options.signal
+      ? await Promise.race([fetchClientSecret(options.lang), rejectOnAbort(options.signal)])
+      : await fetchClientSecret(options.lang);
+  } catch (error) {
+    early?.close();
+    throw error;
+  }
   const hearing = createHearingMonitor(performance.now(), {
     pinHearing: options.demoPlayback === true,
     initial: options.initialHearing,
@@ -192,6 +241,7 @@ export async function startListening(
     session = await startTranscriptionSession({
       secret,
       stream,
+      early,
       policy: options.maxSpeechMs ? { maxSpeechMs: options.maxSpeechMs } : undefined,
       // One report per session: a close that follows a failure (or the reverse) is not reported twice.
       onClosed: () => {
@@ -212,7 +262,10 @@ export async function startListening(
           | undefined;
         if (event.from === "client") {
           if (event.type === "commit-sent") commitsSent += 1;
-          else if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
+          else if (event.type === EARLY_AUDIO_LOST) {
+            noHold.add(stream);
+            show("d");
+          } else if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
           else if (event.type.startsWith("track:")) onMicEvent(event.type);
           return;
         }
@@ -250,7 +303,11 @@ export async function startListening(
         }
       },
     });
-  } catch {
+  } catch (error) {
+    if ((error as Error)?.message === EARLY_AUDIO_LOST) noHold.add(stream);
+    // Issue 415: a session that never started owns nothing; the hold empties here
+    // so neither the held nor the flowing sound plays into the next attempt.
+    early?.close();
     throw new Error("transcription session failed to start");
   }
 

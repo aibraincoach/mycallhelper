@@ -12,6 +12,8 @@
 //
 // The secret is never put into an event, so event logs are safe to keep.
 
+import type { EarlyAudio } from "@/lib/listening/early-audio";
+import { speakerlessContext } from "@/lib/listening/speakerless-context";
 import { createCommitPolicy, type CommitPolicyOptions, type CommitReason } from "./commit-policy";
 
 export type TimedEvent = {
@@ -46,6 +48,8 @@ export type TranscriptionSession = {
 export type StartOptions = {
   secret: string;
   stream: MediaStream;
+  /** Sound held since the microphone opened; sent first, then the microphone takes over. */
+  early?: EarlyAudio | null;
   policy?: CommitPolicyOptions;
   /** How often the level is read for the commit policy. */
   levelIntervalMs?: number;
@@ -61,6 +65,8 @@ export type StartOptions = {
 };
 
 const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
+/** The holder has no sound and the microphone could not replace it (issue 415). */
+export const EARLY_AUDIO_LOST = "early-audio-lost";
 /** How long the SDP exchange may take before the start fails (a slow or stalled network). */
 export const SDP_TIMEOUT_MS = 15_000;
 /** How long the data channel may take to open after the session starts. */
@@ -80,7 +86,8 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     pc.close();
     throw new Error("The stream has no audio track.");
   }
-  pc.addTrack(track, options.stream);
+  const early = options.early ?? null;
+  const sender = pc.addTrack(early ? early.stream.getAudioTracks()[0] : track, early ? early.stream : options.stream);
   const dc = pc.createDataChannel("oai-events");
 
   let live = false;
@@ -187,12 +194,40 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
 
     // Client-side commit policy on the stream's RMS level.
     const policy = createCommitPolicy(options.policy);
-    ctx = new AudioContext();
+    ctx = speakerlessContext();
     const audioCtx = ctx;
-    const source = audioCtx.createMediaStreamSource(options.stream);
+    let source = audioCtx.createMediaStreamSource(early ? early.stream : options.stream);
     const analyser = audioCtx.createAnalyser();
     analyser.fftSize = 1024;
     source.connect(analyser);
+    // Send the microphone itself from here on. One more try if the browser refuses.
+    const sendMicrophone = async (): Promise<boolean> => {
+      try {
+        await sender.replaceTrack(track).catch(() => sender.replaceTrack(track));
+      } catch {
+        return false;
+      }
+      if (closedByUs) return true;
+      source.disconnect();
+      source = audioCtx.createMediaStreamSource(options.stream);
+      source.connect(analyser);
+      early?.close();
+      client("early-audio-sent");
+      return true;
+    };
+    if (early && !early.started()) {
+      // Nothing reached the holder. If the switch fails too, the call would be silent
+      // under "Listening": fail the start instead, so the person sees Try again.
+      if (!(await sendMicrophone())) throw new Error(EARLY_AUDIO_LOST);
+    } else {
+      early?.release((passing) => {
+        // Caught up, in a quiet moment. If the switch fails, a holder that still passes
+        // sound carries on; one that stopped would be silent, so say the call is cut off.
+        void sendMicrophone().then((sent) => {
+          if (!sent && !passing && !closedByUs) client(EARLY_AUDIO_LOST);
+        });
+      });
+    }
     const samples = new Float32Array(analyser.fftSize);
 
     const send = (reason: CommitReason | string) => {
@@ -238,6 +273,7 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
         if (openedTimer) clearTimeout(openedTimer);
         const audio = ctx;
         if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+        early?.close();
         dc.close();
         pc.close();
       },
@@ -247,6 +283,7 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     closedByUs = true;
     if (openedTimer) clearTimeout(openedTimer);
     if (timer) clearInterval(timer);
+    early?.close();
     removeTrackListeners();
     try {
       dc.close();
