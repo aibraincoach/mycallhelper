@@ -211,7 +211,7 @@ test.describe("PR #115 review: keyboard", () => {
 });
 
 test("R6: a call with a summary shows no saved text on the Summary tab", async ({ page }) => {
-  await seed(page, { ...CALL, id: "fine", title: "Bank call", about: ["The bank called."], verdict: "ok", fullText: "Hello, this is the bank." });
+  await seed(page, { ...CALL, id: "fine", title: "Bank call", about: ["The bank called."], verdict: "ok", fullText: "Hello, this is the bank.", summaryFailed: false });
   await page.goto(`${APP}call?id=fine`);
   await expect(page.getByTestId("verdict-card")).toBeVisible();
   await expect(page.getByTestId("summary-failed")).toHaveCount(0);

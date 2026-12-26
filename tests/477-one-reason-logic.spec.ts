@@ -83,7 +83,7 @@ test("a false alarm clears the tags and lines; only words said after it count, a
   let s = say(INITIAL_LEVEL_STATE, 1, [CREDIT, CUT], N2, 3, T2);
   s = falseAlarm(s, T2.length);
   expect(lines(s).some((l) => l.startsWith("!"))).toBe(false);
-  expect(callOutcome(s)).toEqual({ verdict: "careful", reasons: [CREDIT, CUT], falseAlarm: true });
+  expect(callOutcome(s)).toEqual({ verdict: "careful", reasons: [CREDIT, CUT], falseAlarm: true, checked: true });
   s = say(s, 2, [CREDIT, CUT], N2, 3, `${T2} Oh dear.`);
   expect(s.level).toBe("ok");
   expect(s.signs).toEqual([]);

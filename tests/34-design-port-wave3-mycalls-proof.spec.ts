@@ -50,6 +50,7 @@ async function seedCanvasDemoCalls(page: import("@playwright/test").Page) {
       todoStates: {},
       falseAlarm: false,
       hungUp: false,
+      summaryFailed: false,
     });
   }, today);
 }

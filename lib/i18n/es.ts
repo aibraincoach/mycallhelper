@@ -271,6 +271,7 @@ export const es: Messages = {
       careful: "Tenga cuidado",
       stop: "Alerta de estafa",
       none: "No se oyó nada",
+      notChecked: "Sin verificar",
     },
   },
 
@@ -376,6 +377,10 @@ export const es: Messages = {
       line: "No pude oír ninguna palabra en esta llamada, así que no puedo decirle si era segura. Si tiene dudas, por favor llame a la empresa al número que aparece en su sitio web o en su factura.",
       tip: "La próxima vez, por favor ponga su teléfono en altavoz, junto a esta pantalla.",
     },
+    unchecked: {
+      heading: "No pude verificar esta llamada",
+      line: "Oí las palabras, pero no pude comprobar si eran señales de alerta. Por favor, lea «Todo lo dicho». Si algo le preocupa, por favor llame a la empresa a un número de confianza.",
+    },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
       careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
@@ -459,6 +464,7 @@ export const es: Messages = {
       notListening: "Sin escuchar",
       /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
       notChecking: "Sin verificar",
+      checking: "Verificando…",
       /** Issue 435: the row under Be careful and STOP. */
       cantHearNow: "No puedo escuchar la llamada en este momento.",
       stop: {

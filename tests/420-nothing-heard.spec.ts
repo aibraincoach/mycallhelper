@@ -163,7 +163,8 @@ test.describe("420 nothing heard", () => {
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await seed(
       page,
-      silent({ id: "silent-4", title: "Call from 555-0100", fullText: "Hello? Are you there?", notes: ["Said hello."] }),
+      // Issue 378: a call with words is only "No warning signs" when a check or the summary answered.
+      silent({ id: "silent-4", title: "Call from 555-0100", fullText: "Hello? Are you there?", notes: ["Said hello."], summaryFailed: false }),
     );
     await page.goto(MY_CALLS);
     await waitForHydration(page);

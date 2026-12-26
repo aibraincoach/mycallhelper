@@ -52,6 +52,7 @@ const SEEDED_CALLS = [
     todoStates: {},
     falseAlarm: false,
     hungUp: false,
+    summaryFailed: false,
   },
 ];
 

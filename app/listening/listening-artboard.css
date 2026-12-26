@@ -2485,6 +2485,11 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   width: 0.9em;
   height: 0.9em;
 }
+/* Issue 379 (designer, 2026-12-26): "Checking…" before the first check answers: muted, no mark. */
+.listening .bar-status-checking {
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
 .listening .listen-timer {
   font-family: var(--font-family);
   font-size: calc(19px * min(var(--text-scale), 1.25));
