@@ -204,12 +204,12 @@ test.describe("404 / not found", () => {
     expect(m.centered).toBe(true);
     expect(m.band.bg).toBe("rgb(201, 214, 91)");
     expect(m.band.radius).toBe("24px");
-    expect(m.band.margin).toBe("64px 40px");
+    expect(m.band.margin).toBe("64px 16px");
     expect(m.band.belowFold, "band starts below the fold on 390x844").toBe(true);
     expect(m.scrollH, "404 is the one page allowed to scroll").toBeGreaterThan(m.innerH);
     expect(m.card.bg).toBe("rgb(255, 255, 255)");
     expect(m.card.radius).toBe("16px");
-    expect(m.card.padding).toBe("40px");
+    expect(m.card.padding).toBe("24px");
     expect(m.bandTitle.family).toContain("literata");
     expect(m.bandTitle.size).toBeCloseTo(40, 0);
     expect(m.bandTitle.text).toBe("Hear how it works in one minute.");

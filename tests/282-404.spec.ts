@@ -78,12 +78,12 @@ test.describe("404 band", () => {
     expect(m.pill.radius).toBe("999px");
     expect(m.band.bg).toBe("rgb(201, 214, 91)");
     expect(m.band.radius).toBe("24px");
-    expect(m.band.margin).toBe("64px 40px");
+    expect(m.band.margin).toBe("64px 16px");
     expect(m.band.top, "band starts below the fold").toBeGreaterThan(m.innerH);
     expect(m.scrollH, "the page scrolls to the band").toBeGreaterThan(m.innerH);
     expect(m.card.bg).toBe("rgb(255, 255, 255)");
     expect(m.card.radius).toBe("16px");
-    expect(m.card.padding).toBe("40px");
+    expect(m.card.padding).toBe("24px");
     expect(m.bandTitle.family).toContain("literata");
     expect(m.bandTitle.size).toBeCloseTo(40, 0);
     expect(m.bandTitle.text).toBe("Hear how it works in one minute.");
@@ -91,6 +91,21 @@ test.describe("404 band", () => {
     expect(m.bandPill.radius).toBe("999px");
     expect(m.bandPill.text).toBe("Try a sample call");
     expect(m.bandPill.href).toBe("/demo");
+  });
+
+  test("430x932 headline stops growing at 48px", async ({ page }) => {
+    const sizes: number[] = [];
+    for (const step of [0, 1, 2, 3, 4] as const) {
+      await page.setViewportSize({ width: 430, height: 932 });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await page.goto(`${APP}missing-page`);
+      await waitForHydration(page);
+      sizes.push(await page.getByTestId("not-found").getByRole("heading", { level: 1 }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+    }
+    expect(sizes.map((s) => Math.round(s))).toEqual([36, 45, 48, 48, 48]);
+    for (let i = 1; i < sizes.length; i++) {
+      expect(sizes[i], `step ${i} never smaller than step ${i - 1}`).toBeGreaterThanOrEqual(sizes[i - 1]);
+    }
   });
 
   test("laptop 1280x800: 56px title, band margin 64px 40px", async ({ page }) => {

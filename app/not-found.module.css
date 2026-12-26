@@ -121,7 +121,7 @@
 
 @media (max-width: 499.98px) {
   .nfTitle {
-    font-size: calc(36px * var(--text-scale));
+    font-size: min(calc(36px * var(--text-scale)), 48px);
   }
 }
 
