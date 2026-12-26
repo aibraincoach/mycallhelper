@@ -33,7 +33,7 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.15;
-  font-size: min(calc(32px * var(--text-scale)), 40px);
+  font-size: min(calc(32px * var(--text-scale)), var(--heading-cap));
   color: var(--color-ink);
 }
 
@@ -181,6 +181,10 @@
 .notNow {
   display: inline-flex;
   align-items: center;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
   min-height: var(--control-min-size);
   min-width: var(--control-min-size);
   padding: var(--space-1) 0;
@@ -407,6 +411,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
   min-height: 64px;
   padding: var(--space-4) var(--space-6);
   border: none;
@@ -437,6 +445,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
   min-height: 64px;
   padding: var(--space-4) var(--space-5);
   border: 1.5px solid var(--color-ink);
@@ -483,6 +495,10 @@
 .onboardingHelpLink {
   display: inline-flex;
   align-items: center;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
   min-height: var(--control-min-size);
   padding: 0;
   color: var(--color-ink);

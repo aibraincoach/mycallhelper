@@ -103,7 +103,7 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.15;
-  font-size: calc(40px * var(--text-scale));
+  font-size: min(calc(40px * var(--text-scale)), var(--heading-cap));
   color: var(--color-ink);
 }
 
@@ -284,7 +284,7 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.15;
-  font-size: min(calc(32px * var(--text-scale)), 40px);
+  font-size: min(calc(32px * var(--text-scale)), var(--heading-cap));
   color: var(--color-ink);
 }
 
@@ -311,6 +311,10 @@
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 .button:focus-visible {

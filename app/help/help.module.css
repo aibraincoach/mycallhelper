@@ -35,7 +35,7 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.1;
-  font-size: min(calc(34px * var(--text-scale)), 40px);
+  font-size: min(calc(34px * var(--text-scale)), var(--heading-cap));
   color: var(--color-ink);
 }
 
@@ -118,6 +118,10 @@
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
+  /* Designer: a button-like label wraps only between words, never inside one. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 
 .pill:hover {
@@ -184,6 +188,10 @@
     font-weight: 500;
     line-height: 1.3;
     text-decoration: none;
+    /* Designer: a button-like label wraps only between words, never inside one. */
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: manual;
   }
 
   .railLinkActive {
@@ -210,7 +218,7 @@
     font-weight: 400;
     letter-spacing: -0.015em;
     line-height: 1.1;
-    font-size: min(calc(44px * var(--text-scale)), 52px);
+    font-size: min(calc(44px * var(--text-scale)), var(--heading-cap));
     color: var(--color-ink);
   }
 

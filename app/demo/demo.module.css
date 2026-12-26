@@ -32,7 +32,7 @@
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.5;
-  font-size: min(calc(40px * var(--text-scale)), 40px);
+  font-size: min(calc(40px * var(--text-scale)), var(--heading-cap));
   color: var(--color-ink);
 }
 
