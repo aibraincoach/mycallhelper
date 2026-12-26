@@ -159,11 +159,13 @@
   line-height: 1;
 }
 /* Designer ruling: line 2 stays at every text size and wraps freely. */
-/* What the list pill watches: the very top of the first call row. */
+/* What the list pill watches: the very top of the first call row. The -1px takes
+   back its own height, so nothing moves. */
 .firstRowTop {
   display: block;
   width: 1px;
   height: 1px;
+  margin-bottom: -1px;
 }
 
 /* The list pill's place, straight after the list: centred, 12px above Start
