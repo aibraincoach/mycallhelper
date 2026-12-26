@@ -11,8 +11,9 @@ const OVERLAP_PX = 64;
  * A fade and a "More below" pill at the bottom of the screen while `target` is still below it.
  * With `scroller`, the same at the bottom of that box: put it straight after the box, in a
  * positioned parent. A target taller than the box must be its last line, not the whole block.
+ * `dock`: the height of a bar fixed to the bottom of the screen, which the pill sits on.
  */
-export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null> }) {
+export function MoreBelow({ target, scroller, dock = 0 }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -41,15 +42,15 @@ export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement 
         // Both edges from the same moment: by now the layout can have moved on, and the observer
         // says nothing more about a target that stays out of view.
         // A pixel of slack: a box can end on a fraction that no scroll reaches.
-        const below = e.intersectionRatio < 0.99 && e.boundingClientRect.bottom > (e.rootBounds?.bottom ?? window.innerHeight) + 1;
+        const below = e.intersectionRatio < 0.99 && e.boundingClientRect.bottom > (e.rootBounds?.bottom ?? window.innerHeight - dock) + 1;
         setShown((was) => (below ? true : was === null ? null : false));
       },
       // Lines already scrolled past count as seen, so a fast scroll over the target can't be missed.
-      { root: scroller?.current ?? null, rootMargin: scroller ? "100000px 0px 0px 0px" : "0px", threshold: [0, 0.99, 1] },
+      { root: scroller?.current ?? null, rootMargin: scroller ? "100000px 0px 0px 0px" : `0px 0px ${-dock}px 0px`, threshold: [0, 0.99, 1] },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [target, scroller]);
+  }, [target, scroller, dock]);
 
   if (shown === null) return null;
 
@@ -62,7 +63,7 @@ export function MoreBelow({ target, scroller }: { target: RefObject<HTMLElement 
   };
 
   return (
-    <div ref={box} className={styles.moreBelow} data-shown={shown} data-in-box={scroller ? "true" : undefined} data-testid="more-below" aria-hidden="true">
+    <div ref={box} className={styles.moreBelow} data-shown={shown} data-in-box={scroller ? "true" : undefined} style={dock ? { bottom: dock } : undefined} data-testid="more-below" aria-hidden="true">
       <button
         ref={pill}
         type="button"

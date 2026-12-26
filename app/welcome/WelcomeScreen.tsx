@@ -9,6 +9,7 @@ import { markFirstVisitDone } from "@/lib/firstVisit";
 import { decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
+import { MoreBelow } from "@/components/MoreBelow";
 import { Onboarding } from "./Onboarding";
 import styles from "./welcome.module.css";
 
@@ -16,6 +17,10 @@ import styles from "./welcome.module.css";
 // with no name says so on the name box (welcome.nameError).
 /** aria-describedby from the ids that apply (hint first, then the error). */
 const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
+
+/** The "More below" pill at its largest, with its gap; one line of the opening text at 100%. */
+const PILL_ROOM_PX = 56;
+const WHY_LINE_PX = 18 * 1.35;
 
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
@@ -53,20 +58,38 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
+  const formEndRef = useRef<HTMLSpanElement>(null);
+  /** Height of the pinned bar; 0 where it follows the form instead. */
+  const [dockH, setDockH] = useState<number | null>(null);
 
   useEffect(() => {
     const dock = actionsRef.current;
     if (!dock) return;
     const root = document.documentElement;
     const publish = () => {
-      root.style.setProperty("--welcome-dock-h", `${dock.getBoundingClientRect().height}px`);
-      root.classList.add("welcome-dock-active");
+      // Issue 375, the designer's rule: pinned, unless fewer than three lines would show above the
+      // pill. clientHeight, not innerHeight: a phone's own bars sliding away is not a new screen.
+      delete dock.dataset.dock;
+      const height = dock.getBoundingClientRect().height;
+      const css = getComputedStyle(root);
+      const scale = parseFloat(css.getPropertyValue("--text-scale")) || 1;
+      const room = root.clientHeight - (parseFloat(css.scrollPaddingTop) || 0) - height - PILL_ROOM_PX;
+      const pinned = room >= 3 * WHY_LINE_PX * scale;
+      if (!pinned) dock.dataset.dock = "flow";
+      root.style.setProperty("--welcome-dock-h", pinned ? `${height}px` : "0px");
+      root.classList.toggle("welcome-dock-active", pinned);
+      setDockH(pinned ? height : 0);
     };
     publish();
     const observer = new ResizeObserver(publish);
     observer.observe(dock);
+    window.addEventListener("resize", publish);
+    const settings = new MutationObserver(publish);
+    settings.observe(root, { attributes: true, attributeFilter: ["data-text-step"] });
     return () => {
       observer.disconnect();
+      settings.disconnect();
+      window.removeEventListener("resize", publish);
       root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
     };
@@ -77,6 +100,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
     const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
     field.current?.scrollIntoView({ block: "nearest" });
+    // At large text the field can be taller than the room above the bar: what went wrong comes first.
+    field.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
     input.current?.focus({ preventScroll: true });
   }, [error]);
 
@@ -263,7 +288,14 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   {w.saveError}
                 </p>
               ) : null}
+              <span ref={formEndRef} className={styles.formEnd} aria-hidden="true" />
               </section>
+
+              {dockH === null ? null : dockH > 0 ? (
+                <MoreBelow key="pinned" target={formEndRef} dock={dockH} />
+              ) : (
+                <MoreBelow key="flow" target={saveRef} />
+              )}
 
               <div
                 className={styles.welcomeActions}

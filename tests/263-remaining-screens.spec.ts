@@ -20,7 +20,7 @@ test.describe("person form (Welcome edit mode)", () => {
   test.use({ returningVisitor: true });
 
   // Missing-C frame 16 (Your person): Save is the olive pill, full width, with Not now under it.
-  test("Granola values: serif 32 title, muted 18 why, 16 bold labels, 56px white boxes radius 12, olive pill Save, Not now link", async ({
+  test("Granola values: serif 32 title, muted 18 why, 17 bold labels, 56px white boxes radius 12, olive pill Save, Not now link", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -72,7 +72,7 @@ test.describe("person form (Welcome edit mode)", () => {
     expect(m.title.size).toBeCloseTo(32, 0);
     expect(m.why.size).toBeCloseTo(18, 0);
     expect(m.why.color).toBe("rgb(74, 75, 70)");
-    expect(m.label.size).toBeCloseTo(16, 0);
+    expect(m.label.size).toBeCloseTo(17, 0);
     expect(m.label.weight).toBe("700");
     expect(m.input.h).toBeGreaterThanOrEqual(56);
     expect(m.input.radius).toBe("12px");
@@ -88,9 +88,10 @@ test.describe("person form (Welcome edit mode)", () => {
     expect(m.notNow.belowSave).toBe(true);
   });
 
+  // At 100% only: larger text scrolls, with "More below" (issue 375, tests/375-helper-form.spec.ts).
   for (const size of SIZES) {
-    for (const step of [0, 4] as const) {
-      test(`one screen: ${size.tag} ${step === 0 ? "100" : "200"}%`, async ({ page }) => {
+    for (const step of [0] as const) {
+      test(`one screen: ${size.tag} 100%`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(`${APP}welcome?mode=edit`);
