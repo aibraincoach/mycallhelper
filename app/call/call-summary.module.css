@@ -531,6 +531,24 @@
   font-weight: 700;
 }
 
+/* Designer (issue 451): when the two tabs don't fit one row, they become two
+   full-width rows in a 16px group. Measured in components/SavedTabs.tsx,
+   so it follows the real width of the words. The track keeps its own colour token. */
+.tabs[data-stacked="true"] {
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 16px;
+}
+
+.tabs[data-stacked="true"] .tab {
+  min-height: 48px;
+  max-width: none;
+  border-radius: 12px;
+  white-space: normal;
+}
+
 /* ---- The document sections (issue 282): Literata 500 22px headings, 17px/1.5 bullets -- */
 
 .section {

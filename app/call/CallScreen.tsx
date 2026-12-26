@@ -6,6 +6,7 @@ import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { SavedTabs } from "@/components/SavedTabs";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import { CallNotFound } from "./CallNotFound";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
@@ -718,27 +719,14 @@ export function CallScreen() {
       )}
 
       {!silent ? (
-      <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "summary"}
-          className={tab === "summary" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("summary")}
-        >
-          {s.tabSummary}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "full"}
-          ref={fullTabRef}
-          className={tab === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("full")}
-        >
-          {s.tabEverything}
-        </button>
-      </div>
+      <SavedTabs
+        label={s.tabsLabel}
+        summaryLabel={s.tabSummary}
+        everythingLabel={s.tabEverything}
+        active={tab}
+        onSelect={setTab}
+        everythingRef={fullTabRef}
+      />
       ) : null}
 
       {silent ? null : tab === "full" ? (
