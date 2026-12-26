@@ -367,7 +367,8 @@ test.describe("issue 146: the warning level is saved as it rises", () => {
     await expect.poll(async () => (await storedCall(page, id))?.falseAlarm, { timeout: 10_000 }).toBe(true);
     const call = await storedCall(page, id);
     expect(call?.verdict).toBe("stop");
-    expect(call?.reasons.map((r) => r.quote)).toEqual(["Read me the code we just texted you"]);
+    // Issue 477, designer Dec 26 on PR #484: the saved call keeps every reason of the warning.
+    expect(call?.reasons.map((r) => r.quote)).toEqual(["Read me the code we just texted you", "it will be cut off today"]);
   });
 
   test("146b: a reload at STOP shows STOP and its reason at once, even when the check then fails", async ({ page }) => {
