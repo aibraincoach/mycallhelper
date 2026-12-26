@@ -14,13 +14,13 @@ function fitsWith(m: Model) {
   };
 }
 
-// The quiet card's order on a phone, as an example of a list of steps.
-const steps = stepsFor("ok", "phone", false, false, true);
+// An example of a list of steps.
+const steps = [{ cls: "drop-reference", label: "card" }, { cls: "drop-second", label: "second" }];
 const quiet: Model = {
   box: 0,
   lines: { title: 80, card: 90, notes: 120, text: 60 },
   never: ["title"],
-  stepFrees: { "drop-reference": 90, "drop-notes": 120, "short-quiet": 30, "drop-quiet-text": 30 },
+  stepFrees: { "drop-reference": 90, "drop-second": 120 },
 };
 
 test("drop orders per state and surface; a warning has none (issue 413)", () => {
@@ -32,9 +32,9 @@ test("drop orders per state and surface; a warning has none (issue 413)", () => 
   expect(stepsFor("ok", "stacked", true)).toEqual([]);
   expect(stepsFor("ok", "wide", true).map((s) => s.cls)).toEqual(["short-reminder", "short-reference"]);
   expect(stepsFor("ok", "wide").map((s) => s.cls)).toEqual(["short-reference", "drop-calm-line"]);
-  // Slice 57 (PM ruling on PR 176): the quiet card. The second sentence goes after the card and Notes.
-  expect(stepsFor("ok", "phone", false, false, true).map((s) => s.cls)).toEqual(["drop-reference", "drop-notes", "short-quiet", "drop-quiet-text"]);
-  expect(stepsFor("ok", "wide", false, false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference", "short-quiet", "drop-quiet-text"]);
+  // Issue 432: the quiet card keeps every word; only the "Hang up if..." card gives way. Issue 444: the notes stay.
+  expect(stepsFor("ok", "phone", false, false, true).map((s) => s.cls)).toEqual(["drop-reference"]);
+  expect(stepsFor("ok", "wide", false, false, true).map((s) => s.cls)).toEqual(["short-reference", "drop-reference"]);
   // Issue 413: Be careful and STOP never give up a word, on any surface.
   for (const level of ["careful", "stop"] as const) for (const surface of ["phone", "stacked", "wide"] as const) expect(stepsFor(level, surface)).toEqual([]);
   for (const cls of ALL_DROP_CLASSES) expect(cls).not.toMatch(/todo|reason|email|why|codes|stop|alarm|call/);
@@ -46,7 +46,7 @@ test("a block that fits drops nothing", () => {
 
 test("steps apply in order, only until the block fits; a taller box starts from none again", () => {
   expect(chooseDrops(steps, fitsWith({ ...quiet, box: 260 }))).toEqual({ applied: ["drop-reference"], fits: true });
-  expect(chooseDrops(steps, fitsWith({ ...quiet, box: 140 }))).toEqual({ applied: ["drop-reference", "drop-notes"], fits: true });
+  expect(chooseDrops(steps, fitsWith({ ...quiet, box: 140 }))).toEqual({ applied: ["drop-reference", "drop-second"], fits: true });
   expect(chooseDrops(steps, fitsWith({ ...quiet, box: 350 }))).toEqual({ applied: [], fits: true });
 });
 

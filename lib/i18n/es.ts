@@ -302,6 +302,7 @@ export const es: Messages = {
 
   pageScroll: {
     moreBelow: "Más abajo",
+    notesBelow: "Notas abajo",
   },
 
   problems: {

@@ -215,11 +215,11 @@ test("V4 note top fade: only older notes fade, never the newest (issue 282)", as
   expect(m.lastTop).toBeGreaterThanOrEqual(expected - 0.5);
 });
 
-// #347: at 175%+ on phones only the rule shows, so the notes stay in view.
-test("V4-1 calm at text step 4: phone hides the tip label, laptop keeps it", async ({ page }) => {
+// Issue 444 (designer, Dec 26, in place of #347): the whole calm card shows at every text size.
+test("V4-1 calm at text step 4: the tip card keeps its label and both sentences", async ({ page }) => {
   for (const vp of [
-    { width: 390, height: 844, labelHidden: true },
-    { width: 1366, height: 768, labelHidden: false },
+    { width: 390, height: 844 },
+    { width: 1366, height: 768 },
   ] as const) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
@@ -229,17 +229,9 @@ test("V4-1 calm at text step 4: phone hides the tip label, laptop keeps it", asy
     await say(page, SAMPLE_LINES[0]);
     await expect(page.getByTestId("note")).toHaveCount(1);
     const label = page.locator(".v4-tip-label");
-    if (vp.labelHidden) await expect(label).toBeHidden();
-    else await expect(label).toBeVisible();
+    await expect(label).toBeVisible();
+    await expect(page.locator(".v4-tip-calm")).toBeVisible();
     await expect(page.locator(".v4-tip-rule")).toBeVisible();
     await expect(page.locator(".v4-tip-rule")).toContainText("Hang up if they ask for a code");
-    if (vp.labelHidden) {
-      const m = await page.evaluate(() => {
-        const note = document.querySelector<HTMLElement>('[data-testid="note"]')!;
-        const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]')!;
-        return { noteTop: note.getBoundingClientRect().top, barTop: bar.getBoundingClientRect().top };
-      });
-      expect(m.noteTop, "the first note starts above the bottom bar").toBeLessThan(m.barTop);
-    }
   }
 });

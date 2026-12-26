@@ -216,6 +216,7 @@ export const frReviewed: ReviewedFlags = {
   "allowMicrophone.morePrivacy": false,
   "allowMicrophone.blockedLink": false,
   "pageScroll.moreBelow": false,
+  "pageScroll.notesBelow": false,
   "problems.pageTitle": true,
   "problems.tryAgain": true,
   "problems.tryingAgain": true,

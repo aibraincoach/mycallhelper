@@ -322,9 +322,10 @@ export const en = {
     blockedLink: "I pressed Block by mistake",
   },
 
-  /** Issue 406: the "More below" pill on the microphone step. */
+  /** The pill where words scroll (issue 406), and on the calm screen where notes do (issue 444). */
   pageScroll: {
     moreBelow: "More below",
+    notesBelow: "Notes below",
   },
 
   /** Packet §4.8, verbatim. a, b and e happen before listening; c and d while listening. */
