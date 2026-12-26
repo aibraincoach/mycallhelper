@@ -70,8 +70,11 @@ export async function routeChecks(page: Page, replyFor: ReplyFor, log: CheckLog 
   return log;
 }
 
-/** Optionally set a helper, then open the listening screen on the scripted source. */
-export async function openScripted(page: Page, options: { helper?: { name: string; email: string; phone: string } | null } = {}): Promise<void> {
+/**
+ * Optionally set a helper, then open the listening screen on the scripted source, a real call.
+ * "I said it" is pressed, so the calm card shows (issue 466); `reminder` leaves "Say this first" up.
+ */
+export async function openScripted(page: Page, options: { helper?: { name: string; email: string; phone: string } | null; reminder?: boolean } = {}): Promise<void> {
   if (options.helper !== undefined) {
     await page.goto(APP);
     await waitForHydration(page);
@@ -84,6 +87,10 @@ export async function openScripted(page: Page, options: { helper?: { name: strin
   await page.goto(`${APP}listening?audioSource=script`);
   await page.getByTestId("listening-pill").waitFor();
   await page.waitForFunction(() => !!(window as unknown as { __myCallHelperScript?: unknown }).__myCallHelperScript);
+  if (options.reminder) return;
+  // Not a click: focus and the pointer stay where a test expects them.
+  await page.getByTestId("said-it").evaluate((b: HTMLElement) => b.click());
+  await page.getByTestId("tip-card").waitFor();
 }
 
 export async function say(page: Page, line: string): Promise<void> {

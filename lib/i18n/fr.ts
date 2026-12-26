@@ -440,6 +440,7 @@ export const fr: Messages = {
       title: "Je me prépare à écouter",
       line: "Connexion…",
       hint: "Cela prend quelques secondes.",
+      tellThem: "Quand l'écoute commencera, veuillez leur dire que l'appel est enregistré.",
       slow: "Connexion en cours. Gardez cette page ouverte.",
       failedTitle: "Je n'ai pas pu commencer l'écoute",
       failedText: "Vérifiez votre connexion Internet, puis appuyez sur Réessayer.",
@@ -453,6 +454,7 @@ export const fr: Messages = {
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
     v4: {
       watchFor: "À SURVEILLER",
+      sayThisFirst: "DITES D'ABORD",
       watchCalm: "Si j'entends quelque chose, je vous le dirai ici même.",
       theySaid: "CE QU'ILS ONT DIT",
       metaSample: (date: string) => `Appel d'exemple · ${date}`,

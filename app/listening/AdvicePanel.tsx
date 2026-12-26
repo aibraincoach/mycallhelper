@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, type Ref } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import { splitFirstName } from "@/lib/listening/first-name";
@@ -61,7 +61,10 @@ type Props = {
   /** Warm boards (issue 236, designer ruling): STOP says "Call someone you trust." until a person is set. */
   personSet: boolean;
   stopEmail: StopEmailUi;
+  /** Issue 466: the "Say this first" card, on a real call until "I said it". */
   showReminder: boolean;
+  /** "I said it" was just pressed: the calm card comes without a fade or an announcement. */
+  justSaid: boolean;
   /**
    * Slice 57 (issue 178): calm, no problem, and no sound for 10 s. The card must not say
    * "No warning signs" while the app can't hear the call; it shows the designer's quiet card.
@@ -163,24 +166,80 @@ function StoppedCard({ stopped, cardRef, endRef }: { stopped: Extract<NonNullabl
   );
 }
 
+/** Issue 466 (designer on issue 16): the words to say, until "I said it". */
+function SayThis({ onSaidIt, endRef }: { onSaidIt: () => void } & Pick<Props, "endRef">) {
+  const t = useT();
+  const a = t.listening.advice;
+  // Filled a moment after it is on the page, or a screen reader would not say it.
+  const [spoken, setSpoken] = useState("");
+  const line = `${a.sayThisFirst}${a.recordingLine}`;
+  useEffect(() => {
+    const id = setTimeout(() => setSpoken(line), 300);
+    return () => clearTimeout(id);
+  }, [line]);
+  return (
+    <>
+      <p className="visually-hidden" aria-live="polite" data-testid="say-this-spoken">
+        {spoken}
+      </p>
+      <div className="v4-card v4-say" aria-live="off" data-testid="recording-reminder">
+        <p className="v4-say-label">{t.listening.v4.sayThisFirst}</p>
+        <p className="v4-say-line">{t.format.quote(a.recordingLine)}</p>
+        <button type="button" className="v4-say-button" onClick={onSaidIt} data-testid="said-it">
+          {a.saidIt}
+        </button>
+        <span ref={endRef} className="v4-card-end" aria-hidden="true" />
+      </div>
+    </>
+  );
+}
+
 function Calm({
+  showReminder,
+  justSaid,
+  onSaidIt,
   problem,
   quiet,
   cardRef,
   endRef,
 }: {
   showReminder: boolean;
+  justSaid: boolean;
   onSaidIt: () => void;
   problem: ListeningProblem;
   quiet: boolean;
 } & Pick<Props, "cardRef" | "endRef">) {
   const t = useT();
   const q = t.listening.quietCard;
+  // Focus moves only if "I said it" had it (it goes with the button).
+  const spaceRef = useRef<HTMLDivElement>(null);
+  const moveFocus = useRef(false);
+  const said = () => {
+    moveFocus.current = document.activeElement?.getAttribute("data-testid") === "said-it";
+    onSaidIt();
+  };
+  useLayoutEffect(() => {
+    if (showReminder || !moveFocus.current) return;
+    moveFocus.current = false;
+    spaceRef.current?.querySelector<HTMLElement>(".v4-tip, button, a")?.focus({ preventScroll: true });
+  }, [showReminder]);
+  // A problem goes under the reminder: then the words to fit are both cards.
+  if (showReminder) {
+    const under = !!problem || quiet;
+    return (
+      <div ref={cardRef} className="v4-say-stack">
+        <div className="v4-warn">
+          <SayThis onSaidIt={said} endRef={under ? undefined : endRef} />
+        </div>
+        {under ? <Calm showReminder={false} justSaid={false} onSaidIt={onSaidIt} problem={problem} quiet={quiet} endRef={endRef} /> : null}
+      </div>
+    );
+  }
   // V4 call screen (issue 318): the warning space is one fixed-size card under the title,
   // present from the first second. Calm holds the grey tip card; a problem or the quiet
   // card takes its place in the same space.
   return (
-    <div className="v4-warn" data-testid="warning-space">
+    <div ref={spaceRef} className="v4-warn" data-testid="warning-space">
       {problem?.kind === "stopped" ? <StoppedCard stopped={problem} cardRef={cardRef} endRef={endRef} /> : problem ? <ProblemCard problem={problem} cardRef={cardRef} endRef={endRef} /> : null}
       {!problem && quiet ? (
         <div ref={cardRef} className="problem-card status-quiet" data-testid="status-quiet">
@@ -199,7 +258,13 @@ function Calm({
         </div>
       ) : null}
       {!problem && !quiet ? (
-        <div ref={cardRef} className="v4-card v4-tip v4-in" data-testid="tip-card">
+        <div
+          ref={cardRef}
+          tabIndex={-1}
+          aria-live={justSaid ? "off" : undefined}
+          className={justSaid ? "v4-card v4-tip" : "v4-card v4-tip v4-in"}
+          data-testid="tip-card"
+        >
           <div className="v4-tip-label">{t.listening.v4.watchFor}</div>
           <p className="v4-tip-rule">{t.listening.hangUpRule}</p>
           <p className="v4-tip-calm">{t.listening.v4.watchCalm}</p>
@@ -429,7 +494,7 @@ export function AdvicePanel(props: Props) {
   return (
     <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
       {props.after ? <AfterCard after={props.after} /> : null}
-      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} cardRef={props.cardRef} endRef={props.endRef} /> : null}
+      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} justSaid={props.justSaid} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} cardRef={props.cardRef} endRef={props.endRef} /> : null}
       {!props.after && level === "careful" ? <Careful state={props.state} cardRef={props.cardRef} endRef={row ? undefined : props.endRef} /> : null}
       {!props.after && level === "stop" ? <Stop {...props} endRef={row ? undefined : props.endRef} /> : null}
       {row ? <NotHearingRow {...row} endRef={props.endRef} /> : null}

@@ -231,7 +231,7 @@ test.describe("V3 item 2: Say this first never returns after I said it", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await routeChecks(page, sampleReply);
-    await openScripted(page, { helper: SARAH });
+    await openScripted(page, { helper: SARAH, reminder: true });
     await say(page, SAMPLE_LINES[0]);
     const reminder = page.getByTestId("recording-reminder");
     await expect(reminder).toBeVisible({ timeout: 10_000 });

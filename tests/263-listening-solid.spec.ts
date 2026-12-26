@@ -1,3 +1,4 @@
+import { previewLang } from "./i18n-helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS } from "./helpers";
@@ -612,6 +613,37 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connect-leaving")).toBeHidden();
   });
+
+  for (const lang of ["en", "fr", "es"] as const)
+    test(`issue 466: "please tell them" shows whole while connecting, with Cancel, at every size (${lang})`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await installFakeCall(page);
+      await routeFakeCall(page, growingReply);
+      if (lang !== "en") await previewLang(page, lang);
+      const sdp = await holdOffers(page);
+      await gotoListening(page);
+      await expect.poll(sdp.offers).toBe(1);
+      const line = page.getByTestId("connecting-tell-them");
+      await expect(line).toBeVisible();
+      if (lang === "en") await expect(line).toHaveText("When it starts, please tell them the call is being recorded.");
+      for (const [width, height] of [[320, 568], [360, 640], [390, 844], [844, 390], [1366, 768]])
+        for (const step of [0, 2, 4]) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          await page.waitForTimeout(200);
+          const cell = `${width}x${height} ${100 + step * 25}%`;
+          await expect.soft(line, cell).toBeInViewport({ ratio: 0.99 });
+          const m = await page.evaluate(() => {
+            const at = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+            const [tell, bars, wait] = [at("connecting-tell-them")!, at("connecting-bars")!, document.querySelector(".listen-connect-line")!.getBoundingClientRect()];
+            const cancel = [...document.querySelectorAll('[data-testid="cancel-connecting"]')].map((b) => b.getBoundingClientRect()).find((b) => b.width > 2);
+            return { clear: bars.top >= tell.bottom - 1, wait: wait.bottom <= innerHeight + 1, cancel: !!cancel && cancel.top >= 0 && cancel.bottom <= innerHeight + 1 };
+          });
+          expect.soft(m, cell).toEqual({ clear: true, wait: true, cancel: true });
+          if (process.env.SAY_SHOTS && lang === "en") await page.screenshot({ path: `${process.env.SAY_SHOTS}/connecting-${width}x${height}-${100 + step * 25}.png` });
+        }
+    });
 
   test("fits one screen at 360x780 and 200% in both the connecting and failed states", async ({ page }) => {
     test.setTimeout(60_000);

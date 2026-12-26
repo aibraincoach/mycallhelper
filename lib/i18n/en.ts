@@ -479,6 +479,8 @@ export const en = {
       title: "Getting ready to listen",
       line: "Connecting…",
       hint: "This takes a few seconds.",
+      /** Issue 466: a real call only, so the Say this first card is no surprise. */
+      tellThem: "When it starts, please tell them the call is being recorded.",
       slow: "Still connecting. Keep this page open.",
       failedTitle: "I couldn't start listening",
       failedText: "Check your internet, then press Try again.",
@@ -492,6 +494,7 @@ export const en = {
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
     v4: {
       watchFor: "WHAT TO WATCH FOR",
+      sayThisFirst: "SAY THIS FIRST",
       watchCalm: "If I hear something, I'll tell you right here.",
       theySaid: "WHAT THEY SAID",
       metaSample: (date: string) => `Sample call · ${date}`,
