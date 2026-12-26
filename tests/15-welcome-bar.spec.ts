@@ -55,16 +55,21 @@ for (const state of STATES) {
             const vh = window.innerHeight;
             const vw = window.innerWidth;
             const scope = document.querySelector<HTMLElement>('[data-testid="welcome-actions"], [data-testid="welcome-onboarding"]')!;
-            const buttons = Array.from(scope.querySelectorAll<HTMLElement>("button, a")).map((b) => {
-              const r = b.getBoundingClientRect();
-              return {
-                name: b.innerText.replace(/\s+/g, " ").trim(),
-                w: r.width,
-                h: r.height,
-                top: r.top,
-                inView: r.top >= 0 && r.bottom <= vh + 0.5 && r.left >= 0 && r.right <= vw + 0.5,
-              };
-            });
+            // Split state's bar twin is display:none, so it has no client rects and is left out here.
+            // The More below pill is a button by design, but it is not one of the page's
+            // actions, so names skip it (the 44px targets below still count it).
+            const buttons = Array.from(scope.querySelectorAll<HTMLElement>("button, a"))
+              .filter((b) => b.getClientRects().length > 0 && !b.closest('[data-testid="more-below"]'))
+              .map((b) => {
+                const r = b.getBoundingClientRect();
+                return {
+                  name: b.innerText.replace(/\s+/g, " ").trim(),
+                  w: r.width,
+                  h: r.height,
+                  top: r.top,
+                  inView: r.top >= 0 && r.bottom <= vh + 0.5 && r.left >= 0 && r.right <= vw + 0.5,
+                };
+              });
             const targets = Array.from(document.querySelectorAll<HTMLElement>("button, a, input"))
               .filter((el) => el.getClientRects().length > 0)
               .map((el) => {
@@ -95,10 +100,15 @@ for (const state of STATES) {
           }
           expect.soft(await midWordBreaks(page), "words broken mid-word").toEqual([]);
           if (state === "first-visit") {
-            expect(m.buttons.map((b) => b.name)).toEqual(["Try a sample call", "Or start listening on a real call"]);
-            // At 100% on a phone the one main action fits the first screen.
+            // #438: the real-call button is "Start on a real call", and the scope
+            // also holds the "Questions? Read the help" link.
+            expect(m.buttons.map((b) => b.name)).toHaveLength(3);
+            expect(m.buttons.map((b) => b.name)).toEqual(
+              expect.arrayContaining(["Try a sample call", "Start on a real call", "Questions? Read the help"]),
+            );
+            // At 100% on a phone the two main actions fit the first screen.
             if (surface.name === "360x780" && step === 0) {
-              for (const b of m.buttons)
+              for (const b of m.buttons.filter((x) => x.name !== "Questions? Read the help"))
                 expect(b.inView, `${b.name} in view at 100% on a phone`).toBe(true);
             }
           }
@@ -121,16 +131,31 @@ test("front-page order: hero (headline, subline, Try a sample call, real-call li
   await waitForHydration(page);
   const order = await page.evaluate(() => {
     const front = document.querySelector('[data-testid="welcome-onboarding"]')!;
-    const intro = front.querySelector("div > div")!;
+    // #438: headline, subline, sample, real call, then privacy, in that order.
+    const seq = front.querySelectorAll(
+      '[data-testid="welcome-scroll"] h1, [data-testid="onboarding-subline"], [data-testid="welcome-try-sample"], [data-testid="welcome-start-real-call"], [data-testid="onboarding-privacy"]',
+    );
+    const tags = (el: Element) =>
+      el.tagName.toLowerCase() === "h1" ? "headline" : el.getAttribute("data-testid");
     return {
-      top: Array.from(front.children).map((el) => el.tagName.toLowerCase()),
-      intro: Array.from(intro.children).map((el) => el.tagName.toLowerCase()),
+      order: Array.from(seq).map(tags),
+      sampleText: (seq[2]?.textContent ?? "").trim(),
+      realText: (seq[3]?.textContent ?? "").trim(),
       rows: front.querySelectorAll("ol > li").length,
+      picture: !!front.querySelector('[data-testid="onboarding-capture"]'),
     };
   });
-  expect(order.top).toEqual(["div", "div"]);
-  expect(order.intro).toEqual(["h1", "p", "a", "button", "p"]);
+  expect(order.order).toEqual([
+    "headline",
+    "onboarding-subline",
+    "welcome-try-sample",
+    "welcome-start-real-call",
+    "onboarding-privacy",
+  ]);
+  expect(order.sampleText).toBe("Try a sample call");
+  expect(order.realText).toBe("Start on a real call");
   expect(order.rows).toBe(3);
+  expect(order.picture).toBe(true);
   writeProofText("hero-order.txt", JSON.stringify(order));
 });
 
@@ -216,6 +241,7 @@ for (const contrast of ["normal", "high"] as const) {
           const r = b.getBoundingClientRect();
           return {
             label: b.innerText.replace(/\s+/g, " ").trim(),
+            pill: !!b.closest('[data-testid="more-below"]'),
             w: r.width,
             h: r.height,
             top: r.top,
@@ -229,7 +255,13 @@ for (const contrast of ["normal", "high"] as const) {
         `card-actions-phone-${step === 3 ? 175 : 200}-${contrast}.txt`,
         `button tops: ${m.buttons.map((b) => `${b.label} @${Math.round(b.top)}px ${b.fontPx}px ${Math.round(b.w)}x${Math.round(b.h)}`).join("; ")}\nbody ${m.body}px\n`,
       );
-      expect(m.buttons.map((b) => b.label)).toEqual(["Try a sample call", "Or start listening on a real call"]);
+      // #438: the real-call button is "Start on a real call", plus the help link.
+      // The More below pill is left out of the names (44px targets still count it).
+      const labels = m.buttons.filter((b) => !b.pill).map((b) => b.label);
+      expect(labels).toHaveLength(3);
+      expect(labels).toEqual(
+        expect.arrayContaining(["Try a sample call", "Start on a real call", "Questions? Read the help"]),
+      );
       for (const b of m.buttons) {
         expect(b.w).toBeGreaterThanOrEqual(44);
         expect(b.h).toBeGreaterThanOrEqual(44);
