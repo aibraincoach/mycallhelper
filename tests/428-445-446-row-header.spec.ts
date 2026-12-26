@@ -142,3 +142,33 @@ for (const c of [
     });
   }
 }
+
+test("trio currency: '100 $' and '10 %' stay in the number's span", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: { putCall(c: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.putCall({
+      id: "trio-cash",
+      startTime: new Date().toISOString(),
+      length: 60,
+      title: "Won 100 $ and 10 % back",
+      about: [],
+      reasons: [],
+      todoStates: {},
+      falseAlarm: false,
+      hungUp: false,
+      fullText: "Hello.",
+      notes: ["Hi."],
+      verdict: "ok",
+    });
+  });
+  await page.goto(`${APP}call?id=trio-cash`);
+  await waitForHydration(page);
+  for (const words of ["100 $", "10 %"]) {
+    const span = page.getByTestId("call-title").getByText(words, { exact: true });
+    expect(await span.evaluate((el) => el.getClientRects().length), `${words} on one line`).toBe(1);
+  }
+});

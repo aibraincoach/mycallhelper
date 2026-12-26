@@ -3,24 +3,31 @@ import styles from "./UnbrokenNumbers.module.css";
 
 /** Designer ruling (issues 430, 446): a number moves to the next line whole
     when it fits on a line; it breaks only when wider than a whole line, at a
-    hyphen first, then anywhere. Neighbouring numbers ride in ONE span with a
-    normal space, so "+1 (416) 555-0123" moves as one and can still break when
-    it is too wide. Nothing gets smaller, cut or ellipsised. */
+    hyphen first, then anywhere. A run is consecutive tokens matching NUMISH,
+    wrapped only if at least one has a digit, so "100 $", "10 %" and "$ 100"
+    stay in the number's span. Nothing gets smaller, cut or ellipsised. */
+const NUMISH = /[0-9$€£¥%]/;
+
 export function unbrokenNumbers(text: string): ReactNode[] {
   const units: ReactNode[] = [];
   let run: string[] = [];
   const flush = (key: string) => {
     if (run.length) {
+      const joined = run.join(" ");
       units.push(
-        <span key={key} className={styles.num}>
-          {run.join(" ")}
-        </span>,
+        /\d/.test(joined) ? (
+          <span key={key} className={styles.num}>
+            {joined}
+          </span>
+        ) : (
+          joined
+        ),
       );
       run = [];
     }
   };
   text.split(/\s+/).forEach((tok, i) => {
-    if (/\d/.test(tok)) run.push(tok);
+    if (NUMISH.test(tok)) run.push(tok);
     else {
       flush(`n${i}`);
       units.push(tok);
