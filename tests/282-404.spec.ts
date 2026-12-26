@@ -322,4 +322,29 @@ for (const c of [
       await expect(pill).toHaveAttribute("data-shown", "false");
     });
   }
+
+  // Designer (404): growing the text on the page from 100 to 200% without a
+  // reload shows the pill, and it lies over no link.
+  test("404 grows 100 to 200% without reload: pill shows, covers no link", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(`${APP}missing-page`);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByTestId("more-below")).toHaveCount(0);
+    await page.evaluate(() => {
+      document.documentElement.dataset.textStep = "4";
+    });
+    const pill = page.getByTestId("more-below");
+    await expect(pill).toHaveAttribute("data-shown", "true");
+    const state = await page.evaluate(() => {
+      const frame = document.querySelector('[data-testid="more-below"]');
+      if (!frame || frame.getAttribute("data-shown") !== "true" || frame.getAttribute("data-avoided") === "true") return "hidden";
+      const p = frame.querySelector("button")!.getBoundingClientRect();
+      const links = [...document.querySelectorAll('[data-testid="not-found-go"], [data-testid="not-found-sample"]')].map((a) => a.getBoundingClientRect());
+      return links.some((b) => b.bottom > p.top && b.top < p.bottom && b.right > p.left && b.left < p.right) ? "OVERLAP" : "clear";
+    });
+    expect(state, "pill shows clear of both links").not.toBe("OVERLAP");
+    expect(state, "pill shows after growing the text").toBe("clear");
+  });
 });

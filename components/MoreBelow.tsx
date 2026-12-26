@@ -75,10 +75,20 @@ export function MoreBelow({ target, scroller, avoid }: { target: RefObject<HTMLE
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
     document.fonts?.ready.then(check).catch(() => {});
+    // Text size, contrast or language changes move the links; like
+    // components/useBarFit.ts, watch html and re-check after two frames.
+    const later = () =>
+      requestAnimationFrame(() => requestAnimationFrame(() => check()));
+    const settings = new MutationObserver(later);
+    settings.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-text-step", "data-contrast", "lang"],
+    });
     return () => {
       dead = true;
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
+      settings.disconnect();
     };
   }, [avoid, shown]);
 

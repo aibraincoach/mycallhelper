@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n/react";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
@@ -17,6 +17,8 @@ export function NotFound() {
   const goRef = useRef<HTMLAnchorElement>(null);
   const sampleRef = useRef<HTMLAnchorElement>(null);
   const bandEndRef = useRef<HTMLSpanElement>(null);
+  // Stable, so MoreBelow's avoid effect doesn't re-subscribe.
+  const avoid = useMemo(() => [goRef, sampleRef], []);
   return (
     <div className={styles.nfPage} data-testid="not-found">
       <section className={styles.nfHero}>
@@ -35,7 +37,7 @@ export function NotFound() {
         </div>
         <span ref={bandEndRef} className={styles.nfBandEnd} aria-hidden="true" />
       </section>
-      <MoreBelow target={bandEndRef} avoid={[goRef, sampleRef]} />
+      <MoreBelow target={bandEndRef} avoid={avoid} />
     </div>
   );
 }
