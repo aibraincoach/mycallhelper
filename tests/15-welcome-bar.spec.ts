@@ -208,14 +208,18 @@ test("tab order: Try a sample call; then the person form in edit mode", async ({
   await page.goto(WELCOME);
   await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
   const first = (await tabSequence(page, 6)).filter((s) => !/: Aa$/.test(s));
-  expect(first.slice(0, 2)).toEqual(["a: Try a sample call", "button: Or start listening on a real call"]);
+  // Issue 468: the scroll box is a tab stop only while it scrolls; at 1180x820
+  // everything fits, so the first stops are the Help link and the two actions.
+  expect(first.slice(0, 3)).toEqual(["a: ?", "a: Try a sample call", "button: Start on a real call"]);
 
   await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
   await page.goto(EDIT);
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
   const edit = await tabSequence(page, 10);
   const editForm = edit.filter((s) => !/My calls|: Aa$/.test(s));
-  expect(editForm.slice(0, 5)).toEqual([
+  // Issue 468: the Help link is a stop ahead of the form.
+  expect(editForm.slice(0, 6)).toEqual([
+    "a: ?",
     "input: Their name",
     "input: Their email",
     "input: Their phone number (optional)",

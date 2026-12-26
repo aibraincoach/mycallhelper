@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n/react";
 import { MoreBelow } from "@/components/MoreBelow";
@@ -19,13 +19,22 @@ export function CallNotFound() {
   const endRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLAnchorElement>(null);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, []);
+  // A tab stop only while the box scrolls itself; when everything fits, or the
+  // page scrolls, it would do nothing. Kept while focused so focus is never lost.
+  const [boxHeld, setBoxHeld] = useState(false);
   return (
     <div className={styles.wrap} data-testid="call-not-found" ref={layoutRef}>
       <div
         className={styles.scroll}
         data-testid="call-not-found-scroll"
         ref={scrollRef}
-        tabIndex={0}
+        tabIndex={fit === "pinned" || fit === "split" || boxHeld ? 0 : undefined}
+        onFocus={(e) => {
+          if (e.target === e.currentTarget) setBoxHeld(true);
+        }}
+        onBlur={(e) => {
+          if (e.target === e.currentTarget) setBoxHeld(false);
+        }}
         role="region"
         aria-label={c.title}
       >
