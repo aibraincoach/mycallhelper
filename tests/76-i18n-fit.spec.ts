@@ -195,7 +195,23 @@ for (const { lang, size, step, contrast } of CELLS) {
             await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("d"));
             await page.getByTestId("problem-d").waitFor();
             const m = await measureListening(page);
-            const failures = listeningFailures("problem-d", m, await midWordBreaksIntl(page));
+            // Issue 444: the notes stay after the card, so the screen may scroll. The rule for the
+            // card (issue 432): every word shows above the bar, or the "More below" pill says so.
+            const own = { ...m, advice: { ch: 0, sh: 0 }, fits: "true" };
+            const failures = listeningFailures("problem-d", own, await midWordBreaksIntl(page));
+            const card = await page.getByTestId("problem-d").evaluate((el) => {
+              const range = document.createRange();
+              const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+              let end = 0;
+              for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                if (!n.textContent?.trim()) continue;
+                range.selectNodeContents(n);
+                for (const box of range.getClientRects()) if (box.width > 2) end = Math.max(end, box.bottom);
+              }
+              const bar = document.querySelector('[data-testid="listen-bar"]')?.getBoundingClientRect().top ?? window.innerHeight;
+              return { hidden: end - Math.min(bar, window.innerHeight), more: !!document.querySelector('[data-testid="more-below"][data-shown="true"][data-kind="card"]') };
+            });
+            if (card.hidden > 1 && !card.more) failures.push(`problem-d: ${Math.round(card.hidden)}px of the card's words are out of view with no "More below"`);
             await page.screenshot({ path: proofPath(`49b-fit/problem-d-${cell}.png`) });
             record("problem", failures, `drops "${m.drops}" advice ${m.advice.ch}/${m.advice.sh}`);
             expect(failures, id).toEqual([]);

@@ -51,14 +51,6 @@
   margin: 0;
 }
 
-/* Fit steps when the card doesn't fit (phones at large text; tablets and laptops use them too,
-   lib/listening/fit.ts WIDE_QUIET_DROPS), PM ruling 05:55Z, as the large-print lane: the second
-   sentence goes and the action ("Turn up...") stays; as a last resort the text goes whole.
-   The heading never goes. */
-.listening.short-quiet .status-quiet-why,
-.listening.drop-quiet-text .status-quiet-text {
-  display: none;
-}
 
 /* The card says it, so the top line steps aside in calm. */
 .listening[data-quiet-card="on"] .hearing-line {
@@ -2910,17 +2902,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   line-height: 1;
 }
 
-/* V4-1 phone 175%+: the tip's second line is reassurance, not safety; it steps aside so the
-   card and the first note fit above the bottom bar. The note time stacks above its line so
-   it never collides with the words (kept in STOP too). */
-@media (max-width: 499.98px) {
-  [data-text-step="3"] .listening .v4-tip-label,
-  [data-text-step="4"] .listening .v4-tip-label,
-  [data-text-step="3"] .listening .v4-tip-calm,
-  [data-text-step="4"] .listening .v4-tip-calm {
-    display: none;
-  }
-}
+/* 175%+: the note time stacks above its line so it never collides with the words (kept in
+   STOP too). */
 [data-text-step="3"] .listening .note,
 [data-text-step="4"] .listening .note {
   flex-direction: column;
@@ -3243,6 +3226,9 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   margin-top: calc(-8px - var(--v4-stop-gap));
   pointer-events: none;
 }
+.listening .v4-tip .v4-card-end {
+  margin-top: -20px;
+}
 .listening .v4-careful .v4-card-end {
   margin-top: -16px;
 }
@@ -3265,6 +3251,22 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   height: 0;
   margin: 0 0 0 var(--words-left);
   --more-fade: var(--color-v4-red);
+}
+.listening .listen-more[data-for="ok"] {
+  --more-fade: var(--color-brand-tint);
+}
+.listening .listen-more > [data-kind="notes"] {
+  --more-fade: var(--color-page);
+}
+/* No room for two lines of a note under the card (components/MoreBelow.tsx): one scroll. */
+.listening .listening-body[data-notes-flow="on"] {
+  overflow-y: auto;
+}
+.listening .listening-body[data-notes-flow="on"] .notes {
+  flex: none;
+}
+.listening .listening-body[data-notes-flow="on"] .note-scroll {
+  overflow: visible;
 }
 .listening .listen-more[data-for="careful"] {
   --more-fade: var(--color-v4-amber-wash);
@@ -3364,18 +3366,18 @@ body:has(.listening[data-bar-fit="unpinned"]) {
   }
 }
 
-/* Issue 432: a problem card keeps all its words, at every size. If they don't fit, the card and
-   the notes share one scroll, as at 175% and up, with the "More below" pill. */
-.listening[data-problem="on"] .listening-body {
+/* Issues 432 and 444: a problem card and the "I can't hear" card keep all their words, at every
+   size. If they don't fit, the card and the notes share one scroll, as at 175% and up, with the "More below" pill. */
+.listening:is([data-problem="on"], [data-quiet-card="on"]) .listening-body {
   overflow-y: auto;
 }
-.listening[data-problem="on"][data-fits="false"] .advice,
-.listening[data-problem="on"][data-fits="false"] .notes {
+.listening:is([data-problem="on"], [data-quiet-card="on"])[data-fits="false"] .advice,
+.listening:is([data-problem="on"], [data-quiet-card="on"])[data-fits="false"] .notes {
   flex: none;
   max-height: none;
   overflow: visible;
 }
-.listening[data-problem="on"][data-fits="false"] .note-scroll {
+.listening:is([data-problem="on"], [data-quiet-card="on"])[data-fits="false"] .note-scroll {
   overflow: visible;
 }
 /* The end mark lies over the last 8px of Try again and takes no room. Thinner, it can rest right

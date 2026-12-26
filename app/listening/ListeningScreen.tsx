@@ -34,7 +34,7 @@ import { dayHeading } from "@/lib/calls/group-by-day";
 import { formatClockTime } from "@/lib/time/clock";
 import { resolveClientLang } from "@/lib/i18n/client";
 import { useT } from "@/lib/i18n/react";
-import { MoreBelow } from "@/components/MoreBelow";
+import { CardBelow, MoreBelow } from "@/components/MoreBelow";
 import { NotHearingMark } from "@/components/TopBar";
 import { useBarFit } from "@/components/useBarFit";
 import "./listening-artboard.css";
@@ -1339,14 +1339,17 @@ export function ListeningScreen() {
       el?.scrollTo({ top: 0, behavior: "instant" });
   }, [levelState.level, problemShowing]);
 
-  // Issue 413, the designer's one rule: every word of a warning or a problem card fits above the bar, or the words
-  // scroll with the "More below" pill; the bar is un-pinned only where pinning leaves too few lines.
+  // Issues 413 and 444, the designer's one rule: every word of the card, calm included, fits above the bar, or the words
+  // scroll with the "More below" pill; the bar is un-pinned only where pinning leaves too few lines,
+  // and never in calm: Stop stays on screen.
   const cardRef = useRef<HTMLDivElement>(null);
   const cardEndRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const cardShown = cleared && connectPhase === "connected" && !afterCall && (problemShowing || levelState.level !== "ok");
-  const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : levelState.level;
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: barRef }, [cardShown, cardName, notHearing, bottomBar]);
+  const noBarRef = useRef<HTMLDivElement>(null);
+  const cardShown = cleared && connectPhase === "connected" && !afterCall;
+  const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : levelState.level;
+  const calmCard = cardName === "ok";
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef }, [cardShown, cardName, notHearing, bottomBar]);
 
   if (!cleared) return null;
 
@@ -1499,9 +1502,11 @@ export function ListeningScreen() {
           </div>
         ) : null}
       </div>
-      {cardShown && barFit !== "fits" ? (
+      {cardShown && (levelState.level !== "stop" || barFit !== "fits") ? (
         <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
-          {barFit === "pinned" ? (
+          {levelState.level !== "stop" ? (
+            <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
+          ) : barFit === "pinned" ? (
             <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
           ) : (
             <MoreBelow key={`${cardName}-page`} target={barRef} />

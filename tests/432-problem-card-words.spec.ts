@@ -62,7 +62,8 @@ for (const lang of ["en", "fr", "es"] as const)
               return out;
             };
             const below = Math.max(...rects().map((r) => r.bottom)) - floor();
-            const pill = !!document.querySelector('[data-testid="more-below"][data-shown="true"]');
+            // Issue 444: once the whole card shows, the pill may read "Notes below" instead.
+            const pill = !!document.querySelector('[data-testid="more-below"][data-shown="true"][data-kind="card"]');
             const canScroll = /auto|scroll/.test(getComputedStyle(body).overflowY);
             const stuck: number[] = [];
             for (let i = 0; i < rects().length; i += 1) {
@@ -79,12 +80,12 @@ for (const lang of ["en", "fr", "es"] as const)
           });
           expect.soft(m.stuck, `${cell}: lines that can't be brought into view`).toEqual([]);
           if (m.below > 4) expect.soft(m.pill, `${cell}: ${Math.round(m.below)}px is hidden, so the pill shows`).toBe(true);
-          if (m.below < -4) expect.soft(m.pill, `${cell}: all of it shows, so no pill`).toBe(false);
+          if (m.below < -4) expect.soft(m.pill, `${cell}: all of it shows, so no More below`).toBe(false);
         }
       }
       // From the smallest screen at the largest text, the pill leads to Try again.
       await page.setViewportSize({ width: 320, height: 568 });
-      const pill = page.getByTestId("more-below").locator("button");
+      const pill = page.locator('[data-testid="more-below"][data-kind="card"] button');
       await expect(pill).toBeVisible();
       for (let i = 0; i < 6 && (await pill.isVisible()); i += 1) {
         await pill.click();
