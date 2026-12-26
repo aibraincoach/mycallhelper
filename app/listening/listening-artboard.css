@@ -1873,9 +1873,15 @@
   max-width: 100%;
 }
 
-/* The failed card's heading and text: the problem card's look, sized to fit 360x780 at 200%. */
+/* The failed card's heading and text: the problem card's look. The heading follows the
+   capped-headings ladder: 44px from 400px up, 40px under. */
 .listen-connect-failed .problem-title {
-  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5));
+  font-size: min(calc(var(--font-body) * var(--text-scale)), 44px);
+}
+@media (max-width: 399.98px) {
+  .listen-connect-failed .problem-title {
+    font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
+  }
 }
 
 .listen-connect-failed .problem-text {

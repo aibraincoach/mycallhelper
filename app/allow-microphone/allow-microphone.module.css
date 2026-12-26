@@ -67,7 +67,7 @@
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.015em;
-  font-size: calc(32px * var(--text-scale));
+  font-size: min(calc(32px * var(--text-scale)), var(--heading-cap));
   line-height: 1.15;
   color: var(--color-ink);
   /* No mid-word breaks: the title wraps at spaces only. */
@@ -232,7 +232,7 @@
   /* Under 400px the title is capped at 40px like the other titles; the lead and the prompt
      sample cap so no word breaks mid-word at 200%. */
   .title {
-    font-size: min(calc(32px * var(--text-scale)), 40px);
+    font-size: min(calc(32px * var(--text-scale)), var(--heading-cap));
   }
   .lead {
     font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
