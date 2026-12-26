@@ -122,7 +122,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
         if (cancelled) return;
         if (helper)
           setFields({
-            name: clampHelperName(helper.name),
+            name: helper.name,
             email: helper.email,
             phone: helper.phone ?? "",
             personFirstName: helper.personFirstName ?? "",

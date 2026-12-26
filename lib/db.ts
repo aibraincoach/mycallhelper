@@ -7,6 +7,7 @@
 //
 // No dependency: a small promise wrapper around IndexedDB is enough.
 
+import { clampHelperName } from "@/lib/helper";
 import type { ContrastMode } from "./settings";
 import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
@@ -427,9 +428,11 @@ export async function markHelperEmailFailed(callId: string): Promise<void> {
 export async function getHelper(): Promise<HelperRecord | undefined> {
   const db = await openDb();
   const tx = db.transaction(HELPER, "readonly");
-  return requestResult(
+  const helper = await requestResult(
     tx.objectStore(HELPER).get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>,
   );
+  // Issue 479: a name saved while the form had no limit is cut on every screen.
+  return helper && { ...helper, name: clampHelperName(helper.name ?? "") };
 }
 
 export async function setHelper(helper: HelperRecord): Promise<void> {

@@ -60,6 +60,9 @@ test.describe("R3 helper name: emoji and 5,000 characters", () => {
     const name = page.locator('input[name="name"]');
     await expect(name).toBeEnabled();
     expect(await name.inputValue()).toBe("😀".repeat(80));
+    // The other screens read the same record.
+    const read = await page.evaluate(async () => (await (window as unknown as { __myCallHelperDb: { getHelper(): Promise<{ name: string } | undefined> } }).__myCallHelperDb.getHelper())?.name);
+    expect(read).toBe("😀".repeat(80));
   });
 
   test("the helper-email route counts code points: an 80-emoji name is sent whole, 81 is refused", async () => {
