@@ -1400,7 +1400,7 @@ export function ListeningScreen() {
   const liveShown = cardShown && levelState.level !== "stop";
   const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
   const calmCard = cardName === "ok" || cardName === "say-this";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop]);
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, spareDate: levelState.level === "stop", prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop]);
   const v4 = t.listening.v4;
   useWarningRoom(
     rootRef,

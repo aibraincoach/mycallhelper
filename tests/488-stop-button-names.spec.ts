@@ -108,18 +108,30 @@ async function measure(page: Page, ids: string[]) {
         }
       }
     }
-    let visibleLines = 0;
-    let last: DOMRect | null = null;
-    for (const r of lines.sort((a, b) => a.bottom - b.bottom)) {
-      if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) visibleLines += 1;
-      last = r;
-    }
+    const count = (rects: DOMRect[]) => {
+      let rows = 0;
+      let last: DOMRect | null = null;
+      for (const r of rects.sort((a, b) => a.bottom - b.bottom)) {
+        if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) rows += 1;
+        last = r;
+      }
+      return rows;
+    };
+    const visibleLines = count(lines);
+    // The same with the date line back, for the bar as it is now.
+    const meta = document.querySelector<HTMLElement>('[data-testid="listen-meta"]')!;
+    const date = meta.getClientRects().length > 0;
+    const bodyHeight = area.height;
+    if (!date) meta.style.setProperty("display", "block", "important");
+    const taken = bodyHeight - body.getBoundingClientRect().height;
+    meta.style.removeProperty("display");
+    const linesWithDate = count(lines.filter((r) => r.bottom <= area.bottom - pillRoom - taken + 0.5));
     const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]')!;
     const barRect = bar.getBoundingClientRect();
     const css = getComputedStyle(bar);
     const cardRect = card?.getBoundingClientRect();
     const available = barRect.width - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - parseFloat(css.columnGap);
-    return { actions, available, stacked: bar.dataset.stack === "true", stackFallback: bar.dataset.stackFallback === "true", cardLeft: cardRect?.left, cardRight: cardRect?.right, fit: root.dataset.barFit, visibleLines, pageOverflow: document.documentElement.scrollWidth - innerWidth };
+    return { actions, available, date, linesWithDate, stacked: bar.dataset.stack === "true", stackFallback: bar.dataset.stackFallback === "true", cardLeft: cardRect?.left, cardRight: cardRect?.right, fit: root.dataset.barFit, visibleLines, pageOverflow: document.documentElement.scrollWidth - innerWidth };
   }, ids);
 }
 
@@ -158,14 +170,14 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
         if (!action.inView) failures.push(`${cell}: ${action.id} outside first view`);
       }
       if (m.fit !== "fits" && m.fit !== "pinned") failures.push(`${cell}: bar is ${m.fit}`);
-      // On a phone 500px high the 30-letter name leaves STOP and "Hang up now." above the pill.
-      const least = name === LONG_NAME && height === 500 ? 2 : 3;
-      if (m.fit === "pinned" && m.visibleLines < least) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
+      if (m.fit === "pinned" && m.visibleLines < 3) failures.push(`${cell}: only ${m.visibleLines} lines above the pill`);
+      // The date line goes only where the warning needs its room, and before the stack or the bar's own (designer, PR 489).
+      if (!m.date && !m.stackFallback && !(width === 844 || width === 1366) && m.linesWithDate >= 3) failures.push(`${cell}: the date line is hidden, though ${m.linesWithDate} lines would show with it`);
       if (m.pageOverflow > 0) failures.push(`${cell}: page overflows sideways ${m.pageOverflow}px`);
       if (hung.text !== words.hungUp || call.text !== `${words.call.short}${name}`.trim()) failures.push(`${cell}: action words changed`);
       const hungMaxLines = m.stacked || hung.natural <= m.available / 2 ? 1 : 2;
       if (hung.labelLines > hungMaxLines) failures.push(`${cell}: primary action takes ${hung.labelLines} lines (maximum ${hungMaxLines})`);
-      if (lang === "en" && name === LONG_NAME && width === 320 && step === 4 && !m.stacked && !m.stackFallback) failures.push(`${cell}: long name should stack at 200% when the primary keeps its line`);
+      if (lang === "en" && name === LONG_NAME && width === 320 && height === 568 && step === 4 && !m.stacked) failures.push(`${cell}: long name should stack at 200% when the primary keeps its line`);
       if (!m.stacked) {
         if (Math.abs(hung.height - call.height) > 0.5) failures.push(`${cell}: unequal action heights`);
         if (hung.natural + call.natural <= m.available - 1 && (hung.labelLines !== 1 || call.labelLines !== 1)) failures.push(`${cell}: labels wrap despite both fitting`);
@@ -187,6 +199,60 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
     expect(failures).toEqual([]);
   });
 }
+
+const settled = (page: Page) =>
+  page.evaluate(async () => {
+    const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
+    let changes = 0;
+    const watch = new MutationObserver((list) => (changes += list.length));
+    watch.observe(root, { attributes: true, attributeFilter: ["data-date-line", "data-bar-fit"] });
+    const seen = new Set<string>();
+    for (let i = 0; i < 30; i += 1) {
+      await new Promise(requestAnimationFrame);
+      const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
+      const card = document.querySelector<HTMLElement>('[data-testid="status-stop"], [data-testid="status-careful"], [data-testid="tip-card"]')!;
+      const date = document.querySelector('[data-testid="listen-meta"]')!.getClientRects().length > 0;
+      seen.add(JSON.stringify([date, root.dataset.barFit, Math.round(card.getBoundingClientRect().top), Math.round(bar?.getBoundingClientRect().top ?? -1)]));
+    }
+    watch.disconnect();
+    return { changes, looks: [...seen], date: root.dataset.dateLine ?? "", dateShown: [...seen].every((x) => JSON.parse(x)[0]) };
+  });
+
+test("the date line goes only on STOP, once, and comes back with the room", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: { name: LONG_NAME, email: "helper@example.com", phone: "416-555-0123" } });
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("tip-card")).toBeVisible();
+  await page.waitForTimeout(700);
+  const calm = await settled(page);
+  expect([calm.date, calm.dateShown]).toEqual(["", true]);
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(700);
+  const careful = await settled(page);
+  expect([careful.date, careful.dateShown]).toEqual(["", true]);
+  for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("stop-email-status")).toHaveCount(1, { timeout: 10_000 });
+  await page.waitForTimeout(700);
+  // Hidden, and still: nothing is measured again and nothing moves for 30 frames.
+  const stop = await settled(page);
+  expect(stop).toMatchObject({ changes: 0, date: "off", dateShown: false });
+  expect(stop.looks).toHaveLength(1);
+  // Reading further down doesn't bring it back.
+  await page.evaluate(() => (document.querySelector("[data-listening-body]")!.scrollTop = 80));
+  expect(await settled(page)).toMatchObject({ changes: 0, date: "off", dateShown: false });
+  // With room for three lines it shows again; without it goes, every time.
+  for (const [height, off] of [[844, false], [500, true], [844, false], [500, true]] as const) {
+    await page.setViewportSize({ width: 390, height });
+    await page.waitForTimeout(400);
+    const now = await settled(page);
+    expect(now, `390x${height}`).toMatchObject({ changes: 0, date: off ? "off" : "", dateShown: !off });
+    expect(now.looks, `390x${height}`).toHaveLength(1);
+  }
+});
 
 // The after-call actions share the old STOP button classes. The audit checks
 // their actual glyphs too, including the held single-button state.

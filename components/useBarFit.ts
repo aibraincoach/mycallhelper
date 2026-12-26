@@ -57,8 +57,8 @@ function linesBetween(el: HTMLElement, top: number, bottom: number): number {
  * A button or link with `data-fit-key` keeps keyboard focus when a new state moves it.
  */
 export function useBarFit(
-  { layout, scroller, words, end, bar, lead, strip = false, prepareBar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
-    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; prepareBar?: (bar: HTMLElement, short?: boolean) => number },
+  { layout, scroller, words, end, bar, lead, strip = false, spareDate = false, prepareBar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
+    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; spareDate?: boolean; prepareBar?: (bar: HTMLElement, short?: boolean) => number },
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
@@ -94,6 +94,7 @@ export function useBarFit(
       let next: BarFit = "fits";
       root.dataset.barFit = next;
       if (strip) root.dataset.strip = root.dataset.stripLines ?? "2";
+      if (spareDate) delete root.dataset.dateLine;
       // Settle STOP action widths before counting the lines above the bar.
       const grew = (bar?.current && prepareBar?.(bar.current)) || 0;
       box.scrollTop = 0;
@@ -122,9 +123,14 @@ export function useBarFit(
           }
         // The strip gave its room and the words fit after all.
         if (strip && !hides()) root.dataset.barFit = next = "fits";
+        // The date line above STOP gives its room first (designer, PR 489).
+        if (spareDate && tooFew()) {
+          root.dataset.dateLine = "off";
+          if (!hides()) root.dataset.barFit = next = "fits";
+        }
         // Labels on two or more lines made the bar taller: it gives back what it can, and it never
         // leaves the screen for that growth alone (issue 488).
-        if (grew && bar?.current && tooFew()) prepareBar?.(bar.current, true);
+        if (grew && next === "pinned" && bar?.current && tooFew()) prepareBar?.(bar.current, true);
         if (grew && !hides()) root.dataset.barFit = next = "fits";
         const canUnpin = !bar || !!bar.current;
         if (next === "pinned" && canUnpin && tooFew(grew)) {
@@ -185,6 +191,7 @@ export function useBarFit(
     return () => {
       delete root.dataset.barFit;
       delete root.dataset.strip;
+      delete root.dataset.dateLine;
       observer.disconnect();
       settings.disconnect();
       window.removeEventListener("resize", onResize);

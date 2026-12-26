@@ -2861,6 +2861,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
+/* Fewer than three lines of the warning would show: the date line goes first (designer, PR 489). */
+.listening[data-level="stop"][data-date-line="off"] .v4-meta {
+  display: none;
+}
 /* The names took the room of the warning's third line: the bar gives back its own. */
 .listening .listen-bar.v4-stop-bar[data-tight="true"] {
   padding-block: var(--space-2);
