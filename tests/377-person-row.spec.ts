@@ -279,14 +279,27 @@ test.describe("377 person row", () => {
         expect(gap.gap, "pill 12px above Start listening").toBeGreaterThanOrEqual(11);
         // The fade ends in the background behind the list, not the page colour.
         expect(gap.fade, "fade ends in the list background").toContain(gap.behind.slice(4, -1));
-        await pill.locator("button").click();
+        // A row taller than the list needs more than one press.
+        let reached = false;
+        for (let k = 0; k < 3 && !reached; k++) {
+          if ((await pill.getAttribute("data-shown")) !== "true") break;
+          const before = await page.evaluate(
+            () => document.querySelector('[data-testid="call-list"]')!.scrollTop,
+          );
+          await pill.locator("button").click();
+          await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+          const after = await page.evaluate(
+            () => document.querySelector('[data-testid="call-list"]')!.scrollTop,
+          );
+          expect(after, `press ${k + 1} moves the list`).not.toBe(before);
+          reached = await page.evaluate(() => {
+            const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+            const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
+            return top.top >= list.top - 1 && top.top <= list.bottom + 1;
+          });
+        }
+        expect(reached, "first call top in view after the presses").toBe(true);
         await expect(pill).toHaveAttribute("data-shown", "false");
-        const reached = await page.evaluate(() => {
-          const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
-          const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
-          return top.top >= list.top - 1 && top.top <= list.bottom + 1;
-        });
-        expect(reached, "first call top in view after the press").toBe(true);
       });
     }
   }
