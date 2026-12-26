@@ -100,6 +100,59 @@ test.describe("382 reload during a warning", () => {
       return warning < failed;
     });
     expect(order, "the warning card is above the problem card").toBe(true);
+    // Notes are not on screen while the reconnect has failed, so the sentence stays out.
+    await expect(page.getByTestId("status-stop")).not.toContainText("Your notes are still below.");
+  });
+
+  test("382 reload at STOP: focus is on the heading, and Enter or space leaves the warning", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "stop");
+    let release: (() => void) | null = null;
+    await page.route("**/api/transcription/secret", async (route) => {
+      if (!release) await new Promise<void>((resolve) => (release = resolve));
+      await route.fulfill({ status: 502, body: "" });
+    });
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("status-stop")).not.toContainText("Your notes are still below.");
+    const focused = () =>
+      page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        const ring = el ? getComputedStyle(el).outlineStyle : "";
+        return { tag: el?.tagName ?? "", cls: el?.className ?? "", ring };
+      });
+    await expect.poll(async () => (await focused()).cls).toContain("v4-stop-head");
+    expect((await focused()).ring, "the heading focus shows no ring").toBe("none");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press(" ");
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await expect(page.getByTestId("after-card")).toHaveCount(0);
+    release!();
+    await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
+    await expect.poll(async () => (await focused()).cls).toContain("v4-stop-head");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press(" ");
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+  });
+
+  test("382 reload at Be careful: focus is on the heading while reconnecting", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRealToLevel(page, "careful");
+    let release: (() => void) | null = null;
+    await page.route("**/api/transcription/secret", async (route) => {
+      if (!release) await new Promise<void>((resolve) => (release = resolve));
+      await route.fulfill({ status: 502, body: "" });
+    });
+    await page.reload();
+    await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+    await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 5_000 });
+    await expect
+      .poll(async () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.className ?? ""))
+      .toContain("v4-careful-head");
+    release!();
   });
 
   test("382 Be careful: the warning shows at once on reload and stays after the reconnect succeeds", async ({ page }) => {
@@ -198,6 +251,31 @@ test.describe("382 reload during a warning", () => {
             };
           });
         const connecting = await look();
+        // More below fades in over 160ms. Wait until a shown pill is solid, or settled hidden while it waits for room.
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll<HTMLElement>('[data-testid="more-below"]')].every((pill) => {
+            if (pill.dataset.shown !== "true") return true;
+            const cs = getComputedStyle(pill);
+            if (pill.dataset.place === "wait") return cs.opacity === "0";
+            return cs.opacity === "1" && cs.visibility === "visible";
+          }),
+          undefined,
+          { timeout: 5_000 },
+        );
+        const connectingOpacity = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('[data-testid="more-below"]')].map((pill) => ({
+            shown: pill.dataset.shown,
+            place: pill.dataset.place ?? "",
+            opacity: getComputedStyle(pill).opacity,
+            visibility: getComputedStyle(pill).visibility,
+          })),
+        );
+        if (cell === "390x844-200%") {
+          expect(
+            connectingOpacity.some((p) => p.shown === "true" && p.place !== "wait" && p.opacity === "1"),
+            `${cell}: More below is solid while reconnecting ${JSON.stringify(connectingOpacity)}`,
+          ).toBe(true);
+        }
         await page.screenshot({ path: `${pics}/382-${cell}-reconnecting.png`, fullPage: true });
         // STOP's words start in view and both buttons are in view while reconnecting. At 200%
         // on the smallest phone the card itself is taller than the screen, so its end and the
@@ -215,6 +293,30 @@ test.describe("382 reload during a warning", () => {
         await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
         await page.waitForTimeout(300);
         const failed = await look();
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll<HTMLElement>('[data-testid="more-below"]')].every((pill) => {
+            if (pill.dataset.shown !== "true") return true;
+            const cs = getComputedStyle(pill);
+            if (pill.dataset.place === "wait") return cs.opacity === "0";
+            return cs.opacity === "1" && cs.visibility === "visible";
+          }),
+          undefined,
+          { timeout: 5_000 },
+        );
+        const failedOpacity = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('[data-testid="more-below"]')].map((pill) => ({
+            shown: pill.dataset.shown,
+            place: pill.dataset.place ?? "",
+            opacity: getComputedStyle(pill).opacity,
+            visibility: getComputedStyle(pill).visibility,
+          })),
+        );
+        if (cell === "390x844-200%") {
+          expect(
+            failedOpacity.some((p) => p.shown === "true" && p.place !== "wait" && p.opacity === "1"),
+            `${cell}: More below is solid after the failed reconnect ${JSON.stringify(failedOpacity)}`,
+          ).toBe(true);
+        }
         await page.screenshot({ path: `${pics}/382-${cell}-failed.png`, fullPage: true });
         expect(failed.stop?.startsInView, `${cell}: STOP card starts in view after failed reconnect`).toBe(true);
         expect(failed.hungUp?.inView, `${cell}: I hung up in view after failed reconnect`).toBe(true);
@@ -253,6 +355,8 @@ test.describe("382 reload during a warning", () => {
     await page.waitForTimeout(500);
     const after = await rect();
     expect(after, "the STOP card and its buttons do not move when it connects").toEqual(during);
+    // Notes are back, so the sentence returns.
+    await expect(page.getByTestId("status-stop")).toContainText("Your notes are still below.");
   });
 
   test("382 top bar while reconnecting with a restored warning: no sideways overflow and nothing overlaps (320 and 360, 100 and 200%, STOP and Be careful)", async ({

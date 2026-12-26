@@ -1065,15 +1065,18 @@ export function ListeningScreen() {
       // Issue 382: with a restored warning there is no Cancel to focus; focus goes where it does
       // after a failed reconnect (the warning's own button, in view).
       if (restoredWarning) {
-        const target = document.querySelector<HTMLElement>('[data-testid="i-hung-up"], [data-testid="stop-listening"]');
-        (target ?? cancelRef.current)?.focus({ preventScroll: true });
+        // Designer, PR 495: after a reload, focus the warning heading, never I hung up or Stop.
+        const focusHead = () => document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head")?.focus({ preventScroll: true });
+        focusHead();
+        requestAnimationFrame(focusHead);
       } else cancelRef.current?.focus();
     } else if (connectPhase === "failed") {
-      // Issue 382: with a restored warning, keep the person at the warning (its own button, in
-      // view), never scrolled down to Try again under it.
+      // Issue 382: with a restored warning, keep the person at the warning heading, never on
+      // I hung up, Stop, or Try again under it.
       if (restoredWarning) {
-        const target = document.querySelector<HTMLElement>('[data-testid="i-hung-up"], [data-testid="stop-listening"]');
-        (target ?? retryButtonRef.current)?.focus({ preventScroll: true });
+        const focusHead = () => document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head")?.focus({ preventScroll: true });
+        focusHead();
+        requestAnimationFrame(focusHead);
       } else retryButtonRef.current?.focus();
     }
   }, [cleared, connectPhase, restoredWarning]);
@@ -1083,10 +1086,14 @@ export function ListeningScreen() {
   useEffect(() => {
     if (retryWasBusyRef.current && !connectRetrying) {
       const active = document.activeElement;
-      if (!active || active === document.body || active === retryButtonRef.current) retryButtonRef.current?.focus();
+      if (restoredWarning) {
+        if (!active || active === document.body || active === retryButtonRef.current) {
+          document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head")?.focus({ preventScroll: true });
+        }
+      } else if (!active || active === document.body || active === retryButtonRef.current) retryButtonRef.current?.focus();
     }
     retryWasBusyRef.current = connectRetrying;
-  }, [connectRetrying]);
+  }, [connectRetrying, restoredWarning]);
 
   // Issue 144: back from the background or a locked screen. The phone suspends
   // audio there: resume it, and check the microphone is still live.
@@ -1621,6 +1628,7 @@ export function ListeningScreen() {
               live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
               cardRef={cardRef}
               endRef={cardEndRef}
+              notesShown={false}
             />
           ) : null}
           {/* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing

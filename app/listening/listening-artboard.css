@@ -2588,6 +2588,11 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   line-height: 1.2;
   color: var(--color-v4-amber-ink);
 }
+/* Designer, PR 495: the heading can take focus after a reload, with no visible ring. */
+.listening .v4-careful-head:focus,
+.listening .v4-stop-head:focus {
+  outline: none;
+}
 .listening .v4-careful-head svg {
   flex: none;
 }
