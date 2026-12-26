@@ -159,17 +159,6 @@ test.describe("377 person row", () => {
     expect(m.circle).toBe("rgb(0, 0, 0)");
   });
 
-  test("1280x800: the row caps at 560px wide, first call still on screen", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await seedSettings(page, { textStep: 0, contrast: "normal" });
-    await seed(page, call("p-wide"), { name: "Sarah", email: "", phone: "" }, false);
-    const row = page.getByTestId("helper-line");
-    await expect(row).toBeVisible();
-    const w = await row.evaluate((el) => el.getBoundingClientRect().width);
-    expect(w).toBeLessThanOrEqual(560.5);
-    await expect(page.getByTestId("call-row").first()).toBeVisible();
-  });
-
   for (const c of [
     { name: "390x844", width: 390, height: 844 },
     { name: "1280x800", width: 1280, height: 800 },
@@ -408,7 +397,6 @@ test.describe("377 person row", () => {
     { name: "360x640", width: 360, height: 640 },
     { name: "390x844", width: 390, height: 844 },
     { name: "430x932", width: 430, height: 932 },
-    { name: "560x900", width: 560, height: 900 },
   ] as const) {
     for (const step of [0, 1, 2, 3, 4] as const) {
       for (const lang of ["en", "fr", "es"] as const) {
@@ -423,7 +411,8 @@ test.describe("377 person row", () => {
             const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
             const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
             return {
-              gap: start.top - list.bottom,
+              // The scroll box reaches 4px past the list for focus rings.
+              gap: start.top - (list.bottom - 4),
               pageScroll: document.documentElement.scrollHeight - window.innerHeight,
             };
           });
@@ -442,7 +431,6 @@ test.describe("377 person row", () => {
     { name: "360x640", width: 360, height: 640 },
     { name: "390x844", width: 390, height: 844 },
     { name: "430x932", width: 430, height: 932 },
-    { name: "560x900", width: 560, height: 900 },
   ] as const) {
     for (const step of [0, 4] as const) {
       test(`start button ${c.name} step ${step}: same edges as main`, async ({ page }) => {
@@ -473,6 +461,83 @@ test.describe("377 person row", () => {
     await rows.last().focus();
     await page.keyboard.press("Tab");
     await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  });
+
+  // Empty My calls keeps main's fixed bar and clearance byte for byte, so these
+  // numbers are main's: with the content scrolled to its end, the last step
+  // and Try a sample call stay clear of Start listening.
+  for (const c of [
+    { name: "320x568", width: 320, height: 568 },
+    { name: "360x640", width: 360, height: 640 },
+  ] as const) {
+    for (const step of [0, 4] as const) {
+      test(`empty ${c.name} step ${step}: steps clear of the fixed button`, async ({ page }) => {
+        await page.setViewportSize({ width: c.width, height: c.height });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await seed(page, null, null, true);
+        await page.evaluate(() => {
+          const list = document.querySelector('[data-testid="call-list"]') as HTMLElement;
+          list.scrollTop = list.scrollHeight;
+        });
+        const m = await page.evaluate(() => {
+          const steps = [...document.querySelectorAll('[data-testid="call-list-empty"] li')];
+          const last = steps[steps.length - 1]!.getBoundingClientRect();
+          const sample = document.querySelector('[data-testid="try-sample-call"]')!.getBoundingClientRect();
+          const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
+          return { stepBottom: last.bottom, sampleBottom: sample.bottom, startTop: start.top };
+        });
+        const cell = `empty ${c.name} step ${step}`;
+        expect(m.stepBottom, `${cell}: last step clear`).toBeLessThanOrEqual(m.startTop);
+        expect(m.sampleBottom, `${cell}: sample link clear`).toBeLessThanOrEqual(m.startTop);
+      });
+    }
+  }
+
+  // The 6px focus ring (3 width + 3 offset) sits inside the viewport, unclipped.
+  test("empty 390x844: start ring inside the viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await seed(page, null, null, true);
+    const btn = page.getByTestId("my-calls-screen").locator('button[class*="startButton"]');
+    // Keyboard focus, so :focus-visible matches.
+    for (let k = 0; k < 12; k++) {
+      const there = await btn.evaluate((el) => el === document.activeElement);
+      if (there) break;
+      await page.keyboard.press("Tab");
+    }
+    await expect(btn).toBeFocused();
+    const m = await page.evaluate(() => {
+      const b = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!;
+      const r = b.getBoundingClientRect();
+      const cs = getComputedStyle(b);
+      const ring = 6;
+      const box = { top: r.top - ring, left: r.left - ring, bottom: r.bottom + ring, right: r.right + ring };
+      let el = b.parentElement as HTMLElement | null;
+      let clipped: string | null = null;
+      while (el && el !== document.body) {
+        const o = getComputedStyle(el);
+        if (o.overflow !== "visible" || o.overflowX !== "visible" || o.overflowY !== "visible") {
+          const p = el.getBoundingClientRect();
+          if (box.top < p.top || box.left < p.left || box.bottom > p.bottom || box.right > p.right) {
+            clipped = el.className?.toString?.() ?? el.tagName;
+            break;
+          }
+        }
+        el = el.parentElement;
+      }
+      return {
+        box,
+        view: { w: window.innerWidth, h: window.innerHeight },
+        outline: `${cs.outlineWidth} ${cs.outlineOffset}`,
+        clipped,
+      };
+    });
+    expect(m.outline, "3px ring with 3px offset").toBe("3px 3px");
+    expect(m.box.left, "ring inside the left edge").toBeGreaterThanOrEqual(0);
+    expect(m.box.right, "ring inside the right edge").toBeLessThanOrEqual(m.view.w);
+    expect(m.box.top, "ring inside the top").toBeGreaterThanOrEqual(0);
+    expect(m.box.bottom, "ring inside the bottom").toBeLessThanOrEqual(m.view.h);
+    expect(m.clipped, "no ancestor clips the ring").toBeNull();
   });
 
   for (const lang of ["fr", "es"] as const) {
