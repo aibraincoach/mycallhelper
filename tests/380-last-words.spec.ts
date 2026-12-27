@@ -529,7 +529,7 @@ test.describe("380 last words", () => {
         if (cell.h >= 701) {
           await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
         } else {
-          await expect(page.getByText(FIRST)).toBeVisible({ timeout: 15_000 });
+          await expect(page.getByTestId("transcript-text")).toContainText(FIRST, { timeout: 15_000 });
           await firstCheck;
         }
         await say(page, STOP_LINE);
