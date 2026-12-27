@@ -117,7 +117,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const down = top > previous;
     // The person moving UP from the newest note: never snap, never clear the mark and
     // never re-follow, even inside the 4px "at the end" band. Without this the first 1-3px
-    // step of a slow scroll up was undone (live fault from #487).
+    // step of a slow scroll up was undone (live fault from PR 487).
     const personUp = userRef.current && up;
     lastTopRef.current = top;
     syncFade();
