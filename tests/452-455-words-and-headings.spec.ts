@@ -294,6 +294,12 @@ test.describe("455 headings: one ladder, never smaller", () => {
       for (const c of HEAD_WIDTHS)
         for (let step = 0; step <= 4; step += 1) {
           await page.setViewportSize({ width: c.width, height: c.height });
+          // The title editor swaps textarea/input at 500px; wait for the tag this width renders.
+          // The heading itself stays an h1, so the wait is only for the editor.
+          if (sel.includes("call-title-input")) {
+            const want = c.width < 500 ? "TEXTAREA" : "INPUT";
+            await expect(page.locator(sel).first()).toHaveJSProperty("tagName", want);
+          }
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
           sizes[i].push(await page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
         }
