@@ -168,6 +168,27 @@ test.describe("384 a warning never quotes words that were not said", () => {
     expect(await stop.evaluate((el) => getComputedStyle(el).minHeight)).not.toBe("0px");
   });
 
+  test("live STOP with a real quote at 200%: the shared warning height stays", async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await routeChecks(page, () => ({
+      level: "stop",
+      notes: ["Says he is Kevin from the phone company."],
+      reasons: [{ quote: "Hi this is Kevin from the phone company", why: "A real company wouldn't say that." }],
+      highlight: 0,
+    }));
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    const stop = page.getByTestId("status-stop");
+    await expect(stop).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(400);
+    await expect(page.getByTestId("stop-quote")).toBeVisible();
+    // 200% uses the 272px floor. A STOP that still shows its quote keeps that height, as on main.
+    expect(await stop.evaluate((el) => getComputedStyle(el).minHeight)).not.toBe("0px");
+    expect(await page.getByTestId("warning-space").evaluate((el) => getComputedStyle(el).minHeight)).not.toBe("0px");
+  });
+
   test("check route: a quote not in the text sent is blanked before the reply is returned", async () => {
     const res = await handleCheckRequest(
       new Request("http://localhost:3100/api/check", {
@@ -243,28 +264,88 @@ test.describe("384 a warning never quotes words that were not said", () => {
     expect(sent?.call?.reasons?.[0]?.why).toBe(WHY);
 
     // Designer: with the quote left out, STOP hugs its words. The space under the false-alarm
-    // link is the card's own bottom padding, at 390x844 and at 1280x800.
+    // link is the card's own bottom padding, at 390x844, 1280x800, and a phone on its side.
     const spaceUnderLink = () =>
       page.evaluate(() => {
         const card = document.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
+        const wrap = document.querySelector<HTMLElement>('[data-testid="warning-space"]')!;
         const link = document.querySelector<HTMLElement>('[data-testid="false-alarm"]')!;
+        const said = document.querySelector<HTMLElement>(".v4-said-label")!;
         const pad = parseFloat(getComputedStyle(card).paddingBottom);
+        const cardBox = card.getBoundingClientRect();
+        const wrapBox = wrap.getBoundingClientRect();
         return {
-          gap: Math.round((card.getBoundingClientRect().bottom - link.getBoundingClientRect().bottom) * 10) / 10,
+          gap: Math.round((cardBox.bottom - link.getBoundingClientRect().bottom) * 10) / 10,
           pad: Math.round(pad * 10) / 10,
           minHeight: getComputedStyle(card).minHeight,
+          wrapMinHeight: getComputedStyle(wrap).minHeight,
+          wrapExtra: Math.round((wrapBox.height - cardBox.height) * 10) / 10,
+          saidGap: Math.round((said.getBoundingClientRect().top - cardBox.bottom) * 10) / 10,
         };
       });
-    for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+    for (const [width, height] of [[390, 844], [1280, 800], [844, 390]] as const) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(300);
       const space = await spaceUnderLink();
       expect(space.minHeight, `${width}x${height}: STOP with no quote does not keep the shared height`).toBe("0px");
+      expect(space.wrapMinHeight, `${width}x${height}: the warning space hugs with the card`).toBe("0px");
+      expect(Math.abs(space.wrapExtra), `${width}x${height}: warning space is ${space.wrapExtra}px taller than the card`).toBeLessThanOrEqual(1);
       expect(Math.abs(space.gap - space.pad), `${width}x${height}: ${space.gap}px under the link, padding ${space.pad}px`).toBeLessThanOrEqual(1);
+      // "WHAT THEY SAID" has 16px of its own padding above the words. Anything past that is empty red.
+      expect(space.saidGap, `${width}x${height}: WHAT THEY SAID starts ${space.saidGap}px under the card`).toBeGreaterThanOrEqual(0);
+      expect(space.saidGap, `${width}x${height}: WHAT THEY SAID starts ${space.saidGap}px under the card`).toBeLessThanOrEqual(24);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
     await page.screenshot({ path: "proof/384/384-stop-invented-390.png" });
+  });
+
+  test("live STOP with an invented quote at 200%: the card hugs its words", async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await routeChecks(page, () => ({
+      level: "stop",
+      notes: ["Asks for a password."],
+      reasons: [{ quote: INVENTED, why: WHY }],
+      highlight: 0,
+    }));
+    await page.route("**/api/helper-email", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
+    });
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    const stop = page.getByTestId("status-stop");
+    await expect(stop).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("stop-quote")).toHaveCount(0);
+    // Text step 4 sets a 272px floor on the warning space. With the quote left out, that floor must lift too.
+    const space = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
+      const wrap = document.querySelector<HTMLElement>('[data-testid="warning-space"]')!;
+      const link = document.querySelector<HTMLElement>('[data-testid="false-alarm"]')!;
+      const said = document.querySelector<HTMLElement>(".v4-said-label")!;
+      const pad = parseFloat(getComputedStyle(card).paddingBottom);
+      const cardBox = card.getBoundingClientRect();
+      const wrapBox = wrap.getBoundingClientRect();
+      return {
+        step: document.documentElement.getAttribute("data-text-step"),
+        gap: Math.round((cardBox.bottom - link.getBoundingClientRect().bottom) * 10) / 10,
+        pad: Math.round(pad * 10) / 10,
+        minHeight: getComputedStyle(card).minHeight,
+        wrapMinHeight: getComputedStyle(wrap).minHeight,
+        wrapExtra: Math.round((wrapBox.height - cardBox.height) * 10) / 10,
+        saidGap: Math.round((said.getBoundingClientRect().top - cardBox.bottom) * 10) / 10,
+      };
+    });
+    expect(space.step).toBe("4");
+    expect(space.minHeight, "320x568 200%: STOP with no quote does not keep the 272px floor").toBe("0px");
+    expect(space.wrapMinHeight, "320x568 200%: the warning space does not keep the 272px floor").toBe("0px");
+    expect(Math.abs(space.wrapExtra), `320x568 200%: warning space is ${space.wrapExtra}px taller than the card`).toBeLessThanOrEqual(1);
+    expect(Math.abs(space.gap - space.pad), `320x568 200%: ${space.gap}px under the link, padding ${space.pad}px`).toBeLessThanOrEqual(1);
+    expect(space.saidGap, `320x568 200%: WHAT THEY SAID starts ${space.saidGap}px under the card`).toBeGreaterThanOrEqual(0);
+    expect(space.saidGap, `320x568 200%: WHAT THEY SAID starts ${space.saidGap}px under the card`).toBeLessThanOrEqual(24);
+    await page.screenshot({ path: "proof/384/384-stop-invented-320-200.png" });
   });
 
   test("live Be careful with an invented quote: the card keeps Be careful and the reason, no quote line", async ({ page }) => {
@@ -286,6 +367,8 @@ test.describe("384 a warning never quotes words that were not said", () => {
     await expect(page.getByTestId("reason")).toBeVisible();
     await expect(page.locator(".reason-quote")).toHaveCount(0);
     await expect(page.getByText(INVENTED)).toHaveCount(0);
+    // Be careful keeps the shared warning height when its quote is left out.
+    expect(await card.evaluate((el) => getComputedStyle(el).minHeight)).not.toBe("0px");
   });
 
   test("saved call with an invented quote (old record): the quote is not shown or read aloud; the reason is", async ({ page }) => {
