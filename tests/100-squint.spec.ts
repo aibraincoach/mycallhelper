@@ -16,53 +16,86 @@ import { installFakeCall } from "./73-real-path";
 // Free and deterministic: blur and pixel math run in an in-page canvas with
 // stubbed /api/check and seeded IndexedDB. No paid calls.
 //
-// Header numbers below are the earlier recorded run. The rewrite's own
-// measurements on this main are filled in after the first run. A screen that
-// misses 1.2x is a design finding; the ratio is not loosened.
+// Measured on this rewrite, main a06ea168 merged, 2026-12-27, BLUR_PX=8, RING_PX=24.
+// A screen that misses 1.2x is a design finding; the ratio is not loosened.
+// Findings: front phone-200 target off-screen; connecting 3/3 (bar louder);
+// say-this laptop 0.78x and phone-100 1.14x; problem 3/3 (page title);
+// helper 3/3 (Save pill); help phone-100 0.64x and phone-200 1.02x;
+// can't hear phone-100 0.80x and phone-200 1.00x; page not found 3/3 (Go pill).
 //
-// Measured values on V3 main (1240221, 2026-12-21, BLUR_PX=8, RING_PX=24):
-// 1) Front page /: PASS 3/3
-//    - laptop-100: samplePill 0.4939 vs realCall 0.0447 (11.0x), topbar 0.0147 (33.6x),
-//                  steps 0.0798 (6.2x), stopPicture 0.0966 (5.1x); headline 0.1011 vs subline 0.0658 (1.54x)
-//    - phone-100:  samplePill 0.4984 vs realCall 0.1563 (3.19x), topbar 0.0380 (13.1x),
-//                  stopPicture 0.1071 (4.65x); headline 0.0998 vs subline 0.0452 (2.21x)
-//    - phone-200:  samplePill 0.4866 vs realCall 0.1113 (4.37x), topbar 0.0350 (13.9x);
-//                  headline 0.1001 vs subline 0.0562 (1.78x)
-// 2) /demo: PASS 3/3
-//    - laptop-100: target 0.4989 vs titleBlock 0.0620 (8.05x), ticks 0.0581 (8.59x),
-//                  volumeHint 0.0775 (6.44x), topbar 0.0099 (50.4x)
-//    - phone-100:  target 0.4956 vs titleBlock 0.0678 (7.31x), ticks 0.0568 (8.73x),
-//                  volumeHint 0.0750 (6.61x), topbar 0.0236 (21.0x)
-//    - phone-200:  target 0.4827 vs titleBlock 0.0825 (5.85x), ticks 0.0695 (6.95x),
-//                  volumeHint 0.1846 (2.61x), topbar 0.0236 (20.5x)
-// 3) Listening calm: PASS 3/3, no test.fail (#347 fixed the pale card; black Stop pill exempt;
-//    notes < 0.3 and clipped above the bottom bar since #317). Builder-measured Dec 25
-//    on 8c34f7e:
-//    - laptop-100: tipCard 0.0810 vs bottomBar 0.0409 (1.98x), olderNote 0.0091;
-//    - phone-100:  tipCard 0.0906 vs bottomBar 0.0666 (1.36x), olderNote 0.0543;
-//    - phone-200:  tipCard 0.1473 vs olderNote 0.1016 (1.45x), bottomBar 0.0781;
-//                  newest note leads 1.26x / 1.46x / 1.35x in its own view, same order.
-// 4) Be careful: PASS 3/3 (black Stop pill exempt; 1.2x kept strict). #317: the notes rival
-//    is clipped above the fixed bottom bar (notesAboveBarRect), so the exempt black Stop pill
-//    and the bar are never measured as "notes":
-//    - laptop-100: careful 0.0660 vs notes 0.0417 (1.58x), topbar 0.0139 (4.75x), bottomBar 0.0306 (2.16x)
-//    - phone-100:  careful 0.0783 vs notes 0.0473 (1.66x), topbar 0.0370 (2.12x), bottomBar 0.0513 (1.53x)
-//    - phone-200:  careful 0.1207 vs notes 0.0165 (7.32x; the notes panel starts 2px above the bar), topbar 0.0542 (2.23x), bottomBar 0.0618 (1.95x)
-//    Notes restraint (< 0.3) passes all 3 cells. Before #317, phone-200 measured the unclipped
-//    notes rect (0.1599: mostly the bottom bar with the black Stop pill) and looked like a
-//    design finding (0.75x); the real notes above the bar are quiet.
-// 5) Listening STOP: PASS 3/3 (V4-4 red card; I hung up / Call are part of the STOP moment;
-//    black Stop pill exempt; notes clipped above the bottom bar since #317):
-//    - laptop-100: stopCard 0.5815 vs falseAlarm 0.0416 (14.0x), notes 0.0441 (13.2x),
-//                  pill 0.0864 (6.73x), bottomBar 0.2013 (2.89x); hungup 0.5153
-//    - phone-100:  stopCard 0.5253 vs falseAlarm 0.0427 (12.3x), notes 0.0534 (9.84x),
-//                  pill 0.0842 (6.24x), bottomBar 0.1759 (2.99x); hungup 0.4821
-//    - phone-200:  stopCard 0.4227 vs pill 0.0989 (4.27x), bottomBar 0.3320 (1.27x);
-//                  falseAlarm and notes are off-screen above the bar (clipped -> -1)
-// 6) Saved call /call?id=...: PASS 3/3
-//    - laptop-100: verdict 0.0905 vs meta 0.0398 (2.27x), notesList 0.0435 (2.08x), menu 0.0192 (4.71x)
-//    - phone-100:  verdict 0.1123 vs meta 0.0437 (2.57x), notesList 0.0569 (1.97x), menu 0.0185 (6.07x)
-//    - phone-200:  verdict 0.1087 vs meta 0.0661 (1.64x), menu 0.0200 (5.44x); notesList off-screen (-1)
+// 1) Front page /: PASS 2/3
+//    - laptop-100: samplePill 0.4681 vs headline 0.1026 (4.56x), openApp 0.0465 (10.1x), topbar 0.0423 (11.1x)
+//    - phone-100:  samplePill 0.4857 vs headline 0.1149 (4.23x), openApp 0.0948 (5.12x), topbar 0.0417 (11.6x)
+//    - phone-200:  samplePill off-screen (-1)
+// 2) Start page /welcome: PASS 3/3
+//    - laptop-100: samplePill 0.4944 vs stopPicture 0.0966 (5.12x), steps 0.0798 (6.20x), realCall 0.0443 (11.2x)
+//    - phone-100:  samplePill 0.4984 vs realCall 0.1580 (3.15x), stopPicture 0.1071 (4.65x)
+//    - phone-200:  samplePill 0.4551 vs realCall 0.0992 (4.59x); headline 0.1155 vs subline 0.0914 (1.26x)
+// 3) /demo: PASS 3/3
+//    - laptop-100: target 0.4923 vs volumeHint 0.0775 (6.35x), titleBlock 0.0620 (7.94x)
+//    - phone-100:  target 0.5002 vs volumeHint 0.0749 (6.68x), titleBlock 0.0678 (7.38x)
+//    - phone-200:  target 0.5023 vs volumeHint 0.1795 (2.80x), titleBlock 0.0825 (6.09x)
+// 4) Microphone: PASS 3/3
+//    - laptop-100: allow 0.5365 vs title 0.1199 (4.47x)
+//    - phone-100:  allow 0.5149 vs title 0.1192 (4.32x)
+//    - phone-200:  allow 0.4807 vs notice 0.2079 (2.31x)
+// 5) Connecting: FAIL 3/3 — title loses to the bottom bar
+//    - laptop-100: title 0.0583 vs bar 0.0697 (0.84x), connecting 0.0462 (1.26x)
+//    - phone-100:  title 0.0773 vs bar 0.1271 (0.61x)
+//    - phone-200:  title 0.0870 vs bar 0.1215 (0.72x)
+// 6) Say this first: FAIL laptop-100 and phone-100; phone-200 PASS
+//    - laptop-100: say 0.0575 vs bar 0.0741 (0.78x)
+//    - phone-100:  say 0.1544 vs bar 0.1354 (1.14x)
+//    - phone-200:  say 0.1738 vs bar 0.1281 (1.36x)
+// 7) Listening calm: PASS 3/3
+//    - laptop-100: tipCard 0.0936 vs olderNote 0.0493 (1.90x); newest 0.0640 vs olderNote 0.0493 (1.30x)
+//    - phone-100:  tipCard 0.0961 vs bottomBar 0.0602 (1.60x); newest 0.0792 vs olderNote 0.0503 (1.57x)
+//    - phone-200:  tipCard 0.0956 vs bottomBar 0.0717 (1.33x); newest 0.1116 vs olderNote 0.0684 (1.63x)
+// 8) Be careful: PASS 3/3
+//    - laptop-100: careful 0.0823 vs notes 0.0314 (2.62x)
+//    - phone-100:  careful 0.0878 vs notes 0.0497 (1.77x)
+//    - phone-200:  careful 0.1018 vs bottomBar 0.0588 (1.73x)
+// 9) Listening STOP: PASS 3/3
+//    - laptop-100: stopCard 0.5884 vs bottomBar 0.2223 (2.65x)
+//    - phone-100:  stopCard 0.5259 vs bottomBar 0.1778 (2.96x)
+//    - phone-200:  stopCard 0.5292 vs bottomBar 0.2108 (2.51x)
+// 10) I can't hear: PASS laptop-100; FAIL phone-100 and phone-200
+//    - laptop-100: heading 0.1041 vs bar 0.0708 (1.47x)
+//    - phone-100:  heading 0.1038 vs bar 0.1293 (0.80x)
+//    - phone-200:  heading 0.1232 vs bar 0.1226 (1.00x)
+// 11) Something went wrong: FAIL 3/3 — heading loses to the page title
+//    - laptop-100: heading 0.0619 vs pageTitle 0.0627 (0.99x)
+//    - phone-100:  heading 0.0646 vs pageTitle 0.0938 (0.69x)
+//    - phone-200:  heading 0.0807 vs pageTitle 0.0999 (0.81x)
+// 12) Sample end: PASS 3/3
+//    - laptop-100: practice 0.1468 vs verdict 0.0786 (1.87x)
+//    - phone-100:  practice 0.2463 vs verdict 0.0978 (2.52x)
+//    - phone-200:  practice 0.2044 vs verdict 0.0648 (3.15x)
+// 13) Saved call: PASS 3/3
+//    - laptop-100: verdict 0.0906 vs notesList 0.0435 (2.08x)
+//    - phone-100:  verdict 0.1125 vs notesList 0.0569 (1.98x)
+//    - phone-200:  verdict 0.1000 vs meta 0.0631 (1.58x)
+// 14) My calls empty / with calls: PASS 3/3
+//    - empty laptop-100: start 0.4354 vs empty 0.0599 (7.27x)
+//    - with calls laptop-100: start 0.4309 vs list 0.0461 (9.35x)
+// 15) Helper form: FAIL 3/3 — title loses to the Save pill
+//    - laptop-100: title 0.0862 vs save 0.5342 (0.16x)
+//    - phone-100:  title 0.0779 vs save 0.5366 (0.15x)
+//    - phone-200:  title 0.0973 vs save 0.5304 (0.18x); form 0.1526 (0.64x)
+// 16) Help: PASS laptop-100; FAIL phone-100 and phone-200
+//    - laptop-100: question 0.1258 vs other 0.0431 (2.92x)
+//    - phone-100:  question 0.0465 vs other 0.0726 (0.64x)
+//    - phone-200:  question 0.0861 vs other 0.0847 (1.02x)
+// 17) Page not found: FAIL 3/3 — headline loses to the Go pill
+//    - laptop-100: headline 0.1260 vs go 0.4939 (0.26x)
+//    - phone-100:  headline 0.1202 vs go 0.4962 (0.24x)
+//    - phone-200:  headline 0.0812 vs go 0.4977 (0.16x)
+// 18) Call not found: PASS 3/3
+//    - laptop-100: headline 0.1119 vs words 0.0368 (3.04x)
+//    - phone-100:  headline 0.0834 vs words 0.0383 (2.18x)
+//    - phone-200:  headline 0.1073 vs words 0.0631 (1.70x)
+// After-call (kept from the earlier suite): PASS 3/3
+//    - laptop-100: open 0.5155 vs pill 0.0983 (5.24x)
 
 const CELLS = [
   { name: "laptop-100", width: 1366, height: 768, textStep: 0 },
