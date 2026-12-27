@@ -254,6 +254,8 @@ export const frReviewed: ReviewedFlags = {
   "sampleEnd.practice": false,
   "sampleEnd.realLine": false,
   "sampleEnd.startReal": false,
+  "sampleEnd.addPersonLine": false,
+  "sampleEnd.addPersonLink": false,
   "facts.source": false,
   "facts.checked": false,
   "summary.writing": true,

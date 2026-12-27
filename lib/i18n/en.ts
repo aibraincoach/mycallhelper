@@ -397,6 +397,8 @@ export const en = {
     practice: "That was a practice call.",
     realLine: "On a real call, I save notes like these for you.",
     startReal: "Start on a real call",
+    addPersonLine: "Before a real call, please add someone I can tell you to call.",
+    addPersonLink: "Add someone to call",
   },
 
   /** #326: the source line under the Warning signs list on the saved call. */
