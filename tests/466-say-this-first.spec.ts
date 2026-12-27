@@ -12,6 +12,42 @@ type Lang = "en" | "fr" | "es";
 const SENTENCE = "“Just so you know, this call is being recorded.”";
 const SIZES = [[320, 568], [360, 640], [390, 844], [412, 732], [844, 390], [1151, 691], [1366, 480], [1366, 768]] as const;
 
+// Issue 461: after a size or text-size change, wait until the pill's kind, place
+// and box and the card's box are the same on looks 100 ms apart for 300 ms
+// (2.5 s at most), then check once. An overlap that stays still fails.
+async function waitPillAndCardSettled(page: Page, cardSel: string) {
+  const look = () =>
+    page.evaluate((sel) => {
+      const round = (n: number) => Math.round(n * 100) / 100;
+      const boxOf = (el: Element | null) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [round(r.x), round(r.y), round(r.width), round(r.height)];
+      };
+      const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+      return {
+        kind: frame?.dataset.kind ?? "",
+        place: frame?.dataset.place ?? "",
+        pill: boxOf(frame?.querySelector("button") ?? null),
+        card: boxOf(document.querySelector(sel)),
+      };
+    }, cardSel);
+  const deadline = Date.now() + 2500;
+  let prev = JSON.stringify(await look());
+  let held = 0;
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(100);
+    const now = JSON.stringify(await look());
+    if (now === prev) {
+      held += 100;
+      if (held >= 300) return;
+    } else {
+      held = 0;
+      prev = now;
+    }
+  }
+}
+
 async function open(page: Page, width: number, height: number, textStep: 0 | 1 | 2 | 3 | 4, lang: Lang = "en", contrast: "normal" | "high" = "normal") {
   await page.setViewportSize({ width, height });
   await seedSettings(page, { textStep, contrast });
@@ -116,7 +152,7 @@ for (const contrast of ["normal", "high"] as const)
 for (const lang of ["en", "fr", "es"] as const)
   for (const state of ["alone", "problem", "quiet"] as const)
     test(`every word shows or the pill does; Stop stays on screen: ${state}, ${lang}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(240_000);
       await open(page, 390, 844, 0, lang);
       await say(page, SAMPLE_LINES[0]);
       if (state === "problem") await script(page, "problem", "d");
@@ -130,7 +166,7 @@ for (const lang of ["en", "fr", "es"] as const)
             // The last cell scrolled down to "I said it". Back up first, so the pill has time to follow.
             document.querySelector("[data-listening-body]")!.scrollTop = 0;
           }, step);
-          await page.waitForTimeout(180);
+          await waitPillAndCardSettled(page, '[data-testid="recording-reminder"]');
           const cell = `${state} ${lang} ${width}x${height} ${100 + step * 25}%`;
           const m = await page.evaluate(() => {
             const q = (sel: string) => document.querySelector<HTMLElement>(sel);
