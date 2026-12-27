@@ -93,6 +93,8 @@ export function seededCalls(lang: "en" | "fr" | "es") {
       title: "",
       about: [],
       fullText: "Hello, is this the right number for the dentist?",
+      checked: true,
+      checkedUpTo: "Hello, is this the right number for the dentist?".length,
       verdict: "ok" as const,
       reasons: [],
       todoStates: {},

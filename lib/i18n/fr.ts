@@ -386,6 +386,9 @@ export const fr: Messages = {
       heading: "Je n'ai pas pu vérifier cet appel",
       line: "J'ai entendu les mots, mais je n'ai pas pu vérifier s'ils étaient des signes d'alerte. Veuillez lire « Tout ce qui s'est dit ». Si quelque chose vous inquiète, veuillez appeler l'entreprise à un numéro en qui vous avez confiance.",
     },
+    uncheckedPartly: {
+      heading: "Je n'ai pas pu vérifier tout cet appel",
+    },
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },
       careful: { heading: "Attention", body: "Certaines choses dans cet appel étaient des signes d'alerte. Voir plus bas." },
@@ -404,6 +407,7 @@ export const fr: Messages = {
     tabEverything: "Tout ce qui s'est dit",
     aboutTitle: "De quoi parlait l'appel",
     warningsTitle: "Signes d'alerte que j'ai entendus",
+    moreWarnings: (n: number) => `Et ${n} ${n <= 1 ? "autre" : "autres"} dans Tout ce qui s'est dit`,
     todoTitle: "Que faire maintenant",
     deleteCall: "Supprimer cet appel",
     deleteConfirmText: "Supprimer cet appel? C'est irréversible, alors assurez-vous-en, s'il vous plaît.",
@@ -574,7 +578,6 @@ export const fr: Messages = {
       everythingLabel: "Tout ce qui a été dit",
       voicesNote: "Je ne peux pas distinguer les voix sur un haut-parleur, alors je ne dis pas qui a dit quoi.",
       empty: "Les notes apparaîtront ici pendant la conversation.",
-      jumpToNewest: "Aller à la plus récente",
     },
   },
 

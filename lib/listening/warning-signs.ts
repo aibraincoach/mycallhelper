@@ -147,8 +147,11 @@ export function addReasons(
   return { signs, onCard: card?.id ?? null };
 }
 
-/** The latest reply's reasons, then the others heard since the warning began; at most `most`, checked facts kept first. */
-export function everyReason(reasons: Reason[], signs: Sign[], most: number): Reason[] {
+/**
+ * The latest reply's reasons, then the others heard since the warning began, checked facts first. On STOP the
+ * reason it shows, the first of `reasons`, stays first: a list cut short never loses it (issue 97), and a reload shows it again.
+ */
+export function everyReason(reasons: Reason[], signs: Sign[], stop: boolean): Reason[] {
   const now = new Set(reasons.map((r) => clean(r.quote)));
   // Issue 384: a sign with no quote is the same reason when its words match one of the reply's
   // quoteless reasons; a different quoteless reason is kept.
@@ -159,12 +162,6 @@ export function everyReason(reasons: Reason[], signs: Sign[], most: number): Rea
       .filter((s) => !s.quotes.some((q) => now.has(q)) && !(!s.quotes.length && quoteless.some((r) => alike(r.why, s.reason.why) >= 0.5)))
       .map((s) => s.reason),
   ];
-  let over = all.length - most;
-  if (over <= 0) return all;
-  return all.filter((r, i) => {
-    const left = all.slice(i + 1).filter((x) => !x.fact).length;
-    if (r.fact || over <= left) return true;
-    over -= 1;
-    return false;
-  }).slice(0, most);
+  const shown = stop && reasons.length ? all.splice(0, 1) : [];
+  return [...shown, ...all.filter((r) => r.fact), ...all.filter((r) => !r.fact)];
 }

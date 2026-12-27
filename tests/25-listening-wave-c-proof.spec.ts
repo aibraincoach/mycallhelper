@@ -104,7 +104,7 @@ test("scripted listening never plays audio or uses speech synthesis", async ({ p
   expect(counts).toEqual({ speak: 0, media: 0 });
 });
 
-test("Jump to newest returns follow mode after the person scrolls up", async ({ page }) => {
+test("Notes below returns follow mode after the person scrolls up", async ({ page }) => {
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   const longNotes = Array.from({ length: 16 }, (_, i) => `Note ${i + 1}: ${"detail ".repeat(12)}`);
   const manyNotes: ReplyFor = () => ({
@@ -123,9 +123,11 @@ test("Jump to newest returns follow mode after the person scrolls up", async ({ 
     .toBe(true);
   await scroll.focus();
   await page.keyboard.press("Home");
-  await expect(page.getByTestId("jump-newest")).toBeVisible();
-  await page.getByTestId("jump-newest").click();
-  await expect(page.getByTestId("jump-newest")).toHaveCount(0);
+  // Designer (PR 484): one pill, the white "Notes below", in place of the black "Jump to newest".
+  const pill = page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"] button');
+  await expect(pill).toBeVisible();
+  await pill.click();
+  await expect(pill).toHaveCount(0);
 });
 
 test("phone 360x780 100% calm: at least three full note lines are visible", async ({ page }) => {

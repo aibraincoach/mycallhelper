@@ -381,6 +381,9 @@ export const es: Messages = {
       heading: "No pude verificar esta llamada",
       line: "Oí las palabras, pero no pude comprobar si eran señales de alerta. Por favor, lea «Todo lo dicho». Si algo le preocupa, por favor llame a la empresa a un número de confianza.",
     },
+    uncheckedPartly: {
+      heading: "No pude verificar toda esta llamada",
+    },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
       careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
@@ -399,6 +402,7 @@ export const es: Messages = {
     tabEverything: "Todo lo dicho",
     aboutTitle: "De qué se trató la llamada",
     warningsTitle: "Señales de alerta que escuché",
+    moreWarnings: (n: number) => `Y ${n} más en Todo lo dicho`,
     todoTitle: "Qué hacer ahora",
     deleteCall: "Eliminar esta llamada",
     deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer, así que por favor asegúrese.",
@@ -569,7 +573,6 @@ export const es: Messages = {
       everythingLabel: "Todo lo que se dijo",
       voicesNote: "No puedo distinguir las voces en un altavoz, así que no digo quién dijo qué.",
       empty: "Las notas aparecerán aquí mientras hablan.",
-      jumpToNewest: "Ir a la más reciente",
     },
   },
 

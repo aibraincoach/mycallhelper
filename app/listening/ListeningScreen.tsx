@@ -107,10 +107,10 @@ function newCallRecord(lang: Lang = "en"): CallRecord {
 const noteLines = (state: LevelState) => JSON.stringify([shownNotes(state).map((n) => [n.text, n.careful]), state.reasons]);
 
 /** Issue 477: after a reload, the reasons as they were on screen; from the saved call if this tab has none. */
-function restoredSigns(call: CallRecord): Signs {
+function restoredSigns(call: CallRecord): Signs & { uncounted?: number } {
   try {
     const kept = JSON.parse(sessionStorage.getItem(SIGNS_KEY(call.id)) ?? "null") as Signs | null;
-    if (kept?.signs.length) return kept;
+    if (kept?.signs.length) return { ...kept, uncounted: 0 };
   } catch {
     /* an unreadable entry: from the saved call */
   }
@@ -408,7 +408,7 @@ export function ListeningScreen() {
           // Write-through per piece: a reload or crash loses at most this piece.
           void writesRef.current.track(appendFullText(call.id, clean, atSeconds));
           // A completed line goes to the check at once (option C).
-          checkRef.current?.updateText(runningText(), true);
+          checkRef.current?.updateText(runningText(), true, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock runs from the first words.
           armCheckWait();
         },
@@ -417,7 +417,7 @@ export function ListeningScreen() {
           partialRef.current = live.trim();
           setPartial(partialRef.current);
           // The in-progress turn is part of the running text the check sees.
-          checkRef.current?.updateText(runningText(), false);
+          checkRef.current?.updateText(runningText(), false, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock starts on the first partial words too.
           if (partialRef.current) armCheckWait();
         },
@@ -429,6 +429,7 @@ export function ListeningScreen() {
           if (!current() || savingRef.current) return;
           if (!everConnectedRef.current) {
             // Before the first connection this is the connecting state's own problem card.
+            if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
             connectPhaseRef.current = "failed";
             setConnectPhase("failed");
             return;
@@ -501,6 +502,7 @@ export function ListeningScreen() {
         // Designer 4:02Z: the timer starts at 0:00 once connected (first connection).
         listeningBarStore.set({ ...bar, connecting: false, connectFailed: false, ...(first ? { startedAt: Date.now() } : {}) });
       }
+      if (source.stream.getAudioTracks()[0]?.readyState === "live") setMicStopped(false);
       if (first) {
         // The bars turn green and cross-fade into the live screen; reduced motion hides the overlay.
         setJustConnected(true);
@@ -515,6 +517,7 @@ export function ListeningScreen() {
       if (!current() || savingRef.current) return false;
       if (!everConnectedRef.current) {
         // The connecting state's own problem card ("I couldn't start listening").
+        if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
         connectPhaseRef.current = "failed";
         setConnectPhase("failed");
         connectRetryingRef.current = false;
@@ -538,6 +541,31 @@ export function ListeningScreen() {
     connectRetryingRef.current = true;
     setConnectRetrying(true);
     if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+    const track = sourceRef.current?.stream.getAudioTracks()[0];
+    if (!sourceRef.current || track?.readyState === "ended") {
+      // The old microphone has ended: open a new one, then connect. Leaving supersedes this open.
+      const before = connectRunRef.current;
+      sourceRef.current?.stop();
+      sourceRef.current = null;
+      try {
+        const demo = callRef.current?.demo === true;
+        const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+        if (before !== connectRunRef.current || savingRef.current) {
+          source.stop();
+          connectRetryingRef.current = false;
+          setConnectRetrying(false);
+          return false;
+        }
+        sourceRef.current = source;
+      } catch (error) {
+        connectRetryingRef.current = false;
+        setConnectRetrying(false);
+        if (before !== connectRunRef.current || savingRef.current) return false;
+        const kind = error instanceof AudioSourceError ? error.kind : "b";
+        router.replace(`/problem?kind=${kind}`);
+        return false;
+      }
+    }
     const attempt = connect();
     const run = connectRunRef.current;
     connectRetryTimerRef.current = setTimeout(() => {
@@ -555,7 +583,7 @@ export function ListeningScreen() {
       setConnectRetrying(false);
     }
     return ok;
-  }, [connect]);
+  }, [connect, router]);
 
   // Issue 144: "Try again" after the phone cut the microphone off (state f): the
   // same call carries on with a fresh microphone and a new session; notes and
@@ -663,7 +691,14 @@ export function ListeningScreen() {
     // The stopped card gives way to the session: to listening when it opens, to the
     // existing failure card (d, or c offline) when it fails.
     setStopped(null);
-    if (!ok || savingRef.current) return;
+    if (!ok) {
+      // The new microphone opened but listening did not start: do not leave it live.
+      const source = sourceRef.current;
+      source?.stop();
+      if (source && sourceRef.current === source) sourceRef.current = null;
+      return;
+    }
+    if (savingRef.current) return;
     setMicStopped(false);
     setRetryFailed(false);
   }, [connect, router]);
@@ -794,7 +829,8 @@ export function ListeningScreen() {
       const realMicrophone = !scriptedRef.current && !demoSample && !fixture;
       if (realMicrophone && !hasStartIntent()) {
         // Without a press, only a real reload of a call still live resumes it.
-        const live = isReloadOfListening() && (await hasResumableCall());
+        // Storage that cannot be read is treated as no live call: One more step, never a blank page.
+        const live = isReloadOfListening() && (await hasResumableCall().catch(() => false));
         if (cancelled) return;
         if (!live) {
           spendStart();
@@ -822,7 +858,17 @@ export function ListeningScreen() {
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
       sourceRef.current = source;
-      const call = await openCall(demoSample);
+      let call: CallRecord;
+      try {
+        call = await openCall(demoSample);
+      } catch {
+        // The call could not be made or read on this device. Nothing can be saved, so nothing may listen.
+        if (sourceRef.current === source) sourceRef.current = null;
+        source.stop();
+        if (cancelled) return;
+        router.replace("/problem?kind=d");
+        return;
+      }
       if (cancelled) return;
       callRef.current = call;
       // Issue 345: a real call clears the remembered sample start; a sample keeps it.
@@ -848,6 +894,7 @@ export function ListeningScreen() {
           reasons: dismissed ? [] : call.reasons,
           reasonsAtDismiss: dismissed ? call.reasons : [],
           dismissedAt: dismissed ? call.fullText.length : null,
+          uncounted: call.moreReasons,
           ...(dismissed || call.verdict === "ok" ? {} : restoredSigns(call)),
         };
         outcomeWrittenRef.current = JSON.stringify(callOutcome(levelRef.current));
@@ -1018,7 +1065,7 @@ export function ListeningScreen() {
       { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current, lang },
     );
     checkRef.current = client;
-    if (textRef.current.trim()) client.updateText(runningText(), true);
+    if (textRef.current.trim()) client.updateText(runningText(), true, textRef.current.length);
     return () => {
       if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
       queueTimerRef.current = null;
@@ -1047,6 +1094,7 @@ export function ListeningScreen() {
     const slow = setTimeout(() => setConnectSlow(true), CONNECT_SLOW_MS);
     const fail = setTimeout(() => {
       if (connectPhaseRef.current === "connecting") {
+        if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
         connectPhaseRef.current = "failed";
         setConnectPhase("failed");
       }
@@ -1310,12 +1358,41 @@ export function ListeningScreen() {
           } else if (fromCheck) {
             checkRef.current?.resume();
           } else {
-            const attempt = connect();
-            const run = connectRunRef.current;
-            // Issue 195: only the current attempt answers this press; a superseded one never fails it.
-            void attempt.then((ok) => {
-              if (run === connectRunRef.current) endRetry(!ok);
-            });
+            // A failed Start again stops the microphone, so Try again opens it again before connecting.
+            // Leaving, or a later press, supersedes this open the same way Start again does.
+            const mine = (connectRunRef.current += 1);
+            void (async () => {
+              if (!sourceRef.current) {
+                try {
+                  const demo = callRef.current?.demo === true;
+                  const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+                  if (mine !== connectRunRef.current || savingRef.current) {
+                    source.stop();
+                    return;
+                  }
+                  sourceRef.current = source;
+                } catch (error) {
+                  if (mine !== connectRunRef.current || savingRef.current) return;
+                  endRetry(true);
+                  const kind = error instanceof AudioSourceError ? error.kind : "b";
+                  router.replace(`/problem?kind=${kind}`);
+                  return;
+                }
+              }
+              if (mine !== connectRunRef.current || savingRef.current) return;
+              const attempt = connect();
+              const run = connectRunRef.current;
+              // Issue 195: only the current attempt answers this press; a superseded one never fails it.
+              void attempt.then((ok) => {
+                if (run !== connectRunRef.current) return;
+                if (!ok) {
+                  const source = sourceRef.current;
+                  source?.stop();
+                  if (source && sourceRef.current === source) sourceRef.current = null;
+                }
+                endRetry(!ok);
+              });
+            })();
           }
         },
       };
@@ -1673,9 +1750,9 @@ export function ListeningScreen() {
               <div className="listen-connect-failed-wrap">
                 <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
                   <h2 className="problem-title">
-                    <span>{words.connecting.failedTitle}</span>
+                    <span>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</span>
                   </h2>
-                  <p className="problem-text">{words.connecting.failedText}</p>
+                  <p className="problem-text">{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
                 </div>
                 <button
                   ref={retryButtonRef}

@@ -414,6 +414,10 @@ export const en = {
       heading: "I couldn't check this call",
       line: "I heard the words, but I couldn't check them for warning signs. Please read Everything said. If anything worried you, please call the company on a number you trust.",
     },
+    /** A check answered, then later words were not checked. The line is the unchecked line. */
+    uncheckedPartly: {
+      heading: "I couldn't check all of this call",
+    },
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },
       careful: { heading: "Be careful", body: "Some things in this call were warning signs. See below." },
@@ -436,6 +440,7 @@ export const en = {
     tabEverything: "Everything said",
     aboutTitle: "What the call was about",
     warningsTitle: "Warning signs I heard",
+    moreWarnings: (n: number) => `And ${n} more in Everything said`,
     todoTitle: "What to do now",
     deleteCall: "Delete this call",
     deleteConfirmText: "Delete this call? This can't be undone, so please be sure.",
@@ -625,7 +630,6 @@ export const en = {
       everythingLabel: "Everything that was said",
       voicesNote: "I can't tell voices apart on a speakerphone, so I don't say who said what.",
       empty: "Notes appear here as people talk.",
-      jumpToNewest: "Jump to newest",
     },
   },
 

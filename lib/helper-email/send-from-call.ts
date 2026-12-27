@@ -2,7 +2,7 @@ import { helperEmailLive } from "./display";
 import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
 import { PERSON_FIRST_NAME_SEND_MAX } from "@/lib/helper-email/person-name";
 import { EMAIL_PATTERN } from "@/lib/helper";
-import { shownVerdict, uncheckedCall } from "@/lib/summary/display";
+import { partlyChecked, shownVerdict, uncheckedCall } from "@/lib/summary/display";
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import {
@@ -85,6 +85,8 @@ async function sendOnce(
   // Issue 378: a summary email for a call that was never checked would say "no warning
   // signs", which is untrue. A saved warning is still sent.
   if (trigger === "summary" && uncheckedCall(call)) return skipped;
+  // A summary email for a call that was only partly checked would say "no warning signs".
+  if (trigger === "summary" && partlyChecked(call)) return skipped;
   // Issue 204: an email already sent for this call is never sent again, from either trigger
   // (the stored helperEmailedAt is read fresh, so a stale screen can't send a second one).
   if (call.helperEmailedAt) return skipped;

@@ -43,6 +43,8 @@ export type LevelState = Signs & {
   highlight: number | null;
   /** The seq of the newest reply applied to notes/reasons. -1 = none yet. */
   notesSeq: number;
+  /** Length of the finished text when the last answered check was sent. Missing until a check answers. */
+  judgedLength?: number;
   /** Length of the running text when "This is a false alarm" was last pressed; null if never. */
   dismissedAt: number | null;
   /** App notes (the false-alarm note), each placed after the model note count at the time. */
@@ -51,6 +53,8 @@ export type LevelState = Signs & {
   highest: Level;
   /** The warning signs on screen at the last false-alarm press (#85): later replies may replace `reasons`. */
   reasonsAtDismiss: Reason[];
+  /** After a reload in a new tab: how many reasons the saved call knows only by number. */
+  uncounted?: number;
 };
 
 export type CheckReply = {
@@ -78,7 +82,13 @@ export const INITIAL_LEVEL_STATE: LevelState = {
  * Apply one check reply. Never lowers the level. `judgedText` is the running
  * text the reply was judged on (needed after a false alarm).
  */
-export function applyReply(state: LevelState, reply: CheckReply, judgedText = "", seen: number | null = null): LevelState {
+export function applyReply(
+  state: LevelState,
+  reply: CheckReply,
+  judgedText = "",
+  seen: number | null = null,
+  finishedLength?: number,
+): LevelState {
   let replyLevel = reply.level;
   if (state.dismissedAt !== null && replyLevel !== "ok") {
     // PM decision C: only a warning sign spoken after the press may raise it again.
@@ -109,6 +119,10 @@ export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""
       next.highlight = reply.highlight;
       next.notesSeq = reply.seq;
     }
+    // The reach of this answered check: finished text only, never the live partial.
+    // A stale reply (seq -1) never changes it. Callers that send only finished lines
+    // may omit finishedLength; then the judged text is that finished text.
+    next.judgedLength = finishedLength ?? judgedText.length;
   }
   // Issue 477: every reason heard while the warning is up, not only this reply's.
   if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : { ...reply, reasons }, judgedText, state.dismissedAt ?? 0, seen));
@@ -124,7 +138,7 @@ export function falseAlarm(state: LevelState, textLength = 0, note: string = FAL
     ...state,
     level: "ok",
     dismissedAt: textLength,
-    reasonsAtDismiss: state.reasons.length || state.signs.length ? everyReason(state.reasons, state.signs, MOST_REASONS) : state.reasonsAtDismiss,
+    reasonsAtDismiss: state.reasons.length || state.signs.length ? everyReason(state.reasons, state.signs, state.level === "stop") : state.reasonsAtDismiss,
     ...NO_SIGNS,
     ownNotes: [...state.ownNotes, { after: state.notes.length, text: note }],
   };
@@ -177,14 +191,20 @@ export function shownNotes(state: LevelState): ShownNote[] {
  * afterwards; the warning signs heard before the press are kept. The verdict
  * stays the highest level reached; screens show a false alarm as Be careful.
  */
-export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean; checked?: boolean } {
+export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number } {
   const dismissed = state.dismissedAt !== null && state.level === "ok";
+  const all = dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, state.level === "stop");
   return {
     verdict: state.highest,
-    reasons: dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, MOST_REASONS),
+    reasons: all.slice(0, MOST_REASONS),
+    // How many didn't fit in the list (designer, PR 484); none: not set.
+    moreReasons: Math.max(0, all.length - MOST_REASONS) + (state.uncounted ?? 0) || undefined,
     falseAlarm: dismissed,
     // Issue 378: remember that a check answered, so a saved "ok" is never shown for a call
     // that was never checked. Omitted when none answered, so an earlier true is kept.
     ...(state.notesSeq >= 0 ? { checked: true } : {}),
+    // How far that answered check reached. Omitted when none answered, or after a reload
+    // that rebuilt the level state, so the record keeps the reach it already stored.
+    ...(state.notesSeq >= 0 && state.judgedLength !== undefined ? { checkedUpTo: state.judgedLength } : {}),
   };
 }

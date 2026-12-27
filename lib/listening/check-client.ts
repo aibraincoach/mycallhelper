@@ -53,8 +53,9 @@ export type CheckClientCallbacks = {
 };
 
 export type CheckClient = {
-  /** Feed the current running text (completed turns plus the in-progress turn). */
-  updateText(text: string, completedLine: boolean): void;
+  /** Feed the current running text (completed turns plus the in-progress turn).
+   *  `finishedLength` is the finished text's length now; the reach of a check uses that, not the partial. */
+  updateText(text: string, completedLine: boolean, finishedLength?: number): void;
   /** "Try again" on §4.8 d: send the current text now. */
   resume(): void;
   stop(): void;
@@ -89,6 +90,8 @@ export function createCheckClient(
 
   let state: LevelState = options.initialState ?? INITIAL_LEVEL_STATE;
   let text = "";
+  /** Length of the finished text last fed in. A check records this at send, never the live partial. */
+  let finished = 0;
   let completedPending = false;
   let inFlight = 0;
   const controllers = new Set<AbortController>();
@@ -169,6 +172,7 @@ export function createCheckClient(
       quoteChecks += 1;
       extraSeqs.add(sentSeq);
     }
+    const sentFinished = finished;
     sentAt.set(sentSeq, lastSentAt);
     // An extra check after STOP is silent: its wait must not raise the problem card.
     if (!extra && unansweredSince === null) unansweredSince = lastSentAt;
@@ -208,6 +212,7 @@ export function createCheckClient(
             { seq: -1, level: reply.level, notes: [], reasons: reply.reasons ?? [], highlight: null },
             sentText,
             now(),
+            sentFinished,
           );
           if (raised.level !== state.level) {
             // Issue 384: a late reply may raise the level, but a quote that is not in the
@@ -237,6 +242,7 @@ export function createCheckClient(
             },
             sentText,
             now(),
+            sentFinished,
           );
           // After a cut the model no longer sees the quote that raised the level, so a
           // reply on a cut segment brings no reasons. Keep the warning signs on screen (and
@@ -310,8 +316,10 @@ export function createCheckClient(
   }, TICK_MS);
 
   return {
-    updateText(next: string, completedLine: boolean) {
+    updateText(next: string, completedLine: boolean, finishedLength?: number) {
       text = next;
+      if (finishedLength !== undefined) finished = finishedLength;
+      else if (completedLine) finished = next.length;
       if (completedLine) completedPending = true;
       watchdog();
       attempt(completedLine);
