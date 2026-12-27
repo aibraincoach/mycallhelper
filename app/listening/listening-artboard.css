@@ -3647,3 +3647,11 @@ body:has(.listening[data-bar-fit="unpinned"]) {
     margin: 0;
   }
 }
+
+/* Issue 384 (designer): a STOP whose quote was left out hugs its words, with the card's own
+   padding under the false-alarm link. Be careful keeps the shared warning height, and a STOP
+   that still shows its quote keeps the height it has on main. */
+.listening[data-level="stop"] .v4-warn:not(:has([data-testid="stop-quote"])),
+.listening[data-level="stop"] .v4-stop:not(:has([data-testid="stop-quote"])) {
+  min-height: 0;
+}

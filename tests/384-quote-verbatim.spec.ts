@@ -164,6 +164,8 @@ test.describe("384 a warning never quotes words that were not said", () => {
     const quote = page.getByTestId("stop-quote");
     await expect(quote).toBeVisible();
     await expect(quote).toContainText("Hi this is Kevin from the phone company");
+    // A STOP that still shows its quote keeps the shared warning height, as on main.
+    expect(await stop.evaluate((el) => getComputedStyle(el).minHeight)).not.toBe("0px");
   });
 
   test("check route: a quote not in the text sent is blanked before the reply is returned", async () => {
@@ -239,6 +241,30 @@ test.describe("384 a warning never quotes words that were not said", () => {
     await expect.poll(() => posted?.call?.reasons?.[0]?.quote).toBe("");
     const sent = posted as { call?: { reasons?: Array<{ quote: string; why: string }> } } | null;
     expect(sent?.call?.reasons?.[0]?.why).toBe(WHY);
+
+    // Designer: with the quote left out, STOP hugs its words. The space under the false-alarm
+    // link is the card's own bottom padding, at 390x844 and at 1280x800.
+    const spaceUnderLink = () =>
+      page.evaluate(() => {
+        const card = document.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
+        const link = document.querySelector<HTMLElement>('[data-testid="false-alarm"]')!;
+        const pad = parseFloat(getComputedStyle(card).paddingBottom);
+        return {
+          gap: Math.round((card.getBoundingClientRect().bottom - link.getBoundingClientRect().bottom) * 10) / 10,
+          pad: Math.round(pad * 10) / 10,
+          minHeight: getComputedStyle(card).minHeight,
+        };
+      });
+    for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      const space = await spaceUnderLink();
+      expect(space.minHeight, `${width}x${height}: STOP with no quote does not keep the shared height`).toBe("0px");
+      expect(Math.abs(space.gap - space.pad), `${width}x${height}: ${space.gap}px under the link, padding ${space.pad}px`).toBeLessThanOrEqual(1);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "proof/384/384-stop-invented-390.png" });
   });
 
   test("live Be careful with an invented quote: the card keeps Be careful and the reason, no quote line", async ({ page }) => {
