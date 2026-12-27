@@ -313,6 +313,57 @@ for (const size of [
   }
 }
 
+/** Language row only: space above and below the words' own boxes. */
+async function languageWordGaps(page: Page) {
+  return page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>('[data-testid="language-row"]')!;
+    const box = row.getBoundingClientRect();
+    const words: { top: number; bottom: number }[] = [];
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const text = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
+      if (!text) continue;
+      if (node.parentElement?.closest("button, select")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (rect.width < 1 || rect.height < 1) continue;
+        words.push({ top: rect.top, bottom: rect.bottom });
+      }
+    }
+    const top = words.length ? Math.min(...words.map((w) => w.top)) : box.top;
+    const bottom = words.length ? Math.max(...words.map((w) => w.bottom)) : box.bottom;
+    return {
+      above: top - box.top,
+      below: box.bottom - bottom,
+      wordCount: words.length,
+    };
+  });
+}
+
+for (const size of [
+  { w: 320, h: 568 },
+  { w: 390, h: 844 },
+  { w: 600, h: 800 },
+  { w: 1366, h: 768 },
+] as const) {
+  test(`Language row words sit even at ${size.w}x${size.h}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const step of [0, 1, 2, 3, 4] as const) {
+      const pct = [100, 125, 150, 175, 200][step];
+      await openDisplay(page, size.w, size.h, step, "normal", FULL_SHEET);
+      await expect(page.getByTestId("language-row")).toBeVisible();
+      const gap = await languageWordGaps(page);
+      expect(gap.wordCount, `${size.w}x${size.h} ${pct}%: Language words' own boxes`).toBeGreaterThan(0);
+      expect(
+        Math.abs(gap.above - gap.below),
+        `${size.w}x${size.h} ${pct}%: Language words ${gap.above.toFixed(2)}px above, ${gap.below.toFixed(2)}px below`,
+      ).toBeLessThanOrEqual(2);
+    }
+  });
+}
+
 async function expectWidePanel(page: Page, width: number, height: number, textStep: number) {
   await openDisplay(page, width, height, textStep, "normal", FULL_SHEET);
   await expect(page.getByTestId("language-row")).toBeVisible();
