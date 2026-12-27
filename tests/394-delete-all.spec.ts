@@ -908,10 +908,6 @@ test("unpinned and too tall, the title stays at the top and More below lasts unt
   await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeFocused();
   expect((await confirmLayout(page)).scrollTop, "focus on Keep my calls does not scroll the words away").toBeLessThanOrEqual(1);
   expect((await confirmLayout(page)).titleIn, "the title stays in view after Keep is focused").toBe(true);
-  await page.keyboard.press("Tab");
-  await expect(dialog.getByRole("button", { name: "Delete all", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeFocused();
   const pill = dialog.locator('[data-testid="more-below"][data-shown="true"] button');
   await expect(pill, "More below shows while the buttons are below").toBeVisible();
   const covered = await dialog.evaluate(() => {
@@ -929,6 +925,10 @@ test("unpinned and too tall, the title stays at the top and More below lasts unt
     return { overButton: buttons.some(hits), overWord: words.some((w) => hits(w) && w.getBoundingClientRect().bottom > scroller.getBoundingClientRect().bottom + 1) };
   });
   expect(covered.overButton, "More below does not lie on a button").toBe(false);
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Delete all", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeFocused();
   await page.getByTestId("delete-all-scroll").evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
