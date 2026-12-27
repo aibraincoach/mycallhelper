@@ -64,6 +64,7 @@ test("a refused ask does not stop the next call", async ({ page }) => {
   await page.goto(MY_CALLS);
   await waitForHydration(page);
   await seedCall(page, CALL);
+  await expect.poll(() => persistAsks(page)).toBeGreaterThan(0);
   await seedCall(page, { ...CALL, id: "keep-calls-2", title: "Call from the bank" });
   await page.reload();
   await waitForHydration(page);
