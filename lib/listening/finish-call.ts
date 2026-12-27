@@ -8,15 +8,30 @@ export type PendingWrites = {
 
 export function createPendingWrites(): PendingWrites {
   const pending = new Set<Promise<unknown>>();
+  let nextWrite = 0;
+  let lastReported = 0;
   return {
     track(write, onSaved) {
+      const order = ++nextWrite;
+      const report = (saved: boolean) => {
+        if (!onSaved || order < lastReported) return;
+        lastReported = order;
+        onSaved(saved);
+      };
+      // The note status has a deadline, but the write itself remains pending
+      // for finishCall. Its eventual success may still clear its own warning.
+      const timer = onSaved ? setTimeout(() => report(false), 5000) : undefined;
+      const settled = (saved: boolean) => {
+        if (timer !== undefined) clearTimeout(timer);
+        report(saved);
+      };
       const p = write.then(
         (value) => {
-          onSaved?.(true);
+          settled(true);
           return value;
         },
         () => {
-          onSaved?.(false);
+          settled(false);
           return undefined;
         },
       ).catch(() => undefined);

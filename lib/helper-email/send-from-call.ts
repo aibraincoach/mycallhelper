@@ -30,7 +30,7 @@ function canEmail(helper: HelperRecord | null | undefined): helper is HelperReco
 }
 
 /** What the email reports. At STOP the record still holds its starting outcome, so the caller passes the in-call one (#73). */
-export type HelperEmailOutcome = { verdict: Verdict; reasons: CallReason[]; heardText: string };
+export type HelperEmailOutcome = { verdict: Verdict; reasons: CallReason[] };
 
 function browserTimeZone(): string | undefined {
   try {
@@ -129,9 +129,6 @@ async function sendOnce(
   const title = trigger === "summary" && !fresh.summaryFailed ? (fresh.title ?? "").trim().slice(0, HELPER_EMAIL_LIMITS.titleChars) : "";
   const firstName = (helper.personFirstName ?? "").replace(NAME_CONTROL_CHARS, " ").trim().slice(0, PERSON_FIRST_NAME_SEND_MAX);
 
-  // The STOP can come from a live partial or the last check after hang-up.
-  // Its actual heard text is available in memory even if storage is not.
-  const quoteText = trigger === "stop" && outcome ? outcome.heardText : fresh.fullText;
   const result = await postHelperEmail({
     callId: call.id,
     trigger,
@@ -148,10 +145,12 @@ async function sendOnce(
       verdict: outcome?.verdict ?? shownVerdict(call),
       reasons: (outcome?.reasons ?? call.reasons)
         .slice(0, HELPER_EMAIL_LIMITS.reasons)
-        // Issue 384: both a live and a saved warning quote only words really said.
+        // Issue 384: a saved quote must be in its saved words. At live STOP,
+        // the check already verified the quote against the text it judged;
+        // the transcription may have reworded that partial since then.
         .map((r) => ({
           quote:
-            r.quote && isQuoteInText(r.quote, quoteText)
+            r.quote && (trigger === "stop" || isQuoteInText(r.quote, fresh.fullText))
               ? r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars)
               : "",
           why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars),

@@ -1363,7 +1363,6 @@ export function ListeningScreen() {
         const { result, sentAt } = await sendHelperEmailForCallDetailed(call, helperRecord, "stop", {
           verdict: "stop",
           reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
-          heardText: runningText(),
         });
         // The result and timestamp come from the send itself, even if a storage
         // read or the record of the email is still waiting.
