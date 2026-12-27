@@ -30,6 +30,10 @@ export function AllowMicrophoneScreen() {
   const blockedRef = useRef<HTMLParagraphElement>(null);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: noticeRef }, [blocked]);
   useEffect(() => {
+    // The Block-by-mistake link disappears; keep keyboard focus at the explanation.
+    if (blocked) blockedRef.current?.focus({ preventScroll: true });
+  }, [blocked]);
+  useEffect(() => {
     // Only where the page itself scrolls; elsewhere the message is in the pinned bar.
     if (blocked && fit === "unpinned") blockedRef.current?.scrollIntoView({ block: "start" });
   }, [blocked, fit]);
@@ -105,7 +109,7 @@ export function AllowMicrophoneScreen() {
       ) : null}
       <div className={styles.actionBar}>
         {blocked ? (
-          <p className={styles.blocked} role="alert" data-testid="allow-blocked" ref={blockedRef}>
+          <p className={styles.blocked} role="alert" tabIndex={-1} data-testid="allow-blocked" ref={blockedRef}>
             {a.blocked}
           </p>
         ) : null}
