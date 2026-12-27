@@ -45,6 +45,8 @@ async function oldColours(page: Page): Promise<string[]> {
           if (isPrimaryPill && k === "70, 82, 26" && p === "backgroundColor") continue;
           // #345, PR #412: the practice notice on the saved sample uses the olive wash.
           if (el.matches('[data-testid="practice-bar"]') && k === "238, 240, 223" && p === "backgroundColor") continue;
+          // Issue 311: the designer add-person link is underlined olive #46521A.
+          if (el.matches('[data-testid="sample-add-person"]') && k === "70, 82, 26") continue;
           // Issue 376: #6e685c is the approved control edge now (see
           // tests/376-control-edges.spec.ts). It stays an old colour
           // everywhere except on the border of a control (button, a,
