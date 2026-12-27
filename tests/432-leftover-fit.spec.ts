@@ -1,7 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { midWordBreaksIntl, previewLang, SARAH_PHONE, seed, seededCalls } from "./i18n-helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+
+const PICS = process.env.MCH_432_PICS;
+async function shot(page: import("@playwright/test").Page, name: string) {
+  if (!PICS) return;
+  fs.mkdirSync(PICS, { recursive: true });
+  await page.screenshot({ path: path.join(PICS, `${name}.png`), fullPage: false });
+}
 
 // Issue 432 leftovers after 488 and 417: words that still do not fit.
 // Designer Dec 26: laptop headlines cap, French person row 8px, Gratuit on its
@@ -53,6 +62,7 @@ test("French and Spanish laptop headlines stay within the designer caps", async 
         expect(m.lang).toBe(lang);
         expect(m.fs, `${lang} h1 at ${width} ${100 + step * 25}%`).toBeLessThanOrEqual(cap + 0.1);
         expect(m.split, `${lang} h1 words stay whole at ${width}`).toEqual([]);
+        if (width === 1296 || width === 1440) await shot(page, `headline-${lang}-${width}-${100 + step * 25}`);
       }
     }
   }
@@ -81,6 +91,7 @@ test("French person row keeps quelqu'un whole at 320 to 340, 175 and 200%", asyn
       expect(pad, `person row pad ${width} ${100 + step * 25}%`).toBe(8);
       const breaks = await midWordBreaksIntl(page);
       expect(breaks.filter((b) => /quelqu/i.test(b)), `quelqu'un whole at ${width}`).toEqual([]);
+      await shot(page, `person-fr-${width}-${100 + step * 25}`);
     }
   }
 });
@@ -123,6 +134,7 @@ test("French Gratuit sits on its own line at 320, 200%", async ({ page }) => {
   expect(m.gap, "sentence sits 8px under Gratuit").toBeGreaterThanOrEqual(7);
   expect(m.gap).toBeLessThanOrEqual(12);
   expect(Math.abs(m.sentenceLeft - m.freeLeft), "sentence is left-aligned with the tag").toBeLessThanOrEqual(8);
+  await shot(page, "gratuit-fr-320-200");
 });
 
 test("French $ and US share a line from 320 to 1366", async ({ page }) => {
@@ -157,6 +169,10 @@ test("French $ and US share a line from 320 to 1366", async ({ page }) => {
         return bad;
       });
       expect(split, `$ US together at ${width} ${100 + step * 25}%`).toEqual([]);
+      if ((width === 320 || width === 1366) && (step === 0 || step === 4)) {
+        await page.locator('[data-testid="front-stat"]').first().scrollIntoViewIfNeeded();
+        await shot(page, `dollar-fr-${width}-${100 + step * 25}`);
+      }
     }
   }
 });
@@ -266,11 +282,13 @@ for (const lang of ["en", "fr", "es"] as const) {
         await page.evaluate(() => document.fonts.ready);
         const frontBreaks = await midWordBreaksIntl(page);
         expect(frontBreaks, `front ${lang} ${width}x${height} ${100 + step * 25}%`).toEqual([]);
+        if (step === 4) await shot(page, `front-${lang}-${width}x${height}-200`);
         await page.goto(MY_CALLS);
         await waitForHydration(page);
         await page.getByTestId("helper-line").waitFor();
         const callBreaks = await midWordBreaksIntl(page);
         expect(callBreaks, `my calls ${lang} ${width}x${height} ${100 + step * 25}%`).toEqual([]);
+        if (step === 4) await shot(page, `mycalls-${lang}-${width}x${height}-200`);
       }
     }
   });
