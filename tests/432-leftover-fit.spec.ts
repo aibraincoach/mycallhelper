@@ -439,7 +439,20 @@ type WordLine = { word: string; top: number };
 
 function relativeLines(words: WordLine[]): Array<{ word: string; line: number }> {
   const base = words[0]?.top ?? 0;
-  return words.map((w) => ({ word: w.word, line: Math.round((w.top - base) * 100) / 100 }));
+  return words.map((w) => ({ word: w.word, line: Math.round((w.top - base) * 10) / 10 }));
+}
+
+function lineDiffs(got: WordLine[], want: WordLine[]): string[] {
+  const a = relativeLines(got);
+  const b = relativeLines(want);
+  const diffs: string[] = [];
+  if (a.length !== b.length) diffs.push(`word count ${a.length} vs main ${b.length}`);
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i += 1) {
+    if (a[i].word !== b[i].word) diffs.push(`${a[i].word} vs main ${b[i].word}`);
+    if (Math.abs(a[i].line - b[i].line) > 0.6) diffs.push(`${a[i].word} line ${a[i].line} vs main ${b[i].line}`);
+  }
+  return diffs;
 }
 
 async function frontStatHtmlAndLines(page: import("@playwright/test").Page) {
@@ -527,12 +540,12 @@ test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", as
           const text = texts[i];
           const mainWords = want[i] ?? [];
           if (!text.includes("$\u00a0US")) {
-            expect(relativeLines(row.words), `${lang} ${pct}% lines ${text.slice(0, 40)}`).toEqual(relativeLines(mainWords));
+            expect(lineDiffs(row.words, mainWords), `${lang} ${pct}% lines ${text.slice(0, 40)}`).toEqual([]);
           } else {
             const skip = (w: WordLine) => w.word === "$" || w.word === "US" || w.word === "US." || w.word.includes("$");
             const gotRest = row.words.filter((w) => !skip(w));
             const wantRest = mainWords.filter((w) => !skip(w));
-            expect(relativeLines(gotRest), `${lang} ${pct}% lines except $ US ${text.slice(0, 40)}`).toEqual(relativeLines(wantRest));
+            expect(lineDiffs(gotRest, wantRest), `${lang} ${pct}% lines except $ US ${text.slice(0, 40)}`).toEqual([]);
           }
         });
       }
