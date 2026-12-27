@@ -282,7 +282,7 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
       const floor = bar ? window.innerHeight : Math.min(area.getBoundingClientRect().bottom, window.innerHeight);
       let last = (bar ?? end).current?.getBoundingClientRect().bottom ?? 0;
       const note = newestNote(area);
-      let next = last > floor + 1 ? "card" : note && noteHidden(note, floor) ? "notes" : null;
+      let next: "card" | "notes" | null = last > floor + 1 ? "card" : note && noteHidden(note, floor) ? "notes" : null;
       // A note that arrives during or just after a press is the one the person asked to see:
       // go to it too while the pill still says Notes below, once per press.
       const pressed = pressedRef.current;
