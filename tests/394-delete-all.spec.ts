@@ -143,7 +143,9 @@ test("Delete all pictures at 390x844 100% and 320x568 200%", async ({ page }) =>
     await seedSettings(page, { textStep: shot.textStep, contrast: "normal" });
     await seedTwoCallsAndHelper(page);
     const button = page.getByRole("button", { name: "Delete all calls" });
-    await button.evaluate((el) => el.scrollIntoView({ block: "end" }));
+    await page.getByTestId("call-list").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
     await page.screenshot({ path: path.join(dir, `394-list-${shot.tag}.png`) });
     await button.click();
     const dialog = page.getByRole("dialog", { name: TITLE });
@@ -152,6 +154,10 @@ test("Delete all pictures at 390x844 100% and 320x568 200%", async ({ page }) =>
       el.scrollTop = 0;
     });
     await page.screenshot({ path: path.join(dir, `394-confirm-${shot.tag}.png`) });
+    await dialog.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await page.screenshot({ path: path.join(dir, `394-confirm-buttons-${shot.tag}.png`) });
     await page.getByRole("button", { name: "Keep my calls" }).click();
   }
 });

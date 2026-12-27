@@ -823,7 +823,7 @@
   flex: none;
   align-self: flex-start;
   margin-top: calc(var(--space-5) - var(--space-4));
-  margin-bottom: var(--pill-h, 44px);
+  margin-bottom: calc(var(--pill-h, 44px) + var(--space-4));
   min-height: var(--button-primary-min-height);
   color: var(--color-ink);
   background: var(--color-sheet);
