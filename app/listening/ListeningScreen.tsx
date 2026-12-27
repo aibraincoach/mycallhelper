@@ -339,14 +339,21 @@ export function ListeningScreen() {
     if (!mine()) return;
     const listening = listeningRef.current;
     if (listening) {
+      let closed = false;
       try {
         await listening.finish(SAMPLE_FINISH_WAIT_MS);
       } catch {
         // The last words did not all arrive. Close anyway: an open session is the fault.
+      } finally {
+        if (!mine() || listeningRef.current !== listening) {
+          closed = false;
+        } else {
+          listeningRef.current = null;
+          listening.close();
+          closed = true;
+        }
       }
-      if (!mine() || listeningRef.current !== listening) return;
-      listeningRef.current = null;
-      listening.close();
+      if (!closed) return;
     } else {
       connectRunRef.current += 1;
       if (!everConnectedRef.current) {
@@ -360,7 +367,7 @@ export function ListeningScreen() {
   };
   const adoptSource = (source: AudioSource) => {
     sourceRef.current = source;
-    void source.ended?.then(() => sampleEndedRef.current(source));
+    void source.ended?.then(() => sampleEndedRef.current(source)).catch(() => {});
   };
   const writesRef = useRef(newListeningWrites());
   const [noteSaveFailed, setNoteSaveFailed] = useState(false);
