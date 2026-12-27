@@ -207,4 +207,22 @@ test.describe("397 sample recording ends on the real demo path", () => {
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
     await expect.poll(() => pcClosed(page, 1), { timeout: 60_000 }).toBe(true);
   });
+
+  test("Try again right after the recording ends replays the sample", async ({ page }) => {
+    test.setTimeout(120_000);
+    const log = await openRealDemo(page);
+    const playingFrom = Date.now();
+    await page.waitForTimeout(5_000);
+    await setConnection(page, "failed");
+    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 10_000 });
+    const left = 23_000 - (Date.now() - playingFrom);
+    if (left > 0) await page.waitForTimeout(left);
+    await expect(page.getByTestId("problem-d")).toBeVisible();
+    expect(log.secrets).toBe(1);
+    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await expect.poll(() => log.secrets, { timeout: 15_000 }).toBe(2);
+    await waitConnected(page, 2);
+    await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 10_000 });
+    await expect.poll(() => pcClosed(page, 1), { timeout: 60_000 }).toBe(true);
+  });
 });
