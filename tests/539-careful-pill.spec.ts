@@ -98,7 +98,8 @@ async function measure(page: Page) {
     const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
     const head = document.querySelector<HTMLElement>(".v4-careful-head")!;
     const frame = document.querySelector<HTMLElement>('.listen-more [data-testid="more-below"]');
-    const shown = frame?.getAttribute("data-shown") === "true";
+    const waiting = frame?.getAttribute("data-place") === "wait";
+    const shown = frame?.getAttribute("data-shown") === "true" && !waiting;
     const pillEl = shown ? frame!.querySelector("button") : null;
     const pill = pillEl?.getBoundingClientRect() ?? null;
     const body = document.querySelector<HTMLElement>("[data-listening-body]");
@@ -203,6 +204,74 @@ async function checkCell(page: Page, width: number, step: number, previous: numb
   expect(again.padBottom, `${label} padding stays`).toBeCloseTo(m.padBottom, 1);
   expect(await wordsReachable(page), `${label} every card word can be scrolled into view`).toEqual([]);
   return m.head;
+}
+
+for (const cell of [
+  { width: 667, height: 375, step: 0 },
+  { width: 844, height: 390, step: 2 },
+] as const) {
+  test(`Be careful padding stays while scrolling ${cell.width}x${cell.height} step ${cell.step}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await openLive(page, cell.width, cell.height, "normal", "en", ONE);
+    await page.evaluate((s) => {
+      document.documentElement.dataset.textStep = String(s);
+    }, cell.step);
+    await rest(page);
+    const first = await measure(page);
+    const steps = await page.evaluate(async () => {
+      const body = document.querySelector<HTMLElement>("[data-listening-body]");
+      if (!body) return [{ padTop: -1, padBottom: -1, notesHit: "no listening body" }];
+      const limit = body.scrollHeight - body.clientHeight;
+      const seen: { padTop: number; padBottom: number; notesHit: string | null }[] = [];
+      const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
+      const read = () => {
+        const frame = document.querySelector<HTMLElement>('.listen-more [data-testid="more-below"]');
+        const waiting = frame?.getAttribute("data-place") === "wait";
+        const shown = frame?.getAttribute("data-shown") === "true" && !waiting;
+        const pillEl = shown ? frame!.querySelector("button") : null;
+        const pill = pillEl?.getBoundingClientRect() ?? null;
+        let notesHit: string | null = null;
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        let node: Text | null;
+        while ((node = walker.nextNode() as Text | null)) {
+          const value = node.textContent ?? "";
+          const re = /\S+/g;
+          let match: RegExpExecArray | null;
+          while ((match = re.exec(value))) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            for (const box of range.getClientRects()) {
+              if (!pill || box.width < 1 || box.height < 1) continue;
+              const overlapX = Math.min(box.right, pill.right) - Math.max(box.left, pill.left);
+              const overlapY = Math.min(box.bottom, pill.bottom) - Math.max(box.top, pill.top);
+              if (overlapX > 0.5 && overlapY > 0.5 && frame?.getAttribute("data-kind") === "notes") notesHit = match[0];
+            }
+          }
+        }
+        const pad = getComputedStyle(card);
+        return { padTop: parseFloat(pad.paddingTop), padBottom: parseFloat(pad.paddingBottom), notesHit };
+      };
+      const settle = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      for (let top = 0; top <= limit + 1; top += 10) {
+        body.scrollTop = top;
+        await settle();
+        seen.push(read());
+      }
+      for (let top = limit; top >= 0; top -= 10) {
+        body.scrollTop = top;
+        await settle();
+        seen.push(read());
+      }
+      body.scrollTop = 0;
+      return seen;
+    });
+    for (const step of steps) {
+      expect(step.padTop, `${cell.width} step ${cell.step} top padding stays`).toBeCloseTo(first.padTop, 1);
+      expect(step.padBottom, `${cell.width} step ${cell.step} bottom padding stays`).toBeCloseTo(first.padBottom, 1);
+      expect(step.notesHit, `${cell.width} step ${cell.step} Notes below covers a card word while scrolling`).toBeNull();
+    }
+  });
 }
 
 for (const restored of [false, true]) {
