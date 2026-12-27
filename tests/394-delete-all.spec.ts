@@ -1075,8 +1075,9 @@ async function errorLineInView(page: Page) {
   return page.evaluate(() => {
     const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
     const error = document.querySelector<HTMLElement>('[data-testid="delete-all-error"]');
-    const pill = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"]');
-    const pillShown = !!pill && pill.getAttribute("data-shown") === "true" && getComputedStyle(pill).visibility !== "hidden";
+    const pillWrap = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"]');
+    const pillBtn = pillWrap?.querySelector("button") ?? null;
+    const pillShown = !!pillWrap && pillWrap.getAttribute("data-shown") === "true" && getComputedStyle(pillWrap).visibility !== "hidden";
     if (!scroller || !error) return { ok: false, alerts: 0, taller: false };
     const box = scroller.getBoundingClientRect();
     const err = error.getBoundingClientRect();
@@ -1085,19 +1086,43 @@ async function errorLineInView(page: Page) {
     const lines = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
     const alerts = document.querySelectorAll('[data-testid="delete-all-dialog"] [role="alert"]').length;
     if (!lines.length) return { ok: false, alerts, taller: false };
-    // Compare the error with the box's full height, not the room above the pill.
-    const taller = err.height > box.height + 0.5;
-    if (!taller) {
-      const ok = lines.every((r) => r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5);
-      return { ok, alerts, taller };
+    const wordBoxes: DOMRect[] = [];
+    const walker = document.createTreeWalker(error, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      const re = /\S+/g;
+      let match: RegExpExecArray | null;
+      while ((match = re.exec(text))) {
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) wordBoxes.push(r);
+      }
     }
+    if (!wordBoxes.length) return { ok: false, alerts, taller: false };
+    const pill = pillShown && pillBtn ? pillBtn.getBoundingClientRect() : null;
+    const overlapsPill = (r: DOMRect) =>
+      !!pill && r.left < pill.right && r.right > pill.left && r.top < pill.bottom && r.bottom > pill.top;
+    const underPill = wordBoxes.some(overlapsPill);
+    const pillH = pill ? pill.height : 0;
+    // The error alone taller than the box less the pill: first line whole and clear.
+    const tallerThanBoxLessPill = err.height > box.height - pillH;
     const first = lines[0];
-    const firstWholeAtTop = !!first && first.top >= box.top - 0.5 && first.bottom <= box.bottom + 0.5 && first.top <= box.top + 1;
-    return { ok: firstWholeAtTop && pillShown, alerts, taller };
+    const firstWhole = !!first && first.top >= box.top - 0.5 && first.bottom <= box.bottom + 0.5;
+    const firstClear = firstWhole && !wordBoxes.some((r) => r.bottom <= (first?.bottom ?? 0) + 0.5 && overlapsPill(r));
+    // Keep the earlier whole-error check: nothing gets looser.
+    const taller = err.height > box.height + 0.5;
+    let visible = false;
+    if (!taller) {
+      visible = lines.every((r) => r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5);
+    } else {
+      visible = firstWhole && first!.top <= box.top + 1 && pillShown;
+    }
+    const clearOfPill = tallerThanBoxLessPill ? firstClear : !underPill;
+    return { ok: visible && clearOfPill, alerts, taller };
   });
 }
 
-test("a failed delete shows the whole error, or its first line at the top when it is taller than the box", async ({ page }) => {
+test("a failed delete keeps every error word clear of More below, or its first line whole when the error is taller than the box less the pill", async ({ page }) => {
   test.setTimeout(300_000);
   const shots = [
     { width: 320, height: 568, textStep: 4, pct: 200 },
@@ -1119,7 +1144,7 @@ test("a failed delete shows the whole error, or its first line at the top when i
       await dialog.getByRole("button", { name: many ? "Delete all" : "Delete", exact: true }).click();
       await expect(page.getByTestId("delete-all-error"), `${cell}: the error is shown`).toHaveText(SAVE_FAILED);
       await expect.poll(async () => (await errorLineInView(page)).ok, {
-        message: `${cell}: the whole error is visible, or its first line is whole at the top and More below shows`,
+        message: `${cell}: no error word is under More below, or the first line is whole and clear when the error is taller than the box less the pill`,
         timeout: 1000,
       }).toBe(true);
       expect((await errorLineInView(page)).alerts, `${cell}: the message is announced once`).toBe(1);
