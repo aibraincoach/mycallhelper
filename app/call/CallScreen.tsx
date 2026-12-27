@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
@@ -728,6 +729,21 @@ export function CallScreen() {
       {call.demo ? (
         <div className={styles.practiceBar} data-testid="practice-bar">
           <p className={styles.practiceLine1}>{t.sampleEnd.practice}</p>
+          {/* Issue 311: shown only when it is known that no helper is saved. */}
+          {helper === null ? (
+            <>
+              <p className={styles.practiceAddLine} data-testid="sample-add-person-line">
+                {t.sampleEnd.addPersonLine}
+              </p>
+              <Link
+                href="/welcome?mode=edit"
+                className={styles.practiceAddLink}
+                data-testid="sample-add-person"
+              >
+                {t.sampleEnd.addPersonLink}
+              </Link>
+            </>
+          ) : null}
           <p className={styles.practiceLine2}>{t.sampleEnd.realLine}</p>
           <button
             type="button"

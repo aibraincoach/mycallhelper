@@ -234,3 +234,113 @@ test("issue 335: the recorded hash is still the script's hash", async () => {
   const hash = crypto.createHash("sha256").update(match![1]).digest("base64");
   expect(hash).toBe("68jzyaN8vxToldcD5W/8NnRQApLxJ3Yfzw7LVRNqyMA=");
 });
+
+type CspHit = { directive: string; blocked: string; disposition: string };
+
+async function cspHits(page: import("@playwright/test").Page): Promise<CspHit[]> {
+  return page.evaluate(() => (window as unknown as { __csp: CspHit[] }).__csp ?? []);
+}
+
+// Issue 306 plan, added #330 checks. Fake providers only; OpenAI is answered in the page.
+test.describe("added header checks from the 306 plan", () => {
+  test.use({
+    allowedConsoleErrors: [/Content Security Policy|Refused to|404|Failed to load resource|net::ERR_/],
+  });
+
+  test("script-src-attr refuses an attribute handler while a React-attached handler still works", async ({ page }) => {
+    await collectCsp(page);
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(() => {
+      (window as unknown as { __attrHandler: number }).__attrHandler = 0;
+      const img = document.createElement("img");
+      img.setAttribute("onerror", "window.__attrHandler = 1");
+      img.src = "/no-such-image-for-csp-attr.png";
+      document.body.appendChild(img);
+    });
+    await expect
+      .poll(async () => (await cspHits(page)).some((hit) => hit.directive === "script-src-attr"))
+      .toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { __attrHandler: number }).__attrHandler)).toBe(0);
+
+    await page.getByTestId("welcome-try-sample").click();
+    await expect(page).toHaveURL(/\/demo|\/listening/);
+  });
+
+  test("connect-src allows api.openai.com and refuses another origin", async ({ page }) => {
+    await collectCsp(page);
+    await page.route("https://api.openai.com/**", (route) =>
+      route.fulfill({ status: 204, body: "" }),
+    );
+    await page.goto(APP);
+    await waitForHydration(page);
+
+    await page.evaluate(async () => {
+      try {
+        await fetch("https://api.openai.com/v1/models");
+      } catch {
+        // A refused or held call is not the check; the CSP report is.
+      }
+    });
+    expect(
+      (await cspHits(page)).filter((hit) => hit.directive === "connect-src" && /api\.openai\.com/.test(hit.blocked)),
+      "api.openai.com gives no CSP violation",
+    ).toEqual([]);
+
+    await page.evaluate(async () => {
+      try {
+        await fetch("https://example.com/");
+      } catch {
+        // connect-src refuses the other origin.
+      }
+    });
+    await expect
+      .poll(async () =>
+        (await cspHits(page)).some((hit) => hit.directive === "connect-src" && /example\.com/.test(hit.blocked)),
+      )
+      .toBe(true);
+  });
+
+  test("the live-run pages keep __csp empty at 200% and high contrast", async ({ page }) => {
+    test.setTimeout(120_000);
+    await collectCsp(page);
+    await seedSettings(page, { textStep: 4, contrast: "high" });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: { setHelper: Function; putCall: Function } }).__myCallHelperDb;
+      await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
+      await db.putCall({
+        id: "s330-walk",
+        startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+        length: 120,
+        title: "Call from the phone company",
+        about: ["Said the account would be cut off today."],
+        notes: [],
+        fullText: "Caller: hello.",
+        verdict: "ok",
+        reasons: [],
+        todoStates: {},
+        falseAlarm: false,
+        hungUp: false,
+      });
+    });
+
+    const pages: Array<{ path: string; ready: string }> = [
+      { path: `${APP}welcome`, ready: '[data-testid="welcome-try-sample"]' },
+      { path: `${APP}help`, ready: '[data-testid="help-screen"]' },
+      { path: `${APP}allow-microphone`, ready: '[data-testid="allow-continue"]' },
+      { path: `${APP}problem?kind=a`, ready: '[data-testid="problem-title"]' },
+      { path: `${APP}this-page-is-not-here`, ready: '[data-testid="not-found"]' },
+      { path: `${APP}demo`, ready: '[data-testid="demo-start-button"], [data-testid="listening"]' },
+      { path: MY_CALLS, ready: '[data-testid="my-calls-screen"]' },
+      { path: `${APP}call?id=s330-walk`, ready: '[data-testid="verdict-card"]' },
+    ];
+    for (const screen of pages) {
+      await page.goto(screen.path);
+      await waitForHydration(page);
+      await expect(page.locator(screen.ready).first()).toBeVisible({ timeout: 10_000 });
+      expect(await cspHits(page), `${screen.path} __csp empty`).toEqual([]);
+    }
+  });
+});

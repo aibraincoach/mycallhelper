@@ -1811,15 +1811,16 @@
 }
 /* Room between the restored warning and the connect card, so More below covers no word.
    Short screens, and large text on a taller phone, where that card is cut.
-   390x844 at 100% keeps no gap, and Go back stays in view. */
+   390x844 at 100% keeps no gap, and Go back stays in view.
+   56px is the pill minimum 44 (--control-min-size) plus the ruled 12px gap. */
 @media (max-height: 700px) {
   .listening:is([data-connecting="true"], [data-connect-failed="true"]):not([data-level="ok"]) .listen-connect-area {
-    margin-top: 56px;
+    margin-top: calc(var(--control-min-size) + var(--space-3));
   }
 }
 @media (max-width: 999.98px) and (min-height: 701px) {
   :is([data-text-step="3"], [data-text-step="4"]) .listening:is([data-connecting="true"], [data-connect-failed="true"]):not([data-level="ok"]) .listen-connect-area {
-    margin-top: 56px;
+    margin-top: calc(var(--control-min-size) + var(--space-3));
   }
 }
 
