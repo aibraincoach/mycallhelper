@@ -429,6 +429,7 @@ export function ListeningScreen() {
           if (!current() || savingRef.current) return;
           if (!everConnectedRef.current) {
             // Before the first connection this is the connecting state's own problem card.
+            if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
             connectPhaseRef.current = "failed";
             setConnectPhase("failed");
             return;
@@ -501,6 +502,7 @@ export function ListeningScreen() {
         // Designer 4:02Z: the timer starts at 0:00 once connected (first connection).
         listeningBarStore.set({ ...bar, connecting: false, connectFailed: false, ...(first ? { startedAt: Date.now() } : {}) });
       }
+      if (source.stream.getAudioTracks()[0]?.readyState === "live") setMicStopped(false);
       if (first) {
         // The bars turn green and cross-fade into the live screen; reduced motion hides the overlay.
         setJustConnected(true);
@@ -515,6 +517,7 @@ export function ListeningScreen() {
       if (!current() || savingRef.current) return false;
       if (!everConnectedRef.current) {
         // The connecting state's own problem card ("I couldn't start listening").
+        if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
         connectPhaseRef.current = "failed";
         setConnectPhase("failed");
         connectRetryingRef.current = false;
@@ -538,6 +541,31 @@ export function ListeningScreen() {
     connectRetryingRef.current = true;
     setConnectRetrying(true);
     if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+    const track = sourceRef.current?.stream.getAudioTracks()[0];
+    if (!sourceRef.current || track?.readyState === "ended") {
+      // The old microphone has ended: open a new one, then connect. Leaving supersedes this open.
+      const before = connectRunRef.current;
+      sourceRef.current?.stop();
+      sourceRef.current = null;
+      try {
+        const demo = callRef.current?.demo === true;
+        const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+        if (before !== connectRunRef.current || savingRef.current) {
+          source.stop();
+          connectRetryingRef.current = false;
+          setConnectRetrying(false);
+          return false;
+        }
+        sourceRef.current = source;
+      } catch (error) {
+        connectRetryingRef.current = false;
+        setConnectRetrying(false);
+        if (before !== connectRunRef.current || savingRef.current) return false;
+        const kind = error instanceof AudioSourceError ? error.kind : "b";
+        router.replace(`/problem?kind=${kind}`);
+        return false;
+      }
+    }
     const attempt = connect();
     const run = connectRunRef.current;
     connectRetryTimerRef.current = setTimeout(() => {
@@ -555,7 +583,7 @@ export function ListeningScreen() {
       setConnectRetrying(false);
     }
     return ok;
-  }, [connect]);
+  }, [connect, router]);
 
   // Issue 144: "Try again" after the phone cut the microphone off (state f): the
   // same call carries on with a fresh microphone and a new session; notes and
@@ -1066,6 +1094,7 @@ export function ListeningScreen() {
     const slow = setTimeout(() => setConnectSlow(true), CONNECT_SLOW_MS);
     const fail = setTimeout(() => {
       if (connectPhaseRef.current === "connecting") {
+        if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
         connectPhaseRef.current = "failed";
         setConnectPhase("failed");
       }
@@ -1721,9 +1750,9 @@ export function ListeningScreen() {
               <div className="listen-connect-failed-wrap">
                 <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
                   <h2 className="problem-title">
-                    <span>{words.connecting.failedTitle}</span>
+                    <span>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</span>
                   </h2>
-                  <p className="problem-text">{words.connecting.failedText}</p>
+                  <p className="problem-text">{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
                 </div>
                 <button
                   ref={retryButtonRef}
