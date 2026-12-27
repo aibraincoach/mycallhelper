@@ -20,7 +20,7 @@
 import type { Reason } from "@/lib/server/scam-check/contracts";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { en } from "@/lib/i18n";
-import { addReasons, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
+import { addReasons, alike, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
 
 export type Level = "ok" | "careful" | "stop";
 
@@ -106,10 +106,19 @@ export function applyReply(
   const level = maxLevel(state.level, replyLevel);
   const next: LevelState = { ...state, level, highest: maxLevel(state.highest, level) };
   if (reply.seq > state.notesSeq) {
-    next.notes = reply.notes;
-    next.reasons = reasons;
-    next.highlight = reply.highlight;
-    next.notesSeq = reply.seq;
+    // Quote-fill: after STOP with no quote, a later reply may fill only that quote.
+    // Notes, the reason's words, the level and the highlight stay. An invented quote
+    // was already blanked above, so it cannot fill.
+    if (state.level === "stop" && state.reasons[0] && !state.reasons[0].quote) {
+      const found = reasons.find((r) => r.quote && alike(r.why, state.reasons[0].why) >= 0.5);
+      next.notesSeq = reply.seq;
+      if (found) next.reasons = [{ ...state.reasons[0], quote: found.quote }, ...state.reasons.slice(1)];
+    } else {
+      next.notes = reply.notes;
+      next.reasons = reasons;
+      next.highlight = reply.highlight;
+      next.notesSeq = reply.seq;
+    }
     // The reach of this answered check: finished text only, never the live partial.
     // A stale reply (seq -1) never changes it. Callers that send only finished lines
     // may omit finishedLength; then the judged text is that finished text.
