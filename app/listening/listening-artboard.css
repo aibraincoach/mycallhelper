@@ -2217,10 +2217,28 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .v4-pill-mark,
 .listening .bar-status-off .bar-status-mark,
 .listening .v4-not-hearing-mark {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  box-sizing: border-box;
   width: 1em;
   height: 1em;
+  border: 0;
+  border-radius: 50%;
+  /* Chromium paints a 1.6px border as 1px. The inset shadow keeps the drawn ring at max(1.5px, 0.1em). */
+  box-shadow: inset 0 0 0 max(1.5px, 0.1em) currentColor;
+  color: inherit;
+}
+.v4-mark-bang {
+  font-family: var(--font-family);
+  font-size: 0.7em;
+  font-weight: 800;
+  line-height: 1;
+  color: inherit;
+}
+.v4-mark-bang::before {
+  content: "!";
 }
 
 /* Header: meta line + Literata title. */
@@ -2521,7 +2539,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   color: var(--color-ink);
 }
 .listening .bar-status-off .bar-status-mark {
-  display: block;
+  display: inline-flex;
   flex: none;
 }
 /* Issue 379 (designer, 2026-12-26): "Checking…" before the first check answers: muted, no mark. */

@@ -208,13 +208,12 @@ export function ListeningPill() {
  * reads "Stopped listening" with a square mark. Issue 435: whenever the app isn't hearing the
  * call it reads "Not listening", at every level.
  */
-/** Issue 435 and 491: the ink "!" in a ring, 1em of its label. Drawn in a 20-unit box. */
+/** Issue 435 and 491: the ink "!" in a ring, 1em of its label. */
 export function NotHearingMark({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
-      <circle cx="10" cy="10" r="9" stroke="currentColor" strokeWidth="2" />
-      <text x="10" y="14.7" textAnchor="middle" fontSize="14" fontWeight="800" fill="currentColor">!</text>
-    </svg>
+    <span className={className} aria-hidden="true">
+      <span className="v4-mark-bang" data-mark-bang="" />
+    </span>
   );
 }
 
