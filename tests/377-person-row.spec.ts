@@ -57,6 +57,86 @@ function call(id: string): Record<string, unknown> {
   };
 }
 
+/** First line of the first call's title, and whether that whole line is in the list (1px slack). */
+async function firstTitleLineState(page: import("@playwright/test").Page): Promise<{
+  whole: boolean;
+  visible: number;
+  lineTop: number;
+  lineBottom: number;
+}> {
+  return page.evaluate(() => {
+    const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+    const row = document.querySelector('[data-testid="call-row"]')!;
+    const title = row.querySelector('[class*="callRowTitle"]') as HTMLElement | null;
+    const words = (title?.textContent ?? "").trim()
+      ? title!
+      : ([...row.querySelectorAll<HTMLElement>("span")].find((el) => (el.textContent ?? "").trim()) ?? row);
+    const box = words.getBoundingClientRect();
+    const lineHeight = parseFloat(getComputedStyle(words).lineHeight);
+    const lineTop = box.top;
+    const lineBottom = box.top + (Number.isFinite(lineHeight) ? lineHeight : box.height);
+    const visible = Math.max(0, Math.min(row.getBoundingClientRect().bottom, list.bottom) - Math.max(row.getBoundingClientRect().top, list.top));
+    return {
+      whole: lineTop >= list.top - 1 && lineBottom <= list.bottom + 1,
+      visible,
+      lineTop,
+      lineBottom,
+    };
+  });
+}
+
+async function pillIsShown(page: import("@playwright/test").Page): Promise<boolean> {
+  const pill = page.getByTestId("more-below");
+  if ((await pill.count()) === 0) return false;
+  return (await pill.getAttribute("data-shown")) === "true";
+}
+
+async function firstCallPlace(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
+    const row = document.querySelector('[data-testid="call-row"]')!.getBoundingClientRect();
+    const titleEl = document.querySelector('[data-testid="call-row"] [class*="callRowTitle"]') as HTMLElement;
+    const title = titleEl.getBoundingClientRect();
+    const lineHeight = parseFloat(getComputedStyle(titleEl).lineHeight);
+    const meta = document.querySelector('[data-testid="call-row"] [class*="callRowMeta"]')!.getBoundingClientRect();
+    const label = document.querySelector('[data-testid="call-row-label"]')!.getBoundingClientRect();
+    const box = (r: DOMRect) => ({ top: r.top, left: r.left, width: r.width, height: r.height });
+    return {
+      row: box(row),
+      title: box(title),
+      line: { top: title.top, bottom: title.top + lineHeight },
+      meta: box(meta),
+      label: box(label),
+    };
+  });
+}
+
+// Measured on 5c1aafe9, the head of PR 531, which contains main d968667a.
+const FIRST_CALL_PLACE: Record<
+  string,
+  {
+    row: { top: number; left: number; width: number; height: number };
+    title: { top: number; left: number; width: number; height: number };
+    line: { top: number; bottom: number };
+    meta: { top: number; left: number };
+    label: { top: number; left: number };
+  }
+> = {
+  "390x844 100%": {
+    row: { top: 250.6875, left: 17, width: 356, height: 96.34375 },
+    title: { top: 264.6875, left: 101, width: 156, height: 22.09375 },
+    line: { top: 264.6875, bottom: 286.7875 },
+    meta: { top: 290.78125, left: 101 },
+    label: { top: 314.28125, left: 101 },
+  },
+  "320x568 200%": {
+    row: { top: 489.125, left: 17, width: 286, height: 343.875 },
+    title: { top: 607.125, left: 25, width: 270, height: 88.375 },
+    line: { top: 607.125, bottom: 651.325 },
+    meta: { top: 699.5, left: 25 },
+    label: { top: 781.5, left: 25 },
+  },
+};
+
 const LINES: Record<string, [string, string]> = {
   "no-person-on": ["Add someone to call", "If a call sounds like a scam, I'll email them."],
   "no-person-off": ["Add someone to call", "If a call sounds like a scam, I'll tell you to call them."],
@@ -247,9 +327,10 @@ test.describe("377 person row", () => {
     }
   }
 
-  // Designer ruling 2: at 320x568 and 200% the row fills the list view, so a pill
-  // leads to the first call. It sits 12px above Start listening, never over it;
-  // pressing it brings the first call's top into view and the pill goes away.
+  // Designer ruling 2, then designer 8130950119 point 2: at 320x568 and 200%
+  // the row fills the list view, so a pill leads to the first call. It sits
+  // 12px above Start listening, never over it. "More below" stays until at
+  // least one whole line of the first call (its title line) is in view.
   for (const lang of ["en", "fr", "es"] as const) {
     for (const saved of [true, false] as const) {
       test(`list pill 320x568 200% ${lang} ${saved ? "saved" : "no person"}: pill shows, press reaches the first call`, async ({ page }) => {
@@ -261,26 +342,14 @@ test.describe("377 person row", () => {
           await seed(page, call(id), helper, true);
         }
         const pill = page.getByTestId("more-below");
-        // After #521 the French saved row is shorter, so the first call's top can
-        // already sit inside the list. The pill exists only while that top is below
-        // the list's visible bottom.
-        const first = await page.evaluate(() => {
-          const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
-          const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
-          const row = document.querySelector('[data-testid="call-row"]')!.getBoundingClientRect();
-          const visible = Math.max(0, Math.min(row.bottom, list.bottom) - Math.max(row.top, list.top));
-          return {
-            inView: top.top >= list.top - 1 && top.top <= list.bottom + 1,
-            visible,
-          };
-        });
+        const first = await firstTitleLineState(page);
         console.log(
-          `list pill 320x568 200% ${lang} ${saved ? "saved" : "no person"}: first call visible ${first.visible}px`,
+          `list pill 320x568 200% ${lang} ${saved ? "saved" : "no person"}: first title line whole=${first.whole} visible row ${first.visible}px`,
         );
-        if (first.inView) {
+        if (first.whole) {
           const pillCount = await pill.count();
           const shown = pillCount === 0 ? null : await pill.getAttribute("data-shown");
-          expect(pillCount === 0 || shown !== "true", "no pill when the first call's top is already in view").toBe(true);
+          expect(pillCount === 0 || shown !== "true", "no pill when its first title line is whole in view").toBe(true);
         } else {
           await expect(pill).toHaveAttribute("data-shown", "true");
           const gap = await page.evaluate(() => {
@@ -309,17 +378,86 @@ test.describe("377 person row", () => {
               () => document.querySelector('[data-testid="call-list"]')!.scrollTop,
             );
             expect(after, `press ${k + 1} moves the list`).not.toBe(before);
-            reached = await page.evaluate(() => {
-              const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
-              const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
-              return top.top >= list.top - 1 && top.top <= list.bottom + 1;
-            });
+            reached = (await firstTitleLineState(page)).whole;
           }
-          expect(reached, "first call top in view after the presses").toBe(true);
+          expect(reached, "whole first title line in view after the presses").toBe(true);
           await expect(pill).toHaveAttribute("data-shown", "false");
         }
       });
     }
+  }
+
+  // Designer 8130950119 point 2: pill shown if and only if the first title
+  // line isn't whole in view (1px slack), unscrolled. One language.
+  test("list pill sweep 320 to 430 by 480 to 844: pill iff the first title line isn't whole", async ({ page }) => {
+    test.setTimeout(240_000);
+    const widths = [320, 360, 400, 430];
+    const heights = [480, 520, 560, 600, 640, 680, 720, 760, 800, 840, 844];
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    for (const id of ["p-sweep-1", "p-sweep-2", "p-sweep-3"]) {
+      await seed(page, call(id), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+    }
+    for (const step of [0, 2, 4] as const) {
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await page.reload();
+      await waitForHydration(page);
+      await page.getByTestId("call-row").first().waitFor();
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      });
+      for (const width of widths) {
+        for (const height of heights) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate(() => {
+            const list = document.querySelector('[data-testid="call-list"]') as HTMLElement;
+            list.scrollTop = 0;
+          });
+          await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+          await expect
+            .poll(async () => {
+              const line = await firstTitleLineState(page);
+              const shown = await pillIsShown(page);
+              return shown === !line.whole;
+            }, { message: `sweep ${width}x${height} step ${step}: pill iff first title line isn't whole` })
+            .toBe(true);
+          const line = await firstTitleLineState(page);
+          const shown = await pillIsShown(page);
+          const cell = `sweep ${width}x${height} step ${step}`;
+          expect(shown, `${cell}: pill shown iff the first title line isn't whole in view`).toBe(!line.whole);
+        }
+      }
+    }
+  });
+
+  // The mark is absolutely placed: the first call's box and its words stand
+  // exactly where they do on the base (5c1aafe9, which contains main d968667a).
+  for (const c of [
+    { name: "390x844 100%", width: 390, height: 844, step: 0 as const },
+    { name: "320x568 200%", width: 320, height: 568, step: 4 as const },
+  ]) {
+    test(`first call stands where it does on main ${c.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: c.width, height: c.height });
+      await seedSettings(page, { textStep: c.step, contrast: "normal" });
+      await seed(page, call(`p-stand-${c.name}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      const m = await firstCallPlace(page);
+      const want = FIRST_CALL_PLACE[c.name];
+      const cell = `first call stands where it does on main ${c.name}`;
+      expect(m.row.top, `${cell}: row top`).toBeCloseTo(want.row.top, 0);
+      expect(m.row.left, `${cell}: row left`).toBeCloseTo(want.row.left, 0);
+      expect(m.row.width, `${cell}: row width`).toBeCloseTo(want.row.width, 0);
+      expect(m.row.height, `${cell}: row height`).toBeCloseTo(want.row.height, 0);
+      expect(m.title.top, `${cell}: title top`).toBeCloseTo(want.title.top, 0);
+      expect(m.title.left, `${cell}: title left`).toBeCloseTo(want.title.left, 0);
+      expect(m.title.width, `${cell}: title width`).toBeCloseTo(want.title.width, 0);
+      expect(m.title.height, `${cell}: title height`).toBeCloseTo(want.title.height, 0);
+      expect(m.line.top, `${cell}: first title line top`).toBeCloseTo(want.line.top, 0);
+      expect(m.line.bottom, `${cell}: first title line bottom`).toBeCloseTo(want.line.bottom, 0);
+      expect(m.meta.top, `${cell}: meta top`).toBeCloseTo(want.meta.top, 0);
+      expect(m.meta.left, `${cell}: meta left`).toBeCloseTo(want.meta.left, 0);
+      expect(m.label.top, `${cell}: label top`).toBeCloseTo(want.label.top, 0);
+      expect(m.label.left, `${cell}: label left`).toBeCloseTo(want.label.left, 0);
+    });
   }
 
   for (const step of [0, 4] as const) {
