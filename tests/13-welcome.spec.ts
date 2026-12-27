@@ -238,7 +238,7 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
   // Not getByRole("alert"): Next.js renders its own empty role="alert" route
   // announcer on every page. Target the error, then check its role.
   const saveError = page.getByTestId("save-error");
-  await expect(saveError).toHaveText("Couldn't save. Please try again.");
+  await expect(saveError).toHaveText("I couldn't save that. Please try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();

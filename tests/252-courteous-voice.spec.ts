@@ -12,7 +12,7 @@ const FIRST_NAME_ONLY =
   "Please add their name and email first. Your first name goes only in the email to them.";
 const NAME_ERROR = "Please add their name.";
 const EMAIL_ERROR = "Please check the email address.";
-const SAVE_ERROR = "Couldn't save. Please try again.";
+const SAVE_ERROR = "I couldn't save that. Please try again.";
 const BLOCKED =
   "The microphone is blocked. Please press the icon next to the web address, turn the microphone on, then press Try again.";
 
@@ -118,5 +118,47 @@ for (const size of SIZES) {
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
       `${size.name} mic no sideways scroll`,
     ).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const size of [
+  { width: 320, height: 568, textStep: 0, name: "320x568-100" },
+  { width: 320, height: 568, textStep: 4, name: "320x568-200" },
+] as const) {
+  test(`the longer save line is fully visible above the Save bar at ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await seedSettings(page, { textStep: size.textStep, contrast: "normal" });
+    await page.goto(`${APP}welcome?mode=edit`);
+    await waitForHydration(page);
+    await page.evaluate(() => {
+      const fail = () => {
+        throw new DOMException("Forced failure for the test", "QuotaExceededError");
+      };
+      IDBObjectStore.prototype.put = fail as typeof IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.delete = fail as typeof IDBObjectStore.prototype.delete;
+    });
+    await page.getByLabel("Their name").fill("Sarah");
+    await page.getByLabel("Their email").fill("sarah@example.com");
+    await page.getByRole("button", { name: "Save" }).click();
+    const saveError = page.getByTestId("save-error");
+    await expect(saveError).toHaveText(SAVE_ERROR);
+    const pos = await page.evaluate(() => {
+      const e = document.querySelector('[data-testid="save-error"]')!.getBoundingClientRect();
+      const a = document.querySelector('[data-testid="welcome-actions"]')!.getBoundingClientRect();
+      return {
+        errTop: e.top,
+        errBottom: e.bottom,
+        errLeft: e.left,
+        errRight: e.right,
+        actionsTop: a.top,
+        viewW: window.innerWidth,
+        viewH: window.innerHeight,
+      };
+    });
+    expect(pos.errTop, `${size.name} save line top`).toBeGreaterThanOrEqual(0);
+    expect(pos.errLeft, `${size.name} save line left`).toBeGreaterThanOrEqual(0);
+    expect(pos.errRight, `${size.name} save line right`).toBeLessThanOrEqual(pos.viewW);
+    expect(pos.errBottom, `${size.name} save line above Save bar`).toBeLessThanOrEqual(pos.actionsTop + 0.5);
+    expect(pos.errBottom, `${size.name} save line in view`).toBeLessThanOrEqual(pos.viewH);
   });
 }
