@@ -1,0 +1,221 @@
+import { expect, test, type Page } from "./fixtures";
+import { APP, MY_CALLS, midWordBreaks, seedSettings } from "./helpers";
+import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
+import { installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
+
+// Issues 492 and 491: after a failed connect the bottom bar shows Not listening
+// and Close; the ! mark is 1em of its label. Fake providers only.
+
+test.use({
+  launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] },
+  allowedConsoleErrors: [/Failed to load resource|Failed to fetch|net::ERR_|ERR_INTERNET_DISCONNECTED|status of 5\d\d/],
+});
+
+const CALLS = "https://api.openai.com/v1/realtime/calls";
+
+async function gotoListening(page: Page): Promise<void> {
+  await page.goto(MY_CALLS);
+  await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+  await page.goto(`${APP}listening`);
+}
+
+async function failConnect(page: Page): Promise<void> {
+  await installFakeCall(page);
+  await routeFakeCall(page, sampleReply);
+  await page.route(CALLS, (route) => route.abort());
+  await gotoListening(page);
+  await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
+}
+
+async function holdOffers(page: Page): Promise<{ offers: () => number; release: (i?: number) => void }> {
+  const releases: Array<() => void> = [];
+  let count = 0;
+  await page.route(CALLS, async (route) => {
+    const i = count;
+    count += 1;
+    await new Promise<void>((resolve) => {
+      releases[i] = resolve;
+    });
+    await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" }).catch(() => {});
+  });
+  return {
+    offers: () => count,
+    release: (i = 0) => releases[i]?.(),
+  };
+}
+
+async function markLook(page: Page, selector: string) {
+  return page.locator(selector).evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const stroke = el instanceof SVGElement ? parseFloat(style.strokeWidth) : parseFloat(style.borderTopWidth);
+    const bang = el.querySelector("[data-mark-bang]") ?? el;
+    const bangStyle = getComputedStyle(bang);
+    return {
+      width: box.width,
+      height: box.height,
+      stroke,
+      color: style.color,
+      bangSize: parseFloat(bangStyle.fontSize),
+      bangWeight: bangStyle.fontWeight,
+    };
+  });
+}
+
+test("a failed connect shows Not listening and Close, with no timer and no Connecting", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await failConnect(page);
+  const bar = page.getByTestId("listen-bar");
+  await expect(bar).toBeVisible();
+  await expect(bar.getByTestId("bar-status")).toHaveText("Not listening");
+  await expect(bar.getByTestId("bar-status")).toHaveCSS("font-weight", "600");
+  await expect(bar.getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(page.getByTestId("listening-timer")).toHaveCount(0);
+  await expect(bar).not.toContainText("Connecting");
+  await expect(page.getByTestId("stop-listening")).toHaveCount(0);
+  await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await expect(page.getByTestId("connect-try-again")).toBeVisible();
+  await expect(page.getByTestId("connect-go-back")).toBeVisible();
+});
+
+test("Close returns to My calls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await failConnect(page);
+  await page.getByTestId("listen-bar").getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/my-calls$/);
+});
+
+test("Close returns to the start page when that is where the person started", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installFakeCall(page);
+  await routeFakeCall(page, sampleReply);
+  await page.route(CALLS, (route) => route.abort());
+  await page.goto(APP);
+  await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+  await page.goto(`${APP}listening`);
+  await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("listen-bar").getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("Try again puts Connecting and Cancel back in the bar, then the listening bar returns", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installFakeCall(page);
+  await routeFakeCall(page, sampleReply);
+  const sdp = await holdOffers(page);
+  await gotoListening(page);
+  await expect.poll(sdp.offers).toBe(1);
+  await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("connect-try-again").click();
+  await expect.poll(sdp.offers).toBe(2);
+  const bar = page.getByTestId("listen-bar");
+  await expect(bar).toBeVisible();
+  await expect(bar.getByTestId("connecting-bar-label")).toHaveText("Connecting…");
+  await expect(bar.getByTestId("cancel-connecting")).toBeVisible();
+  await expect(page.getByTestId("listen-connect-failed")).toBeVisible();
+  sdp.release(0);
+  sdp.release(1);
+  await waitConnected(page, 2);
+  await expect(page.getByTestId("listen-connect-failed")).toHaveCount(0);
+  await expect(page.getByTestId("stop-listening")).toBeVisible();
+  await expect(page.getByTestId("listening-timer")).toBeVisible();
+});
+
+test("Close is at least 56px tall at 320x568 and 200%, and fits beside Not listening", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await failConnect(page);
+  const look = await page.evaluate(() => {
+    const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]')!;
+    const status = bar.querySelector<HTMLElement>('[data-testid="bar-status"]')!;
+    const close = [...bar.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Close")!;
+    const barBox = bar.getBoundingClientRect();
+    const statusBox = status.getBoundingClientRect();
+    const closeBox = close.getBoundingClientRect();
+    return {
+      barHeight: barBox.height,
+      closeHeight: closeBox.height,
+      closeRight: closeBox.right,
+      statusRight: statusBox.right,
+      closeLeft: closeBox.left,
+      width: window.innerWidth,
+      overflow: bar.scrollWidth - bar.clientWidth,
+    };
+  });
+  expect(look.barHeight).toBeGreaterThan(0);
+  expect(look.closeHeight).toBeGreaterThanOrEqual(56);
+  expect(look.closeRight).toBeLessThanOrEqual(look.width + 1);
+  expect(look.closeLeft).toBeGreaterThanOrEqual(look.statusRight - 1);
+  expect(look.overflow).toBeLessThanOrEqual(1);
+});
+
+test("the Not listening mark is 1em of the pill label at 100% and 200%", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
+  await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
+
+  for (const step of [0, 4] as const) {
+    await page.evaluate((value) => (document.documentElement.dataset.textStep = String(value)), step);
+    const label = await page.getByTestId("listening-pill").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const mark = await markLook(page, ".v4-pill-mark");
+    expect(label, `label at step ${step}`).toBe(step === 0 ? 16 : 20);
+    if (step === 0) expect(mark.width).toBeGreaterThanOrEqual(15);
+    expect(mark.width, `ring width at step ${step}`).toBeCloseTo(label, 0);
+    expect(mark.height, `ring height at step ${step}`).toBeCloseTo(label, 0);
+    expect(mark.stroke, `stroke at step ${step}`).toBeCloseTo(Math.max(1.5, label * 0.1), 1);
+    expect(mark.bangSize, `bang at step ${step}`).toBeCloseTo(label * 0.7, 0);
+    expect(mark.bangWeight).toBe("800");
+  }
+});
+
+test("the bar marks match the pill at the bar label size, and high contrast is black", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("d"));
+  await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+
+  const pillLabel = await page.getByTestId("listening-pill").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const barLabel = await page.getByTestId("bar-status").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const pillMark = await markLook(page, ".v4-pill-mark");
+  const barMark = await markLook(page, ".bar-status-mark");
+  expect(pillMark.width).toBeCloseTo(pillLabel, 0);
+  expect(barMark.width).toBeCloseTo(barLabel, 0);
+  expect(barMark.stroke).toBeCloseTo(Math.max(1.5, barLabel * 0.1), 1);
+
+  await page.evaluate(() => (document.documentElement.dataset.contrast = "high"));
+  await expect(page.locator(".v4-pill-mark")).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(page.locator(".bar-status-mark")).toHaveCSS("color", "rgb(0, 0, 0)");
+});
+
+test("the Not checking bar mark is 1em of the bar label", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await page.route("**/api/check", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }));
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("bar-status")).toHaveText("Not checking");
+  const checkingLabel = await page.getByTestId("bar-status").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const checkingMark = await markLook(page, ".bar-status-mark");
+  expect(checkingMark.width).toBeCloseTo(checkingLabel, 0);
+  expect(checkingMark.stroke).toBeCloseTo(Math.max(1.5, checkingLabel * 0.1), 1);
+});
+
+test("at 320px the pill gap stays 8px and Not listening stays whole", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
+  const pill = page.getByTestId("listening-pill");
+  await expect(pill).toHaveText("Not listening");
+  await expect(pill).toHaveCSS("gap", "8px");
+  expect(await midWordBreaks(page)).toEqual([]);
+});
