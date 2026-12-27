@@ -8,6 +8,7 @@ import { installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
 
 test.use({
   launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] },
+  deviceScaleFactor: 4,
   allowedConsoleErrors: [/Failed to load resource|Failed to fetch|net::ERR_|ERR_INTERNET_DISCONNECTED|status of 5\d\d/],
 });
 
@@ -60,6 +61,45 @@ async function markLook(page: Page, selector: string) {
       bangWeight: bangStyle.fontWeight,
     };
   });
+}
+
+async function drawnBang(page: Page, selector: string) {
+  const shot = await page.locator(selector).screenshot();
+  return page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const cx = (width - 1) / 2;
+    const cy = (height - 1) / 2;
+    const radius = Math.min(width, height) / 2;
+    const dark: Array<{ x: number; y: number; dist: number }> = [];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        if (data[i + 3] < 200) continue;
+        if (data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
+        const dist = Math.hypot(x - cx, y - cy);
+        dark.push({ x, y, dist });
+      }
+    }
+    const ring = dark.filter((pixel) => pixel.dist > radius * 0.62);
+    const bang = dark.filter((pixel) => pixel.dist < radius * 0.42);
+    const ringInner = ring.length ? Math.min(...ring.map((pixel) => pixel.dist)) : 0;
+    const bangOuter = bang.length ? Math.max(...bang.map((pixel) => pixel.dist)) : 0;
+    const ys = bang.map((pixel) => pixel.y);
+    return {
+      width,
+      height,
+      bangHeight: bang.length ? Math.max(...ys) - Math.min(...ys) + 1 : 0,
+      bangInside: bang.length > 0 && ring.length > 0 && bangOuter < ringInner - 1,
+    };
+  }, `data:image/png;base64,${shot.toString("base64")}`);
 }
 
 test("a failed connect shows Not listening and Close, with no timer and no Connecting", async ({ page }) => {
@@ -171,6 +211,35 @@ test("the Not listening mark is 1em of the pill label at 100% and 200%", async (
     expect(mark.bangSize, `bang at step ${step}`).toBeCloseTo(label * 0.7, 0);
     expect(mark.bangWeight).toBe("800");
   }
+});
+
+test("the drawn Not listening bang grows with the label and stays inside the ring", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
+  await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
+
+  const drawn: Array<{ label: number; ring: number; bangHeight: number; bangInside: boolean }> = [];
+  for (const step of [0, 4] as const) {
+    await page.evaluate((value) => (document.documentElement.dataset.textStep = String(value)), step);
+    const label = await page.getByTestId("listening-pill").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const ring = await page.locator(".v4-pill-mark").evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    });
+    expect(ring.width, `drawn ring width at step ${step}`).toBeCloseTo(label, 0);
+    expect(ring.height, `drawn ring height at step ${step}`).toBeCloseTo(label, 0);
+    const bang = await drawnBang(page, ".v4-pill-mark");
+    expect(bang.bangHeight, `drawn bang height at step ${step}`).toBeGreaterThan(0);
+    expect(bang.bangInside, `bang stays inside the ring at step ${step}`).toBe(true);
+    drawn.push({ label, ring: ring.width, bangHeight: bang.bangHeight, bangInside: bang.bangInside });
+  }
+  const labelFactor = drawn[1].label / drawn[0].label;
+  const bangFactor = drawn[1].bangHeight / drawn[0].bangHeight;
+  expect(labelFactor).toBeCloseTo(20 / 16, 2);
+  expect(bangFactor, `bang grew by ${bangFactor}, label by ${labelFactor}`).toBeCloseTo(labelFactor, 1);
 });
 
 test("the bar marks match the pill at the bar label size, and high contrast is black", async ({ page }) => {
