@@ -95,6 +95,8 @@ for (const s of SCREENS) {
     await expect(box).toBeFocused();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.evaluate(() => document.fonts.ready);
+    // The fit hook writes data-bar-fit on the screen root; wait until it has caught up.
+    await expect(page.getByTestId(LAYOUT[s.name])).toHaveAttribute("data-bar-fit", /^(fits|unpinned)$/);
     // Fits now, but focus never left the box, so it kept its tabIndex.
     await expect(box).toBeFocused();
     const stops = await tabStops(page, s.box, 30);
