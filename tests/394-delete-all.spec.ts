@@ -839,8 +839,7 @@ async function expectPinMeasure(page: Page, cell: string) {
   } else if (first.overflow) {
     await expect.poll(async () => {
       const now = await pinMeasure(page);
-      if (now.buttonCut) return now.pillWaits || !now.pillShown;
-      return now.pillShown;
+      return now.pillShown || (now.buttonCut && now.pillWaits);
     }, {
       message: `${cell}: unpinned and overflowing, More below shows, or a cut button makes the pill wait`,
     }).toBe(true);
