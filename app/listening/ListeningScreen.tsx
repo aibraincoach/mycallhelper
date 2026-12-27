@@ -277,6 +277,17 @@ export function ListeningScreen() {
       if (document.title === title) document.title = before;
     };
   }, [callEnded, t.listening.v4.after.realTitle, t.meta.title]);
+  // Designer on PR 529: after a failed connect the browser tab says the same words as the bar.
+  // Try again puts the usual listening title back until the next failure.
+  useLayoutEffect(() => {
+    if (callEnded || connectPhase !== "failed" || connectRetrying) return;
+    const before = document.title;
+    const title = t.listening.v4.notListening;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [callEnded, connectPhase, connectRetrying, t.listening.v4.notListening]);
   const hungUpAtEndRef = useRef(false);
   const saveDoneRef = useRef<Promise<void> | null>(null);
   // Double-tap guard (N11): a second tap of a double tap on I hung up lands where Stay here
@@ -1822,7 +1833,9 @@ export function ListeningScreen() {
               ? plainTitle
               : connected || restoredWarning
                 ? callRef.current?.title?.trim() || plainTitle
-                : words.connecting.title}
+                : connectFailed && !connectRetrying
+                  ? t.listening.v4.notListening
+                  : words.connecting.title}
         </h1>
         {connecting && !isDemo && !restoredWarning ? (
           <p className="listen-tell-them" data-testid="connecting-tell-them">
@@ -1952,9 +1965,13 @@ export function ListeningScreen() {
                 >
                   {connectRetrying ? words.connecting.tryingAgain : words.connecting.tryAgain}
                 </button>
-                <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
-                  {words.connecting.goBack}
-                </button>
+                {/* Designer on PR 529: Close in the failed bar is the way out. Go back stays only
+                    where that Close is not shown, including a failed reconnect under a warning. */}
+                {connectFailed && !connectRetrying && !restoredWarning ? null : (
+                  <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
+                    {words.connecting.goBack}
+                  </button>
+                )}
               </div>
             )}
             {/* The notes box can shrink and clip its end; this line is the real end More below watches. */}
@@ -1986,12 +2003,13 @@ export function ListeningScreen() {
       {/* Owner (issues 250, 465): the words as they are spoken, above the bottom bar. */}
       {liveShown ? <LiveWords place="bar" segments={allSegments} muted={notHearing} /> : null}
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
-          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
-          initial connect fails so the problem card is the only message. */}
+          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). After a failed
+          connect the bar stays at every height: Not listening and Close, or Connecting and Cancel
+          while Try again runs. */}
       {/* Issue 382: with a restored warning the warning's own bar shows while reconnecting and
           after a failed reconnect (STOP: I hung up + Call Sarah; Be careful: the status bar with
           Stop), the same as when connected. */}
-      {(restoredWarning ? stopChip || bottomBar : (bottomBar || (connected && stopChip) || afterCall || afterStop) && !connectFailed) ? (
+      {(restoredWarning ? stopChip || bottomBar : connectFailed || bottomBar || (connected && stopChip) || afterCall || afterStop) ? (
         connected || restoredWarning ? (
           afterStop ? (
             /* Designer, PR 507: after-call STOP. See the summary, then Call. No automatic move. */
@@ -2150,9 +2168,25 @@ export function ListeningScreen() {
             </button>
           </div>
           )
+        ) : connectFailed && !connectRetrying ? (
+          /* Issue 492: after a failed connect, Not listening and Close. The card keeps Try again. */
+          <div className="listen-bar listen-bar-failed" data-testid="listen-bar">
+            <span className="bar-status bar-status-off" data-testid="bar-status">
+              <NotHearingMark className="bar-status-mark" />
+              {t.listening.v4.notListening}
+            </span>
+            <button
+              type="button"
+              className="v4-bar-secondary v4-bar-hug"
+              onClick={goBack}
+              data-testid="connect-close"
+            >
+              {words.connecting.close}
+            </button>
+          </div>
         ) : (
           /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, black Cancel pill
-             in the Stop button's place; no timer yet. */
+             in the Stop button's place; no timer yet. Try again uses this same bar. */
           <div className="listen-bar listen-bar-connecting" data-testid="listen-bar">
             <span className="listen-connect-label" data-testid="connecting-bar-label">
               {words.connecting.line}

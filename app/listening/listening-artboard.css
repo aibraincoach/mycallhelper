@@ -2201,7 +2201,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 @media (max-width: 380px) {
   .v4-pill {
-    gap: 6px;
+    gap: 8px;
     padding-left: 10px;
     padding-right: 10px;
   }
@@ -2215,10 +2215,41 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
     display: none;
   }
 }
-.v4-pill-mark {
+.v4-pill-mark,
+.listening .bar-status-off .bar-status-mark,
+.listening .v4-not-hearing-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  width: 0.9em;
-  height: 0.9em;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  border: 0;
+  border-radius: 50%;
+  /* Chromium paints a 1.6px border as 1px. The inset shadow keeps the drawn ring at max(1.5px, 0.1em). */
+  box-shadow: inset 0 0 0 max(1.5px, 0.1em) currentColor;
+  color: inherit;
+}
+/* Forced-colors drops the shadow. A 1.5px border inside the same 1em box keeps the ring. */
+@media (forced-colors: active) {
+  .v4-pill-mark,
+  .listening .bar-status-off .bar-status-mark,
+  .listening .v4-not-hearing-mark {
+    box-shadow: none;
+    border: 1.5px solid;
+    box-sizing: border-box;
+  }
+}
+.v4-mark-bang {
+  font-family: var(--font-family);
+  font-size: 0.7em;
+  font-weight: 800;
+  line-height: 1;
+  color: inherit;
+}
+.v4-mark-bang::before {
+  content: "!";
 }
 
 /* Header: meta line + Literata title. */
@@ -2339,6 +2370,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   /* Room to scroll the last line clear of the bottom bar. */
   padding-bottom: var(--v4-bar-h);
 }
+/* The failed bar is in the column, so the body does not also keep a bar's height under the card. */
+:is([data-text-step="3"], [data-text-step="4"]) .listening:has(.listen-bar-failed) .listening-body {
+  padding-bottom: 0;
+}
 [data-text-step="3"] .listening .notes,
 [data-text-step="4"] .listening .notes {
   flex: none;
@@ -2374,8 +2409,6 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-not-hearing-mark {
   flex: none;
-  width: 1em;
-  height: 1em;
 }
 .listening .v4-not-hearing button {
   min-height: 44px;
@@ -2517,10 +2550,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   color: var(--color-ink);
 }
 .listening .bar-status-off .bar-status-mark {
-  display: block;
+  display: inline-flex;
   flex: none;
-  width: 0.9em;
-  height: 0.9em;
 }
 /* Issue 379 (designer, 2026-12-26): "Checking…" before the first check answers: muted, no mark. */
 .listening .bar-status-checking {
@@ -3256,6 +3287,26 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listen-connect-failed-wrap .connect-try-again {
   width: 100%;
   min-height: 56px;
+}
+/* Designer on PR 529: the ring sits inside the full-width button, a 2px white gap then 3px ink.
+   The outline is what forced colours still draw; the shadow paints the white gap. */
+.listen-connect-failed-wrap .connect-try-again:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 2px var(--color-bg), inset 0 0 0 5px var(--color-ink);
+}
+[data-contrast="high"] .listen-connect-failed-wrap .connect-try-again:focus-visible {
+  /* The resting 3px border would cover the white gap. Border-box keeps the size. */
+  border-width: 0;
+  outline-color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-bg), inset 0 0 0 5px var(--color-ink);
+}
+@media (forced-colors: active) {
+  .listen-connect-failed-wrap .connect-try-again:focus-visible {
+    box-shadow: none;
+    outline: 3px solid;
+    outline-offset: -5px;
+  }
 }
 .listen-connect-failed-wrap .connect-go-back {
   width: 100%;

@@ -504,6 +504,7 @@ export const en = {
       tryingAgain: "Trying again…",
       goBack: "Go back",
       cancel: "Cancel",
+      close: "Close",
     },
     stopButton: "Stop",
     hangUpRule: "Hang up if they ask for a code, a password, a card number, gift cards, or your screen.",
