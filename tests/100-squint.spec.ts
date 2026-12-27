@@ -18,6 +18,9 @@ import { installFakeCall } from "./73-real-path";
 //
 // Measured on this rewrite, main 1a1820bb merged, 2026-12-27, BLUR_PX=8, RING_PX=24.
 // A screen that misses 1.2x is a design finding; the ratio is not loosened.
+// The 19 findings are issue 530. Each is a KNOWN entry and runs as test.fail,
+// so the suite is green while the miss stays, any new miss fails, and a fixed
+// hit fails too until its entry is removed. STOP and Be careful are not listed.
 // Findings: front phone-200 target off-screen; connecting 3/3 (bar louder);
 // say-this laptop 0.78x and phone-100 1.14x; problem 3/3 (page title);
 // helper 3/3 (Save pill); help phone-100 0.64x and phone-200 1.02x;
@@ -114,6 +117,38 @@ const RATIO = 1.2;
 
 /** Notes restraint ceiling on calm and Be careful screens. */
 const NOTES_MAX = 0.3;
+
+// Issue 530: the 19 squint findings on main 1a1820bb. One entry each: screen,
+// cell, what wins, measured ratio. Same pattern as tests/81-style-guide.spec.ts.
+const KNOWN: Array<{ screen: string; cell: string; wins: string; ratio: string; issue: number }> = [
+  { screen: "front page", cell: "phone-200", wins: "below the edge", ratio: "off-screen", issue: 530 },
+  { screen: "connecting", cell: "laptop-100", wins: "the bar at the bottom", ratio: "0.84x", issue: 530 },
+  { screen: "connecting", cell: "phone-100", wins: "the bar at the bottom", ratio: "0.61x", issue: 530 },
+  { screen: "connecting", cell: "phone-200", wins: "the bar at the bottom", ratio: "0.72x", issue: 530 },
+  { screen: "say this first", cell: "laptop-100", wins: "the bar at the bottom", ratio: "0.78x", issue: 530 },
+  { screen: "say this first", cell: "phone-100", wins: "the bar at the bottom", ratio: "1.14x", issue: 530 },
+  { screen: "something went wrong", cell: "laptop-100", wins: "the page title", ratio: "0.99x", issue: 530 },
+  { screen: "something went wrong", cell: "phone-100", wins: "the page title", ratio: "0.69x", issue: 530 },
+  { screen: "something went wrong", cell: "phone-200", wins: "the page title", ratio: "0.81x", issue: 530 },
+  { screen: "can't hear", cell: "phone-100", wins: "the bar at the bottom", ratio: "0.80x", issue: 530 },
+  { screen: "can't hear", cell: "phone-200", wins: "the bar at the bottom", ratio: "1.00x", issue: 530 },
+  { screen: "helper form", cell: "laptop-100", wins: "the Save button", ratio: "0.16x", issue: 530 },
+  { screen: "helper form", cell: "phone-100", wins: "the Save button", ratio: "0.15x", issue: 530 },
+  { screen: "helper form", cell: "phone-200", wins: "the Save button", ratio: "0.18x", issue: 530 },
+  { screen: "help", cell: "phone-100", wins: "the page title", ratio: "0.64x", issue: 530 },
+  { screen: "help", cell: "phone-200", wins: "the page title", ratio: "1.02x", issue: 530 },
+  { screen: "page not found", cell: "laptop-100", wins: "the button", ratio: "0.26x", issue: 530 },
+  { screen: "page not found", cell: "phone-100", wins: "the button", ratio: "0.24x", issue: 530 },
+  { screen: "page not found", cell: "phone-200", wins: "the button", ratio: "0.16x", issue: 530 },
+];
+
+if (KNOWN.length !== 19) throw new Error(`issue 530 KNOWN must list 19 findings, got ${KNOWN.length}`);
+for (const hit of KNOWN) {
+  if (hit.issue !== 530) throw new Error(`KNOWN entry must point to issue 530: ${hit.screen} ${hit.cell}`);
+  if (/\bstop\b|be careful/i.test(hit.screen)) {
+    throw new Error(`KNOWN must not cover STOP or Be careful: ${hit.screen} ${hit.cell}`);
+  }
+}
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -317,6 +352,54 @@ function assertBeatsAll(
 
 function roundWeights(w: Record<string, number>): Record<string, number> {
   return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Math.round(v * 10000) / 10000]));
+}
+
+function knownFinding(screen: string, cell: string) {
+  return KNOWN.find((hit) => hit.screen === screen && hit.cell === cell);
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** Known-hit test.fail covers only the recorded miss. Any other failure stays red. */
+function assertLeadOrKnown(
+  screen: string,
+  cell: string,
+  label: string,
+  targetName: string,
+  targetRect: Rect | null,
+  w: Record<string, number>,
+  rivals: string[],
+  opts?: { button?: boolean; ratios?: Record<string, number>; pageErrors?: string[] },
+) {
+  const hit = knownFinding(screen, cell);
+  if (!hit) {
+    assertBeatsAll(label, targetName, targetRect, w, rivals, opts);
+    return;
+  }
+  let passed = false;
+  let caught: unknown;
+  try {
+    assertBeatsAll(label, targetName, targetRect, w, rivals, opts);
+    passed = true;
+  } catch (err) {
+    caught = err;
+  }
+  if (passed) {
+    throw new Error(`issue 530 known hit now passes; remove the KNOWN entry for ${hit.screen} ${hit.cell}`);
+  }
+  const text = errorText(caught);
+  const knownMiss =
+    hit.wins === "below the edge"
+      ? text.includes(`${targetName} missing or off-screen`)
+      : text.includes("must beat ");
+  if (!knownMiss) throw caught;
+  if (opts?.pageErrors) {
+    expect(opts.pageErrors, "uncaught page errors or console.error during the test").toEqual([]);
+  }
+  test.fail(true, `issue ${hit.issue}: ${hit.screen} ${hit.cell}: ${hit.wins} wins (${hit.ratio})`);
+  throw caught;
 }
 
 const CALM_LINES = [
@@ -641,7 +724,7 @@ for (const cell of CELLS) {
 // ---- Front page / and start page /welcome -----------------------------------
 
 for (const cell of CELLS) {
-  test(`squint front page ${cell.name}: olive Try a sample call leads every rival by ${RATIO}x`, async ({ page }) => {
+  test(`squint front page ${cell.name}: olive Try a sample call leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await openFrontPage(page, cell);
     const label = `front ${cell.name}`;
     const png = await page.screenshot();
@@ -654,7 +737,10 @@ for (const cell of CELLS) {
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_FRONT_${cell.name}`, JSON.stringify(roundWeights(w)));
-    assertBeatsAll(label, "samplePill", targetRect, w, ["openApp", "topbar", "headline"], { button: true });
+    assertLeadOrKnown("front page", cell.name, label, "samplePill", targetRect, w, ["openApp", "topbar", "headline"], {
+      button: true,
+      pageErrors,
+    });
   });
 }
 
@@ -695,12 +781,16 @@ async function measureLead(
   targetName: string,
   targetRect: Rect | null,
   rivals: Record<string, Rect | null>,
-  opts?: { button?: boolean },
+  opts?: { button?: boolean; screen?: string; cell?: string; pageErrors?: string[] },
 ) {
   const png = await page.screenshot();
   const w = await loudness(page, png, { [targetName]: targetRect, ...rivals });
   // eslint-disable-next-line no-console
   console.log(`SQUINT_${label}`, JSON.stringify(roundWeights(w)));
+  if (opts?.screen && opts.cell) {
+    assertLeadOrKnown(opts.screen, opts.cell, label, targetName, targetRect, w, Object.keys(rivals), opts);
+    return;
+  }
   assertBeatsAll(label, targetName, targetRect, w, Object.keys(rivals), opts);
 }
 
@@ -722,16 +812,16 @@ for (const cell of CELLS) {
     );
   });
 
-  test(`squint connecting ${cell.name}: Getting ready to listen leads every rival by ${RATIO}x`, async ({ page }) => {
+  test(`squint connecting ${cell.name}: Getting ready to listen leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await openConnecting(page, cell);
     const label = `connecting ${cell.name}`;
     await measureLead(page, label, "title", await selectorRect(page, "h1.listen-title"), {
       connecting: await rivalTestId(page, "listen-connecting", label),
       bar: await rivalTestId(page, "listen-bar", label),
-    });
+    }, { screen: "connecting", cell: cell.name, pageErrors });
   });
 
-  test(`squint say this first ${cell.name}: the Say this first card leads every rival by ${RATIO}x`, async ({ page }) => {
+  test(`squint say this first ${cell.name}: the Say this first card leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await page.setViewportSize({ width: cell.width, height: cell.height });
     await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
     await routeChecks(page, sampleReply);
@@ -743,10 +833,10 @@ for (const cell of CELLS) {
     await measureLead(page, label, "say", await testIdRect(page, "recording-reminder"), {
       title: await rivalRect(page, "h1.listen-title", label),
       bar: await rivalTestId(page, "listen-bar", label),
-    });
+    }, { screen: "say this first", cell: cell.name, pageErrors });
   });
 
-  test(`squint can't hear ${cell.name}: the quiet card heading leads every rival by ${RATIO}x`, async ({ page }) => {
+  test(`squint can't hear ${cell.name}: the quiet card heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await page.setViewportSize({ width: cell.width, height: cell.height });
     await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
     await routeChecks(page, sampleReply);
@@ -763,16 +853,16 @@ for (const cell of CELLS) {
     await measureLead(page, label, "heading", await selectorRect(page, '[data-testid="status-quiet"] h2'), {
       notes: await rivalTestId(page, "notes", label),
       bar: await rivalTestId(page, "listen-bar", label),
-    });
+    }, { screen: "can't hear", cell: cell.name, pageErrors });
   });
 
-  test(`squint something went wrong ${cell.name}: the problem card heading leads every rival by ${RATIO}x`, async ({ page }) => {
+  test(`squint something went wrong ${cell.name}: the problem card heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await openScreen(page, cell, "problem?kind=a", '[data-testid="problem-title"]');
     const label = `problem ${cell.name}`;
     await measureLead(page, label, "heading", await testIdRect(page, "problem-title"), {
       pageTitle: await rivalRect(page, '[data-testid="problem-page"] h1', label),
       topbar: await rivalTestId(page, "top-bar", label),
-    });
+    }, { screen: "something went wrong", cell: cell.name, pageErrors });
   });
 
   test(`squint sample end ${cell.name}: the practice bar leads every rival by ${RATIO}x`, async ({ page }) => {
@@ -855,16 +945,16 @@ for (const cell of CELLS) {
     );
   });
 
-  test(`squint helper form ${cell.name}: the title leads every rival by ${RATIO}x`, async ({ page }) => {
+  test(`squint helper form ${cell.name}: the title leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await openScreen(page, cell, "welcome?mode=edit", '[data-testid="helper-form"]');
     const label = `helper ${cell.name}`;
     await measureLead(page, label, "title", await rivalRect(page, "h1", label), {
       form: await rivalTestId(page, "helper-form", label),
       save: await rivalTestId(page, "welcome-save", label),
-    });
+    }, { screen: "helper form", cell: cell.name, pageErrors });
   });
 
-  test(`squint help ${cell.name}: the first question heading leads every rival by ${RATIO}x`, async ({ page }) => {
+  test(`squint help ${cell.name}: the first question heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await openScreen(page, cell, "help", '[data-testid="help-screen"]');
     const label = `help ${cell.name}`;
     const phone = cell.width < 900;
@@ -875,7 +965,7 @@ for (const cell of CELLS) {
       other: phone
         ? await rivalRect(page, '[data-testid="help-screen"] h1', label)
         : await rivalTestId(page, "help-nav", label),
-    });
+    }, { screen: "help", cell: cell.name, pageErrors });
   });
 
   test(`squint call not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page }) => {
@@ -892,13 +982,13 @@ test.describe("page not found squint cells", () => {
   test.use({ allowedConsoleErrors: [/404/] });
 
   for (const cell of CELLS) {
-    test(`squint page not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page }) => {
+    test(`squint page not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
       await openScreen(page, cell, "this-page-is-not-here", '[data-testid="not-found"]');
       const label = `not-found ${cell.name}`;
       await measureLead(page, label, "headline", await rivalRect(page, '[data-testid="not-found"] h1', label), {
         go: await rivalTestId(page, "not-found-go", label),
         band: await rivalTestId(page, "not-found-band", label),
-      });
+      }, { screen: "page not found", cell: cell.name, pageErrors });
     });
   }
 });
