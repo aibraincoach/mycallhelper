@@ -2237,6 +2237,9 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   font-weight: 800;
   line-height: 1;
 }
+.v4-mark-bang::before {
+  content: "!";
+}
 
 /* Header: meta line + Literata title. */
 .listening .listen-head {
