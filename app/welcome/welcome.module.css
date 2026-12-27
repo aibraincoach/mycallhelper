@@ -52,6 +52,18 @@
   min-width: 0;
 }
 
+/* Issue 390 (designer, 2026-12-26): neutral white card, 1.5px control edge, radius 16. */
+.unreadableCard {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-bg);
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: var(--radius-group);
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
 .editFields {
   display: flex;
   flex-direction: column;

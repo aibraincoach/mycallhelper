@@ -59,6 +59,7 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/i18n/en:i-heard-the-words-but-i", note: "Issue 378 designer line, #252 courteous voice: keep" },
   // PR #487: "Everything said" is the tab's name and the words are the designer's.
   { rule: "sentence-case-labels", id: "lib/i18n/en:and-x-more-in-everything-said", note: "'Everything said' is the tab's name and the words are the designer's (PR #487): keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-couldn-t-read-the-person", note: "Issue 390 designer line, issue 252 courteous voice: keep" },
 ];
 
 const rows = listAppStrings(ROOT);

@@ -55,8 +55,8 @@
 }
 
 .sheet[data-pinned="true"] .content {
-  /* With the pin line (1px) and the pinned button's 12px below it: 16 + 12 = 28. */
-  padding-bottom: 15px;
+  /* The pin line and 12px on each side of the button use 25 of the original 28px. */
+  padding-bottom: 3px;
 }
 
 .grab {
@@ -148,15 +148,30 @@
   pointer-events: none;
 }
 
-/* Pinned "Back to the call": the pin line, the button full width, 12px + safe area below.
-   A flex box, so .back's align-self: stretch fills the sheet's content width as in the flow. */
+/* Pinned controls: 12px inside the pin line and below the row, plus the safe area.
+   Upright, Back stretches to the content width. */
 .pin {
   flex: none;
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-5) calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-3) var(--space-5) calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-card-border);
   background: var(--color-sheet);
+}
+
+/* Short windows reserve one row for both actions; the title and steps scroll above it. */
+.sheet[data-short="true"] .pin {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sheet[data-short="true"] .pin .back,
+.sheet[data-short="true"] .pin .readAll {
+  flex: 0 1 auto;
+  min-width: 0;
+  align-self: center;
 }
 
 /* Phone and narrow tablets: bottom sheet over a dim backdrop, full width, top radius 20,
@@ -182,8 +197,8 @@
   }
 
   .sheet[data-pinned="true"] .content {
-    /* With the pin line (1px) and the pinned button's 12px + safe area: 24 + 12 = 36. */
-    padding-bottom: 23px;
+    /* The pin line and 12px on each side of the button use 25 of the original 36px. */
+    padding-bottom: 11px;
   }
 
   .grab {

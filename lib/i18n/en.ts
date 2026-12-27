@@ -132,6 +132,8 @@ export const en = {
     nameError: "Add their name.",
     emailError: "Check the email address.",
     saveError: "Couldn't save. Try again.",
+    /** Issue 390 (designer, 2026-12-26): the saved helper could not be read. */
+    unreadable: "I couldn't read the person you saved. They haven't been deleted. Please try again later, or add them again here.",
     actionsLabel: "Save or skip",
     saveChanges: "Save changes",
     saveAndContinue: "Save and continue",
@@ -413,6 +415,10 @@ export const en = {
     unchecked: {
       heading: "I couldn't check this call",
       line: "I heard the words, but I couldn't check them for warning signs. Please read Everything said. If anything worried you, please call the company on a number you trust.",
+    },
+    /** A check answered, then later words were not checked. The line is the unchecked line. */
+    uncheckedPartly: {
+      heading: "I couldn't check all of this call",
     },
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },

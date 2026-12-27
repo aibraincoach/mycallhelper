@@ -118,6 +118,7 @@ export const es: Messages = {
     nameError: "Escriba el nombre.",
     emailError: "Revise el correo electrónico.",
     saveError: "No se pudo guardar. Inténtelo de nuevo.",
+    unreadable: "No pude leer la persona que guardó. No se ha eliminado. Por favor, inténtelo más tarde o agréguela de nuevo aquí.",
     actionsLabel: "Guardar u omitir",
     saveChanges: "Guardar los cambios",
     saveAndContinue: "Guardar y continuar",
@@ -380,6 +381,9 @@ export const es: Messages = {
     unchecked: {
       heading: "No pude verificar esta llamada",
       line: "Oí las palabras, pero no pude comprobar si eran señales de alerta. Por favor, lea «Todo lo dicho». Si algo le preocupa, por favor llame a la empresa a un número de confianza.",
+    },
+    uncheckedPartly: {
+      heading: "No pude verificar toda esta llamada",
     },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },

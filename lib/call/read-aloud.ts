@@ -2,7 +2,7 @@ import type { CallRecord } from "@/lib/db";
 import { en, localeOf, type Messages } from "@/lib/i18n";
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
-import { shownVerdict, todoItems, uncheckedCall, verdictCopy } from "@/lib/summary/display";
+import { partlyChecked, shownVerdict, todoItems, uncheckedCall, verdictCopy } from "@/lib/summary/display";
 
 /**
  * Plain text for speechSynthesis on the summary tab (packet §4.7), in screen
@@ -21,6 +21,11 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   // Issue 378: words heard but never checked: the heading and line, never "No warning signs".
   if (uncheckedCall(call)) {
     parts.push(t.summary.unchecked.heading, t.summary.unchecked.line);
+    return parts.join(". ");
+  }
+  // A check answered, then later words were not checked: say that, never "No warning signs".
+  if (partlyChecked(call)) {
+    parts.push(t.summary.uncheckedPartly.heading, t.summary.unchecked.line);
     return parts.join(". ");
   }
   const verdict = verdictCopy(call, t);

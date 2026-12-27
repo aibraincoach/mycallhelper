@@ -210,13 +210,16 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
             read: rect(r(readEl)),
             readWords: rect(readWords),
             backInPin: !!pin && pin.contains(backEl),
+            readInPin: !!pin && pin.contains(readEl),
+            stepsHidden: [...sc.querySelectorAll("ol > li")].some((li) => r(li).bottom > box.bottom + 1),
+            pinGapAbove: pin ? r(backEl).top - r(pin).top - parseFloat(getComputedStyle(pin).borderTopWidth) : null,
             pinLine: pin ? parseFloat(getComputedStyle(pin).borderTopWidth) : 0,
             pinGapBelow: pin ? s.bottom - r(backEl).bottom : null,
             pill: pr ? { ...rect(pr), text: pillEl!.textContent?.trim(), place: wrap!.dataset.place } : null,
             pillOverControls: pr ? controls.filter((q) => hit(pr, q)).length : 0,
             pillOverLines: over.map((q) => ({ top: Math.round(q.top), bottom: Math.round(q.bottom) })),
             fade: { top: Math.round(fadeTop), bottom: Math.round(fadeBottom) },
-            pillGapAboveBack: pr ? r(backEl).top - pr.bottom : null,
+            pillGapAbovePin: pr && pin ? r(pin).top - pr.bottom : null,
           };
         });
 
@@ -226,38 +229,50 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
         expect(m.back.height, `${cell} ${when}: button at least 56px`).toBeGreaterThanOrEqual(56);
         expect(m.back.left, `${cell} ${when}: button inside the sheet`).toBeGreaterThanOrEqual(m.sheet.left - 0.5);
         expect(m.back.right, `${cell} ${when}: button inside the sheet`).toBeLessThanOrEqual(m.sheet.right + 0.5);
-        // Full width: the sheet's content width (24px sides), in the flow and pinned alike.
-        expect(Math.abs(m.back.width - (m.sheetInner - 48)), `${cell} ${when}: button is the sheet's content width (${m.back.width} vs ${m.sheetInner - 48})`).toBeLessThanOrEqual(1);
+        if (height < 500) {
+          expect(m.backInPin && m.readInPin, `${cell} ${when}: both actions are pinned`).toBe(true);
+          expect(m.read.left - m.back.right, `${cell} ${when}: Read all help sits beside Back`).toBeGreaterThanOrEqual(11.5);
+          expect(m.read.height, `${cell} ${when}: link target`).toBeGreaterThanOrEqual(44);
+          expect(Math.abs((m.read.top + m.read.bottom - m.back.top - m.back.bottom) / 2), `${cell} ${when}: aligned row`).toBeLessThanOrEqual(1);
+        } else {
+          expect(m.readInPin, `${cell} ${when}: Read all help stays in the upright scroll`).toBe(false);
+          expect(Math.abs(m.back.width - (m.sheetInner - 48)), `${cell} ${when}: Back fills content width`).toBeLessThanOrEqual(1);
+        }
       };
 
       const open = await measure();
       whole(open, "on opening");
       if (open.pinned) {
-        expect(open.scroll.height, `${cell}: pinned only when the content is taller than the sheet`).toBeGreaterThan(open.scroll.client + 0.5);
+        if (height >= 500) expect(open.scroll.height, `${cell}: pinned only when upright content is taller than the sheet`).toBeGreaterThan(open.scroll.client + 0.5);
         expect(open.backInPin, `${cell}: Back is pinned at the bottom`).toBe(true);
         expect(open.pinLine, `${cell}: the pin line shows`).toBeGreaterThan(0);
+        expect(open.pinGapAbove, `${cell}: 12px inside the pin line`).toBeCloseTo(12, 0);
         // 12px on the bottom sheet; the centred panel adds its 1px border outside that.
         expect(open.pinGapBelow, `${cell}: Back sits 12px above the sheet's bottom edge`).toBeGreaterThanOrEqual(11.5);
         expect(open.pinGapBelow, `${cell}: Back sits 12px above the sheet's bottom edge`).toBeLessThanOrEqual(13.5);
-        await expect(pill, `${cell}: More below shows while the end is below`).toBeVisible();
-        await expect(pill).toHaveText("More below ↓");
-        expect(open.pill, `${cell}: pill measured`).not.toBeNull();
-        // At rest the pill sits 12px above the pinned button; when "Read all help" is in its
-        // way (the cut-button rule) it lifts to 12px above that control instead.
-        expect(open.pillGapAboveBack, `${cell}: the pill clears the pinned button by at least 12px`).toBeGreaterThanOrEqual(11.5);
-        expect(open.pillOverControls, `${cell}: pill covers no control`).toBe(0);
-        if (open.pill!.place === "rest") {
-          // At rest: 12px above the pinned button, and every word it lies over is in the white fade.
-          expect(open.pillGapAboveBack, `${cell}: pill sits 12px above the pinned button`).toBeLessThanOrEqual(14);
-          // Every word line the pill lies over is in the white fade above the pinned button.
-          expect(
-            open.pillOverLines.filter((l) => l.bottom <= open.fade.top + 1),
-            `${cell}: pill covers no word above the fade (lines ${JSON.stringify(open.pillOverLines)} vs fade ${JSON.stringify(open.fade)})`,
-          ).toEqual([]);
+        if (height < 500 && !open.stepsHidden) {
+          await expect(pill, `${cell}: steps fit so there is no pill`).toHaveCount(0);
+          expect(open.pill).toBeNull();
         } else {
-          // Lifted above "Read all help" (the cut-button rule): 12px above the link's words.
-          expect(open.pill!.place, `${cell}: pill place`).toBe("above");
-          expect(Math.abs(open.readWords.top - open.pill!.bottom - 12), `${cell}: pill sits 12px above Read all help`).toBeLessThanOrEqual(2);
+          await expect(pill, `${cell}: More below shows while the end is below`).toBeVisible();
+          await expect(pill).toHaveText("More below ↓");
+          expect(open.pill, `${cell}: pill measured`).not.toBeNull();
+          // The pill clears the pin line by 12px, or lifts above an upright cut link.
+          expect(open.pillGapAbovePin, `${cell}: the pill clears the pinned row by at least 12px`).toBeGreaterThanOrEqual(11.5);
+          expect(open.pillOverControls, `${cell}: pill covers no control`).toBe(0);
+          if (open.pill!.place === "rest") {
+            // At rest: 12px above the pin line, and every word it lies over is in the fade.
+            expect(open.pillGapAbovePin, `${cell}: pill sits 12px above the pinned row`).toBeLessThanOrEqual(14);
+            // Every word line the pill lies over is in the white fade above the pinned button.
+            expect(
+              open.pillOverLines.filter((l) => l.bottom <= open.fade.top + 1),
+              `${cell}: pill covers no word above the fade (lines ${JSON.stringify(open.pillOverLines)} vs fade ${JSON.stringify(open.fade)})`,
+            ).toEqual([]);
+          } else {
+            // Lifted above "Read all help" (the cut-button rule): 12px above the link's words.
+            expect(open.pill!.place, `${cell}: pill place`).toBe("above");
+            expect(Math.abs(open.readWords.top - open.pill!.bottom - 12), `${cell}: pill sits 12px above Read all help`).toBeLessThanOrEqual(2);
+          }
         }
       } else {
         expect(open.scroll.height, `${cell}: not pinned means everything fits`).toBeLessThanOrEqual(open.scroll.client + 1);
@@ -277,8 +292,10 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
             const r = li.getBoundingClientRect();
             return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
           });
-          const read = sc.querySelector<HTMLAnchorElement>('a[href="/help"]')!.getBoundingClientRect();
-          return { steps, read: read.top >= box.top - 1 && read.bottom <= box.bottom + 1 };
+          const readEl = el.querySelector<HTMLAnchorElement>('a[href="/help"]')!;
+          const read = readEl.getBoundingClientRect();
+          const readBox = sc.contains(readEl) ? box : el.getBoundingClientRect();
+          return { steps, read: read.top >= readBox.top - 1 && read.bottom <= readBox.bottom + 1 };
         });
       const record = async () => {
         const v = await visibleNow();
@@ -323,6 +340,68 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
     }
   }
 });
+
+for (const [width, height, step] of [[667, 375, 0], [844, 390, 1], [844, 390, 4]] as const) {
+  test(`385 sideways pinned row ${width}x${height} ${100 + step * 25}%`, async ({ page }) => {
+    await openQuiet(page, width, height, step);
+    const call = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+    await page.getByTestId("quiet-more-help").click();
+    const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+    const pin = sheet.getByTestId("help-pin");
+    const back = pin.getByRole("button", { name: "Back to the call" });
+    const read = pin.getByRole("link", { name: "Read all help" });
+    await expect(back).toBeVisible();
+    await expect(read).toBeVisible();
+    const metrics = await pin.evaluate((row) => {
+      const button = row.querySelector("button")!;
+      const link = row.querySelector("a")!;
+      const b = button.getBoundingClientRect();
+      const l = link.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      const style = getComputedStyle(button);
+      const label = document.createRange();
+      label.selectNodeContents(button);
+      const words = label.getBoundingClientRect();
+      const sheet = row.closest('[data-testid="listening-help-sheet"]')!;
+      const scroll = sheet.querySelector('[data-testid="help-scroll"]')!;
+      const sc = scroll.getBoundingClientRect();
+      const pill = sheet.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"] button');
+      const pillRect = pill?.getBoundingClientRect();
+      const stepsHidden = [...scroll.querySelectorAll("ol > li")].some((li) => li.getBoundingClientRect().bottom > sc.bottom + 1);
+      return {
+        topGap: b.top - r.top - parseFloat(getComputedStyle(row).borderTopWidth),
+        bottomGap: r.bottom - b.bottom,
+        buttonHeight: b.height,
+        linkHeight: l.height,
+        linkRight: l.right,
+        rowRight: r.right,
+        horizontalGap: l.left - b.right,
+        midpointDelta: Math.abs((b.top + b.bottom) / 2 - (l.top + l.bottom) / 2),
+        extraWidth: b.width - words.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+          - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth),
+        stepsHidden,
+        pillGap: pillRect ? r.top - pillRect.bottom : null,
+      };
+    });
+    console.log("385 sideways row", JSON.stringify({ width, height, step, metrics }));
+    expect(metrics.topGap).toBeCloseTo(12, 0);
+    expect(metrics.bottomGap).toBeCloseTo(12, 0);
+    expect(metrics.buttonHeight).toBeGreaterThanOrEqual(56);
+    expect(metrics.linkHeight).toBeGreaterThanOrEqual(44);
+    expect(metrics.linkRight).toBeLessThanOrEqual(metrics.rowRight);
+    expect(metrics.horizontalGap).toBeGreaterThanOrEqual(11.5);
+    expect(metrics.midpointDelta).toBeLessThanOrEqual(1);
+    expect(Math.abs(metrics.extraWidth)).toBeLessThanOrEqual(3);
+    if (metrics.stepsHidden) expect(metrics.pillGap).toBeCloseTo(12, 0);
+    else expect(metrics.pillGap).toBeNull();
+    await page.screenshot({ path: proofPath(`385/hs-${width}x${height}-${100 + step * 25}.png`) });
+    const [help] = await Promise.all([page.waitForEvent("popup"), read.click()]);
+    await expect(help).toHaveURL(/\/help$/);
+    await expectSameCall(page, call);
+    await expect(sheet).toBeVisible();
+    await help.close();
+  });
+}
 
 test("385 pinned at 320x568 200%: STOP arriving closes the sheet at once", async ({ page }) => {
   await openQuiet(page, 320, 568, 4);

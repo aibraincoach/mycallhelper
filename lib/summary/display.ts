@@ -81,6 +81,25 @@ export function uncheckedCall(
   return call.summaryFailed !== false;
 }
 
+/**
+ * A check answered, then later words were never checked, and the summary did not answer.
+ * The white card says the call was not checked all the way through. A Be careful or STOP
+ * verdict stays: this never downgrades a warning. An old record with checked and no reach
+ * stays fully checked, because that reach was never recorded.
+ */
+export function partlyChecked(
+  call: Pick<CallRecord, "verdict" | "falseAlarm" | "summaryFailed" | "checked" | "checkedUpTo" | "fullText" | "notes">,
+  writing = false,
+): boolean {
+  if (writing) return false;
+  if (shownVerdict(call) !== "ok") return false;
+  if (heardNothing(call)) return false;
+  if (call.summaryFailed === false) return false;
+  if (call.checked !== true) return false;
+  if (call.checkedUpTo === undefined || call.checkedUpTo >= call.fullText.length) return false;
+  return true;
+}
+
 /** The verdict card copy for the shown verdict, with the false-alarm heading swapped in. */
 export function verdictCopy(call: ShownCall, t: Messages = en): VerdictCopy {
   const copy: VerdictCopy = t.summary.verdict[shownVerdict(call)];

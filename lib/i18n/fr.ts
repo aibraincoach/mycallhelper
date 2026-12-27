@@ -123,6 +123,7 @@ export const fr: Messages = {
     nameError: "Ajoutez son nom.",
     emailError: "Vérifiez l'adresse courriel.",
     saveError: "Impossible d'enregistrer. Réessayez.",
+    unreadable: "Je n'ai pas pu lire la personne que vous avez enregistrée. Elle n'a pas été supprimée. Veuillez réessayer plus tard ou l'ajouter de nouveau ici.",
     actionsLabel: "Enregistrer ou passer",
     saveChanges: "Enregistrer les changements",
     saveAndContinue: "Enregistrer et continuer",
@@ -385,6 +386,9 @@ export const fr: Messages = {
     unchecked: {
       heading: "Je n'ai pas pu vérifier cet appel",
       line: "J'ai entendu les mots, mais je n'ai pas pu vérifier s'ils étaient des signes d'alerte. Veuillez lire « Tout ce qui s'est dit ». Si quelque chose vous inquiète, veuillez appeler l'entreprise à un numéro en qui vous avez confiance.",
+    },
+    uncheckedPartly: {
+      heading: "Je n'ai pas pu vérifier tout cet appel",
     },
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },
