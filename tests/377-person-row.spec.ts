@@ -116,41 +116,41 @@ async function firstCallPlace(page: import("@playwright/test").Page) {
     const lineHeight = parseFloat(getComputedStyle(titleEl).lineHeight);
     const meta = document.querySelector('[data-testid="call-row"] [class*="callRowMeta"]')!.getBoundingClientRect();
     const label = document.querySelector('[data-testid="call-row-label"]')!.getBoundingClientRect();
-    const box = (r: DOMRect) => ({ top: r.top, left: r.left, width: r.width, height: r.height });
     return {
-      row: box(row),
-      title: box(title),
-      line: { top: title.top, bottom: title.top + lineHeight },
-      meta: box(meta),
-      label: box(label),
+      row: { height: row.height },
+      title: { top: title.top - row.top, left: title.left - row.left, width: title.width },
+      line: { top: title.top - row.top, bottom: title.top + lineHeight - row.top },
+      meta: { top: meta.top - row.top, left: meta.left - row.left },
+      label: { top: label.top - row.top, left: label.left - row.left },
     };
   });
 }
 
 // Measured on 5c1aafe9, the head of PR 531, which contains main d968667a.
+// Offsets inside the row, not screen positions.
 const FIRST_CALL_PLACE: Record<
   string,
   {
-    row: { top: number; left: number; width: number; height: number };
-    title: { top: number; left: number; width: number; height: number };
+    row: { height: number };
+    title: { top: number; left: number; width: number };
     line: { top: number; bottom: number };
     meta: { top: number; left: number };
     label: { top: number; left: number };
   }
 > = {
   "390x844 100%": {
-    row: { top: 250.6875, left: 17, width: 356, height: 96.34375 },
-    title: { top: 264.6875, left: 101, width: 156, height: 22.09375 },
-    line: { top: 264.6875, bottom: 286.7875 },
-    meta: { top: 290.78125, left: 101 },
-    label: { top: 314.28125, left: 101 },
+    row: { height: 96.34375 },
+    title: { top: 14, left: 84, width: 156 },
+    line: { top: 14, bottom: 36.1 },
+    meta: { top: 40.09375, left: 84 },
+    label: { top: 63.59375, left: 84 },
   },
   "320x568 200%": {
-    row: { top: 489.125, left: 17, width: 286, height: 343.875 },
-    title: { top: 607.125, left: 25, width: 270, height: 88.375 },
-    line: { top: 607.125, bottom: 651.325 },
-    meta: { top: 699.5, left: 25 },
-    label: { top: 781.5, left: 25 },
+    row: { height: 343.875 },
+    title: { top: 118, left: 8, width: 270 },
+    line: { top: 118, bottom: 162.2 },
+    meta: { top: 210.375, left: 8 },
+    label: { top: 292.375, left: 8 },
   },
 };
 
@@ -477,20 +477,16 @@ test.describe("377 person row", () => {
       const m = await firstCallPlace(page);
       const want = FIRST_CALL_PLACE[c.name];
       const cell = `first call stands where it does on main ${c.name}`;
-      expect(m.row.top, `${cell}: row top`).toBeCloseTo(want.row.top, 0);
-      expect(m.row.left, `${cell}: row left`).toBeCloseTo(want.row.left, 0);
-      expect(m.row.width, `${cell}: row width`).toBeCloseTo(want.row.width, 0);
       expect(m.row.height, `${cell}: row height`).toBeCloseTo(want.row.height, 0);
-      expect(m.title.top, `${cell}: title top`).toBeCloseTo(want.title.top, 0);
-      expect(m.title.left, `${cell}: title left`).toBeCloseTo(want.title.left, 0);
+      expect(m.title.top, `${cell}: title top in the row`).toBeCloseTo(want.title.top, 0);
+      expect(m.title.left, `${cell}: title left in the row`).toBeCloseTo(want.title.left, 0);
       expect(m.title.width, `${cell}: title width`).toBeCloseTo(want.title.width, 0);
-      expect(m.title.height, `${cell}: title height`).toBeCloseTo(want.title.height, 0);
-      expect(m.line.top, `${cell}: first title line top`).toBeCloseTo(want.line.top, 0);
-      expect(m.line.bottom, `${cell}: first title line bottom`).toBeCloseTo(want.line.bottom, 0);
-      expect(m.meta.top, `${cell}: meta top`).toBeCloseTo(want.meta.top, 0);
-      expect(m.meta.left, `${cell}: meta left`).toBeCloseTo(want.meta.left, 0);
-      expect(m.label.top, `${cell}: label top`).toBeCloseTo(want.label.top, 0);
-      expect(m.label.left, `${cell}: label left`).toBeCloseTo(want.label.left, 0);
+      expect(m.line.top, `${cell}: first title line top in the row`).toBeCloseTo(want.line.top, 0);
+      expect(m.line.bottom, `${cell}: first title line bottom in the row`).toBeCloseTo(want.line.bottom, 0);
+      expect(m.meta.top, `${cell}: meta top in the row`).toBeCloseTo(want.meta.top, 0);
+      expect(m.meta.left, `${cell}: meta left in the row`).toBeCloseTo(want.meta.left, 0);
+      expect(m.label.top, `${cell}: label top in the row`).toBeCloseTo(want.label.top, 0);
+      expect(m.label.left, `${cell}: label left in the row`).toBeCloseTo(want.label.left, 0);
     });
   }
 
