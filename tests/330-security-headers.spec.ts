@@ -11,6 +11,8 @@ import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 // Issues 330 and 335: security headers, with the no-flash script still running
 // under the content policy. Playwright serves next dev, so the policy under
 // test is the development one (unsafe-eval and ws:).
+// Playwright allows launchOptions only at file level, not inside describe.
+test.use({ launchOptions: { args: [FAKE_DEVICE, FAKE_UI_ALLOW] } });
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -138,8 +140,6 @@ test("the sample call sound can still be fetched with the policy on", async ({ p
 });
 
 test.describe("call path with the policy on", () => {
-  test.use({ launchOptions: { args: [FAKE_DEVICE, FAKE_UI_ALLOW] } });
-
   test("the microphone and the OpenAI realtime call still connect", async ({ page }) => {
     await collectCsp(page);
     await installFakeCall(page);
