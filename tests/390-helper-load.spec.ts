@@ -165,7 +165,25 @@ test.describe("390 helper load", () => {
       expect(box!.x, cell.name).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width, cell.name).toBeLessThanOrEqual(cell.w + 0.5);
       if (pics) {
-        await page.screenshot({ path: path.join(pics, `390-form-${cell.name}.png`), fullPage: true });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await card.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: path.join(pics, `390-form-${cell.name}.png`) });
+        // At 320x568 200% the white card is taller than the gap between the top
+        // bar and Save, so the viewport shot cannot show every line. Grow the
+        // screen from the top of the form for a second picture of the whole card.
+        if (cell.name === "320x568-200") {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          const need = await page.evaluate(() => {
+            const cardEl = document.querySelector('[data-testid="helper-unreadable"]')!;
+            const bar = document.querySelector('[class*="welcomeActions"]');
+            const cardBottom = cardEl.getBoundingClientRect().bottom + window.scrollY;
+            const barH = bar ? bar.getBoundingClientRect().height : 0;
+            return Math.ceil(cardBottom + barH + 24);
+          });
+          await page.setViewportSize({ width: cell.w, height: Math.max(cell.h, need) });
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({ path: path.join(pics, "390-form-320x568-200-whole-card.png") });
+        }
       }
     }
   });
