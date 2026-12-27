@@ -50,6 +50,8 @@ import "./listening-artboard.css";
 // drop steps are applied live by useLiveFit until the pinned block fits.
 
 const ACTIVE_CALL_KEY = "mch.activeCall"; // sessionStorage: resume after a reload
+const SAMPLE_TAIL_MS = 800;
+const SAMPLE_FINISH_WAIT_MS = 10_000;
 const WAKE_TIP_KEY = "mch.wakeLockTipShown"; // localStorage: show the tip once
 const SIGNS_KEY = (id: string) => `mch.signs.${id}`; // sessionStorage: every reason of the warning on screen (issue 477)
 const SAID_IT_KEY = (id: string) => `mch.saidIt.${id}`; // sessionStorage: #16 "I said it" for this call
@@ -165,7 +167,18 @@ async function openSource(
   fixture: string | null,
   signal?: AbortSignal,
 ): Promise<AudioSource> {
-  if (scripted) return { stream: scriptedStream(), stop: () => {} };
+  if (scripted) {
+    if (demoSample) {
+      return {
+        stream: scriptedStream(),
+        stop: () => {},
+        ended: new Promise<void>((resolve) => {
+          (window as unknown as { __myCallHelperSampleEnded?: () => void }).__myCallHelperSampleEnded = resolve;
+        }),
+      };
+    }
+    return { stream: scriptedStream(), stop: () => {} };
+  }
   if (demoSample) return openDemoSampleCall({ signal });
   if (fixture) return openFixture(fixture);
   return openMicrophone();
@@ -316,6 +329,35 @@ export function ListeningScreen() {
   const sourceRef = useRef<AudioSource | null>(null);
   const listeningRef = useRef<Listening | null>(null);
   const savingRef = useRef(false);
+  // Issue 397: the sample recording ended. Take the last words, then close the session.
+  // The screen stays as it is; the person still ends the sample with I hung up or Stop.
+  const sampleEndedRef = useRef<(source: AudioSource) => Promise<void>>(async () => {});
+  sampleEndedRef.current = async (source) => {
+    const mine = () => sourceRef.current === source && !savingRef.current;
+    if (!mine()) return;
+    await new Promise((resolve) => setTimeout(resolve, SAMPLE_TAIL_MS));
+    if (!mine()) return;
+    const listening = listeningRef.current;
+    if (listening) {
+      await listening.finish(SAMPLE_FINISH_WAIT_MS);
+      if (!mine() || listeningRef.current !== listening) return;
+      listeningRef.current = null;
+      listening.close();
+    } else {
+      connectRunRef.current += 1;
+      if (!everConnectedRef.current) {
+        connectPhaseRef.current = "failed";
+        setConnectPhase("failed");
+      }
+    }
+    source.stop();
+    sourceRef.current = null;
+    setSessionStart(null);
+  };
+  const adoptSource = (source: AudioSource) => {
+    sourceRef.current = source;
+    void source.ended?.then(() => sampleEndedRef.current(source));
+  };
   const writesRef = useRef(newListeningWrites());
   const [noteSaveFailed, setNoteSaveFailed] = useState(false);
   const noteSaved = useCallback((saved: boolean) => setNoteSaveFailed(!saved), []);
@@ -573,7 +615,7 @@ export function ListeningScreen() {
           setConnectRetrying(false);
           return false;
         }
-        sourceRef.current = source;
+        adoptSource(source);
       } catch (error) {
         connectRetryingRef.current = false;
         setConnectRetrying(false);
@@ -688,7 +730,7 @@ export function ListeningScreen() {
           setRestarting(false);
           return;
         }
-        sourceRef.current = source;
+        adoptSource(source);
       }
     } catch (error) {
       restartingRef.current = false;
@@ -938,7 +980,7 @@ export function ListeningScreen() {
       const showEarly = scriptedRef.current || demoSample;
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
-      sourceRef.current = source;
+      adoptSource(source);
       let call: CallRecord;
       try {
         call = await openCall(demoSample);
@@ -1480,7 +1522,7 @@ export function ListeningScreen() {
                     source.stop();
                     return;
                   }
-                  sourceRef.current = source;
+                  adoptSource(source);
                 } catch (error) {
                   if (mine !== connectRunRef.current || savingRef.current) return;
                   endRetry(true);
