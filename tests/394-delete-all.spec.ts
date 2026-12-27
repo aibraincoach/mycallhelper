@@ -717,6 +717,35 @@ async function scrollDialogTo(page: Page, which: "title" | "words" | "keep" | "d
   }, which);
 }
 
+async function eachLineCanBeBroughtIntoScrollBox(page: Page, which: "title" | "words") {
+  return page.evaluate((part) => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    if (!dialog || !scroller) return false;
+    const el = part === "title" ? dialog.querySelector("p") : dialog.querySelectorAll("p")[1];
+    if (!el) return false;
+    const lineRects = () => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
+    };
+    const count = lineRects().length;
+    if (count === 0) return false;
+    for (let i = 0; i < count; i++) {
+      const line = lineRects()[i];
+      if (!line) return false;
+      const box = scroller.getBoundingClientRect();
+      if (line.top < box.top) scroller.scrollTop -= box.top - line.top;
+      if (line.bottom > box.bottom) scroller.scrollTop += line.bottom - box.bottom;
+      const afterBox = scroller.getBoundingClientRect();
+      const after = lineRects()[i];
+      if (!after) return false;
+      if (after.top < afterBox.top - 0.5 || after.bottom > afterBox.bottom + 0.5) return false;
+    }
+    return true;
+  }, which);
+}
+
 test("sideways at large text, pinned buttons leave three lines of words, or nothing is pinned", async ({ page }) => {
   test.setTimeout(240_000);
   for (const count of [1, 3] as const) {
@@ -735,10 +764,8 @@ test("sideways at large text, pinned buttons leave three lines of words, or noth
         if (open.pinned) {
           expect(open.lines, `${cell}: three whole lines of words above the pinned buttons`).toBeGreaterThanOrEqual(3);
         } else {
-          await scrollDialogTo(page, "title");
-          expect((await confirmLayout(page)).titleIn, `${cell}: title can be brought fully into view`).toBe(true);
-          await scrollDialogTo(page, "words");
-          expect((await confirmLayout(page)).wordsIn, `${cell}: words can be brought fully into view`).toBe(true);
+          expect(await eachLineCanBeBroughtIntoScrollBox(page, "title"), `${cell}: every line of the title can be brought fully into view`).toBe(true);
+          expect(await eachLineCanBeBroughtIntoScrollBox(page, "words"), `${cell}: every line of the words can be brought fully into view`).toBe(true);
           await scrollDialogTo(page, "keep");
           expect((await confirmLayout(page)).keepIn, `${cell}: Keep can be brought fully into view`).toBe(true);
           await scrollDialogTo(page, "del");
