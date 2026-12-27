@@ -114,6 +114,7 @@ for (const lang of ["en", "fr", "es"] as const)
           }, state);
         const card = CARDS[state];
         await expect(page.getByTestId(card)).toBeVisible({ timeout: 10_000 });
+        if (state === "careful") await expect(page.getByTestId("note")).toHaveCount(2);
         await page.evaluate(() => document.fonts.ready);
         for (const step of [0, 1, 2, 3, 4])
           for (const [width, height] of sizes) {
