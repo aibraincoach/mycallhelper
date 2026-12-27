@@ -478,7 +478,7 @@ export const en = {
     barTitle: "Sample call",
     title: "Try a practice call first.",
     lede: "You'll hear a made-up scam call. Watch me write notes, then show STOP.",
-    ticks: ["About one minute", "It doesn't use your microphone", "Nothing is saved"],
+    ticks: ["About one minute", "It doesn't use your microphone", "It's saved in My calls as a sample"],
     start: "Start the practice call",
     hint: "Turn your volume up so you can hear it.",
   },
