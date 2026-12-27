@@ -817,11 +817,13 @@
 }
 
 /* Issue 394: Delete all calls sits 24px below the last call. The list already
-   gaps by 16px, so 8px more makes the ruled 24px. */
+   gaps by 16px, so 8px more makes the ruled 24px. The extra bottom room keeps
+   the button above the list pill. */
 .deleteAllCalls {
   flex: none;
   align-self: flex-start;
   margin-top: calc(var(--space-5) - var(--space-4));
+  margin-bottom: var(--pill-h, 44px);
   min-height: var(--button-primary-min-height);
   color: var(--color-ink);
   background: var(--color-sheet);
