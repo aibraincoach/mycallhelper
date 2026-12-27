@@ -443,10 +443,13 @@ function AfterCard({ after }: { after: AfterCallUi }) {
           </span>
         </div>
         <p className="v4-after-line">{a.stillBelow}</p>
-        <div className="v4-after-box">
-          {after.waiting ? (
-            <div className="v4-after-count" data-testid="after-waiting" />
-          ) : counting ? (
+        <div
+          className="v4-after-box"
+          data-waiting={after.waiting ? "true" : undefined}
+          data-testid={after.waiting ? "after-waiting" : undefined}
+          aria-hidden={after.waiting ? true : undefined}
+        >
+          {after.waiting || counting ? (
             <div className="v4-after-count">
               <span className="v4-after-ring" aria-hidden="true">
                 {after.count}

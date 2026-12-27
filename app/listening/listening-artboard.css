@@ -3148,6 +3148,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   justify-content: center;
   gap: var(--v4-box-gap);
 }
+/* Wait for the check with the count's room reserved, but without drawing the box or its words. */
+.listening .v4-after-box[data-waiting="true"] {
+  visibility: hidden;
+}
 .listening .v4-after-count {
   display: flex;
   align-items: center;

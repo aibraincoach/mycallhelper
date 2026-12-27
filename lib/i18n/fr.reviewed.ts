@@ -85,6 +85,7 @@ export const frReviewed: ReviewedFlags = {
   "welcome.nameError": true,
   "welcome.emailError": true,
   "welcome.saveError": true,
+  "welcome.unreadable": false,
   "welcome.actionsLabel": true,
   "welcome.saveChanges": true,
   "welcome.saveAndContinue": true,

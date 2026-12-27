@@ -22,12 +22,12 @@ const NO_CALL_BACK = "Don't call them back.";
 const UNCHECKED_HEADING = "I couldn't check this call";
 const PARTLY_HEADING = "I couldn't check all of this call";
 
-async function savedCall(page: import("@playwright/test").Page) {
-  return page.evaluate(async () => {
+async function savedCall(page: import("@playwright/test").Page, id?: string) {
+  return page.evaluate(async (id) => {
     const db = (window as unknown as { __myCallHelperDb: { getAllCalls(): Promise<Array<Record<string, unknown>>> } }).__myCallHelperDb;
     const calls = await db.getAllCalls();
-    return calls[0] ?? null;
-  });
+    return (id ? calls.find((call) => call.id === id) : calls[0]) ?? null;
+  }, id);
 }
 
 async function holdChecks(
@@ -536,12 +536,17 @@ test.describe("380 last words", () => {
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
     await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    const id = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+    expect(id).toBeTruthy();
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+    expect(await page.evaluate(() => sessionStorage.getItem("mch.activeCall"))).toBeNull();
     await page.reload();
     await waitForHydration(page);
-    const saved = await savedCall(page);
+    // Reloading the explicit scripted source can open a fresh scripted call.
+    // Check the ended record by its original ID.
+    const saved = await savedCall(page, id!);
     expect(saved).not.toBeNull();
     expect(String(saved?.fullText ?? "")).toContain(FIRST);
     expect(saved?.verdict).toBe("ok");
@@ -789,6 +794,49 @@ test.describe("380 last words", () => {
     expect(esReviewed["listening.advice.stop.noCallBack"]).toBe(false);
   });
 
+  for (const [width, height, step] of [[390, 844, 0], [320, 568, 4]] as const) {
+    test(`the waiting after-call card reserves the count without drawing it, ${width}x${height} ${100 + step * 25}%`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      const last = SAMPLE_LINES[2];
+      const { release } = await holdChecks(page, (text) => text.includes(last));
+      await openScripted(page, { helper: SARAH });
+      const firstCheck = page.waitForResponse((r) => r.url().includes("/api/check") && r.ok());
+      await say(page, FIRST);
+      await firstCheck;
+      await say(page, last);
+      await page.getByTestId("stop-listening").click();
+      const card = page.getByTestId("after-card");
+      await expect(card).toBeVisible();
+      await expect(card).toHaveCSS("opacity", "1");
+      const measure = () => card.evaluate((el) => {
+        const rect = (child: Element) => {
+          const r = child.getBoundingClientRect();
+          return { top: r.top, height: r.height };
+        };
+        const box = el.querySelector(".v4-after-box")!;
+        return {
+          card: rect(el),
+          heading: rect(el.querySelector(".v4-after-head")!),
+          line: rect(el.querySelector(".v4-after-line")!),
+          box: rect(box),
+          boxVisibility: getComputedStyle(box).visibility,
+        };
+      });
+      const before = await measure();
+      release();
+      await expect(page.getByTestId("after-open")).toBeVisible();
+      const after = await measure();
+      console.log("380 waiting card", JSON.stringify({ width, height, step, before, after }));
+      expect(before.boxVisibility).toBe("hidden");
+      expect(after.boxVisibility).toBe("visible");
+      for (const part of ["card", "heading", "line", "box"] as const) {
+        expect(after[part].top, `${part} top`).toBeCloseTo(before[part].top, 0);
+        expect(after[part].height, `${part} height`).toBeCloseTo(before[part].height, 0);
+      }
+    });
+  }
+
   test("proof pictures of after-call STOP and the waiting card", async ({ page }) => {
     test.setTimeout(180_000);
     const pics = process.env.MCH_380_PICS;
@@ -812,6 +860,9 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-card")).toHaveCSS("opacity", "1");
     await page.screenshot({ path: path.join(pics!, "380-waiting-after-card-390x844-100.png") });
     waitingHold.release();
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await page.getByTestId("after-see").click();
+    await page.waitForURL(/\/call\?id=/);
 
     for (const helper of [SARAH, null] as const) {
       for (const cell of cells) {
@@ -835,7 +886,10 @@ test.describe("380 last words", () => {
         release();
         await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
         const who = helper ? "helper" : "no-helper";
+        if (helper) await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
         await page.screenshot({ path: path.join(pics!, `380-after-stop-${who}-${cell.name}.png`), fullPage: true });
+        await page.getByTestId("after-see").click();
+        await page.waitForURL(/\/call\?id=/);
       }
     }
   });

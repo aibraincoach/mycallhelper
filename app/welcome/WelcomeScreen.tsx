@@ -34,6 +34,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
+  /** Issue 390: the saved helper could not be read. Empty Save must not delete it. */
+  const [unreadable, setUnreadable] = useState(false);
   /** Which boxes the last save flagged; null when none. */
   const [error, setError] = useState<{ name: boolean; email: boolean; firstNameOnly?: boolean } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -130,7 +132,10 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
         setLoaded(true);
       })
       .catch(() => {
-        if (!cancelled) setLoaded(true);
+        if (cancelled) return;
+        // Keep the stored helper. Enable the boxes so they can be added again.
+        setUnreadable(true);
+        setLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -161,11 +166,15 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       setError({ name: outcome.nameMissing, email: outcome.emailBad, firstNameOnly: outcome.firstNameOnly });
       return;
     }
+    // Issue 390: while the saved helper could not be read, Save stays off until
+    // both name and email are filled, and an empty Save never deletes.
+    if (unreadable && outcome.kind !== "save") return;
+    if (unreadable && (!fields.name.trim() || !fields.email.trim())) return;
     setBusy(true);
     try {
       if (outcome.kind === "save") {
         await setHelper(outcome.helper);
-      } else if (editMode) {
+      } else if (editMode && !unreadable) {
         await clearHelper();
       }
     } catch {
@@ -191,6 +200,11 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               className={styles.editForm}
             >
               <section className={styles.editFields}>
+              {unreadable ? (
+                <p className={styles.unreadableCard} data-testid="helper-unreadable">
+                  {w.unreadable}
+                </p>
+              ) : null}
               <div className={styles.field} ref={nameFieldRef}>
                 <label htmlFor={nameId}>{w.nameLabel}</label>
                 <p id={nameHintId} className={styles.hint} data-hint>
@@ -310,7 +324,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   ref={saveRef}
                   type="submit"
                   className={styles.primaryBtn}
-                  disabled={!loaded || busy}
+                  disabled={!loaded || busy || (unreadable && (!fields.name.trim() || !fields.email.trim()))}
                   aria-busy={busy}
                   data-testid="welcome-save"
                 >

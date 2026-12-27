@@ -132,6 +132,8 @@ export const en = {
     nameError: "Add their name.",
     emailError: "Check the email address.",
     saveError: "Couldn't save. Try again.",
+    /** Issue 390 (designer, 2026-12-26): the saved helper could not be read. */
+    unreadable: "I couldn't read the person you saved. They haven't been deleted. Please try again later, or add them again here.",
     actionsLabel: "Save or skip",
     saveChanges: "Save changes",
     saveAndContinue: "Save and continue",

@@ -723,6 +723,12 @@ export function ListeningScreen() {
       if (savingRef.current) return;
       savingRef.current = true;
       const call = callRef.current;
+      // This call ended at the press. A later start or reload must never resume it,
+      // even if the last check or the save is still waiting.
+      const clearActiveSession = () => {
+        if (call && sessionStorage.getItem(ACTIVE_CALL_KEY) === call.id) sessionStorage.removeItem(ACTIVE_CALL_KEY);
+      };
+      clearActiveSession();
       setSaving(true);
       const bar = listeningBarStore.get();
       if (bar) listeningBarStore.set({ ...bar, saving: true });
@@ -796,7 +802,8 @@ export function ListeningScreen() {
       saveDoneRef.current = endCall({
         hungUp,
         router,
-        clearActiveSession: () => sessionStorage.removeItem(ACTIVE_CALL_KEY),
+        // A late save must not clear the key of a newer call.
+        clearActiveSession,
         navigate: () => {},
         listen: {
           callId: call.id,
