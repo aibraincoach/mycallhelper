@@ -1223,17 +1223,32 @@ export function ListeningScreen() {
     stopEmailStartedRef.current = true;
     setStopEmailSending(true);
     void (async () => {
-      // #73: the record still says "ok" mid-call; send what STOP is showing now.
-      await sendHelperEmailForCall(call, helperRecord, "stop", {
-        verdict: "stop",
-        reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
-      });
-      const updated = await getCall(call.id);
-      if (updated) {
-        callRef.current = updated;
-        setEmailFields({ helperEmailedAt: updated.helperEmailedAt, helperEmailFailed: updated.helperEmailFailed });
+      try {
+        // #73: the record still says "ok" mid-call; send what STOP is showing now.
+        // Issue 383: the line follows the send result (sent or failed), never "a send was started";
+        // the request has a time limit, so a hung send leaves "Emailing…" and shows the failure line.
+        const result = await sendHelperEmailForCall(call, helperRecord, "stop", {
+          verdict: "stop",
+          reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
+        });
+        // The storage read can fail after the send went; the line still follows the result.
+        const updated = await getCall(call.id).catch(() => undefined);
+        if (updated) callRef.current = updated;
+        if (result === "skipped") {
+          // Issue 383: a skip is not a send still going. Show sent or failed from the record.
+          if (updated?.helperEmailedAt || updated?.helperEmailFailed) {
+            setEmailFields({ helperEmailedAt: updated.helperEmailedAt, helperEmailFailed: updated.helperEmailFailed });
+          }
+          return;
+        }
+        if (result === "sent") {
+          setEmailFields({ helperEmailedAt: updated?.helperEmailedAt ?? new Date().toISOString(), helperEmailFailed: undefined });
+        } else {
+          setEmailFields({ helperEmailedAt: updated?.helperEmailedAt, helperEmailFailed: true });
+        }
+      } finally {
+        setStopEmailSending(false);
       }
-      setStopEmailSending(false);
     })();
   }, [levelState.level, ready]);
 
@@ -1330,8 +1345,6 @@ export function ListeningScreen() {
       stopEmail = { phase: "sent", helperName, emailedAt: emailFields.helperEmailedAt };
     } else if (emailFields.helperEmailFailed) {
       stopEmail = { phase: "failed", helperName };
-    } else if (stopEmailStartedRef.current) {
-      stopEmail = { phase: "sending", helperName };
     }
   }
   const fitKey = [
