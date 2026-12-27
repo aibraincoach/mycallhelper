@@ -175,7 +175,7 @@ test("errors: the save failure is shown in the person form (edit mode)", async (
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save" }).click();
   const saveError = page.getByTestId("save-error");
-  await expect(saveError).toHaveText("Couldn't save. Try again.");
+  await expect(saveError).toHaveText("I couldn't save that. Please try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   const pos = await page.evaluate(() => {
     const e = document.querySelector('[data-testid="save-error"]')!.getBoundingClientRect();
