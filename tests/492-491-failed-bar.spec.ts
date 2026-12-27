@@ -182,7 +182,101 @@ test("a failed connect shows Not listening and Close, with no timer and no Conne
   await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
   await expect(page.getByTestId("listening-pill")).toHaveCount(0);
   await expect(page.getByTestId("connect-try-again")).toBeVisible();
-  await expect(page.getByTestId("connect-go-back")).toBeVisible();
+  await expect(page.getByTestId("connect-go-back")).toHaveCount(0);
+});
+
+test("after a failed connect the heading and the browser tab say Not listening, and Try again brings Getting ready to listen back", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installFakeCall(page);
+  await routeFakeCall(page, sampleReply);
+  const sdp = await holdOffers(page);
+  await gotoListening(page);
+  await expect.poll(sdp.offers).toBe(1);
+  await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
+  await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".listen-title")).toHaveText("Not listening");
+  await expect(page).toHaveTitle("Not listening");
+  await page.getByTestId("connect-try-again").click();
+  await expect.poll(sdp.offers).toBe(2);
+  await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
+  await expect(page).not.toHaveTitle("Not listening");
+});
+
+test("after a failure, Tab goes from Try again to Close", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await failConnect(page);
+  await expect(page.getByTestId("connect-try-again")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("connect-close")).toBeFocused();
+});
+
+test("Try again keeps its full width and draws the focus ring inside its edge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await failConnect(page);
+  const button = page.getByTestId("connect-try-again");
+  await expect(button).toBeFocused();
+  const look = await button.evaluate((el) => {
+    const wrap = el.parentElement!;
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const wrapBox = wrap.getBoundingClientRect();
+    return {
+      width: box.width,
+      wrapWidth: wrapBox.width,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+      outlineOffset: style.outlineOffset,
+      outlineColor: style.outlineColor,
+      shadow: style.boxShadow,
+    };
+  });
+  expect(look.width, "Try again stays full width").toBeCloseTo(look.wrapWidth, 0);
+  expect(look.outlineStyle).toBe("solid");
+  expect(parseFloat(look.outlineWidth)).toBeGreaterThanOrEqual(3);
+  expect(parseFloat(look.outlineOffset), "the ring sits inside the edge").toBeLessThanOrEqual(-5);
+  expect(look.outlineColor).toBe("rgb(19, 20, 15)");
+
+  const shot = await button.screenshot();
+  const { data, width, height } = decodePng(shot);
+  const mid = Math.floor(width / 2);
+  const pixel = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    return { r: data[i], g: data[i + 1], b: data[i + 2] };
+  };
+  const near = (p: { r: number; g: number; b: number }, r: number, g: number, b: number) =>
+    Math.abs(p.r - r) < 30 && Math.abs(p.g - g) < 30 && Math.abs(p.b - b) < 30;
+  // deviceScaleFactor 4: 2px white gap, then a 3px ink ring, measured down from the top edge.
+  const gap = pixel(mid, 4);
+  const ring = pixel(mid, 14);
+  expect(near(gap, 255, 255, 255), `white gap ${JSON.stringify(gap)}`).toBe(true);
+  expect(near(ring, 19, 20, 15), `ink ring ${JSON.stringify(ring)}`).toBe(true);
+  expect(height).toBeGreaterThan(20);
+
+  await page.evaluate(() => (document.documentElement.dataset.contrast = "high"));
+  await button.focus();
+  const high = await button.evaluate((el) => getComputedStyle(el).outlineColor);
+  expect(high).toBe("rgb(0, 0, 0)");
+  const highShot = await button.screenshot();
+  const highPng = decodePng(highShot);
+  const highMid = Math.floor(highPng.width / 2);
+  const highPixel = (y: number) => {
+    const i = (y * highPng.width + highMid) * 4;
+    return { r: highPng.data[i], g: highPng.data[i + 1], b: highPng.data[i + 2] };
+  };
+  expect(near(highPixel(4), 255, 255, 255), `high contrast white gap ${JSON.stringify(highPixel(4))}`).toBe(true);
+  expect(near(highPixel(14), 0, 0, 0), `high contrast black ring ${JSON.stringify(highPixel(14))}`).toBe(true);
+
+  await page.evaluate(() => (document.documentElement.dataset.contrast = "normal"));
+  await page.emulateMedia({ forcedColors: "active" });
+  await button.focus();
+  const forced = await button.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset };
+  });
+  expect(forced.outlineStyle, "forced colours keep a real outline").toBe("solid");
+  expect(parseFloat(forced.outlineWidth)).toBeGreaterThanOrEqual(2);
+  expect(parseFloat(forced.outlineOffset)).toBeLessThan(0);
 });
 
 test("Close returns to My calls", async ({ page }) => {
