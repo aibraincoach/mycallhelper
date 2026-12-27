@@ -8,6 +8,7 @@
 // No dependency: a small promise wrapper around IndexedDB is enough.
 
 import { clampHelperName } from "@/lib/helper";
+import { askBrowserToKeepCalls } from "./keep-calls";
 import type { ContrastMode } from "./settings";
 import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
@@ -168,6 +169,9 @@ export async function putCall(call: CallRecord): Promise<void> {
   const tx = db.transaction(CALLS, "readwrite");
   tx.objectStore(CALLS).put(normalizeCall(call));
   await txDone(tx);
+  // Issue 393: after a call is saved, ask the browser to keep it. Never await a
+  // refusal into the save path; a refused ask must not stop the next call.
+  void askBrowserToKeepCalls();
 }
 
 /**

@@ -7,6 +7,7 @@ import { CallList } from "@/app/calls/CallList";
 import { CallSearch } from "@/app/calls/CallSearch";
 import { searchCalls } from "@/lib/calls/search";
 import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
+import { askBrowserToKeepCalls } from "@/lib/keep-calls";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
@@ -71,6 +72,8 @@ export function MyCallsScreen() {
         if (!cancelled) {
           setHelper(helperRecord ?? null);
           setCalls(allCalls);
+          // Issue 393: people who already have saved calls still get the ask.
+          void askBrowserToKeepCalls();
         }
       })
       .catch(() => {
