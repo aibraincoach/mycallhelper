@@ -75,23 +75,30 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     } else {
       el.scrollTop = el.scrollHeight;
     }
+    // Record what the app's own move did: its scroll event arrives with no change.
+    lastTopRef.current = el.scrollTop;
     syncFade();
   };
 
-  const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
-
-  // New content: keep the newest line in view while following.
-  useLayoutEffect(() => {
-    if (followRef.current) follow();
-  }, [notes.length, transcriptKey, view]);
-
   // Only the person can stop the following: layout changes (new notes, a
   // drop step, a text step) also fire scroll events, and those must never
-  // count as "scrolled up to read".
+  // count as "scrolled up to read". Wheel, touch (move too, so a pan that
+  // starts just as content arrives is still marked) and keys mark the person.
   const userRef = useRef(false);
   const markUser = () => {
     userRef.current = true;
   };
+
+  const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
+
+  // New content: keep the newest line in view while following. A content change is not the
+  // person scrolling: drop the mark first, so a browser scroll anchoring shift after it
+  // (an older note growing) is not read as a person move (issue 386).
+  useLayoutEffect(() => {
+    userRef.current = false;
+    if (followRef.current) follow();
+  }, [notes.length, transcriptKey, view]);
+
 
   // A resize or text step can move the bottom; keep following.
   useEffect(() => {
@@ -115,13 +122,19 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const previous = lastTopRef.current;
     const up = top < previous;
     const down = top > previous;
+    lastTopRef.current = top;
+    syncFade();
+    setScrolled(top > 0);
+    // A box that cannot scroll (the notes flow with the body): a clamp to 0 is never read as
+    // the person scrolling up, and following is left as it is.
+    if (el.scrollHeight <= el.clientHeight + 1) return;
+    // With the person's mark set, a scroll with no change is the app's own move (follow()
+    // records what it did): it changes nothing, at the bottom or above it.
+    if (userRef.current && top === previous) return;
     // The person moving UP from the newest note: never snap, never clear the mark and
     // never re-follow, even inside the 4px "at the end" band. Without this the first 1-3px
     // step of a slow scroll up was undone (live fault from PR 487).
     const personUp = userRef.current && up;
-    lastTopRef.current = top;
-    syncFade();
-    setScrolled(top > 0);
     const atBottom = top + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
       // Snap and re-follow only on a down move by the person, or when the move was not the
@@ -130,8 +143,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
         followRef.current = false;
         return;
       }
-      // A zero-delta scroll while the mark is set (the person touched the notes at the end
-      // before any movement arrived) changes nothing: following continues.
       if (userRef.current && !down) return;
       followRef.current = true;
       userRef.current = false;
@@ -161,6 +172,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
         onScroll={onScroll}
         onWheel={markUser}
         onTouchStart={markUser}
+        onTouchMove={markUser}
         onPointerDown={markUser}
         onKeyDown={markUser}
         tabIndex={0}
