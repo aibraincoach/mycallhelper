@@ -63,21 +63,12 @@ export function MyCallsScreen() {
     const scroller = deleteAllScrollRef.current;
     const error = deleteAllErrorRef.current;
     if (!scroller || !error) return;
-    const place = () => {
-      const box = scroller.getBoundingClientRect();
-      const line = error.getBoundingClientRect();
-      // Compare the error with the box's full height, not the room above the pill.
-      if (line.height <= box.height + 0.5) {
-        if (line.bottom > box.bottom + 0.5) scroller.scrollTop += line.bottom - box.bottom;
-        const after = error.getBoundingClientRect();
-        const boxAfter = scroller.getBoundingClientRect();
-        if (after.top < boxAfter.top - 0.5) scroller.scrollTop -= boxAfter.top - after.top;
-      } else {
-        scroller.scrollTop += line.top - box.top;
-      }
-    };
-    place();
-    place();
+    // One rule for every case: put the error at the top of the box. The browser
+    // stops at the end by itself, so a pinned dialog still shows the whole line.
+    if (scroller.scrollHeight <= scroller.clientHeight) return;
+    const box = scroller.getBoundingClientRect();
+    const line = error.getBoundingClientRect();
+    scroller.scrollTop += line.top - box.top;
   };
 
   // Pin the confirm buttons only while the words overflow and three lines of
@@ -254,8 +245,6 @@ export function MyCallsScreen() {
   useLayoutEffect(() => {
     if (!showDeleteAll || !deleteAllError) return;
     scrollDeleteAllErrorIntoView();
-    const frame = requestAnimationFrame(() => scrollDeleteAllErrorIntoView());
-    return () => cancelAnimationFrame(frame);
   }, [showDeleteAll, deleteAllError, deleteAllPinned]);
 
   useEffect(() => {
