@@ -256,7 +256,8 @@ test("a failed Delete all keeps the dialog open, says so, and a second press wor
   const dialog = page.getByRole("dialog", { name: TITLE });
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((el) => el.matches(":modal"))).toBe(true);
-  await expect(page.getByRole("alert")).toHaveText(SAVE_FAILED);
+  await expect(page.getByTestId("delete-all-error")).toHaveText(SAVE_FAILED);
+  await expect(page.getByTestId("delete-all-error")).toHaveAttribute("role", "alert");
   await expect(page.getByRole("button", { name: "Delete all", exact: true })).toBeEnabled();
   await expect.poll(() => focusedTestId(page)).toBe("delete-all-confirm");
   await expect(page.getByTestId("call-row")).toHaveCount(2);
