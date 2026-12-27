@@ -313,6 +313,27 @@ test("the drawn Not listening bang grows with the label and stays inside the rin
   expect(drawn[1].bangHeight, "screenshot bang grows from 100% to 200%").toBeGreaterThan(drawn[0].bangHeight);
 });
 
+test("the Not listening ring stays drawn in forced colors", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
+  await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
+  await page.emulateMedia({ forcedColors: "active" });
+  const label = await page.getByTestId("listening-pill").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const mark = await page.locator(".v4-pill-mark").evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return { width: box.width, height: box.height, border: parseFloat(style.borderTopWidth), borderStyle: style.borderTopStyle, shadow: style.boxShadow };
+  });
+  expect(mark.width, "ring width stays 1em in forced colors").toBeCloseTo(label, 0);
+  expect(mark.height, "ring height stays 1em in forced colors").toBeCloseTo(label, 0);
+  expect(mark.borderStyle, "forced colors draws the ring as a solid border").toBe("solid");
+  // Chromium reports a 1.5px border as 1px. The ring is still drawn.
+  expect(mark.border, "forced colors draws the ring as a border").toBeGreaterThanOrEqual(1);
+});
+
 test("the bar marks match the pill at the bar label size, and high contrast is black", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await routeChecks(page, sampleReply);
