@@ -261,41 +261,63 @@ test.describe("377 person row", () => {
           await seed(page, call(id), helper, true);
         }
         const pill = page.getByTestId("more-below");
-        await expect(pill).toHaveAttribute("data-shown", "true");
-        const gap = await page.evaluate(() => {
-          const p = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();
-          const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
-          const overlap = start.bottom > p.top && start.top < p.bottom && start.right > p.left && start.left < p.right;
-          const frame = document.querySelector('[data-testid="more-below"]')!;
-          const fade = getComputedStyle(frame, "::before").backgroundImage;
-          const behind = getComputedStyle(document.body).backgroundColor;
-          return { gap: start.top - p.bottom, overlap, fade, behind };
+        // After #521 the French saved row is shorter, so the first call's top can
+        // already sit inside the list. The pill exists only while that top is below
+        // the list's visible bottom.
+        const first = await page.evaluate(() => {
+          const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+          const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
+          const row = document.querySelector('[data-testid="call-row"]')!.getBoundingClientRect();
+          const visible = Math.max(0, Math.min(row.bottom, list.bottom) - Math.max(row.top, list.top));
+          return {
+            inView: top.top >= list.top - 1 && top.top <= list.bottom + 1,
+            visible,
+          };
         });
-        expect(gap.overlap, "pill never over Start listening").toBe(false);
-        expect(Math.abs(gap.gap - 12), "pill bottom 12px above Start listening").toBeLessThanOrEqual(1);
-        // The fade ends in the background behind the list, not the page colour.
-        expect(gap.fade, "fade ends in the list background").toContain(gap.behind.slice(4, -1));
-        // A row taller than the list needs more than one press.
-        let reached = false;
-        for (let k = 0; k < 3 && !reached; k++) {
-          if ((await pill.getAttribute("data-shown")) !== "true") break;
-          const before = await page.evaluate(
-            () => document.querySelector('[data-testid="call-list"]')!.scrollTop,
-          );
-          await pill.locator("button").click();
-          await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-          const after = await page.evaluate(
-            () => document.querySelector('[data-testid="call-list"]')!.scrollTop,
-          );
-          expect(after, `press ${k + 1} moves the list`).not.toBe(before);
-          reached = await page.evaluate(() => {
-            const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
-            const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
-            return top.top >= list.top - 1 && top.top <= list.bottom + 1;
+        console.log(
+          `list pill 320x568 200% ${lang} ${saved ? "saved" : "no person"}: first call visible ${first.visible}px`,
+        );
+        if (first.inView) {
+          const pillCount = await pill.count();
+          const shown = pillCount === 0 ? null : await pill.getAttribute("data-shown");
+          expect(pillCount === 0 || shown !== "true", "no pill when the first call's top is already in view").toBe(true);
+        } else {
+          await expect(pill).toHaveAttribute("data-shown", "true");
+          const gap = await page.evaluate(() => {
+            const p = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();
+            const start = document.querySelector('[data-testid="my-calls-screen"] button[class*="startButton"]')!.getBoundingClientRect();
+            const overlap = start.bottom > p.top && start.top < p.bottom && start.right > p.left && start.left < p.right;
+            const frame = document.querySelector('[data-testid="more-below"]')!;
+            const fade = getComputedStyle(frame, "::before").backgroundImage;
+            const behind = getComputedStyle(document.body).backgroundColor;
+            return { gap: start.top - p.bottom, overlap, fade, behind };
           });
+          expect(gap.overlap, "pill never over Start listening").toBe(false);
+          expect(Math.abs(gap.gap - 12), "pill bottom 12px above Start listening").toBeLessThanOrEqual(1);
+          // The fade ends in the background behind the list, not the page colour.
+          expect(gap.fade, "fade ends in the list background").toContain(gap.behind.slice(4, -1));
+          // A row taller than the list needs more than one press.
+          let reached = false;
+          for (let k = 0; k < 3 && !reached; k++) {
+            if ((await pill.getAttribute("data-shown")) !== "true") break;
+            const before = await page.evaluate(
+              () => document.querySelector('[data-testid="call-list"]')!.scrollTop,
+            );
+            await pill.locator("button").click();
+            await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+            const after = await page.evaluate(
+              () => document.querySelector('[data-testid="call-list"]')!.scrollTop,
+            );
+            expect(after, `press ${k + 1} moves the list`).not.toBe(before);
+            reached = await page.evaluate(() => {
+              const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
+              const top = document.querySelector('[data-testid="first-row-top"]')!.getBoundingClientRect();
+              return top.top >= list.top - 1 && top.top <= list.bottom + 1;
+            });
+          }
+          expect(reached, "first call top in view after the presses").toBe(true);
+          await expect(pill).toHaveAttribute("data-shown", "false");
         }
-        expect(reached, "first call top in view after the presses").toBe(true);
-        await expect(pill).toHaveAttribute("data-shown", "false");
       });
     }
   }

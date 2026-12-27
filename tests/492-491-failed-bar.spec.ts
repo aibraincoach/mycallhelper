@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, midWordBreaks, seedSettings } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
 import { installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
@@ -381,7 +382,7 @@ test("the drawn Not listening bang grows with the label and stays inside the rin
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
   await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
 
-  const drawn: Array<{ label: number; ring: number; bangHeight: number; bangInside: boolean }> = [];
+  const drawn: Array<{ label: number; ring: number; bangHeight: number; bangBox: number; bangInside: boolean }> = [];
   for (const step of [0, 4] as const) {
     await page.evaluate((value) => (document.documentElement.dataset.textStep = String(value)), step);
     const label = await page.getByTestId("listening-pill").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));

@@ -6,9 +6,13 @@ import { midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 
 // Large-print look, Welcome (design/sharp/SPEC.md): first visit and edit mode at 390x844,
 // 360x640, 320x568 and 1180x820, 100% and 200%, normal and high contrast. Each capture also
-// records its fit: mid-word breaks, page overflow, Save's lines and size, the closing quote of
-// "Say this", and the smallest pressable target. SHARP_LABEL=before (run on origin/main) writes
-// the "before" set; the default is "after". SHARP_OUT overrides the folder.
+// records its fit: mid-word breaks, page overflow, Save's lines and size, and the smallest
+// pressable target. SHARP_LABEL=before (run on origin/main) writes the "before" set; the
+// default is "after". SHARP_OUT overrides the folder.
+// Issue 236 (44e50a6e) took the "Say this" card and its closing quote off Welcome, so this
+// proof no longer checks that quote or scrolls to that card.
+// 2f16bfd6 replaced "Skip for now" on the person form with "Not now" under Save, so the
+// issue 185 same-row check and Skip's spill check have nothing left to measure.
 test.use({ returningVisitor: false });
 
 const LABEL = process.env.SHARP_LABEL ?? "after";
@@ -44,8 +48,9 @@ async function measure(page: Page) {
       return tops.size;
     };
     const buttons = Array.from(document.querySelectorAll<HTMLElement>("form button"));
-    const save = buttons.find((b) => /^Save/.test(b.textContent?.trim() ?? ""));
-    const skip = buttons.find((b) => /Skip for now/.test(b.textContent ?? ""));
+    const save = buttons.find(
+      (b) => b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden" && /^Save/.test(b.textContent?.trim() ?? ""),
+    );
     const box = (el?: Element | null) => {
       if (!el) return null;
       const r = el.getBoundingClientRect();
@@ -53,27 +58,6 @@ async function measure(page: Page) {
       // spill: how far the words and icon reach past the button's own box.
       return { w: Math.round(r.width), h: Math.round(r.height), lines: lines(el), padX: cs.paddingLeft, font: cs.fontSize, spill: el.scrollWidth - el.clientWidth };
     };
-    // Does the closing quote share a line with "recorded."?
-    const quote = document.querySelector('[data-testid="say-this-quote"]');
-    let quoteAlone: boolean | null = null;
-    if (quote) {
-      const text = quote.textContent ?? "";
-      const walker = document.createTreeWalker(quote, NodeFilter.SHOW_TEXT);
-      const chars: Array<{ ch: string; top: number }> = [];
-      let n: Node | null;
-      while ((n = walker.nextNode()))
-        for (let i = 0; i < (n.textContent ?? "").length; i += 1) {
-          const r = document.createRange();
-          r.setStart(n, i);
-          r.setEnd(n, i + 1);
-          const rect = r.getClientRects()[0];
-          if (rect) chars.push({ ch: n.textContent![i], top: Math.round(rect.top) });
-        }
-      const last = chars[chars.length - 1];
-      const dot = chars[chars.length - 2];
-      quoteAlone = !!(last && dot && last.top > dot.top + 2);
-      void text;
-    }
     const targets = Array.from(document.querySelectorAll<HTMLElement>("button, input, a[href]"))
       .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
       .map((el) => {
@@ -85,12 +69,8 @@ async function measure(page: Page) {
     const cs = card ? getComputedStyle(card) : null;
     return {
       cardInner: card && cs ? Math.round(card.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * parseFloat(cs.borderLeftWidth)) : null,
-      saveSkipSameRow: save && skip ? Math.abs(save.getBoundingClientRect().top - skip.getBoundingClientRect().top) < 1 : null,
       overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       save: box(save),
-      skip: box(skip),
-      quoteLines: quote ? lines(quote) : null,
-      quoteAlone,
       smallestTarget: smallest,
     };
   });
@@ -117,11 +97,13 @@ for (const mode of MODES)
           await seedSettings(page, { textStep: step.textStep, contrast });
           await page.goto(mode === "edit" ? "/welcome?mode=edit" : "/welcome");
           await waitForHydration(page);
-          await expect(page.getByLabel("Their name")).toBeEnabled();
           if (mode === "edit") {
+            await expect(page.getByLabel("Their name")).toBeEnabled();
             await page.getByLabel("Their name").fill("Sarah");
             await page.getByLabel("Their email").fill("sarah@example.com");
             await page.getByLabel("Their name").blur();
+          } else {
+            await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
           }
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -130,19 +112,13 @@ for (const mode of MODES)
           if (LABEL === "after") {
             expect.soft(fit.midWordBreaks, "no mid-word breaks").toEqual([]);
             expect.soft(fit.overflowX, "no sideways scroll").toBeLessThanOrEqual(0);
-            expect.soft(fit.save?.spill, "Save's words stay in its box").toBeLessThanOrEqual(0);
-            if (fit.skip) expect.soft(fit.skip.spill, "Skip's words stay in its box").toBeLessThanOrEqual(0);
-            expect.soft(fit.quoteAlone, "the closing quote stays with recorded.").toBe(false);
+            // First visit is onboarding and has no Save. Edit mode is the person form: Save must be there.
+            if (mode === "edit") {
+              expect.soft(fit.save, "Save is on the person form").not.toBeNull();
+              expect.soft(fit.save?.spill ?? 1, "Save's words stay in its box").toBeLessThanOrEqual(0);
+            }
             expect.soft(Math.min(fit.smallestTarget.h, fit.smallestTarget.w), "targets 44px or more").toBeGreaterThanOrEqual(44);
-            if (size.width >= 1000 && step.pct === 100 && mode === "first") expect.soft(fit.saveSkipSameRow, "issue 185").toBe(true);
           }
           await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
-          // On a phone the Welcome column scrolls inside its own box; a second capture shows the
-          // form's end (Save) and "Say this".
-          if (size.width < 500) {
-            await page.getByTestId("say-this-card").scrollIntoViewIfNeeded();
-            await page.waitForTimeout(150);
-            await page.screenshot({ path: path.join(OUT, `${id}-lower.png`) });
-          }
         });
       }

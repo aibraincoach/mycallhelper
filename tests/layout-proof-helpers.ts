@@ -131,14 +131,11 @@ function near(a: number, b: number, tolerance = 0.5): boolean {
 }
 
 /**
- * Welcome header is taller on the artboard (subtitle under the title); see design/canvas/Welcome.dc.html.
- * Issue 212: at <1000px the large-print look's 3px --rule-bar under .barWelcome makes the bar 75px
- * (14px + 44px control + 14px + 3px), so 820x1180 and 360x780 expect 75.
+ * First-visit Welcome sets the top bar to 64px (welcome.module.css, body:has(.onboarding)).
+ * Welcome edit uses the shared 60px bar (--bar-height).
  */
-function welcomeBarHeightForSurface(_surface: string): number {
-  // Issue 236 designer change: the bar's 3px ink rule is now a 1px hairline, so the Welcome
-  // bar is 16 + 44 (the Aa control) + 16 + 1 = 77px at every width.
-  return 77;
+function welcomeBarHeightForSurface(screen: string): number {
+  return screen === "welcome" ? 64 : 60;
 }
 
 export async function assertLayoutCell(page: Page, cell: LayoutCell): Promise<void> {
@@ -151,7 +148,7 @@ export async function assertLayoutCell(page: Page, cell: LayoutCell): Promise<vo
 
   if (m.barMetrics) {
     const expectedBar =
-      cell.screen.startsWith("welcome") ? welcomeBarHeightForSurface(cell.surface) : 60; // Welcome and Welcome edit share the header
+      cell.screen.startsWith("welcome") ? welcomeBarHeightForSurface(cell.screen) : 60;
     if (!near(m.barMetrics.barHeight, expectedBar, 1)) {
       const ref =
         cell.screen.startsWith("welcome") ? " (design/canvas/Welcome.dc.html welcome header)" : "";

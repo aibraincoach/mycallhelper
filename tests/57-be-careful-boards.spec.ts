@@ -39,7 +39,7 @@ for (const b of BOARDS) {
       highlight: 3,
     }));
     await openScripted(page, { helper: SARAH });
-    await say(page, "Your account will be cut off today.");
+    await say(page, "It'll be cut off today.");
     await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.evaluate(() => document.fonts.ready);
@@ -83,7 +83,7 @@ for (const b of [BOARDS[0], BOARDS[3]]) {
       highlight: 3,
     }));
     await openScripted(page, { helper: SARAH });
-    await say(page, "Your account will be cut off today.");
+    await say(page, "It'll be cut off today.");
     await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.evaluate(() => document.fonts.ready);

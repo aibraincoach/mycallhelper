@@ -256,22 +256,24 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
         } else {
           await expect(pill, `${cell}: More below shows while the end is below`).toBeVisible();
           await expect(pill).toHaveText("More below ↓");
-          expect(open.pill, `${cell}: pill measured`).not.toBeNull();
+          // The opening snapshot can predate MoreBelow's observer; measure again now the pill is there.
+          const withPill = await measure();
+          expect(withPill.pill, `${cell}: pill measured`).not.toBeNull();
           // The pill clears the pin line by 12px, or lifts above an upright cut link.
-          expect(open.pillGapAbovePin, `${cell}: the pill clears the pinned row by at least 12px`).toBeGreaterThanOrEqual(11.5);
-          expect(open.pillOverControls, `${cell}: pill covers no control`).toBe(0);
-          if (open.pill!.place === "rest") {
+          expect(withPill.pillGapAbovePin, `${cell}: the pill clears the pinned row by at least 12px`).toBeGreaterThanOrEqual(11.5);
+          expect(withPill.pillOverControls, `${cell}: pill covers no control`).toBe(0);
+          if (withPill.pill!.place === "rest") {
             // At rest: 12px above the pin line, and every word it lies over is in the fade.
-            expect(open.pillGapAbovePin, `${cell}: pill sits 12px above the pinned row`).toBeLessThanOrEqual(14);
+            expect(withPill.pillGapAbovePin, `${cell}: pill sits 12px above the pinned row`).toBeLessThanOrEqual(14);
             // Every word line the pill lies over is in the white fade above the pinned button.
             expect(
-              open.pillOverLines.filter((l) => l.bottom <= open.fade.top + 1),
-              `${cell}: pill covers no word above the fade (lines ${JSON.stringify(open.pillOverLines)} vs fade ${JSON.stringify(open.fade)})`,
+              withPill.pillOverLines.filter((l) => l.bottom <= withPill.fade.top + 1),
+              `${cell}: pill covers no word above the fade (lines ${JSON.stringify(withPill.pillOverLines)} vs fade ${JSON.stringify(withPill.fade)})`,
             ).toEqual([]);
           } else {
             // Lifted above "Read all help" (the cut-button rule): 12px above the link's words.
-            expect(open.pill!.place, `${cell}: pill place`).toBe("above");
-            expect(Math.abs(open.readWords.top - open.pill!.bottom - 12), `${cell}: pill sits 12px above Read all help`).toBeLessThanOrEqual(2);
+            expect(withPill.pill!.place, `${cell}: pill place`).toBe("above");
+            expect(Math.abs(withPill.readWords.top - withPill.pill!.bottom - 12), `${cell}: pill sits 12px above Read all help`).toBeLessThanOrEqual(2);
           }
         }
       } else {
