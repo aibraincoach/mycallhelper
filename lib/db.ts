@@ -53,7 +53,7 @@ export type CallRecord = {
   summaryFailed?: boolean;
   /** Issue 378: a check answered during the call. Missing: no check answered (never checked). */
   checked?: boolean;
-  /** Length of the running text the last answered check was given. Missing on older records. */
+  /** Length of the finished text when the last answered check was sent. Missing on older records. */
   checkedUpTo?: number;
   /** Slice 11: sample demo calls must not trigger helper email. */
   demo?: boolean;

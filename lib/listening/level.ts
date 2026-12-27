@@ -43,7 +43,7 @@ export type LevelState = Signs & {
   highlight: number | null;
   /** The seq of the newest reply applied to notes/reasons. -1 = none yet. */
   notesSeq: number;
-  /** Length of the running text the last answered check was given. Missing until a check answers. */
+  /** Length of the finished text when the last answered check was sent. Missing until a check answers. */
   judgedLength?: number;
   /** Length of the running text when "This is a false alarm" was last pressed; null if never. */
   dismissedAt: number | null;
@@ -80,7 +80,13 @@ export const INITIAL_LEVEL_STATE: LevelState = {
  * Apply one check reply. Never lowers the level. `judgedText` is the running
  * text the reply was judged on (needed after a false alarm).
  */
-export function applyReply(state: LevelState, reply: CheckReply, judgedText = "", seen: number | null = null): LevelState {
+export function applyReply(
+  state: LevelState,
+  reply: CheckReply,
+  judgedText = "",
+  seen: number | null = null,
+  finishedLength?: number,
+): LevelState {
   let replyLevel = reply.level;
   if (state.dismissedAt !== null && replyLevel !== "ok") {
     // PM decision C: only a warning sign spoken after the press may raise it again.
@@ -102,8 +108,10 @@ export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""
     next.reasons = reasons;
     next.highlight = reply.highlight;
     next.notesSeq = reply.seq;
-    // The reach of this answered check. A stale reply (seq -1) never changes it.
-    next.judgedLength = judgedText.length;
+    // The reach of this answered check: finished text only, never the live partial.
+    // A stale reply (seq -1) never changes it. Callers that send only finished lines
+    // may omit finishedLength; then the judged text is that finished text.
+    next.judgedLength = finishedLength ?? judgedText.length;
   }
   // Issue 477: every reason heard while the warning is up, not only this reply's.
   if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : { ...reply, reasons }, judgedText, state.dismissedAt ?? 0, seen));

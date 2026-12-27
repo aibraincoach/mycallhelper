@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
-import { openScripted, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { openScripted, SAMPLE_LINES, SARAH, say, sayPartial } from "./listening-script";
 import { applyReply, callOutcome, INITIAL_LEVEL_STATE, type CheckReply } from "../lib/listening/level";
 import { partlyChecked } from "../lib/summary/display";
 import type { CallRecord } from "../lib/db";
@@ -17,6 +17,13 @@ const UNCHECKED_LINE =
 const FIRST = SAMPLE_LINES[0];
 const MORE = SAMPLE_LINES[1];
 const FULL = `${FIRST} ${MORE}`;
+/** 50 letters. A check on this partial must not count those letters as finished reach. */
+const LONG_PARTIAL = "Please stay on the line while I check your account";
+/** The same line, finished shorter. */
+const SHORT_FINISHED = LONG_PARTIAL.slice(0, 40);
+/** 8 letters nobody checked after the finished line. */
+const UNCHECKED_TAIL = "Call now";
+const SHORT_PARTIAL = "Hi this is Kevin";
 
 const reply = (seq: number, level: CheckReply["level"] = "ok"): CheckReply => ({
   seq,
@@ -136,6 +143,11 @@ test.describe("partly checked call", () => {
     state = applyReply(state, reply(2), FULL);
     expect(state.judgedLength).toBe(FULL.length);
     expect(callOutcome(state).checkedUpTo).toBe(FULL.length);
+
+    const running = `${FIRST} ${LONG_PARTIAL}`;
+    const partialOnly = applyReply(INITIAL_LEVEL_STATE, reply(1), running, null, FIRST.length);
+    expect(partialOnly.judgedLength).toBe(FIRST.length);
+    expect(callOutcome(partialOnly).checkedUpTo).toBe(FIRST.length);
 
     expect(callOutcome(INITIAL_LEVEL_STATE).checked).toBeUndefined();
     expect(callOutcome(INITIAL_LEVEL_STATE).checkedUpTo).toBeUndefined();
@@ -438,5 +450,139 @@ test.describe("partly checked call, live", () => {
     expect(fit.cardInside).toBe(true);
     expect(fit.headingFits).toBe(true);
     expect(fit.lineFits).toBe(true);
+  });
+
+  test("a partial checked long, then finished shorter, then a short unchecked line: not checked all the way", async ({ page }) => {
+    test.setTimeout(90_000);
+    expect(LONG_PARTIAL.length).toBe(50);
+    expect(SHORT_FINISHED.length).toBe(40);
+    expect(UNCHECKED_TAIL.length).toBe(8);
+    expect(`${SHORT_FINISHED} ${UNCHECKED_TAIL}`.length).toBeLessThan(LONG_PARTIAL.length);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.route("https://api.openai.com/**", (route) => route.abort());
+    await page.route("https://api.fireworks.ai/**", (route) => route.abort());
+    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/summary", (route) =>
+      route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
+    );
+    await page.route("**/api/check", async (route) => {
+      const body = JSON.parse(route.request().postData() ?? "{}") as { text: string; seq: number };
+      if (body.text !== LONG_PARTIAL) {
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          seq: body.seq,
+          level: "ok",
+          notes: ["Says he is Kevin from the phone company."],
+          reasons: [],
+          highlight: null,
+        }),
+      });
+    });
+    await openScripted(page, { helper: SARAH });
+    await sayPartial(page, LONG_PARTIAL);
+    await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 15_000 });
+    await say(page, SHORT_FINISHED);
+    await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 20_000 });
+    await say(page, UNCHECKED_TAIL);
+    await page.getByTestId("stop-listening").click();
+    await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+    await expect(page.getByTestId("verdict-card").getByRole("heading")).toHaveText(PARTLY_HEADING, { timeout: 20_000 });
+    await expect(page.getByText("No warning signs")).toHaveCount(0);
+    const stored = await storedCall(page);
+    expect(stored?.checked).toBe(true);
+    expect(stored?.fullText).toBe(`${SHORT_FINISHED} ${UNCHECKED_TAIL}`);
+    expect(stored?.checkedUpTo).toBe(0);
+    expect(stored?.checkedUpTo).toBeLessThan(stored?.fullText.length ?? 0);
+  });
+
+  test("a partial reworded longer, its finished text checked: fully checked", async ({ page }) => {
+    test.setTimeout(90_000);
+    expect(FIRST.length).toBeGreaterThan(SHORT_PARTIAL.length);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("https://api.openai.com/**", (route) => route.abort());
+    await page.route("https://api.fireworks.ai/**", (route) => route.abort());
+    await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+    await page.route("**/api/summary", (route) =>
+      route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
+    );
+    await page.route("**/api/check", async (route) => {
+      const body = JSON.parse(route.request().postData() ?? "{}") as { text: string; seq: number };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          seq: body.seq,
+          level: "ok",
+          notes: ["Says he is Kevin from the phone company."],
+          reasons: [],
+          highlight: null,
+        }),
+      });
+    });
+    await openScripted(page, { helper: SARAH });
+    await sayPartial(page, SHORT_PARTIAL);
+    await say(page, FIRST);
+    await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await page.getByTestId("stop-listening").click();
+    await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+    await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "ok", { timeout: 20_000 });
+    await expect(page.getByTestId("verdict-card")).toContainText("No warning signs");
+    const stored = await storedCall(page);
+    expect(stored?.fullText).toBe(FIRST);
+    expect(stored?.checkedUpTo).toBe(stored?.fullText.length);
+  });
+
+  test("pictures: saved partly-checked call and the My calls row", async ({ page }) => {
+    await seed(page, {
+      id: "partly-proof",
+      startTime: new Date().toISOString(),
+      length: 60,
+      title: "Call from 555-0123",
+      about: [],
+      notes: ["Says he is Kevin from the phone company."],
+      fullText: FULL,
+      verdict: "ok",
+      reasons: [],
+      todoStates: {},
+      falseAlarm: false,
+      hungUp: false,
+      checked: true,
+      checkedUpTo: FIRST.length,
+      summaryFailed: true,
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(`${APP}call?id=partly-proof`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("verdict-card").getByRole("heading")).toHaveText(PARTLY_HEADING);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: "proof/378-379-partly/saved-390x844-100.png", fullPage: true });
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await page.goto(`${APP}call?id=partly-proof`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("verdict-card").getByRole("heading")).toHaveText(PARTLY_HEADING);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: "proof/378-379-partly/saved-320x568-200.png", fullPage: true });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await expect(page.getByTestId("call-row-label").first()).toHaveText("Not checked");
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: "proof/378-379-partly/my-calls-390.png" });
   });
 });
