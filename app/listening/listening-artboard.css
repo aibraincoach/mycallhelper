@@ -2407,6 +2407,15 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   box-shadow: none;
   padding: var(--v4-notes-pad);
 }
+/* Issue 334: keep a failed-save line in the Notes area under its label. */
+.listening .note-save-error {
+  flex: none;
+  margin: 0 0 8px;
+  font-family: var(--font-family);
+  font-size: max(15px, calc(15px * var(--text-scale)));
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
 .listening .note-scroll {
   flex: 1;
   min-height: 0;
