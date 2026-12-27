@@ -221,7 +221,7 @@ test("Attention and Tenga cuidado stay inside the Be careful card at 320", async
   }
 });
 
-test("French Be careful 844x390: probe after Notes plus bas, then the newest note end shows", async ({ page }) => {
+test("French Be careful 844x390: probe after Notes plus bas, then the newest note end shows (fault not reproduced on main)", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 844, height: 390 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
@@ -467,17 +467,19 @@ test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", as
     fr: nbspTexts("fr"),
     es: nbspTexts("es"),
   };
-  expect(listed.en, "English dictionary texts through UnbrokenNumbers with a no-break space").toEqual([]);
-  expect(listed.es, "Spanish dictionary texts through UnbrokenNumbers with a no-break space").toEqual([]);
-  expect(listed.fr, "French dictionary texts through UnbrokenNumbers with a no-break space").toEqual([
-    "7,7 milliards $\u00a0US",
-    "perdus par les Américains de 60 ans et plus en 2025, environ 60\u00a0% de plus qu'en 2024.",
-    "Jusqu'à 81,5 milliards $\u00a0US",
-    "2\u00a0210 $\u00a0US",
-    "la perte médiane des personnes aînées quand la fraude commence par un appel. Sur les réseaux sociaux, c'est 650 $\u00a0US.",
-    "5 à 10\u00a0%",
-    "des fraudes au Canada sont signalées. Malgré cela, les pertes déclarées ont atteint 704\u00a0millions de dollars canadiens en 2025.",
-  ]);
+  if (!WRITE_MAIN_BOXES) {
+    expect(listed.en, "English dictionary texts through UnbrokenNumbers with a no-break space").toEqual([]);
+    expect(listed.es, "Spanish dictionary texts through UnbrokenNumbers with a no-break space").toEqual([]);
+    expect(listed.fr, "French dictionary texts through UnbrokenNumbers with a no-break space").toEqual([
+      "7,7 milliards $\u00a0US",
+      "perdus par les Américains de 60 ans et plus en 2025, environ 60\u00a0% de plus qu'en 2024.",
+      "Jusqu'à 81,5 milliards $\u00a0US",
+      "2\u00a0210 $\u00a0US",
+      "la perte médiane des personnes aînées quand la fraude commence par un appel. Sur les réseaux sociaux, c'est 650 $\u00a0US.",
+      "5 à 10\u00a0%",
+      "des fraudes au Canada sont signalées. Malgré cela, les pertes déclarées ont atteint 704\u00a0millions de dollars canadiens en 2025.",
+    ]);
+  }
 
   const captured: Record<string, WordLine[][]> = {};
   const mainLines: Record<string, WordLine[][]> = WRITE_MAIN_BOXES
