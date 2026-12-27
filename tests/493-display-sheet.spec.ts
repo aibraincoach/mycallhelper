@@ -3,7 +3,8 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SARAH } from "./listening-script";
+import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
+import { installFakeCall, openRealListening, routeFakeCall, hear } from "./73-real-path";
 
 // Display sheet: focus on open, focus back to Aa on close, and the designer
 // look (bottom sheet under 700px, 16px top corners, 90% height, 18px row
@@ -236,6 +237,151 @@ test("under reduced motion the sheet still takes focus and a scrim press returns
   expect(inside).toBe(true);
   await page.getByTestId("display-backdrop").click({ position: { x: 10, y: 10 } });
   await expect(page.getByTestId("text-size-trigger")).toBeFocused();
+});
+
+test("Language option labels are Atkinson 600 at 16px times scale", async ({ page }) => {
+  for (const step of [0, 4] as const) {
+    await openDisplay(page, 390, 844, step, "normal", FULL_SHEET);
+    await expect(page.getByTestId("language-row")).toBeVisible();
+    const m = await page.evaluate(() => {
+      const select = document.querySelector<HTMLElement>("#language-select")!;
+      const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--text-scale"));
+      const cs = getComputedStyle(select);
+      return { scale, weight: cs.fontWeight, size: parseFloat(cs.fontSize), family: cs.fontFamily };
+    });
+    expect(m.weight, "option labels are Atkinson 600").toBe("600");
+    expect(m.size).toBeCloseTo(16 * m.scale, 1);
+    expect(m.family.toLowerCase()).toContain("atkinson");
+  }
+});
+
+async function openLiveDisplay(page: Page, width: number, height: number, textStep: number) {
+  await page.setViewportSize({ width, height });
+  await seedSettings(page, { textStep, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await page.getByTestId("text-size-trigger").click();
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+}
+
+async function expectSheetGoneAndWarningInView(page: Page, level: "careful" | "stop") {
+  const sheet = page.getByTestId("readability-controls");
+  await expect(sheet).toHaveAttribute("data-open", "false");
+  await expect(page.getByTestId("display-backdrop")).toHaveCount(0);
+  await expect(sheet).not.toHaveAttribute("aria-modal", "true");
+  const card = page.getByTestId(level === "stop" ? "status-stop" : "status-careful");
+  await expect(card).toBeVisible();
+  await expect(card).toBeInViewport();
+  if (level === "stop") {
+    await expect(page.getByTestId("i-hung-up")).toBeVisible();
+    await expect(page.getByTestId("i-hung-up")).toBeInViewport();
+    await expect(page.getByTestId("stop-call")).toBeVisible();
+    await expect(page.getByTestId("stop-call")).toBeInViewport();
+    await expect(page.getByTestId("advice")).toHaveAttribute("aria-live", "polite");
+    await expect(page.getByTestId("status-stop")).toContainText("Hang up now.");
+  } else {
+    await expect(page.getByTestId("stop-listening")).toBeVisible();
+    await expect(page.getByTestId("stop-listening")).toBeInViewport();
+  }
+  const focus = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    return {
+      inSheet: !!el?.closest('[data-testid="readability-controls"][data-open="true"]'),
+      onAa: el?.getAttribute("data-testid") === "text-size-trigger",
+    };
+  });
+  expect(focus.inSheet, "the keyboard is not held in the closed sheet").toBe(false);
+  expect(focus.onAa, "a warning close does not send focus back to Aa").toBe(false);
+}
+
+for (const cell of [
+  { w: 320, h: 568, step: 4 },
+  { w: 390, h: 844, step: 0 },
+] as const) {
+  const pct = cell.step === 4 ? "200%" : "100%";
+  test(`Be careful closes Display at ${cell.w}x${cell.h} ${pct}`, async ({ page }) => {
+    await openLiveDisplay(page, cell.w, cell.h, cell.step);
+    await say(page, SAMPLE_LINES[1]);
+    await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15_000 });
+    await expectSheetGoneAndWarningInView(page, "careful");
+  });
+
+  test(`STOP closes Display at ${cell.w}x${cell.h} ${pct}`, async ({ page }) => {
+    await openLiveDisplay(page, cell.w, cell.h, cell.step);
+    await say(page, SAMPLE_LINES[4]);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    await expectSheetGoneAndWarningInView(page, "stop");
+  });
+}
+
+test("Display opened by hand during Be careful stays until STOP", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("text-size-trigger").click();
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+  await say(page, SAMPLE_LINES[2]);
+  await expect(page.getByTestId("status-careful")).toBeVisible();
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+  await say(page, SAMPLE_LINES[4]);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+  await expectSheetGoneAndWarningInView(page, "stop");
+});
+
+test("Display opened by hand on a restored STOP after reload stays open", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await installFakeCall(page);
+  await routeFakeCall(page, sampleReply);
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async (helper) => {
+    const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.setHelper(helper);
+  }, SARAH);
+  await openRealListening(page);
+  await page.locator('[data-testid="said-it"]').click({ timeout: 10_000 }).catch(() => {});
+  for (const line of SAMPLE_LINES) await hear(page, line);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+
+  let release: (() => void) | null = null;
+  await page.route("**/api/transcription/secret", async (route) => {
+    if (!release) await new Promise<void>((resolve) => (release = resolve));
+    await route.fulfill({ status: 502, body: "" });
+  });
+  await page.reload();
+  await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+  await page.getByTestId("text-size-trigger").click();
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "false");
+  release!();
+});
+
+test("Escape closes Display and leaves the Help sheet under it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await page.evaluate(() => window.__myCallHelperScript!.hearing("quiet"));
+  await expect(page.getByTestId("status-quiet")).toBeVisible();
+  await page.getByTestId("quiet-more-help").click();
+  const help = page.getByRole("dialog", { name: "If I can't hear the call" });
+  await expect(help).toBeVisible();
+  await page.getByTestId("text-size-trigger").click();
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "false");
+  await expect(page.getByTestId("text-size-trigger")).toBeFocused();
+  await expect(help).toBeVisible();
 });
 
 const PICS = process.env.MCH_493_PICS;
