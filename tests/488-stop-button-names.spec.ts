@@ -218,6 +218,33 @@ const settled = (page: Page) =>
     return { changes, looks: [...seen], date: root.dataset.dateLine ?? "", dateShown: [...seen].every((x) => JSON.parse(x)[0]) };
   });
 
+// Same count as useBarFit: whole STOP card lines above the pill.
+const cardLines = (page: Page) =>
+  page.evaluate(() => {
+    const html = document.documentElement;
+    const box = document.querySelector<HTMLElement>("[data-listening-body]")!;
+    const text = document.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
+    const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
+    const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + 19) + 12;
+    const area = box.getBoundingClientRect();
+    const seen: DOMRect[] = [];
+    const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects())
+        if (r.width > 1 && r.top >= area.top - 1 && r.bottom <= area.bottom - pill + 0.5) seen.push(r);
+    }
+    let lines = 0;
+    let last: DOMRect | null = null;
+    for (const r of seen.sort((a, b) => a.bottom - b.bottom)) {
+      if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) lines += 1;
+      last = r;
+    }
+    return lines;
+  });
+
 test("the date line goes only on STOP, once, and comes back with the room", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
@@ -244,8 +271,15 @@ test("the date line goes only on STOP, once, and comes back with the room", asyn
   // Reading further down doesn't bring it back.
   await page.evaluate(() => (document.querySelector("[data-listening-body]")!.scrollTop = 80));
   expect(await settled(page)).toMatchObject({ changes: 0, date: "off", dateShown: false });
+  // At 390x500 and 200% the date stays, and at least three card lines show.
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.waitForTimeout(400);
+  const roomy = await settled(page);
+  expect(roomy, "390x500").toMatchObject({ changes: 0, date: "", dateShown: true });
+  expect(roomy.looks, "390x500").toHaveLength(1);
+  expect(await cardLines(page), "390x500 card lines").toBeGreaterThanOrEqual(3);
   // With room for three lines it shows again; without it goes, every time.
-  for (const [height, off] of [[844, false], [500, true], [844, false], [500, true]] as const) {
+  for (const [height, off] of [[844, false], [460, true], [844, false], [460, true]] as const) {
     await page.setViewportSize({ width: 390, height });
     await page.waitForTimeout(400);
     const now = await settled(page);
