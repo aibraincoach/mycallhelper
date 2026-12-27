@@ -101,20 +101,21 @@ async function loudness(page: Page, png: Buffer, regions: Record<string, Rect | 
   return page.evaluate(
     async ({ b64, regions, vw, blurPx, ringPx }) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const img = new Image();
-      img.src = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+      // img-src 'self' blocks blob: image URLs, so decode the PNG without one.
+      let img: ImageBitmap;
       try {
-        await img.decode();
+        img = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
       } catch {
         throw new Error("squint: could not decode screenshot");
       }
-      const scale = img.naturalWidth / vw;
+      const scale = img.width / vw;
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
+      canvas.width = img.width;
+      canvas.height = img.height;
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
       ctx.filter = `blur(${blurPx}px)`;
       ctx.drawImage(img, 0, 0);
+      img.close();
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       const W = canvas.width;
       const H = canvas.height;
