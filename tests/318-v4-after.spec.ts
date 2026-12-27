@@ -14,6 +14,9 @@ async function toStop(page: import("@playwright/test").Page) {
   await openScripted(page, { helper: SARAH });
   for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  // Line 4 can raise STOP before line 5 says the code. Without the quote the warning
+  // space hugs the shorter card; with the quote it is the shared 344px height.
+  await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
 }
 
 /** Record the app's own history navigations so a transient writing=1 address is not missed. */
