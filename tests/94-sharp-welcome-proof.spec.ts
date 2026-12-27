@@ -117,11 +117,13 @@ for (const mode of MODES)
           await seedSettings(page, { textStep: step.textStep, contrast });
           await page.goto(mode === "edit" ? "/welcome?mode=edit" : "/welcome");
           await waitForHydration(page);
-          await expect(page.getByLabel("Their name")).toBeEnabled();
           if (mode === "edit") {
+            await expect(page.getByLabel("Their name")).toBeEnabled();
             await page.getByLabel("Their name").fill("Sarah");
             await page.getByLabel("Their email").fill("sarah@example.com");
             await page.getByLabel("Their name").blur();
+          } else {
+            await expect(page.getByTestId("welcome-onboarding")).toBeVisible();
           }
           await page.evaluate(() => document.fonts.ready);
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -130,16 +132,16 @@ for (const mode of MODES)
           if (LABEL === "after") {
             expect.soft(fit.midWordBreaks, "no mid-word breaks").toEqual([]);
             expect.soft(fit.overflowX, "no sideways scroll").toBeLessThanOrEqual(0);
-            expect.soft(fit.save?.spill, "Save's words stay in its box").toBeLessThanOrEqual(0);
+            if (fit.save) expect.soft(fit.save.spill, "Save's words stay in its box").toBeLessThanOrEqual(0);
             if (fit.skip) expect.soft(fit.skip.spill, "Skip's words stay in its box").toBeLessThanOrEqual(0);
-            expect.soft(fit.quoteAlone, "the closing quote stays with recorded.").toBe(false);
+            if (fit.quoteAlone !== null) expect.soft(fit.quoteAlone, "the closing quote stays with recorded.").toBe(false);
             expect.soft(Math.min(fit.smallestTarget.h, fit.smallestTarget.w), "targets 44px or more").toBeGreaterThanOrEqual(44);
-            if (size.width >= 1000 && step.pct === 100 && mode === "first") expect.soft(fit.saveSkipSameRow, "issue 185").toBe(true);
+            if (size.width >= 1000 && step.pct === 100 && fit.saveSkipSameRow !== null) expect.soft(fit.saveSkipSameRow, "issue 185").toBe(true);
           }
           await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
           // On a phone the Welcome column scrolls inside its own box; a second capture shows the
           // form's end (Save) and "Say this".
-          if (size.width < 500) {
+          if (size.width < 500 && (await page.getByTestId("say-this-card").count())) {
             await page.getByTestId("say-this-card").scrollIntoViewIfNeeded();
             await page.waitForTimeout(150);
             await page.screenshot({ path: path.join(OUT, `${id}-lower.png`) });

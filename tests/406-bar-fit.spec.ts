@@ -6,6 +6,38 @@ import { previewLang } from "./i18n-helpers";
 // fits above the bar, or the More below pill shows. The bar is pinned only while at least three
 // lines of the notice show above the pill. Checked by measuring, at every size, text step and language.
 
+/** Wait until data-bar-fit, the pill, and the box heights have stayed the same for 250 ms. */
+async function settled(page: import("@playwright/test").Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const read = () => {
+          const screen = document.querySelector<HTMLElement>('[data-testid="allow-microphone-screen"]');
+          const box = document.querySelector<HTMLElement>('[data-testid="allow-scroll"]');
+          const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+          if (!screen?.dataset.barFit || !box) return null;
+          const h = (el: HTMLElement) => Math.round(el.getBoundingClientRect().height * 10) / 10;
+          return `${screen.dataset.barFit}|${pill?.dataset.shown ?? ""}|${h(box)}|${pill ? h(pill) : 0}|${h(screen)}`;
+        };
+        let last: string | null = null;
+        const start = performance.now();
+        let sameSince = start;
+        const tick = () => {
+          const now = performance.now();
+          const value = read();
+          if (value !== last) {
+            last = value;
+            sameSince = now;
+          }
+          if (value !== null && now - sameSince >= 250) resolve();
+          else if (now - start > 5000) reject(new Error(`406: bar fit did not settle: ${value}`));
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
 const SIZES = [
   [320, 568],
   [360, 640],
@@ -33,7 +65,7 @@ for (const lang of ["en", "fr", "es"] as const) {
         const cell = `${width}x${height} ${100 + step * 25}%`;
         await page.setViewportSize({ width, height });
         await page.evaluate(() => scrollTo(0, 0));
-        await page.waitForTimeout(100);
+        await settled(page);
         const m = await page.evaluate(() => {
           const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
           const box = q("allow-scroll");

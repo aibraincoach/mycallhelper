@@ -19,3 +19,4 @@ tests/74-i18n-keys.spec.ts
 tests/78-i18n-email.spec.ts
 tests/78-summary-on-nexus.spec.ts
 tests/92-no-paid-calls-guard.spec.ts
+tests/96-spacing-guard.spec.ts
