@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 import { langPreviewFlag } from "./lib/i18n/preview";
+import { securityHeaders } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
+  // Issues 330 and 335: security headers on every response, pages, assets and API alike.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV === "production") }];
+  },
   // Legacy /mycallhelper/... redirects are handled in middleware (including
   // /mycallhelper/ -> /), so Next must not strip the trailing slash first.
   skipTrailingSlashRedirect: true,
