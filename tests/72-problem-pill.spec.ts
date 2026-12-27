@@ -184,6 +184,9 @@ async function toLevel(page: Page, level: "careful" | "stop") {
   // Careful arrives on the second line: wait for both notes, as 444 does, so the "before"
   // measurement includes the second note.
   await expect(page.getByTestId("note")).toHaveCount(level === "careful" ? 2 : 5, { timeout: 10_000 });
+  // Line 4 can raise STOP before line 5 says the code. Issue 384 leaves that quote blank
+  // until a later check, and the card then grows by the quote box. Measure only after it is on the card.
+  if (level === "stop") await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
 }
 
 async function scriptProblem(page: Page, kind: "c" | "d") {
