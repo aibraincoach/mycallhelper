@@ -664,7 +664,7 @@ export const fr: Messages = {
       recorded: {
         q: "Est-ce enregistré?",
         p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
-        p3: "Vos notes sont gardées sur cet appareil, dans ce navigateur, et nulle part ailleurs. Je demande au navigateur de les garder, mais il peut quand même les effacer, par exemple si vous effacez l'historique de navigation ou si l'appareil n'a plus d'espace. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
+        p3: "Vos notes sont gardées sur cet appareil, dans ce navigateur, et nulle part ailleurs. Le navigateur peut quand même les effacer, par exemple si vous effacez l'historique de navigation ou si l'appareil n'a plus d'espace. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
         sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
       },
       person: {
