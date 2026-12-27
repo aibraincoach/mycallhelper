@@ -360,6 +360,8 @@ export const es: Messages = {
     practice: "Era una llamada de práctica.",
     realLine: "En una llamada real, guardo notas como estas para usted.",
     startReal: "Empezar una llamada real",
+    addPersonLine: "Antes de una llamada real, por favor agregue a alguien a quien pueda decirle que llame.",
+    addPersonLink: "Agregar a alguien a quien llamar",
   },
 
   /** #326: draft, not reviewer-passed. */
