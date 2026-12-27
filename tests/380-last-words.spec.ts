@@ -103,6 +103,13 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
     await expect(page.getByText("Hang up now.")).toHaveCount(0);
     await expect(page.getByTestId("after-open")).toHaveCount(0);
+    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+    await expect(page.locator("h1.listen-title")).toHaveText("Your call");
+    await expect(page).toHaveTitle("Your call · My Call Helper");
+    await expect(page.getByText("Listening", { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("buzz-indicator")).toHaveCount(0);
+    await expect(page.getByTestId("stop-listening")).toHaveCount(0);
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("");
   });
 
   test("a last Be careful line is saved as Be careful with its reason", async ({ page }) => {
@@ -399,6 +406,7 @@ test.describe("380 last words", () => {
     await page.getByTestId("after-see").click();
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+    await expect(page).toHaveTitle("Call summary · My Call Helper");
   });
 
   test("This is a false alarm after hang-up records a false alarm and shows no Well done", async ({ page }) => {
@@ -486,8 +494,9 @@ test.describe("380 last words", () => {
   });
 
   test("stop() while waitSlot waits with two checks in flight returns", async () => {
-    type Sent = { text: string; seq: number };
-    const fetchImpl = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+    const fetchImpl: typeof fetch = (_input, init) => new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    });
     let clock = 1_000;
     let n = 0;
     const countingFetch = ((...args: Parameters<typeof fetch>) => {
@@ -515,6 +524,7 @@ test.describe("380 last words", () => {
         done,
         new Promise((_, reject) => setTimeout(() => reject(new Error("finishLast did not return after stop")), 2_000)),
       ]);
+      expect(n, "stop must not send the final text on a freed slot").toBe(MAX_IN_FLIGHT);
     } finally {
       client.stop();
     }
@@ -536,6 +546,9 @@ test.describe("380 last words", () => {
     await page.waitForTimeout(SUPERSEDE_AFTER_MS + 200);
     await say(page, CAREFUL_LINE);
     await expect.poll(() => log.length, { timeout: 10_000 }).toBe(2);
+    await say(page, STOP_LINE);
+    await expect(page.getByTestId("transcript-text").last()).toContainText(STOP_LINE);
+    expect(log).toHaveLength(2);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
     await page.goto(MY_CALLS);
@@ -544,17 +557,21 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("start-card").getByRole("button")).toBeVisible({ timeout: 10_000 });
     await page.getByTestId("start-card").getByRole("button").click();
     await expect(page).not.toHaveURL(/\/my-calls\/?$/, { timeout: 10_000 });
+    expect(log, "leaving while the final text waits must send no further check").toHaveLength(2);
   });
 
   test("last check STOP without a quote: no extra check after hang-up", async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 390, height: 844 });
     const log: CheckLog = [];
+    let releaseStop!: () => void;
+    const heldStop = new Promise<void>((resolve) => { releaseStop = resolve; });
     await routeChecks(page, sampleReply, log);
     await page.route("**/api/check", async (route) => {
       const body = JSON.parse(route.request().postData() ?? "{}") as { text: string; seq: number };
       log.push({ text: body.text, seq: body.seq });
       const stopNoQuote = body.text.includes("Read me the code");
+      if (stopNoQuote) await heldStop;
       const r = stopNoQuote
         ? {
             level: "stop" as const,
@@ -583,11 +600,109 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    releaseStop();
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-    const afterHangUp = log.length;
+    await expect(page.getByTestId("stop-quote")).toHaveCount(0);
+    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
     await page.waitForTimeout(3_000);
-    expect(log.length).toBe(afterHangUp);
+    expect(log.map(({ text }) => text)).toEqual([FIRST, `${FIRST} ${STOP_LINE}`]);
   });
+
+  for (const helper of [SARAH, null] as const) {
+    for (const step of [0, 4] as const) {
+      test(`after-call STOP fit: 320x568 ${step === 0 ? "100%" : "200%"} ${helper ? "with helper" : "no helper"}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
+        await openScripted(page, { helper });
+        const firstCheck = page.waitForResponse((r) => r.url().includes("/api/check") && r.ok());
+        await say(page, FIRST);
+        await firstCheck;
+        await say(page, STOP_LINE);
+        await page.getByTestId("stop-listening").click();
+        release();
+        await expect(page.getByTestId("status-stop")).toBeVisible();
+        await expect(page.getByTestId("after-see")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(400);
+        const measure = await page.getByTestId("listen-bar").evaluate((bar) => {
+          const textRects = (el: HTMLElement) => {
+            const range = document.createRange();
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const rects: DOMRect[] = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              if (!node.textContent?.trim()) continue;
+              range.selectNodeContents(node);
+              rects.push(...[...range.getClientRects()].filter((r) => r.width > 0));
+            }
+            return rects;
+          };
+          const measureText = (el: HTMLElement) => {
+            const bounds = el.getBoundingClientRect();
+            const lines = textRects(el);
+            return {
+              x: bounds.x, y: bounds.y, right: bounds.right, bottom: bounds.bottom,
+              width: bounds.width, height: bounds.height,
+              radius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
+              lines: new Set(lines.map((r) => Math.round(r.top))).size,
+              clipped: lines.some((r) => r.left < bounds.left - 1 || r.right > bounds.right + 1 ||
+                r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1),
+            };
+          };
+          const see = measureText(bar.querySelector<HTMLElement>('[data-testid="after-see"]')!);
+          const other = measureText(bar.querySelector<HTMLElement>('[data-testid="stop-call"], [data-testid="stop-call-trust"]')!);
+          const css = getComputedStyle(bar);
+          const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
+          const card = document.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
+          const body = document.querySelector<HTMLElement>('[data-listening-body]')!;
+          const area = body.getBoundingClientRect();
+          const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-scale"));
+          const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + 19) + 12;
+          const rows = textRects(card).filter((line) => line.width > 1 && line.top >= area.top - 1 &&
+            line.bottom <= area.bottom - pill + 0.5).sort((a, b) => a.bottom - b.bottom);
+          let cardLines = 0;
+          let last: DOMRect | null = null;
+          for (const line of rows) {
+            if (!last || last.bottom - line.top < Math.min(last.height, line.height) / 2) cardLines++;
+            last = line;
+          }
+          return {
+            see, other, stack: bar.dataset.stack === "true", fit: root.dataset.barFit,
+            barWidth: bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight),
+            sideGap: other.x - see.right, cardLines,
+            scrollWidth: document.documentElement.scrollWidth,
+          };
+        });
+        console.log("380 fit", JSON.stringify(measure));
+        expect(measure.scrollWidth).toBeLessThanOrEqual(321);
+        expect(measure.see.clipped).toBe(false);
+        expect(measure.other.clipped).toBe(false);
+        expect(measure.see.height).toBeGreaterThanOrEqual(56);
+        if (helper) {
+          expect(measure.other.height).toBeGreaterThanOrEqual(56);
+          if (measure.stack) {
+            expect(measure.other.bottom).toBeLessThanOrEqual(measure.see.y);
+          } else {
+            expect(Math.abs(measure.see.width - measure.other.width)).toBeLessThan(1.5);
+            expect(measure.sideGap).toBeCloseTo(12, 0);
+          }
+          for (const action of [measure.see, measure.other]) {
+            if (action.lines > 1) expect(action.radius).toBe(24);
+          }
+        } else {
+          await expect(page.getByTestId("stop-call-trust")).toHaveCount(1);
+          if (step === 4) {
+            expect(measure.other.bottom).toBeLessThanOrEqual(measure.see.y);
+            expect(Math.abs(measure.see.width - measure.barWidth)).toBeLessThan(1.5);
+          } else {
+            expect(measure.other.right).toBeLessThanOrEqual(measure.see.x);
+          }
+        }
+        if (measure.fit === "pinned") expect(measure.cardLines).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
 
   test("French and Spanish Don't call them back drafts stay unreviewed", () => {
     expect(fr.listening.advice.stop.noCallBack).toBe("Ne les rappelez pas.");
@@ -603,6 +718,7 @@ test.describe("380 last words", () => {
     fs.mkdirSync(pics!, { recursive: true });
     const cells = [
       { w: 390, h: 844, step: 0, name: "390x844-100" },
+      { w: 320, h: 568, step: 0, name: "320x568-100" },
       { w: 320, h: 568, step: 4, name: "320x568-200" },
     ] as const;
 

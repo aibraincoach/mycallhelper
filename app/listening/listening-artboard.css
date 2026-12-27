@@ -2928,7 +2928,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   color: var(--color-v4-ink);
 }
 /* Designer, PR 507: after-call STOP. See the summary is secondary; Call is olive primary. */
-.listening .v4-stop-bar[data-after-hangup] {
+.listening .listen-bar.v4-stop-bar[data-after-hangup] {
   gap: 12px;
 }
 .listening .v4-bar-secondary {

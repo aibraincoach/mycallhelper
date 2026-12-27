@@ -252,6 +252,18 @@ export function ListeningScreen() {
   const [afterCall, setAfterCall] = useState<(AfterCallUi & { url: string }) | null>(null);
   /** Issue 380: last check after hang-up said STOP; show the STOP card, not the after-call card. */
   const [afterStop, setAfterStop] = useState(false);
+  const callEnded = !!afterCall || afterStop;
+
+  // Both the waiting card and a last-word STOP are after-call screens.
+  useLayoutEffect(() => {
+    if (!callEnded) return;
+    const before = document.title;
+    const title = `${t.listening.v4.after.realTitle} · ${t.meta.title}`;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [callEnded, t.listening.v4.after.realTitle, t.meta.title]);
   const hungUpAtEndRef = useRef(false);
   const saveDoneRef = useRef<Promise<void> | null>(null);
   // Double-tap guard (N11): a second tap of a double tap on I hung up lands where Stay here
@@ -1273,25 +1285,29 @@ export function ListeningScreen() {
     const bar = listeningBarStore.get();
     // V4-5: on the after-call screen the pill stays "Stopped listening" and there is no buzz
     // or Stop button; the bar store must not drift back on any re-run.
-    const stopShowing = !afterCall && (levelState.level === "stop" || afterStop);
+    const stopShowing = !callEnded && levelState.level === "stop";
     // One small floating bar at the bottom carries Stop on tall screens; short screens keep
     // Stop in the top bar (never two buttons).
     const bottomStop = bottomBar;
     // Slice 37 Part B: the stopped pill is driven from state here, so the bar can never drift
     // from `stopped` (stuck on "Stopped", or stuck on "Problem" after Try again succeeds).
-    const stoppedOn = !!stopped || !!afterCall;
-    const stoppedElapsedMs = stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
-    const connectingOn = connectPhase === "connecting";
-    const connectFailedOn = connectPhase === "failed";
+    const stoppedOn = !!stopped || callEnded;
+    const stoppedElapsedMs = callEnded
+      ? bar?.stoppedElapsedMs
+      : stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
+    const connectingOn = !callEnded && connectPhase === "connecting";
+    const connectFailedOn = !callEnded && connectPhase === "failed";
+    const problemOn = callEnded ? null : shownProblem;
+    const announcementOn = callEnded ? "" : announcement;
     // Issue 382: while reconnecting or after a failed reconnect with a restored warning, the
     // pill says "Not listening".
-    const notHearingOn = notHearing || restoredWarning;
+    const notHearingOn = !callEnded && (notHearing || restoredWarning);
     if (
       bar &&
       (!!bar.stopShowing !== stopShowing ||
-        (bar.problem ?? null) !== shownProblem ||
+        (bar.problem ?? null) !== problemOn ||
         !!bar.notHearing !== notHearingOn ||
-        (bar.problemAnnouncement ?? "") !== announcement ||
+        (bar.problemAnnouncement ?? "") !== announcementOn ||
         !!bar.stopped !== stoppedOn ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
         !!bar.bottomStop !== bottomStop ||
@@ -1301,9 +1317,9 @@ export function ListeningScreen() {
       listeningBarStore.set({
         ...bar,
         stopShowing,
-        problem: shownProblem,
+        problem: problemOn,
         notHearing: notHearingOn,
-        problemAnnouncement: announcement,
+        problemAnnouncement: announcementOn,
         stopped: stoppedOn,
         stoppedElapsedMs,
         bottomStop,
@@ -1311,7 +1327,7 @@ export function ListeningScreen() {
         connectFailed: connectFailedOn,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, bottomBar, connectPhase, afterCall]);
+  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, bottomBar, connectPhase, callEnded]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1699,7 +1715,7 @@ export function ListeningScreen() {
           </p>
         ) : null}
         <h1 className="listen-title">
-          {afterCall
+          {callEnded
             ? t.listening.v4.after.realTitle
             : isDemo
               ? plainTitle
