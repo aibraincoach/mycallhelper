@@ -18,16 +18,19 @@ async function toStop(page: import("@playwright/test").Page) {
 
 /** Record the app's own history navigations so a transient writing=1 address is not missed. */
 async function recordNav(page: import("@playwright/test").Page) {
-  await page.evaluate(() => {
+  // Install before Next loads, so the router cannot keep the native pushState.
+  await page.addInitScript(() => {
     const w = window as unknown as { __mchNav: string[] };
-    w.__mchNav = [];
+    try {
+      w.__mchNav = JSON.parse(sessionStorage.getItem("__mchNav") || "[]") as string[];
+    } catch {
+      w.__mchNav = [];
+    }
     const rec = () => {
       const url = location.pathname + location.search;
       w.__mchNav.push(url);
-      // Keep the log across the client navigation onto the call page.
       sessionStorage.setItem("__mchNav", JSON.stringify(w.__mchNav));
     };
-    sessionStorage.removeItem("__mchNav");
     const push = history.pushState.bind(history);
     const replace = history.replaceState.bind(history);
     history.pushState = function (...args: Parameters<History["pushState"]>) {
@@ -65,6 +68,7 @@ async function expectWritingPass(page: import("@playwright/test").Page, timeout:
 }
 
 test("I hung up: green card, countdown 5 to 0, then the summary opens", async ({ page }) => {
+  await recordNav(page);
   await toStop(page);
   const t0 = Date.now();
   await page.getByTestId("i-hung-up").click();
@@ -77,7 +81,6 @@ test("I hung up: green card, countdown 5 to 0, then the summary opens", async ({
   await expect(page.getByTestId("note").last()).toContainText("You hung up.");
   await expect(page.getByTestId("after-stay")).toHaveText("Stay here");
   await expect(page.getByTestId("after-open")).toHaveText("Open now");
-  await recordNav(page);
   // Countdown ticks: 4 seconds within ~1.5s.
   await expect(card).toContainText("Summary opening in 4 seconds", { timeout: 2_500 });
   // At 0 it opens the summary (sample end: /call?...&writing=1).
@@ -86,11 +89,11 @@ test("I hung up: green card, countdown 5 to 0, then the summary opens", async ({
 });
 
 test("Open now navigates at once", async ({ page }) => {
+  await recordNav(page);
   await toStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
   const t0 = Date.now();
-  await recordNav(page);
   await page.getByTestId("after-open").click();
   await expect(page.getByTestId("after-card")).toContainText("Opening your summary…");
   await expectWritingPass(page, 3_000);
@@ -99,6 +102,7 @@ test("Open now navigates at once", async ({ page }) => {
 
 test("Stay here stops the countdown: nothing navigates for 30s; See the summary opens it", async ({ page }) => {
   test.setTimeout(75_000);
+  await recordNav(page);
   await toStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
@@ -110,12 +114,12 @@ test("Stay here stops the countdown: nothing navigates for 30s; See the summary 
   await page.waitForTimeout(30_000);
   expect(page.url(), "still on the call screen after 30s").toMatch(/\/listening/);
   await expect(page.getByTestId("after-card")).toBeVisible();
-  await recordNav(page);
   await page.getByTestId("after-see").click();
   await expectWritingPass(page, 3_000);
 });
 
 test("Stop with no warning: the grey card with I've stopped listening and the same countdown", async ({ page }) => {
+  await recordNav(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
   await routeChecks(page, sampleReply);
@@ -130,7 +134,6 @@ test("Stop with no warning: the grey card with I've stopped listening and the sa
   await expect(card).toContainText("Everything they said is still below.");
   await expect(page.getByTestId("after-stay")).toBeVisible();
   await expect(page.getByTestId("after-open")).toBeVisible();
-  await recordNav(page);
   await page.getByTestId("after-open").click();
   await expectWritingPass(page, 3_000);
 });
@@ -172,6 +175,7 @@ for (const vp of [
 
 test("V4-5 after card: same warning space (nothing moves), focus on the heading, count pauses while hidden", async ({ page }) => {
   test.setTimeout(60_000);
+  await recordNav(page);
   await toStop(page);
   const boxes = () =>
     page.evaluate(() => {
@@ -213,15 +217,14 @@ test("V4-5 after card: same warning space (nothing moves), focus on the heading,
     Object.defineProperty(document, "hidden", { value: false, configurable: true });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await recordNav(page);
   await expectWritingPass(page, 9_000);
 });
 
 test("Open now tapped at once waits for the save, then opens a saved call", async ({ page }) => {
+  await recordNav(page);
   await toStop(page);
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
-  await recordNav(page);
   await page.getByTestId("after-open").click();
   await expectWritingPass(page, 5_000);
   // The call was saved before navigation: no call-not-found, active session cleared.
