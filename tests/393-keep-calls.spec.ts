@@ -97,8 +97,12 @@ test("Help pictures at 390x844 100% and 320x568 200%", async ({ page }) => {
     await seedSettings(page, { textStep: shot.textStep, contrast: "normal" });
     await page.goto("/help#recorded");
     await waitForHydration(page);
-    await expect(page.getByTestId("help-article")).toContainText(DESIGNER);
+    const answer = page.getByTestId("help-a-recorded");
+    await expect(answer).toContainText(DESIGNER);
+    await answer.locator("p").filter({ hasText: "nowhere else" }).evaluate((el) => {
+      el.scrollIntoView({ block: "center" });
+    });
     fs.mkdirSync(dir, { recursive: true });
-    await page.screenshot({ path: path.join(dir, shot.name), fullPage: true });
+    await page.screenshot({ path: path.join(dir, shot.name) });
   }
 });
