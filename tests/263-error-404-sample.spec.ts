@@ -416,7 +416,7 @@ test.describe("sample call end", () => {
     const m = await page.evaluate(() => {
       const bar = document.querySelector('[data-testid="practice-bar"]')!;
       const line1 = bar.querySelector("p")!;
-      const line2 = bar.querySelectorAll("p")[1]!;
+      const line2 = bar.querySelector('[class*="practiceLine2"]')!;
       const start = bar.querySelector("button")!;
       const l1 = getComputedStyle(line1), l2 = getComputedStyle(line2), sc = getComputedStyle(start);
       const br = bar.getBoundingClientRect(), sr = start.getBoundingClientRect();
