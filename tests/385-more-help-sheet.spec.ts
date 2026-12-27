@@ -332,3 +332,31 @@ test("385 pinned at 320x568 200%: STOP arriving closes the sheet at once", async
   await expect(sheet).toHaveCount(0);
   expect(await page.evaluate(() => window.__myCallHelperScriptOpen)).toBe(1);
 });
+
+test("385 focus stays on Back when the sheet pins or unpins", async ({ page }) => {
+  // Fits at 100% (unpinned), then 200% makes the content taller than the sheet: it pins.
+  await openQuiet(page, 320, 568, 0);
+  await page.getByTestId("quiet-more-help").click();
+  const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAttribute("data-pinned", "false");
+  const back = sheet.getByRole("button", { name: "Back to the call" });
+  await back.focus();
+  await expect(back).toBeFocused();
+  await page.evaluate(() => document.documentElement.setAttribute("data-text-step", "4"));
+  await expect(sheet).toHaveAttribute("data-pinned", "true");
+  await expect(back).toBeFocused();
+
+  // Pinned at 200%, then 100% unpins: focus stays on Back the other way too.
+  await openQuiet(page, 320, 568, 4);
+  await page.getByTestId("quiet-more-help").click();
+  const sheet2 = page.getByRole("dialog", { name: "If I can't hear the call" });
+  await expect(sheet2).toBeVisible();
+  await expect(sheet2).toHaveAttribute("data-pinned", "true");
+  const back2 = sheet2.getByRole("button", { name: "Back to the call" });
+  await back2.focus();
+  await expect(back2).toBeFocused();
+  await page.evaluate(() => document.documentElement.setAttribute("data-text-step", "0"));
+  await expect(sheet2).toHaveAttribute("data-pinned", "false");
+  await expect(back2).toBeFocused();
+});

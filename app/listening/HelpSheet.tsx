@@ -26,6 +26,9 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const endRef = useRef<HTMLSpanElement | null>(null);
+  const backRef = useRef<HTMLButtonElement | null>(null);
+  const pinnedRef = useRef(false);
+  const restoreBackFocus = useRef(false);
   const [pinned, setPinned] = useState(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -38,7 +41,12 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
     if (!el) return;
     const check = () => {
       const over = el.scrollHeight > el.clientHeight + 0.5;
-      setPinned((was) => (was === over ? was : over));
+      if (over === pinnedRef.current) return;
+      // A flip moves Back between the flow and the pinned footer, which unmounts and mounts
+      // it: remember whether it had focus so the new button gets it back after the flip.
+      restoreBackFocus.current = document.activeElement === backRef.current;
+      pinnedRef.current = over;
+      setPinned(over);
     };
     check();
     const ro = new ResizeObserver(check);
@@ -50,6 +58,13 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
       window.removeEventListener("resize", check);
     };
   }, []);
+
+  // After a flip, give focus back to the new Back button if the old one had it.
+  useLayoutEffect(() => {
+    if (!restoreBackFocus.current) return;
+    restoreBackFocus.current = false;
+    backRef.current?.focus();
+  }, [pinned]);
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -86,7 +101,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   }, []);
 
   const back = (
-    <button type="button" className={`button button-primary ${styles.back}`} onClick={() => closeRef.current()}>
+    <button ref={backRef} type="button" className={`button button-primary ${styles.back}`} onClick={() => closeRef.current()}>
       {t.back}
     </button>
   );
