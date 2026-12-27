@@ -164,9 +164,10 @@ async function openSource(
   demoSample: boolean,
   fixture: string | null,
   signal?: AbortSignal,
+  onSampleEnded?: () => void,
 ): Promise<AudioSource> {
   if (scripted) return { stream: scriptedStream(), stop: () => {} };
-  if (demoSample) return openDemoSampleCall({ signal });
+  if (demoSample) return openDemoSampleCall({ signal, onEnded: onSampleEnded });
   if (fixture) return openFixture(fixture);
   return openMicrophone();
 }
@@ -704,7 +705,7 @@ export function ListeningScreen() {
   }, [connect, router]);
 
   const endListening = useCallback(
-    async (hungUp: boolean) => {
+    async (hungUp: boolean, sampleEnd = false) => {
       if (savingRef.current) return;
       savingRef.current = true;
       const call = callRef.current;
@@ -720,6 +721,18 @@ export function ListeningScreen() {
       // finishes: silence first, then the end-of-call writes below.
       sourceRef.current?.stop();
       sourceRef.current = null;
+      // Issue 397: end the demo session independently of storage. Give its
+      // final committed words a short chance to arrive before closing it.
+      const sampleFinish = sampleEnd && call?.demo ? (async () => {
+        const session = listeningRef.current;
+        try {
+          await session?.finish(1500);
+        } finally {
+          connectRunRef.current += 1;
+          session?.close();
+          if (listeningRef.current === session) listeningRef.current = null;
+        }
+      })().catch(() => {}) : null;
       if (call) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
       }
@@ -753,7 +766,8 @@ export function ListeningScreen() {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
           finish: async () => {
-            await listeningRef.current?.finish();
+            if (sampleFinish) await sampleFinish;
+            else await listeningRef.current?.finish();
           },
           close: () => {
             // Issue 195: a connect still pending closes its own session when it lands. Not
@@ -775,9 +789,9 @@ export function ListeningScreen() {
     [router],
   );
 
-  const stopListeningRef = useRef<() => void>(() => {});
+  const stopListeningRef = useRef<(sampleEnd?: boolean) => void>(() => {});
   const startRunRef = useRef(0);
-  stopListeningRef.current = () => void endListening(false);
+  stopListeningRef.current = (sampleEnd = false) => void endListening(false, sampleEnd);
 
   // Designer 4:02Z: Cancel (bottom bar) and Go back (failed card) leave the connecting screen
   // for where the person came from, closing the microphone and superseding the pending start.
@@ -805,6 +819,7 @@ export function ListeningScreen() {
   // Open the audio source and the call, then connect.
   useEffect(() => {
     let cancelled = false;
+    let sampleEndTimer: ReturnType<typeof setTimeout> | undefined;
     // The demo sample's mid-open cancel: aborting stops a discarded run from
     // connecting or starting after a double-run or an unmount mid-fetch.
     const controller = new AbortController();
@@ -839,7 +854,12 @@ export function ListeningScreen() {
         }
       }
       try {
-        source = await openSource(scriptedRef.current, demoSample, fixture, controller.signal);
+        source = await openSource(scriptedRef.current, demoSample, fixture, controller.signal, () => {
+          // A little silence after the recording lets the last transcript arrive.
+          sampleEndTimer = setTimeout(() => {
+            if (!cancelled && !savingRef.current && sourceRef.current === source) stopListeningRef.current(true);
+          }, 750);
+        });
       } catch (error) {
         if (cancelled) return;
         if (realMicrophone) spendStart();
@@ -938,6 +958,7 @@ export function ListeningScreen() {
     })();
     return () => {
       cancelled = true;
+      if (sampleEndTimer !== undefined) clearTimeout(sampleEndTimer);
       controller.abort();
       setTimeout(() => {
         if (startRunRef.current === run) spendStart();

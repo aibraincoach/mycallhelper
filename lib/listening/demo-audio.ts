@@ -31,6 +31,8 @@ let held: AudioContext | null = null;
 let active: AudioBufferSourceNode | null = null;
 
 function forget(source: AudioBufferSourceNode): void {
+  // Stopping or replacing a sample is not the recording's natural end.
+  source.onended = null;
   try {
     source.stop();
   } catch {
@@ -68,7 +70,7 @@ export function heldDemoAudio(): AudioContext | null {
  * cancels a mid-open sample: an aborted open never connects or starts, so a
  * React double-run or a navigation mid-fetch stays silent.
  */
-export async function openDemoSampleCall(input: { signal?: AbortSignal } = {}): Promise<AudioSource> {
+export async function openDemoSampleCall(input: { signal?: AbortSignal; onEnded?: () => void } = {}): Promise<AudioSource> {
   const signal = input.signal;
   const aborted = () => signal?.aborted === true;
   const response = await fetch(DEMO_SAMPLE_WAV_PATH);
@@ -102,6 +104,9 @@ export async function openDemoSampleCall(input: { signal?: AbortSignal } = {}): 
   // module connects to ctx.destination; the microphone and fixtures never do.
   source.connect(ctx.destination);
   active = source;
+  source.onended = () => {
+    if (active === source && !aborted()) input.onEnded?.();
+  };
   const when = ctx.currentTime + 0.25;
   source.start(when);
   let anchor = 0;
