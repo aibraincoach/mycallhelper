@@ -99,7 +99,7 @@ test.describe("378/379 unchecked", () => {
     await page.clock.fastForward(20_000);
     await page.waitForTimeout(500);
     await expect(status).toHaveText("Not checking");
-    await expect(status.locator("svg")).toBeVisible();
+    await expect(status.locator(".bar-status-mark")).toBeVisible();
 
     release!();
     await expect(status).toHaveText("No warning signs");

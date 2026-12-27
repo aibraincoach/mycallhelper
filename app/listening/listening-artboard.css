@@ -2200,7 +2200,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 @media (max-width: 380px) {
   .v4-pill {
-    gap: 6px;
+    gap: 8px;
     padding-left: 10px;
     padding-right: 10px;
   }
@@ -2214,10 +2214,28 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
     display: none;
   }
 }
-.v4-pill-mark {
+.v4-pill-mark,
+.listening .bar-status-off .bar-status-mark,
+.listening .v4-not-hearing-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  width: 0.9em;
-  height: 0.9em;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  border-style: solid;
+  border-color: currentColor;
+  border-width: max(1.5px, 0.1em);
+  border-radius: 50%;
+  color: inherit;
+  line-height: 1;
+}
+.v4-mark-bang {
+  font-family: var(--font-family);
+  font-size: 0.7em;
+  font-weight: 800;
+  line-height: 1;
 }
 
 /* Header: meta line + Literata title. */
@@ -2373,8 +2391,6 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 }
 .listening .v4-not-hearing-mark {
   flex: none;
-  width: 1em;
-  height: 1em;
 }
 .listening .v4-not-hearing button {
   min-height: 44px;
@@ -2516,10 +2532,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   color: var(--color-ink);
 }
 .listening .bar-status-off .bar-status-mark {
-  display: block;
+  display: inline-flex;
   flex: none;
-  width: 0.9em;
-  height: 0.9em;
 }
 /* Issue 379 (designer, 2026-12-26): "Checking…" before the first check answers: muted, no mark. */
 .listening .bar-status-checking {

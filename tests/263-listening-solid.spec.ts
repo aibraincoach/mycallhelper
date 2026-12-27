@@ -525,7 +525,9 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(failed).toContainText("Check your internet, then press Try again.");
     await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
-    await expect(page.getByTestId("listen-bar")).toHaveCount(0);
+    await expect(page.getByTestId("listen-bar")).toBeVisible();
+    await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+    await expect(page.getByTestId("connect-close")).toBeVisible();
     await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
     await expect(page.getByTestId("top-connecting")).toHaveCount(0);
     const card = await page.evaluate(() => {

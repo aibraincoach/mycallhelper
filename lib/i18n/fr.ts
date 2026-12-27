@@ -458,6 +458,7 @@ export const fr: Messages = {
       tryingAgain: "Nouvel essai…",
       goBack: "Retour",
       cancel: "Annuler",
+      close: "Fermer",
     },
     stopButton: "Arrêter",
     hangUpRule: "Raccrochez si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou votre écran.",

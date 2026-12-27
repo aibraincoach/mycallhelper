@@ -1986,12 +1986,13 @@ export function ListeningScreen() {
       {/* Owner (issues 250, 465): the words as they are spoken, above the bottom bar. */}
       {liveShown ? <LiveWords place="bar" segments={allSegments} muted={notHearing} /> : null}
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
-          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
-          initial connect fails so the problem card is the only message. */}
+          pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). After a failed
+          connect the bar stays at every height: Not listening and Close, or Connecting and Cancel
+          while Try again runs. */}
       {/* Issue 382: with a restored warning the warning's own bar shows while reconnecting and
           after a failed reconnect (STOP: I hung up + Call Sarah; Be careful: the status bar with
           Stop), the same as when connected. */}
-      {(restoredWarning ? stopChip || bottomBar : (bottomBar || (connected && stopChip) || afterCall || afterStop) && !connectFailed) ? (
+      {(restoredWarning ? stopChip || bottomBar : connectFailed || bottomBar || (connected && stopChip) || afterCall || afterStop) ? (
         connected || restoredWarning ? (
           afterStop ? (
             /* Designer, PR 507: after-call STOP. See the summary, then Call. No automatic move. */
@@ -2150,9 +2151,25 @@ export function ListeningScreen() {
             </button>
           </div>
           )
+        ) : connectFailed && !connectRetrying ? (
+          /* Issue 492: after a failed connect, Not listening and Close. The card keeps Try again. */
+          <div className="listen-bar listen-bar-failed" data-testid="listen-bar">
+            <span className="bar-status bar-status-off" data-testid="bar-status">
+              <NotHearingMark className="bar-status-mark" />
+              {t.listening.v4.notListening}
+            </span>
+            <button
+              type="button"
+              className="v4-bar-secondary v4-bar-hug"
+              onClick={goBack}
+              data-testid="connect-close"
+            >
+              {words.connecting.close}
+            </button>
+          </div>
         ) : (
           /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, black Cancel pill
-             in the Stop button's place; no timer yet. */
+             in the Stop button's place; no timer yet. Try again uses this same bar. */
           <div className="listen-bar listen-bar-connecting" data-testid="listen-bar">
             <span className="listen-connect-label" data-testid="connecting-bar-label">
               {words.connecting.line}

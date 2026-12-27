@@ -453,6 +453,7 @@ export const es: Messages = {
       tryingAgain: "Reintentando…",
       goBack: "Volver",
       cancel: "Cancelar",
+      close: "Cerrar",
     },
     stopButton: "Parar",
     hangUpRule: "Cuelgue si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o su pantalla.",
