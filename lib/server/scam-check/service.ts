@@ -53,10 +53,18 @@ const ASTRA_MODEL = "gpt-6.3-astra";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-const PROMPT_DIR = path.join(process.cwd(), "lib", "server", "scam-check", "prompts");
+/** Tests only: read the prompts from another folder (null puts the real one back). */
+let promptDirOverride: string | null = null;
+export function setPromptDirForTests(dir: string | null): void {
+  promptDirOverride = dir;
+}
+
+function promptDir(): string {
+  return promptDirOverride ?? path.join(process.cwd(), "lib", "server", "scam-check", "prompts");
+}
 
 function loadPrompt(name: "check" | "summary"): string {
-  return readFileSync(path.join(PROMPT_DIR, `${name}.md`), "utf8");
+  return readFileSync(path.join(promptDir(), `${name}.md`), "utf8");
 }
 
 function requireKey(name: "NEXUS_API_KEY" | "OPENAI_API_KEY"): string {
@@ -263,15 +271,14 @@ export function runCheck(input: {
   lang?: CheckLang;
 }): Promise<CallOutcome<CheckResult>> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const system = checkSystemText(input.lang);
   const user = JSON.stringify({ text: input.text, last_level: input.lastLevel });
-  return timed(
-    () =>
-      input.provider === "astra"
-        ? callAstra(system, user, "scam_check", CHECK_JSON_SCHEMA, astraCheckEffort(), timeoutMs)
-        : callNexus(system, user, timeoutMs),
-    validateCheck,
-  );
+  return timed(async () => {
+    // Issue 331: inside timed(), so a prompt that cannot be read is an error result, not a throw.
+    const system = checkSystemText(input.lang);
+    return input.provider === "astra"
+      ? callAstra(system, user, "scam_check", CHECK_JSON_SCHEMA, astraCheckEffort(), timeoutMs)
+      : callNexus(system, user, timeoutMs);
+  }, validateCheck);
 }
 
 /**
@@ -288,13 +295,12 @@ export function runSummary(input: {
   lang?: SummaryLang;
 }): Promise<CallOutcome<SummaryResult>> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const system = summarySystemText(input.lang);
   const user = JSON.stringify({ text: input.text });
-  return timed(
-    () =>
-      input.provider === "astra"
-        ? callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined, timeoutMs)
-        : callNexus(system, user, timeoutMs),
-    validateSummary,
-  );
+  return timed(async () => {
+    // Issue 331: inside timed(), so a prompt that cannot be read is an error result, not a throw.
+    const system = summarySystemText(input.lang);
+    return input.provider === "astra"
+      ? callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined, timeoutMs)
+      : callNexus(system, user, timeoutMs);
+  }, validateSummary);
 }
