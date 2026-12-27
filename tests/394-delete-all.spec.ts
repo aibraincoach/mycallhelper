@@ -10,6 +10,8 @@ import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 const TITLE = "Delete all your calls?";
 const LINE = (n: number) =>
   `This deletes all ${n} calls and their notes from this device. You can't undo this.`;
+const TITLE_ONE = "Delete your saved call?";
+const LINE_ONE = "This deletes your saved call and its notes from this device. You can't undo this.";
 const SAVE_FAILED = "Couldn't save. Try again.";
 
 function callRecord(id: string, title: string) {
@@ -204,41 +206,41 @@ test("Delete all calls is at least 56px tall and 24px below the last call", asyn
   expect(metrics!.gap, "Delete all calls sits 24px below the last call").toBeLessThanOrEqual(25);
 });
 
-test("Delete all pictures at 390x844 100% and 320x568 200%", async ({ page }) => {
+test("Delete all pictures for one call and several calls", async ({ page }) => {
   const dir = process.env.MCH_394_PICS;
   test.skip(!dir, "pictures only when MCH_394_PICS is set");
   if (!dir) return;
   fs.mkdirSync(dir, { recursive: true });
-  for (const shot of [
-    { width: 390, height: 844, textStep: 0, tag: "390x844-100" },
-    { width: 320, height: 568, textStep: 4, tag: "320x568-200" },
-  ] as const) {
-    await page.setViewportSize({ width: shot.width, height: shot.height });
-    await seedSettings(page, { textStep: shot.textStep, contrast: "normal" });
-    await seedTwoCallsAndHelper(page);
-    const button = page.getByRole("button", { name: "Delete all calls" });
-    await page.getByTestId("call-list").evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    await expect.poll(async () => page.evaluate(() => {
-      const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
-      if (!pill) return true;
-      const css = getComputedStyle(pill);
-      return css.visibility === "hidden" || Number.parseFloat(css.opacity) === 0;
-    })).toBe(true);
-    await page.screenshot({ path: path.join(dir, `394-list-${shot.tag}.png`) });
-    await button.click();
-    const dialog = page.getByRole("dialog", { name: TITLE });
-    await expect(dialog).toBeVisible();
-    await dialog.evaluate((el) => {
-      el.scrollTop = 0;
-    });
-    await page.screenshot({ path: path.join(dir, `394-confirm-${shot.tag}.png`) });
-    await dialog.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    await page.screenshot({ path: path.join(dir, `394-confirm-buttons-${shot.tag}.png`) });
-    await page.getByRole("button", { name: "Keep my calls" }).click();
+  for (const count of [1, 2] as const) {
+    const many = count > 1;
+    for (const shot of [
+      { width: 390, height: 844, textStep: 0, tag: "390x844-100" },
+      { width: 320, height: 568, textStep: 0, tag: "320x568-100" },
+      { width: 320, height: 568, textStep: 4, tag: "320x568-200" },
+      { width: 844, height: 390, textStep: 0, tag: "844x390" },
+    ] as const) {
+      await page.setViewportSize({ width: shot.width, height: shot.height });
+      await seedSettings(page, { textStep: shot.textStep, contrast: "normal" });
+      if (many) await seedTwoCallsAndHelper(page);
+      else await seedCalls(page, [callRecord("delete-all-one-pic", "Call from the doctor")]);
+      const button = page.getByRole("button", { name: "Delete all calls" });
+      await page.getByTestId("call-list").evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await expect.poll(async () => page.evaluate(() => {
+        const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+        if (!pill) return true;
+        const css = getComputedStyle(pill);
+        return css.visibility === "hidden" || Number.parseFloat(css.opacity) === 0;
+      })).toBe(true);
+      const kind = many ? "many" : "one";
+      await page.screenshot({ path: path.join(dir, `394-${kind}-list-${shot.tag}.png`) });
+      await button.click();
+      const dialog = page.getByRole("dialog", { name: many ? TITLE : TITLE_ONE });
+      await expect(dialog).toBeVisible();
+      await page.screenshot({ path: path.join(dir, `394-${kind}-confirm-${shot.tag}.png`) });
+      await page.getByRole("button", { name: many ? "Keep my calls" : "Keep my call", exact: true }).click();
+    }
   }
 });
 
@@ -332,12 +334,66 @@ test("with only a call still running, Delete all calls is not shown", async ({ p
   await expect(page.getByRole("button", { name: "Delete all calls" })).toHaveCount(0);
 });
 
-test("one saved call does not read as all 1 calls", async ({ page }) => {
+test("one saved call uses the designer singular confirm, and the list button stays Delete all calls", async ({ page }) => {
   await seedCalls(page, [callRecord("delete-all-one", "Call from the doctor")]);
+  await expect(page.getByRole("button", { name: "Delete all calls" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  const dialog = page.getByRole("dialog", { name: TITLE_ONE });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(TITLE_ONE);
+  await expect(dialog).toContainText(LINE_ONE);
+  await expect(dialog).not.toContainText("all 1 calls");
+  await expect(dialog).not.toContainText(TITLE);
+  await expect(dialog.getByRole("button", { name: "Keep my call", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Keep my calls", exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Delete all", exact: true })).toHaveCount(0);
+  const order = await dialog.evaluate((el) => {
+    const buttons = Array.from(el.querySelectorAll("button")).map((b) => b.textContent?.trim());
+    return buttons;
+  });
+  expect(order[0], "Keep my call comes first").toBe("Keep my call");
+  expect(order[1], "Delete comes second").toBe("Delete");
+  await expect(dialog.getByRole("button", { name: "Keep my call", exact: true })).toBeFocused();
+});
+
+test("from 2 calls up the confirm words stay as ruled", async ({ page }) => {
+  await seedTwoCallsAndHelper(page);
   await page.getByRole("button", { name: "Delete all calls" }).click();
   const dialog = page.getByRole("dialog", { name: TITLE });
   await expect(dialog).toBeVisible();
-  await expect(dialog).not.toContainText("all 1 calls");
+  await expect(dialog).toContainText(TITLE);
+  await expect(dialog).toContainText(LINE(2));
+  await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Delete all", exact: true })).toBeVisible();
+});
+
+test("singular confirm strings are filled in English, French, and Spanish", async () => {
+  const { en } = await import("../lib/i18n/en");
+  const { fr } = await import("../lib/i18n/fr");
+  const { es } = await import("../lib/i18n/es");
+  const { frReviewed } = await import("../lib/i18n/fr.reviewed");
+  const { esReviewed } = await import("../lib/i18n/es.reviewed");
+  for (const dict of [en, fr, es]) {
+    expect(dict.myCalls.deleteAllLineOne.trim(), "deleteAllLineOne").not.toBe("");
+    expect(dict.myCalls.deleteAllTitleOne.trim(), "deleteAllTitleOne").not.toBe("");
+    expect(dict.myCalls.deleteAllKeepOne.trim(), "deleteAllKeepOne").not.toBe("");
+    expect(dict.myCalls.deleteAllConfirmOne.trim(), "deleteAllConfirmOne").not.toBe("");
+  }
+  expect(en.myCalls.deleteAllTitleOne).toBe(TITLE_ONE);
+  expect(en.myCalls.deleteAllLineOne).toBe(LINE_ONE);
+  expect(en.myCalls.deleteAllKeepOne).toBe("Keep my call");
+  expect(en.myCalls.deleteAllConfirmOne).toBe("Delete");
+  expect(en.myCalls.deleteAllCalls).toBe("Delete all calls");
+  for (const key of [
+    "myCalls.deleteAllTitleOne",
+    "myCalls.deleteAllLineOne",
+    "myCalls.deleteAllKeepOne",
+    "myCalls.deleteAllConfirmOne",
+  ] as const) {
+    expect(frReviewed[key], key).toBe(false);
+    expect(esReviewed[key], key).toBe(false);
+  }
 });
 
 test("if reading calls fails, Delete all still opens with the calls on screen", async ({ page }) => {
@@ -459,4 +515,125 @@ test("Delete all calls stays clear of More below, and More below is gone at the 
     expect(end.shown, `${shot.width}x${shot.height}: More below is gone at the end`).toBe(false);
   }
   }
+});
+
+async function dialogButtonsOnScreen(page: Page, keepName: string, deleteName: string) {
+  return page.evaluate(({ keepName, deleteName, height }) => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    const buttons = dialog ? Array.from(dialog.querySelectorAll("button")) : [];
+    const keep = buttons.find((b) => b.textContent?.trim() === keepName);
+    const del = buttons.find((b) => b.textContent?.trim() === deleteName);
+    const box = (el: HTMLElement | undefined) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+    };
+    const d = dialog?.getBoundingClientRect();
+    return {
+      keep: box(keep),
+      del: box(del),
+      dialog: d ? { top: d.top, bottom: d.bottom } : null,
+      height,
+      pinned: dialog?.getAttribute("data-pinned") === "true",
+    };
+  }, { keepName, deleteName, height: page.viewportSize()?.height ?? 0 });
+}
+
+test("at 320x568 200% the confirm buttons stay on screen, the words scroll, and More below shows", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seedTwoCallsAndHelper(page);
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  const dialog = page.getByRole("dialog", { name: TITLE });
+  await expect(dialog).toBeVisible();
+  const open = await dialogButtonsOnScreen(page, "Keep my calls", "Delete all");
+  expect(open.keep, "Keep my calls is on the dialog").not.toBeNull();
+  expect(open.del, "Delete all is on the dialog").not.toBeNull();
+  expect(open.keep!.top, "Keep my calls top is on screen").toBeGreaterThanOrEqual(-0.5);
+  expect(open.keep!.bottom, "Keep my calls bottom is on screen").toBeLessThanOrEqual(568.5);
+  expect(open.del!.top, "Delete all top is on screen").toBeGreaterThanOrEqual(-0.5);
+  expect(open.del!.bottom, "Delete all bottom is on screen").toBeLessThanOrEqual(568.5);
+  expect(open.pinned, "buttons are pinned while the words are taller than the dialog").toBe(true);
+  const pill = dialog.locator('[data-testid="more-below"][data-shown="true"] button');
+  await expect(pill, "More below shows while the end is below").toBeVisible();
+  await expect(pill).toHaveText("More below ↓");
+  const scrolled = await dialog.evaluate((el) => {
+    const sc = el.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    if (!sc) return { canScroll: false, moved: false };
+    const before = sc.scrollTop;
+    sc.scrollTop = sc.scrollHeight;
+    return { canScroll: sc.scrollHeight > sc.clientHeight + 0.5, moved: sc.scrollTop > before };
+  });
+  expect(scrolled.canScroll, "the words scroll above the buttons").toBe(true);
+  expect(scrolled.moved, "the words scroll").toBe(true);
+  const after = await dialogButtonsOnScreen(page, "Keep my calls", "Delete all");
+  expect(after.keep!.bottom, "Keep my calls stays on screen after the words scroll").toBeLessThanOrEqual(568.5);
+  expect(after.del!.bottom, "Delete all stays on screen after the words scroll").toBeLessThanOrEqual(568.5);
+});
+
+test("at 320x568 200% one saved call also pins Keep my call and Delete", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seedCalls(page, [callRecord("delete-all-one-pin", "Call from the doctor")]);
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  const dialog = page.getByRole("dialog", { name: TITLE_ONE });
+  await expect(dialog).toBeVisible();
+  const open = await dialogButtonsOnScreen(page, "Keep my call", "Delete");
+  expect(open.keep, "Keep my call is on the dialog").not.toBeNull();
+  expect(open.del, "Delete is on the dialog").not.toBeNull();
+  expect(open.keep!.bottom, "Keep my call bottom is on screen").toBeLessThanOrEqual(568.5);
+  expect(open.del!.bottom, "Delete bottom is on screen").toBeLessThanOrEqual(568.5);
+});
+
+test("where the confirm fits, the dialog is not pinned", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await seedTwoCallsAndHelper(page);
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  const dialog = page.getByRole("dialog", { name: TITLE });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute("data-pinned", "false");
+  await expect(dialog.locator('[data-testid="delete-all-pin"]')).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Delete all", exact: true })).toBeVisible();
+  const fit = await dialog.evaluate((el) => {
+    const sc = el.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    if (!sc) return { fits: true };
+    return { fits: sc.scrollHeight <= sc.clientHeight + 1 };
+  });
+  expect(fit.fits, "everything fits so the dialog looks as it does now").toBe(true);
+});
+
+test("when the confirm is pinned, focus stays inside, Escape and Keep work, also while deleting", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seedTwoCallsAndHelper(page);
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  const dialog = page.getByRole("dialog", { name: TITLE });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("call-row")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
+  await page.getByRole("button", { name: "Keep my calls" }).click();
+  await expect(page.getByRole("dialog", { name: TITLE })).toHaveCount(0);
+  await expect(page.getByTestId("call-row")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  await holdCallsStore(page);
+  await page.getByRole("button", { name: "Delete all", exact: true }).click();
+  await expect(page.getByTestId("delete-all-confirm")).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: "Keep my calls" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
+  expect(await page.getByRole("dialog", { name: TITLE }).evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
+  await expect(page.getByTestId("call-row")).toHaveCount(0);
 });
