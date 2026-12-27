@@ -335,8 +335,28 @@ export function ListeningScreen() {
   sampleEndedRef.current = async (source) => {
     const mine = () => sourceRef.current === source && !savingRef.current;
     if (!mine()) return;
+    // A session that already reported a problem has no last words to wait for.
+    // Close it now so Try again can open a new sample instead of connecting to silence.
+    const closeDead = () => {
+      const dead = listeningRef.current;
+      if (dead) {
+        listeningRef.current = null;
+        dead.close();
+      }
+      source.stop();
+      sourceRef.current = null;
+      setSessionStart(null);
+    };
+    if (sessionProblemRef.current) {
+      closeDead();
+      return;
+    }
     await new Promise((resolve) => setTimeout(resolve, SAMPLE_TAIL_MS));
     if (!mine()) return;
+    if (sessionProblemRef.current) {
+      closeDead();
+      return;
+    }
     const listening = listeningRef.current;
     if (listening) {
       let closed = false;
