@@ -340,8 +340,77 @@ test("one saved call does not read as all 1 calls", async ({ page }) => {
   await expect(dialog).not.toContainText("all 1 calls");
 });
 
+test("if reading calls fails, Delete all still opens with the calls on screen", async ({ page }) => {
+  await seedTwoCallsAndHelper(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __origTx?: typeof IDBDatabase.prototype.transaction };
+    w.__origTx = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (names, mode, options) {
+      if (mode !== "readwrite") throw new DOMException("read refused (test)", "InvalidStateError");
+      return w.__origTx!.call(this, names, mode as IDBTransactionMode, options);
+    };
+  });
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  const dialog = page.getByRole("dialog", { name: TITLE });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(LINE(2));
+  await page.evaluate(() => {
+    const w = window as unknown as { __origTx: typeof IDBDatabase.prototype.transaction };
+    IDBDatabase.prototype.transaction = w.__origTx;
+  });
+});
+
+test("after Delete all leaves a running call, focus is on the list", async ({ page }) => {
+  const now = Date.now();
+  const running = liveCall("delete-all-running-focus", "Call still going", new Date(now).toISOString());
+  const finished = callRecord("delete-all-finished-focus", "Call from the doctor");
+  await seedCalls(page, [running, finished]);
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  await page.getByRole("button", { name: "Delete all", exact: true }).click();
+  await expect(page.getByTestId("call-row")).toHaveCount(1);
+  await expect(page.getByTestId("call-list")).toBeFocused();
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+});
+
+test("a re-read failure after Delete all does not say the delete failed", async ({ page }) => {
+  const now = Date.now();
+  const running = liveCall("delete-all-running-reread", "Call still going", new Date(now).toISOString());
+  const finished = callRecord("delete-all-finished-reread", "Call from the doctor");
+  await seedCalls(page, [running, finished]);
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as unknown as { __origTx?: typeof IDBDatabase.prototype.transaction };
+    w.__origTx = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (names, mode, options) {
+      if (mode !== "readwrite") throw new DOMException("reread refused (test)", "InvalidStateError");
+      return w.__origTx!.call(this, names, mode as IDBTransactionMode, options);
+    };
+  });
+  await page.getByRole("button", { name: "Delete all", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: TITLE })).toHaveCount(0);
+  await expect(page.getByTestId("delete-all-error")).toHaveCount(0);
+  await expect(page.getByTestId("call-row")).toHaveCount(1);
+  await expect(page.getByTestId("call-row")).toContainText("Call still going");
+  await page.evaluate(() => {
+    const w = window as unknown as { __origTx: typeof IDBDatabase.prototype.transaction };
+    IDBDatabase.prototype.transaction = w.__origTx;
+  });
+  expect(await storedIds(page)).toEqual(["delete-all-running-reread"]);
+});
+
+test("Delete all calls does not keep an unused More below margin", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedTwoCallsAndHelper(page);
+  const margin = await page.getByTestId("delete-all-calls").evaluate((el) => getComputedStyle(el).marginBottom);
+  expect(margin, "Delete all calls does not reserve a pill height the button cannot see").toBe("0px");
+});
+
 test("Delete all calls stays clear of More below, and More below is gone at the end", async ({ page }) => {
-  const rows = Array.from({ length: 8 }, (_, i) => callRecord(`delete-all-fit-${i}`, `Call number ${i + 1}`));
+  for (const rows of [
+    Array.from({ length: 8 }, (_, i) => callRecord(`delete-all-fit-${i}`, `Call number ${i + 1}`)),
+    [callRecord("delete-all-fit-a", "Call from the doctor"), callRecord("delete-all-fit-b", "Call from the bank")],
+  ]) {
   for (const shot of [
     { width: 320, height: 568, textStep: 4 },
     { width: 390, height: 844, textStep: 0 },
@@ -388,5 +457,6 @@ test("Delete all calls stays clear of More below, and More below is gone at the 
     });
     expect(end.atEnd, `${shot.width}x${shot.height}: list is scrolled to the end`).toBe(true);
     expect(end.shown, `${shot.width}x${shot.height}: More below is gone at the end`).toBe(false);
+  }
   }
 });
