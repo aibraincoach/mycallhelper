@@ -58,8 +58,9 @@ export function MyCallsScreen() {
   const deleteAllPinReady = useRef(false);
   const [deleteAllPinned, setDeleteAllPinned] = useState(false);
 
-  // Pin the confirm buttons while the words are taller than the dialog. Same
-  // measure as the help sheet: the scrolling box, not a second overflow test.
+  // Pin the confirm buttons only while the words overflow and three lines of
+  // them still fit above the buttons. The sizes used here do not change with
+  // the pin, so the dialog cannot flip back and forth.
   useLayoutEffect(() => {
     if (!showDeleteAll) {
       deleteAllLayoutRef.current = { pinned: false };
@@ -72,15 +73,38 @@ export function MyCallsScreen() {
     const el = deleteAllScrollRef.current;
     if (!el) return;
     const check = () => {
-      const pinned = el.scrollHeight > el.clientHeight + 0.5;
+      const css = getComputedStyle(dialog ?? el);
+      const maxHeight = parseFloat(css.maxHeight);
+      const padY = (parseFloat(css.paddingTop) || 0) + (parseFloat(css.paddingBottom) || 0);
+      const borderY = (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.borderBottomWidth) || 0);
+      const largestInner = Number.isFinite(maxHeight)
+        ? maxHeight - padY - borderY
+        : (dialog?.clientHeight ?? el.clientHeight);
+      const actions = deleteAllKeepRef.current?.parentElement ?? null;
+      const pin = dialog?.querySelector<HTMLElement>("[data-testid='delete-all-pin']") ?? null;
+      const pinPad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
+      const buttonsH = pin
+        ? pin.getBoundingClientRect().height
+        : (actions?.getBoundingClientRect().height ?? 0) + pinPad;
+      const words = document.getElementById(deleteAllLineId);
+      const wordsCss = words ? getComputedStyle(words) : null;
+      let lineH = wordsCss ? parseFloat(wordsCss.lineHeight) : NaN;
+      if (!Number.isFinite(lineH) && wordsCss) lineH = (parseFloat(wordsCss.fontSize) || 0) * 1.35;
+      const title = document.getElementById(deleteAllTitleId);
+      const error = dialog?.querySelector<HTMLElement>("[data-testid='delete-all-error']") ?? null;
+      const titleGap = title ? parseFloat(getComputedStyle(title).marginBottom) || 0 : 0;
+      const wordsH = (title?.offsetHeight ?? 0) + titleGap + (words?.offsetHeight ?? 0) + (error?.offsetHeight ?? 0);
+      const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
+      const overflows = wordsH + gap + buttonsH > largestInner + 0.5;
+      const room = largestInner - buttonsH;
+      const pinned = overflows && Number.isFinite(lineH) && lineH > 0 && room >= 3 * lineH;
       const previous = deleteAllLayoutRef.current;
       if (pinned === previous.pinned) return;
       deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current
         ? "keep"
         : document.activeElement === deleteAllConfirmRef.current ? "confirm" : null;
-      // Focusing Keep while the buttons are still in the words scrolls that box to
-      // the end. After the pin, the words start at the top so More below can show.
-      if (pinned) el.scrollTop = 0;
+      // The title stays at the top, whether the buttons pin or the dialog scrolls.
+      el.scrollTop = 0;
       deleteAllLayoutRef.current = { pinned };
       setDeleteAllPinned(pinned);
     };
@@ -88,12 +112,14 @@ export function MyCallsScreen() {
     const ro = new ResizeObserver(check);
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
+    if (dialog) ro.observe(dialog);
+    if (deleteAllKeepRef.current?.parentElement) ro.observe(deleteAllKeepRef.current.parentElement);
     window.addEventListener("resize", check);
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", check);
     };
-  }, [showDeleteAll, deleteAllCount, deleteAllError]);
+  }, [showDeleteAll, deleteAllCount, deleteAllError, deleteAllLineId, deleteAllTitleId, deleteAllPinned]);
 
   useLayoutEffect(() => {
     if (!showDeleteAll) {
@@ -107,11 +133,11 @@ export function MyCallsScreen() {
     }
     const control = deleteAllRestoreFocus.current;
     deleteAllRestoreFocus.current = null;
-    if (deleteAllPinned && deleteAllScrollRef.current) deleteAllScrollRef.current.scrollTop = 0;
-    if (control === "keep") deleteAllKeepRef.current?.focus();
-    else if (control === "confirm") deleteAllConfirmRef.current?.focus();
+    if (deleteAllScrollRef.current) deleteAllScrollRef.current.scrollTop = 0;
+    if (control === "keep") deleteAllKeepRef.current?.focus({ preventScroll: true });
+    else if (control === "confirm") deleteAllConfirmRef.current?.focus({ preventScroll: true });
     else if (!deleteAllDialogRef.current?.contains(document.activeElement)) {
-      deleteAllKeepRef.current?.focus();
+      deleteAllKeepRef.current?.focus({ preventScroll: true });
     }
   }, [deleteAllPinned, showDeleteAll]);
 
@@ -119,7 +145,8 @@ export function MyCallsScreen() {
     if (!showDeleteAll) return;
     const dialog = deleteAllDialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
-    deleteAllKeepRef.current?.focus();
+    if (deleteAllScrollRef.current) deleteAllScrollRef.current.scrollTop = 0;
+    deleteAllKeepRef.current?.focus({ preventScroll: true });
   }, [showDeleteAll]);
 
   useEffect(() => {
@@ -518,7 +545,7 @@ export function MyCallsScreen() {
                 <span ref={deleteAllEndRef} className={styles.deleteDialogEnd} aria-hidden="true" />
               </div>
             </div>
-            {deleteAllPinned ? <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} /> : null}
+            <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} />
           </div>
           {deleteAllPinned ? (
             <div className={styles.deleteDialogPin} data-testid="delete-all-pin">
