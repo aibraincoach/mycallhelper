@@ -100,7 +100,11 @@ test.describe("helper email UI (slice 13)", () => {
     let posted = 0;
     await page.route("**/api/helper-email", async (route) => {
       posted += 1;
-      await route.fulfill({ status: 200, body: "{}" });
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, id: "test" }),
+      });
     });
     const demo = { ...FILLED_CALL, id: "demo-email", demo: true };
     await page.goto(MY_CALLS);
