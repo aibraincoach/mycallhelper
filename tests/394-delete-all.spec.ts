@@ -12,7 +12,7 @@ const LINE = (n: number) =>
   `This deletes all ${n} calls and their notes from this device. You can't undo this.`;
 const TITLE_ONE = "Delete your saved call?";
 const LINE_ONE = "This deletes your saved call and its notes from this device. You can't undo this.";
-const SAVE_FAILED = "Couldn't save. Try again.";
+const SAVE_FAILED = "I couldn't save that. Please try again.";
 
 function callRecord(id: string, title: string) {
   return {
