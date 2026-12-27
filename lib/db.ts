@@ -231,7 +231,7 @@ export function callIsStillRunning(call: CallRecord, now: number): boolean {
 }
 
 /** Issue 394: delete every saved call that is not still running. Helper and settings stay. */
-export async function deleteAllCalls(now = Date.now()): Promise<CallRecord[]> {
+export async function deleteAllCalls(now = Date.now()): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
@@ -242,7 +242,6 @@ export async function deleteAllCalls(now = Date.now()): Promise<CallRecord[]> {
     store.delete(call.id);
   }
   await txDone(tx);
-  return getAllCalls();
 }
 
 /**

@@ -43,6 +43,7 @@ export function MyCallsScreen() {
   const [deleteAllError, setDeleteAllError] = useState(false);
   const [deleteAllCount, setDeleteAllCount] = useState(0);
   const [focusEmptyAfterDelete, setFocusEmptyAfterDelete] = useState(false);
+  const [focusListAfterDelete, setFocusListAfterDelete] = useState(false);
   const [focusDeleteAllAfterFail, setFocusDeleteAllAfterFail] = useState(false);
   const deleteAllTitleId = useId();
   const deleteAllLineId = useId();
@@ -65,6 +66,12 @@ export function MyCallsScreen() {
   }, [focusEmptyAfterDelete, calls]);
 
   useEffect(() => {
+    if (!focusListAfterDelete) return;
+    listRef.current?.focus();
+    setFocusListAfterDelete(false);
+  }, [focusListAfterDelete, calls]);
+
+  useEffect(() => {
     if (!focusDeleteAllAfterFail || deletingAll) return;
     deleteAllConfirmRef.current?.focus();
     setFocusDeleteAllAfterFail(false);
@@ -79,8 +86,13 @@ export function MyCallsScreen() {
   };
 
   const openDeleteAll = async () => {
-    const all = await getAllCalls();
-    setCalls(all);
+    let all = calls ?? [];
+    try {
+      all = await getAllCalls();
+      setCalls(all);
+    } catch {
+      // The press still opens with the calls already on screen.
+    }
     const count = all.filter((call) => !callIsStillRunning(call, Date.now())).length;
     if (count === 0) return;
     setDeleteAllCount(count);
@@ -93,17 +105,25 @@ export function MyCallsScreen() {
     setDeletingAll(true);
     setDeleteAllError(false);
     try {
-      const left = await deleteAllCalls();
-      deleteAllDialogRef.current?.close();
-      setCalls(left);
-      setShowDeleteAll(false);
-      setDeletingAll(false);
-      if (left.length === 0) setFocusEmptyAfterDelete(true);
+      await deleteAllCalls();
     } catch {
       setDeletingAll(false);
       setDeleteAllError(true);
       setFocusDeleteAllAfterFail(true);
+      return;
     }
+    deleteAllDialogRef.current?.close();
+    setShowDeleteAll(false);
+    setDeletingAll(false);
+    let left: CallRecord[];
+    try {
+      left = await getAllCalls();
+    } catch {
+      left = (calls ?? []).filter((call) => callIsStillRunning(call, Date.now()));
+    }
+    setCalls(left);
+    if (left.length === 0) setFocusEmptyAfterDelete(true);
+    else setFocusListAfterDelete(true);
   };
 
   useEffect(() => {
@@ -253,7 +273,7 @@ export function MyCallsScreen() {
           {startButton}
         </section>
       ) : null}
-      <div className={styles.scrollArea} data-testid="call-list" ref={listRef}>
+      <div className={styles.scrollArea} data-testid="call-list" ref={listRef} tabIndex={-1}>
         {/* Issue 467: the three steps scroll with everything else, so the pill can say there is more. */}
         {!loading && !hasCalls ? (
           <section ref={emptyListRef} className={styles.emptySteps} data-testid="call-list-empty" tabIndex={-1} aria-label={t.welcome.onboarding.howTitle}>
