@@ -7,7 +7,7 @@ import { previewLang } from "./i18n-helpers";
 // overflowed in French and Spanish. Designer ruling: words wrap, web addresses
 // may break after a dot or slash, phone numbers and figures never break inside
 // the number, and the page never scrolls sideways at 320 wide.
-const WIDTHS = [320, 344, 360, 390, 768, 1366] as const;
+const WIDTHS = [320, 344, 360, 390, 768, 1296, 1366, 1440, 1920] as const;
 
 for (const lang of ["en", "fr", "es"] as const) {
   test(`h1 stays 72px on a laptop at 100%, ${lang}`, async ({ page }) => {
@@ -22,7 +22,7 @@ for (const lang of ["en", "fr", "es"] as const) {
   });
 
   test(`front page fits 320 to 390, ${lang}`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     if (lang !== "en") await previewLang(page, lang);
     await page.goto(APP);
@@ -38,10 +38,7 @@ for (const lang of ["en", "fr", "es"] as const) {
         const m = await page.evaluate(({ lang, width }) => {
           const root = document.querySelector('[data-testid="front-page"]')!;
           const over: string[] = [];
-          const tag = root.querySelector('[class*="tag__"]');
           for (const el of root.querySelectorAll("p, li, a, h1, h2, button")) {
-            // French tag: issue #432, before the languages are switched on.
-            if (lang === "fr" && tag && (el === tag || tag.contains(el))) continue;
             const html = el as HTMLElement;
             const r = html.getBoundingClientRect();
             if (r.width > 0 && r.right > window.innerWidth + 0.5)
@@ -59,12 +56,8 @@ for (const lang of ["en", "fr", "es"] as const) {
               split.push(html.textContent ?? "?");
           }
           // Headlines: no word split over two lines, none past the edge.
-          // French and Spanish headlines above 820 wide: issue #432, before
-          // the languages are switched on. English stays checked at every width.
           const heads: string[] = [];
-          const skipHeads = lang !== "en" && width > 820;
           for (const h of root.querySelectorAll("h1, h2")) {
-            if (skipHeads) break;
             const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
             let node: Text | null;
             while ((node = walker.nextNode() as Text | null)) {

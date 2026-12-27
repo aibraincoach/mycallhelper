@@ -815,6 +815,14 @@
     padding-right: var(--space-2);
   }
 }
+/* Designer Dec 26, issue 432: French person row at 320 to 340px, 175% and 200%,
+   uses 8px side padding so quelqu'un stays whole. English is unchanged. */
+@media (min-width: 320px) and (max-width: 340px) {
+  :global(html:lang(fr):is([data-text-step="3"], [data-text-step="4"])) .personRow {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}
 
 /* Issue 394: Delete all calls sits 24px below the last call. The list already
    gaps by 16px, so 8px more makes the ruled 24px. The More below pill watches
