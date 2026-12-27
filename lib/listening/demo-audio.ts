@@ -15,6 +15,20 @@ export const DEMO_SAMPLE_WAV_PATH = "/demo/sample-call.wav";
  */
 export const DEMO_AUDIO_START_LIMIT_MS = 5_000;
 
+/** Extra wait after the recording's length before the clock backstop closes a sample whose ended event never came. */
+export const DEMO_END_MARGIN_MS = 15_000;
+/** How many times the backstop may wait again for a paused recording. */
+export const DEMO_END_REARMS = 2;
+
+/**
+ * Backstop delay. `leftSeconds` is time still left on the audio clock.
+ * Null means close now. A paused recording gets the time left plus the margin, twice at most.
+ */
+export function nextBackstopMs(leftSeconds: number, rearms: number): number | null {
+  if (leftSeconds > 0.05 && rearms < DEMO_END_REARMS) return leftSeconds * 1000 + DEMO_END_MARGIN_MS;
+  return null;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -31,6 +45,8 @@ let held: AudioContext | null = null;
 let active: AudioBufferSourceNode | null = null;
 
 function forget(source: AudioBufferSourceNode): void {
+  // Stopping or replacing a sample is not the recording's natural end.
+  source.onended = null;
   try {
     source.stop();
   } catch {
@@ -102,6 +118,19 @@ export async function openDemoSampleCall(input: { signal?: AbortSignal } = {}): 
   // module connects to ctx.destination; the microphone and fixtures never do.
   source.connect(ctx.destination);
   active = source;
+  let resolveEnded!: () => void;
+  const ended = new Promise<void>((resolve) => {
+    resolveEnded = resolve;
+  });
+  let endedSettled = false;
+  const markEnded = () => {
+    if (endedSettled) return;
+    endedSettled = true;
+    resolveEnded();
+  };
+  source.onended = () => {
+    if (active === source) markEnded();
+  };
   const when = ctx.currentTime + 0.25;
   source.start(when);
   let anchor = 0;
@@ -119,14 +148,30 @@ export async function openDemoSampleCall(input: { signal?: AbortSignal } = {}): 
     await sleep(10);
   }
   (window as unknown as { __fixtureAnchor?: number }).__fixtureAnchor = anchor;
+  // The ended event never comes while the context is suspended. Read the audio clock.
+  const endAt = when + buffer.duration;
+  let rearms = 0;
+  let endTimer: ReturnType<typeof setTimeout>;
+  const onTimer = () => {
+    const wait = nextBackstopMs(endAt - ctx.currentTime, rearms);
+    if (wait !== null) {
+      rearms += 1;
+      endTimer = setTimeout(onTimer, wait);
+      return;
+    }
+    markEnded();
+  };
+  endTimer = setTimeout(onTimer, buffer.duration * 1000 + DEMO_END_MARGIN_MS);
   return {
     stream: dest.stream,
     anchor,
+    ended,
     // Issue 144: the held context is suspended in the background too.
     resume: () => {
       if (ctx.state !== "closed") void ctx.resume().catch(() => {});
     },
     stop: () => {
+      clearTimeout(endTimer);
       forget(source);
     },
   };
