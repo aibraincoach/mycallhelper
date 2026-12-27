@@ -33,7 +33,7 @@ async function oldColours(page: Page): Promise<string[]> {
       // PR #298 (V3): olive #46521A is the primary action fill across the app.
       // Match the actual primary controls; other uses of the old palette still fail.
       const isPrimaryPill = el.matches(
-        '[data-testid="welcome-try-sample"], [data-testid="start-card"] button, ' +
+        '[data-testid="welcome-try-sample"], [data-testid="welcome-save"], [data-testid="start-card"] button, ' +
         '[data-testid="allow-continue"], [data-testid="problem-try-again"], ' +
         '[data-testid="call-not-found-go"], [data-testid="not-found-go"], ' +
         '[data-testid="practice-bar"] button, [data-testid="demo-start-button"]'
