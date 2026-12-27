@@ -57,8 +57,10 @@ async function seedCalls(page: Page, calls: unknown[], helper = true) {
       __myCallHelperDb: {
         putCall(c: unknown): Promise<void>;
         setHelper(h: unknown): Promise<void>;
+        deleteAllCalls(): Promise<unknown>;
       };
     }).__myCallHelperDb;
+    await db.deleteAllCalls();
     if (withHelper) await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
     for (const row of rows) await db.putCall(row);
   }, { rows: calls, withHelper: helper });
@@ -109,8 +111,10 @@ async function seedTwoCallsAndHelper(page: import("@playwright/test").Page) {
       __myCallHelperDb: {
         putCall(c: unknown): Promise<void>;
         setHelper(h: unknown): Promise<void>;
+        deleteAllCalls(): Promise<unknown>;
       };
     }).__myCallHelperDb;
+    await db.deleteAllCalls();
     await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
     await db.putCall(a);
     await db.putCall(b);
