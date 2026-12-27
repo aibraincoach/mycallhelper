@@ -124,7 +124,7 @@ test("with a helper saved, neither the line nor the link shows", async ({ page }
   await expect(page.getByTestId("sample-add-person")).toHaveCount(0);
 });
 
-test("if the helper cannot be read, the line and the link stay hidden", async ({ page }) => {
+test("if the helper cannot be read, the line and the link stay hidden", async ({ page, pageErrors }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedCall(page, DEMO);
   await page.addInitScript(() => {
@@ -160,6 +160,11 @@ test("if the helper cannot be read, the line and the link stay hidden", async ({
   // only that the line and the link stay hidden.
   await expect(page.getByTestId("sample-add-person-line")).toHaveCount(0);
   await expect(page.getByTestId("sample-add-person")).toHaveCount(0);
+  // Issue 536: allow exactly the one unhandled helper-read rejection in this test.
+  const allowed = "pageerror: Forced helper read failure";
+  const index = pageErrors.indexOf(allowed);
+  expect(index, "the one allowed helper-read error").toBeGreaterThanOrEqual(0);
+  pageErrors.splice(index, 1);
 });
 
 for (const size of SIZES) {
