@@ -30,7 +30,7 @@ function canEmail(helper: HelperRecord | null | undefined): helper is HelperReco
 }
 
 /** What the email reports. At STOP the record still holds its starting outcome, so the caller passes the in-call one (#73). */
-export type HelperEmailOutcome = { verdict: Verdict; reasons: CallReason[] };
+export type HelperEmailOutcome = { verdict: Verdict; reasons: CallReason[]; heardText: string };
 
 function browserTimeZone(): string | undefined {
   try {
@@ -45,6 +45,25 @@ function browserTimeZone(): string | undefined {
  * while a send is running gets that same send's result and never posts a second email.
  */
 const inFlight = new Map<string, Promise<HelperEmailSendDetail>>();
+// A STOP email may have gone even while the device cannot record it. Remember
+// that success for this tab so a later action cannot send it again.
+const stopSentHere = new Map<string, HelperEmailSendDetail>();
+
+const STOP_STORAGE_TIMEOUT_MS = 1000;
+
+async function stopStorage<T>(operation: Promise<T>): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<undefined>((resolve) => { timer = setTimeout(resolve, STOP_STORAGE_TIMEOUT_MS); }),
+    ]);
+  } catch {
+    return undefined;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 export function sendHelperEmailForCallDetailed(
   call: CallRecord,
@@ -54,7 +73,14 @@ export function sendHelperEmailForCallDetailed(
 ): Promise<HelperEmailSendDetail> {
   const running = inFlight.get(call.id);
   if (running) return running;
-  const send = sendOnce(call, helper, trigger, outcome).finally(() => inFlight.delete(call.id));
+  const sent = stopSentHere.get(call.id);
+  if (sent) return Promise.resolve(sent);
+  const send = sendOnce(call, helper, trigger, outcome)
+    .then((detail) => {
+      if (trigger === "stop" && detail.result === "sent") stopSentHere.set(call.id, detail);
+      return detail;
+    })
+    .finally(() => inFlight.delete(call.id));
   inFlight.set(call.id, send);
   return send;
 }
@@ -89,16 +115,23 @@ async function sendOnce(
   if (trigger === "summary" && partlyChecked(call)) return skipped;
   // Issue 204: an email already sent for this call is never sent again, from either trigger
   // (the stored helperEmailedAt is read fresh, so a stale screen can't send a second one).
-  if (call.helperEmailedAt) return skipped;
+  if (call.helperEmailedAt) return { ...skipped, sentAt: call.helperEmailedAt };
 
-  const fresh = (await getCall(call.id)) ?? call;
-  if (fresh.helperEmailedAt) return skipped;
+  // Issue 334: a STOP is urgent. Use a fresh record when it answers promptly
+  // (including a saved send); otherwise send once from the in-memory call.
+  // A late read cannot start another send: this race settles only once.
+  const read = getCall(call.id);
+  const fresh = (await (trigger === "stop" ? stopStorage(read) : read)) ?? call;
+  if (fresh.helperEmailedAt) return { ...skipped, sentAt: fresh.helperEmailedAt };
 
   // Slice 53 (issue 171): the summary title says what the call was about (summary email only,
   // and never the fallback when the summary failed); the person's first name says who.
   const title = trigger === "summary" && !fresh.summaryFailed ? (fresh.title ?? "").trim().slice(0, HELPER_EMAIL_LIMITS.titleChars) : "";
   const firstName = (helper.personFirstName ?? "").replace(NAME_CONTROL_CHARS, " ").trim().slice(0, PERSON_FIRST_NAME_SEND_MAX);
 
+  // The STOP can come from a live partial or the last check after hang-up.
+  // Its actual heard text is available in memory even if storage is not.
+  const quoteText = trigger === "stop" && outcome ? outcome.heardText : fresh.fullText;
   const result = await postHelperEmail({
     callId: call.id,
     trigger,
@@ -115,11 +148,10 @@ async function sendOnce(
       verdict: outcome?.verdict ?? shownVerdict(call),
       reasons: (outcome?.reasons ?? call.reasons)
         .slice(0, HELPER_EMAIL_LIMITS.reasons)
-        // Issue 384: a finished call's quote must be in its saved words. The live STOP email
-        // trusts the quote the check already kept: fullText may not yet hold the line being spoken.
+        // Issue 384: both a live and a saved warning quote only words really said.
         .map((r) => ({
           quote:
-            r.quote && (trigger === "stop" || isQuoteInText(r.quote, fresh.fullText))
+            r.quote && isQuoteInText(r.quote, quoteText)
               ? r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars)
               : "",
           why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars),
@@ -135,14 +167,21 @@ async function sendOnce(
   if (result.ok) {
     // Issue 204: the server says it sent this email earlier; record its time, not now.
     const at = result.alreadySent && result.sentAt && Number.isFinite(Date.parse(result.sentAt)) ? result.sentAt : new Date().toISOString();
+    const recording = markHelperEmailed(call.id, at);
+    if (trigger === "stop") {
+      const stored = await stopStorage(recording.then(() => true));
+      return { result: "sent", sentAt: at, stored: stored === true };
+    }
     try {
-      await markHelperEmailed(call.id, at);
+      await recording;
     } catch {
       // The email went; only this device's record of it failed. Still sent, never "failed".
       return { result: "sent", sentAt: at, stored: false };
     }
     return { result: "sent", sentAt: at, stored: true };
   }
-  await markHelperEmailFailed(call.id);
+  const recording = markHelperEmailFailed(call.id);
+  if (trigger === "stop") await stopStorage(recording);
+  else await recording;
   return { result: "failed" };
 }

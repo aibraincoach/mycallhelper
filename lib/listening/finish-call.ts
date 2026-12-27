@@ -1,7 +1,7 @@
 // Stopping a call in the right order: wait for in-flight DB writes before length.
 
 export type PendingWrites = {
-  track(write: Promise<unknown>): Promise<unknown>;
+  track(write: Promise<unknown>, onSaved?: (saved: boolean) => void): Promise<unknown>;
   settle(): Promise<void>;
   readonly size: number;
 };
@@ -9,8 +9,17 @@ export type PendingWrites = {
 export function createPendingWrites(): PendingWrites {
   const pending = new Set<Promise<unknown>>();
   return {
-    track(write) {
-      const p = write.catch(() => undefined);
+    track(write, onSaved) {
+      const p = write.then(
+        (value) => {
+          onSaved?.(true);
+          return value;
+        },
+        () => {
+          onSaved?.(false);
+          return undefined;
+        },
+      ).catch(() => undefined);
       pending.add(p);
       void p.finally(() => pending.delete(p));
       return p;

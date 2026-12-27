@@ -409,6 +409,7 @@ export const frReviewed: ReviewedFlags = {
   "listening.notes.everythingLabel": true,
   "listening.notes.voicesNote": false,
   "listening.notes.empty": true,
+  "listening.notes.saveFailed": false,
   "email.named.subjectStop": true,
   "email.named.subjectSummary": true,
   "email.named.opening": false,

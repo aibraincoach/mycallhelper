@@ -26,7 +26,7 @@ import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
 import type { SessionEnd } from "@/lib/listening/session-limit";
 import { EMAIL_PATTERN } from "@/lib/helper";
-import { sendHelperEmailForCall } from "@/lib/helper-email/send-from-call";
+import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
 import { AdvicePanel, type AfterCallUi, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
@@ -317,6 +317,8 @@ export function ListeningScreen() {
   const listeningRef = useRef<Listening | null>(null);
   const savingRef = useRef(false);
   const writesRef = useRef(newListeningWrites());
+  const [noteSaveFailed, setNoteSaveFailed] = useState(false);
+  const noteSaved = useCallback((saved: boolean) => setNoteSaveFailed(!saved), []);
   const wakeRef = useRef<WakeLockSentinelLike | null>(null);
   // The in-call check (#21): running text refs + the check client.
   const textRef = useRef("");
@@ -421,7 +423,7 @@ export function ListeningScreen() {
           setSegments(segmentsRef.current);
           setPartial("");
           // Write-through per piece: a reload or crash loses at most this piece.
-          void writesRef.current.track(appendFullText(call.id, clean, atSeconds));
+          void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved);
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock runs from the first words.
@@ -547,7 +549,7 @@ export function ListeningScreen() {
       setProblem(kind);
       return false;
     }
-  }, [endRetry, armCheckWait]);
+  }, [endRetry, armCheckWait, noteSaved]);
 
   // Designer connecting state: "Try again" on the failed card. The card stays until it really
   // connects; the button says "Trying again…" with aria-busy while the attempt runs.
@@ -1104,7 +1106,7 @@ export function ListeningScreen() {
           const atSeconds = Math.max(0, Math.round((Date.now() - Date.parse(call.startTime)) / 1000));
           for (let i = notesWrittenRef.current; i < next.notes.length; i += 1) {
             noteTimesRef.current[i] = atSeconds;
-            void writesRef.current.track(appendNote(call.id, next.notes[i], atSeconds));
+            void writesRef.current.track(appendNote(call.id, next.notes[i], atSeconds), noteSaved);
           }
           notesWrittenRef.current = Math.max(notesWrittenRef.current, next.notes.length);
           // Issue 146: the level is saved as it changes, so a call cut off mid-way
@@ -1152,7 +1154,7 @@ export function ListeningScreen() {
       client.stop();
       checkRef.current = null;
     };
-  }, [ready, endRetry]);
+  }, [ready, endRetry, noteSaved]);
 
   // Slice 47: timers end with the screen.
   useEffect(
@@ -1358,24 +1360,20 @@ export function ListeningScreen() {
         // #73: the record still says "ok" mid-call; send what STOP is showing now.
         // Issue 383: the line follows the send result (sent or failed), never "a send was started";
         // the request has a time limit, so a hung send leaves "Emailing…" and shows the failure line.
-        const result = await sendHelperEmailForCall(call, helperRecord, "stop", {
+        const { result, sentAt } = await sendHelperEmailForCallDetailed(call, helperRecord, "stop", {
           verdict: "stop",
           reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
+          heardText: runningText(),
         });
-        // The storage read can fail after the send went; the line still follows the result.
-        const updated = await getCall(call.id).catch(() => undefined);
-        if (updated) callRef.current = updated;
-        if (result === "skipped") {
-          // Issue 383: a skip is not a send still going. Show sent or failed from the record.
-          if (updated?.helperEmailedAt || updated?.helperEmailFailed) {
-            setEmailFields({ helperEmailedAt: updated.helperEmailedAt, helperEmailFailed: updated.helperEmailFailed });
+        // The result and timestamp come from the send itself, even if a storage
+        // read or the record of the email is still waiting.
+        if (sentAt) {
+          if (callRef.current?.id === call.id) {
+            callRef.current = { ...callRef.current, helperEmailedAt: sentAt, helperEmailFailed: false };
           }
-          return;
-        }
-        if (result === "sent") {
-          setEmailFields({ helperEmailedAt: updated?.helperEmailedAt ?? new Date().toISOString(), helperEmailFailed: undefined });
-        } else {
-          setEmailFields({ helperEmailedAt: updated?.helperEmailedAt, helperEmailFailed: true });
+          setEmailFields({ helperEmailedAt: sentAt, helperEmailFailed: undefined });
+        } else if (result === "failed") {
+          setEmailFields((previous) => ({ ...previous, helperEmailFailed: true }));
         }
       } finally {
         setStopEmailSending(false);
@@ -1400,7 +1398,7 @@ export function ListeningScreen() {
   const onFalseAlarm = useCallback(() => {
     checkRef.current?.falseAlarm(tRef.current.listening.falseAlarmNote);
     const call = callRef.current;
-    if (call) void writesRef.current.track(appendNote(call.id, tRef.current.listening.falseAlarmNote));
+    if (call) void writesRef.current.track(appendNote(call.id, tRef.current.listening.falseAlarmNote), noteSaved);
     if (afterStop && call) {
       setAfterStop(false);
       afterShownAtRef.current = Date.now();
@@ -1417,7 +1415,7 @@ export function ListeningScreen() {
       });
       void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
     }
-  }, [afterStop]);
+  }, [afterStop, noteSaved]);
 
   useEffect(() => {
     if (levelState.level !== "ok") setJustSaid(false);
@@ -1556,6 +1554,7 @@ export function ListeningScreen() {
     stopEmail.phase,
     emailFields.helperEmailedAt ?? "",
     emailFields.helperEmailFailed ?? "",
+    noteSaveFailed,
     helperCanEmail,
     cleared,
     connectPhase,
@@ -1804,6 +1803,7 @@ export function ListeningScreen() {
               voicesNote={words.notes.voicesNote}
               times={noteTimesRef.current}
               startedAt={callStartIso}
+              saveFailed={noteSaveFailed}
               view="notes"
             />
           </>

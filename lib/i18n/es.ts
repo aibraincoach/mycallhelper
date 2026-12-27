@@ -575,6 +575,7 @@ export const es: Messages = {
       everythingLabel: "Todo lo que se dijo",
       voicesNote: "No puedo distinguir las voces en un altavoz, así que no digo quién dijo qué.",
       empty: "Las notas aparecerán aquí mientras hablan.",
+      saveFailed: "Ahora mismo no puedo guardar notas en este dispositivo. Sigo escuchando y le seguiré avisando.",
     },
   },
 

@@ -634,6 +634,7 @@ export const en = {
       everythingLabel: "Everything that was said",
       voicesNote: "I can't tell voices apart on a speakerphone, so I don't say who said what.",
       empty: "Notes appear here as people talk.",
+      saveFailed: "I can't save notes on this device right now. I'm still listening and I'll still warn you.",
     },
   },
 

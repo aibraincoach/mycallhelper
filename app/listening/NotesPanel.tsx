@@ -24,11 +24,12 @@ type Props = {
   times?: number[];
   /** Designer 18:51Z: the Notes chip in the header switches to Everything said. */
   view: "notes" | "all";
+  saveFailed?: boolean;
   /** ISO time the call started, for the time of a reason's own line (issue 477). */
   startedAt?: string;
 };
 
-export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt }: Props) {
+export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed }: Props) {
   const words = useT().listening.notes;
   const { title: carefulLabel, theySaid } = useT().listening.advice.careful;
   const f = useT().format;
@@ -165,6 +166,9 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   return (
     <section className="notes" data-notes aria-label={words.label} data-testid="notes">
       <h2 className="visually-hidden">{words.title}</h2>
+      {saveFailed ? (
+        <p className="note-save-error" role="status" data-testid="note-save-error">{words.saveFailed}</p>
+      ) : null}
       <div
         ref={listRef}
         className="note-scroll"

@@ -580,6 +580,7 @@ export const fr: Messages = {
       everythingLabel: "Tout ce qui a été dit",
       voicesNote: "Je ne peux pas distinguer les voix sur un haut-parleur, alors je ne dis pas qui a dit quoi.",
       empty: "Les notes apparaîtront ici pendant la conversation.",
+      saveFailed: "Je ne peux pas enregistrer les notes sur cet appareil en ce moment. Je continue d'écouter et je vous avertirai.",
     },
   },
 
