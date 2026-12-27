@@ -9,7 +9,9 @@ import { installFakeCall, openRealListening, routeFakeCall, hear } from "./73-re
 // Display sheet: focus on open, focus back to Aa on close, and the designer
 // look (bottom sheet under 700px, 16px top corners, 90% height, 18px row
 // labels, 15px hint floor, shared 40%/60% scrim, 3px high-contrast edge,
-// More below while the sheet scrolls). Fake providers only.
+// More below while the sheet scrolls). Designer answers on 80ed9127: at least
+// 16px above and below a row's words at every size, every row at least 56px
+// tall; wide screens hug their content. Fake providers only.
 
 async function openDisplay(
   page: Page,
@@ -237,6 +239,110 @@ test("under reduced motion the sheet still takes focus and a scrim press returns
   expect(inside).toBe(true);
   await page.getByTestId("display-backdrop").click({ position: { x: 10, y: 10 } });
   await expect(page.getByTestId("text-size-trigger")).toBeFocused();
+});
+
+/** Words' own boxes in a Display row, not the row or the controls. */
+async function rowWordGaps(page: Page) {
+  return page.evaluate(() => {
+    const sheet = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
+    const rows = [...sheet.querySelectorAll<HTMLElement>("div, label")].filter((el) => {
+      if (el.getAttribute("data-testid") === "language-row") return true;
+      return [...el.children].some(
+        (child) =>
+          child instanceof HTMLElement &&
+          (child.className.includes("rowLabelCol") ||
+            (child.className.includes("rowLabel") && !child.className.includes("rowLabelCol"))),
+      );
+    });
+    return rows.map((row) => {
+      const box = row.getBoundingClientRect();
+      const words: { text: string; top: number; bottom: number }[] = [];
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
+        if (!text) continue;
+        if (node.parentElement?.closest("button, select")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.width < 1 || rect.height < 1) continue;
+          words.push({ text, top: rect.top, bottom: rect.bottom });
+        }
+      }
+      const top = words.length ? Math.min(...words.map((w) => w.top)) : box.top;
+      const bottom = words.length ? Math.max(...words.map((w) => w.bottom)) : box.bottom;
+      return {
+        name: words.map((w) => w.text).join(" ") || row.textContent?.trim() || "row",
+        height: box.height,
+        above: top - box.top,
+        below: box.bottom - bottom,
+        wordCount: words.length,
+      };
+    });
+  });
+}
+
+for (const size of [
+  { w: 320, h: 568 },
+  { w: 390, h: 844 },
+  { w: 600, h: 800 },
+  { w: 1366, h: 768 },
+] as const) {
+  for (const contrast of ["normal", "high"] as const) {
+    test(`row words keep 16px from the lines at ${size.w}x${size.h} ${contrast}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      for (const step of [0, 1, 2, 3, 4] as const) {
+        const pct = [100, 125, 150, 175, 200][step];
+        await openDisplay(page, size.w, size.h, step, contrast, FULL_SHEET);
+        await expect(page.getByTestId("language-row")).toBeVisible();
+        const rows = await rowWordGaps(page);
+        expect(rows.length, `${size.w}x${size.h} ${pct}% ${contrast}: all rows`).toBeGreaterThanOrEqual(3);
+        for (const row of rows) {
+          expect(row.wordCount, `${row.name}: words' own boxes`).toBeGreaterThan(0);
+          expect(row.height, `${row.name}: every row at least 56px`).toBeGreaterThanOrEqual(56);
+          expect(row.above, `${row.name} at ${pct}% ${contrast}: 16px above the words`).toBeGreaterThanOrEqual(16);
+          expect(row.below, `${row.name} at ${pct}% ${contrast}: 16px below the words`).toBeGreaterThanOrEqual(16);
+        }
+      }
+    });
+  }
+}
+
+async function expectWidePanel(page: Page, width: number, height: number, textStep: number) {
+  await openDisplay(page, width, height, textStep, "normal", FULL_SHEET);
+  await expect(page.getByTestId("language-row")).toBeVisible();
+  const m = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
+    const scroller = document.querySelector<HTMLElement>('[data-testid="display-scroll"]')!;
+    const r = el.getBoundingClientRect();
+    const content = scroller.scrollHeight;
+    const room = scroller.clientHeight;
+    return {
+      top: r.top,
+      bottom: r.bottom,
+      height: r.height,
+      maxH: window.innerHeight - 32,
+      taller: content > room + 1,
+      overflowY: getComputedStyle(scroller).overflowY,
+    };
+  });
+  expect(m.top, "at most the screen height less 16px above").toBeGreaterThanOrEqual(16 - 1);
+  expect(m.bottom, "at most the screen height less 16px below").toBeLessThanOrEqual(height - 16 + 1);
+  expect(m.height, "panel at most the screen height less 16px above and below").toBeLessThanOrEqual(m.maxH + 1);
+  expect(m.overflowY).toMatch(/auto|scroll/);
+  if (!m.taller) {
+    expect(m.height, "wide panel hugs its content").toBeLessThan(m.maxH - 1);
+  }
+  await expectMoreBelowRule(page);
+}
+
+test("wide Display panel at 1366x768 200% hugs its content or scrolls with the pill", async ({ page }) => {
+  await expectWidePanel(page, 1366, 768, 4);
+});
+
+test("wide Display panel at 844x390 hugs its content or scrolls with the pill", async ({ page }) => {
+  await expectWidePanel(page, 844, 390, 4);
 });
 
 test("Language option labels are Atkinson 600 at 16px times scale", async ({ page }) => {
