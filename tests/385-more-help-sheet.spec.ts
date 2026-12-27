@@ -213,7 +213,7 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
             readInPin: !!pin && pin.contains(readEl),
             stepsHidden: [...sc.querySelectorAll("ol > li")].some((li) => r(li).bottom > box.bottom + 1),
             pinGapAbove: pin ? r(backEl).top - r(pin).top - parseFloat(getComputedStyle(pin).borderTopWidth) : null,
-            pinLine: pin ? parseFloat(getComputedStyle(pin).borderTopWidth) : 0,
+            pinLine: pin ? parseFloat(getComputedStyle(pin, "::before").borderTopWidth) : 0,
             pinGapBelow: pin ? s.bottom - r(backEl).bottom : null,
             pill: pr ? { ...rect(pr), text: pillEl!.textContent?.trim(), place: wrap!.dataset.place } : null,
             pillOverControls: pr ? controls.filter((q) => hit(pr, q)).length : 0,
@@ -402,6 +402,16 @@ for (const [width, height, step] of [[667, 375, 0], [844, 390, 1], [844, 390, 4]
     await help.close();
   });
 }
+
+test("385 the pin line stays 1px in forced colors", async ({ page }) => {
+  await openQuiet(page, 320, 568, 4);
+  await page.getByTestId("quiet-more-help").click();
+  const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+  await expect(sheet).toHaveAttribute("data-pinned", "true");
+  await page.emulateMedia({ forcedColors: "active" });
+  const line = await sheet.getByTestId("help-pin").evaluate((pin) => parseFloat(getComputedStyle(pin, "::before").borderTopWidth));
+  expect(line, "pin line stays 1px in forced colors").toBe(1);
+});
 
 test("385 pinned at 320x568 200%: STOP arriving closes the sheet at once", async ({ page }) => {
   await openQuiet(page, 320, 568, 4);
