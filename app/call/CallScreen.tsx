@@ -58,7 +58,7 @@ import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
 
-/** #500: only the button in the unchecked-call card changes its shape when its label wraps. */
+/** PR 500: only the button in the unchecked-call card changes its shape when its label wraps. */
 function UncheckedWordsButton({ label, onClick }: { label: string; onClick: () => void }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);

@@ -499,7 +499,7 @@
   overflow-wrap: break-word;
 }
 
-/* #500 and #501 (designer): the unchecked call's own button, 16px below its line. */
+/* PR 500 and issue 501 (designer): the unchecked call's own button, 16px below its line. */
 .uncheckedShow {
   margin-top: var(--space-2);
   min-height: 56px;
