@@ -71,12 +71,30 @@
   font-size: calc(15px * var(--text-scale));
   line-height: 1.2;
 }
+/* Designer Dec 26, issue 432: at 320px and 200% the French Gratuit tag sits
+   on its own line, left-aligned, and the sentence wraps under it 8px below. */
+@media (max-width: 320px) {
+  :global(html:lang(fr)[data-text-step="4"]) .tag {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: stretch;
+    width: 100%;
+    gap: 8px;
+  }
+}
 
 .h1 {
   margin: 0;
   font-size: calc(72px * var(--text-scale));
   line-height: 1.04;
   letter-spacing: -0.025em;
+}
+/* Designer Dec 26, issue 432: from about 1296px, French and Spanish headlines
+   stop growing where the longest word fits. English is unchanged. */
+@media (min-width: 1296px) {
+  :global(html:lang(fr)) .h1 { font-size: min(calc(72px * var(--text-scale)), 114px); overflow-wrap: normal; word-break: normal; }
+  :global(html:lang(es)) .h1 { font-size: min(calc(72px * var(--text-scale)), 128px); overflow-wrap: normal; word-break: normal; }
 }
 
 .lede {
@@ -388,3 +406,33 @@
 
 /* The old footer ran edge to edge outside <main>; here it sits inside the page, so it bleeds out. */
 .siteFooter { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
+
+/* Designer Dec 26, issue 432: no word breaks inside itself. On the smallest
+   phones the leftover French and Spanish words stop growing where they fit. */
+@media (max-width: 430px) {
+  :global(html:is(:lang(fr), :lang(es))) .front,
+  :global(html:is(:lang(fr), :lang(es))) .front p,
+  :global(html:is(:lang(fr), :lang(es))) .front li,
+  :global(html:is(:lang(fr), :lang(es))) .front .label,
+  :global(html:is(:lang(fr), :lang(es))) .statLabel {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
+@media (max-width: 320px) {
+  /* PM correction on PR 521: 16px stat padding is Spanish only.
+     English keeps the main 24px padding. Spanish 150% also needs it:
+     US$81.500 breaks as US$81.50|0 in the 232px card. */
+  :global(html:lang(es):is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .stat {
+    padding: 16px;
+  }
+  :global(html:lang(fr):is([data-text-step="3"], [data-text-step="4"])) .points li {
+    font-size: 38px;
+  }
+  :global(html:lang(fr)[data-text-step="4"]) .label {
+    font-size: 29px;
+  }
+  :global(html:lang(es):is([data-text-step="3"], [data-text-step="4"])) .statLabel {
+    font-size: 30px;
+  }
+}
