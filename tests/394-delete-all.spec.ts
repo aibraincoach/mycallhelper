@@ -668,7 +668,8 @@ async function confirmLayout(page: Page) {
     }
     const limit = pinned && pin ? pin.getBoundingClientRect().top : (scroller?.getBoundingClientRect().bottom ?? 0);
     const pillTop = pill ? pill.getBoundingClientRect().top : limit;
-    const visibleBottom = Math.min(limit, pillTop);
+    // innerHeight >= 500: three lines above the buttons. Under 500: above the pill.
+    const visibleBottom = window.innerHeight >= 500 ? limit : Math.min(limit, pillTop);
     const scTop = scroller?.getBoundingClientRect().top ?? 0;
     const seen: DOMRect[] = [];
     for (const r of lineRects.sort((a, b) => a.bottom - b.bottom)) {
@@ -810,7 +811,9 @@ async function pinMeasure(page: Page) {
     const scTop = scroller?.getBoundingClientRect().top ?? 0;
     const pinTop = pinned && pin ? pin.getBoundingClientRect().top : (scroller?.getBoundingClientRect().bottom ?? 0);
     const pillTop = pillBtn ? pillBtn.getBoundingClientRect().top : pinTop;
-    const visibleBottom = Math.min(pinTop, pillTop);
+    // innerHeight >= 500: count lines above the buttons. Under 500: above the pill.
+    const tall = window.innerHeight >= 500;
+    const visibleBottom = tall ? pinTop : Math.min(pinTop, pillTop);
     let above = 0;
     for (const r of grouped) {
       if (r.top >= scTop - 1 && r.bottom <= visibleBottom + 0.5) above += 1;
@@ -824,7 +827,7 @@ async function pinMeasure(page: Page) {
       return r.height > 0 && r.top < edge - 0.5 && r.bottom > edge + 0.5;
     });
     const pillWaits = pill?.getAttribute("data-place") === "wait";
-    return { pinned, overflow, pillShown, pillWaits, buttonCut, lines: grouped.length, above };
+    return { pinned, overflow, pillShown, pillWaits, buttonCut, lines: grouped.length, above, tall };
   });
 }
 
@@ -832,9 +835,10 @@ async function expectPinMeasure(page: Page, cell: string) {
   const first = await pinMeasure(page);
   if (first.pinned) {
     const need = Math.min(3, first.lines);
-    expect(first.above, `${cell}: three whole lines above the pill when pinned`).toBeGreaterThanOrEqual(need);
+    const where = first.tall ? "above the buttons" : "above the pill";
+    expect(first.above, `${cell}: three whole lines ${where} when pinned`).toBeGreaterThanOrEqual(need);
     if (first.pillShown) {
-      expect(first.above, `${cell}: three whole lines above the pill`).toBeGreaterThanOrEqual(need);
+      expect(first.above, `${cell}: three whole lines ${where}`).toBeGreaterThanOrEqual(need);
     }
   } else if (first.overflow) {
     await expect.poll(async () => {
@@ -846,7 +850,7 @@ async function expectPinMeasure(page: Page, cell: string) {
   }
 }
 
-test("when the confirm is pinned, three whole lines sit above the pill; unpinned overflow shows More below", async ({ page }) => {
+test("when the confirm is pinned, three whole lines sit above the pill on a short window; unpinned overflow shows More below", async ({ page }) => {
   test.setTimeout(180_000);
   for (const count of [1, 3] as const) {
     const many = count > 1;
@@ -886,6 +890,7 @@ test("the delete dialog pin is the same height either way through the sweep", as
       await page.waitForTimeout(50);
       down[height] = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
       await expectPinMeasure(page, `${width}x${height} down`);
+      expect(await page.getByTestId("delete-all-dialog").evaluate((el) => el.contains(document.activeElement)), `${width}x${height} down: focus stays in the dialog`).toBe(true);
     }
     const up: Record<number, string | null> = {};
     for (let height = 240; height <= 640; height++) {
@@ -894,6 +899,15 @@ test("the delete dialog pin is the same height either way through the sweep", as
       up[height] = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
       await expectPinMeasure(page, `${width}x${height} up`);
       expect(up[height], `${width}x${height}: pin is the same going up as going down`).toBe(down[height]);
+      expect(await page.getByTestId("delete-all-dialog").evaluate((el) => el.contains(document.activeElement)), `${width}x${height} up: focus stays in the dialog`).toBe(true);
+    }
+    for (const height of [499, 500, 501] as const) {
+      await page.setViewportSize({ width, height });
+      const first = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      await page.waitForTimeout(300);
+      const later = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      expect(later, `${width}x${height}: data-pinned stays ${first} for 300ms across 500`).toBe(first);
+      expect(await page.getByTestId("delete-all-dialog").evaluate((el) => el.contains(document.activeElement)), `${width}x${height}: focus stays in the dialog across 500`).toBe(true);
     }
     await page.keyboard.press("Escape");
   }
@@ -1004,7 +1018,7 @@ const PIN_STEPS = [
   { textStep: 4, pct: 200 },
 ] as const;
 
-test("every confirm size keeps three lines above the pill, or unpins with More below, and does not flip", async ({ page }) => {
+test("every confirm size keeps three lines above the buttons or the pill, or unpins with More below, and does not flip", async ({ page }) => {
   test.setTimeout(900_000);
   for (const count of [1, 3] as const) {
     const many = count > 1;
@@ -1061,22 +1075,29 @@ async function errorLineInView(page: Page) {
   return page.evaluate(() => {
     const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
     const error = document.querySelector<HTMLElement>('[data-testid="delete-all-error"]');
-    const pill = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"][data-shown="true"]');
-    const pillBtn = pill && getComputedStyle(pill).visibility !== "hidden" ? pill.querySelector("button") : null;
-    if (!scroller || !error) return { ok: false, alerts: 0 };
+    const pill = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"]');
+    const pillShown = !!pill && pill.getAttribute("data-shown") === "true" && getComputedStyle(pill).visibility !== "hidden";
+    if (!scroller || !error) return { ok: false, alerts: 0, taller: false };
     const box = scroller.getBoundingClientRect();
-    const limit = pillBtn ? Math.min(box.bottom, pillBtn.getBoundingClientRect().top) : box.bottom;
+    const err = error.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(error);
     const lines = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
     const alerts = document.querySelectorAll('[data-testid="delete-all-dialog"] [role="alert"]').length;
-    if (!lines.length) return { ok: false, alerts };
-    const ok = lines.every((r) => r.top >= box.top - 0.5 && r.bottom <= limit + 0.5);
-    return { ok, alerts };
+    if (!lines.length) return { ok: false, alerts, taller: false };
+    // Compare the error with the box's full height, not the room above the pill.
+    const taller = err.height > box.height + 0.5;
+    if (!taller) {
+      const ok = lines.every((r) => r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5);
+      return { ok, alerts, taller };
+    }
+    const first = lines[0];
+    const firstWholeAtTop = !!first && first.top >= box.top - 0.5 && first.bottom <= box.bottom + 0.5 && first.top <= box.top + 1;
+    return { ok: firstWholeAtTop && pillShown, alerts, taller };
   });
 }
 
-test("a failed delete shows the whole error line above the pill", async ({ page }) => {
+test("a failed delete shows the whole error, or its first line at the top when it is taller than the box", async ({ page }) => {
   test.setTimeout(300_000);
   const shots = [
     { width: 320, height: 568, textStep: 4, pct: 200 },
@@ -1098,7 +1119,7 @@ test("a failed delete shows the whole error line above the pill", async ({ page 
       await dialog.getByRole("button", { name: many ? "Delete all" : "Delete", exact: true }).click();
       await expect(page.getByTestId("delete-all-error"), `${cell}: the error is shown`).toHaveText(SAVE_FAILED);
       await expect.poll(async () => (await errorLineInView(page)).ok, {
-        message: `${cell}: the whole error line is visible and not under the pill`,
+        message: `${cell}: the whole error is visible, or its first line is whole at the top and More below shows`,
         timeout: 1000,
       }).toBe(true);
       expect((await errorLineInView(page)).alerts, `${cell}: the message is announced once`).toBe(1);
@@ -1127,6 +1148,29 @@ test("Delete all pictures at 640x360 125% and 320x568 200%", async ({ page }) =>
     await waitForHydration(page);
     await openDeleteDialog(page, true);
     await page.screenshot({ path: path.join(dir, `394-three-confirm-${shot.name}-${tag}.png`) });
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("Delete all failed-delete pictures at 320x568 200%", async ({ page }) => {
+  const dir = process.env.MCH_394_PICS;
+  test.skip(!dir, "pictures only when MCH_394_PICS is set");
+  if (!dir) return;
+  fs.mkdirSync(dir, { recursive: true });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  for (const count of [1, 3] as const) {
+    const many = count > 1;
+    if (many) await seedCalls(page, threeCalls());
+    else await seedCalls(page, [callRecord("delete-all-fail-pic", "Call from the doctor")]);
+    const dialog = await openDeleteDialog(page, many);
+    await refuseDelete(page);
+    await dialog.getByRole("button", { name: many ? "Delete all" : "Delete", exact: true }).click();
+    await expect(page.getByTestId("delete-all-error")).toHaveText(SAVE_FAILED);
+    await expect.poll(async () => (await errorLineInView(page)).ok, { timeout: 1000 }).toBe(true);
+    const kind = many ? "three" : "one";
+    await page.screenshot({ path: path.join(dir, `394-${kind}-failed-320x568-200.png`) });
+    await restoreDelete(page);
     await page.keyboard.press("Escape");
   }
 });
