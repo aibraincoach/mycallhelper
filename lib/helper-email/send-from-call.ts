@@ -56,7 +56,7 @@ async function stopStorage<T>(operation: Promise<T>): Promise<T | undefined> {
   try {
     return await Promise.race([
       operation,
-      new Promise<undefined>((resolve) => { timer = setTimeout(resolve, STOP_STORAGE_TIMEOUT_MS); }),
+      new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), STOP_STORAGE_TIMEOUT_MS); }),
     ]);
   } catch {
     return undefined;
