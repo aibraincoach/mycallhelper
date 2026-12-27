@@ -37,7 +37,7 @@ const COMMON = new Set("says said they them your you're have will with that this
 const words = (text: string) => new Set((text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []).filter((w) => w.length > 2 && !COMMON.has(w)));
 
 /** How much two sentences tell the same: the share of the shorter one's words that both have; 0 under two words. */
-function alike(a: string, b: string): number {
+export function alike(a: string, b: string): number {
   const [x, y] = [words(a), words(b)];
   const shared = [...x].filter((w) => y.has(w)).length;
   return shared < 2 ? 0 : shared / Math.min(x.size, y.size);

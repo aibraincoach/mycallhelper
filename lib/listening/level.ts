@@ -20,7 +20,7 @@
 import type { Reason } from "@/lib/server/scam-check/contracts";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { en } from "@/lib/i18n";
-import { addReasons, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
+import { addReasons, alike, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
 
 export type Level = "ok" | "careful" | "stop";
 
@@ -96,10 +96,19 @@ export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""
   const level = maxLevel(state.level, replyLevel);
   const next: LevelState = { ...state, level, highest: maxLevel(state.highest, level) };
   if (reply.seq > state.notesSeq) {
-    next.notes = reply.notes;
-    next.reasons = reasons;
-    next.highlight = reply.highlight;
-    next.notesSeq = reply.seq;
+    // Quote-fill: after STOP with no quote, a later reply may fill only that quote.
+    // Notes, the reason's words, the level and the highlight stay. An invented quote
+    // was already blanked above, so it cannot fill.
+    if (state.level === "stop" && state.reasons[0] && !state.reasons[0].quote) {
+      const found = reasons.find((r) => r.quote && alike(r.why, state.reasons[0].why) >= 0.5);
+      next.notesSeq = reply.seq;
+      if (found) next.reasons = [{ ...state.reasons[0], quote: found.quote }, ...state.reasons.slice(1)];
+    } else {
+      next.notes = reply.notes;
+      next.reasons = reasons;
+      next.highlight = reply.highlight;
+      next.notesSeq = reply.seq;
+    }
   }
   // Issue 477: every reason heard while the warning is up, not only this reply's.
   if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : { ...reply, reasons }, judgedText, state.dismissedAt ?? 0, seen));
