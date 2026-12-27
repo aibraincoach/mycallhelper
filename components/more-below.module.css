@@ -24,6 +24,7 @@
 .moreBelow[data-place="above"] { position: absolute; bottom: auto; padding-bottom: 12px; }
 .moreBelow[data-place="above"]::before { height: min(calc(var(--pill-h, 44px) + 36px), var(--room, 100vh)); }
 .moreBelow[data-place="wait"] { opacity: 0; visibility: hidden; }
+.moreBelow[data-fade="off"]::before { display: none; }
 .moreBelow[data-place="wait"] .pill { pointer-events: none; }
 /* Designer (PR 450): inside a box on the page, the fade lies within its border and ends in the box's
    own background (MoreBelow measures the cuts). */

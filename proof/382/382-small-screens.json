@@ -3,8 +3,8 @@
     "cell": "320x568-100%",
     "connecting": {
       "stop": {
-        "top": 111.5,
-        "bottom": 485.3,
+        "top": 89.5,
+        "bottom": 457.3,
         "inView": true,
         "startsInView": true
       },
@@ -21,20 +21,21 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 501.3,
-        "bottom": 620.7,
+        "top": 529.3,
+        "bottom": 648.7,
         "inView": false,
         "startsInView": true
       },
       "failed": null,
       "tryAgain": null,
+      "goBack": null,
       "pillShown": true,
       "vh": 568
     },
     "failed": {
       "stop": {
-        "top": 111.5,
-        "bottom": 485.3,
+        "top": 89.5,
+        "bottom": 457.3,
         "inView": true,
         "startsInView": true
       },
@@ -52,14 +53,20 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 501.3,
-        "bottom": 610.5,
+        "top": 529.3,
+        "bottom": 638.5,
         "inView": false,
         "startsInView": true
       },
       "tryAgain": {
-        "top": 622.5,
-        "bottom": 678.5,
+        "top": 650.5,
+        "bottom": 706.5,
+        "inView": false,
+        "startsInView": false
+      },
+      "goBack": {
+        "top": 718.5,
+        "bottom": 774.5,
         "inView": false,
         "startsInView": false
       },
@@ -71,8 +78,8 @@
     "cell": "320x568-200%",
     "connecting": {
       "stop": {
-        "top": 131,
-        "bottom": 710.7,
+        "top": 109,
+        "bottom": 682.7,
         "inView": false,
         "startsInView": true
       },
@@ -89,20 +96,21 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 726.7,
-        "bottom": 846.1,
+        "top": 754.7,
+        "bottom": 874.1,
         "inView": false,
         "startsInView": false
       },
       "failed": null,
       "tryAgain": null,
+      "goBack": null,
       "pillShown": true,
       "vh": 568
     },
     "failed": {
       "stop": {
-        "top": 131,
-        "bottom": 710.7,
+        "top": 109,
+        "bottom": 682.7,
         "inView": false,
         "startsInView": true
       },
@@ -120,14 +128,20 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 726.7,
-        "bottom": 872.1,
+        "top": 754.7,
+        "bottom": 900.1,
         "inView": false,
         "startsInView": false
       },
       "tryAgain": {
-        "top": 884.1,
-        "bottom": 940.1,
+        "top": 912.1,
+        "bottom": 968.1,
+        "inView": false,
+        "startsInView": false
+      },
+      "goBack": {
+        "top": 980.1,
+        "bottom": 1036.1,
         "inView": false,
         "startsInView": false
       },
@@ -157,13 +171,14 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 564.6,
-        "bottom": 684,
+        "top": 506.7,
+        "bottom": 626.1,
         "inView": true,
         "startsInView": true
       },
       "failed": null,
       "tryAgain": null,
+      "goBack": null,
       "pillShown": false,
       "vh": 844
     },
@@ -188,14 +203,20 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 513.5,
-        "bottom": 599.2,
+        "top": 506.7,
+        "bottom": 592.5,
         "inView": true,
         "startsInView": true
       },
       "tryAgain": {
-        "top": 611.2,
-        "bottom": 667.2,
+        "top": 604.5,
+        "bottom": 660.5,
+        "inView": true,
+        "startsInView": true
+      },
+      "goBack": {
+        "top": 672.5,
+        "bottom": 728.5,
         "inView": true,
         "startsInView": true
       },
@@ -225,13 +246,14 @@
         "startsInView": true
       },
       "connectingCard": {
-        "top": 690.4,
-        "bottom": 809.8,
-        "inView": true,
+        "top": 746.4,
+        "bottom": 865.8,
+        "inView": false,
         "startsInView": true
       },
       "failed": null,
       "tryAgain": null,
+      "goBack": null,
       "pillShown": true,
       "vh": 844
     },
@@ -256,14 +278,20 @@
       },
       "connectingCard": null,
       "failed": {
-        "top": 690.4,
-        "bottom": 845.8,
+        "top": 746.4,
+        "bottom": 901.8,
         "inView": false,
         "startsInView": true
       },
       "tryAgain": {
-        "top": 857.8,
-        "bottom": 913.8,
+        "top": 913.8,
+        "bottom": 969.8,
+        "inView": false,
+        "startsInView": false
+      },
+      "goBack": {
+        "top": 981.8,
+        "bottom": 1037.8,
         "inView": false,
         "startsInView": false
       },

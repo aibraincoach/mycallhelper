@@ -68,6 +68,7 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: {
     const area = scroller?.current ?? null;
     const place = () => {
       placeClear(frame, button, area, dock);
+      markUnder(frame, button);
       if (panel?.[0].current && panel[1].current) fadeInside(frame, panel[0].current, panel[1].current);
     };
     place();
@@ -141,6 +142,7 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
     .sort((x, y) => x.top - y.top);
   const at = all.findLastIndex((r) => r.top < edge && r.bottom > edge - safe - GAP_PX - height - FADE_PX);
   let next = "rest";
+  let lift = at >= 0 ? all[at].top : 0;
   if (at >= 0) {
     const kept = [...(area ?? document).querySelectorAll("[data-pill-keep]")].map((el) => el.getBoundingClientRect().bottom).concat(words ? lineEnds(words) : []).filter((y) => y <= all[at].top + 1);
     const room = all[at].top - Math.max(top, all[at - 1]?.bottom ?? 0, ...kept);
@@ -148,10 +150,49 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
     // The fade is taller than the pill: it stops short of the one before, too.
     frame.style.setProperty("--room", `${room}px`);
   }
+  // Only a restored warning whose card is wholly in view: then the connect card under it is the
+  // thing hidden. When the warning's own words are cut (large text), placeClear behaves as on main:
+  // the pill shows over the card with its fade. Live calls (no connect area) never enter.
+  const connectArea = area?.querySelector('[data-testid="listen-connect-area"]');
+  const warningCard = area?.querySelector<HTMLElement>(".v4-stop, .v4-careful");
+  const boxRect = area?.getBoundingClientRect();
+  const cardRect = warningCard?.getBoundingClientRect();
+  const restoredWhole =
+    !!connectArea && !!boxRect && !!cardRect && cardRect.top >= boxRect.top - 1 && cardRect.bottom <= boxRect.bottom + 1;
+  // A restored warning: if the pill at rest, its own padding up from the box bottom, covers
+  // no control and no kept word, it stays. If that rest covers the connect card, it sits above
+  // those words when there is room, the same way it sits above a cut button.
+  if (area && restoredWhole && (next === "wait" || next === "rest")) {
+    const padNow = parseFloat(getComputedStyle(frame).paddingBottom);
+    const pad = Number.isFinite(padNow) ? padNow : GAP_PX;
+    const restBottom = edge - pad;
+    const restTop = restBottom - height;
+    const pillBox = pill.getBoundingClientRect();
+    const hits = (r: DOMRect) => r.width > 2 && r.bottom > restTop + 1 && r.top < restBottom - 1 && r.right > pillBox.left + 1 && r.left < pillBox.right - 1;
+    const wordRoots = [...area.querySelectorAll<HTMLElement>("[data-pill-keep], .v4-careful, [data-testid='listen-connecting'], [data-testid='listen-connect-failed'], [data-testid='stop-email-status']")];
+    const covered = wordRoots.flatMap(lineRects).concat(words ? lineRects(words) : []).filter(hits);
+    if (!covered.length && !all.some(hits)) next = "rest";
+    else if (next === "rest" && covered.length) {
+      const lineTop = Math.min(...covered.map((r) => r.top));
+      const before = wordRoots.flatMap(lineEnds).filter((y) => y <= lineTop + 1);
+      const room = lineTop - Math.max(top, ...before);
+      if (room >= Math.max(MIN_ROOM_PX, height + GAP_PX)) {
+        const liftBottom = lineTop - GAP_PX;
+        const liftTop = liftBottom - height;
+        const liftHits = (r: DOMRect) => r.width > 2 && r.bottom > liftTop + 1 && r.top < liftBottom - 1 && r.right > pillBox.left + 1 && r.left < pillBox.right - 1;
+        const liftCovers = wordRoots.flatMap(lineRects).concat(words ? lineRects(words) : []).some(liftHits) || all.some(liftHits);
+        if (!liftCovers) {
+          next = "above";
+          lift = lineTop;
+          frame.style.setProperty("--room", `${room}px`);
+        } else next = "wait";
+      } else next = "wait";
+    }
+  }
   const moved = frame.dataset.place !== next;
   frame.dataset.place = next;
   if (next === "above" && area) {
-    frame.style.bottom = `${edge - all[at].top}px`;
+    frame.style.bottom = `${edge - lift}px`;
   } else if (next === "above") {
     frame.style.top ||= "0px";
     const off = all[at].top - frame.getBoundingClientRect().bottom;
@@ -166,14 +207,36 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
 
 /** Where each line of words in `el` ends. */
 function lineEnds(el: HTMLElement): number[] {
+  return lineRects(el).map((r) => r.bottom);
+}
+
+/** Each line of words in `el`. */
+function lineRects(el: HTMLElement): DOMRect[] {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
-  const ends: number[] = [];
+  const rects: DOMRect[] = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     range.selectNodeContents(node);
-    for (const r of range.getClientRects()) if (r.width > 2) ends.push(r.bottom);
+    for (const r of range.getClientRects()) if (r.width > 2) rects.push(r);
   }
-  return ends;
+  return rects;
+}
+
+/** Whole pill on the warning card: no edge. Any part on the page: the edge. No fade when no words sit behind the pill. */
+function markUnder(frame: HTMLElement, pill: HTMLElement) {
+  const card = document.querySelector<HTMLElement>(".listening .v4-stop, .listening .v4-careful");
+  if (!card) {
+    delete frame.dataset.under;
+    delete frame.dataset.fade;
+    return;
+  }
+  const box = pill.getBoundingClientRect();
+  frame.dataset.under = box.bottom <= card.getBoundingClientRect().bottom + 1 ? "card" : "page";
+  const alarm = card.classList.contains("v4-stop") ? document.querySelector<HTMLElement>('[data-testid="false-alarm"]') : null;
+  const ends = alarm ? lineEnds(alarm) : lineEnds(card);
+  const last = ends.length ? Math.max(...ends) : card.getBoundingClientRect().bottom;
+  if (box.top >= last) frame.dataset.fade = "off";
+  else delete frame.dataset.fade;
 }
 
 /** Cuts the page's fade off at the box's top edge, and shows the box's own fade inside its border. */

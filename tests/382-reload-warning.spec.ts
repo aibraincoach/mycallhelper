@@ -246,6 +246,7 @@ test.describe("382 reload during a warning", () => {
               connectingCard: r('[data-testid="listen-connecting"]'),
               failed: r('[data-testid="listen-connect-failed"]'),
               tryAgain: r('[data-testid="connect-try-again"]'),
+              goBack: r('[data-testid="connect-go-back"]'),
               pillShown: pill?.dataset.shown === "true",
               vh: innerHeight,
             };
@@ -270,12 +271,13 @@ test.describe("382 reload during a warning", () => {
             visibility: getComputedStyle(pill).visibility,
           })),
         );
-        if (cell === "390x844-200%") {
+        if (cell === "390x844-200%" || cell === "320x568-100%") {
           expect(
             connectingOpacity.some((p) => p.shown === "true" && p.place !== "wait" && p.opacity === "1"),
             `${cell}: More below is solid while reconnecting ${JSON.stringify(connectingOpacity)}`,
           ).toBe(true);
         }
+        await expect(page.getByTestId("status-stop")).toHaveCSS("opacity", "1");
         await page.screenshot({ path: `${pics}/382-${cell}-reconnecting.png`, fullPage: true });
         // STOP's words start in view and both buttons are in view while reconnecting. At 200%
         // on the smallest phone the card itself is taller than the screen, so its end and the
@@ -311,16 +313,21 @@ test.describe("382 reload during a warning", () => {
             visibility: getComputedStyle(pill).visibility,
           })),
         );
-        if (cell === "390x844-200%") {
+        if (cell === "390x844-200%" || cell === "320x568-100%") {
           expect(
             failedOpacity.some((p) => p.shown === "true" && p.place !== "wait" && p.opacity === "1"),
             `${cell}: More below is solid after the failed reconnect ${JSON.stringify(failedOpacity)}`,
           ).toBe(true);
         }
+        await expect(page.getByTestId("status-stop")).toHaveCSS("opacity", "1");
         await page.screenshot({ path: `${pics}/382-${cell}-failed.png`, fullPage: true });
         expect(failed.stop?.startsInView, `${cell}: STOP card starts in view after failed reconnect`).toBe(true);
         expect(failed.hungUp?.inView, `${cell}: I hung up in view after failed reconnect`).toBe(true);
         expect(failed.call?.inView, `${cell}: Call Sarah in view after failed reconnect`).toBe(true);
+        if (cell === "390x844-100%") {
+          expect(failed.tryAgain?.inView, `${cell}: Try again in view after failed reconnect`).toBe(true);
+          expect(failed.goBack?.inView, `${cell}: Go back in view after failed reconnect`).toBe(true);
+        }
         if (!failed.stop?.inView || !failed.failed?.inView || !failed.tryAgain?.inView) {
           expect(failed.pillShown, `${cell}: More below shows when something is hidden`).toBe(true);
         }
@@ -329,6 +336,283 @@ test.describe("382 reload during a warning", () => {
       }
     }
     fs.writeFileSync(`${pics}/382-small-screens.json`, JSON.stringify(report, null, 2) + "\n");
+  });
+
+  test("382 More below stays up while Try again or Go back is out of sight, STOP and Be careful", async ({ page }) => {
+    test.setTimeout(240_000);
+    const pics = process.env.MCH_382_PICS ?? path.join(tmpdir(), "mch-382-pics");
+    fs.mkdirSync(pics, { recursive: true });
+    for (const level of ["stop", "careful"] as const) {
+      for (const [w, h, step] of [
+        [320, 568, 0],
+        [390, 844, 4],
+      ] as const) {
+        const cell = `${level}-${w}x${h}-${100 + step * 25}%`;
+        await page.setViewportSize({ width: w, height: h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await page.evaluate(() => sessionStorage.clear());
+        await openRealToLevel(page, level);
+        let release: (() => void) | null = null;
+        let hold = true;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (hold && !release) await new Promise<void>((resolve) => (release = resolve));
+          await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 5_000 });
+
+        const sign = () =>
+          page.evaluate((which) => {
+            const floorEl = document.querySelector<HTMLElement>(".listening-body");
+            const floor = floorEl ? floorEl.getBoundingClientRect().bottom : innerHeight;
+            const top = floorEl ? floorEl.getBoundingClientRect().top : 0;
+            const seen = (sel: string) => {
+              const el = document.querySelector<HTMLElement>(sel);
+              if (!el) return null;
+              const b = el.getBoundingClientRect();
+              return b.top >= top - 1 && b.bottom <= floor + 1;
+            };
+            const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+            const button = pill?.querySelector("button");
+            const words = (sel: string) => {
+              const el = document.querySelector<HTMLElement>(sel);
+              if (!el) return null;
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              return range.getBoundingClientRect();
+            };
+            const pillBox = button?.getBoundingClientRect() ?? null;
+            const hits = (box: DOMRect | null) =>
+              !!pillBox && !!box && pillBox.bottom > box.top + 1 && pillBox.top < box.bottom - 1 && pillBox.right > box.left + 1 && pillBox.left < box.right - 1;
+            const fade = pill ? getComputedStyle(pill, "::before").backgroundImage : "";
+            return {
+              trySeen: seen('[data-testid="connect-try-again"]'),
+              backSeen: seen('[data-testid="connect-go-back"]'),
+              connectingSeen: seen('[data-testid="listen-connecting"]'),
+              pillVisible: !!pill && pill.dataset.shown === "true" && pill.dataset.place !== "wait" && getComputedStyle(pill).opacity === "1" && getComputedStyle(pill).visibility === "visible",
+              under: pill?.dataset.under ?? "",
+              place: pill?.dataset.place ?? "",
+              fadeOff: pill?.dataset.fade === "off",
+              pillTop: pillBox ? Math.round(pillBox.top) : null,
+              pillBottom: pillBox ? Math.round(pillBox.bottom) : null,
+              scroll: floorEl?.scrollTop ?? null,
+              border: button ? getComputedStyle(button).borderTopColor : "",
+              borderWidth: button ? getComputedStyle(button).borderTopWidth : "",
+              pillClass: pill?.className ?? "",
+              fade,
+              coversFalse: hits(words('[data-testid="false-alarm"]')),
+              coversEmail: hits(words('[data-testid="stop-email-status"], [data-testid="stop-call-helper"]')),
+              coversProblem: hits(words('[data-testid="listen-connect-failed"]')),
+              coversHung: hits(document.querySelector('[data-testid="i-hung-up"]')?.getBoundingClientRect() ?? null),
+              coversCall: hits(document.querySelector('[data-testid="stop-call"]')?.getBoundingClientRect() ?? null),
+              headSeen: seen(which === "stop" ? ".v4-stop-head" : ".v4-careful-head"),
+            };
+          }, level);
+
+        const waitSolid = () =>
+          page.waitForFunction(() =>
+            [...document.querySelectorAll<HTMLElement>('[data-testid="more-below"]')].every((pill) => {
+              if (pill.dataset.shown !== "true") return true;
+              const cs = getComputedStyle(pill);
+              if (pill.dataset.place === "wait") return cs.opacity === "0";
+              return cs.opacity === "1" && cs.visibility === "visible";
+            }),
+          );
+
+        await waitSolid();
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toHaveCSS("opacity", "1");
+        const connecting = await sign();
+        expect(connecting.headSeen, `${cell}: warning heading stays in view while reconnecting`).toBe(true);
+        expect(connecting.scroll, `${cell}: the warning is not scrolled while reconnecting`).toBe(0);
+        if (connecting.connectingSeen === false) {
+          expect(connecting.pillVisible, `${cell}: More below shows while reconnecting and the connect card is cut ${JSON.stringify(connecting)}`).toBe(true);
+        }
+        expect(connecting.coversFalse, `${cell}: pill covers This is a false alarm`).toBe(false);
+        if (level === "stop") {
+          const pressable = await page.evaluate(() => {
+            const alarm = document.querySelector<HTMLElement>('[data-testid="false-alarm"]');
+            if (!alarm) return false;
+            const range = document.createRange();
+            range.selectNodeContents(alarm);
+            const r = range.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!hit && (hit === alarm || alarm.contains(hit));
+          });
+          expect(pressable, `${cell}: This is a false alarm words stay pressable`).toBe(true);
+        }
+        expect(connecting.coversEmail, `${cell}: pill covers the email line`).toBe(false);
+        expect(connecting.coversHung, `${cell}: pill covers I hung up`).toBe(false);
+        expect(connecting.coversCall, `${cell}: pill covers Call Sarah`).toBe(false);
+        if (level === "stop" && w === 390 && connecting.under === "page") {
+          expect(connecting.border, `${cell}: pill on the page keeps its edge ${JSON.stringify(connecting)}`).toContain("110, 104, 92");
+          expect(connecting.fade, `${cell}: fade on the page is the page colour`).not.toContain("179, 38, 30");
+        }
+        await page.screenshot({ path: `${pics}/382-${cell}-reconnecting.png`, fullPage: true });
+
+        release!();
+        hold = false;
+        await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
+        await page.waitForTimeout(300);
+        await waitSolid();
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toHaveCSS("opacity", "1");
+        const failed = await sign();
+        expect(failed.headSeen, `${cell}: warning heading stays in view after the failed reconnect`).toBe(true);
+        expect(failed.scroll, `${cell}: the warning is not scrolled after the failed reconnect`).toBe(0);
+        if (failed.trySeen === false || failed.backSeen === false) {
+          expect(failed.pillVisible, `${cell}: More below shows while Try again or Go back is out of sight ${JSON.stringify(failed)}`).toBe(true);
+        }
+        expect(failed.coversFalse, `${cell}: pill covers This is a false alarm after the failed reconnect`).toBe(false);
+        if (level === "stop") {
+          const pressable = await page.evaluate(() => {
+            const alarm = document.querySelector<HTMLElement>('[data-testid="false-alarm"]');
+            if (!alarm) return false;
+            const range = document.createRange();
+            range.selectNodeContents(alarm);
+            const r = range.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!hit && (hit === alarm || alarm.contains(hit));
+          });
+          expect(pressable, `${cell}: This is a false alarm words stay pressable after the failed reconnect`).toBe(true);
+        }
+        expect(failed.coversEmail, `${cell}: pill covers the email line after the failed reconnect`).toBe(false);
+        expect(failed.coversProblem, `${cell}: pill covers the problem card words ${JSON.stringify(failed)}`).toBe(false);
+        expect(failed.coversHung, `${cell}: pill covers I hung up after the failed reconnect`).toBe(false);
+        expect(failed.coversCall, `${cell}: pill covers Call after the failed reconnect`).toBe(false);
+        if (level === "stop" && w === 390 && failed.under === "page") {
+          expect(failed.border, `${cell}: pill on the page keeps its edge after the failed reconnect`).toContain("110, 104, 92");
+          if (!failed.fadeOff) expect(failed.fade, `${cell}: fade on the page is the page colour after the failed reconnect`).not.toContain("179, 38, 30");
+        }
+        if (failed.pillVisible && failed.pillTop !== null) {
+          const lastWord = await page.evaluate((which) => {
+            if (which === "stop") {
+              const alarm = document.querySelector('[data-testid="false-alarm"]')!;
+              const range = document.createRange();
+              range.selectNodeContents(alarm);
+              return range.getBoundingClientRect().bottom;
+            }
+            const card = document.querySelector<HTMLElement>(".v4-careful")!;
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            let last = card.getBoundingClientRect().top;
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              range.selectNodeContents(node);
+              for (const r of range.getClientRects()) if (r.width > 2) last = Math.max(last, r.bottom);
+            }
+            return last;
+          }, level);
+          if (failed.pillTop >= lastWord) {
+            expect(failed.fadeOff, `${cell}: no fade when no words sit behind the pill ${JSON.stringify(failed)}`).toBe(true);
+          }
+        }
+        const cardBottom = await page.locator(level === "stop" ? ".v4-stop" : ".v4-careful").evaluate((el) => el.getBoundingClientRect().bottom);
+        if (failed.pillBottom !== null && failed.pillBottom <= cardBottom + 1) {
+          expect(failed.border, `${cell}: whole pill on the card has no edge ${JSON.stringify(failed)}`).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+        } else if (failed.pillVisible) {
+          expect(failed.border, `${cell}: pill with any part on the page keeps its edge ${JSON.stringify(failed)}`).toContain("110, 104, 92");
+        }
+        await page.screenshot({ path: `${pics}/382-${cell}-failed.png`, fullPage: true });
+
+        // Scroll until both controls are in view. The pill then goes.
+        await page.evaluate(() => {
+          const body = document.querySelector<HTMLElement>(".listening-body");
+          const back = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]');
+          if (body && back) body.scrollTop += Math.max(0, back.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 8);
+        });
+        await page.waitForTimeout(250);
+        const after = await sign();
+        expect(after.trySeen, `${cell}: Try again in view after the scroll`).toBe(true);
+        expect(after.backSeen, `${cell}: Go back in view after the scroll`).toBe(true);
+        expect(after.pillVisible, `${cell}: More below leaves once Try again and Go back are in view`).toBe(false);
+        await page.unroute("**/api/transcription/secret");
+      }
+    }
+  });
+
+  test("382 the warning stays put: no scroll of its own, and no jump when reconnect succeeds", async ({ page }) => {
+    test.setTimeout(240_000);
+    for (const level of ["stop", "careful"] as const) {
+      for (const [w, h, step] of [
+        [320, 568, 0],
+        [390, 844, 4],
+      ] as const) {
+        const cell = `${level}-${w}x${h}-${100 + step * 25}%`;
+        await page.setViewportSize({ width: w, height: h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await page.evaluate(() => sessionStorage.clear());
+        await openRealToLevel(page, level);
+
+        let release: (() => void) | null = null;
+        let hold = true;
+        let succeed = false;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (hold && !release) await new Promise<void>((resolve) => (release = resolve));
+          if (succeed) await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: "held-secret" }) });
+          else await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        const card = level === "stop" ? "status-stop" : "status-careful";
+        await expect(page.getByTestId(card)).toBeVisible({ timeout: 5_000 });
+
+        const place = () =>
+          page.evaluate((id) => {
+            const body = document.querySelector<HTMLElement>(".listening-body")!;
+            const box = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.getBoundingClientRect();
+            const view = body.getBoundingClientRect();
+            return {
+              scroll: body.scrollTop,
+              cardTop: Math.round(box.top),
+              topInView: box.top >= view.top - 1 && box.top < view.bottom,
+            };
+          }, card);
+
+        const reloaded = await place();
+        expect(reloaded.scroll, `${cell}: scrollTop is 0 after reload`).toBe(0);
+        expect(reloaded.topInView, `${cell}: the card's top edge is in view after reload ${JSON.stringify(reloaded)}`).toBe(true);
+
+        release!();
+        hold = false;
+        await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
+        await page.waitForTimeout(300);
+        const failed = await place();
+        expect(failed.scroll, `${cell}: scrollTop is 0 after the failure`).toBe(0);
+        expect(failed.topInView, `${cell}: the card's top edge is in view after the failure ${JSON.stringify(failed)}`).toBe(true);
+
+        await page.evaluate(() => {
+          const body = document.querySelector<HTMLElement>(".listening-body")!;
+          body.scrollTop = 40;
+        });
+        await page.waitForTimeout(200);
+        await page.evaluate(() => {
+          document.querySelector<HTMLElement>(".listening-body")!.scrollTop = 0;
+        });
+        await page.waitForTimeout(250);
+        const back = await place();
+        expect(back.scroll, `${cell}: scroll back to 0 stays at 0`).toBe(0);
+        expect(back.topInView, `${cell}: the card's top edge is in view after scrolling back`).toBe(true);
+
+        // A fresh reload that then connects: the card does not jump.
+        succeed = true;
+        hold = true;
+        release = null;
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId(card)).toBeVisible({ timeout: 5_000 });
+        const during = await place();
+        expect(during.scroll, `${cell}: scrollTop is 0 while reconnecting`).toBe(0);
+        release!();
+        hold = false;
+        await expect(page.getByTestId("listening-pill")).toHaveText("Listening", { timeout: 20_000 });
+        await page.waitForTimeout(500);
+        const after = await place();
+        expect(after.cardTop, `${cell}: the card does not jump when the reconnect succeeds ${JSON.stringify({ during, after })}`).toBe(during.cardTop);
+        expect(after.scroll, `${cell}: scrollTop stays 0 when the reconnect succeeds`).toBe(0);
+        await page.unroute("**/api/transcription/secret");
+      }
+    }
   });
 
   test("382 no jump when the reconnect succeeds (390x844, 100%)", async ({ page }) => {
@@ -415,6 +699,113 @@ test.describe("382 reload during a warning", () => {
     }
   });
 
+  test("382 connecting and failed without a warning match the ordinary screen, and short phones keep 8px under the date", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const measure = () =>
+      page.evaluate(() => {
+        const box = (sel: string) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          return { top: Math.round(b.top), bottom: Math.round(b.bottom), height: Math.round(b.height) };
+        };
+        const area = document.querySelector<HTMLElement>('[data-testid="listen-connect-area"]');
+        const body = document.querySelector<HTMLElement>(".listening-body");
+        return {
+          level: document.querySelector(".listening")?.getAttribute("data-level"),
+          marginTop: area ? getComputedStyle(area).marginTop : null,
+          bodyOverflow: body ? getComputedStyle(body).overflowY : null,
+          connecting: box('[data-testid="listen-connecting"]'),
+          failed: box('[data-testid="listen-connect-failed"]'),
+          tryAgain: box('[data-testid="connect-try-again"]'),
+          goBack: box('[data-testid="connect-go-back"]'),
+          meta: box('[data-testid="listen-meta"]'),
+          card: box('[data-testid="status-stop"], [data-testid="status-careful"], [data-testid="tip-card"], [data-testid="recording-reminder"]'),
+          stopPad: document.querySelector(".v4-stop") ? getComputedStyle(document.querySelector(".v4-stop")!).paddingTop : null,
+        };
+      });
+
+    for (const [w, h] of [[390, 844], [320, 568]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await seedSettings(page, { textStep: 0, contrast: "normal" });
+      await installFakeCall(page);
+      let release: (() => void) | null = null;
+      await page.route("**/api/transcription/secret", async (route) => {
+        if (!release) await new Promise<void>((resolve) => (release = resolve));
+        await route.fulfill({ status: 502, body: "" });
+      });
+      await page.goto(APP);
+      await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+      await page.goto(`${APP}listening`);
+      await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 15_000 });
+      await page.waitForTimeout(300);
+      const connecting = await measure();
+      expect(connecting.level, `${w}x${h}: connecting with no warning stays calm`).toBe("ok");
+      expect(connecting.marginTop, `${w}x${h}: connecting with no warning has no extra gap`).toBe("0px");
+      release!();
+      await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(300);
+      const failed = await measure();
+      expect(failed.marginTop, `${w}x${h}: failed with no warning has no extra gap`).toBe("0px");
+      if (w === 390 && h === 844) {
+        const floor = await page.evaluate(() => document.querySelector(".listening-body")!.getBoundingClientRect().bottom);
+        expect(failed.tryAgain!.bottom, "390x844 100%: Try again in view with no warning").toBeLessThanOrEqual(floor + 1);
+        expect(failed.goBack!.bottom, "390x844 100%: Go back in view with no warning").toBeLessThanOrEqual(floor + 1);
+      }
+      await page.unroute("**/api/transcription/secret");
+    }
+
+    // Phones up to 600px: 8px from the date line to the card. STOP top padding is 12px there.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await openRealToLevel(page, "stop");
+    const liveStop = await measure();
+    expect(liveStop.stopPad, "STOP top padding is 12px on a short phone").toBe("12px");
+    expect(Math.round(liveStop.card!.top - liveStop.meta!.bottom), `live STOP date gap ${JSON.stringify(liveStop)}`).toBe(8);
+    await page.goto(APP);
+    await page.evaluate(() => sessionStorage.clear());
+    await openRealToLevel(page, "careful");
+    const liveCareful = await measure();
+    expect(Math.round(liveCareful.card!.top - liveCareful.meta!.bottom), `live Be careful date gap ${JSON.stringify(liveCareful)}`).toBe(8);
+
+    await page.goto(APP);
+    await page.evaluate(() => sessionStorage.clear());
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await installFakeCall(page);
+    await routeFakeCall(page, stopReply);
+    await openRealListening(page);
+    const sayThis = page.getByTestId("recording-reminder");
+    if (await sayThis.isVisible().catch(() => false)) {
+      const liveSay = await measure();
+      expect(Math.round(liveSay.card!.top - liveSay.meta!.bottom), `live Say this first date gap ${JSON.stringify(liveSay)}`).toBe(8);
+      await page.getByTestId("said-it").click();
+    }
+    await expect(page.getByTestId("tip-card")).toBeVisible({ timeout: 15_000 });
+    const liveCalm = await measure();
+    expect(Math.round(liveCalm.card!.top - liveCalm.meta!.bottom), `live calm date gap ${JSON.stringify(liveCalm)}`).toBe(8);
+    const notesTop = () =>
+      page.evaluate(() => {
+        const notes = document.querySelector<HTMLElement>('[data-testid="notes"]');
+        return notes ? Math.round(notes.getBoundingClientRect().top) : null;
+      });
+    const calmNotes = await notesTop();
+    expect(calmNotes, "calm notes are on screen").not.toBeNull();
+    const calmTop = liveCalm.card!.top;
+    const calmHeight = liveCalm.card!.height;
+    for (const line of SAMPLE_LINES.slice(0, 2)) await hear(page, line);
+    await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(400);
+    const liveCarefulAgain = await measure();
+    const carefulNotes = await notesTop();
+    expect(liveCarefulAgain.card!.top, `calm and Be careful start at the same place ${JSON.stringify({ liveCalm, liveCarefulAgain })}`).toBe(calmTop);
+    const grew = liveCarefulAgain.card!.height - calmHeight;
+    const moved = carefulNotes! - calmNotes!;
+    expect(moved, `notes move by no more than Be careful's extra height ${JSON.stringify({ calmNotes, carefulNotes, calmHeight, carefulHeight: liveCarefulAgain.card!.height })}`).toBeLessThanOrEqual(grew);
+    expect(moved, "notes do not move up when Be careful comes").toBeGreaterThanOrEqual(0);
+  });
+
   test("382 This is a false alarm after a reload clears the warning", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -480,5 +871,70 @@ test.describe("381 regression: hearing stops during STOP", () => {
     await expect(page.getByTestId("not-hearing")).toHaveCount(0, { timeout: 10_000 });
     await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
     await expect(page.getByTestId("status-stop")).toBeVisible();
+  });
+
+  test("382 whenever a warning's words are cut, More below shows, STOP and Be careful, live and after a reload", async ({
+    page,
+  }) => {
+    test.setTimeout(360_000);
+    let cutCells = 0;
+    for (const level of ["stop", "careful"] as const) {
+      for (const step of [0, 1, 2, 3, 4]) {
+        const cell = `${level}-320x568-${100 + step * 25}%`;
+        await page.setViewportSize({ width: 320, height: 568 });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await page.evaluate(() => sessionStorage.clear());
+        await openRealToLevel(page, level);
+
+        const wordsCut = () =>
+          page.evaluate((which) => {
+            const body = document.querySelector<HTMLElement>(".listening-body");
+            const card = document.querySelector<HTMLElement>(which === "stop" ? ".v4-stop" : ".v4-careful");
+            if (!body || !card) return false;
+            const box = body.getBoundingClientRect();
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              if (!node.textContent?.trim()) continue;
+              range.selectNodeContents(node);
+              for (const r of range.getClientRects()) {
+                if (r.width > 2 && (r.bottom > box.bottom + 1 || r.top < box.top - 1)) return true;
+              }
+            }
+            return false;
+          }, level);
+        const pillShows = () =>
+          page.evaluate(() => {
+            const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+            if (!pill || pill.dataset.shown !== "true" || pill.dataset.place === "wait") return false;
+            const cs = getComputedStyle(pill);
+            return cs.opacity === "1" && cs.visibility === "visible";
+          });
+
+        await page.waitForTimeout(400);
+        if (await wordsCut()) {
+          cutCells += 1;
+          await expect.poll(pillShows, { timeout: 5_000 }).toBe(true);
+        }
+
+        let release: (() => void) | null = null;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (!release) await new Promise<void>((resolve) => (release = resolve));
+          await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 5_000 });
+        await page.waitForTimeout(400);
+        if (await wordsCut()) {
+          cutCells += 1;
+          await expect.poll(pillShows, { timeout: 5_000 }).toBe(true);
+        }
+        release!();
+        await page.unroute("**/api/transcription/secret");
+      }
+    }
+    expect(cutCells, "some warning words are cut on this short phone").toBeGreaterThan(0);
   });
 });
