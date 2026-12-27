@@ -55,7 +55,7 @@
 }
 
 .sheet[data-pinned="true"] .content {
-  /* 4px between the last content and the pin line. The hairline is an inset shadow, so it adds no height.
+  /* 4px between the last content and the pin line. The hairline is a border on ::before, so it adds no height.
      The pinned and unpinned totals stay equal: 140 + 4 = 144. */
   padding-bottom: var(--space-1);
 }
@@ -152,12 +152,23 @@
 /* Pinned controls: 12px inside the pin line and below the row, plus the safe area.
    Upright, Back stretches to the content width. */
 .pin {
+  position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
   padding: var(--space-3) var(--space-5) calc(12px + env(safe-area-inset-bottom, 0px));
-  box-shadow: inset 0 1px 0 var(--color-card-border);
   background: var(--color-sheet);
+}
+
+/* The pin line is a border on a pseudo-element, so it adds no height and stays in forced-colors mode. */
+.pin::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-card-border);
+  pointer-events: none;
 }
 
 /* Short windows reserve one row for both actions; the title and steps scroll above it. */
@@ -198,7 +209,7 @@
   }
 
   .sheet[data-pinned="true"] .content {
-    /* 12px between the last content and the pin line. The hairline is an inset shadow, so it adds no height.
+    /* 12px between the last content and the pin line. The hairline is a border on ::before, so it adds no height.
        The pinned and unpinned totals stay equal: 140 + 12 = 152. */
     padding-bottom: var(--space-3);
   }
