@@ -332,7 +332,7 @@ test.describe("added header checks from the 306 plan", () => {
       { path: `${APP}allow-microphone`, ready: '[data-testid="allow-continue"]' },
       { path: `${APP}problem?kind=a`, ready: '[data-testid="problem-title"]' },
       { path: `${APP}this-page-is-not-here`, ready: '[data-testid="not-found"]' },
-      { path: `${APP}demo`, ready: '[data-testid="demo-start-button"]' },
+      { path: `${APP}demo`, ready: '[data-testid="demo-start-button"], [data-testid="listening"]' },
       { path: MY_CALLS, ready: '[data-testid="my-calls-screen"]' },
       { path: `${APP}call?id=s330-walk`, ready: '[data-testid="verdict-card"]' },
     ];
