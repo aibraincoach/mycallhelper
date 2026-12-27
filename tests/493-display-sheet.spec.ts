@@ -395,12 +395,31 @@ test("Escape closes Display and leaves the Help sheet under it", async ({ page }
   await page.getByTestId("quiet-more-help").click();
   const help = page.getByRole("dialog", { name: "If I can't hear the call" });
   await expect(help).toBeVisible();
+  // Help covers the whole page, including Aa, and Tab stays in Help, so Display
+  // cannot open while Help is up. Escape on Display therefore has no Help sheet
+  // under it. Display still stops Escape so a later sheet under it would stay.
+  const covered = await page.getByTestId("text-size-trigger").evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return top?.getAttribute("data-testid") ?? top?.tagName ?? "";
+  });
+  expect(covered, "Help's scrim covers Aa").toBe("help-backdrop");
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "false");
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Tab");
+    const inside = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-testid="listening-help-sheet"]');
+      return !!sheet && sheet.contains(document.activeElement);
+    });
+    expect(inside, "Tab stays in Help").toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
   await page.getByTestId("text-size-trigger").click();
   await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "false");
   await expect(page.getByTestId("text-size-trigger")).toBeFocused();
-  await expect(help).toBeVisible();
 });
 
 const PICS = process.env.MCH_493_PICS;
