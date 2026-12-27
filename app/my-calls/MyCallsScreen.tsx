@@ -53,14 +53,40 @@ export function MyCallsScreen() {
   const deleteAllButtonRef = useRef<HTMLButtonElement>(null);
   const deleteAllScrollRef = useRef<HTMLDivElement>(null);
   const deleteAllEndRef = useRef<HTMLSpanElement>(null);
+  const deleteAllErrorRef = useRef<HTMLParagraphElement>(null);
   const deleteAllLayoutRef = useRef({ pinned: false });
   const deleteAllRestoreFocus = useRef<"keep" | "confirm" | null>(null);
   const deleteAllPinReady = useRef(false);
   const [deleteAllPinned, setDeleteAllPinned] = useState(false);
 
+  const scrollDeleteAllErrorIntoView = () => {
+    const scroller = deleteAllScrollRef.current;
+    const error = deleteAllErrorRef.current;
+    if (!scroller || !error) return;
+    const box = scroller.getBoundingClientRect();
+    const pill = deleteAllDialogRef.current?.querySelector<HTMLElement>("[data-testid='more-below']") ?? null;
+    const pillShown = !!pill && pill.getAttribute("data-shown") === "true" && getComputedStyle(pill).visibility !== "hidden";
+    const pillBtn = pillShown ? pill?.querySelector("button") ?? null : null;
+    const limit = pillBtn ? Math.min(box.bottom, pillBtn.getBoundingClientRect().top) : box.bottom;
+    const line = error.getBoundingClientRect();
+    if (line.bottom > limit + 0.5) scroller.scrollTop += line.bottom - limit;
+    const after = error.getBoundingClientRect();
+    const boxAfter = scroller.getBoundingClientRect();
+    if (after.top < boxAfter.top - 0.5) scroller.scrollTop -= boxAfter.top - after.top;
+    const settled = error.getBoundingClientRect();
+    const boxSettled = scroller.getBoundingClientRect();
+    const pillSettled = deleteAllDialogRef.current?.querySelector<HTMLElement>("[data-testid='more-below']") ?? null;
+    const pillSettledShown = !!pillSettled && pillSettled.getAttribute("data-shown") === "true" && getComputedStyle(pillSettled).visibility !== "hidden";
+    const pillSettledBtn = pillSettledShown ? pillSettled?.querySelector("button") ?? null : null;
+    const limitSettled = pillSettledBtn ? Math.min(boxSettled.bottom, pillSettledBtn.getBoundingClientRect().top) : boxSettled.bottom;
+    if (settled.top < boxSettled.top - 0.5 || settled.bottom > limitSettled + 0.5) {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+  };
+
   // Pin the confirm buttons only while the words overflow and three lines of
-  // them still fit above the buttons. The sizes used here do not change with
-  // the pin, so the dialog cannot flip back and forth.
+  // the title and words still fit above the buttons and the pill. The sizes
+  // used here do not change with the pin, so the dialog cannot flip back and forth.
   useLayoutEffect(() => {
     if (!showDeleteAll) {
       deleteAllLayoutRef.current = { pinned: false };
@@ -87,24 +113,51 @@ export function MyCallsScreen() {
         ? pin.getBoundingClientRect().height
         : (actions?.getBoundingClientRect().height ?? 0) + pinPad;
       const words = document.getElementById(deleteAllLineId);
-      const wordsCss = words ? getComputedStyle(words) : null;
-      let lineH = wordsCss ? parseFloat(wordsCss.lineHeight) : NaN;
-      if (!Number.isFinite(lineH) && wordsCss) lineH = (parseFloat(wordsCss.fontSize) || 0) * 1.35;
       const title = document.getElementById(deleteAllTitleId);
       const error = dialog?.querySelector<HTMLElement>("[data-testid='delete-all-error']") ?? null;
       const titleGap = title ? parseFloat(getComputedStyle(title).marginBottom) || 0 : 0;
       const wordsH = (title?.offsetHeight ?? 0) + titleGap + (words?.offsetHeight ?? 0) + (error?.offsetHeight ?? 0);
       const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
       const overflows = wordsH + gap + buttonsH > largestInner + 0.5;
-      const room = largestInner - buttonsH;
-      const pinned = overflows && Number.isFinite(lineH) && lineH > 0 && room >= 3 * lineH;
+      const html = document.documentElement;
+      const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
+      const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + 19) + 12;
+      const content = el.firstElementChild;
+      const contentTop = content?.getBoundingClientRect().top ?? 0;
+      const seen: { top: number; bottom: number; height: number }[] = [];
+      for (const nodeEl of [title, words]) {
+        if (!nodeEl) continue;
+        const walker = document.createTreeWalker(nodeEl, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim()) continue;
+          range.selectNodeContents(node);
+          for (const r of range.getClientRects()) {
+            if (r.width > 1 && r.height > 1) seen.push({ top: r.top, bottom: r.bottom, height: r.height });
+          }
+        }
+      }
+      const lines: { top: number; bottom: number; height: number }[] = [];
+      for (const r of seen.sort((a, b) => a.bottom - b.bottom)) {
+        const last = lines[lines.length - 1];
+        if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) {
+          lines.push({ ...r });
+        } else {
+          last.top = Math.min(last.top, r.top);
+          last.bottom = Math.max(last.bottom, r.bottom);
+          last.height = last.bottom - last.top;
+        }
+      }
+      const deciding = lines.length === 0 ? Number.POSITIVE_INFINITY : lines[Math.min(3, lines.length) - 1].bottom - contentTop;
+      const room = largestInner - buttonsH - pill;
+      const pinned = overflows && deciding <= room + 0.5;
       const previous = deleteAllLayoutRef.current;
       if (pinned === previous.pinned) return;
       deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current
         ? "keep"
         : document.activeElement === deleteAllConfirmRef.current ? "confirm" : null;
-      // The title stays at the top, whether the buttons pin or the dialog scrolls.
-      el.scrollTop = 0;
+      // The title stays at the top, unless a failed delete is showing: then the error stays in view.
+      if (!deleteAllErrorRef.current) el.scrollTop = 0;
       deleteAllLayoutRef.current = { pinned };
       setDeleteAllPinned(pinned);
     };
@@ -133,7 +186,8 @@ export function MyCallsScreen() {
     }
     const control = deleteAllRestoreFocus.current;
     deleteAllRestoreFocus.current = null;
-    if (deleteAllScrollRef.current) deleteAllScrollRef.current.scrollTop = 0;
+    if (deleteAllErrorRef.current) scrollDeleteAllErrorIntoView();
+    else if (deleteAllScrollRef.current) deleteAllScrollRef.current.scrollTop = 0;
     if (control === "keep") deleteAllKeepRef.current?.focus({ preventScroll: true });
     else if (control === "confirm") deleteAllConfirmRef.current?.focus({ preventScroll: true });
     else if (!deleteAllDialogRef.current?.contains(document.activeElement)) {
@@ -199,9 +253,18 @@ export function MyCallsScreen() {
     setFocusListAfterDelete(false);
   }, [focusListAfterDelete, calls]);
 
+  useLayoutEffect(() => {
+    if (!showDeleteAll || !deleteAllError) return;
+    scrollDeleteAllErrorIntoView();
+    const frame = requestAnimationFrame(() => scrollDeleteAllErrorIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [showDeleteAll, deleteAllError, deleteAllPinned]);
+
   useEffect(() => {
     if (!focusDeleteAllAfterFail || deletingAll) return;
-    deleteAllConfirmRef.current?.focus();
+    // Keep the present focus target, without letting the browser scroll the error away.
+    deleteAllConfirmRef.current?.focus({ preventScroll: true });
+    scrollDeleteAllErrorIntoView();
     setFocusDeleteAllAfterFail(false);
   }, [focusDeleteAllAfterFail, deletingAll, deleteAllError]);
 
@@ -537,7 +600,7 @@ export function MyCallsScreen() {
                 </p>
                 <p id={deleteAllLineId}>{deleteAllCount === 1 ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
                 {deleteAllError ? (
-                  <p className={styles.deleteAllError} role="alert" data-testid="delete-all-error">
+                  <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error">
                     {SAVE_FAILED}
                   </p>
                 ) : null}
