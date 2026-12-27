@@ -1,0 +1,225 @@
+import type { Page } from "@playwright/test";
+import type { CallRecord } from "../lib/db";
+import { expect, test } from "./fixtures";
+import { MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say } from "./listening-script";
+
+const saveWarning = "I can't save notes on this device right now. I'm still listening and I'll still warn you.";
+
+type StorageBridge = {
+  getAllCalls(): Promise<CallRecord[]>;
+  getCall(id: string): Promise<CallRecord | undefined>;
+  appendNote(id: string, note: string): Promise<void>;
+  appendFullText(id: string, text: string): Promise<void>;
+};
+
+for (const fault of ["error", "blocked"] as const) {
+  test(`334 a database open that is ${fault} rejects and the next attempt works without reloading`, async ({ page }) => {
+    await page.addInitScript((fault) => {
+      const original = IDBFactory.prototype.open;
+      let attempts = 0;
+      IDBFactory.prototype.open = function (name, version) {
+        if (name !== "mycallhelper") return original.call(this, name, version);
+        attempts++;
+        if (attempts !== 1) return original.call(this, name, version);
+        // Deliver the first open's fault on demand, so the test's read is
+        // attached to that actual app promise even if the page opens it first.
+        const request = {
+          error: new DOMException("Test database open failed", "UnknownError"),
+          onerror: null as (() => void) | null,
+          onblocked: null as (() => void) | null,
+        };
+        Object.assign(window, {
+          __faultFirstOpen: () => {
+            if (fault === "blocked") request.onblocked?.();
+            else request.onerror?.();
+          },
+          __openAttempts: () => attempts,
+        });
+        return request as unknown as IDBOpenDBRequest;
+      };
+    }, fault);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    const results = await page.evaluate(async () => {
+      const w = window as unknown as {
+        __myCallHelperDb: StorageBridge;
+        __faultFirstOpen: () => void;
+        __openAttempts: () => number;
+      };
+      const bounded = (operation: Promise<unknown>) => Promise.race([
+        operation.then(() => "fulfilled", () => "rejected"),
+        new Promise<string>((resolve) => setTimeout(() => resolve("pending"), 1500)),
+      ]);
+      const first = bounded(w.__myCallHelperDb.getAllCalls());
+      w.__faultFirstOpen();
+      const firstResult = await first;
+      const second = await bounded(w.__myCallHelperDb.getAllCalls());
+      return { first: firstResult, second, attempts: w.__openAttempts() };
+    });
+    expect(results.first).toBe("rejected");
+    expect(results.second).toBe("fulfilled");
+    expect(results.attempts).toBeGreaterThanOrEqual(2);
+  });
+}
+
+test("334 a note and transcript write for a missing call both reject", async ({ page }) => {
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  const results = await page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: StorageBridge }).__myCallHelperDb;
+    const results = await Promise.allSettled([
+      db.appendNote("334-missing-call", "A missing note."),
+      db.appendFullText("334-missing-call", "A missing transcript."),
+    ]);
+    return results.map((r) => r.status);
+  });
+  expect(results).toEqual(["rejected", "rejected"]);
+});
+
+// Fault the note write itself, without deleting the call or blocking the check.
+async function failNoteSaves(page: Page, fail: boolean) {
+  await page.evaluate((fail) => {
+    const w = window as unknown as { __failNoteSaves?: boolean; __noteWriteFailures?: number };
+    w.__failNoteSaves = fail;
+    if (!fail || w.__noteWriteFailures !== undefined) return;
+    w.__noteWriteFailures = 0;
+    const original = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (w.__failNoteSaves && this.name === "calls" && Array.isArray(value?.notes) && value.notes.length) {
+        w.__noteWriteFailures!++;
+        throw new DOMException("Test note write failed", "QuotaExceededError");
+      }
+      return original.call(this, value, key);
+    };
+  }, fail);
+}
+
+async function expectSaveWarning(page: Page, fontSize: string) {
+  const line = page.getByText(saveWarning, { exact: true });
+  await expect(line).toBeVisible();
+  await expect(page.getByTestId("notes").getByText(saveWarning, { exact: true })).toHaveCount(1);
+  await expect(page.getByTestId("listen-bar").getByText(saveWarning, { exact: true })).toHaveCount(0);
+  await expect(line).toHaveCSS("font-size", fontSize);
+  await expect(line).toHaveCSS("font-weight", "400");
+  await expect(line).toHaveCSS("color", "rgb(74, 75, 70)");
+  expect(await line.evaluate((el) => getComputedStyle(el).fontFamily.toLowerCase())).toContain("atkinson");
+  return line;
+}
+
+test("334 a failed note save shows the muted notes line until a later note is saved", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: null });
+  await failNoteSaves(page, true);
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note").filter({ hasText: SAMPLE_NOTES[0] })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __noteWriteFailures: number }).__noteWriteFailures)).toBeGreaterThan(0);
+  const line = await expectSaveWarning(page, "15px");
+  await expect(page.getByTestId("advice").getByText(saveWarning, { exact: true })).toHaveCount(0);
+  const position = await line.evaluate((el) => {
+    const label = document.querySelector(".v4-said-label")!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { gap: r.top - label.bottom, width: document.documentElement.scrollWidth };
+  });
+  expect(position.gap).toBeGreaterThanOrEqual(-1);
+  expect(position.width).toBe(390);
+  await page.screenshot({ path: proofPath("334-save-failure-390x844-100.png") });
+
+  await failNoteSaves(page, false);
+  await say(page, SAMPLE_LINES[1]);
+  await expect(page.getByTestId("note").filter({ hasText: SAMPLE_NOTES[1] })).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: StorageBridge }).__myCallHelperDb;
+    return (await db.getCall(sessionStorage.getItem("mch.activeCall")!))?.notes ?? [];
+  })).toContain(SAMPLE_NOTES[1]);
+  await expect(line).toHaveCount(0);
+});
+
+test("334 on a narrow phone at 200% the save line stays below STOP in the notes", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: null });
+  await failNoteSaves(page, true);
+  await say(page, SAMPLE_LINES[0]);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __noteWriteFailures: number }).__noteWriteFailures)).toBeGreaterThan(0);
+  await say(page, SAMPLE_LINES[4]);
+  const warning = page.getByTestId("status-stop");
+  await expect(warning).toBeVisible();
+  const line = await expectSaveWarning(page, "30px");
+  await expect(warning.getByText(saveWarning, { exact: true })).toHaveCount(0);
+  await line.scrollIntoViewIfNeeded();
+  const layout = await line.evaluate((el) => {
+    const warning = document.querySelector('[data-testid="status-stop"]')!.getBoundingClientRect();
+    const label = document.querySelector(".v4-said-label")!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return {
+      afterCard: r.top - warning.bottom,
+      afterLabel: r.top - label.bottom,
+      xOverflow: document.documentElement.scrollWidth - innerWidth,
+      left: r.left,
+      right: r.right,
+    };
+  });
+  expect(layout.afterCard).toBeGreaterThanOrEqual(-1);
+  expect(layout.afterLabel).toBeGreaterThanOrEqual(-1);
+  expect(layout.xOverflow).toBe(0);
+  expect(layout.left).toBeGreaterThanOrEqual(0);
+  expect(layout.right).toBeLessThanOrEqual(320);
+  await page.screenshot({ path: proofPath("334-save-failure-stop-320x568-200.png") });
+});
+
+async function hangCallReads(page: Page) {
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (query) {
+      const request = original.call(this, query);
+      if (this.name === "calls") {
+        // The actual IDB transaction may finish, but app requests never receive
+        // the result of their reads. This includes the read before email and the
+        // read/modify/write that records the result.
+        Object.defineProperties(request, {
+          onsuccess: { get: () => null, set: () => {} },
+          onerror: { get: () => null, set: () => {} },
+        });
+      }
+      return request;
+    };
+  });
+}
+
+for (const afterHangup of [false, true]) {
+  test(`334 STOP email is sent once with every call read hanging (${afterHangup ? "last check after hang-up" : "live warning"})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routeChecks(page, sampleReply);
+    let release = () => {};
+    if (afterHangup) {
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      await page.route("**/api/check", async (route) => {
+        if (String(route.request().postDataJSON()?.text ?? "").includes("Read me the code")) await held;
+        await route.fallback();
+      });
+    }
+    let posts = 0;
+    await page.route("**/api/helper-email", async (route) => {
+      posts++;
+      expect(route.request().postDataJSON()).toMatchObject({ trigger: "stop", call: { verdict: "stop" } });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
+    });
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
+    await hangCallReads(page);
+    await say(page, SAMPLE_LINES[4]);
+    if (afterHangup) {
+      await page.getByTestId("stop-listening").click();
+      await expect(page.getByTestId("after-card")).toBeVisible();
+      release();
+    }
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await expect.poll(() => posts, { timeout: 5000 }).toBe(1);
+    await expect(page.getByTestId("stop-email-status")).toHaveText(/I emailed Sarah at /);
+    expect(posts).toBe(1);
+  });
+}
