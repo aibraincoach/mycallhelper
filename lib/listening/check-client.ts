@@ -114,9 +114,10 @@ export function createCheckClient(
   const idleWaiters: Array<() => void> = [];
   const slotWaiters: Array<() => void> = [];
   const notifyIdle = () => {
-    while (slotWaiters.length) slotWaiters.shift()?.();
-    if (inFlight !== 0) return;
-    while (idleWaiters.length) idleWaiters.shift()?.();
+    // Drain a snapshot so a waiter that re-queues itself cannot spin this loop.
+    for (const w of slotWaiters.splice(0)) w();
+    if (inFlight !== 0 && !stopped) return;
+    for (const w of idleWaiters.splice(0)) w();
   };
   // Issue 195: "Try again" sends now, even past a check still in flight (one send only).
   let forceNext = false;
@@ -398,7 +399,7 @@ export function createCheckClient(
         await new Promise<void>((resolve) => {
           const timerId = setTimeout(resolve, left);
           const wake = () => {
-            if (inFlight < MAX_IN_FLIGHT || now() >= deadline) {
+            if (stopped || inFlight < MAX_IN_FLIGHT || now() >= deadline) {
               clearTimeout(timerId);
               resolve();
             } else {
@@ -418,6 +419,7 @@ export function createCheckClient(
         // Wait for a free slot (wake on every decrement), then send once if the
         // final text still differs. Past the deadline, do not send at all.
         await waitSlot();
+        if (stopped) return;
         if (now() < deadline && text !== lastSentText && inFlight < MAX_IN_FLIGHT) void send();
         await waitIdle();
       }
