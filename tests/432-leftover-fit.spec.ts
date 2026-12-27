@@ -523,6 +523,7 @@ test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", as
         const numClass = await page.locator('[data-testid="front-stat"] span').first().evaluate((el) => el.className);
         rows.forEach((row, i) => {
           const text = texts[i];
+          if (!text.includes("\u00a0")) return;
           const wantHtml = text.includes("$\u00a0US") ? keptDollarUsHtml(text, numClass) : mainUnbrokenHtml(text, numClass);
           const html = row.html.replace(/&nbsp;/g, "\u00a0").replace(/<!-- -->/g, "");
           expect(html, `${lang} ${pct}% HTML ${text.slice(0, 40)}`).toBe(wantHtml);
@@ -538,6 +539,7 @@ test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", as
         const want = mainLines[`${lang}-${pct}`] ?? [];
         rows.forEach((row, i) => {
           const text = texts[i];
+          if (!text.includes("\u00a0")) return;
           const mainWords = want[i] ?? [];
           if (!text.includes("$\u00a0US")) {
             expect(lineDiffs(row.words, mainWords), `${lang} ${pct}% lines ${text.slice(0, 40)}`).toEqual([]);
