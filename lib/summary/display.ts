@@ -1,5 +1,6 @@
 import type { CallRecord, Verdict } from "@/lib/db";
 import { en, localeOf, type Messages } from "@/lib/i18n";
+import { heardNothing } from "@/lib/calls/heard-nothing";
 import { formatClockTime } from "@/lib/time/clock";
 
 // The words are in lib/i18n/en.ts (summary). These names stay for the code and
@@ -60,6 +61,24 @@ type ShownCall = Pick<CallRecord, "verdict" | "falseAlarm">;
  */
 export function shownVerdict(call: ShownCall): Verdict {
   return call.falseAlarm && call.verdict !== "ok" ? "careful" : call.verdict;
+}
+
+/**
+ * Issue 378: a call that heard words but that neither a check nor the summary answered never
+ * shows the green "No warning signs". A call the app heard nothing of is #420's card instead.
+ * Old records with summaryFailed === false (the summary answered) keep today's words; so do
+ * calls a check answered (checked). Old calls with no summary and verdict ok show as unchecked.
+ */
+export function uncheckedCall(
+  call: Pick<CallRecord, "verdict" | "falseAlarm" | "summaryFailed" | "checked" | "fullText" | "notes">,
+  writing = false,
+): boolean {
+  // The summary is still being written: no verdict card yet, only the writing state.
+  if (writing) return false;
+  if (shownVerdict(call) !== "ok") return false;
+  if (heardNothing(call)) return false;
+  if (call.checked === true) return false;
+  return call.summaryFailed !== false;
 }
 
 /** The verdict card copy for the shown verdict, with the false-alarm heading swapped in. */

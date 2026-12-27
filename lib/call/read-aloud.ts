@@ -1,7 +1,8 @@
 import type { CallRecord } from "@/lib/db";
 import { en, localeOf, type Messages } from "@/lib/i18n";
 import { heardNothing } from "@/lib/calls/heard-nothing";
-import { shownVerdict, todoItems, verdictCopy } from "@/lib/summary/display";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
+import { shownVerdict, todoItems, uncheckedCall, verdictCopy } from "@/lib/summary/display";
 
 /**
  * Plain text for speechSynthesis on the summary tab (packet §4.7), in screen
@@ -17,12 +18,21 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
     parts.push(t.summary.noWords.heading, t.summary.noWords.line, t.summary.noWords.tip);
     return parts.join(". ");
   }
+  // Issue 378: words heard but never checked: the heading and line, never "No warning signs".
+  if (uncheckedCall(call)) {
+    parts.push(t.summary.unchecked.heading, t.summary.unchecked.line);
+    return parts.join(". ");
+  }
   const verdict = verdictCopy(call, t);
   parts.push(verdict.heading, verdict.body);
   if (shown === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);
   for (const line of call.about) if (line.trim()) parts.push(line.trim());
   if (shown !== "ok")
-    for (const r of call.reasons ?? []) if (r.quote.trim()) parts.push(`${r.quote.trim()}: ${r.why.trim()}`);
+    // Issue 384: a quote not in the call's words is never read out; the reason still is.
+    for (const r of call.reasons ?? []) {
+      const quote = r.quote.trim() && isQuoteInText(r.quote, call.fullText) ? `${r.quote.trim()}: ` : "";
+      if (r.why.trim()) parts.push(`${quote}${r.why.trim()}`);
+    }
   for (const item of todoItems(call, t)) parts.push(item);
   return parts.join(". ");
 }

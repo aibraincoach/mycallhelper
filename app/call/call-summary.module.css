@@ -487,6 +487,17 @@
 :global([data-contrast="high"]) .silentCard {
   border-color: var(--color-ink);
 }
+/* Issue 378 (designer, 2026-12-26): words heard, never checked. Literata on the heading ladder. */
+.uncheckedHeading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(calc(24px * var(--text-scale)), var(--heading-cap));
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-sc-ink);
+  overflow-wrap: break-word;
+}
 
 /* ---- Tabs: segmented control (issue 281): tinted track, active white pill ---- */
 

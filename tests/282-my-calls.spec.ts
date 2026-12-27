@@ -31,6 +31,7 @@ async function seedCalls(page: Page, count = 3) {
           todoStates: {},
           falseAlarm: false,
           hungUp: false,
+          ...(i % 3 === 0 ? { summaryFailed: false } : {}),
         });
       }
     },

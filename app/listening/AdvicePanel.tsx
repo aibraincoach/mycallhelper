@@ -76,6 +76,8 @@ type Props = {
   saving: boolean;
   /** Issue 465: the live words, when there is no room for them above the bar. */
   live?: ReactNode;
+  /** Issue 382: notes are on screen. While a reload reconnects they are not, so STOP leaves out "Your notes are still below." */
+  notesShown?: boolean;
   /** V4-5: after hanging up (or Stop) the card shows the countdown to the summary. */
   after?: { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean } | null;
 };
@@ -286,7 +288,7 @@ function Careful({ state, cardRef, endRef }: Pick<Props, "state" | "cardRef" | "
   return (
     <div className="v4-warn" data-testid="warning-space">
       <div ref={cardRef} className="v4-card v4-careful v4-in" data-testid="status-careful" data-status-block>
-        <h2 className="v4-careful-head">
+        <h2 className="v4-careful-head" tabIndex={-1}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true" focusable="false">
             <path d="M12 3 22 20H2z" />
             <path d="M12 10v4M12 17v.5" />
@@ -297,10 +299,14 @@ function Careful({ state, cardRef, endRef }: Pick<Props, "state" | "cardRef" | "
         {r ? (
           <div className="reason" data-testid="reason">
             <div className="reason-item">
-              <p className="reason-quote">
-                {c.theySaid}
-                <b>{f.quote(r.quote)}</b>
-              </p>
+              {/* Issue 384 (designer, 2026-12-26): a quote not said on the call is left out;
+                  the warning, its level and its reason stay. */}
+              {r.quote ? (
+                <p className="reason-quote">
+                  {c.theySaid}
+                  <b>{f.quote(r.quote)}</b>
+                </p>
+              ) : null}
               {/* 326: a fact takes the reason's place; it reads 17px with a 12px gap. */}
               <p className={r.fact ? "reason-why reason-fact" : "reason-why"}>{r.why}</p>
             </div>
@@ -330,7 +336,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endRef }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
+function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endRef, notesShown = true }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
   const t = useT();
   const s = t.listening.advice.stop;
   const v = t.listening.v4.stop;
@@ -342,7 +348,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
       {/* V4-4: solid red card in the warning space, white text: STOP + Hang up now., the
           lighter THEY SAID box with the quote, the why and "Your notes are still below." */}
       <div ref={cardRef} className="v4-card v4-stop v4-in" data-status-block data-testid="status-stop">
-        <h2 className="v4-stop-head" data-pill-keep>
+        <h2 className="v4-stop-head" data-pill-keep tabIndex={-1}>
           <span className="v4-stop-word stop-word">{v.word}</span>
           <span className="v4-stop-hangup stop-line">
             {s.hangUp.long}
@@ -355,7 +361,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           </div>
         ) : null}
         <p className="v4-stop-why" data-testid="stop-why">
-          <span data-pill-keep>{reason?.why || s.codes.long}</span> {v.notesBelow}
+          <span data-pill-keep>{reason?.why || s.codes.long}</span>{notesShown ? ` ${v.notesBelow}` : null}
         </p>
         {!personSet ? (
           <p className="v4-stop-call" data-pill-keep data-testid="stop-call-trust">

@@ -31,6 +31,7 @@ async function seedListProofCalls(page: import("@playwright/test").Page) {
         reasons: [],
         todoStates: {},
         falseAlarm: false,
+        summaryFailed: false,
       });
       await db.putCall({
         id: "proof-careful",

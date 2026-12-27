@@ -2,8 +2,9 @@ import { helperEmailLive } from "./display";
 import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
 import { PERSON_FIRST_NAME_SEND_MAX } from "@/lib/helper-email/person-name";
 import { EMAIL_PATTERN } from "@/lib/helper";
-import { shownVerdict } from "@/lib/summary/display";
+import { shownVerdict, uncheckedCall } from "@/lib/summary/display";
 import { heardNothing } from "@/lib/calls/heard-nothing";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import {
   getCall,
   markHelperEmailFailed,
@@ -81,6 +82,9 @@ async function sendOnce(
   // signs", which is untrue. The menu hides the item; this guards other paths. A saved
   // warning is still sent.
   if (trigger === "summary" && shownVerdict(call) === "ok" && heardNothing(call)) return skipped;
+  // Issue 378: a summary email for a call that was never checked would say "no warning
+  // signs", which is untrue. A saved warning is still sent.
+  if (trigger === "summary" && uncheckedCall(call)) return skipped;
   // Issue 204: an email already sent for this call is never sent again, from either trigger
   // (the stored helperEmailedAt is read fresh, so a stale screen can't send a second one).
   if (call.helperEmailedAt) return skipped;
@@ -109,7 +113,15 @@ async function sendOnce(
       verdict: outcome?.verdict ?? shownVerdict(call),
       reasons: (outcome?.reasons ?? call.reasons)
         .slice(0, HELPER_EMAIL_LIMITS.reasons)
-        .map((r) => ({ quote: r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars), why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars) })),
+        // Issue 384: a finished call's quote must be in its saved words. The live STOP email
+        // trusts the quote the check already kept: fullText may not yet hold the line being spoken.
+        .map((r) => ({
+          quote:
+            r.quote && (trigger === "stop" || isQuoteInText(r.quote, fresh.fullText))
+              ? r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars)
+              : "",
+          why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars),
+        })),
       ...(title ? { title } : {}),
     },
     ...(firstName ? { person: { firstName } } : {}),

@@ -191,8 +191,9 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
 
   if (verdict !== "ok") {
     // The caller's words first, then the check's advice, quoted and attributed to the person.
+    // Issue 384: a reason with no quote said on the call keeps only its advice line.
     const reasons = input.reasons.slice(0, HELPER_EMAIL_MAX_REASONS).map((r) => [
-      say(W.reasonQuote, { reasonQuote: defang(r.quote.trim(), t) }),
+      ...(r.quote.trim() ? [say(W.reasonQuote, { reasonQuote: defang(r.quote.trim(), t) })] : []),
       say(words.reasonAdvice, { reasonWhy: defang(r.why.trim(), t) }),
     ]);
     sections.push({ heading: W.headingWhy, paragraphs: [[W.verdictLine[verdict as "stop" | "careful"]], ...reasons] });
