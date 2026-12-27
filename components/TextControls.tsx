@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./TextControls.module.css";
+import { MoreBelow } from "@/components/MoreBelow";
 import { LAST_TEXT_STEP, TEXT_STEP_PERCENT, type Settings } from "@/lib/settings";
 import { useLangChoice, useT } from "@/lib/i18n/react";
 import { isLang, LANG_NAMES, type Lang } from "@/lib/i18n";
@@ -50,59 +52,176 @@ const PANEL_ID = "readability-controls";
 
 // Slice 41 step 1 (S3), Granola 18:51Z–02:55Z: one "Aa" button at every width opens the
 // Display sheet: text size (− / + round 44px buttons), high contrast switch, language.
-// Escape, or a press outside, closes it.
+// Escape, the close button, or a press on the scrim closes it.
 export function TextControls({ settings, onChange }: TextControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const titleRef = useRef<HTMLParagraphElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const endRef = useRef<HTMLSpanElement | null>(null);
   const textSizeLabelId = useId();
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  useEffect(() => {
     if (!open) return;
+    titleRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      // Item 8: while open, Tab stays inside the dialog (focus trap).
+      // While open, Tab stays inside the dialog (focus trap).
       if (event.key === "Tab") {
         const sheet = sheetRef.current;
         if (!sheet) return;
         const focusables = Array.from(
           sheet.querySelectorAll<HTMLElement>('button:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'),
-        ).filter((el) => el.getClientRects().length > 0);
+        ).filter((el) => el.getClientRects().length > 0 && el.tabIndex !== -1);
         if (!focusables.length) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
+        const active = document.activeElement as HTMLElement | null;
+        const inside = !!active && focusables.includes(active);
         if (event.shiftKey) {
-          if (active === first || !sheet.contains(active)) {
+          if (!inside || active === first) {
             event.preventDefault();
             last.focus();
           }
-        } else if (active === last || !sheet.contains(active)) {
+        } else if (!inside || active === last) {
           event.preventDefault();
           first.focus();
         }
         return;
       }
       if (event.key !== "Escape") return;
-      // Item 8 review: the sheet is a modal dialog; Escape always returns focus to "Aa"
+      // The sheet is a modal dialog; Escape always returns focus to "Aa"
       // (even when the focused − / + button disabled itself and focus fell to the page).
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      close();
     };
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
     };
   }, [open]);
 
   const atSmallest = settings.textStep <= 0;
   const atLargest = settings.textStep >= LAST_TEXT_STEP;
+
+  // Portalled to <body>, like the help sheet: a sheet drawn inside the top bar
+  // would sit in that bar's stacking context, and the scrim would miss the page.
+  const layers = (
+    <>
+      {open ? (
+        <div
+          className={styles.backdrop}
+          aria-hidden="true"
+          data-testid="display-backdrop"
+          onClick={close}
+        />
+      ) : null}
+
+      <div
+        id={PANEL_ID}
+        ref={sheetRef}
+        className={styles.sheet}
+        data-open={open ? "true" : "false"}
+        data-testid="readability-controls"
+        role="dialog"
+        aria-modal={open ? "true" : undefined}
+        aria-label={t.textControls.display}
+      >
+        <div className={styles.scrollWrap}>
+          <div ref={scrollRef} className={styles.scroll} data-testid="display-scroll">
+            <div className={styles.content}>
+              <span className={styles.grab} aria-hidden="true" />
+              <div className={styles.sheetHead}>
+                <p className={styles.sheetTitle} ref={titleRef} tabIndex={-1}>
+                  {t.textControls.display}
+                </p>
+                <button
+                  type="button"
+                  className={styles.close}
+                  aria-label={t.textControls.close}
+                  data-testid="display-close"
+                  onClick={close}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+
+              <div className={styles.row}>
+                <span className={styles.rowLabelCol}>
+                  <span className={styles.rowLabel} id={textSizeLabelId}>
+                    {t.textControls.textSize}
+                  </span>
+                  <span className={styles.rowValue} data-testid="text-size-value">
+                    {TEXT_STEP_PERCENT[settings.textStep]}%
+                  </span>
+                </span>
+                <div className={styles.stepButtons} role="group" aria-labelledby={textSizeLabelId}>
+                  <button
+                    type="button"
+                    className={styles.round}
+                    disabled={atSmallest}
+                    aria-label={atSmallest ? t.textControls.smallest : t.textControls.smaller}
+                    onClick={() => onChange({ ...settings, textStep: Math.max(0, settings.textStep - 1) })}
+                  >
+                    <span aria-hidden="true">−</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.round}
+                    disabled={atLargest}
+                    aria-label={atLargest ? t.textControls.biggest : t.textControls.bigger}
+                    onClick={() =>
+                      onChange({ ...settings, textStep: Math.min(LAST_TEXT_STEP, settings.textStep + 1) })
+                    }
+                  >
+                    <span aria-hidden="true">+</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.row}>
+                <span className={styles.rowLabel}>{t.textControls.highContrastLabel}</span>
+                <button
+                  type="button"
+                  className={styles.switch}
+                  // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
+                  role="switch"
+                  aria-checked={settings.contrast === "high"}
+                  aria-label={t.textControls.highContrastLabel}
+                  data-testid="high-contrast-switch"
+                  onClick={() =>
+                    onChange({
+                      ...settings,
+                      contrast: settings.contrast === "high" ? "normal" : "high",
+                    })
+                  }
+                >
+                  <span className={styles.switchTrack} aria-hidden="true">
+                    <span className={styles.switchThumb} />
+                  </span>
+                </button>
+              </div>
+
+              <LanguageRow />
+              <span ref={endRef} className={styles.end} aria-hidden="true" />
+            </div>
+          </div>
+          {open ? <MoreBelow target={endRef} scroller={scrollRef} /> : null}
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <div className={styles.controls} ref={rootRef}>
@@ -121,100 +240,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         </span>
       </button>
 
-      {open ? (
-        <div
-          className={styles.backdrop}
-          aria-hidden="true"
-          data-testid="display-backdrop"
-          onClick={() => setOpen(false)}
-        />
-      ) : null}
-
-      <div
-        id={PANEL_ID}
-        ref={sheetRef}
-        className={styles.sheet}
-        data-open={open ? "true" : "false"}
-        data-testid="readability-controls"
-        role="dialog"
-        aria-modal={open ? "true" : undefined}
-        aria-label={t.textControls.display}
-      >
-        <span className={styles.grab} aria-hidden="true" />
-        <div className={styles.sheetHead}>
-          <p className={styles.sheetTitle}>{t.textControls.display}</p>
-          <button
-            type="button"
-            className={styles.close}
-            aria-label={t.textControls.close}
-            data-testid="display-close"
-            onClick={() => {
-              setOpen(false);
-              triggerRef.current?.focus();
-            }}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.rowLabelCol}>
-            <span className={styles.rowLabel} id={textSizeLabelId}>
-              {t.textControls.textSize}
-            </span>
-            <span className={styles.rowValue} data-testid="text-size-value">
-              {TEXT_STEP_PERCENT[settings.textStep]}%
-            </span>
-          </span>
-          <div className={styles.stepButtons} role="group" aria-labelledby={textSizeLabelId}>
-            <button
-              type="button"
-              className={styles.round}
-              disabled={atSmallest}
-              aria-label={atSmallest ? t.textControls.smallest : t.textControls.smaller}
-              onClick={() => onChange({ ...settings, textStep: Math.max(0, settings.textStep - 1) })}
-            >
-              <span aria-hidden="true">−</span>
-            </button>
-            <button
-              type="button"
-              className={styles.round}
-              disabled={atLargest}
-              aria-label={atLargest ? t.textControls.biggest : t.textControls.bigger}
-              onClick={() =>
-                onChange({ ...settings, textStep: Math.min(LAST_TEXT_STEP, settings.textStep + 1) })
-              }
-            >
-              <span aria-hidden="true">+</span>
-            </button>
-          </div>
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.rowLabel}>{t.textControls.highContrastLabel}</span>
-          <button
-            type="button"
-            className={styles.switch}
-            // Slice 25 (issue 104): a switch named "High contrast"; its state is aria-checked.
-            role="switch"
-            aria-checked={settings.contrast === "high"}
-            aria-label={t.textControls.highContrastLabel}
-            data-testid="high-contrast-switch"
-            onClick={() =>
-              onChange({
-                ...settings,
-                contrast: settings.contrast === "high" ? "normal" : "high",
-              })
-            }
-          >
-            <span className={styles.switchTrack} aria-hidden="true">
-              <span className={styles.switchThumb} />
-            </span>
-          </button>
-        </div>
-
-        <LanguageRow />
-      </div>
+      {mounted ? createPortal(layers, document.body) : layers}
     </div>
   );
 }
