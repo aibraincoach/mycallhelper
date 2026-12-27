@@ -156,7 +156,8 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 72px;
-  padding: var(--space-4) var(--space-5);
+  /* 16px padding left the words' own boxes 15px from the lines; 2px more clears 16px. */
+  padding: calc(var(--space-4) + 2px) var(--space-5);
   border-top: 1px solid var(--color-card-border);
 }
 
@@ -287,7 +288,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 56px;
-  padding: var(--space-4) var(--space-5);
+  padding: calc(var(--space-4) + 2px) var(--space-5);
   border-top: 1px solid var(--color-card-border);
 }
 
