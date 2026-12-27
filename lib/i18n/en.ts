@@ -543,6 +543,18 @@ export const en = {
       fix: "Turn up your phone's speaker or move the phone closer.",
       why: "I can't check for warning signs until I can hear it.",
     },
+    /** Issue 385 (designer ruling 2026-12-26): the "More help" sheet over the call screen. */
+    helpSheet: {
+      title: "If I can't hear the call",
+      steps: [
+        "Put your phone on speaker.",
+        "Turn your phone's volume up.",
+        "Put the phone next to this screen.",
+        "Make sure this page can use the microphone.",
+      ],
+      back: "Back to the call",
+      readAll: "Read all help",
+    },
     /** Slice 37 Part B (B3, issue 225): listening stopped itself; the words the designer signs at merge. */
     sessionStopped: {
       title: "I've stopped listening for now",

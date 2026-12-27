@@ -1,0 +1,134 @@
+/* Issue 385 (designer ruling 2026-12-26): the "If I can't hear the call" sheet uses the
+   Display sheet's form: from the bottom under 700px wide, a centred 480px panel from 700px,
+   the same dim scrim, and Escape or a press on the scrim closes it. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+.sheet {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - var(--space-4) * 2));
+  max-width: 480px;
+  max-height: calc(100dvh - var(--space-4) * 2);
+  overflow-y: auto;
+  padding: var(--space-3) 0 var(--space-4);
+  background: var(--color-sheet);
+  border: 1px solid var(--color-card-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-popover);
+}
+
+.grab {
+  display: none;
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-grab);
+}
+
+.head {
+  flex: none;
+  padding: 0 var(--space-5) var(--space-3);
+}
+
+.title {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: calc(24px * var(--text-scale));
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--color-ink);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.steps {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-5) 0 calc(var(--space-5) + 1.4em);
+  font-family: var(--font-family);
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.back {
+  align-self: stretch;
+  font-family: var(--font-family);
+  font-size: calc(16px * var(--text-scale));
+  line-height: 1.2;
+  text-align: center;
+}
+
+.readAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  color: var(--color-ink);
+  font-family: var(--font-family);
+  font-size: calc(18px * min(var(--text-scale), 1.4));
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: center;
+}
+
+.readAll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Phone and narrow tablets: bottom sheet over a dim backdrop, full width, top radius 20,
+   grab handle, no side shadow, scrolls inside the sheet. */
+@media (max-width: 699.98px) {
+  .sheet {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--bar-height) - var(--space-2));
+    padding: var(--space-2) 0 calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    border: none;
+    border-top: 1px solid var(--color-card-border);
+    border-radius: var(--radius-g-sheet) var(--radius-g-sheet) 0 0;
+    box-shadow: none;
+  }
+
+  .grab {
+    display: block;
+  }
+}

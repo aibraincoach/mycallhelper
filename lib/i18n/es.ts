@@ -494,6 +494,17 @@ export const es: Messages = {
       fix: "Suba el volumen del altavoz o acerque el teléfono.",
       why: "No puedo buscar señales de alerta hasta poder oírla.",
     },
+    helpSheet: {
+      title: "Si no puedo oír la llamada",
+      steps: [
+        "Ponga su teléfono en altavoz.",
+        "Suba el volumen de su teléfono.",
+        "Ponga el teléfono junto a esta pantalla.",
+        "Asegúrese de que esta página pueda usar el micrófono.",
+      ],
+      back: "Volver a la llamada",
+      readAll: "Leer toda la ayuda",
+    },
     sessionStopped: {
       title: "Dejé de escuchar por ahora",
       startAgain: "Empezar de nuevo",

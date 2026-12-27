@@ -166,7 +166,13 @@ test.describe("Help area (issue #283 / #279)", () => {
       (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"),
     );
     await expect(page.getByTestId("quiet-more-help")).toBeVisible();
-    await expect(page.getByTestId("quiet-more-help")).toHaveAttribute("href", /\/help#cant-hear$/);
+    // Issue 385: "More help" opens the help sheet over the call; "Read all help" opens /help.
+    await page.getByTestId("quiet-more-help").click();
+    const helpSheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+    await expect(helpSheet).toBeVisible();
+    await expect(helpSheet.getByRole("link", { name: "Read all help" })).toHaveAttribute("href", /\/help$/);
+    await helpSheet.getByRole("button", { name: "Back to the call" }).click();
+    await expect(helpSheet).toHaveCount(0);
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("top-bar-help")).toHaveCount(0);

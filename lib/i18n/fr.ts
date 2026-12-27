@@ -499,6 +499,17 @@ export const fr: Messages = {
       fix: "Montez le volume du haut-parleur ou rapprochez le téléphone.",
       why: "Je ne peux pas repérer de signes d'alerte tant que je ne l'entends pas.",
     },
+    helpSheet: {
+      title: "Si je n'entends pas l'appel",
+      steps: [
+        "Mettez votre téléphone sur haut-parleur.",
+        "Montez le volume de votre téléphone.",
+        "Placez le téléphone à côté de cet écran.",
+        "Assurez-vous que cette page peut utiliser le microphone.",
+      ],
+      back: "Retour à l'appel",
+      readAll: "Lire toute l'aide",
+    },
     sessionStopped: {
       title: "J'ai arrêté d'écouter pour l'instant",
       startAgain: "Recommencer",
