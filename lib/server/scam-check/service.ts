@@ -53,10 +53,18 @@ const ASTRA_MODEL = "gpt-6.3-astra";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-const PROMPT_DIR = path.join(process.cwd(), "lib", "server", "scam-check", "prompts");
+/** Tests only: read the prompts from another folder (null puts the real one back). */
+let promptDirOverride: string | null = null;
+export function setPromptDirForTests(dir: string | null): void {
+  promptDirOverride = dir;
+}
+
+function promptDir(): string {
+  return promptDirOverride ?? path.join(process.cwd(), "lib", "server", "scam-check", "prompts");
+}
 
 function loadPrompt(name: "check" | "summary"): string {
-  return readFileSync(path.join(PROMPT_DIR, `${name}.md`), "utf8");
+  return readFileSync(path.join(promptDir(), `${name}.md`), "utf8");
 }
 
 function requireKey(name: "NEXUS_API_KEY" | "OPENAI_API_KEY"): string {
