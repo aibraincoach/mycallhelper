@@ -365,6 +365,8 @@ export const fr: Messages = {
     practice: "C'était un appel d'exemple.",
     realLine: "Lors d'un vrai appel, je garde des notes comme celles-ci pour vous.",
     startReal: "Commencer un vrai appel",
+    addPersonLine: "Avant un vrai appel, veuillez ajouter quelqu'un que je pourrai vous dire d'appeler.",
+    addPersonLink: "Ajouter quelqu'un à appeler",
   },
 
   /** #326: draft, not reviewer-passed. */

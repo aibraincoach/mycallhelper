@@ -33,7 +33,7 @@ async function oldColours(page: Page): Promise<string[]> {
       // PR #298 (V3): olive #46521A is the primary action fill across the app.
       // Match the actual primary controls; other uses of the old palette still fail.
       const isPrimaryPill = el.matches(
-        '[data-testid="welcome-try-sample"], [data-testid="start-card"] button, ' +
+        '[data-testid="welcome-try-sample"], [data-testid="welcome-save"], [data-testid="start-card"] button, ' +
         '[data-testid="allow-continue"], [data-testid="problem-try-again"], ' +
         '[data-testid="call-not-found-go"], [data-testid="not-found-go"], ' +
         '[data-testid="practice-bar"] button, [data-testid="demo-start-button"]'
@@ -45,6 +45,9 @@ async function oldColours(page: Page): Promise<string[]> {
           if (isPrimaryPill && k === "70, 82, 26" && p === "backgroundColor") continue;
           // #345, PR #412: the practice notice on the saved sample uses the olive wash.
           if (el.matches('[data-testid="practice-bar"]') && k === "238, 240, 223" && p === "backgroundColor") continue;
+          // Issue 311 and the designer's answer: olive #46521A on the add-person
+          // link (color, borders with no width, outline). Background stays forbidden.
+          if (el.matches('[data-testid="sample-add-person"]') && k === "70, 82, 26" && p !== "backgroundColor" && (p === "color" || p === "borderTopColor" || p === "borderLeftColor" || p === "borderBottomColor" || p === "outlineColor")) continue;
           // Issue 376: #6e685c is the approved control edge now (see
           // tests/376-control-edges.spec.ts). It stays an old colour
           // everywhere except on the border of a control (button, a,

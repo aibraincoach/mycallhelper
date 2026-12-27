@@ -65,6 +65,7 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/i18n/en:please-check-the-email-address", note: "owner rule #252" },
   { rule: "no-please", id: "lib/i18n/en:couldn-t-save-please-try-again", note: "owner rule #252" },
   { rule: "no-please", id: "lib/i18n/en:the-microphone-is-blocked-please-press", note: "owner rule #252" },
+  { rule: "no-please", id: "lib/i18n/en:before-a-real-call-please-add", note: "Issue 311 designer line: keep" },
 ];
 
 const rows = listAppStrings(ROOT);
