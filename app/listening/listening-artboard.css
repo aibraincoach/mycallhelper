@@ -2656,7 +2656,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   line-height: 1.2;
   color: var(--color-v4-careful-head);
 }
-@media (min-width: 500px) {
+@media (min-width: 500px) and (min-height: 500px) {
   .listening .v4-careful-head {
     font-size: min(calc(36px * var(--text-scale)), var(--heading-cap));
   }

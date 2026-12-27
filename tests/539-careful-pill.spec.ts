@@ -98,7 +98,8 @@ async function measure(page: Page) {
     const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
     const head = document.querySelector<HTMLElement>(".v4-careful-head")!;
     const frame = document.querySelector<HTMLElement>('.listen-more [data-testid="more-below"]');
-    const shown = frame?.getAttribute("data-shown") === "true";
+    const waiting = frame?.getAttribute("data-place") === "wait";
+    const shown = frame?.getAttribute("data-shown") === "true" && !waiting;
     const pillEl = shown ? frame!.querySelector("button") : null;
     const pill = pillEl?.getBoundingClientRect() ?? null;
     const body = document.querySelector<HTMLElement>("[data-listening-body]");
