@@ -52,6 +52,14 @@ test("with no calls, Delete all calls is not shown", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Delete all calls" })).toHaveCount(0);
 });
 
+test("with calls saved, Delete all calls stays even when search matches none", async ({ page }) => {
+  await seedTwoCallsAndHelper(page);
+  await page.getByTestId("search-button").click();
+  await page.getByTestId("call-search-input").fill("no-such-call");
+  await expect(page.getByTestId("call-row")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete all calls" })).toBeVisible();
+});
+
 test("the confirm shows the real count, the ruled title, and Keep my calls first", async ({ page }) => {
   await seedTwoCallsAndHelper(page);
   await page.getByRole("button", { name: "Delete all calls" }).click();
@@ -84,6 +92,7 @@ test("Keep my calls and closing the dialog leave both calls", async ({ page }) =
 });
 
 test("confirming Delete all clears the calls and keeps the helper", async ({ page }) => {
+  await seedSettings(page, { textStep: 2, contrast: "normal" });
   await seedTwoCallsAndHelper(page);
   await page.getByRole("button", { name: "Delete all calls" }).click();
   await page.getByRole("button", { name: "Delete all" }).click();
@@ -98,6 +107,27 @@ test("confirming Delete all clears the calls and keeps the helper", async ({ pag
   });
   expect(leftover.calls).toBe(0);
   expect(leftover.helper).toBe("Sarah");
+  const settings = await page.evaluate(() => window.localStorage.getItem("mch.settings"));
+  expect(settings, "text settings stay after Delete all").toContain('"textStep":2');
+});
+
+test("Delete all calls is at least 56px tall and 24px below the last call", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await seedTwoCallsAndHelper(page);
+  const metrics = await page.evaluate(() => {
+    const button = document.querySelector<HTMLElement>('[data-testid="delete-all-calls"]');
+    const rows = document.querySelectorAll<HTMLElement>('[data-testid="call-row"]');
+    const last = rows[rows.length - 1];
+    if (!button || !last) return null;
+    const b = button.getBoundingClientRect();
+    const r = last.getBoundingClientRect();
+    return { height: b.height, gap: b.top - r.bottom };
+  });
+  expect(metrics, "button and last call are on the page").not.toBeNull();
+  expect(metrics!.height, "Delete all calls is at least 56px tall").toBeGreaterThanOrEqual(56);
+  expect(metrics!.gap, "Delete all calls sits 24px below the last call").toBeGreaterThanOrEqual(23);
+  expect(metrics!.gap, "Delete all calls sits 24px below the last call").toBeLessThanOrEqual(25);
 });
 
 test("Delete all pictures at 390x844 100% and 320x568 200%", async ({ page }) => {
