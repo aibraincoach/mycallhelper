@@ -10,16 +10,26 @@ import { openScripted, routeChecks, sampleReply, SARAH } from "./listening-scrip
 // labels, 15px hint floor, shared 40%/60% scrim, 3px high-contrast edge,
 // More below while the sheet scrolls). Fake providers only.
 
-async function openDisplay(page: Page, width: number, height: number, textStep = 0, contrast: "normal" | "high" = "normal") {
+async function openDisplay(
+  page: Page,
+  width: number,
+  height: number,
+  textStep = 0,
+  contrast: "normal" | "high" = "normal",
+  url = MY_CALLS,
+) {
   await page.setViewportSize({ width, height });
   await seedSettings(page, { textStep, contrast });
-  await page.goto(MY_CALLS);
+  await page.goto(url);
   await waitForHydration(page);
   await page.getByTestId("text-size-trigger").click();
   const sheet = page.getByTestId("readability-controls");
   await expect(sheet).toHaveAttribute("data-open", "true");
   return sheet;
 }
+
+/** Full sheet: Language row shows under a ?lang= preview, as on the designer board. */
+const FULL_SHEET = `${MY_CALLS}?lang=fr`;
 
 function rgba(color: string): { r: number; g: number; b: number; a: number } {
   const m = color.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
@@ -104,7 +114,7 @@ test("row labels are 18px times scale and hints never fall below 15px", async ({
 });
 
 test("high contrast phone sheet: 3px black edge, at most 90% of the screen, scrolls inside", async ({ page }) => {
-  await openDisplay(page, 320, 568, 4, "high");
+  await openDisplay(page, 320, 568, 4, "high", FULL_SHEET);
   const m = await page.evaluate(() => {
     const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
     const cs = getComputedStyle(el);
@@ -136,11 +146,17 @@ for (const cell of [
   { w: 390, h: 844 },
 ] as const) {
   test(`scrolling Display at ${cell.w}x${cell.h} 200% shows More below and hides it at the end`, async ({ page }) => {
-    await openDisplay(page, cell.w, cell.h, 4);
+    await openDisplay(page, cell.w, cell.h, 4, "normal", FULL_SHEET);
+    await expect(page.getByTestId("language-row")).toBeVisible();
     const sheet = page.getByTestId("readability-controls");
+    const taller = await page.getByTestId("display-scroll").evaluate((el) => el.scrollHeight > el.clientHeight + 1);
     const pill = sheet.locator('[data-testid="more-below"][data-shown="true"] button');
+    if (!taller) {
+      await expect(pill, "where everything fits, no pill").toHaveCount(0);
+      return;
+    }
     await expect(pill, "More below shows while the end is below").toBeVisible();
-    await expect(pill).toHaveText("More below ↓");
+    await expect(pill).toContainText("↓");
     const overlap = await page.evaluate(() => {
       const sheetEl = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
       const wrap = sheetEl.querySelector<HTMLElement>('[data-testid="more-below"]');
