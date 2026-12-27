@@ -277,6 +277,8 @@ export const fr: Messages = {
     deleteAllTitle: "Supprimer tous vos appels?",
     deleteAllLine: (n: number) =>
       `Cela supprime les ${plural(n, "appel", "appels")} et leurs notes de cet appareil. C'est irréversible.`,
+    /** Issue 394: one saved call. Designer words still missing. */
+    deleteAllLineOne: "",
     deleteAllKeep: "Garder mes appels",
     deleteAllConfirm: "Tout supprimer",
     verdict: {

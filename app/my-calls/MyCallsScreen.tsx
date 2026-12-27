@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { CallList } from "@/app/calls/CallList";
 import { CallSearch } from "@/app/calls/CallSearch";
 import { searchCalls } from "@/lib/calls/search";
-import { deleteAllCalls, deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
+import { callIsStillRunning, deleteAllCalls, deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
+import { SAVE_FAILED } from "@/lib/summary/display";
 import { askBrowserToKeepCalls, hasFinishedRealCall } from "@/lib/keep-calls";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
@@ -36,12 +37,18 @@ export function MyCallsScreen() {
   const listRef = useRef<HTMLDivElement>(null);
   const firstRowTopRef = useRef<HTMLSpanElement>(null);
   const emptyEndRef = useRef<HTMLSpanElement>(null);
+  const emptyListRef = useRef<HTMLElement>(null);
   const [showDeleteAll, setShowDeleteAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
+  const [deleteAllError, setDeleteAllError] = useState(false);
+  const [deleteAllCount, setDeleteAllCount] = useState(0);
+  const [focusEmptyAfterDelete, setFocusEmptyAfterDelete] = useState(false);
+  const [focusDeleteAllAfterFail, setFocusDeleteAllAfterFail] = useState(false);
   const deleteAllTitleId = useId();
   const deleteAllLineId = useId();
   const deleteAllDialogRef = useRef<HTMLDialogElement>(null);
   const deleteAllKeepRef = useRef<HTMLButtonElement>(null);
+  const deleteAllConfirmRef = useRef<HTMLButtonElement>(null);
   const deleteAllButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -51,23 +58,51 @@ export function MyCallsScreen() {
     deleteAllKeepRef.current?.focus();
   }, [showDeleteAll]);
 
+  useEffect(() => {
+    if (!focusEmptyAfterDelete) return;
+    emptyListRef.current?.focus();
+    setFocusEmptyAfterDelete(false);
+  }, [focusEmptyAfterDelete, calls]);
+
+  useEffect(() => {
+    if (!focusDeleteAllAfterFail || deletingAll) return;
+    deleteAllConfirmRef.current?.focus();
+    setFocusDeleteAllAfterFail(false);
+  }, [focusDeleteAllAfterFail, deletingAll, deleteAllError]);
+
   const closeDeleteAll = () => {
+    if (deletingAll) return;
     deleteAllDialogRef.current?.close();
     setShowDeleteAll(false);
+    setDeleteAllError(false);
     deleteAllButtonRef.current?.focus();
+  };
+
+  const openDeleteAll = async () => {
+    const all = await getAllCalls();
+    setCalls(all);
+    const count = all.filter((call) => !callIsStillRunning(call, Date.now())).length;
+    if (count === 0) return;
+    setDeleteAllCount(count);
+    setDeleteAllError(false);
+    setShowDeleteAll(true);
   };
 
   const confirmDeleteAll = async () => {
     if (deletingAll) return;
     setDeletingAll(true);
+    setDeleteAllError(false);
     try {
-      await deleteAllCalls();
+      const left = await deleteAllCalls();
       deleteAllDialogRef.current?.close();
-      setCalls([]);
+      setCalls(left);
       setShowDeleteAll(false);
       setDeletingAll(false);
+      if (left.length === 0) setFocusEmptyAfterDelete(true);
     } catch {
       setDeletingAll(false);
+      setDeleteAllError(true);
+      setFocusDeleteAllAfterFail(true);
     }
   };
 
@@ -142,6 +177,7 @@ export function MyCallsScreen() {
   const loading = helper === undefined || calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
+  const deletableCount = !loading && calls ? calls.filter((call) => !callIsStillRunning(call, Date.now())).length : 0;
   const empty = !loading && !hasCalls;
   const showPerson = !loading && (hasCalls || !!helper);
   // The row names what the person is for. With no address on file (for example
@@ -220,7 +256,7 @@ export function MyCallsScreen() {
       <div className={styles.scrollArea} data-testid="call-list" ref={listRef}>
         {/* Issue 467: the three steps scroll with everything else, so the pill can say there is more. */}
         {!loading && !hasCalls ? (
-          <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
+          <section ref={emptyListRef} className={styles.emptySteps} data-testid="call-list-empty" tabIndex={-1} aria-label={t.welcome.onboarding.howTitle}>
             <ol role="list" className={styles.emptyStepList}>
               {emptySteps.map((step, index) => (
                 <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
@@ -265,13 +301,13 @@ export function MyCallsScreen() {
             firstRowTopRef={showPerson && !searchOpen ? firstRowTopRef : null}
           />
         ) : null}
-        {!loading && hasCalls ? (
+        {!loading && deletableCount > 0 ? (
           <button
             type="button"
             className={`text-button ${styles.deleteAllCalls}`}
             data-testid="delete-all-calls"
             ref={deleteAllButtonRef}
-            onClick={() => setShowDeleteAll(true)}
+            onClick={() => void openDeleteAll()}
           >
             {m.deleteAllCalls}
           </button>
@@ -307,6 +343,7 @@ export function MyCallsScreen() {
           aria-describedby={deleteAllLineId}
           onCancel={(e) => {
             e.preventDefault();
+            if (deletingAll) return;
             closeDeleteAll();
           }}
           onClose={() => {
@@ -316,7 +353,12 @@ export function MyCallsScreen() {
           <p id={deleteAllTitleId} className={styles.deleteAllTitle}>
             {m.deleteAllTitle}
           </p>
-          <p id={deleteAllLineId}>{m.deleteAllLine(calls.length)}</p>
+          <p id={deleteAllLineId}>{deleteAllCount === 1 ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
+          {deleteAllError ? (
+            <p className={styles.deleteAllError} role="alert" data-testid="delete-all-error">
+              {SAVE_FAILED}
+            </p>
+          ) : null}
           {/* Designer ruling (comment 8098440652): Keep my calls, the safe choice, comes first. */}
           <div className={styles.deleteDialogActions}>
             <button
@@ -324,6 +366,7 @@ export function MyCallsScreen() {
               className={`button button-primary ${styles.deleteAllKeep}`}
               data-testid="delete-all-keep"
               ref={deleteAllKeepRef}
+              disabled={deletingAll}
               onClick={closeDeleteAll}
             >
               {m.deleteAllKeep}
@@ -332,6 +375,7 @@ export function MyCallsScreen() {
               type="button"
               className={styles.deleteAllConfirm}
               data-testid="delete-all-confirm"
+              ref={deleteAllConfirmRef}
               disabled={deletingAll}
               aria-busy={deletingAll || undefined}
               onClick={() => void confirmDeleteAll()}

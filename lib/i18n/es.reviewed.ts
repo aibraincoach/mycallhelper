@@ -196,6 +196,7 @@ export const esReviewed: ReviewedFlags = {
   "myCalls.deleteAllCalls": false,
   "myCalls.deleteAllTitle": false,
   "myCalls.deleteAllLine": false,
+  "myCalls.deleteAllLineOne": false,
   "myCalls.deleteAllKeep": false,
   "myCalls.deleteAllConfirm": false,
   "myCalls.verdict.ok": true,

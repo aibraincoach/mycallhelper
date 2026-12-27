@@ -291,6 +291,8 @@ export const en = {
     deleteAllTitle: "Delete all your calls?",
     deleteAllLine: (n: number) =>
       `This deletes all ${n} calls and their notes from this device. You can't undo this.`,
+    /** Issue 394: one saved call. Designer words still missing. */
+    deleteAllLineOne: "",
     deleteAllKeep: "Keep my calls",
     deleteAllConfirm: "Delete all",
     verdict: {

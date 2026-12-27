@@ -852,6 +852,15 @@
   margin-bottom: var(--space-3);
 }
 
+.deleteAllError {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-sc-ink);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
 .deleteDialog::backdrop {
   background: color-mix(in srgb, var(--color-sc-ink) 50%, transparent);
 }
