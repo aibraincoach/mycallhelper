@@ -499,6 +499,34 @@
   overflow-wrap: break-word;
 }
 
+/* #500 and #501 (designer): the unchecked call's own button, 16px below its line. */
+.uncheckedShow {
+  margin-top: var(--space-2);
+  min-height: 56px;
+  padding: 12px 24px;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.uncheckedShow span {
+  display: block;
+  min-width: 0;
+}
+
+.uncheckedShow[data-lines="2"] {
+  border-radius: 24px;
+}
+
+@media (max-width: 399.98px) {
+  .uncheckedShow {
+    width: 100%;
+    padding-inline: 16px;
+  }
+}
+
 /* ---- Tabs: segmented control (issue 281): tinted track, active white pill ---- */
 
 /* Issue 282: a segmented control: soft track, padding 4, radius 999; active white pill. */
@@ -594,6 +622,12 @@
 
 .warningsList li {
   list-style: disc;
+}
+
+/* Designer (PR 484): how many didn't fit in the list. */
+.warningsList .moreWarnings {
+  list-style: none;
+  color: var(--color-sc-muted);
 }
 
 .reasonQuote {

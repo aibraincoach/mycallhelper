@@ -380,9 +380,9 @@
     overflow-wrap: normal;
     hyphens: none;
   }
-  /* Buttons: the 40px cap too (problem Try again, I said it, STOP buttons, Jump to newest). */
-  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false, .jump-newest),
-  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false, .jump-newest) {
+  /* Buttons: the 40px cap too (problem Try again, I said it, STOP buttons). */
+  html:lang(fr):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false),
+  html:lang(es):is([data-text-step="3"], [data-text-step="4"]) .listening :is(.problem-try-again, .reminder-button, .stop-button, .stop-false) {
     font-size: min(calc(var(--font-body) * var(--text-scale)), 40px);
     overflow-wrap: normal;
     hyphens: none;
@@ -1799,6 +1799,28 @@
 /* The document body never spills under the live strip or the bottom bar. */
 .listening-body {
   overflow: hidden;
+}
+/* A restored warning keeps the connect card under it. If that card is cut, the body scrolls
+   and the notes box keeps its full height, so More below can point at the real end.
+   Connecting and failed with no warning stay as they are on main. */
+.listening:is([data-connecting="true"], [data-connect-failed="true"]):not([data-level="ok"]) .listening-body {
+  overflow-y: auto;
+}
+.listening:is([data-connecting="true"], [data-connect-failed="true"]):not([data-level="ok"]) .listen-connect-area {
+  flex: none;
+}
+/* Room between the restored warning and the connect card, so More below covers no word.
+   Short screens, and large text on a taller phone, where that card is cut.
+   390x844 at 100% keeps no gap, and Go back stays in view. */
+@media (max-height: 700px) {
+  .listening:is([data-connecting="true"], [data-connect-failed="true"]):not([data-level="ok"]) .listen-connect-area {
+    margin-top: 56px;
+  }
+}
+@media (max-width: 999.98px) and (min-height: 701px) {
+  :is([data-text-step="3"], [data-text-step="4"]) .listening:is([data-connecting="true"], [data-connect-failed="true"]):not([data-level="ok"]) .listen-connect-area {
+    margin-top: 56px;
+  }
 }
 
 /* ---- Designer connecting state (4:02Z) ------------------------------------------------
@@ -3356,7 +3378,13 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 [data-contrast="high"] .listening .listen-more[data-for="ok"] > [data-kind="card"] {
   --fade-side: 3px;
 }
-.listening .listen-more[data-for="stop"] button {
+/* Designer (PR 495): the fade and the pill follow what is under them where they sit. */
+.listening .listen-more[data-for="stop"] > [data-under="page"],
+.listening .listen-more[data-for="careful"] > [data-under="page"] {
+  --more-fade: var(--color-page);
+}
+.listening .listen-more[data-for="stop"] > [data-under="card"] button,
+.listening .listen-more[data-for="careful"] > [data-under="card"] button {
   border-color: transparent;
   background: var(--color-page);
 }
@@ -3659,4 +3687,32 @@ body:has(.listening[data-bar-fit="unpinned"]) {
 .listening[data-level="stop"] .v4-warn:not(:has([data-testid="stop-quote"])),
 .listening[data-level="stop"] .v4-stop:not(:has([data-testid="stop-quote"])) {
   min-height: 0;
+}
+/* Designer (PR 495, comment 8106822605): on phones up to 600px high, 8px between the date
+   line and the card, live and after a reload, for STOP, Be careful, the calm card and Say this first.
+   Taller screens keep today's gap. Where the date line is hidden during STOP, the card keeps
+   the usual top padding and no extra gap.
+   PM ruling: STOP's top padding is 12px on those phones, live and reload alike, so More below
+   can clear This is a false alarm. A restored warning there also drops the pill's 12px bottom pad. */
+@media (max-width: 999.98px) and (max-height: 600px) and (orientation: portrait) {
+  .listening[data-level] .listening-body {
+    padding-top: 8px;
+  }
+  .listening[data-level] .advice.advice-stop,
+  .listening[data-level] .advice.advice-careful,
+  .listening[data-level] .advice.advice-ok {
+    margin-top: 0;
+  }
+  .listening[data-level="stop"]:not([data-date-line="off"]) .v4-stop {
+    padding-top: 12px;
+  }
+  .listening:is([data-connecting="true"], [data-connect-failed="true"]):not([data-level="ok"]) [data-testid="more-below"] {
+    padding-bottom: 0;
+  }
+  .listening[data-level="stop"][data-date-line="off"] .listening-body {
+    padding-top: 16px;
+  }
+  .listening[data-level="stop"][data-date-line="off"] .advice.advice-stop {
+    margin-top: var(--v4-warn-mt);
+  }
 }

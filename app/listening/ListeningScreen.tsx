@@ -107,10 +107,10 @@ function newCallRecord(lang: Lang = "en"): CallRecord {
 const noteLines = (state: LevelState) => JSON.stringify([shownNotes(state).map((n) => [n.text, n.careful]), state.reasons]);
 
 /** Issue 477: after a reload, the reasons as they were on screen; from the saved call if this tab has none. */
-function restoredSigns(call: CallRecord): Signs {
+function restoredSigns(call: CallRecord): Signs & { uncounted?: number } {
   try {
     const kept = JSON.parse(sessionStorage.getItem(SIGNS_KEY(call.id)) ?? "null") as Signs | null;
-    if (kept?.signs.length) return kept;
+    if (kept?.signs.length) return { ...kept, uncounted: 0 };
   } catch {
     /* an unreadable entry: from the saved call */
   }
@@ -848,6 +848,7 @@ export function ListeningScreen() {
           reasons: dismissed ? [] : call.reasons,
           reasonsAtDismiss: dismissed ? call.reasons : [],
           dismissedAt: dismissed ? call.fullText.length : null,
+          uncounted: call.moreReasons,
           ...(dismissed || call.verdict === "ok" ? {} : restoredSigns(call)),
         };
         outcomeWrittenRef.current = JSON.stringify(callOutcome(levelRef.current));
@@ -1460,7 +1461,7 @@ export function ListeningScreen() {
   const cardRef = useRef<HTMLDivElement>(null);
   const cardEndRef = useRef<HTMLSpanElement>(null);
   // Issue 382: the end of the connecting/problem card under a restored warning, for "More below".
-  const connectEndRef = useRef<HTMLElement>(null);
+  const connectEndRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const noBarRef = useRef<HTMLDivElement>(null);
   const afterBarRef = useRef<HTMLDivElement>(null);
@@ -1648,7 +1649,6 @@ export function ListeningScreen() {
              jumps when it connects): five grey bars pulsing, "Connecting…" and the hint, then
              the failed card after 15 s or any error. Never claims to hear the call. */}
           <section
-            ref={connectEndRef}
             className="notes listen-connect-area"
             data-notes
             aria-label={words.notes.label}
@@ -1694,6 +1694,8 @@ export function ListeningScreen() {
                 </button>
               </div>
             )}
+            {/* The notes box can shrink and clip its end; this line is the real end More below watches. */}
+            <span ref={connectEndRef} className="v4-card-end" aria-hidden="true" />
           </section>
           </>
         )}
@@ -1705,12 +1707,12 @@ export function ListeningScreen() {
       </div>
       {cardShown && (levelState.level !== "stop" || restoredWarning || barFit !== "fits") ? (
         <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
-          {levelState.level !== "stop" ? (
-            <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
-          ) : restoredWarning ? (
-            /* Issue 382: under a restored STOP card the connecting/problem card is the last thing
-               in the body; "More below" points at its end, not at the STOP card's own end. */
+          {restoredWarning ? (
+            /* Issue 382: under a restored warning the connecting/problem card is the last thing
+               in the body; "More below" points at its end. */
             <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} />
+          ) : levelState.level !== "stop" ? (
+            <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
           ) : barFit === "pinned" ? (
             <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
           ) : (

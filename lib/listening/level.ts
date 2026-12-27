@@ -53,6 +53,8 @@ export type LevelState = Signs & {
   highest: Level;
   /** The warning signs on screen at the last false-alarm press (#85): later replies may replace `reasons`. */
   reasonsAtDismiss: Reason[];
+  /** After a reload in a new tab: how many reasons the saved call knows only by number. */
+  uncounted?: number;
 };
 
 export type CheckReply = {
@@ -127,7 +129,7 @@ export function falseAlarm(state: LevelState, textLength = 0, note: string = FAL
     ...state,
     level: "ok",
     dismissedAt: textLength,
-    reasonsAtDismiss: state.reasons.length || state.signs.length ? everyReason(state.reasons, state.signs, MOST_REASONS) : state.reasonsAtDismiss,
+    reasonsAtDismiss: state.reasons.length || state.signs.length ? everyReason(state.reasons, state.signs, state.level === "stop") : state.reasonsAtDismiss,
     ...NO_SIGNS,
     ownNotes: [...state.ownNotes, { after: state.notes.length, text: note }],
   };
@@ -180,11 +182,14 @@ export function shownNotes(state: LevelState): ShownNote[] {
  * afterwards; the warning signs heard before the press are kept. The verdict
  * stays the highest level reached; screens show a false alarm as Be careful.
  */
-export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number } {
+export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number } {
   const dismissed = state.dismissedAt !== null && state.level === "ok";
+  const all = dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, state.level === "stop");
   return {
     verdict: state.highest,
-    reasons: dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, MOST_REASONS),
+    reasons: all.slice(0, MOST_REASONS),
+    // How many didn't fit in the list (designer, PR 484); none: not set.
+    moreReasons: Math.max(0, all.length - MOST_REASONS) + (state.uncounted ?? 0) || undefined,
     falseAlarm: dismissed,
     // Issue 378: remember that a check answered, so a saved "ok" is never shown for a call
     // that was never checked. Omitted when none answered, so an earlier true is kept.

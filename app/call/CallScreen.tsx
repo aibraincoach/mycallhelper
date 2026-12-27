@@ -58,6 +58,37 @@ import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
 
+/** #500: only the button in the unchecked-call card changes its shape when its label wraps. */
+function UncheckedWordsButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const text = labelRef.current;
+    if (!button || !text) return;
+    const measure = () => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+      button.dataset.lines = lines.size > 1 ? "2" : "1";
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(button);
+    sizes.observe(text);
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      sizes.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+    };
+  }, [label]);
+  return (
+    <button type="button" ref={buttonRef} className={`${styles.failedShow} ${styles.uncheckedShow}`} data-testid="show-everything-said" onClick={onClick}>
+      <span ref={labelRef}>{label}</span>
+    </button>
+  );
+}
+
 /** The verdict card's line icon, drawn in currentColor (the verdict's heading colour). */
 function VerdictIcon({ verdict }: { verdict: Verdict }) {
   return (
@@ -153,6 +184,7 @@ export function CallScreen() {
   const emailSentRef = useRef<HTMLSpanElement>(null);
   // Issue 204: when the summary fails, focus goes to the failure card (its button comes next).
   const failedCardRef = useRef<HTMLDivElement>(null);
+  const uncheckedCardRef = useRef<HTMLElement>(null);
   // Slice 52 F12: a to-do tick that could not be saved (it is reverted and this says so).
   const [todoError, setTodoError] = useState(false);
   // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done),
@@ -430,7 +462,7 @@ export function CallScreen() {
     if (shownWritingRef.current && call) {
       shownWritingRef.current = false;
       // Issue 204: a failed summary puts focus on its failure card, which comes before the title.
-      (failedCardRef.current ?? titleRef.current)?.focus();
+      (failedCardRef.current ?? uncheckedCardRef.current ?? titleRef.current)?.focus();
     }
   }, [showWriting, call]);
 
@@ -464,6 +496,12 @@ export function CallScreen() {
   const unchecked = uncheckedCall(call, showWriting);
   // A check answered, then later words were not checked, and the summary failed.
   const partly = partlyChecked(call, showWriting);
+  const openEverythingSaid = () => {
+    setTab("full");
+    window.scrollTo(0, 0);
+    // The button goes away with the tab change: put keyboard focus on the tab it opened.
+    fullTabRef.current?.focus({ preventScroll: true });
+  };
   const verdict = verdictCopy(call, t);
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
   const todos = todoItems(call, t);
@@ -481,7 +519,7 @@ export function CallScreen() {
     >
       {/* Issue 420: the old "I didn't hear anything" banner is gone for these
           calls, or the heading below would say it twice. */}
-      {showFailureBanner && !silent ? (
+      {showFailureBanner && !silent && !unchecked && !partly ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
             {nothingHeard ? s.nothingHeard : s.failed}
@@ -492,12 +530,7 @@ export function CallScreen() {
               type="button"
               className={styles.failedShow}
               data-testid="show-everything-said"
-              onClick={() => {
-                setTab("full");
-                window.scrollTo(0, 0);
-                // The button goes away with the tab change: put keyboard focus on the tab it opened.
-                fullTabRef.current?.focus({ preventScroll: true });
-              }}
+              onClick={openEverythingSaid}
             >
               {s.showEverythingSaid}
             </button>
@@ -711,15 +744,11 @@ export function CallScreen() {
           <p className={styles.silentBody}>{t.summary.noWords.line}</p>
           <p className={styles.silentBody} data-testid="silent-tip">{t.summary.noWords.tip}</p>
         </section>
-      ) : unchecked ? (
-        <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card">
-          <h2 className={styles.uncheckedHeading}>{t.summary.unchecked.heading}</h2>
+      ) : unchecked || partly ? (
+        <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
+          <h2 className={styles.uncheckedHeading}>{partly ? t.summary.uncheckedPartly.heading : t.summary.unchecked.heading}</h2>
           <p className={styles.silentBody}>{t.summary.unchecked.line}</p>
-        </section>
-      ) : partly ? (
-        <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card">
-          <h2 className={styles.uncheckedHeading}>{t.summary.uncheckedPartly.heading}</h2>
-          <p className={styles.silentBody}>{t.summary.unchecked.line}</p>
+          {tab === "summary" ? <UncheckedWordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} /> : null}
         </section>
       ) : (
         <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
@@ -811,6 +840,7 @@ export function CallScreen() {
                     </li>
                   );
                 })}
+                {call.moreReasons ? <li className={styles.moreWarnings} data-testid="more-warnings">{s.moreWarnings(call.moreReasons)}</li> : null}
               </ul>
               {/* 326: one line for each different source page, in list order. */}
               {factSources(call.reasons).map((f) => (

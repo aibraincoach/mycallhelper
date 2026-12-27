@@ -80,7 +80,8 @@ test.describe("384 a warning never quotes words that were not said", () => {
       hungUp: false,
     };
     const summary = [{ quote: "Hi this is Kevin from the phone company", why: "A real company wouldn't say that." }];
-    expect(keptReasons(call, summary, "careful", "careful")).toEqual(summary);
+    // #485 designer ruling (PR #487, comment 8092734947): the call's own reasons always stay.
+    expect(keptReasons(call, summary, "careful", "careful")).toEqual([...call.reasons, ...summary]);
   });
 
   test("display check: punctuation, case and guillemets are ignored; a changed, added or partial word fails", () => {

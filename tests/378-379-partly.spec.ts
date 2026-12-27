@@ -586,3 +586,86 @@ test.describe("partly checked call, live", () => {
     await page.screenshot({ path: "proof/378-379-partly/my-calls-390.png" });
   });
 });
+
+// Designer #500 comment 8111633534 and #501 comment 8111633895: exactly one
+// white failure card. Only the unchecked card's own button follows the new fit rule.
+for (const [width, height, step] of [[390, 844, 0], [320, 568, 4]] as const) {
+  test(`500 unchecked white card and button fit ${width}x${height} ${100 + step * 25}%`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await seedSettings(page, { textStep: step, contrast: "normal" });
+    for (const partly of [false, true]) {
+      const id = partly ? "partly-card" : "unchecked-card";
+      await seed(page, call({ id, checked: partly ? true : undefined, checkedUpTo: partly ? FIRST.length : undefined }));
+      await page.goto(`${APP}call?id=${id}`);
+      const card = page.getByTestId("verdict-card");
+      await expect(card.getByRole("heading")).toHaveText(partly ? PARTLY_HEADING : UNCHECKED_HEADING);
+      await expect(page.getByTestId("summary-failed-card")).toHaveCount(0);
+      const button = card.getByTestId("show-everything-said");
+      await expect(button).toHaveText("Show everything that was said");
+      await page.evaluate(() => document.fonts.ready);
+      const fit = await button.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const card = el.closest('[data-testid="verdict-card"]')!;
+        const cs = getComputedStyle(el);
+        const cardStyle = getComputedStyle(card);
+        const text = el.querySelector("span") ?? el;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        const date = document.querySelector('[data-testid="call-facts"]')!.getBoundingClientRect();
+        const textStyle = getComputedStyle(text);
+        const nowrap = document.createElement("span");
+        nowrap.textContent = text.textContent;
+        Object.assign(nowrap.style, { position: "fixed", visibility: "hidden", whiteSpace: "nowrap", width: "max-content", font: textStyle.font, letterSpacing: textStyle.letterSpacing });
+        document.body.append(nowrap);
+        const naturalWidth = nowrap.getBoundingClientRect().width;
+        nowrap.remove();
+        return {
+          cardWidth: card.getBoundingClientRect().width,
+          available: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+          naturalWidth,
+          lines: new Set(rects.map((r) => Math.round(r.top))).size,
+          outside: rects.some((r) => r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom),
+          height: box.height,
+          contentWidth: card.clientWidth - parseFloat(cardStyle.paddingLeft) - parseFloat(cardStyle.paddingRight),
+          buttonWidth: box.width,
+          belowDate: card.getBoundingClientRect().top > date.bottom,
+          gap: box.top - card.querySelector("p")!.getBoundingClientRect().bottom,
+          padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft],
+          balanced: cs.textWrap,
+        };
+      });
+      // PM 04:21Z: preserve the font and the card if the one-line label cannot fit.
+      const fitsOneLine = fit.naturalWidth <= fit.available + 0.5;
+      expect(fit.lines === 1).toBe(fitsOneLine);
+      if (step === 4) expect(fit.lines).toBeGreaterThan(1);
+      await expect.poll(() => button.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(fitsOneLine ? "999px" : "24px");
+      console.log(`500 ${id} ${width}x${height} ${100 + step * 25}%: ${JSON.stringify(fit)}`);
+      expect(fit.outside).toBe(false);
+      expect(fit.height).toBeGreaterThanOrEqual(56);
+      expect(fit.buttonWidth).toBeCloseTo(fit.contentWidth, 0);
+      expect(fit.belowDate).toBe(true);
+      expect(fit.gap).toBeCloseTo(16, 0);
+      expect(fit.padding).toEqual(["12px", "16px", "12px", "16px"]);
+      expect(fit.balanced).toBe("balance");
+      if (partly) await page.screenshot({ path: testInfo.outputPath(`partly-${width}-${100 + step * 25}.png`), fullPage: true });
+      await button.click();
+      await expect(page.getByRole("tab", { name: "Everything said" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByTestId("saved-full-text")).toContainText(FIRST);
+      await expect(button).toHaveCount(0);
+    }
+  });
+}
+
+test("500 summary-only failure retains its sorry card and valid verdict, including warnings", async ({ page }) => {
+  for (const verdict of ["ok", "careful", "stop"] as const) {
+    const id = `summary-only-${verdict}`;
+    await seed(page, call({ id, verdict, checkedUpTo: verdict === "ok" ? FULL.length : FIRST.length }));
+    await page.goto(`${APP}call?id=${id}`);
+    const card = page.getByTestId("verdict-card");
+    await expect(card).toHaveAttribute("data-verdict", verdict);
+    await expect(page.getByTestId("summary-failed-card")).toBeVisible();
+    await expect(card.getByTestId("show-everything-said")).toHaveCount(0);
+    await expect(page.getByTestId("summary-failed-card").getByTestId("show-everything-said")).toBeVisible();
+  }
+});
