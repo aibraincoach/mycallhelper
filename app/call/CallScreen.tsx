@@ -255,7 +255,11 @@ export function CallScreen() {
       return;
     }
     void refresh(id);
-    void getHelper().then((h) => setHelper(h ?? null));
+    void getHelper()
+      .then((h) => setHelper(h ?? null))
+      .catch(() => {
+        // Issue 311: if the helper cannot be read, leave it unknown so the screen stays blank.
+      });
   }, [id, refresh]);
 
   useEffect(() => {
