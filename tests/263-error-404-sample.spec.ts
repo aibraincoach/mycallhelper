@@ -301,7 +301,7 @@ test.describe("demo start screen", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try a practice call first.");
       await expect(page.getByText("About one minute")).toBeVisible();
       await expect(page.getByText("It doesn't use your microphone")).toBeVisible();
-      await expect(page.getByText("It's saved in My calls as a sample.", { exact: true })).toBeVisible();
+      await expect(page.getByText("It's saved in My calls as a sample", { exact: true })).toBeVisible();
       await expect(page.getByText("Nothing is saved", { exact: true })).toHaveCount(0);
       await expect(page.getByText("Turn your volume up so you can hear it.")).toBeVisible();
       await expect(page.getByTestId("top-bar-demo-title")).toHaveText("Sample call");
@@ -352,7 +352,7 @@ test.describe("demo start screen", () => {
     await page.goto(`${APP}demo`);
     const screen = page.getByTestId("demo-start-screen");
     const third = screen.locator("ul > li").nth(2);
-    await expect(third).toHaveText("It's saved in My calls as a sample.");
+    await expect(third).toHaveText("It's saved in My calls as a sample");
     await expect(screen.getByText("Nothing is saved", { exact: true })).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const metrics = await third.evaluate((row) => {

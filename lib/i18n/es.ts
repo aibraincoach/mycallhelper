@@ -432,7 +432,7 @@ export const es: Messages = {
     barTitle: "Llamada de ejemplo",
     title: "Pruebe primero una llamada de práctica.",
     lede: "Escuchará una llamada de estafa inventada. Vea cómo escribo notas y luego muestro ALTO.",
-    ticks: ["Aproximadamente un minuto", "No usa su micrófono", "Se guarda en Mis llamadas como ejemplo."],
+    ticks: ["Aproximadamente un minuto", "No usa su micrófono", "Se guarda en Mis llamadas como ejemplo"],
     start: "Empezar la llamada de práctica",
     hint: "Suba el volumen para poder oírla.",
   },
