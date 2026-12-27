@@ -2217,25 +2217,25 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
 .v4-pill-mark,
 .listening .bar-status-off .bar-status-mark,
 .listening .v4-not-hearing-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   flex: none;
-  box-sizing: border-box;
   width: 1em;
   height: 1em;
-  border-style: solid;
-  border-color: currentColor;
-  border-width: max(1.5px, 0.1em);
-  border-radius: 50%;
+  overflow: visible;
   color: inherit;
-  line-height: 1;
+  stroke-width: max(1.5px, 0.1em);
 }
 .v4-mark-bang {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
   font-family: var(--font-family);
   font-size: 0.7em;
   font-weight: 800;
   line-height: 1;
+  color: inherit;
 }
 .v4-mark-bang::before {
   content: "!";
@@ -2358,6 +2358,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   overflow-y: auto;
   /* Room to scroll the last line clear of the bottom bar. */
   padding-bottom: var(--v4-bar-h);
+}
+/* The failed bar is in the column, so the body does not also keep a bar's height under the card. */
+:is([data-text-step="3"], [data-text-step="4"]) .listening:has(.listen-bar-failed) .listening-body {
+  padding-bottom: 0;
 }
 [data-text-step="3"] .listening .notes,
 [data-text-step="4"] .listening .notes {
@@ -2535,7 +2539,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   color: var(--color-ink);
 }
 .listening .bar-status-off .bar-status-mark {
-  display: inline-flex;
+  display: block;
   flex: none;
 }
 /* Issue 379 (designer, 2026-12-26): "Checking…" before the first check answers: muted, no mark. */

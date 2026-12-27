@@ -211,9 +211,12 @@ export function ListeningPill() {
 /** Issue 435 and 491: the ink "!" in a ring, 1em of its label. */
 export function NotHearingMark({ className }: { className?: string }) {
   return (
-    <span className={className} aria-hidden="true">
-      <span className="v4-mark-bang" data-mark-bang="" />
-    </span>
+    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="10" cy="10" r="9" stroke="currentColor" />
+      <foreignObject x="0" y="0" width="20" height="20">
+        <span className="v4-mark-bang" data-mark-bang="" />
+      </foreignObject>
+    </svg>
   );
 }
 
