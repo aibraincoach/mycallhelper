@@ -422,7 +422,8 @@ test("after Delete all leaves a running call, focus is on the list", async ({ pa
   const finished = callRecord("delete-all-finished-focus", "Call from the doctor");
   await seedCalls(page, [running, finished]);
   await page.getByRole("button", { name: "Delete all calls" }).click();
-  await page.getByRole("button", { name: "Delete all", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: TITLE_ONE })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByTestId("call-row")).toHaveCount(1);
   await expect(page.getByTestId("call-list")).toBeFocused();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
@@ -434,7 +435,7 @@ test("a re-read failure after Delete all does not say the delete failed", async 
   const finished = callRecord("delete-all-finished-reread", "Call from the doctor");
   await seedCalls(page, [running, finished]);
   await page.getByRole("button", { name: "Delete all calls" }).click();
-  await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: TITLE_ONE })).toBeVisible();
   await page.evaluate(() => {
     const w = window as unknown as { __origTx?: typeof IDBDatabase.prototype.transaction };
     w.__origTx = IDBDatabase.prototype.transaction;
@@ -443,8 +444,8 @@ test("a re-read failure after Delete all does not say the delete failed", async 
       return w.__origTx!.call(this, names, mode as IDBTransactionMode, options);
     };
   });
-  await page.getByRole("button", { name: "Delete all", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: TITLE })).toHaveCount(0);
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: TITLE_ONE })).toHaveCount(0);
   await expect(page.getByTestId("delete-all-error")).toHaveCount(0);
   await expect(page.getByTestId("call-row")).toHaveCount(1);
   await expect(page.getByTestId("call-row")).toContainText("Call still going");

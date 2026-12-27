@@ -55,6 +55,7 @@ export function MyCallsScreen() {
   const deleteAllEndRef = useRef<HTMLSpanElement>(null);
   const deleteAllLayoutRef = useRef({ pinned: false });
   const deleteAllRestoreFocus = useRef<"keep" | "confirm" | null>(null);
+  const deleteAllPinReady = useRef(false);
   const [deleteAllPinned, setDeleteAllPinned] = useState(false);
 
   // Pin the confirm buttons while the words are taller than the dialog. Same
@@ -62,6 +63,7 @@ export function MyCallsScreen() {
   useLayoutEffect(() => {
     if (!showDeleteAll) {
       deleteAllLayoutRef.current = { pinned: false };
+      deleteAllPinReady.current = false;
       setDeleteAllPinned(false);
       return;
     }
@@ -76,6 +78,9 @@ export function MyCallsScreen() {
       deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current
         ? "keep"
         : document.activeElement === deleteAllConfirmRef.current ? "confirm" : null;
+      // Focusing Keep while the buttons are still in the words scrolls that box to
+      // the end. After the pin, the words start at the top so More below can show.
+      if (pinned) el.scrollTop = 0;
       deleteAllLayoutRef.current = { pinned };
       setDeleteAllPinned(pinned);
     };
@@ -91,11 +96,24 @@ export function MyCallsScreen() {
   }, [showDeleteAll, deleteAllCount, deleteAllError]);
 
   useLayoutEffect(() => {
+    if (!showDeleteAll) {
+      deleteAllPinReady.current = false;
+      return;
+    }
+    // The first commit still has the pre-pin buttons. Restore only after they move.
+    if (!deleteAllPinReady.current) {
+      deleteAllPinReady.current = true;
+      return;
+    }
     const control = deleteAllRestoreFocus.current;
     deleteAllRestoreFocus.current = null;
+    if (deleteAllPinned && deleteAllScrollRef.current) deleteAllScrollRef.current.scrollTop = 0;
     if (control === "keep") deleteAllKeepRef.current?.focus();
-    if (control === "confirm") deleteAllConfirmRef.current?.focus();
-  }, [deleteAllPinned]);
+    else if (control === "confirm") deleteAllConfirmRef.current?.focus();
+    else if (!deleteAllDialogRef.current?.contains(document.activeElement)) {
+      deleteAllKeepRef.current?.focus();
+    }
+  }, [deleteAllPinned, showDeleteAll]);
 
   useEffect(() => {
     if (!showDeleteAll) return;
