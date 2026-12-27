@@ -16,6 +16,9 @@ import { endMic, hear, installFakeCall, openRealListening, routeFakeCall, setHid
 
 const MIN = 60_000;
 
+// Reload during STOP buzzes with no tap. Allow that one console line, nothing wider.
+const STOP_RELOAD_CONSOLE = /Blocked call to navigator\.vibrate because user hasn't tapped/;
+
 const stopReply = (text: string) => {
   const t = text.toLowerCase();
   if (t.includes("read me the code") || t.includes("install anydesk")) {
@@ -61,6 +64,8 @@ async function openRealToLevel(page: import("@playwright/test").Page, level: "ca
 test.describe("382 reload during a warning", () => {
   test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/] });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 STOP: the warning shows at once on reload, the pill says Not listening, and both stay when reconnect fails", async ({
     page,
   }) => {
@@ -87,6 +92,7 @@ test.describe("382 reload during a warning", () => {
     await expect(page.getByTestId("stop-call")).toBeVisible();
 
     // The reconnect fails: the warning stays, and the problem card waits under it.
+    await expect.poll(() => release !== null).toBe(true);
     release!();
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("status-stop")).toBeVisible();
@@ -103,7 +109,10 @@ test.describe("382 reload during a warning", () => {
     // Notes are not on screen while the reconnect has failed, so the sentence stays out.
     await expect(page.getByTestId("status-stop")).not.toContainText("Your notes are still below.");
   });
+  });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 reload at STOP: focus is on the heading, and Enter or space leaves the warning", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -129,12 +138,14 @@ test.describe("382 reload during a warning", () => {
     await page.keyboard.press(" ");
     await expect(page.getByTestId("status-stop")).toBeVisible();
     await expect(page.getByTestId("after-card")).toHaveCount(0);
+    await expect.poll(() => release !== null).toBe(true);
     release!();
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => (await focused()).cls).toContain("v4-stop-head");
     await page.keyboard.press("Enter");
     await page.keyboard.press(" ");
     await expect(page.getByTestId("status-stop")).toBeVisible();
+  });
   });
 
   test("382 reload at Be careful: focus is on the heading while reconnecting", async ({ page }) => {
@@ -152,6 +163,7 @@ test.describe("382 reload during a warning", () => {
     await expect
       .poll(async () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.className ?? ""))
       .toContain("v4-careful-head");
+    await expect.poll(() => release !== null).toBe(true);
     release!();
   });
 
@@ -173,6 +185,7 @@ test.describe("382 reload during a warning", () => {
     await expect(page.getByTestId("bar-status")).toHaveText("Be careful");
     await expect(page.getByTestId("stop-listening")).toBeVisible();
 
+    await expect.poll(() => release !== null).toBe(true);
     release!();
     await expect(page.getByTestId("listening-pill")).toHaveText("Listening", { timeout: 20_000 });
     await expect(page.getByTestId("status-careful")).toBeVisible();
@@ -193,6 +206,7 @@ test.describe("382 reload during a warning", () => {
     await page.reload();
     await page.getByTestId("listening").waitFor({ timeout: 15_000 });
     await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 5_000 });
+    await expect.poll(() => release !== null).toBe(true);
     release!();
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("status-careful")).toBeVisible();
@@ -200,6 +214,8 @@ test.describe("382 reload during a warning", () => {
     await expect(page.getByTestId("stop-listening")).toBeVisible();
   });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 small screens: STOP card, its words and both buttons stay in view while reconnecting and after it fails; no jump when it connects", async ({
     page,
   }) => {
@@ -290,6 +306,7 @@ test.describe("382 reload during a warning", () => {
         }
 
         // The reconnect fails: the warning and both buttons stay; the problem card waits under it.
+        await expect.poll(() => release !== null).toBe(true);
         release!();
         hold = false;
         await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
@@ -337,7 +354,10 @@ test.describe("382 reload during a warning", () => {
     }
     fs.writeFileSync(`${pics}/382-small-screens.json`, JSON.stringify(report, null, 2) + "\n");
   });
+  });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 More below stays up while Try again or Go back is out of sight, STOP and Be careful", async ({ page }) => {
     test.setTimeout(240_000);
     const pics = process.env.MCH_382_PICS ?? path.join(tmpdir(), "mch-382-pics");
@@ -451,6 +471,7 @@ test.describe("382 reload during a warning", () => {
         }
         await page.screenshot({ path: `${pics}/382-${cell}-reconnecting.png`, fullPage: true });
 
+        await expect.poll(() => release !== null).toBe(true);
         release!();
         hold = false;
         await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
@@ -529,7 +550,10 @@ test.describe("382 reload during a warning", () => {
       }
     }
   });
+  });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 the warning stays put: no scroll of its own, and no jump when reconnect succeeds", async ({ page }) => {
     test.setTimeout(240_000);
     for (const level of ["stop", "careful"] as const) {
@@ -573,6 +597,7 @@ test.describe("382 reload during a warning", () => {
         expect(reloaded.scroll, `${cell}: scrollTop is 0 after reload`).toBe(0);
         expect(reloaded.topInView, `${cell}: the card's top edge is in view after reload ${JSON.stringify(reloaded)}`).toBe(true);
 
+        await expect.poll(() => release !== null).toBe(true);
         release!();
         hold = false;
         await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
@@ -603,6 +628,7 @@ test.describe("382 reload during a warning", () => {
         await expect(page.getByTestId(card)).toBeVisible({ timeout: 5_000 });
         const during = await place();
         expect(during.scroll, `${cell}: scrollTop is 0 while reconnecting`).toBe(0);
+        await expect.poll(() => release !== null).toBe(true);
         release!();
         hold = false;
         await expect(page.getByTestId("listening-pill")).toHaveText("Listening", { timeout: 20_000 });
@@ -614,7 +640,10 @@ test.describe("382 reload during a warning", () => {
       }
     }
   });
+  });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 no jump when the reconnect succeeds (390x844, 100%)", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -634,6 +663,7 @@ test.describe("382 reload during a warning", () => {
         return { stopTop: Math.round(b.top), stopBottom: Math.round(b.bottom), buttonTop: Math.round(h.top) };
       });
     const during = await rect();
+    await expect.poll(() => release !== null).toBe(true);
     release!();
     await expect(page.getByTestId("listening-pill")).toHaveText("Listening", { timeout: 20_000 });
     await page.waitForTimeout(500);
@@ -642,7 +672,10 @@ test.describe("382 reload during a warning", () => {
     // Notes are back, so the sentence returns.
     await expect(page.getByTestId("status-stop")).toContainText("Your notes are still below.");
   });
+  });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 top bar while reconnecting with a restored warning: no sideways overflow and nothing overlaps (320 and 360, 100 and 200%, STOP and Be careful)", async ({
     page,
   }) => {
@@ -698,6 +731,7 @@ test.describe("382 reload during a warning", () => {
       }
     }
   });
+  });
 
   test("382 connecting and failed without a warning match the ordinary screen, and short phones keep 8px under the date", async ({
     page,
@@ -744,6 +778,7 @@ test.describe("382 reload during a warning", () => {
       const connecting = await measure();
       expect(connecting.level, `${w}x${h}: connecting with no warning stays calm`).toBe("ok");
       expect(connecting.marginTop, `${w}x${h}: connecting with no warning has no extra gap`).toBe("0px");
+      await expect.poll(() => release !== null).toBe(true);
       release!();
       await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(300);
@@ -806,6 +841,8 @@ test.describe("382 reload during a warning", () => {
     expect(moved, "notes do not move up when Be careful comes").toBeGreaterThanOrEqual(0);
   });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 This is a false alarm after a reload clears the warning", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -817,6 +854,7 @@ test.describe("382 reload during a warning", () => {
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
     await page.getByTestId("false-alarm").click();
     await expect(page.getByTestId("status-stop")).toHaveCount(0, { timeout: 10_000 });
+  });
   });
 });
 
@@ -873,6 +911,8 @@ test.describe("381 regression: hearing stops during STOP", () => {
     await expect(page.getByTestId("status-stop")).toBeVisible();
   });
 
+  test.describe(() => {
+    test.use({ allowedConsoleErrors: [/503|502|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
   test("382 whenever a warning's words are cut, More below shows, STOP and Be careful, live and after a reload", async ({
     page,
   }) => {
@@ -931,17 +971,21 @@ test.describe("381 regression: hearing stops during STOP", () => {
           cutCells += 1;
           await expect.poll(pillShows, { timeout: 5_000 }).toBe(true);
         }
+        await expect.poll(() => release !== null).toBe(true);
         release!();
         await page.unroute("**/api/transcription/secret");
       }
     }
     expect(cutCells, "some warning words are cut on this short phone").toBeGreaterThan(0);
   });
+  });
 
   test.describe("restored STOP email line", () => {
     // 8:50 PM in Denver: the live wrap that put More below on "I emailed Sarah".
     test.use({ timezoneId: "America/Denver" });
 
+    test.describe(() => {
+      test.use({ allowedConsoleErrors: [/503|502|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
     test("382 restored STOP: More below stays off a wrapped I emailed Sarah line", async ({ page }, testInfo) => {
       test.setTimeout(240_000);
       const emailedAt = "2026-12-27T03:50:00.000Z";
@@ -976,6 +1020,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
         await page.getByTestId("listening").waitFor({ timeout: 15_000 });
         await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
         await expect(page.getByTestId("stop-email-status")).toHaveText("I emailed Sarah at 8:50 PM.", { timeout: 10_000 });
+        await expect.poll(() => release !== null).toBe(true);
         release!();
         await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
         await page.waitForTimeout(400);
@@ -1048,6 +1093,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
         await page.unroute("**/api/transcription/secret");
         await page.unroute("**/api/helper-email");
       }
+    });
     });
   });
 });
