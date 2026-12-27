@@ -63,6 +63,15 @@ async function holdChecks(
   return { release: () => release?.(), log };
 }
 
+/** Stay here ignores a press in the first 600 ms after the after-call card appears. */
+async function stayThenSee(page: import("@playwright/test").Page) {
+  await expect(page.getByTestId("after-stay")).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(700);
+  await page.getByTestId("after-stay").click();
+  await expect(page.getByTestId("after-see")).toBeEnabled();
+  await page.getByTestId("after-see").click();
+}
+
 test.describe("380 last words", () => {
   test("a last STOP line shows the after-call STOP card, with no I hung up", async ({ page }) => {
     test.setTimeout(90_000);
@@ -108,8 +117,7 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
     release();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
-    await page.getByTestId("after-stay").click();
-    await page.getByTestId("after-see").click();
+    await stayThenSee(page);
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
     const saved = await savedCall(page);
@@ -179,8 +187,7 @@ test.describe("380 last words", () => {
       await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
       await say(page, STOP_LINE);
       await page.getByTestId("stop-listening").click();
-      await page.getByTestId("after-stay").click({ timeout: 15_000 });
-      await page.getByTestId("after-see").click();
+      await stayThenSee(page);
       await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
       await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText("No warning signs")).toHaveCount(0);
@@ -408,8 +415,7 @@ test.describe("380 last words", () => {
     await page.getByTestId("false-alarm").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("after-card")).not.toContainText("Well done");
-    await page.getByTestId("after-stay").click();
-    await page.getByTestId("after-see").click();
+    await stayThenSee(page);
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     const saved = await savedCall(page);
     expect(saved?.falseAlarm).toBe(true);
@@ -430,7 +436,7 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
-    await page.getByTestId("stop-listening").click({ force: true }).catch(() => {});
+    await page.getByTestId("stop-listening").click({ timeout: 500 }).catch(() => {});
     release();
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
     await expect.poll(() => posts, { timeout: 10_000 }).toBe(1);
@@ -496,7 +502,7 @@ test.describe("380 last words", () => {
       { w: 320, h: 568, step: 4, name: "320x568-200" },
     ] as const;
 
-    await holdChecks(page, (text) => text.includes("Read me the code"));
+    const waitingHold = await holdChecks(page, (text) => text.includes("Read me the code"));
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await openScripted(page, { helper: SARAH });
@@ -505,7 +511,9 @@ test.describe("380 last words", () => {
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: path.join(pics!, "380-waiting-after-card-390x844-100.png"), fullPage: true });
+    await expect(page.getByTestId("after-card")).toHaveCSS("opacity", "1");
+    await page.screenshot({ path: path.join(pics!, "380-waiting-after-card-390x844-100.png") });
+    waitingHold.release();
 
     for (const helper of [SARAH, null] as const) {
       for (const cell of cells) {
