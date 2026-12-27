@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { midWordBreaksIntl, previewLang, SARAH_PHONE, seed, seededCalls } from "./i18n-helpers";
+import { messages } from "../lib/i18n";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 const PICS = process.env.MCH_432_PICS;
@@ -371,4 +372,164 @@ test("English front page and My calls keep the same boxes as main at 320x568, 10
   }
 
   if (WRITE_MAIN_BOXES) fs.writeFileSync(MAIN_BOXES, `${JSON.stringify(captured, null, 2)}\n`);
+});
+
+// PM correction on PR 521: texts through UnbrokenNumbers that hold a no-break
+// space must keep main's HTML and lines, except "$ US".
+const NBSP_LINES = path.join(__dirname, "432-nbsp-main-lines.json");
+const NUMISH = /[0-9$€£¥%]/;
+
+function textsThroughUnbroken(lang: "en" | "fr" | "es"): string[] {
+  const t = messages(lang);
+  const stats = Object.values(t.welcome.front.stats);
+  return [...stats.flatMap((stat) => [stat.value, stat.label]), t.myCalls.sampleTitle, t.myCalls.untitled];
+}
+
+function nbspTexts(lang: "en" | "fr" | "es"): string[] {
+  return textsThroughUnbroken(lang).filter((text) => text.includes("\u00a0"));
+}
+
+function mainUnbrokenHtml(text: string, numClass: string): string {
+  const units: string[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    if (!run.length) return;
+    const joined = run.join(" ");
+    units.push(/\d/.test(joined) ? `<span class="${numClass}">${joined}</span>` : joined);
+    run = [];
+  };
+  text.split(/\s+/).forEach((tok) => {
+    if (NUMISH.test(tok)) run.push(tok);
+    else {
+      flush();
+      units.push(tok);
+    }
+  });
+  flush();
+  return units.join(" ");
+}
+
+function keptDollarUsHtml(text: string, numClass: string): string {
+  const units: string[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    if (!run.length) return;
+    const joined = run.join(" ");
+    units.push(/\d/.test(joined) ? `<span class="${numClass}">${joined}</span>` : joined);
+    run = [];
+  };
+  const tokens: string[] = [];
+  for (const tok of text.split(/[^\S\u00a0]+/)) {
+    if (tok === "$\u00a0US") tokens.push(tok);
+    else tokens.push(...tok.split("\u00a0"));
+  }
+  tokens.forEach((tok) => {
+    if (NUMISH.test(tok) && tok !== "$\u00a0US") run.push(tok);
+    else {
+      flush();
+      units.push(tok);
+    }
+  });
+  flush();
+  return units.join(" ");
+}
+
+type WordLine = { word: string; top: number };
+
+async function frontStatHtmlAndLines(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
+    const stats = [...document.querySelectorAll<HTMLElement>('[data-testid="front-stat"]')];
+    return stats.flatMap((stat) =>
+      [...stat.querySelectorAll("p")].slice(0, 2).map((p) => {
+        const words: Array<{ word: string; top: number }> = [];
+        const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+        let node: Text | null;
+        while ((node = walker.nextNode() as Text | null)) {
+          const text = node.textContent ?? "";
+          for (const hit of text.matchAll(/\S+/g)) {
+            const r = document.createRange();
+            r.setStart(node, hit.index!);
+            r.setEnd(node, hit.index! + hit[0].length);
+            const box = r.getBoundingClientRect();
+            if (box.width > 0) words.push({ word: hit[0], top: Math.round(box.top * 100) / 100 });
+          }
+        }
+        return { html: p.innerHTML, text: p.textContent ?? "", words };
+      }),
+    );
+  });
+}
+
+test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", async ({ page }) => {
+  test.setTimeout(180_000);
+  const listed = {
+    en: nbspTexts("en"),
+    fr: nbspTexts("fr"),
+    es: nbspTexts("es"),
+  };
+  expect(listed.en, "English dictionary texts through UnbrokenNumbers with a no-break space").toEqual([]);
+  expect(listed.es, "Spanish dictionary texts through UnbrokenNumbers with a no-break space").toEqual([]);
+  expect(listed.fr, "French dictionary texts through UnbrokenNumbers with a no-break space").toEqual([
+    "7,7 milliards $\u00a0US",
+    "perdus par les Américains de 60 ans et plus en 2025, environ 60\u00a0% de plus qu'en 2024.",
+    "Jusqu'à 81,5 milliards $\u00a0US",
+    "2\u00a0210 $\u00a0US",
+    "la perte médiane des personnes aînées quand la fraude commence par un appel. Sur les réseaux sociaux, c'est 650 $\u00a0US.",
+    "5 à 10\u00a0%",
+    "des fraudes au Canada sont signalées. Malgré cela, les pertes déclarées ont atteint 704\u00a0millions de dollars canadiens en 2025.",
+  ]);
+
+  const captured: Record<string, WordLine[][]> = {};
+  const mainLines: Record<string, WordLine[][]> = WRITE_MAIN_BOXES
+    ? {}
+    : (JSON.parse(fs.readFileSync(NBSP_LINES, "utf8")) as Record<string, WordLine[][]>);
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const lang of ["en", "fr", "es"] as const) {
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    if (lang !== "en") await previewLang(page, lang);
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    for (const step of STEPS) {
+      await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+      await page.waitForTimeout(80);
+      const pct = 100 + step * 25;
+      const rows = await frontStatHtmlAndLines(page);
+      captured[`${lang}-${pct}`] = rows.map((row) => row.words);
+      const texts = Object.values(messages(lang).welcome.front.stats).flatMap((stat) => [stat.value, stat.label]);
+      if (!WRITE_MAIN_BOXES) {
+        const numClass = await page.locator('[data-testid="front-stat"] span').first().evaluate((el) => el.className);
+        rows.forEach((row, i) => {
+          const text = texts[i];
+          const wantHtml = text.includes("$\u00a0US") ? keptDollarUsHtml(text, numClass) : mainUnbrokenHtml(text, numClass);
+          const html = row.html.replace(/&nbsp;/g, "\u00a0");
+          expect(html, `${lang} ${pct}% HTML ${text.slice(0, 40)}`).toBe(wantHtml);
+          if (!text.includes("$\u00a0US")) expect(html.includes("\u00a0"), `${lang} no leftover no-break space`).toBe(false);
+          if (text.includes("$\u00a0US")) {
+            const dollar = row.words.find((w) => w.word === "$" || w.word === "$\u00a0US" || w.word.startsWith("$"));
+            const us = row.words.find((w) => w.word === "US" || w.word.endsWith("US"));
+            expect(dollar, `${lang} $ present`).toBeTruthy();
+            expect(us, `${lang} US present`).toBeTruthy();
+            expect(Math.abs((dollar?.top ?? 0) - (us?.top ?? 1)), `${lang} $ US share a line at ${pct}%`).toBeLessThanOrEqual(2);
+          }
+        });
+        const want = mainLines[`${lang}-${pct}`] ?? [];
+        rows.forEach((row, i) => {
+          const text = texts[i];
+          const mainWords = want[i] ?? [];
+          if (!text.includes("$\u00a0US")) {
+            expect(row.words, `${lang} ${pct}% lines ${text.slice(0, 40)}`).toEqual(mainWords);
+          } else {
+            const skip = (w: WordLine) => w.word === "$" || w.word === "US" || w.word.includes("$");
+            const gotRest = row.words.filter((w) => !skip(w));
+            const wantRest = mainWords.filter((w) => !skip(w));
+            expect(gotRest, `${lang} ${pct}% lines except $ US ${text.slice(0, 40)}`).toEqual(wantRest);
+          }
+        });
+      }
+    }
+  }
+
+  if (WRITE_MAIN_BOXES) fs.writeFileSync(NBSP_LINES, `${JSON.stringify(captured, null, 2)}\n`);
 });
