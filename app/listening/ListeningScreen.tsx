@@ -339,7 +339,11 @@ export function ListeningScreen() {
     if (!mine()) return;
     const listening = listeningRef.current;
     if (listening) {
-      await listening.finish(SAMPLE_FINISH_WAIT_MS);
+      try {
+        await listening.finish(SAMPLE_FINISH_WAIT_MS);
+      } catch {
+        // The last words did not all arrive. Close anyway: an open session is the fault.
+      }
       if (!mine() || listeningRef.current !== listening) return;
       listeningRef.current = null;
       listening.close();
