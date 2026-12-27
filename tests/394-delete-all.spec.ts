@@ -850,6 +850,121 @@ async function expectPinMeasure(page: Page, cell: string) {
   }
 }
 
+async function waitForViewportHeight(page: Page, height: number) {
+  await page.waitForFunction((h) => window.innerHeight === h, height);
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve());
+    });
+  }));
+}
+
+async function calculatedDeletePin(page: Page) {
+  return page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    const el = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    if (!dialog || !el) {
+      return { expected: false, pinned: false, deciding: 0, room: 0, overflows: false, largestInner: 0, buttonsH: 0, pill: 0, innerHeight: window.innerHeight };
+    }
+    const css = getComputedStyle(dialog);
+    const padY = (parseFloat(css.paddingTop) || 0) + (parseFloat(css.paddingBottom) || 0);
+    const borderY = (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.borderBottomWidth) || 0);
+    const space2 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-2")) || 8;
+    const largestInner = window.innerHeight - 2 * space2 - padY - borderY;
+    const pin = dialog.querySelector<HTMLElement>('[data-testid="delete-all-pin"]');
+    const pinPad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
+    const keep = dialog.querySelector<HTMLElement>('[data-testid="delete-all-keep"]');
+    const actions = keep?.parentElement ?? null;
+    const buttonsH = pin
+      ? pin.getBoundingClientRect().height
+      : (actions?.getBoundingClientRect().height ?? 0) + pinPad;
+    const title = dialog.querySelector("p");
+    const words = dialog.querySelectorAll("p")[1] ?? null;
+    const error = dialog.querySelector<HTMLElement>('[data-testid="delete-all-error"]');
+    const titleGap = title ? parseFloat(getComputedStyle(title).marginBottom) || 0 : 0;
+    const wordsH = (title?.offsetHeight ?? 0) + titleGap + (words?.offsetHeight ?? 0) + (error?.offsetHeight ?? 0);
+    const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
+    const overflows = wordsH + gap + buttonsH > largestInner + 0.5;
+    const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-scale")) || 1;
+    const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + 19) + 12;
+    const content = el.firstElementChild;
+    const contentTop = content?.getBoundingClientRect().top ?? 0;
+    const seen: { top: number; bottom: number; height: number }[] = [];
+    for (const nodeEl of [title, words]) {
+      if (!nodeEl) continue;
+      const walker = document.createTreeWalker(nodeEl, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        for (const r of range.getClientRects()) {
+          if (r.width > 1 && r.height > 1) seen.push({ top: r.top, bottom: r.bottom, height: r.height });
+        }
+      }
+    }
+    const lines: { top: number; bottom: number; height: number }[] = [];
+    for (const r of seen.sort((a, b) => a.bottom - b.bottom)) {
+      const last = lines[lines.length - 1];
+      if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) {
+        lines.push({ ...r });
+      } else {
+        last.top = Math.min(last.top, r.top);
+        last.bottom = Math.max(last.bottom, r.bottom);
+        last.height = last.bottom - last.top;
+      }
+    }
+    const deciding = lines.length === 0 ? Number.POSITIVE_INFINITY : lines[Math.min(3, lines.length) - 1].bottom - contentTop;
+    // From 500px: third line above the buttons. Under 500px: less the pill as well.
+    const room = window.innerHeight >= 500 ? largestInner - buttonsH : largestInner - buttonsH - pill;
+    const expected = overflows && deciding <= room + 0.5;
+    return {
+      expected,
+      pinned: dialog.getAttribute("data-pinned") === "true",
+      deciding,
+      room,
+      overflows,
+      largestInner,
+      buttonsH,
+      pill,
+      innerHeight: window.innerHeight,
+    };
+  });
+}
+
+async function pinMutationsIn300ms(page: Page) {
+  return page.evaluate(() => new Promise<number>((resolve) => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    let changes = 0;
+    const obs = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "attributes" && record.attributeName === "data-pinned") changes += 1;
+      }
+    });
+    if (dialog) obs.observe(dialog, { attributes: true, attributeFilter: ["data-pinned"] });
+    window.setTimeout(() => {
+      obs.disconnect();
+      resolve(changes);
+    }, 300);
+  }));
+}
+
+async function readPinAfterResize(page: Page, width: number, height: number, cell: string, watch300: boolean) {
+  await page.setViewportSize({ width, height });
+  await waitForViewportHeight(page, height);
+  const calc = await calculatedDeletePin(page);
+  expect(calc.innerHeight, `${cell}: window.innerHeight is ${height}`).toBe(height);
+  expect(calc.pinned, `${cell}: first read is the calculated pin (deciding ${calc.deciding} room ${calc.room} overflows ${calc.overflows})`).toBe(calc.expected);
+  const first = calc.pinned ? "true" : "false";
+  if (watch300) {
+    const changes = await pinMutationsIn300ms(page);
+    expect(changes, `${cell}: data-pinned does not change in 300ms`).toBe(0);
+    const later = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+    expect(later, `${cell}: data-pinned stays ${first} for 300ms`).toBe(first);
+  }
+  expect(await page.getByTestId("delete-all-dialog").evaluate((el) => el.contains(document.activeElement)), `${cell}: focus stays in the dialog`).toBe(true);
+  return first;
+}
+
 test("when the confirm is pinned, three whole lines sit above the pill on a short window; unpinned overflow shows More below", async ({ page }) => {
   test.setTimeout(180_000);
   for (const count of [1, 3] as const) {
@@ -886,28 +1001,30 @@ test("the delete dialog pin is the same height either way through the sweep", as
     await openDeleteDialog(page, true);
     const down: Record<number, string | null> = {};
     for (let height = 640; height >= 240; height--) {
-      await page.setViewportSize({ width, height });
-      await page.waitForTimeout(50);
-      down[height] = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      down[height] = await readPinAfterResize(page, width, height, `${width}x${height} down`, false);
       await expectPinMeasure(page, `${width}x${height} down`);
-      expect(await page.getByTestId("delete-all-dialog").evaluate((el) => el.contains(document.activeElement)), `${width}x${height} down: focus stays in the dialog`).toBe(true);
     }
     const up: Record<number, string | null> = {};
     for (let height = 240; height <= 640; height++) {
-      await page.setViewportSize({ width, height });
-      await page.waitForTimeout(50);
-      up[height] = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      up[height] = await readPinAfterResize(page, width, height, `${width}x${height} up`, false);
       await expectPinMeasure(page, `${width}x${height} up`);
       expect(up[height], `${width}x${height}: pin is the same going up as going down`).toBe(down[height]);
-      expect(await page.getByTestId("delete-all-dialog").evaluate((el) => el.contains(document.activeElement)), `${width}x${height} up: focus stays in the dialog`).toBe(true);
     }
-    for (const height of [499, 500, 501] as const) {
-      await page.setViewportSize({ width, height });
-      const first = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
-      await page.waitForTimeout(300);
-      const later = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
-      expect(later, `${width}x${height}: data-pinned stays ${first} for 300ms across 500`).toBe(first);
-      expect(await page.getByTestId("delete-all-dialog").evaluate((el) => el.contains(document.activeElement)), `${width}x${height}: focus stays in the dialog across 500`).toBe(true);
+    const across: Record<number, string> = {};
+    const path = [498, 499, 500, 501, 500, 499] as const;
+    let previous: string | null = null;
+    let previousHeight: number | null = null;
+    for (const height of path) {
+      const pinned = await readPinAfterResize(page, width, height, `${width}x${height} across 500`, true);
+      if (across[height] !== undefined) {
+        expect(pinned, `${width}x${height}: same pin answer at the same height`).toBe(across[height]);
+      }
+      across[height] = pinned;
+      if (previous !== null && previousHeight !== null && ((previousHeight < 500 && height >= 500) || (previousHeight >= 500 && height < 500))) {
+        expect(pinned, `${width}x${previousHeight} to ${width}x${height}: exactly one pin change per crossing of 500`).not.toBe(previous);
+      }
+      previous = pinned;
+      previousHeight = height;
     }
     await page.keyboard.press("Escape");
   }
@@ -921,12 +1038,7 @@ test("the delete dialog pin does not flip by itself", async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await openDeleteDialog(page, true);
     for (let height = 240; height <= 640; height++) {
-      await page.setViewportSize({ width, height });
-      await page.waitForTimeout(50);
-      const first = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
-      await page.waitForTimeout(300);
-      const later = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
-      expect(later, `${width}x${height}: data-pinned stays ${first} for 300ms`).toBe(first);
+      await readPinAfterResize(page, width, height, `${width}x${height}`, true);
     }
     await page.keyboard.press("Escape");
   }
