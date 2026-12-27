@@ -1011,20 +1011,36 @@ test("the delete dialog pin is the same height either way through the sweep", as
       expect(up[height], `${width}x${height}: pin is the same going up as going down`).toBe(down[height]);
     }
     const across: Record<number, string> = {};
+    const calculated: Record<number, boolean> = {};
     const path = [498, 499, 500, 501, 500, 499] as const;
     let previous: string | null = null;
     let previousHeight: number | null = null;
+    let previousExpected: boolean | null = null;
     for (const height of path) {
       const pinned = await readPinAfterResize(page, width, height, `${width}x${height} across 500`, true);
+      const calc = await calculatedDeletePin(page);
       if (across[height] !== undefined) {
         expect(pinned, `${width}x${height}: same pin answer at the same height`).toBe(across[height]);
       }
       across[height] = pinned;
-      if (previous !== null && previousHeight !== null && ((previousHeight < 500 && height >= 500) || (previousHeight >= 500 && height < 500))) {
-        expect(pinned, `${width}x${previousHeight} to ${width}x${height}: exactly one pin change per crossing of 500`).not.toBe(previous);
+      calculated[height] = calc.expected;
+      if (previous !== null && previousHeight !== null && previousExpected !== null && ((previousHeight < 500 && height >= 500) || (previousHeight >= 500 && height < 500))) {
+        const calculatedChanges = previousExpected !== calc.expected ? 1 : 0;
+        const pinChanges = previous !== pinned ? 1 : 0;
+        expect(pinChanges, `${width}x${previousHeight} to ${width}x${height}: pin changes equal the calculated answers (${calculatedChanges})`).toBe(calculatedChanges);
       }
       previous = pinned;
       previousHeight = height;
+      previousExpected = calc.expected;
+    }
+    if (width === 390) {
+      expect(across[499], "390x499 to 500: the pin must change").not.toBe(across[500]);
+      expect(across[500], "390x500 back to 499: the pin must change").not.toBe(across[499]);
+      expect(calculated[499], "390x499 to 500: the calculated pin must change").not.toBe(calculated[500]);
+    }
+    if (width === 320) {
+      expect(across[499], "320x499 to 500: the pin must not change").toBe(across[500]);
+      expect(calculated[499], "320x499 to 500: the calculated pin must not change").toBe(calculated[500]);
     }
     await page.keyboard.press("Escape");
   }
