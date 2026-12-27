@@ -162,7 +162,7 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
   // A restored warning: if the pill at rest, its own padding up from the box bottom, covers
   // no control and no kept word, it stays. If that rest covers the connect card, it sits above
   // those words when there is room, the same way it sits above a cut button.
-  if (area && restoredWhole && (next === "wait" || next === "rest")) {
+  if (area && restoredWhole) {
     const padNow = parseFloat(getComputedStyle(frame).paddingBottom);
     const pad = Number.isFinite(padNow) ? padNow : GAP_PX;
     const restBottom = edge - pad;
