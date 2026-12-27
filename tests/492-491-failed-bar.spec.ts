@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./fixtures";
 import { APP, MY_CALLS, midWordBreaks, seedSettings } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
 import { installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
+import zlib from "node:zlib";
 
 // Issues 492 and 491: after a failed connect the bottom bar shows Not listening
 // and Close; the ! mark is 1em of its label. Fake providers only.
@@ -63,43 +64,94 @@ async function markLook(page: Page, selector: string) {
   });
 }
 
+function decodePng(buf: Buffer): { width: number; height: number; data: Buffer } {
+  if (buf.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("not a png");
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  const idat: Buffer[] = [];
+  while (offset + 8 <= buf.length) {
+    const len = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString("ascii");
+    const data = buf.subarray(offset + 8, offset + 8 + len);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+    } else if (type === "IDAT") idat.push(Buffer.from(data));
+    else if (type === "IEND") break;
+    offset += 12 + len;
+  }
+  if (bitDepth !== 8 || (colorType !== 6 && colorType !== 2)) throw new Error(`png ${bitDepth}/${colorType}`);
+  const bpp = colorType === 6 ? 4 : 3;
+  const inflated = zlib.inflateSync(Buffer.concat(idat));
+  const stride = width * bpp;
+  const rgba = Buffer.alloc(width * height * 4);
+  let src = 0;
+  let prev = Buffer.alloc(stride);
+  for (let y = 0; y < height; y++) {
+    const filter = inflated[src];
+    src += 1;
+    const row = Buffer.from(inflated.subarray(src, src + stride));
+    src += stride;
+    for (let i = 0; i < stride; i++) {
+      const left = i >= bpp ? row[i - bpp] : 0;
+      const up = prev[i];
+      const upLeft = i >= bpp ? prev[i - bpp] : 0;
+      if (filter === 1) row[i] = (row[i] + left) & 255;
+      else if (filter === 2) row[i] = (row[i] + up) & 255;
+      else if (filter === 3) row[i] = (row[i] + Math.floor((left + up) / 2)) & 255;
+      else if (filter === 4) {
+        const p = left + up - upLeft;
+        const pa = Math.abs(p - left);
+        const pb = Math.abs(p - up);
+        const pc = Math.abs(p - upLeft);
+        const pr = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+        row[i] = (row[i] + pr) & 255;
+      } else if (filter !== 0) throw new Error(`png filter ${filter}`);
+    }
+    for (let x = 0; x < width; x++) {
+      const s = x * bpp;
+      const d = (y * width + x) * 4;
+      rgba[d] = row[s];
+      rgba[d + 1] = row[s + 1];
+      rgba[d + 2] = row[s + 2];
+      rgba[d + 3] = bpp === 4 ? row[s + 3] : 255;
+    }
+    prev = row;
+  }
+  return { width, height, data: rgba };
+}
+
 async function drawnBang(page: Page, selector: string) {
   const shot = await page.locator(selector).screenshot();
-  return page.evaluate(async (src) => {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width;
-    canvas.height = img.height;
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(img, 0, 0);
-    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const cx = (width - 1) / 2;
-    const cy = (height - 1) / 2;
-    const radius = Math.min(width, height) / 2;
-    const dark: Array<{ x: number; y: number; dist: number }> = [];
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        if (data[i + 3] < 200) continue;
-        if (data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
-        const dist = Math.hypot(x - cx, y - cy);
-        dark.push({ x, y, dist });
-      }
+  const { data, width, height } = decodePng(shot);
+  const cx = (width - 1) / 2;
+  const cy = (height - 1) / 2;
+  const radius = Math.min(width, height) / 2;
+  const dark: Array<{ x: number; y: number; dist: number }> = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] < 200) continue;
+      if (data[i] > 90 || data[i + 1] > 90 || data[i + 2] > 90) continue;
+      dark.push({ x, y, dist: Math.hypot(x - cx, y - cy) });
     }
-    const ring = dark.filter((pixel) => pixel.dist > radius * 0.62);
-    const bang = dark.filter((pixel) => pixel.dist < radius * 0.42);
-    const ringInner = ring.length ? Math.min(...ring.map((pixel) => pixel.dist)) : 0;
-    const bangOuter = bang.length ? Math.max(...bang.map((pixel) => pixel.dist)) : 0;
-    const ys = bang.map((pixel) => pixel.y);
-    return {
-      width,
-      height,
-      bangHeight: bang.length ? Math.max(...ys) - Math.min(...ys) + 1 : 0,
-      bangInside: bang.length > 0 && ring.length > 0 && bangOuter < ringInner - 1,
-    };
-  }, `data:image/png;base64,${shot.toString("base64")}`);
+  }
+  const ring = dark.filter((pixel) => pixel.dist > radius * 0.62);
+  const bang = dark.filter((pixel) => pixel.dist < radius * 0.42);
+  const ringInner = ring.length ? Math.min(...ring.map((pixel) => pixel.dist)) : 0;
+  const bangOuter = bang.length ? Math.max(...bang.map((pixel) => pixel.dist)) : 0;
+  const ys = bang.map((pixel) => pixel.y);
+  return {
+    width,
+    height,
+    bangHeight: bang.length ? Math.max(...ys) - Math.min(...ys) + 1 : 0,
+    bangInside: bang.length > 0 && ring.length > 0 && bangOuter < ringInner - 1,
+  };
 }
 
 test("a failed connect shows Not listening and Close, with no timer and no Connecting", async ({ page }) => {
