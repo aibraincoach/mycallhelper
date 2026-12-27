@@ -123,6 +123,7 @@ export const fr: Messages = {
     nameError: "Ajoutez son nom.",
     emailError: "Vérifiez l'adresse courriel.",
     saveError: "Impossible d'enregistrer. Réessayez.",
+    unreadable: "I couldn't read the person you saved. They haven't been deleted. Please try again later, or add them again here.",
     actionsLabel: "Enregistrer ou passer",
     saveChanges: "Enregistrer les changements",
     saveAndContinue: "Enregistrer et continuer",
