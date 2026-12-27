@@ -68,12 +68,14 @@ test.describe("390 helper load", () => {
         edge: `${cs.borderTopStyle} ${cs.borderTopColor}`,
         radius: cs.borderTopLeftRadius,
         size: cs.fontSize,
+        padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft],
       };
     });
     expect(look.bg).toBe("rgb(255, 255, 255)");
     expect(look.edge).toBe("solid rgb(110, 104, 92)");
     expect(look.radius).toBe("16px");
     expect(look.size).toBe("18px");
+    expect(look.padding).toEqual(["16px", "16px", "16px", "16px"]);
 
     await expect(page.getByLabel("Their name")).toHaveValue("");
     await expect(page.getByLabel("Their email")).toHaveValue("");
@@ -160,6 +162,10 @@ test.describe("390 helper load", () => {
       const card = page.getByTestId("helper-unreadable");
       await expect(card).toHaveText(CARD);
       await expect(card).toBeVisible();
+      await expect(card).toHaveCSS("padding-top", "16px");
+      await expect(card).toHaveCSS("padding-right", "16px");
+      await expect(card).toHaveCSS("padding-bottom", "16px");
+      await expect(card).toHaveCSS("padding-left", "16px");
       const box = await card.boundingBox();
       expect(box, cell.name).toBeTruthy();
       expect(box!.x, cell.name).toBeGreaterThanOrEqual(0);

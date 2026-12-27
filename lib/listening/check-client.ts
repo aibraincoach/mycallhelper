@@ -7,7 +7,9 @@
 //
 // Rules (PM option C): at most one check every 2.5 s while new speech arrives,
 // immediately on each completed line, nothing when there is no new text,
-// nothing once the level is STOP, at most one request in flight; if new text
+// nothing once the level is STOP unless the shown STOP reason has no quote
+// (then at most 3 extra checks, only on finished lines, and a failed or slow
+// one stays silent), at most one request in flight; if new text
 // arrives during a request, the next request after the reply carries the
 // latest text (never a queue of requests). A failed check shows §4.8 d but
 // never pauses checking: the next tick retries, and a success clears it.
@@ -51,8 +53,9 @@ export type CheckClientCallbacks = {
 };
 
 export type CheckClient = {
-  /** Feed the current running text (completed turns plus the in-progress turn). */
-  updateText(text: string, completedLine: boolean): void;
+  /** Feed the current running text (completed turns plus the in-progress turn).
+   *  `finishedLength` is the finished text's length now; the reach of a check uses that, not the partial. */
+  updateText(text: string, completedLine: boolean, finishedLength?: number): void;
   /** "Try again" on §4.8 d: send the current text now. */
   resume(): void;
   stop(): void;
@@ -87,6 +90,8 @@ export function createCheckClient(
 
   let state: LevelState = options.initialState ?? INITIAL_LEVEL_STATE;
   let text = "";
+  /** Length of the finished text last fed in. A check records this at send, never the live partial. */
+  let finished = 0;
   let completedPending = false;
   let inFlight = 0;
   const controllers = new Set<AbortController>();
@@ -101,6 +106,11 @@ export function createCheckClient(
   let forceNext = false;
   // PR 152 review: when the oldest text still without a good reply was sent (null: none waiting).
   let unansweredSince: number | null = null;
+  // Quote-fill: extra checks sent after this STOP. Reset on a new client or a false alarm.
+  let quoteChecks = 0;
+  const extraSeqs = new Set<number>();
+  const needsQuote = () =>
+    state.level === "stop" && !!state.reasons[0] && !state.reasons[0].quote && quoteChecks < 3;
   const sentAt = new Map<number, number>();
   const showUnavailable = () => {
     if (failing) return;
@@ -143,6 +153,7 @@ export function createCheckClient(
       level: state.level,
       completedLine,
       now: now(),
+      needsQuote: needsQuote(),
     });
     if (decision === "send") void send();
   };
@@ -156,8 +167,15 @@ export function createCheckClient(
     seq += 1;
     const sentSeq = seq;
     const sentText = text;
+    const extra = state.level === "stop";
+    if (extra) {
+      quoteChecks += 1;
+      extraSeqs.add(sentSeq);
+    }
+    const sentFinished = finished;
     sentAt.set(sentSeq, lastSentAt);
-    if (unansweredSince === null) unansweredSince = lastSentAt;
+    // An extra check after STOP is silent: its wait must not raise the problem card.
+    if (!extra && unansweredSince === null) unansweredSince = lastSentAt;
     const lastLevel = state.level;
     const start = startForSend(sentText, segmentStart);
     if (start !== segmentStart) {
@@ -194,6 +212,7 @@ export function createCheckClient(
             { seq: -1, level: reply.level, notes: [], reasons: reply.reasons ?? [], highlight: null },
             sentText,
             now(),
+            sentFinished,
           );
           if (raised.level !== state.level) {
             // Issue 384: a late reply may raise the level, but a quote that is not in the
@@ -223,6 +242,7 @@ export function createCheckClient(
             },
             sentText,
             now(),
+            sentFinished,
           );
           // After a cut the model no longer sees the quote that raised the level, so a
           // reply on a cut segment brings no reasons. Keep the warning signs on screen (and
@@ -251,6 +271,7 @@ export function createCheckClient(
     }
     inFlight -= 1;
     sentAt.delete(sentSeq);
+    const extraDone = extraSeqs.delete(sentSeq);
     if (ok) {
       // A good reply covers the text of every older check, so those no longer wait (PR 152
       // review: a stale hung check made d flash at 25 s while checking worked). The wait now
@@ -265,6 +286,11 @@ export function createCheckClient(
       return;
     }
     if (!ok) {
+      // A failed or slow extra check after STOP changes nothing on screen.
+      if (extraDone) {
+        if (inFlight === 0) attempt(completedPending);
+        return;
+      }
       // Both providers failed, or the network failed: §4.8 d stays on screen,
       // but checking does NOT pause (PM 02:14Z): one bad tick must not end
       // scam checking for the call. Forget what was sent so the same text is
@@ -274,7 +300,7 @@ export function createCheckClient(
       showUnavailable();
       return;
     }
-    if (failing || retrying) {
+    if (!extraDone && (failing || retrying)) {
       failing = false;
       retrying = false;
       callbacks.onRecovered?.();
@@ -290,8 +316,10 @@ export function createCheckClient(
   }, TICK_MS);
 
   return {
-    updateText(next: string, completedLine: boolean) {
+    updateText(next: string, completedLine: boolean, finishedLength?: number) {
       text = next;
+      if (finishedLength !== undefined) finished = finishedLength;
+      else if (completedLine) finished = next.length;
       if (completedLine) completedPending = true;
       watchdog();
       attempt(completedLine);
@@ -327,6 +355,7 @@ export function createCheckClient(
     falseAlarm(note?: string) {
       // Back to calm; checking resumes (it stopped at STOP), judging only new words for a raise.
       state = falseAlarm(state, text.length, note);
+      quoteChecks = 0;
       callbacks.onLevel(state);
       attempt(false);
     },

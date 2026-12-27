@@ -55,7 +55,7 @@
 /* Issue 390 (designer, 2026-12-26): neutral white card, 1.5px control edge, radius 16. */
 .unreadableCard {
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
   background: var(--color-bg);
   border: var(--rule-control) solid var(--color-control-border);
   border-radius: var(--radius-group);

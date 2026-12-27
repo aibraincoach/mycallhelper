@@ -260,6 +260,7 @@ export const frReviewed: ReviewedFlags = {
   "summary.noWords.tip": false,
   "summary.unchecked.heading": false,
   "summary.unchecked.line": false,
+  "summary.uncheckedPartly.heading": false,
   "summary.verdict.ok.heading": true,
   "summary.verdict.ok.body": true,
   "summary.verdict.careful.heading": true,
