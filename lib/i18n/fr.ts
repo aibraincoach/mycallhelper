@@ -168,20 +168,20 @@ export const fr: Messages = {
       whyTitle: "La fraude par téléphone coûte des milliards aux personnes aînées",
       stats: {
         fbi: {
-          value: "7,7 milliards $ US",
+          value: "7,7 milliards $\u00a0US",
           label: "perdus par les Américains de 60 ans et plus en 2025, environ 60 % de plus qu'en 2024.",
           source: "FBI Internet Crime Complaint Center, selon l'AARP",
           href: "https://www.aarp.org/money/scams-fraud/fbi-ftc-report-2025-losses",
         },
         ftcTotal: {
-          value: "Jusqu'à 81,5 milliards $ US",
+          value: "Jusqu'à 81,5 milliards $\u00a0US",
           label: "le coût possible de la fraude pour les Américains âgés en 2024, en comptant les pertes jamais signalées.",
           source: "Rapport de la FTC au Congrès, décembre 2025",
           href: "https://www.ftc.gov/system/files/ftc_gov/pdf/P144400-OlderAdultsReportDec2025.pdf",
         },
         ftcPhone: {
-          value: "2 210 $ US",
-          label: "la perte médiane des personnes aînées quand la fraude commence par un appel. Sur les réseaux sociaux, c'est 650 $ US.",
+          value: "2\u00a0210 $\u00a0US",
+          label: "la perte médiane des personnes aînées quand la fraude commence par un appel. Sur les réseaux sociaux, c'est 650 $\u00a0US.",
           source: "Rapport de la FTC au Congrès, décembre 2025",
           href: "https://www.ftc.gov/system/files/ftc_gov/pdf/P144400-OlderAdultsReportDec2025.pdf",
         },
@@ -365,6 +365,8 @@ export const fr: Messages = {
     practice: "C'était un appel d'exemple.",
     realLine: "Lors d'un vrai appel, je garde des notes comme celles-ci pour vous.",
     startReal: "Commencer un vrai appel",
+    addPersonLine: "Avant un vrai appel, veuillez ajouter quelqu'un que je pourrai vous dire d'appeler.",
+    addPersonLink: "Ajouter quelqu'un à appeler",
   },
 
   /** #326: draft, not reviewer-passed. */
