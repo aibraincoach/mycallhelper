@@ -272,10 +272,13 @@ export const es: Messages = {
     deleteAllTitle: "¿Eliminar todas sus llamadas?",
     deleteAllLine: (n: number) =>
       `Esto elimina las ${plural(n, "llamada", "llamadas")} y sus notas de este dispositivo. No se puede deshacer.`,
-    /** Issue 394: one saved call. Designer words still missing. */
-    deleteAllLineOne: "",
+    /** Issue 394: one saved call. Builder draft; flags false. */
+    deleteAllTitleOne: "¿Eliminar su llamada guardada?",
+    deleteAllLineOne: "Esto elimina su llamada guardada y sus notas de este dispositivo. No se puede deshacer.",
     deleteAllKeep: "Conservar mis llamadas",
+    deleteAllKeepOne: "Conservar mi llamada",
     deleteAllConfirm: "Eliminar todas",
+    deleteAllConfirmOne: "Eliminar",
     verdict: {
       ok: "Sin señales de alerta",
       careful: "Tenga cuidado",

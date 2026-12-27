@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CallList } from "@/app/calls/CallList";
@@ -51,6 +51,51 @@ export function MyCallsScreen() {
   const deleteAllKeepRef = useRef<HTMLButtonElement>(null);
   const deleteAllConfirmRef = useRef<HTMLButtonElement>(null);
   const deleteAllButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteAllScrollRef = useRef<HTMLDivElement>(null);
+  const deleteAllEndRef = useRef<HTMLSpanElement>(null);
+  const deleteAllLayoutRef = useRef({ pinned: false });
+  const deleteAllRestoreFocus = useRef<"keep" | "confirm" | null>(null);
+  const [deleteAllPinned, setDeleteAllPinned] = useState(false);
+
+  // Pin the confirm buttons while the words are taller than the dialog. Same
+  // measure as the help sheet: the scrolling box, not a second overflow test.
+  useLayoutEffect(() => {
+    if (!showDeleteAll) {
+      deleteAllLayoutRef.current = { pinned: false };
+      setDeleteAllPinned(false);
+      return;
+    }
+    const dialog = deleteAllDialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    const el = deleteAllScrollRef.current;
+    if (!el) return;
+    const check = () => {
+      const pinned = el.scrollHeight > el.clientHeight + 0.5;
+      const previous = deleteAllLayoutRef.current;
+      if (pinned === previous.pinned) return;
+      deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current
+        ? "keep"
+        : document.activeElement === deleteAllConfirmRef.current ? "confirm" : null;
+      deleteAllLayoutRef.current = { pinned };
+      setDeleteAllPinned(pinned);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    window.addEventListener("resize", check);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", check);
+    };
+  }, [showDeleteAll, deleteAllCount, deleteAllError]);
+
+  useLayoutEffect(() => {
+    const control = deleteAllRestoreFocus.current;
+    deleteAllRestoreFocus.current = null;
+    if (control === "keep") deleteAllKeepRef.current?.focus();
+    if (control === "confirm") deleteAllConfirmRef.current?.focus();
+  }, [deleteAllPinned]);
 
   useEffect(() => {
     if (!showDeleteAll) return;
@@ -225,6 +270,36 @@ export function MyCallsScreen() {
     </button>
   );
 
+  const deleteAllOne = deleteAllCount === 1;
+  const deleteAllActions = (
+    <>
+      {/* Designer ruling (comment 8098440652): Keep, the safe choice, comes first. */}
+      <div className={styles.deleteDialogActions}>
+        <button
+          type="button"
+          className={`button button-primary ${styles.deleteAllKeep}`}
+          data-testid="delete-all-keep"
+          ref={deleteAllKeepRef}
+          disabled={deletingAll}
+          onClick={closeDeleteAll}
+        >
+          {deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}
+        </button>
+        <button
+          type="button"
+          className={styles.deleteAllConfirm}
+          data-testid="delete-all-confirm"
+          ref={deleteAllConfirmRef}
+          disabled={deletingAll}
+          aria-busy={deletingAll || undefined}
+          onClick={() => void confirmDeleteAll()}
+        >
+          {deleteAllOne ? m.deleteAllConfirmOne : m.deleteAllConfirm}
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div className={styles.shell} data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"} data-empty={empty ? "true" : undefined}>
       {/* Granola home: serif title top-left, search, "Your person" and Start listening on the
@@ -359,6 +434,7 @@ export function MyCallsScreen() {
           ref={deleteAllDialogRef}
           className={styles.deleteDialog}
           data-testid="delete-all-dialog"
+          data-pinned={deleteAllPinned ? "true" : "false"}
           aria-labelledby={deleteAllTitleId}
           aria-describedby={deleteAllLineId}
           onCancel={(e) => {
@@ -370,39 +446,29 @@ export function MyCallsScreen() {
             setShowDeleteAll(false);
           }}
         >
-          <p id={deleteAllTitleId} className={styles.deleteAllTitle}>
-            {m.deleteAllTitle}
-          </p>
-          <p id={deleteAllLineId}>{deleteAllCount === 1 ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
-          {deleteAllError ? (
-            <p className={styles.deleteAllError} role="alert" data-testid="delete-all-error">
-              {SAVE_FAILED}
-            </p>
-          ) : null}
-          {/* Designer ruling (comment 8098440652): Keep my calls, the safe choice, comes first. */}
-          <div className={styles.deleteDialogActions}>
-            <button
-              type="button"
-              className={`button button-primary ${styles.deleteAllKeep}`}
-              data-testid="delete-all-keep"
-              ref={deleteAllKeepRef}
-              disabled={deletingAll}
-              onClick={closeDeleteAll}
-            >
-              {m.deleteAllKeep}
-            </button>
-            <button
-              type="button"
-              className={styles.deleteAllConfirm}
-              data-testid="delete-all-confirm"
-              ref={deleteAllConfirmRef}
-              disabled={deletingAll}
-              aria-busy={deletingAll || undefined}
-              onClick={() => void confirmDeleteAll()}
-            >
-              {m.deleteAllConfirm}
-            </button>
+          <div className={styles.deleteDialogScrollWrap}>
+            <div ref={deleteAllScrollRef} className={styles.deleteDialogScroll} data-testid="delete-all-scroll">
+              <div className={styles.deleteDialogContent}>
+                <p id={deleteAllTitleId} className={styles.deleteAllTitle}>
+                  {deleteAllCount === 1 ? m.deleteAllTitleOne : m.deleteAllTitle}
+                </p>
+                <p id={deleteAllLineId}>{deleteAllCount === 1 ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
+                {deleteAllError ? (
+                  <p className={styles.deleteAllError} role="alert" data-testid="delete-all-error">
+                    {SAVE_FAILED}
+                  </p>
+                ) : null}
+                {deleteAllPinned ? null : deleteAllActions}
+                <span ref={deleteAllEndRef} className={styles.deleteDialogEnd} aria-hidden="true" />
+              </div>
+            </div>
+            {deleteAllPinned ? <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} /> : null}
           </div>
+          {deleteAllPinned ? (
+            <div className={styles.deleteDialogPin} data-testid="delete-all-pin">
+              {deleteAllActions}
+            </div>
+          ) : null}
         </dialog>
       ) : null}
     </div>
