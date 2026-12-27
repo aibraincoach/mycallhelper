@@ -2927,6 +2927,65 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   background: var(--color-page);
   color: var(--color-v4-ink);
 }
+/* Designer, PR 507: after-call STOP. See the summary is secondary; Call is olive primary. */
+.listening .listen-bar.v4-stop-bar[data-after-hangup] {
+  gap: 12px;
+}
+.listening .v4-bar-secondary {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  border: var(--rule-control) solid var(--color-control-border);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-family);
+  font-size: calc(18px * min(var(--text-scale), 1.25));
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  overflow: hidden;
+  cursor: pointer;
+}
+.listening .v4-stop-bar:not([data-stack="true"]):has(> [data-lines="2"]) > .v4-bar-secondary,
+.listening .v4-bar-secondary[data-lines="2"] {
+  border-radius: 24px;
+}
+.listening .v4-stop-bar[data-after-hangup="helper"][data-stack="true"] > [data-testid="stop-call"] {
+  order: -1;
+}
+.listening .v4-after-stop-trust {
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: calc(16px * min(var(--text-scale), 1.25));
+  line-height: 1.2;
+  align-self: center;
+}
+.listening .v4-bar-hug {
+  flex: 0 0 auto;
+  width: auto;
+}
+.listening .v4-stop-bar[data-after-hangup="trust"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 320px) {
+  html:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening .v4-stop-bar[data-after-hangup="trust"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  html:is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"]) .listening .v4-stop-bar[data-after-hangup="trust"] .v4-bar-hug {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+}
 .v4-buzz {
   display: inline-flex;
   align-items: center;
@@ -3088,6 +3147,10 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   flex-direction: column;
   justify-content: center;
   gap: var(--v4-box-gap);
+}
+/* Wait for the check with the count's room reserved, but without drawing the box or its words. */
+.listening .v4-after-box[data-waiting="true"] {
+  visibility: hidden;
 }
 .listening .v4-after-count {
   display: flex;

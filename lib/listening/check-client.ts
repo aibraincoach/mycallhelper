@@ -61,6 +61,13 @@ export type CheckClient = {
   stop(): void;
   /** "This is a false alarm" (packet §4.6; PM decision C). */
   falseAlarm(note?: string): void;
+  /**
+   * Issue 380: after hang-up, await a check that already covers `text`, or send
+   * one new check if the final text differs from the last one sent. Bound by
+   * `boundMs`. Already at STOP, or no words: no check. A late reply after the
+   * bound is not applied.
+   */
+  finishLast(text: string, finishedLength: number, boundMs: number): Promise<void>;
   readonly state: LevelState;
 };
 
@@ -102,6 +109,16 @@ export function createCheckClient(
   // Slice 47: "Try again" was pressed; the next decided check reports either way.
   let retrying = false;
   let stopped = false;
+  // Issue 380: hang-up is waiting on the last words; ticks send nothing extra.
+  let ending = false;
+  const idleWaiters: Array<() => void> = [];
+  const slotWaiters: Array<() => void> = [];
+  const notifyIdle = () => {
+    // Drain a snapshot so a waiter that re-queues itself cannot spin this loop.
+    for (const w of slotWaiters.splice(0)) w();
+    if (inFlight !== 0 && !stopped) return;
+    for (const w of idleWaiters.splice(0)) w();
+  };
   // Issue 195: "Try again" sends now, even past a check still in flight (one send only).
   let forceNext = false;
   // PR 152 review: when the oldest text still without a good reply was sent (null: none waiting).
@@ -129,7 +146,7 @@ export function createCheckClient(
   let segmentNotes: string[] = [];
 
   const attempt = (completedLine: boolean) => {
-    if (stopped) return;
+    if (stopped || ending) return;
     if (inFlight > 0) {
       // Issue 147: a new completed line does not wait behind a slow check.
       const slow = forceNext || (lastSentAt !== null && now() - lastSentAt >= SUPERSEDE_AFTER_MS);
@@ -279,6 +296,7 @@ export function createCheckClient(
       for (const older of [...sentAt.keys()]) if (older < sentSeq) sentAt.delete(older);
       unansweredSince = sentAt.size ? Math.min(...sentAt.values()) : null;
     }
+    notifyIdle();
     if (stopped) return;
     if (sentSeq < seq) {
       // Superseded: the newer check decides what the screen says about failures.
@@ -311,6 +329,7 @@ export function createCheckClient(
   };
 
   const timer = setInterval(() => {
+    if (ending) return;
     watchdog();
     attempt(false);
   }, TICK_MS);
@@ -320,6 +339,7 @@ export function createCheckClient(
       text = next;
       if (finishedLength !== undefined) finished = finishedLength;
       else if (completedLine) finished = next.length;
+      if (ending) return;
       if (completedLine) completedPending = true;
       watchdog();
       attempt(completedLine);
@@ -349,8 +369,64 @@ export function createCheckClient(
     },
     stop() {
       stopped = true;
+      ending = true;
       clearInterval(timer);
       for (const controller of controllers) controller.abort();
+      notifyIdle();
+    },
+    async finishLast(next: string, finishedLength: number, boundMs: number) {
+      if (stopped) return;
+      ending = true;
+      text = next;
+      finished = finishedLength;
+      const deadline = now() + Math.max(0, boundMs);
+      const waitIdle = async () => {
+        if (inFlight === 0) return;
+        const left = deadline - now();
+        if (left <= 0) return;
+        await new Promise<void>((resolve) => {
+          const timerId = setTimeout(resolve, left);
+          idleWaiters.push(() => {
+            clearTimeout(timerId);
+            resolve();
+          });
+        });
+      };
+      const waitSlot = async () => {
+        if (inFlight < MAX_IN_FLIGHT) return;
+        const left = deadline - now();
+        if (left <= 0) return;
+        await new Promise<void>((resolve) => {
+          const timerId = setTimeout(resolve, left);
+          const wake = () => {
+            if (stopped || inFlight < MAX_IN_FLIGHT || now() >= deadline) {
+              clearTimeout(timerId);
+              resolve();
+            } else {
+              slotWaiters.push(wake);
+            }
+          };
+          slotWaiters.push(wake);
+        });
+      };
+      if (!text.trim() || state.level === "stop") {
+        await waitIdle();
+        return;
+      }
+      if (lastSentText === text) {
+        await waitIdle();
+      } else {
+        // Wait for a free slot (wake on every decrement), then send once if the
+        // final text still differs. Past the deadline, do not send at all.
+        await waitSlot();
+        if (stopped) return;
+        if (now() < deadline && text !== lastSentText && inFlight < MAX_IN_FLIGHT) void send();
+        await waitIdle();
+      }
+      if (inFlight > 0 && now() >= deadline) {
+        // Late: abort so a reply after the bound cannot raise the saved level.
+        for (const controller of controllers) controller.abort();
+      }
     },
     falseAlarm(note?: string) {
       // Back to calm; checking resumes (it stopped at STOP), judging only new words for a raise.

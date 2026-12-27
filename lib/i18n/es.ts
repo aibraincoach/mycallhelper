@@ -552,6 +552,7 @@ export const es: Messages = {
         hangUp: { long: "Cuelgue el teléfono ahora.", short: "Cuelgue ahora." },
         codes: { long: "No comparta ningún código. No instale nada.", short: "No comparta ningún código." },
         hungUp: "Ya colgué",
+        noCallBack: "No les devuelva la llamada.",
         saving: "Guardando…",
         call: { long: "Luego llame a ", short: "Llame a " },
         callSomeone: "Llame a alguien de confianza.",

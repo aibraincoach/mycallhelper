@@ -607,6 +607,8 @@ export const en = {
         hangUp: { long: "Hang up now.", short: "Hang up now." },
         codes: { long: "Don't share any codes. Don't install anything.", short: "Don't share any codes." },
         hungUp: "I hung up",
+        /** Issue 380 (designer, 2026-12-26): after hang-up, in place of "Hang up now." */
+        noCallBack: "Don't call them back.",
         saving: "Saving…",
         /** Before the helper's name ("Then call Sarah:"); the name is shown between. */
         call: { long: "Then call ", short: "Call " },
