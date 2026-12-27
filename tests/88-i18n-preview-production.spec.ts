@@ -14,8 +14,9 @@ test("production: ?lang=fr is ignored and English shows (the resolver)", () => {
   for (const [url, stored] of [["fr", null], ["es", null], [null, "fr"], ["fr", "es"]] as const) {
     expect(previewLangFrom(allowed, url, stored)).toBeNull();
     expect(pickLang(["en-US"], null, previewLangFrom(allowed, url, stored))).toBe("en");
-    // The selector is on: a French browser gets French from its own setting, not from ?lang.
-    expect(pickLang(["fr-CA"], null, previewLangFrom(allowed, url, stored))).toBe("fr");
+    // French is not offered while any on-screen string is unreviewed, so a French
+    // browser gets English. ?lang= is already ignored above.
+    expect(pickLang(["fr-CA"], null, previewLangFrom(allowed, url, stored))).toBe("en");
   }
 });
 
@@ -33,5 +34,5 @@ test("local dev server (not production): ?lang=fr renders French in the browser"
   await page.goto(`${APP}?lang=fr`);
   await waitForHydration(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("fr");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages("fr").myCalls.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages("fr").welcome.front.title);
 });

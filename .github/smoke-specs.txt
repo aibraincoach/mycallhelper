@@ -1,0 +1,22 @@
+# Fast, always-green specs run on every PR. Add a spec only if it is green on main.
+tests/01-app.spec.ts
+tests/16-transcription-logic.spec.ts
+tests/18-listening-logic.spec.ts
+tests/19-check-logic.spec.ts
+tests/19-summary-logic.spec.ts
+tests/20-finish-call.spec.ts
+tests/21-fit.spec.ts
+tests/24-calls-list-logic.spec.ts
+tests/28-deploy-gate-routes.spec.ts
+tests/31-helper-email-compose.spec.ts
+tests/32-helper-email-route.spec.ts
+tests/38-brand-tokens.spec.ts
+tests/38-color-literals-guard.spec.ts
+tests/39-summary-truth-logic.spec.ts
+tests/45-long-call-check.spec.ts
+tests/67-first-name.spec.ts
+tests/74-i18n-keys.spec.ts
+tests/78-i18n-email.spec.ts
+tests/78-summary-on-nexus.spec.ts
+tests/92-no-paid-calls-guard.spec.ts
+tests/96-spacing-guard.spec.ts

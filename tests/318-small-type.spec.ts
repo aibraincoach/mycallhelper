@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
@@ -10,7 +11,7 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 const MIN_PX = 15;
 
 async function sweep(page: Page): Promise<string[]> {
-  return page.evaluate((minPx) => {
+  return page.evaluate((minPx: number) => {
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n: Node | null;
