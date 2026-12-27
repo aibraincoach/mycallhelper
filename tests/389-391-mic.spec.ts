@@ -11,6 +11,49 @@ async function trackStates(page: import("@playwright/test").Page) {
   return page.evaluate(() => (window as unknown as { __fake: { tracks: MediaStreamTrack[]; gum: number } }).__fake.tracks.map((t) => t.readyState));
 }
 
+/** Hold the next getUserMedia calls until the test releases them. */
+async function holdGetUserMedia(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const media = navigator.mediaDevices;
+    const orig = media.getUserMedia.bind(media);
+    const pending: Array<() => void> = [];
+    const hold = {
+      pending: 0,
+      release() {
+        const waiting = pending.splice(0);
+        hold.pending = 0;
+        for (const resume of waiting) resume();
+      },
+    };
+    (window as unknown as { __gumHold: typeof hold }).__gumHold = hold;
+    media.getUserMedia = (constraints) =>
+      new Promise((resolve, reject) => {
+        hold.pending += 1;
+        pending.push(() => {
+          void orig(constraints).then(resolve, reject);
+        });
+      });
+  });
+}
+
+async function heldGum(page: import("@playwright/test").Page) {
+  return page.evaluate(() => (window as unknown as { __gumHold: { pending: number } }).__gumHold.pending);
+}
+
+async function releaseGum(page: import("@playwright/test").Page) {
+  await page.evaluate(() => (window as unknown as { __gumHold: { release(): void } }).__gumHold.release());
+}
+
+/** Reach problem-d the way a failed Start again does, with the microphone already closed. */
+async function reachFailedStartAgain(page: import("@playwright/test").Page) {
+  await page.clock.fastForward(45 * MIN);
+  await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 10_000 });
+  await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
+  await page.getByTestId("start-again").click();
+  await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 15_000 });
+  await page.unroute("**/api/transcription/secret");
+}
+
 test.describe("a failed start turns the microphone off", () => {
   test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 502/] });
 
@@ -74,6 +117,53 @@ test.describe("a failed start turns the microphone off", () => {
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 15_000 });
     await waitConnected(page, 2);
     expect((await trackStates(page)).at(-1)).toBe("live");
+  });
+
+  test("Try again while the microphone opens: Go back ends the track and leaves the URL", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.context().grantPermissions(["microphone"]);
+    await page.clock.install();
+    await installFakeCall(page);
+    await routeFakeCall(page, () => ({ level: "ok", notes: ["Says he is Kevin."] }));
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByRole("button", { name: "Start listening" }).click();
+    await page.getByTestId("listening-pill").waitFor();
+    await waitConnected(page);
+    await reachFailedStartAgain(page);
+
+    await holdGetUserMedia(page);
+    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await expect.poll(() => heldGum(page)).toBe(1);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/my-calls/);
+    const left = page.url();
+    await releaseGum(page);
+    await expect.poll(async () => (await trackStates(page)).at(-1)).toBe("ended");
+    expect(page.url()).toBe(left);
+    expect((await trackStates(page)).every((state) => state === "ended")).toBe(true);
+  });
+
+  test("a second Try again after the time limit leaves exactly one live track", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install();
+    await installFakeCall(page);
+    await routeFakeCall(page, () => ({ level: "ok", notes: ["Says he is Kevin."] }));
+    await openRealListening(page);
+    await reachFailedStartAgain(page);
+
+    await holdGetUserMedia(page);
+    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await expect.poll(() => heldGum(page)).toBe(1);
+    await page.clock.fastForward(25_000);
+    await expect(page.getByTestId("problem-d").getByRole("button", { name: "Try again" })).toBeEnabled();
+    await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
+    await expect.poll(() => heldGum(page)).toBe(2);
+    await releaseGum(page);
+    await expect.poll(async () => (await trackStates(page)).filter((state) => state === "live").length).toBe(1);
+    expect((await trackStates(page)).filter((state) => state === "live")).toHaveLength(1);
   });
 
   test("a reload whose stored call cannot be read goes to One more step", async ({ page }) => {

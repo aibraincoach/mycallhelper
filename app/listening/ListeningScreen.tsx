@@ -1329,24 +1329,27 @@ export function ListeningScreen() {
             checkRef.current?.resume();
           } else {
             // A failed Start again stops the microphone, so Try again opens it again before connecting.
+            // Leaving, or a later press, supersedes this open the same way Start again does.
+            const mine = (connectRunRef.current += 1);
             void (async () => {
               if (!sourceRef.current) {
                 try {
                   const demo = callRef.current?.demo === true;
                   const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
-                  if (savingRef.current) {
+                  if (mine !== connectRunRef.current || savingRef.current) {
                     source.stop();
-                    endRetry(true);
                     return;
                   }
                   sourceRef.current = source;
                 } catch (error) {
+                  if (mine !== connectRunRef.current || savingRef.current) return;
                   endRetry(true);
                   const kind = error instanceof AudioSourceError ? error.kind : "b";
                   router.replace(`/problem?kind=${kind}`);
                   return;
                 }
               }
+              if (mine !== connectRunRef.current || savingRef.current) return;
               const attempt = connect();
               const run = connectRunRef.current;
               // Issue 195: only the current attempt answers this press; a superseded one never fails it.
