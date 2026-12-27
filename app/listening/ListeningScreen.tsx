@@ -1010,6 +1010,9 @@ export function ListeningScreen() {
         connecting: !showEarly,
         connectFailed: false,
         onCancel: goBack,
+        // Restored after a reload: levelRef already holds the call's warning.
+        // levelState in this effect's closure is still the previous render.
+        level: levelRef.current.level,
       };
       setIsDemo(call.demo === true);
       listeningBarStore.set(bar);
@@ -1330,7 +1333,8 @@ export function ListeningScreen() {
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
         !!bar.bottomStop !== bottomStop ||
         !!bar.connecting !== connectingOn ||
-        !!bar.connectFailed !== connectFailedOn)
+        !!bar.connectFailed !== connectFailedOn ||
+        (bar.level ?? "ok") !== levelState.level)
     ) {
       listeningBarStore.set({
         ...bar,
@@ -1343,6 +1347,7 @@ export function ListeningScreen() {
         bottomStop,
         connecting: connectingOn,
         connectFailed: connectFailedOn,
+        level: levelState.level,
       });
     }
   }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, bottomBar, connectPhase, callEnded]);

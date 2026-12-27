@@ -61,6 +61,11 @@ export type ListeningBar = {
    */
   stopped?: boolean;
   stoppedElapsedMs?: number;
+  /**
+   * Issue 493: the warning level on the listening screen. Display closes when this rises.
+   * Missing (other pages, or a bar set before the level is known) counts as ok.
+   */
+  level?: "ok" | "careful" | "stop";
 };
 
 let state: ListeningBar | null = null;

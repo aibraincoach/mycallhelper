@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import styles from "./TextControls.module.css";
 import { MoreBelow } from "@/components/MoreBelow";
 import { LAST_TEXT_STEP, TEXT_STEP_PERCENT, type Settings } from "@/lib/settings";
 import { useLangChoice, useT } from "@/lib/i18n/react";
 import { isLang, LANG_NAMES, type Lang } from "@/lib/i18n";
+import { listeningBarStore } from "@/lib/listening/top-bar-store";
 
 const LANG_SELECT_ID = "language-select";
 
@@ -52,9 +53,8 @@ const PANEL_ID = "readability-controls";
 
 const LEVEL_RANK = { ok: 0, careful: 1, stop: 2 } as const;
 
-function listeningLevel(): keyof typeof LEVEL_RANK {
-  const raw = document.querySelector('[data-testid="listening"]')?.getAttribute("data-level");
-  return raw === "careful" || raw === "stop" ? raw : "ok";
+function barLevel(level: "ok" | "careful" | "stop" | undefined): keyof typeof LEVEL_RANK {
+  return level === "careful" || level === "stop" ? level : "ok";
 }
 
 // Slice 41 step 1 (S3), Granola 18:51Z–02:55Z: one "Aa" button at every width opens the
@@ -84,23 +84,17 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
   // Same rule as the Help sheet: a rise to Be careful or STOP closes Display at
   // once. Focus is not sent back to Aa; the warning's own focus rule wins.
   // Opening Display by hand during a warning leaves it open until the person
-  // closes it, or until the level rises again.
-  useEffect(() => {
-    let previous = listeningLevel();
-    const onLevel = () => {
-      const next = listeningLevel();
-      if (LEVEL_RANK[next] > LEVEL_RANK[previous]) setOpen(false);
-      previous = next;
-    };
-    const observer = new MutationObserver(onLevel);
-    observer.observe(document.documentElement, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["data-level"],
-    });
-    return () => observer.disconnect();
-  }, []);
+  // closes it, or until the level rises again. The top-bar store carries the
+  // level; no store (other pages) counts as ok. Layout effect: the sheet is
+  // gone in the same paint as the warning.
+  const bar = useSyncExternalStore(listeningBarStore.subscribe, listeningBarStore.get, () => null);
+  const level = barLevel(bar?.level);
+  const previousLevelRef = useRef(level);
+  useLayoutEffect(() => {
+    const previous = previousLevelRef.current;
+    previousLevelRef.current = level;
+    if (LEVEL_RANK[level] > LEVEL_RANK[previous]) setOpen(false);
+  }, [level]);
 
   useEffect(() => {
     if (!open) return;

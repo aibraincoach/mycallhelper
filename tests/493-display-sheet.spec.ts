@@ -366,6 +366,25 @@ test("Display opened by hand on a restored STOP after reload stays open", async 
   release!();
 });
 
+test("STOP closes Display when it arrives with another bar update", async ({ page }) => {
+  await openLiveDisplay(page, 390, 844, 0);
+  await page.evaluate(() => window.__myCallHelperScript!.problem("c"));
+  await expect(page.getByTestId("readability-controls")).toHaveAttribute("data-open", "true");
+  await say(page, SAMPLE_LINES[4]);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+  await expectSheetGoneAndWarningInView(page, "stop");
+  const bar = await page.evaluate(() => {
+    const store = (
+      window as unknown as {
+        __mchListeningBarStore?: { get(): { level?: string; stopShowing?: boolean; problem?: string | null } | null };
+      }
+    ).__mchListeningBarStore;
+    return store?.get() ?? null;
+  });
+  expect(bar?.level, "the bar carries STOP with the other fields").toBe("stop");
+  expect(bar?.stopShowing).toBe(true);
+});
+
 test("Escape closes Display and leaves the Help sheet under it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedSettings(page, { textStep: 0, contrast: "normal" });
