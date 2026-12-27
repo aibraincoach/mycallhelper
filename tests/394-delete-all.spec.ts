@@ -609,6 +609,251 @@ test("where the confirm fits, the dialog is not pinned", async ({ page }) => {
   expect(fit.fits, "everything fits so the dialog looks as it does now").toBe(true);
 });
 
+const LANDSCAPE = [
+  { width: 568, height: 320 },
+  { width: 640, height: 360 },
+  { width: 667, height: 375 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+] as const;
+const LANDSCAPE_STEPS = [
+  { textStep: 1, pct: 125 },
+  { textStep: 2, pct: 150 },
+  { textStep: 3, pct: 175 },
+  { textStep: 4, pct: 200 },
+] as const;
+
+function threeCalls() {
+  return [
+    callRecord("delete-all-land-1", "Call from the doctor"),
+    callRecord("delete-all-land-2", "Call from the bank"),
+    callRecord("delete-all-land-3", "Call from the pharmacy"),
+  ];
+}
+
+async function openDeleteDialog(page: Page, many: boolean) {
+  await page.getByRole("button", { name: "Delete all calls" }).click();
+  const dialog = page.getByRole("dialog", { name: many ? TITLE : TITLE_ONE });
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  return dialog;
+}
+
+async function confirmLayout(page: Page) {
+  return page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    const title = dialog?.querySelector("p") ?? null;
+    const words = dialog?.querySelectorAll("p")[1] ?? null;
+    const buttons = dialog ? Array.from(dialog.querySelectorAll("button")).filter((b) => b.getAttribute("data-testid") !== "more-below" && !b.closest('[data-testid="more-below"]')) : [];
+    const pin = document.querySelector<HTMLElement>('[data-testid="delete-all-pin"]');
+    const pill = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"][data-shown="true"] button');
+    const pinned = dialog?.getAttribute("data-pinned") === "true";
+    const box = (el: Element | null | undefined) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+    };
+    const fullyIn = (el: Element | null | undefined, top: number, bottom: number) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.top >= top - 0.5 && r.bottom <= bottom + 0.5;
+    };
+    const lineRects: DOMRect[] = [];
+    for (const el of [title, words]) {
+      if (!el) continue;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) lineRects.push(r);
+    }
+    const limit = pinned && pin ? pin.getBoundingClientRect().top : (scroller?.getBoundingClientRect().bottom ?? 0);
+    const pillTop = pill ? pill.getBoundingClientRect().top : limit;
+    const visibleBottom = Math.min(limit, pillTop);
+    const scTop = scroller?.getBoundingClientRect().top ?? 0;
+    const seen: DOMRect[] = [];
+    for (const r of lineRects.sort((a, b) => a.bottom - b.bottom)) {
+      if (r.top >= scTop - 1 && r.bottom <= visibleBottom + 0.5) seen.push(r);
+    }
+    let lines = 0;
+    let last: DOMRect | null = null;
+    for (const r of seen) {
+      if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) lines += 1;
+      last = r;
+    }
+    const viewTop = 0;
+    const viewBottom = window.innerHeight;
+    return {
+      pinned,
+      lines,
+      title: box(title),
+      words: box(words),
+      keep: box(buttons[0]),
+      del: box(buttons[1]),
+      titleIn: fullyIn(title, viewTop, viewBottom),
+      wordsIn: fullyIn(words, viewTop, viewBottom),
+      keepIn: fullyIn(buttons[0], viewTop, viewBottom),
+      delIn: fullyIn(buttons[1], viewTop, viewBottom),
+      scrollTop: scroller?.scrollTop ?? 0,
+      canScroll: !!scroller && scroller.scrollHeight > scroller.clientHeight + 0.5,
+    };
+  });
+}
+
+async function scrollDialogTo(page: Page, which: "title" | "words" | "keep" | "del") {
+  await page.evaluate((part) => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    if (!dialog || !scroller) return;
+    const buttons = Array.from(dialog.querySelectorAll("button")).filter((b) => !b.closest('[data-testid="more-below"]'));
+    const el = part === "title" ? dialog.querySelector("p")
+      : part === "words" ? dialog.querySelectorAll("p")[1]
+      : part === "keep" ? buttons[0]
+      : buttons[1];
+    if (!el) return;
+    const box = scroller.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top < box.top) scroller.scrollTop -= box.top - r.top;
+    if (r.bottom > box.bottom) scroller.scrollTop += r.bottom - box.bottom;
+  }, which);
+}
+
+test("sideways at large text, pinned buttons leave three lines of words, or nothing is pinned", async ({ page }) => {
+  test.setTimeout(240_000);
+  for (const count of [1, 3] as const) {
+    const many = count > 1;
+    if (many) await seedCalls(page, threeCalls());
+    else await seedCalls(page, [callRecord("delete-all-land-one", "Call from the doctor")]);
+    for (const shot of LANDSCAPE) {
+      for (const step of LANDSCAPE_STEPS) {
+        const cell = `${shot.width}x${shot.height} ${step.pct}% ${count} call${count === 1 ? "" : "s"}`;
+        await page.setViewportSize({ width: shot.width, height: shot.height });
+        await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+        await page.reload();
+        await waitForHydration(page);
+        await openDeleteDialog(page, many);
+        const open = await confirmLayout(page);
+        if (open.pinned) {
+          expect(open.lines, `${cell}: three whole lines of words above the pinned buttons`).toBeGreaterThanOrEqual(3);
+        } else {
+          await scrollDialogTo(page, "title");
+          expect((await confirmLayout(page)).titleIn, `${cell}: title can be brought fully into view`).toBe(true);
+          await scrollDialogTo(page, "words");
+          expect((await confirmLayout(page)).wordsIn, `${cell}: words can be brought fully into view`).toBe(true);
+          await scrollDialogTo(page, "keep");
+          expect((await confirmLayout(page)).keepIn, `${cell}: Keep can be brought fully into view`).toBe(true);
+          await scrollDialogTo(page, "del");
+          expect((await confirmLayout(page)).delIn, `${cell}: Delete can be brought fully into view`).toBe(true);
+        }
+        await page.keyboard.press("Escape");
+      }
+    }
+  }
+});
+
+test("the delete dialog pin does not flip by itself", async ({ page }) => {
+  test.setTimeout(600_000);
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seedCalls(page, threeCalls());
+  for (const width of [320, 390] as const) {
+    await page.setViewportSize({ width, height: 640 });
+    await openDeleteDialog(page, true);
+    for (let height = 240; height <= 640; height++) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(50);
+      const first = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      await page.waitForTimeout(300);
+      const later = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      expect(later, `${width}x${height}: data-pinned stays ${first} for 300ms`).toBe(first);
+    }
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("from 240px tall, each confirm button can be scrolled fully into view", async ({ page }) => {
+  test.setTimeout(180_000);
+  await seedCalls(page, threeCalls());
+  for (const height of [240, 280, 320, 360, 390] as const) {
+    for (const textStep of [2, 3, 4] as const) {
+      const cell = `320x${height} ${100 + textStep * 25}%`;
+      await page.setViewportSize({ width: 320, height });
+      await seedSettings(page, { textStep, contrast: "normal" });
+      await page.reload();
+      await waitForHydration(page);
+      await openDeleteDialog(page, true);
+      await scrollDialogTo(page, "keep");
+      expect((await confirmLayout(page)).keepIn, `${cell}: Keep can be scrolled fully into view`).toBe(true);
+      await scrollDialogTo(page, "del");
+      expect((await confirmLayout(page)).delIn, `${cell}: Delete can be scrolled fully into view`).toBe(true);
+      await page.keyboard.press("Escape");
+    }
+  }
+});
+
+test("unpinned and too tall, the title stays at the top and More below lasts until the buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seedCalls(page, threeCalls());
+  const dialog = await openDeleteDialog(page, true);
+  await expect(dialog).toHaveAttribute("data-pinned", "false");
+  const open = await confirmLayout(page);
+  expect(open.scrollTop, "on opening, the title is at the top").toBeLessThanOrEqual(1);
+  expect(open.titleIn, "on opening, the title is in view").toBe(true);
+  await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeFocused();
+  expect((await confirmLayout(page)).scrollTop, "focus on Keep my calls does not scroll the words away").toBeLessThanOrEqual(1);
+  expect((await confirmLayout(page)).titleIn, "the title stays in view after Keep is focused").toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Delete all", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeFocused();
+  const pill = dialog.locator('[data-testid="more-below"][data-shown="true"] button');
+  await expect(pill, "More below shows while the buttons are below").toBeVisible();
+  const covered = await dialog.evaluate(() => {
+    const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    const pillEl = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"][data-shown="true"] button');
+    if (!scroller || !pillEl) return { overButton: false, overWord: false };
+    const p = pillEl.getBoundingClientRect();
+    const hits = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top;
+    };
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="delete-all-dialog"] button'))
+      .filter((b) => !b.closest('[data-testid="more-below"]'));
+    const words = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="delete-all-dialog"] p'));
+    return { overButton: buttons.some(hits), overWord: words.some((w) => hits(w) && w.getBoundingClientRect().bottom > scroller.getBoundingClientRect().bottom + 1) };
+  });
+  expect(covered.overButton, "More below does not lie on a button").toBe(false);
+  await page.getByTestId("delete-all-scroll").evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect.poll(async () => page.evaluate(() => {
+    const pillEl = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"]');
+    if (!pillEl) return true;
+    const css = getComputedStyle(pillEl);
+    return css.visibility === "hidden" || Number.parseFloat(css.opacity) === 0 || pillEl.getAttribute("data-shown") !== "true";
+  })).toBe(true);
+  const end = await confirmLayout(page);
+  expect(end.keepIn, "Keep is fully in view at the end of the dialog").toBe(true);
+  expect(end.delIn, "Delete is fully in view at the end of the dialog").toBe(true);
+});
+
+test("Delete all pictures at 667x375 200%", async ({ page }) => {
+  const dir = process.env.MCH_394_PICS;
+  test.skip(!dir, "pictures only when MCH_394_PICS is set");
+  if (!dir) return;
+  fs.mkdirSync(dir, { recursive: true });
+  await page.setViewportSize({ width: 667, height: 375 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  for (const count of [1, 3] as const) {
+    const many = count > 1;
+    if (many) await seedCalls(page, threeCalls());
+    else await seedCalls(page, [callRecord("delete-all-side-pic", "Call from the doctor")]);
+    const dialog = await openDeleteDialog(page, many);
+    const kind = many ? "three" : "one";
+    await page.screenshot({ path: path.join(dir, `394-${kind}-confirm-667x375-200.png`) });
+    await dialog.getByRole("button", { name: many ? "Keep my calls" : "Keep my call", exact: true }).click();
+  }
+});
+
 test("when the confirm is pinned, focus stays inside, Escape and Keep work, also while deleting", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
