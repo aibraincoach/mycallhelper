@@ -74,12 +74,12 @@ export function MyCallsScreen() {
     if (!el) return;
     const check = () => {
       const css = getComputedStyle(dialog ?? el);
-      const maxHeight = parseFloat(css.maxHeight);
       const padY = (parseFloat(css.paddingTop) || 0) + (parseFloat(css.paddingBottom) || 0);
       const borderY = (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.borderBottomWidth) || 0);
-      const largestInner = Number.isFinite(maxHeight)
-        ? maxHeight - padY - borderY
-        : (dialog?.clientHeight ?? el.clientHeight);
+      // CSS max-height is calc(100% - 2 * --space-2). Chromium reports that as
+      // the calc text, so the largest inner height comes from the window.
+      const space2 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-2")) || 8;
+      const largestInner = window.innerHeight - 2 * space2 - padY - borderY;
       const actions = deleteAllKeepRef.current?.parentElement ?? null;
       const pin = dialog?.querySelector<HTMLElement>("[data-testid='delete-all-pin']") ?? null;
       const pinPad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
