@@ -11,7 +11,7 @@ import { clampHelperName } from "@/lib/helper";
 import type { ContrastMode } from "./settings";
 import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
-import { isVerbatimQuote } from "./server/scam-check/rules";
+import { isQuoteInText } from "./server/scam-check/rules";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -290,7 +290,13 @@ export async function setCallOutcome(
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...normalizeCall(existing), ...outcome });
+  if (existing) {
+    const base = normalizeCall(existing);
+    // Issue 384: the live check already kept only quotes that were in the words it heard,
+    // including a line still being spoken. fullText holds completed lines only, so checking
+    // it here would blank a real quote. A finished call is checked again when it is read.
+    store.put({ ...base, ...outcome });
+  }
   await txDone(tx);
 }
 
@@ -334,7 +340,7 @@ export function keptReasons(
   inCallVerdict: Verdict,
   summaryVerdict: Verdict,
 ): CallReason[] {
-  const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
+  const verified = summaryReasons.filter((r) => isQuoteInText(r.quote, call.fullText));
   if (VERDICT_RANK[inCallVerdict] > VERDICT_RANK[summaryVerdict] && call.reasons.length) {
     const seen = new Set(call.reasons.map((r) => quoteKey(r.quote)));
     const extra = verified.filter((r) => {
@@ -364,7 +370,9 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
     title: summary.title,
     about: summary.about,
     verdict,
-    reasons: keptReasons(base, summary.reasons, inCallVerdict, summary.verdict),
+    reasons: keptReasons(base, summary.reasons, inCallVerdict, summary.verdict).map((r) =>
+      r.quote && isQuoteInText(r.quote, base.fullText) ? r : { ...r, quote: "" },
+    ),
     todoStates,
     summaryFailed: false,
   });
