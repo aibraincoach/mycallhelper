@@ -419,12 +419,13 @@ function keptDollarUsHtml(text: string, numClass: string): string {
     run = [];
   };
   const tokens: string[] = [];
+  const dollarUsTok = /^\$\u00a0US[.,;:!?]?$/;
   for (const tok of text.split(/[^\S\u00a0]+/)) {
-    if (tok === "$\u00a0US") tokens.push(tok);
+    if (dollarUsTok.test(tok)) tokens.push(tok);
     else tokens.push(...tok.split("\u00a0"));
   }
   tokens.forEach((tok) => {
-    if (NUMISH.test(tok) && tok !== "$\u00a0US") run.push(tok);
+    if (NUMISH.test(tok) && !dollarUsTok.test(tok)) run.push(tok);
     else {
       flush();
       units.push(tok);
@@ -505,12 +506,12 @@ test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", as
         rows.forEach((row, i) => {
           const text = texts[i];
           const wantHtml = text.includes("$\u00a0US") ? keptDollarUsHtml(text, numClass) : mainUnbrokenHtml(text, numClass);
-          const html = row.html.replace(/&nbsp;/g, "\u00a0");
+          const html = row.html.replace(/&nbsp;/g, "\u00a0").replace(/<!-- -->/g, "");
           expect(html, `${lang} ${pct}% HTML ${text.slice(0, 40)}`).toBe(wantHtml);
           if (!text.includes("$\u00a0US")) expect(html.includes("\u00a0"), `${lang} no leftover no-break space`).toBe(false);
           if (text.includes("$\u00a0US")) {
-            const dollar = row.words.find((w) => w.word === "$" || w.word === "$\u00a0US" || w.word.startsWith("$"));
-            const us = row.words.find((w) => w.word === "US" || w.word.endsWith("US"));
+            const dollar = row.words.find((w) => w.word === "$" || w.word.startsWith("$"));
+            const us = row.words.find((w) => w.word === "US" || w.word.startsWith("US") || w.word.includes("US"));
             expect(dollar, `${lang} $ present`).toBeTruthy();
             expect(us, `${lang} US present`).toBeTruthy();
             expect(Math.abs((dollar?.top ?? 0) - (us?.top ?? 1)), `${lang} $ US share a line at ${pct}%`).toBeLessThanOrEqual(2);
@@ -523,7 +524,7 @@ test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", as
           if (!text.includes("$\u00a0US")) {
             expect(row.words, `${lang} ${pct}% lines ${text.slice(0, 40)}`).toEqual(mainWords);
           } else {
-            const skip = (w: WordLine) => w.word === "$" || w.word === "US" || w.word.includes("$");
+            const skip = (w: WordLine) => w.word === "$" || w.word === "US" || w.word === "US." || w.word.includes("$");
             const gotRest = row.words.filter((w) => !skip(w));
             const wantRest = mainWords.filter((w) => !skip(w));
             expect(gotRest, `${lang} ${pct}% lines except $ US ${text.slice(0, 40)}`).toEqual(wantRest);

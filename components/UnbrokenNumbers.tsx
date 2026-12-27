@@ -26,16 +26,17 @@ export function unbrokenNumbers(text: string): ReactNode[] {
       run = [];
     }
   };
-  // Keep "$ US" together. Other no-break spaces split as on main, so "60 %"
-  // and "2 210" keep the same HTML and lines, with a normal space.
+  // Keep "$ US" together, including a following stop. Other no-break spaces
+  // split as on main, so "60 %" and "2 210" keep the same HTML and lines.
+  const dollarUsTok = /^\$\u00a0US[.,;:!?]?$/;
   const tokens: string[] = [];
   for (const tok of text.split(/[^\S\u00a0]+/)) {
-    if (tok === "$\u00a0US") tokens.push(tok);
+    if (dollarUsTok.test(tok)) tokens.push(tok);
     else tokens.push(...tok.split("\u00a0"));
   }
   tokens.forEach((tok, i) => {
     // "$ US" stays one word, and may sit on the next line after the figure.
-    const dollarUs = tok === "$\u00a0US";
+    const dollarUs = dollarUsTok.test(tok);
     if (NUMISH.test(tok) && !dollarUs) run.push(tok);
     else {
       flush(`n${i}`);
