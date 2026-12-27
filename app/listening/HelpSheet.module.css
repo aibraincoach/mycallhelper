@@ -148,9 +148,12 @@
   pointer-events: none;
 }
 
-/* Pinned "Back to the call": the pin line, the button full width, 12px + safe area below. */
+/* Pinned "Back to the call": the pin line, the button full width, 12px + safe area below.
+   A flex box, so .back's align-self: stretch fills the sheet's content width as in the flow. */
 .pin {
   flex: none;
+  display: flex;
+  flex-direction: column;
   padding: 0 var(--space-5) calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-card-border);
   background: var(--color-sheet);

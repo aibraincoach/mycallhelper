@@ -158,9 +158,9 @@ test("385 pictures: the sheet open over a live quiet call", async ({ page }) => 
 // the safe area) and the title, the steps and "Read all help" scroll above it with the usual
 // "More below" pill and white fade 12px above the pinned button. Where everything fits,
 // nothing changes: no pin line and no pill.
-test("385 pinned Back, the More below pill, and every word reachable at 320x568 and 844x390", async ({ page }) => {
-  test.setTimeout(300_000);
-  for (const [width, height] of [[320, 568], [844, 390]] as const) {
+test("385 pinned Back, the More below pill, and every word reachable at 320x568, 667x375 and 844x390", async ({ page }) => {
+  test.setTimeout(420_000);
+  for (const [width, height] of [[320, 568], [667, 375], [844, 390]] as const) {
     for (const step of [0, 1, 2, 3, 4]) {
       const cell = `${width}x${height} ${100 + step * 25}%`;
       await openQuiet(page, width, height, step);
@@ -204,6 +204,7 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568 
           return {
             pinned: el.dataset.pinned === "true",
             sheet: rect(s),
+            sheetInner: el.clientWidth,
             scroll: { top: sc.scrollTop, height: sc.scrollHeight, client: sc.clientHeight, box: rect(box) },
             back: rect(r(backEl)),
             read: rect(r(readEl)),
@@ -225,6 +226,8 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568 
         expect(m.back.height, `${cell} ${when}: button at least 56px`).toBeGreaterThanOrEqual(56);
         expect(m.back.left, `${cell} ${when}: button inside the sheet`).toBeGreaterThanOrEqual(m.sheet.left - 0.5);
         expect(m.back.right, `${cell} ${when}: button inside the sheet`).toBeLessThanOrEqual(m.sheet.right + 0.5);
+        // Full width: the sheet's content width (24px sides), in the flow and pinned alike.
+        expect(Math.abs(m.back.width - (m.sheetInner - 48)), `${cell} ${when}: button is the sheet's content width (${m.back.width} vs ${m.sheetInner - 48})`).toBeLessThanOrEqual(1);
       };
 
       const open = await measure();
