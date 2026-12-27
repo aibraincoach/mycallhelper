@@ -185,8 +185,8 @@ test.describe("compose: when", () => {
   });
 
   test("Edmonton in December matches the time-zone table in use", () => {
-    // Older tables still switch Edmonton's clocks: 3:42 PM Mountain Time.
-    // Newer tables (2026b) keep Edmonton on daylight time and name it Mountain Time (Canada).
+    // Node 24.18 has tables 2026b and still switches Edmonton's clocks: 3:42 PM Mountain Time.
+    // GitHub's Node 24.24 has newer tables, keeps Edmonton on daylight time, and names it Mountain Time (Canada).
     expect([
       "Thursday, December 17 at 3:42 PM Mountain Time",
       "Thursday, December 17 at 4:42 PM Mountain Time (Canada)",
