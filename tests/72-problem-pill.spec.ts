@@ -54,75 +54,93 @@ async function applyLook(page: Page, step: number, contrast: string) {
   await frames(page);
 }
 
-/** Wait until the fit value and both boxes have been unchanged for 250ms. */
-async function settled(page: Page, level: "careful" | "stop") {
-  await page.evaluate(
+/** Settle and read in one page call, so nothing can change between the check and the reading. */
+async function settledMeasure(page: Page, level: "careful" | "stop"): Promise<Measure> {
+  return page.evaluate(
     (lvl) =>
-      new Promise<void>((resolve, reject) => {
-        const read = () => {
+      new Promise<Measure>((resolve, reject) => {
+        const rect = (el: Element): { x: number; y: number; w: number; h: number } => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        };
+        const sig = (el: Element | null) => {
+          if (!el) return "";
+          const b = el.getBoundingClientRect();
+          return [b.x, b.y, b.width, b.height].map((n) => Math.round(n * 10) / 10).join(",");
+        };
+        const signature = () => {
           const root = document.querySelector<HTMLElement>('[data-testid="listening"]');
+          const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]');
           const card = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`);
           const notes = document.querySelector<HTMLElement>('[data-testid="notes"]');
-          const r = (el: Element | null) => {
-            if (!el) return "";
-            const b = el.getBoundingClientRect();
-            return [b.x, b.y, b.width, b.height].map((n) => Math.round(n * 10) / 10).join(",");
+          if (!root?.dataset.fits || !pill || !card || !notes) return null;
+          const buttons = [
+            ...card.querySelectorAll("button"),
+            ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]'),
+          ];
+          return [
+            root.dataset.fits,
+            pill.getAttribute("data-problem") ?? "",
+            sig(pill),
+            sig(card),
+            ...buttons.map((b) => sig(b)),
+            sig(notes),
+          ].join("|");
+        };
+        const read = (): Measure | null => {
+          const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]');
+          const status = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`);
+          const bar = document.querySelector<HTMLElement>('[data-testid="top-bar"]');
+          const root = document.querySelector<HTMLElement>('[data-testid="listening"]');
+          if (!pill || !status || !bar || !root) return null;
+          const warning = [
+            status,
+            ...status.querySelectorAll("button"),
+            ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]'),
+          ].map(rect);
+          const cs = getComputedStyle(pill);
+          const icon = pill.querySelector("svg");
+          return {
+            pill: rect(pill),
+            pillText: pill.innerText.replace(/\s+/g, " ").trim(),
+            dataProblem: pill.getAttribute("data-problem"),
+            hasSvg: !!icon,
+            warning,
+            fits: root.dataset.fits ?? "",
+            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+            cards: document.querySelectorAll('[data-testid="problem-c"], [data-testid="problem-d"]').length,
+            style: {
+              bg: cs.backgroundColor,
+              color: cs.color,
+              border: cs.borderTopColor,
+              borderW: cs.borderTopWidth,
+              radius: cs.borderTopLeftRadius,
+              barBg: getComputedStyle(bar).backgroundColor,
+            },
+            iconAnimations: pill.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
           };
-          if (!root?.dataset.fits || !card || !notes) return null;
-          return `${root.dataset.fits}|${r(card)}|${r(notes)}`;
         };
         let last: string | null = null;
         const start = performance.now();
         let sameSince = start;
         const tick = () => {
           const now = performance.now();
-          const value = read();
+          const value = signature();
           if (value !== last) {
             last = value;
             sameSince = now;
           }
-          if (value !== null && now - sameSince >= 250) resolve();
-          else if (now - start > 5000) reject(new Error(`72: fit and boxes did not settle: ${value}`));
+          if (value !== null && now - sameSince >= 250) {
+            const m = read();
+            if (m) resolve(m);
+            else reject(new Error(`72: fit and boxes did not settle: ${value}`));
+          } else if (now - start > 5000) reject(new Error(`72: fit and boxes did not settle: ${value}`));
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       }),
     level,
   );
-}
-
-async function measure(page: Page, level: "careful" | "stop"): Promise<Measure> {
-  return page.evaluate((lvl) => {
-    const rect = (el: Element): { x: number; y: number; w: number; h: number } => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height };
-    };
-    const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!;
-    const status = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`)!;
-    const warning = [status, ...status.querySelectorAll("button"), ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]')].map(rect);
-    const cs = getComputedStyle(pill);
-    const bar = document.querySelector<HTMLElement>('[data-testid="top-bar"]')!;
-    const icon = pill.querySelector("svg");
-    return {
-      pill: rect(pill),
-      pillText: pill.innerText.replace(/\s+/g, " ").trim(),
-      dataProblem: pill.getAttribute("data-problem"),
-      hasSvg: !!icon,
-      warning,
-      fits: document.querySelector<HTMLElement>('[data-testid="listening"]')!.dataset.fits ?? "",
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
-      cards: document.querySelectorAll('[data-testid="problem-c"], [data-testid="problem-d"]').length,
-      style: {
-        bg: cs.backgroundColor,
-        color: cs.color,
-        border: cs.borderTopColor,
-        borderW: cs.borderTopWidth,
-        radius: cs.borderTopLeftRadius,
-        barBg: getComputedStyle(bar).backgroundColor,
-      },
-      iconAnimations: pill.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
-    };
-  }, level);
 }
 
 function rgb(css: string): [number, number, number] {
@@ -194,8 +212,7 @@ test.describe("the pill during a warning", () => {
               await applyLook(page, step, c);
               // The fitter runs after a resize: read "before" only once the fit value and the
               // card and notes boxes have held still for at least 250ms.
-              await settled(page, level);
-              before.set(`${v.name}-${step}-${c}`, await measure(page, level));
+              before.set(`${v.name}-${step}-${c}`, await settledMeasure(page, level));
             }
 
         // The problem starts. The status line says its title once, and nothing more over 5 s.
@@ -217,8 +234,7 @@ test.describe("the pill during a warning", () => {
               await applyLook(page, step, c);
               const b = before.get(id)!;
               // Read the after-state only once the fit and both boxes have settled too.
-              await settled(page, level);
-              const m = await measure(page, level);
+              const m = await settledMeasure(page, level);
               // Only STOP uses data-fits here: the careful warning has no CSS keyed to
               // that flag (a problem or quiet card has its own rule). Its actual warning
               // boxes are still compared below to 0.5px.
