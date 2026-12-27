@@ -1,6 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { MY_CALLS, waitForHydration } from "./helpers";
+import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { fr } from "../lib/i18n/fr";
+import { es } from "../lib/i18n/es";
+import { frReviewed } from "../lib/i18n/fr.reviewed";
+import { esReviewed } from "../lib/i18n/es.reviewed";
 
 // Issue 390 (designer, 2026-12-26): a failed helper load must not let an empty
 // Save delete the stored person. Fake providers only.
@@ -124,5 +130,43 @@ test.describe("390 helper load", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/my-calls$/);
     expect(await getHelper(page)).toBeUndefined();
+  });
+
+  test("French and Spanish drafts stay unreviewed", () => {
+    expect(fr.welcome.unreadable).toBe(
+      "Je n'ai pas pu lire la personne que vous avez enregistrée. Elle n'a pas été supprimée. Veuillez réessayer plus tard ou l'ajouter de nouveau ici.",
+    );
+    expect(es.welcome.unreadable).toBe(
+      "No pude leer la persona que guardó. No se ha eliminado. Por favor, inténtelo más tarde o agréguela de nuevo aquí.",
+    );
+    expect(frReviewed["welcome.unreadable"]).toBe(false);
+    expect(esReviewed["welcome.unreadable"]).toBe(false);
+  });
+
+  test("the white card fits at 390x844 100% and 320x568 200%", async ({ page }) => {
+    test.setTimeout(120_000);
+    const pics = process.env.MCH_390_PICS;
+    if (pics) fs.mkdirSync(pics, { recursive: true });
+    await seedHelper(page);
+    await failHelperReads(page);
+    for (const cell of [
+      { w: 390, h: 844, step: 0, name: "390x844-100" },
+      { w: 320, h: 568, step: 4, name: "320x568-200" },
+    ] as const) {
+      await page.setViewportSize({ width: cell.w, height: cell.h });
+      await seedSettings(page, { textStep: cell.step, contrast: "normal" });
+      await page.goto(EDIT);
+      await waitForHydration(page);
+      const card = page.getByTestId("helper-unreadable");
+      await expect(card).toHaveText(CARD);
+      await expect(card).toBeVisible();
+      const box = await card.boundingBox();
+      expect(box, cell.name).toBeTruthy();
+      expect(box!.x, cell.name).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, cell.name).toBeLessThanOrEqual(cell.w + 0.5);
+      if (pics) {
+        await page.screenshot({ path: path.join(pics, `390-form-${cell.name}.png`), fullPage: true });
+      }
+    }
   });
 });

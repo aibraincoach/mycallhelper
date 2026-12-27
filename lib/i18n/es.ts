@@ -118,7 +118,7 @@ export const es: Messages = {
     nameError: "Escriba el nombre.",
     emailError: "Revise el correo electrónico.",
     saveError: "No se pudo guardar. Inténtelo de nuevo.",
-    unreadable: "I couldn't read the person you saved. They haven't been deleted. Please try again later, or add them again here.",
+    unreadable: "No pude leer la persona que guardó. No se ha eliminado. Por favor, inténtelo más tarde o agréguela de nuevo aquí.",
     actionsLabel: "Guardar u omitir",
     saveChanges: "Guardar los cambios",
     saveAndContinue: "Guardar y continuar",
