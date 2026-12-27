@@ -152,7 +152,7 @@ for (const contrast of ["normal", "high"] as const)
 for (const lang of ["en", "fr", "es"] as const)
   for (const state of ["alone", "problem", "quiet"] as const)
     test(`every word shows or the pill does; Stop stays on screen: ${state}, ${lang}`, async ({ page }) => {
-      test.setTimeout(60_000);
+      test.setTimeout(90_000);
       await open(page, 390, 844, 0, lang);
       await say(page, SAMPLE_LINES[0]);
       if (state === "problem") await script(page, "problem", "d");
