@@ -156,7 +156,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 72px;
-  padding: 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--color-card-border);
 }
 
@@ -287,7 +287,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 56px;
-  padding: 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--color-card-border);
 }
 
