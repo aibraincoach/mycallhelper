@@ -289,9 +289,14 @@
   gap: var(--space-4);
   min-height: 56px;
   padding: calc(var(--space-4) + 2px) var(--space-5);
-  /* Extra room above the select so More below can sit there on a short wide panel. */
-  padding-top: calc(var(--space-4) + 2px + var(--space-5));
   border-top: 1px solid var(--color-card-border);
+}
+
+/* Short wide panel (844x390): extra room above the Language select so More below can sit there. */
+@media (min-width: 700px) and (max-height: 390px) {
+  .languageRow {
+    padding-top: calc(var(--space-4) + 2px + var(--space-5));
+  }
 }
 
 .languageSelect {
