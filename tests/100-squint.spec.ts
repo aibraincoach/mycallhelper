@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { installFakeCall } from "./73-real-path";
 
 // Issue #306: an older user with poor eyesight must see the single most
 // important thing on each judge-path screen first. Capture a screen, blur it
@@ -344,6 +345,21 @@ async function openDemoStart(page: Page, cell: (typeof CELLS)[number]) {
   await freezeMotion(page);
 }
 
+async function openConnecting(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+  // Hold the real connecting screen: fake microphone, and the OpenAI call never answers.
+  await installFakeCall(page);
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+  await page.goto(`${APP}listening`);
+  await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("h1.listen-title")).toHaveText("Getting ready to listen");
+  await page.evaluate(() => document.fonts.ready);
+  await freezeMotion(page);
+}
+
 async function openListeningCalm(page: Page, cell: (typeof CELLS)[number]) {
   await page.setViewportSize({ width: cell.width, height: cell.height });
   await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
@@ -674,14 +690,7 @@ for (const cell of CELLS) {
   });
 
   test(`squint connecting ${cell.name}: Getting ready to listen leads every rival by ${RATIO}x`, async ({ page }) => {
-    await page.setViewportSize({ width: cell.width, height: cell.height });
-    await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
-    await holdAudioUntilPress(page);
-    await page.goto(`${APP}listening?audioSource=script`);
-    await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator("h1.listen-title")).toHaveText("Getting ready to listen");
-    await page.evaluate(() => document.fonts.ready);
-    await freezeMotion(page);
+    await openConnecting(page, cell);
     const label = `connecting ${cell.name}`;
     await measureLead(page, label, "title", await selectorRect(page, "h1.listen-title"), {
       connecting: await rivalTestId(page, "listen-connecting", label),
@@ -836,15 +845,6 @@ for (const cell of CELLS) {
     });
   });
 
-  test(`squint page not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page }) => {
-    await openScreen(page, cell, "this-page-is-not-here", '[data-testid="not-found"]');
-    const label = `not-found ${cell.name}`;
-    await measureLead(page, label, "headline", await rivalRect(page, '[data-testid="not-found"] h1', label), {
-      go: await rivalTestId(page, "not-found-go", label),
-      band: await rivalTestId(page, "not-found-band", label),
-    });
-  });
-
   test(`squint call not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page }) => {
     await openScreen(page, cell, "call?id=missing-squint-call", '[data-testid="call-not-found"]');
     const label = `call-not-found ${cell.name}`;
@@ -854,6 +854,21 @@ for (const cell of CELLS) {
     });
   });
 }
+
+test.describe("page not found squint cells", () => {
+  test.use({ allowedConsoleErrors: [/404/] });
+
+  for (const cell of CELLS) {
+    test(`squint page not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page }) => {
+      await openScreen(page, cell, "this-page-is-not-here", '[data-testid="not-found"]');
+      const label = `not-found ${cell.name}`;
+      await measureLead(page, label, "headline", await rivalRect(page, '[data-testid="not-found"] h1', label), {
+        go: await rivalTestId(page, "not-found-go", label),
+        band: await rivalTestId(page, "not-found-band", label),
+      });
+    });
+  }
+});
 
 test("squint missing rival selector fails loudly", async ({ page }) => {
   await openFrontPage(page, CELLS[0]);
@@ -1068,12 +1083,7 @@ test("squint sabotage microphone: hide and white-on-white camouflage fail", asyn
 });
 
 test("squint sabotage connecting: hide and white-on-white camouflage fail", async ({ page }) => {
-  await page.setViewportSize({ width: CELLS[0].width, height: CELLS[0].height });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
-  await holdAudioUntilPress(page);
-  await page.goto(`${APP}listening?audioSource=script`);
-  await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 10_000 });
-  await freezeMotion(page);
+  await openConnecting(page, CELLS[0]);
   await sabotageHideAndCamo(page, "connecting", "h1.listen-title", '[data-testid="listen-connecting"]');
 });
 
@@ -1137,7 +1147,7 @@ test("squint sabotage sample end: hide and white-on-white camouflage fail", asyn
 
 test("squint sabotage my calls: hide and white-on-white camouflage fail", async ({ page }) => {
   await openScreen(page, CELLS[0], "my-calls", '[data-testid="start-card"] button');
-  await sabotageHideAndCamo(page, "my-calls", '[data-testid="start-card"] button', '[data-testid="top-bar"]');
+  await sabotageHideAndCamo(page, "my-calls", '[data-testid="start-card"] button', '[data-testid="call-list-empty"]');
 });
 
 test("squint sabotage helper form: hide and white-on-white camouflage fail", async ({ page }) => {
@@ -1150,12 +1160,16 @@ test("squint sabotage help: hide and white-on-white camouflage fail", async ({ p
   await sabotageHideAndCamo(page, "help", '[data-testid="help-article"] h1', '[data-testid="top-bar"]');
 });
 
-test("squint sabotage page not found: hide and white-on-white camouflage fail", async ({ page }) => {
-  await openScreen(page, CELLS[0], "this-page-is-not-here", '[data-testid="not-found"] h1');
-  await sabotageHideAndCamo(page, "not-found", '[data-testid="not-found"] h1', '[data-testid="not-found-go"]');
+test.describe("page not found squint", () => {
+  test.use({ allowedConsoleErrors: [/404/] });
+
+  test("squint sabotage page not found: hide and white-on-white camouflage fail", async ({ page }) => {
+    await openScreen(page, CELLS[0], "this-page-is-not-here", '[data-testid="not-found"] h1');
+    await sabotageHideAndCamo(page, "not-found", '[data-testid="not-found"] h1', '[data-testid="not-found-go"]');
+  });
 });
 
 test("squint sabotage call not found: hide and white-on-white camouflage fail", async ({ page }) => {
   await openScreen(page, CELLS[0], "call?id=missing-squint-call", '[data-testid="call-not-found"] h1');
-  await sabotageHideAndCamo(page, "call-not-found", '[data-testid="call-not-found"] h1', '[data-testid="top-bar"]');
+  await sabotageHideAndCamo(page, "call-not-found", '[data-testid="call-not-found"] h1', '[data-testid="call-not-found-words"]');
 });
