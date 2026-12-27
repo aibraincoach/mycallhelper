@@ -406,3 +406,28 @@
 
 /* The old footer ran edge to edge outside <main>; here it sits inside the page, so it bleeds out. */
 .siteFooter { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
+
+/* Designer Dec 26, issue 432: no word breaks inside itself. On the smallest
+   phones the leftover French and Spanish words stop growing where they fit. */
+@media (max-width: 430px) {
+  :global(html:is(:lang(fr), :lang(es))) .front,
+  :global(html:is(:lang(fr), :lang(es))) .front p,
+  :global(html:is(:lang(fr), :lang(es))) .front li,
+  :global(html:is(:lang(fr), :lang(es))) .front .label,
+  :global(html:is(:lang(fr), :lang(es))) .statLabel {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
+@media (max-width: 320px) {
+  .stat { padding: 16px; }
+  :global(html:lang(fr):is([data-text-step="3"], [data-text-step="4"])) .points li {
+    font-size: 38px;
+  }
+  :global(html:lang(fr)[data-text-step="4"]) .label {
+    font-size: 29px;
+  }
+  :global(html:lang(es):is([data-text-step="3"], [data-text-step="4"])) .statLabel {
+    font-size: 30px;
+  }
+}
