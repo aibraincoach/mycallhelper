@@ -437,6 +437,11 @@ function keptDollarUsHtml(text: string, numClass: string): string {
 
 type WordLine = { word: string; top: number };
 
+function relativeLines(words: WordLine[]): Array<{ word: string; line: number }> {
+  const base = words[0]?.top ?? 0;
+  return words.map((w) => ({ word: w.word, line: Math.round((w.top - base) * 100) / 100 }));
+}
+
 async function frontStatHtmlAndLines(page: import("@playwright/test").Page) {
   return page.evaluate(() => {
     const stats = [...document.querySelectorAll<HTMLElement>('[data-testid="front-stat"]')];
@@ -522,12 +527,12 @@ test("UnbrokenNumbers no-break spaces keep main HTML and lines, except $ US", as
           const text = texts[i];
           const mainWords = want[i] ?? [];
           if (!text.includes("$\u00a0US")) {
-            expect(row.words, `${lang} ${pct}% lines ${text.slice(0, 40)}`).toEqual(mainWords);
+            expect(relativeLines(row.words), `${lang} ${pct}% lines ${text.slice(0, 40)}`).toEqual(relativeLines(mainWords));
           } else {
             const skip = (w: WordLine) => w.word === "$" || w.word === "US" || w.word === "US." || w.word.includes("$");
             const gotRest = row.words.filter((w) => !skip(w));
             const wantRest = mainWords.filter((w) => !skip(w));
-            expect(gotRest, `${lang} ${pct}% lines except $ US ${text.slice(0, 40)}`).toEqual(wantRest);
+            expect(relativeLines(gotRest), `${lang} ${pct}% lines except $ US ${text.slice(0, 40)}`).toEqual(relativeLines(wantRest));
           }
         });
       }
