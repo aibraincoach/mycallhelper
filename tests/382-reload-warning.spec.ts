@@ -16,9 +16,6 @@ import { endMic, hear, installFakeCall, openRealListening, routeFakeCall, setHid
 
 const MIN = 60_000;
 
-// Reload during STOP buzzes with no tap. Allow that one console line, nothing wider.
-const STOP_RELOAD_CONSOLE = /Blocked call to navigator\.vibrate because user hasn't tapped/;
-
 const stopReply = (text: string) => {
   const t = text.toLowerCase();
   if (t.includes("read me the code") || t.includes("install anydesk")) {
@@ -65,7 +62,7 @@ test.describe("382 reload during a warning", () => {
   test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/] });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 STOP: the warning shows at once on reload, the pill says Not listening, and both stay when reconnect fails", async ({
     page,
   }) => {
@@ -112,7 +109,7 @@ test.describe("382 reload during a warning", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 reload at STOP: focus is on the heading, and Enter or space leaves the warning", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -215,7 +212,7 @@ test.describe("382 reload during a warning", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 small screens: STOP card, its words and both buttons stay in view while reconnecting and after it fails; no jump when it connects", async ({
     page,
   }) => {
@@ -357,7 +354,7 @@ test.describe("382 reload during a warning", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 More below stays up while Try again or Go back is out of sight, STOP and Be careful", async ({ page }) => {
     test.setTimeout(240_000);
     const pics = process.env.MCH_382_PICS ?? path.join(tmpdir(), "mch-382-pics");
@@ -553,7 +550,7 @@ test.describe("382 reload during a warning", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 the warning stays put: no scroll of its own, and no jump when reconnect succeeds", async ({ page }) => {
     test.setTimeout(240_000);
     for (const level of ["stop", "careful"] as const) {
@@ -643,7 +640,7 @@ test.describe("382 reload during a warning", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 no jump when the reconnect succeeds (390x844, 100%)", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -675,7 +672,7 @@ test.describe("382 reload during a warning", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 top bar while reconnecting with a restored warning: no sideways overflow and nothing overlaps (320 and 360, 100 and 200%, STOP and Be careful)", async ({
     page,
   }) => {
@@ -842,7 +839,7 @@ test.describe("382 reload during a warning", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|401|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 This is a false alarm after a reload clears the warning", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -912,7 +909,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
   });
 
   test.describe(() => {
-    test.use({ allowedConsoleErrors: [/503|502|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+    test.use({ allowedConsoleErrors: [/503|502|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
   test("382 whenever a warning's words are cut, More below shows, STOP and Be careful, live and after a reload", async ({
     page,
   }) => {
@@ -985,7 +982,7 @@ test.describe("381 regression: hearing stops during STOP", () => {
     test.use({ timezoneId: "America/Denver" });
 
     test.describe(() => {
-      test.use({ allowedConsoleErrors: [/503|502|Failed to load resource|net::ERR_FAILED/, STOP_RELOAD_CONSOLE] });
+      test.use({ allowedConsoleErrors: [/503|502|Failed to load resource|net::ERR_FAILED|Blocked call to navigator\.vibrate because user hasn't tapped/] });
     test("382 restored STOP: More below stays off a wrapped I emailed Sarah line", async ({ page }, testInfo) => {
       test.setTimeout(240_000);
       const emailedAt = "2026-12-27T03:50:00.000Z";
@@ -1095,5 +1092,5 @@ test.describe("381 regression: hearing stops during STOP", () => {
       }
     });
     });
-  });
+    });
 });
