@@ -521,8 +521,17 @@ test.describe("380 last words", () => {
         await page.setViewportSize({ width: cell.w, height: cell.h });
         await seedSettings(page, { textStep: cell.step, contrast: "normal" });
         await openScripted(page, { helper });
+        // Short screens keep Stop in the top bar, so the bottom status chip is absent.
+        const firstCheck = cell.h >= 701
+          ? null
+          : page.waitForResponse((r) => r.url().includes("/api/check") && r.ok(), { timeout: 15_000 });
         await say(page, FIRST);
-        await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+        if (cell.h >= 701) {
+          await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+        } else {
+          await expect(page.getByText(FIRST)).toBeVisible({ timeout: 15_000 });
+          await firstCheck;
+        }
         await say(page, STOP_LINE);
         await page.getByTestId("stop-listening").click();
         release();
