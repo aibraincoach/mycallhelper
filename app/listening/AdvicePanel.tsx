@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
@@ -11,6 +10,7 @@ import { en } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 import { ActionIcon } from "@/components/ActionIcon";
 import { NotHearingMark } from "@/components/TopBar";
+import { HelpSheet } from "./HelpSheet";
 
 // The Advice panel (packet §0 rules 1, 5, 6; §4.4–§4.6), ported from
 // design/mockups. The pinned status block never scrolls; the calm reference
@@ -79,7 +79,9 @@ type Props = {
   /** Issue 382: notes are on screen. While a reload reconnects they are not, so STOP leaves out "Your notes are still below." */
   notesShown?: boolean;
   /** V4-5: after hanging up (or Stop) the card shows the countdown to the summary. */
-  after?: { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean } | null;
+  after?: { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean; waiting?: boolean } | null;
+  /** Issue 380: STOP found after hang-up. The live STOP card, with no "I hung up". */
+  afterHangUp?: boolean;
 };
 
 export type AfterCallUi = NonNullable<Props["after"]>;
@@ -204,6 +206,8 @@ function Calm({
   onSaidIt,
   problem,
   quiet,
+  onOpenHelp,
+  moreHelpRef,
   cardRef,
   endRef,
 }: {
@@ -212,6 +216,8 @@ function Calm({
   onSaidIt: () => void;
   problem: ListeningProblem;
   quiet: boolean;
+  onOpenHelp: () => void;
+  moreHelpRef: Ref<HTMLButtonElement>;
 } & Pick<Props, "cardRef" | "endRef">) {
   const t = useT();
   const q = t.listening.quietCard;
@@ -235,7 +241,7 @@ function Calm({
         <div className="v4-warn">
           <SayThis onSaidIt={said} endRef={under ? undefined : endRef} />
         </div>
-        {under ? <Calm showReminder={false} justSaid={false} onSaidIt={onSaidIt} problem={problem} quiet={quiet} endRef={endRef} /> : null}
+        {under ? <Calm showReminder={false} justSaid={false} onSaidIt={onSaidIt} problem={problem} quiet={quiet} onOpenHelp={onOpenHelp} moreHelpRef={moreHelpRef} endRef={endRef} /> : null}
       </div>
     );
   }
@@ -255,9 +261,17 @@ function Calm({
             <span className="status-quiet-fix">{q.fix}</span>{" "}
             <span className="status-quiet-why">{q.why}</span>
           </p>
-          <Link href="/help#cant-hear" className="quiet-more-help" data-testid="quiet-more-help">
+          {/* Issue 385: opens the "If I can't hear the call" sheet on this screen, so the
+              call and its checks keep running. */}
+          <button
+            type="button"
+            ref={moreHelpRef}
+            className="quiet-more-help"
+            data-testid="quiet-more-help"
+            onClick={onOpenHelp}
+          >
             {t.help.moreHelp}
-          </Link>
+          </button>
           <span ref={endRef} className="v4-card-end" aria-hidden="true" />
         </div>
       ) : null}
@@ -336,7 +350,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endRef, notesShown = true }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
+function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endRef, notesShown = true, afterHangUp = false }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
   const t = useT();
   const s = t.listening.advice.stop;
   const v = t.listening.v4.stop;
@@ -346,12 +360,13 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
   return (
     <div className="v4-warn" data-testid="warning-space">
       {/* V4-4: solid red card in the warning space, white text: STOP + Hang up now., the
-          lighter THEY SAID box with the quote, the why and "Your notes are still below." */}
+          lighter THEY SAID box with the quote, the why and "Your notes are still below."
+          Issue 380: after hang-up the second line is "Don't call them back." */}
       <div ref={cardRef} className="v4-card v4-stop v4-in" data-status-block data-testid="status-stop">
         <h2 className="v4-stop-head" data-pill-keep tabIndex={-1}>
           <span className="v4-stop-word stop-word">{v.word}</span>
           <span className="v4-stop-hangup stop-line">
-            {s.hangUp.long}
+            {afterHangUp ? s.noCallBack : s.hangUp.long}
           </span>
         </h2>
         {reason?.quote ? (
@@ -361,9 +376,9 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           </div>
         ) : null}
         <p className="v4-stop-why" data-testid="stop-why">
-          <span data-pill-keep>{reason?.why || s.codes.long}</span>{notesShown ? ` ${v.notesBelow}` : null}
+          <span data-pill-keep>{reason?.why || s.codes.long}</span>{notesShown && !afterHangUp ? ` ${v.notesBelow}` : null}
         </p>
-        {!personSet ? (
+        {!personSet && !afterHangUp ? (
           <p className="v4-stop-call" data-pill-keep data-testid="stop-call-trust">
             {stopEmail.phase === "sampleNoPerson" ? e.sampleNoPerson : s.callSomeone}
           </p>
@@ -413,7 +428,7 @@ function AfterCard({ after }: { after: AfterCallUi }) {
   const t = useT();
   const a = t.listening.v4.after;
   const green = after.warning && after.hungUp;
-  const counting = !after.held && !after.opening && after.count > 0;
+  const counting = !after.held && !after.opening && !after.waiting && after.count > 0;
   // V4-5: focus goes to the card heading when the card appears.
   const headRef = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
@@ -440,8 +455,13 @@ function AfterCard({ after }: { after: AfterCallUi }) {
           </span>
         </div>
         <p className="v4-after-line">{a.stillBelow}</p>
-        <div className="v4-after-box">
-          {counting ? (
+        <div
+          className="v4-after-box"
+          data-waiting={after.waiting ? "true" : undefined}
+          data-testid={after.waiting ? "after-waiting" : undefined}
+          aria-hidden={after.waiting ? true : undefined}
+        >
+          {after.waiting || counting ? (
             <div className="v4-after-count">
               <span className="v4-after-ring" aria-hidden="true">
                 {after.count}
@@ -497,16 +517,32 @@ function NotHearingRow({ busy, onTryAgain, endRef }: { busy: boolean; onTryAgain
 export function AdvicePanel(props: Props) {
   const label = useT().listening.advice.label;
   const level: Level = props.state.level;
+  // Issue 385: the "If I can't hear the call" sheet. It stays open across a quiet/calm
+  // change, closes at once when Be careful or STOP arrives, and hands focus back to
+  // "More help" when the person closes it.
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpTriggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (level !== "ok") setHelpOpen(false);
+  }, [level]);
+  const closeHelp = () => {
+    setHelpOpen(false);
+    helpTriggerRef.current?.focus();
+  };
+  const helpShown = helpOpen && !props.after && level === "ok";
   // The row comes last, so the words end with it (issue 413's "More below").
   const row = !props.after && level !== "ok" ? props.notHearing : null;
   return (
-    <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
-      {props.after ? <AfterCard after={props.after} /> : null}
-      {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} justSaid={props.justSaid} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} cardRef={props.cardRef} endRef={props.endRef} /> : null}
-      {!props.after && level === "careful" ? <Careful state={props.state} cardRef={props.cardRef} endRef={row ? undefined : props.endRef} /> : null}
-      {!props.after && level === "stop" ? <Stop {...props} endRef={row ? undefined : props.endRef} /> : null}
-      {row ? <NotHearingRow {...row} endRef={props.endRef} /> : null}
-      {props.live}
-    </section>
+    <>
+      <section className={`advice advice-${level}`} data-advice aria-label={label} aria-live="polite" data-testid="advice">
+        {props.after ? <AfterCard after={props.after} /> : null}
+        {!props.after && level === "ok" ? <Calm showReminder={props.showReminder} justSaid={props.justSaid} onSaidIt={props.onSaidIt} problem={props.problem} quiet={props.quiet} onOpenHelp={() => setHelpOpen(true)} moreHelpRef={helpTriggerRef} cardRef={props.cardRef} endRef={props.endRef} /> : null}
+        {!props.after && level === "careful" ? <Careful state={props.state} cardRef={props.cardRef} endRef={row ? undefined : props.endRef} /> : null}
+        {!props.after && level === "stop" ? <Stop {...props} endRef={row ? undefined : props.endRef} /> : null}
+        {row ? <NotHearingRow {...row} endRef={props.endRef} /> : null}
+        {props.live}
+      </section>
+      {helpShown ? <HelpSheet onClose={closeHelp} /> : null}
+    </>
   );
 }

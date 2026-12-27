@@ -89,6 +89,20 @@ export function takeProviderCall(route: BreakerKind, now: number = Date.now()): 
   return true;
 }
 
+/** Issue 400: keep the last 20 shared helper-email calls in the hour for STOP. */
+export const HELPER_EMAIL_STOP_RESERVE = 20;
+
+export function takeHelperEmailProviderCall(trigger: "summary" | "stop", now: number = Date.now()): boolean {
+  const count = breakerState("helper_email", now).count;
+  const ceiling = PAID_ROUTE_HOURLY_CEILING.helper_email;
+  if (trigger === "summary" && count >= ceiling - HELPER_EMAIL_STOP_RESERVE && count < ceiling) {
+    // The STOP reserve is still available, so the hourly breaker has not opened.
+    console.log(JSON.stringify({ t: new Date(now).toISOString(), route: "helper_email", status: "refused", reason: "stop_reserve" }));
+    return false;
+  }
+  return takeProviderCall("helper_email", now);
+}
+
 /** The 503 a route returns while its breaker is open. */
 export function breakerResponse(): Response {
   return jsonError(503, "busy");

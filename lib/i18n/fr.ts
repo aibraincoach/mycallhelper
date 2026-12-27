@@ -437,7 +437,7 @@ export const fr: Messages = {
     barTitle: "Appel d'exemple",
     title: "Essayez d'abord un appel de pratique.",
     lede: "Vous entendrez un faux appel frauduleux. Regardez-moi écrire des notes, puis afficher ARRÊT.",
-    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Rien n'est sauvegardé"],
+    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Il est conservé dans Mes appels comme exemple"],
     start: "Commencer l'appel de pratique",
     hint: "Montez le volume pour pouvoir l'entendre.",
   },
@@ -503,6 +503,17 @@ export const fr: Messages = {
       fix: "Montez le volume du haut-parleur ou rapprochez le téléphone.",
       why: "Je ne peux pas repérer de signes d'alerte tant que je ne l'entends pas.",
     },
+    helpSheet: {
+      title: "Si je n'entends pas l'appel",
+      steps: [
+        "Mettez votre téléphone sur haut-parleur.",
+        "Montez le volume de votre téléphone.",
+        "Placez le téléphone à côté de cet écran.",
+        "Assurez-vous que cette page peut utiliser le microphone.",
+      ],
+      back: "Retour à l'appel",
+      readAll: "Lire toute l'aide",
+    },
     sessionStopped: {
       title: "J'ai arrêté d'écouter pour l'instant",
       startAgain: "Recommencer",
@@ -557,6 +568,7 @@ export const fr: Messages = {
         hangUp: { long: "Raccrochez maintenant.", short: "Raccrochez." },
         codes: { long: "Ne donnez aucun code. N'installez rien.", short: "Ne donnez aucun code." },
         hungUp: "J'ai raccroché",
+        noCallBack: "Ne les rappelez pas.",
         saving: "Sauvegarde en cours…",
         call: { long: "Puis appelez ", short: "Appelez " },
         callSomeone: "Appelez une personne de confiance.",
@@ -579,6 +591,7 @@ export const fr: Messages = {
       everythingLabel: "Tout ce qui a été dit",
       voicesNote: "Je ne peux pas distinguer les voix sur un haut-parleur, alors je ne dis pas qui a dit quoi.",
       empty: "Les notes apparaîtront ici pendant la conversation.",
+      saveFailed: "Je ne peux pas enregistrer les notes sur cet appareil en ce moment. Je continue d'écouter et je vous avertirai.",
     },
   },
 
@@ -664,7 +677,7 @@ export const fr: Messages = {
       recorded: {
         q: "Est-ce enregistré?",
         p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
-        p3: "Vos notes sont gardées sur cet appareil. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
+        p3: "Vos notes sont gardées sur cet appareil, dans ce navigateur, et nulle part ailleurs. Le navigateur peut quand même les effacer, par exemple si vous effacez l'historique de navigation ou si l'appareil n'a plus d'espace. Si vous avez ajouté un proche, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
         sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
       },
       person: {

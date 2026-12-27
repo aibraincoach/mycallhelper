@@ -301,6 +301,10 @@ test.describe("commit boundaries and saving", () => {
       pc.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "stop-1", delta: "Read me the code." });
       pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "stop-1", transcript: "Read me the code." });
     });
+    // The final words are STOP: the completed-call warning stays on screen
+    // until the person chooses to see the summary.
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("after-see").click();
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
     await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
     const saved = await storedCall(page, id);

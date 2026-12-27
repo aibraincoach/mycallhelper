@@ -617,3 +617,27 @@ for (const vp of [
 }
 
 
+
+for (const [width, height, step] of [[390, 844, 0], [320, 568, 4]] as const) {
+  test(`404 keyboard focus follows the Block-by-mistake message at ${width}x${height} ${100 + step * 25}%`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await seedSettings(page, { textStep: step, contrast: "normal" });
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    const link = page.getByRole("button", { name: "I pressed Block by mistake" });
+    await expect(link).toBeVisible();
+    for (let n = 0; n < 20; n++) {
+      if (await link.evaluate((el) => el === document.activeElement)) break;
+      await page.keyboard.press("Tab");
+    }
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
+    const message = page.getByTestId("allow-blocked");
+    await expect(message).toContainText("The microphone is blocked.");
+    await expect(message).toBeFocused();
+    await expect(message).toHaveAttribute("tabindex", "-1");
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("allow-continue")).toHaveText("Try again");
+    await expect(page.getByTestId("allow-continue")).toBeFocused();
+  });
+}

@@ -1,16 +1,40 @@
 // Stopping a call in the right order: wait for in-flight DB writes before length.
 
 export type PendingWrites = {
-  track(write: Promise<unknown>): Promise<unknown>;
+  track(write: Promise<unknown>, onSaved?: (saved: boolean) => void): Promise<unknown>;
   settle(): Promise<void>;
   readonly size: number;
 };
 
 export function createPendingWrites(): PendingWrites {
   const pending = new Set<Promise<unknown>>();
+  let nextWrite = 0;
+  let lastReported = 0;
   return {
-    track(write) {
-      const p = write.catch(() => undefined);
+    track(write, onSaved) {
+      const order = ++nextWrite;
+      const report = (saved: boolean) => {
+        if (!onSaved || order < lastReported) return;
+        lastReported = order;
+        onSaved(saved);
+      };
+      // The note status has a deadline, but the write itself remains pending
+      // for finishCall. Its eventual success may still clear its own warning.
+      const timer = onSaved ? setTimeout(() => report(false), 5000) : undefined;
+      const settled = (saved: boolean) => {
+        if (timer !== undefined) clearTimeout(timer);
+        report(saved);
+      };
+      const p = write.then(
+        (value) => {
+          settled(true);
+          return value;
+        },
+        () => {
+          settled(false);
+          return undefined;
+        },
+      ).catch(() => undefined);
       pending.add(p);
       void p.finally(() => pending.delete(p));
       return p;

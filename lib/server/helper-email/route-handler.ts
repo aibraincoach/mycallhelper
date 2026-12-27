@@ -1,4 +1,4 @@
-import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
+import { breakerResponse, takeHelperEmailProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { createHash } from "node:crypto";
 import type { CallReason, Verdict } from "@/lib/db";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
@@ -218,7 +218,7 @@ export async function handleHelperEmailRequest(
     return json(429, { ok: false, error: "cap_exceeded" });
   }
 
-  if (!takeProviderCall("helper_email", now)) {
+  if (!takeHelperEmailProviderCall(body.trigger, now)) {
     releaseRecipientSlot(recipient, now);
     releaseCallSlot(body.callId, body.trigger);
     return breakerResponse();
