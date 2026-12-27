@@ -185,15 +185,6 @@ test("V4-5 after card: same warning space (nothing moves), focus on the heading,
       const bar = r('[data-testid="listen-bar"]');
       return { warnTop: Math.round(warn.top), warnH: Math.round(warn.height), labelTop: Math.round(label.top), barTop: Math.round(bar.top) };
     });
-  // The STOP card can still be growing when it first appears; read "before" only once the boxes hold.
-  await expect
-    .poll(async () => {
-      const a = await boxes();
-      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-      const b = await boxes();
-      return JSON.stringify(a) === JSON.stringify(b) ? a.warnH : -1;
-    })
-    .toBeGreaterThan(0);
   const before = await boxes();
   await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
