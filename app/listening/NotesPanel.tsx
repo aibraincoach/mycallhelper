@@ -182,7 +182,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
       >
         {view === "notes" ? (
           notes.length ? (
-            <ul className="note-list" data-testid="note-list">
+            <ul role="list" className="note-list" data-testid="note-list">
               {notes.map((n, i) => {
                 const hotNote = !!n.careful;
                 const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;

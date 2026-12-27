@@ -184,7 +184,7 @@ export function MyCallsScreen() {
         {/* Issue 467: the three steps scroll with everything else, so the pill can say there is more. */}
         {!loading && !hasCalls ? (
           <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
-            <ol className={styles.emptyStepList}>
+            <ol role="list" className={styles.emptyStepList}>
               {emptySteps.map((step, index) => (
                 <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
                   <span className={styles.emptyStepNum} aria-hidden="true">
