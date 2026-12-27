@@ -65,9 +65,17 @@ export async function sessionHeaders(): Promise<HeadersInit> {
   return { "x-mch-session": value };
 }
 
-/** fetch with the session header attached. */
+/** fetch with the session header attached. A refused pass is replaced once and that request is tried again. */
 export async function sessionFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const headers = new Headers(init?.headers);
-  headers.set("x-mch-session", await ensureSession());
-  return fetch(input, { ...init, headers });
+  const send = async () => {
+    const headers = new Headers(init?.headers);
+    headers.set("x-mch-session", await ensureSession());
+    return fetch(input, { ...init, headers });
+  };
+  const response = await send();
+  if (response.status !== 401) return response;
+  // The phone clock can still call this pass fresh after the server has refused it.
+  token = null;
+  expiresAt = 0;
+  return send();
 }
