@@ -79,6 +79,20 @@ test("slowly scrolling up from the newest note moves up, Home reaches the top, a
     });
   await expect.poll(seen, { timeout: 5000 }).toBe(true);
 
+  // A touch at the end with no scroll (pointerdown, then a scroll event with no change)
+  // must not stop following: the next new note is still followed.
+  const followedEnd = await top();
+  await s.evaluate((el) => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    el.dispatchEvent(new Event("scroll"));
+  });
+  await page.waitForTimeout(150);
+  extra = 2;
+  await say(page, SAMPLE_LINES[3]);
+  await expect(page.getByTestId("note")).toHaveCount(18, { timeout: 15_000 });
+  await expect.poll(seen, { timeout: 5000, message: "a touch at the end with no scroll still follows the next note" }).toBe(true);
+  expect(await top()).toBeGreaterThan(followedEnd);
+
   // A box only just scrollable (3px): Home still reaches the top (today atBottom stays true
   // inside the 4px band and snaps straight back).
   const just = await s.evaluate((el) => {

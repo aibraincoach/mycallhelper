@@ -125,12 +125,14 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const atBottom = top + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
       // Snap and re-follow only on a down move by the person, or when the move was not the
-      // person's at all (a layout change, a press on the pill). A zero-delta scroll while
-      // the mark is set (e.g. a layout change right after a gesture) does neither.
-      if (personUp || (userRef.current && !down)) {
+      // person's at all (a layout change, a press on the pill).
+      if (personUp) {
         followRef.current = false;
         return;
       }
+      // A zero-delta scroll while the mark is set (the person touched the notes at the end
+      // before any movement arrived) changes nothing: following continues.
+      if (userRef.current && !down) return;
       followRef.current = true;
       userRef.current = false;
       // A scroll can stop 2-4px short of the end and still count as "at the end" here; the
