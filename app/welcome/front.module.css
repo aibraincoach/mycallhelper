@@ -71,12 +71,30 @@
   font-size: calc(15px * var(--text-scale));
   line-height: 1.2;
 }
+/* Designer Dec 26, issue 432: at 320px and 200% the French Gratuit tag sits
+   on its own line, left-aligned, and the sentence wraps under it 8px below. */
+@media (max-width: 320px) {
+  :global(html:lang(fr)[data-text-step="4"]) .tag {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: stretch;
+    width: 100%;
+    gap: 8px;
+  }
+}
 
 .h1 {
   margin: 0;
   font-size: calc(72px * var(--text-scale));
   line-height: 1.04;
   letter-spacing: -0.025em;
+}
+/* Designer Dec 26, issue 432: from about 1296px, French and Spanish headlines
+   stop growing where the longest word fits. English is unchanged. */
+@media (min-width: 1296px) {
+  :global(html:lang(fr)) .h1 { font-size: min(calc(72px * var(--text-scale)), 114px); overflow-wrap: normal; word-break: normal; }
+  :global(html:lang(es)) .h1 { font-size: min(calc(72px * var(--text-scale)), 128px); overflow-wrap: normal; word-break: normal; }
 }
 
 .lede {

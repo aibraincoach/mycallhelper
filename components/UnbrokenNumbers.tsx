@@ -26,7 +26,7 @@ export function unbrokenNumbers(text: string): ReactNode[] {
       run = [];
     }
   };
-  text.split(/\s+/).forEach((tok, i) => {
+  text.split(/[^\S\u00a0]+/).forEach((tok, i) => {
     if (NUMISH.test(tok)) run.push(tok);
     else {
       flush(`n${i}`);
