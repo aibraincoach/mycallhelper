@@ -54,6 +54,7 @@ test("the person form shows the courteous error lines", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("name-error")).toHaveText(NAME_ERROR);
 
+  await page.getByLabel("Their email").fill("");
   await page.getByLabel("Your first name (optional)").fill("Margaret");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("person-first-name-error")).toHaveText(FIRST_NAME_ONLY);
