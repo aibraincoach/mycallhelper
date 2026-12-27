@@ -14,7 +14,7 @@ type Props = {
   calls: CallRecord[];
   searchQuery: string;
   now?: Date;
-  /** A 1px mark at the very top of the first call row, for the list pill to watch. */
+  /** A 1px mark at the bottom of the first call's first title line, for the list pill to watch. */
   firstRowTopRef?: RefObject<HTMLSpanElement | null> | null;
 };
 
@@ -53,10 +53,12 @@ export function CallList({ calls, searchQuery, now, firstRowTopRef }: Props) {
           <ul role="list" className={styles.callDayRows}>
             {group.calls.map((call, index) => (
               <li key={call.id}>
-                {firstRowTopRef && group === groups[0] && index === 0 ? (
-                  <span ref={firstRowTopRef} className={styles.firstRowTop} data-testid="first-row-top" aria-hidden="true" />
-                ) : null}
-                <CallRow call={call} now={now} showDay={showDayHeadings} />
+                <CallRow
+                  call={call}
+                  now={now}
+                  showDay={showDayHeadings}
+                  firstRowLineRef={firstRowTopRef && group === groups[0] && index === 0 ? firstRowTopRef : null}
+                />
               </li>
             ))}
           </ul>
