@@ -54,6 +54,39 @@ async function applyLook(page: Page, step: number, contrast: string) {
   await frames(page);
 }
 
+/** Wait until the fit value and the card's and notes' boxes are the same over 3 frames. */
+async function settled(page: Page, level: "careful" | "stop") {
+  await page.evaluate(
+    (lvl) =>
+      new Promise<void>((resolve, reject) => {
+        const read = () => {
+          const root = document.querySelector<HTMLElement>('[data-testid="listening"]');
+          const card = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`);
+          const notes = document.querySelector<HTMLElement>('[data-testid="notes"]');
+          const r = (el: Element | null) => {
+            if (!el) return "";
+            const b = el.getBoundingClientRect();
+            return [b.x, b.y, b.width, b.height].map((n) => Math.round(n * 10) / 10).join(",");
+          };
+          return `${root?.dataset.fits ?? ""}|${r(card)}|${r(notes)}`;
+        };
+        let last = "";
+        let same = 0;
+        const start = performance.now();
+        const tick = () => {
+          const now = read();
+          same = now === last ? same + 1 : 0;
+          last = now;
+          if (same >= 3) resolve();
+          else if (performance.now() - start > 5000) reject(new Error(`72: fit and boxes did not settle: ${now}`));
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    level,
+  );
+}
+
 async function measure(page: Page, level: "careful" | "stop"): Promise<Measure> {
   return page.evaluate((lvl) => {
     const rect = (el: Element): { x: number; y: number; w: number; h: number } => {
@@ -155,6 +188,9 @@ test.describe("the pill during a warning", () => {
             for (const c of CONTRASTS) {
               await page.setViewportSize({ width: v.width, height: v.height });
               await applyLook(page, step, c);
+              // The fitter runs after a resize: read "before" only once the fit value and the
+              // card and notes boxes have held still over 3 frames (no fixed sleep).
+              await settled(page, level);
               before.set(`${v.name}-${step}-${c}`, await measure(page, level));
             }
 
