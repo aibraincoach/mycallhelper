@@ -737,7 +737,7 @@ export const en = {
       recorded: {
         q: "Is it recorded?",
         p1: "I don't keep a recording. I only listen while this page is open.",
-        p3: "Your notes are saved on this device. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
+        p3: "Your notes are saved on this device, in this browser, and nowhere else. The browser can still clear them, for example if you clear your browsing history or the device runs out of space. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
         sayThisIntro: "Because I write down what is said, when a call starts I'll ask you to say: ",
       },
       person: {
