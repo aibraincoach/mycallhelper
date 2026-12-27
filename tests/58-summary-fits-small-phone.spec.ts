@@ -23,7 +23,7 @@ const careful = {
   reasons: [{ quote: "cut off today", why: "Real companies don't rush you like this." }],
 };
 export const SUMMARY_CALLS = [
-  { ...base, id: "fit-ok", title: 'Call from "Dr. Patel\'s office"', about: ["Appointment confirmed for Friday at 10 am."], verdict: "ok", reasons: [] },
+  { ...base, id: "fit-ok", title: 'Call from "Dr. Patel\'s office"', about: ["Appointment confirmed for Friday at 10 am."], verdict: "ok", reasons: [], summaryFailed: false },
   { ...base, ...careful, id: "fit-careful", title: 'Call from "the phone company"' },
   {
     ...base,

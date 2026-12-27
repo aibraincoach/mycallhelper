@@ -37,7 +37,7 @@ const COMMON = new Set("says said they them your you're have will with that this
 const words = (text: string) => new Set((text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []).filter((w) => w.length > 2 && !COMMON.has(w)));
 
 /** How much two sentences tell the same: the share of the shorter one's words that both have; 0 under two words. */
-function alike(a: string, b: string): number {
+export function alike(a: string, b: string): number {
   const [x, y] = [words(a), words(b)];
   const shared = [...x].filter((w) => y.has(w)).length;
   return shared < 2 ? 0 : shared / Math.min(x.size, y.size);
@@ -80,18 +80,32 @@ export function addReasons(
   const fresh: Sign[] = [];
   for (const reason of reply.reasons) {
     const quote = clean(reason.quote);
-    const at = heard.indexOf(quote);
-    let known = signs.find((s) => s.quotes.includes(quote) || (!!reason.fact && s.reason.fact?.id === reason.fact.id));
+    // Issue 384: a reason whose quote was not said (quote dropped) has no place in the text.
+    const at = quote ? heard.indexOf(quote) : -1;
+    const sameFact = (s: Sign) => !!reason.fact && s.reason.fact?.id === reason.fact.id;
+    // Issue 384 (PM review): a reason with no quote is matched on its words, not on the empty
+    // quote: the same or nearly the same reason is one reason (a reworded check does not stack
+    // lines); clearly different words are a reason of their own.
+    let known: Sign | undefined = quote
+      ? signs.find((s) => s.quotes.includes(quote) || sameFact(s))
+      : signs.find((s) => (!s.quotes.length && alike(s.reason.why, reason.why) >= 0.5) || sameFact(s));
     if (!known) {
       if (from && at < 0) continue;
-      const start = at < 0 ? base + heard.length : base + at;
-      const end = start + quote.length;
-      const shared = (s: Sign) => (Math.min(end, s.end) - Math.max(start, s.start)) / Math.min(end - start, s.end - s.start);
-      known = at < 0 ? undefined : signs.find((s) => shared(s) >= 0.5);
+      let start: number;
+      let end: number;
+      if (quote) {
+        start = at < 0 ? base + heard.length : base + at;
+        end = start + quote.length;
+        const shared = (s: Sign) => (Math.min(end, s.end) - Math.max(start, s.start)) / Math.min(end - start, s.end - s.start);
+        known = signs.find((s) => s.quotes.length > 0 && shared(s) >= 0.5);
+      } else {
+        start = base + heard.length;
+        end = start;
+      }
       // One with its own, other fact is a reason of its own.
       if (known?.reason.fact && reason.fact) known = undefined;
       if (!known) {
-        const sign: Sign = { id: signs.length, reason, start, end, quotes: [quote], after: reply.notes.length, seen, note: null };
+        const sign: Sign = { id: signs.length, reason, start, end, quotes: quote ? [quote] : [], after: reply.notes.length, seen, note: null };
         signs.push(sign);
         fresh.push(sign);
         inReply.push(sign);
@@ -101,7 +115,7 @@ export function addReasons(
     // The first wording stays, so the card doesn't change for nothing; a checked fact is added to it.
     const next: Sign = {
       ...known,
-      quotes: known.quotes.includes(quote) ? known.quotes : [...known.quotes, quote],
+      quotes: !quote || known.quotes.includes(quote) ? known.quotes : [...known.quotes, quote],
       reason: reason.fact && !known.reason.fact ? reason : known.reason,
     };
     signs[signs.indexOf(known)] = next;
@@ -139,7 +153,15 @@ export function addReasons(
  */
 export function everyReason(reasons: Reason[], signs: Sign[], stop: boolean): Reason[] {
   const now = new Set(reasons.map((r) => clean(r.quote)));
-  const all = [...reasons, ...signs.filter((s) => !s.quotes.some((q) => now.has(q))).map((s) => s.reason)];
+  // Issue 384: a sign with no quote is the same reason when its words match one of the reply's
+  // quoteless reasons; a different quoteless reason is kept.
+  const quoteless = reasons.filter((r) => !clean(r.quote));
+  const all = [
+    ...reasons,
+    ...signs
+      .filter((s) => !s.quotes.some((q) => now.has(q)) && !(!s.quotes.length && quoteless.some((r) => alike(r.why, s.reason.why) >= 0.5)))
+      .map((s) => s.reason),
+  ];
   const shown = stop && reasons.length ? all.splice(0, 1) : [];
   return [...shown, ...all.filter((r) => r.fact), ...all.filter((r) => !r.fact)];
 }

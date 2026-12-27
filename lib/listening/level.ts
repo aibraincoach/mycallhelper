@@ -18,9 +18,9 @@
 //     model's notes) never erase it.
 
 import type { Reason } from "@/lib/server/scam-check/contracts";
-import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { en } from "@/lib/i18n";
-import { addReasons, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
+import { addReasons, alike, everyReason, findNote, NO_SIGNS, type Signs } from "./warning-signs";
 
 export type Level = "ok" | "careful" | "stop";
 
@@ -43,6 +43,8 @@ export type LevelState = Signs & {
   highlight: number | null;
   /** The seq of the newest reply applied to notes/reasons. -1 = none yet. */
   notesSeq: number;
+  /** Length of the finished text when the last answered check was sent. Missing until a check answers. */
+  judgedLength?: number;
   /** Length of the running text when "This is a false alarm" was last pressed; null if never. */
   dismissedAt: number | null;
   /** App notes (the false-alarm note), each placed after the model note count at the time. */
@@ -80,24 +82,50 @@ export const INITIAL_LEVEL_STATE: LevelState = {
  * Apply one check reply. Never lowers the level. `judgedText` is the running
  * text the reply was judged on (needed after a false alarm).
  */
-export function applyReply(state: LevelState, reply: CheckReply, judgedText = "", seen: number | null = null): LevelState {
+export function applyReply(
+  state: LevelState,
+  reply: CheckReply,
+  judgedText = "",
+  seen: number | null = null,
+  finishedLength?: number,
+): LevelState {
   let replyLevel = reply.level;
   if (state.dismissedAt !== null && replyLevel !== "ok") {
     // PM decision C: only a warning sign spoken after the press may raise it again.
     const after = judgedText.slice(state.dismissedAt);
-    const fresh = reply.reasons.some((r) => isVerbatimQuote(r.quote, after));
+    const fresh = reply.reasons.some((r) => r.quote && isQuoteInText(r.quote, after));
     if (!fresh) replyLevel = "ok";
   }
+  // Issue 384 (designer, 2026-12-26): a quote that is not in the text this check was given is
+  // never shown or kept — the model's own words never become a quote. The reason and level stay.
+  // A missing judged text keeps the quotes: blanking every quote would wipe real ones.
+  const reasons = reply.reasons.map((r) => {
+    if (!r.quote || !judgedText) return r;
+    return isQuoteInText(r.quote, judgedText) ? r : { ...r, quote: "" };
+  });
   const level = maxLevel(state.level, replyLevel);
   const next: LevelState = { ...state, level, highest: maxLevel(state.highest, level) };
   if (reply.seq > state.notesSeq) {
-    next.notes = reply.notes;
-    next.reasons = reply.reasons;
-    next.highlight = reply.highlight;
-    next.notesSeq = reply.seq;
+    // Quote-fill: after STOP with no quote, a later reply may fill only that quote.
+    // Notes, the reason's words, the level and the highlight stay. An invented quote
+    // was already blanked above, so it cannot fill.
+    if (state.level === "stop" && state.reasons[0] && !state.reasons[0].quote) {
+      const found = reasons.find((r) => r.quote && alike(r.why, state.reasons[0].why) >= 0.5);
+      next.notesSeq = reply.seq;
+      if (found) next.reasons = [{ ...state.reasons[0], quote: found.quote }, ...state.reasons.slice(1)];
+    } else {
+      next.notes = reply.notes;
+      next.reasons = reasons;
+      next.highlight = reply.highlight;
+      next.notesSeq = reply.seq;
+    }
+    // The reach of this answered check: finished text only, never the live partial.
+    // A stale reply (seq -1) never changes it. Callers that send only finished lines
+    // may omit finishedLength; then the judged text is that finished text.
+    next.judgedLength = finishedLength ?? judgedText.length;
   }
   // Issue 477: every reason heard while the warning is up, not only this reply's.
-  if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : reply, judgedText, state.dismissedAt ?? 0, seen));
+  if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : { ...reply, reasons }, judgedText, state.dismissedAt ?? 0, seen));
   return next;
 }
 
@@ -163,7 +191,7 @@ export function shownNotes(state: LevelState): ShownNote[] {
  * afterwards; the warning signs heard before the press are kept. The verdict
  * stays the highest level reached; screens show a false alarm as Be careful.
  */
-export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; moreReasons?: number; falseAlarm: boolean } {
+export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number } {
   const dismissed = state.dismissedAt !== null && state.level === "ok";
   const all = dismissed && state.reasonsAtDismiss.length ? state.reasonsAtDismiss : everyReason(state.reasons, state.signs, state.level === "stop");
   return {
@@ -172,5 +200,11 @@ export function callOutcome(state: LevelState): { verdict: Level; reasons: Reaso
     // How many didn't fit in the list (designer, PR 484); none: not set.
     moreReasons: Math.max(0, all.length - MOST_REASONS) + (state.uncounted ?? 0) || undefined,
     falseAlarm: dismissed,
+    // Issue 378: remember that a check answered, so a saved "ok" is never shown for a call
+    // that was never checked. Omitted when none answered, so an earlier true is kept.
+    ...(state.notesSeq >= 0 ? { checked: true } : {}),
+    // How far that answered check reached. Omitted when none answered, or after a reload
+    // that rebuilt the level state, so the record keeps the reach it already stored.
+    ...(state.notesSeq >= 0 && state.judgedLength !== undefined ? { checkedUpTo: state.judgedLength } : {}),
   };
 }

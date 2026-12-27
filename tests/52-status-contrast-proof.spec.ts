@@ -14,7 +14,7 @@ const base = { notes: ["Says he is Kevin from the phone company."], fullText: "H
 const CALLS = [
   { ...base, id: "s-stop", startTime: day(0, 11, 36), length: 252, title: "Phone company billing call", about: ["Said my account would be cut off today."], verdict: "stop", reasons: [{ quote: "Read me the code we just texted you", why: "That code unlocks your account. Keep it private." }], hungUp: true },
   { ...base, id: "s-careful", startTime: day(0, 9, 10), length: 180, title: "Bank card call", about: ["Said my card was blocked."], verdict: "careful", reasons: [{ quote: "your card is blocked", why: "Banks don't call to say this. Call the number on your card." }], hungUp: false },
-  { ...base, id: "s-ok", startTime: day(1, 15, 5), length: 410, title: "Dr. Patel's office", about: ["Appointment moved to Tuesday at 10."], verdict: "ok", reasons: [], hungUp: false },
+  { ...base, id: "s-ok", startTime: day(1, 15, 5), length: 410, title: "Dr. Patel's office", about: ["Appointment moved to Tuesday at 10."], verdict: "ok", reasons: [], hungUp: false, summaryFailed: false },
 ];
 const noEmail = (p: import("@playwright/test").Page) =>
   p.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));

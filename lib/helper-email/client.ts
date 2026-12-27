@@ -25,12 +25,18 @@ export type HelperEmailApiResult =
   | { ok: true; id?: string; alreadySent?: boolean; sentAt?: string }
   | { ok: false; error: string };
 
+/** Issue 383: a send that never answers is a failed send; the STOP line leaves "Emailing…". */
+export const HELPER_EMAIL_TIMEOUT_MS = 10_000;
+
 export async function postHelperEmail(body: HelperEmailPayload): Promise<HelperEmailApiResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), HELPER_EMAIL_TIMEOUT_MS);
   try {
     const response = await sessionFetch(HELPER_EMAIL_ROUTE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
     const parsed = (await response.json()) as HelperEmailApiResult;
     if (!response.ok || !parsed.ok) {
@@ -39,5 +45,7 @@ export async function postHelperEmail(body: HelperEmailPayload): Promise<HelperE
     return parsed;
   } catch {
     return { ok: false, error: "network" };
+  } finally {
+    clearTimeout(timer);
   }
 }

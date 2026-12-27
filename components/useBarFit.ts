@@ -57,8 +57,8 @@ function linesBetween(el: HTMLElement, top: number, bottom: number): number {
  * A button or link with `data-fit-key` keeps keyboard focus when a new state moves it.
  */
 export function useBarFit(
-  { layout, scroller, words, end, bar, lead, strip = false }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
-    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean },
+  { layout, scroller, words, end, bar, lead, strip = false, spareDate = false, prepareBar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
+    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; spareDate?: boolean; prepareBar?: (bar: HTMLElement, short?: boolean) => number },
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
@@ -94,14 +94,17 @@ export function useBarFit(
       let next: BarFit = "fits";
       root.dataset.barFit = next;
       if (strip) root.dataset.strip = root.dataset.stripLines ?? "2";
+      if (spareDate) delete root.dataset.dateLine;
+      // Settle STOP action widths before counting the lines above the bar.
+      const grew = (bar?.current && prepareBar?.(bar.current)) || 0;
       box.scrollTop = 0;
       if (hides()) {
         root.dataset.barFit = next = "pinned";
         const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
         const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + PILL_PAD_PX) + PILL_GAP_PX;
-        const tooFew = () => {
+        const tooFew = (extra = 0) => {
           const area = box.getBoundingClientRect();
-          return linesBetween(text, area.top, area.bottom - pill) < MIN_LINES;
+          return linesBetween(text, area.top, area.bottom - pill + extra) < MIN_LINES;
         };
         // Over a button or link the edge cuts, the pill sits higher (issue 461): count the lines above that.
         const stripTooFew = () => {
@@ -120,8 +123,17 @@ export function useBarFit(
           }
         // The strip gave its room and the words fit after all.
         if (strip && !hides()) root.dataset.barFit = next = "fits";
+        // The date line above STOP gives its room first (designer, PR 489).
+        if (spareDate && tooFew()) {
+          root.dataset.dateLine = "off";
+          if (!hides()) root.dataset.barFit = next = "fits";
+        }
+        // Labels on two or more lines made the bar taller: it gives back what it can, and it never
+        // leaves the screen for that growth alone (issue 488).
+        if (grew && next === "pinned" && bar?.current && tooFew()) prepareBar?.(bar.current, true);
+        if (grew && !hides()) root.dataset.barFit = next = "fits";
         const canUnpin = !bar || !!bar.current;
-        if (next === "pinned" && canUnpin && tooFew()) {
+        if (next === "pinned" && canUnpin && tooFew(grew)) {
           if (lead?.current) {
             root.dataset.barFit = next = "split";
             const roomier = box.getBoundingClientRect();
@@ -175,12 +187,15 @@ export function useBarFit(
     // How many lines the live words may have is settled elsewhere (lib/listening/use-warning-room.ts).
     if (strip) settings.observe(root, { attributes: true, attributeFilter: ["data-strip-lines"] });
     window.addEventListener("resize", onResize);
+    if (prepareBar) document.fonts.addEventListener("loadingdone", measure);
     return () => {
       delete root.dataset.barFit;
       delete root.dataset.strip;
+      delete root.dataset.dateLine;
       observer.disconnect();
       settings.disconnect();
       window.removeEventListener("resize", onResize);
+      if (prepareBar) document.fonts.removeEventListener("loadingdone", measure);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable; the caller names what changes the bar
   }, deps);

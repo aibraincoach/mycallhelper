@@ -11,7 +11,7 @@ import { clampHelperName } from "@/lib/helper";
 import type { ContrastMode } from "./settings";
 import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
-import { isVerbatimQuote } from "./server/scam-check/rules";
+import { isQuoteInText } from "./server/scam-check/rules";
 import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
 
 export type Verdict = "ok" | "careful" | "stop";
@@ -54,6 +54,10 @@ export type CallRecord = {
   hungUp: boolean;
   /** Set when the summary route failed after listening ended. */
   summaryFailed?: boolean;
+  /** Issue 378: a check answered during the call. Missing: no check answered (never checked). */
+  checked?: boolean;
+  /** Length of the finished text when the last answered check was sent. Missing on older records. */
+  checkedUpTo?: number;
   /** Slice 11: sample demo calls must not trigger helper email. */
   demo?: boolean;
   /** ISO timestamp when the helper was emailed successfully (STOP or summary). */
@@ -282,16 +286,27 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
   await txDone(tx);
 }
 
+/** The call with this many more warning signs than its list holds; with none, the key isn't there, nor an old one. */
+function withMore({ moreReasons: _old, ...call }: CallRecord, more: number | undefined): CallRecord {
+  return more ? { ...call, moreReasons: more } : call;
+}
+
 /** Persist in-call verdict before navigating to summary (slice 07 wave C). */
 export async function setCallOutcome(
   callId: string,
-  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean },
+  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number },
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...normalizeCall(existing), ...outcome });
+  if (existing) {
+    const base = normalizeCall(existing);
+    // Issue 384: the live check already kept only quotes that were in the words it heard,
+    // including a line still being spoken. fullText holds completed lines only, so checking
+    // it here would blank a real quote. A finished call is checked again when it is read.
+    store.put(withMore({ ...base, ...outcome }, outcome.moreReasons));
+  }
   await txDone(tx);
 }
 
@@ -329,7 +344,7 @@ export function reasonsAfterSummary(
   inCallVerdict: Verdict,
   summaryVerdict: Verdict,
 ): { reasons: CallReason[]; more: number } {
-  const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
+  const verified = summaryReasons.filter((r) => isQuoteInText(r.quote, call.fullText));
   if (mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return { reasons: verified, more: 0 };
   const { signs } = addReasons(NO_SIGNS, { reasons: [...call.reasons, ...verified], notes: [], highlight: null }, call.fullText);
   const all = everyReason(call.reasons, signs, inCallVerdict === "stop");
@@ -352,16 +367,18 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
   const verdict = mergeVerdict(inCallVerdict, summary.verdict);
   const kept = reasonsAfterSummary(base, summary.reasons, inCallVerdict, summary.verdict);
-  store.put({
+  const summed: CallRecord = {
     ...base,
     title: summary.title,
     about: summary.about,
     verdict,
-    reasons: kept.reasons,
-    moreReasons: kept.more || undefined,
+    reasons: kept.reasons.map((r) =>
+      r.quote && isQuoteInText(r.quote, base.fullText) ? r : { ...r, quote: "" },
+    ),
     todoStates,
     summaryFailed: false,
-  });
+  };
+  store.put(withMore(summed, kept.more));
   await txDone(tx);
 }
 

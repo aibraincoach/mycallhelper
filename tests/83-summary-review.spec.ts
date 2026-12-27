@@ -346,7 +346,7 @@ test.describe("F13: Writing your summary", () => {
       await page.route("**/api/summary", async (route) => {
         await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) });
       });
-      await seed(page, { ...CALL, id: "summary-review-failed", title: "", about: [], reasons: [], verdict: "ok", todoStates: {} });
+      await seed(page, { ...CALL, id: "summary-review-failed", title: "", about: [], reasons: [], verdict: "ok", todoStates: {}, checked: true, checkedUpTo: CALL.fullText.length });
       await page.goto(`${APP}call?id=summary-review-failed&writing=1`);
       const card = page.getByTestId("summary-failed-card");
       await expect(card).toBeVisible({ timeout: 15_000 });

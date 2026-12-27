@@ -56,6 +56,7 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "no-please", id: "lib/i18n/en:when-it-starts-please-tell-them", note: "Owner's courteous voice (issue 252), on the connecting screen (issue 466): keep" },
   { rule: "no-please", id: "lib/i18n/en:please-hang-up", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:please-hang-up-if-anyone-asks-2", note: "Slice 252 PM-approved courteous voice: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-heard-the-words-but-i", note: "Issue 378 designer line, #252 courteous voice: keep" },
 ];
 
 const rows = listAppStrings(ROOT);

@@ -9,7 +9,8 @@
 //   - at most once per MIN_CHECK_INTERVAL_MS (2.5 s) while new speech arrives;
 //   - immediately on each completed transcript line;
 //   - skip when there is no new text since the last request;
-//   - stop checking once the level is STOP;
+//   - stop checking once the level is STOP, unless the shown STOP reason still
+//     has no quote and this call is a finished line (quote-fill, at most 3);
 //   - at most one request in flight. If new text arrives during a request, the
 //     next call after the reply sends ONE request with the latest text (the
 //     interval still applies, so a slow stream of deltas cannot queue up
@@ -33,12 +34,14 @@ export type TriggerInput = {
   /** True when this call is caused by a completed transcript line. */
   completedLine: boolean;
   now: number;
+  /** After STOP, extra checks may go, only on a finished line, while the shown reason has no quote. */
+  needsQuote?: boolean;
 };
 
 export type TriggerDecision = "send" | "skip";
 
 export function decideCheck(input: TriggerInput): TriggerDecision {
-  if (input.level === "stop") return "skip";
+  if (input.level === "stop" && (!input.needsQuote || !input.completedLine)) return "skip";
   if (input.inFlight) return "skip";
   if (!input.text.trim()) return "skip";
   const newText = input.lastSentText === null || input.text !== input.lastSentText;

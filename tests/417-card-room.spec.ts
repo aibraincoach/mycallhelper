@@ -10,7 +10,7 @@ const NOTES = ["Asks how you are.", "Says it will be cut off today."];
 /** The fact in the middle of the list by length, as a usual one. */
 const USUAL = [...FACTS].sort((a, b) => a.says.length - b.says.length)[Math.floor(FACTS.length / 2)];
 
-for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [390, 844, 0]] as const)
+for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [390, 844, 0], [430, 932, 0]] as const)
   test(`the cards keep room for our facts and no more, ${width}x${height}, ${100 + step * 25}%`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await seedSettings(page, { textStep: step, contrast: "normal" });
@@ -50,8 +50,17 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
     const careful = await look(FACTS.map((f) => f.says));
     if (step === 0) await page.screenshot({ path: proofPath(`417-careful-fact-${width}x${height}.png`) });
     console.log(`417 ${width}x${height} ${100 + step * 25}%`, JSON.stringify({ calm, careful, of: FACTS.length }));
-    // On a phone the note and the live words leave the card less than that (issue 465).
-    if (upright) return;
+    // The designer kept the existing phone layout. On the tall 430px phone main
+    // uses the full 344px warning room at 100%; the notes stay at the same height.
+    if (upright) {
+      if (width === 430) {
+        expect(calm.room).toBe(344);
+        expect(careful.room).toBe(calm.room);
+        expect(careful.notes).toBe(calm.notes);
+        expect(careful.fit).toBe(FACTS.length);
+      }
+      return;
+    }
     expect(careful.room, "one height for both cards").toBe(calm.room);
     expect(careful.room, "no more room than the longest fact or the calm words need").toBeLessThanOrEqual(Math.max(careful.most, calm.most) + 2);
     if (step === 0) expect(calm.empty, "little empty room in the calm card").toBeLessThanOrEqual(40);

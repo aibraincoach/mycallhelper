@@ -15,7 +15,7 @@ import { breakerResponse, takeProviderCall } from "@/lib/server/deploy-gate/paid
 import { sameOrigin } from "../deploy-gate/origin";
 import { checkWithFallback, type CheckProviders, type FallbackResult } from "./check-with-fallback";
 import type { CheckLang } from "./service";
-import { isLevel, type Level } from "./rules";
+import { isLevel, isQuoteInText, type Level } from "./rules";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { attachFacts, disabledFacts } from "@/lib/facts/attach";
 
@@ -91,12 +91,16 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
   if (!takeProviderCall("check", now())) return breakerResponse();
   const reqLang = (lang as CheckLang | undefined) ?? "en";
   const result = await check({ text, lastLevel, seq, lang: reqLang });
+  // Issue 384 (designer, 2026-12-26): a quote that is not in the text this check was given is
+  // never sent back — the model's own words never become a quote. The reason and level stay.
+  const verbatim = (rs: NonNullable<typeof result.reasons>) =>
+    rs.map((r) => (r.quote && isQuoteInText(r.quote, text) ? r : { ...r, quote: "" }));
   // #326: after validation, in English, attach checked facts to the warnings.
   // French and Spanish replies come back unchanged, so a card never mixes languages.
   const reasons =
     result.ok && reqLang === "en" && result.level !== undefined
-      ? attachFacts(result.level, result.reasons ?? [], text, disabledFacts())
-      : (result.reasons ?? []);
+      ? attachFacts(result.level, verbatim(result.reasons ?? []), text, disabledFacts())
+      : verbatim(result.reasons ?? []);
   log({
     t: new Date(now()).toISOString(),
     seq,

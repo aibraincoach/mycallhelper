@@ -20,6 +20,7 @@ import { isScriptedSource, scriptedStream, startScriptedListening } from "@/lib/
 import { canResumeCall } from "@/lib/listening/active-call";
 import { useLiveFit } from "@/lib/listening/use-live-fit";
 import { useTallestReason, useWarningRoom } from "@/lib/listening/use-warning-room";
+import { fitActions } from "@/lib/listening/fit-actions";
 import { splitFirstName } from "@/lib/listening/first-name";
 import { hasStartIntent, isReloadOfListening, spendStart } from "@/lib/listening/start-intent";
 import { useSessionLimit } from "@/lib/listening/use-session-limit";
@@ -64,6 +65,8 @@ const CONNECT_SLOW_MS = 8_000;
 const CONNECT_FAIL_MS = 15_000;
 /** The connected cross-fade (bars turn green and fade into the live screen); none under reduced motion. */
 const CONNECT_FADE_MS = 240;
+/** Issue 379 (designer, 2026-12-26): with no check answered 20 seconds after the first words, the bar says "Not checking". */
+const CHECK_WAIT_MS = 20_000;
 
 type ConnectPhase = "connecting" | "connected" | "failed";
 
@@ -268,6 +271,14 @@ export function ListeningScreen() {
   const restartingRef = useRef(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
+  // Issue 379 (designer, 2026-12-26): the bottom bar says "Checking…" until a check has
+  // answered in this session, then "Not checking" 20 seconds after the first words.
+  const [checkAnswered, setCheckAnswered] = useState(false);
+  const checkAnsweredRef = useRef(false);
+  const [wordsHeard, setWordsHeard] = useState(false);
+  const wordsHeardRef = useRef(false);
+  const [checkWaitOver, setCheckWaitOver] = useState(false);
+  const checkWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesWrittenRef = useRef(0);
   /** Issue 242: seconds from the call start for each note, aligned with its index. */
   const noteTimesRef = useRef<number[]>([]);
@@ -308,6 +319,9 @@ export function ListeningScreen() {
   // Issue 435: the one answer to "is the app hearing the call?". When only the advice fails
   // (a d from the check) the words still come in, so that is not in here.
   const notHearing = connectPhase === "connected" && !afterCall && (micStopped || sessionDown || !!stopped);
+  // Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same warning
+  // at once, before reconnecting; the pill says "Not listening" while it reconnects.
+  const restoredWarning = connectPhase !== "connected" && levelState.level !== "ok";
   const shownProblemRef = useRef<ListeningProblemKind | null>(null);
   shownProblemRef.current = shownProblem;
   const retryingRef = useRef(false);
@@ -346,6 +360,17 @@ export function ListeningScreen() {
   );
   const restartMicrophoneRef = useRef<() => Promise<"ok" | "failed" | "superseded">>(async () => "superseded");
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
+  // Issue 379: start the 20-second "no check answered" clock at the first words heard.
+  const armCheckWait = useCallback(() => {
+    if (wordsHeardRef.current) return;
+    wordsHeardRef.current = true;
+    setWordsHeard(true);
+    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
+    checkWaitTimerRef.current = setTimeout(() => {
+      checkWaitTimerRef.current = null;
+      if (!checkAnsweredRef.current) setCheckWaitOver(true);
+    }, CHECK_WAIT_MS);
+  }, []);
   // Issue 195: each connect() is one attempt. A newer attempt, hanging up or leaving the
   // screen supersedes it; a superseded attempt closes what it opened and sets nothing.
   const connectRunRef = useRef(0);
@@ -357,6 +382,14 @@ export function ListeningScreen() {
     const source = sourceRef.current;
     const call = callRef.current;
     if (!source || !call) return false;
+    // Issue 379: a new connection starts with no check answered in this session yet.
+    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
+    checkWaitTimerRef.current = null;
+    checkAnsweredRef.current = false;
+    setCheckAnswered(false);
+    wordsHeardRef.current = false;
+    setWordsHeard(false);
+    setCheckWaitOver(false);
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
@@ -375,14 +408,18 @@ export function ListeningScreen() {
           // Write-through per piece: a reload or crash loses at most this piece.
           void writesRef.current.track(appendFullText(call.id, clean, atSeconds));
           // A completed line goes to the check at once (option C).
-          checkRef.current?.updateText(runningText(), true);
+          checkRef.current?.updateText(runningText(), true, textRef.current.length);
+          // Issue 379: the 20-second "no check answered" clock runs from the first words.
+          armCheckWait();
         },
         onPartial: (_id: string, live: string) => {
           if (!current()) return;
           partialRef.current = live.trim();
           setPartial(partialRef.current);
           // The in-progress turn is part of the running text the check sees.
-          checkRef.current?.updateText(runningText(), false);
+          checkRef.current?.updateText(runningText(), false, textRef.current.length);
+          // Issue 379: the 20-second "no check answered" clock starts on the first partial words too.
+          if (partialRef.current) armCheckWait();
         },
         // Issue 199's stale-session guard first (a superseded session can't seed the next
         // reconnect), then issue 197's seeding: the state on screen, for the next monitor.
@@ -392,6 +429,7 @@ export function ListeningScreen() {
           if (!current() || savingRef.current) return;
           if (!everConnectedRef.current) {
             // Before the first connection this is the connecting state's own problem card.
+            if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
             connectPhaseRef.current = "failed";
             setConnectPhase("failed");
             return;
@@ -453,6 +491,8 @@ export function ListeningScreen() {
       // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
       // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
       setSessionStart(Date.now());
+      // Issue 379: after a reconnect with words already heard, the check for them starts now.
+      if (textRef.current.trim() || partialRef.current.trim()) armCheckWait();
       connectPhaseRef.current = "connected";
       setConnectPhase("connected");
       connectRetryingRef.current = false;
@@ -462,6 +502,7 @@ export function ListeningScreen() {
         // Designer 4:02Z: the timer starts at 0:00 once connected (first connection).
         listeningBarStore.set({ ...bar, connecting: false, connectFailed: false, ...(first ? { startedAt: Date.now() } : {}) });
       }
+      if (source.stream.getAudioTracks()[0]?.readyState === "live") setMicStopped(false);
       if (first) {
         // The bars turn green and cross-fade into the live screen; reduced motion hides the overlay.
         setJustConnected(true);
@@ -476,6 +517,7 @@ export function ListeningScreen() {
       if (!current() || savingRef.current) return false;
       if (!everConnectedRef.current) {
         // The connecting state's own problem card ("I couldn't start listening").
+        if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
         connectPhaseRef.current = "failed";
         setConnectPhase("failed");
         connectRetryingRef.current = false;
@@ -490,7 +532,7 @@ export function ListeningScreen() {
       setProblem(kind);
       return false;
     }
-  }, [endRetry]);
+  }, [endRetry, armCheckWait]);
 
   // Designer connecting state: "Try again" on the failed card. The card stays until it really
   // connects; the button says "Trying again…" with aria-busy while the attempt runs.
@@ -499,6 +541,31 @@ export function ListeningScreen() {
     connectRetryingRef.current = true;
     setConnectRetrying(true);
     if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+    const track = sourceRef.current?.stream.getAudioTracks()[0];
+    if (!sourceRef.current || track?.readyState === "ended") {
+      // The old microphone has ended: open a new one, then connect. Leaving supersedes this open.
+      const before = connectRunRef.current;
+      sourceRef.current?.stop();
+      sourceRef.current = null;
+      try {
+        const demo = callRef.current?.demo === true;
+        const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+        if (before !== connectRunRef.current || savingRef.current) {
+          source.stop();
+          connectRetryingRef.current = false;
+          setConnectRetrying(false);
+          return false;
+        }
+        sourceRef.current = source;
+      } catch (error) {
+        connectRetryingRef.current = false;
+        setConnectRetrying(false);
+        if (before !== connectRunRef.current || savingRef.current) return false;
+        const kind = error instanceof AudioSourceError ? error.kind : "b";
+        router.replace(`/problem?kind=${kind}`);
+        return false;
+      }
+    }
     const attempt = connect();
     const run = connectRunRef.current;
     connectRetryTimerRef.current = setTimeout(() => {
@@ -516,7 +583,7 @@ export function ListeningScreen() {
       setConnectRetrying(false);
     }
     return ok;
-  }, [connect]);
+  }, [connect, router]);
 
   // Issue 144: "Try again" after the phone cut the microphone off (state f): the
   // same call carries on with a fresh microphone and a new session; notes and
@@ -624,7 +691,14 @@ export function ListeningScreen() {
     // The stopped card gives way to the session: to listening when it opens, to the
     // existing failure card (d, or c offline) when it fails.
     setStopped(null);
-    if (!ok || savingRef.current) return;
+    if (!ok) {
+      // The new microphone opened but listening did not start: do not leave it live.
+      const source = sourceRef.current;
+      source?.stop();
+      if (source && sourceRef.current === source) sourceRef.current = null;
+      return;
+    }
+    if (savingRef.current) return;
     setMicStopped(false);
     setRetryFailed(false);
   }, [connect, router]);
@@ -755,7 +829,8 @@ export function ListeningScreen() {
       const realMicrophone = !scriptedRef.current && !demoSample && !fixture;
       if (realMicrophone && !hasStartIntent()) {
         // Without a press, only a real reload of a call still live resumes it.
-        const live = isReloadOfListening() && (await hasResumableCall());
+        // Storage that cannot be read is treated as no live call: One more step, never a blank page.
+        const live = isReloadOfListening() && (await hasResumableCall().catch(() => false));
         if (cancelled) return;
         if (!live) {
           spendStart();
@@ -783,7 +858,17 @@ export function ListeningScreen() {
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
       sourceRef.current = source;
-      const call = await openCall(demoSample);
+      let call: CallRecord;
+      try {
+        call = await openCall(demoSample);
+      } catch {
+        // The call could not be made or read on this device. Nothing can be saved, so nothing may listen.
+        if (sourceRef.current === source) sourceRef.current = null;
+        source.stop();
+        if (cancelled) return;
+        router.replace("/problem?kind=d");
+        return;
+      }
       if (cancelled) return;
       callRef.current = call;
       // Issue 345: a real call clears the remembered sample start; a sample keeps it.
@@ -874,6 +959,16 @@ export function ListeningScreen() {
     const client = createCheckClient(
       {
       onLevel: (next) => {
+        // Issue 379: a check answered in this session; the bar may now say "No warning signs".
+        if (next.notesSeq >= 0 && !checkAnsweredRef.current) {
+          checkAnsweredRef.current = true;
+          setCheckAnswered(true);
+          setCheckWaitOver(false);
+          if (checkWaitTimerRef.current) {
+            clearTimeout(checkWaitTimerRef.current);
+            checkWaitTimerRef.current = null;
+          }
+        }
         levelRef.current = next;
         // V4-3: queue the visible change so warnings and new lines never land together.
         // STOP is never held back: it shows at once, with its notes (the causing line and
@@ -970,7 +1065,7 @@ export function ListeningScreen() {
       { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current, lang },
     );
     checkRef.current = client;
-    if (textRef.current.trim()) client.updateText(runningText(), true);
+    if (textRef.current.trim()) client.updateText(runningText(), true, textRef.current.length);
     return () => {
       if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
       queueTimerRef.current = null;
@@ -987,6 +1082,7 @@ export function ListeningScreen() {
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
       if (justConnectedTimerRef.current) clearTimeout(justConnectedTimerRef.current);
+      if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
     },
     [],
   );
@@ -998,6 +1094,7 @@ export function ListeningScreen() {
     const slow = setTimeout(() => setConnectSlow(true), CONNECT_SLOW_MS);
     const fail = setTimeout(() => {
       if (connectPhaseRef.current === "connecting") {
+        if (sourceRef.current?.stream.getAudioTracks()[0]?.readyState === "ended") setMicStopped(true);
         connectPhaseRef.current = "failed";
         setConnectPhase("failed");
       }
@@ -1012,19 +1109,39 @@ export function ListeningScreen() {
   // when the failed card replaces the connecting bar.
   useEffect(() => {
     if (!cleared) return;
-    if (connectPhase === "connecting") cancelRef.current?.focus();
-    else if (connectPhase === "failed") retryButtonRef.current?.focus();
-  }, [cleared, connectPhase]);
+    if (connectPhase === "connecting") {
+      // Issue 382: with a restored warning there is no Cancel to focus; focus goes where it does
+      // after a failed reconnect (the warning's own button, in view).
+      if (restoredWarning) {
+        // Designer, PR 495: after a reload, focus the warning heading, never I hung up or Stop.
+        const focusHead = () => document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head")?.focus({ preventScroll: true });
+        focusHead();
+        requestAnimationFrame(focusHead);
+      } else cancelRef.current?.focus();
+    } else if (connectPhase === "failed") {
+      // Issue 382: with a restored warning, keep the person at the warning heading, never on
+      // I hung up, Stop, or Try again under it.
+      if (restoredWarning) {
+        const focusHead = () => document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head")?.focus({ preventScroll: true });
+        focusHead();
+        requestAnimationFrame(focusHead);
+      } else retryButtonRef.current?.focus();
+    }
+  }, [cleared, connectPhase, restoredWarning]);
 
   // A failed Try again gives focus back to Try again when it re-enables (a disabled button
   // loses focus), unless the person has moved on to something else.
   useEffect(() => {
     if (retryWasBusyRef.current && !connectRetrying) {
       const active = document.activeElement;
-      if (!active || active === document.body || active === retryButtonRef.current) retryButtonRef.current?.focus();
+      if (restoredWarning) {
+        if (!active || active === document.body || active === retryButtonRef.current) {
+          document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head")?.focus({ preventScroll: true });
+        }
+      } else if (!active || active === document.body || active === retryButtonRef.current) retryButtonRef.current?.focus();
     }
     retryWasBusyRef.current = connectRetrying;
-  }, [connectRetrying]);
+  }, [connectRetrying, restoredWarning]);
 
   // Issue 144: back from the background or a locked screen. The phone suspends
   // audio there: resume it, and check the microphone is still live.
@@ -1115,11 +1232,14 @@ export function ListeningScreen() {
     const stoppedElapsedMs = stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
     const connectingOn = connectPhase === "connecting";
     const connectFailedOn = connectPhase === "failed";
+    // Issue 382: while reconnecting or after a failed reconnect with a restored warning, the
+    // pill says "Not listening".
+    const notHearingOn = notHearing || restoredWarning;
     if (
       bar &&
       (!!bar.stopShowing !== stopShowing ||
         (bar.problem ?? null) !== shownProblem ||
-        !!bar.notHearing !== notHearing ||
+        !!bar.notHearing !== notHearingOn ||
         (bar.problemAnnouncement ?? "") !== announcement ||
         !!bar.stopped !== stoppedOn ||
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
@@ -1131,7 +1251,7 @@ export function ListeningScreen() {
         ...bar,
         stopShowing,
         problem: shownProblem,
-        notHearing,
+        notHearing: notHearingOn,
         problemAnnouncement: announcement,
         stopped: stoppedOn,
         stoppedElapsedMs,
@@ -1140,7 +1260,7 @@ export function ListeningScreen() {
         connectFailed: connectFailedOn,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notHearing, announcement, stopped, bottomBar, connectPhase, afterCall]);
+  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, bottomBar, connectPhase, afterCall]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1151,17 +1271,32 @@ export function ListeningScreen() {
     stopEmailStartedRef.current = true;
     setStopEmailSending(true);
     void (async () => {
-      // #73: the record still says "ok" mid-call; send what STOP is showing now.
-      await sendHelperEmailForCall(call, helperRecord, "stop", {
-        verdict: "stop",
-        reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
-      });
-      const updated = await getCall(call.id);
-      if (updated) {
-        callRef.current = updated;
-        setEmailFields({ helperEmailedAt: updated.helperEmailedAt, helperEmailFailed: updated.helperEmailFailed });
+      try {
+        // #73: the record still says "ok" mid-call; send what STOP is showing now.
+        // Issue 383: the line follows the send result (sent or failed), never "a send was started";
+        // the request has a time limit, so a hung send leaves "Emailing…" and shows the failure line.
+        const result = await sendHelperEmailForCall(call, helperRecord, "stop", {
+          verdict: "stop",
+          reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
+        });
+        // The storage read can fail after the send went; the line still follows the result.
+        const updated = await getCall(call.id).catch(() => undefined);
+        if (updated) callRef.current = updated;
+        if (result === "skipped") {
+          // Issue 383: a skip is not a send still going. Show sent or failed from the record.
+          if (updated?.helperEmailedAt || updated?.helperEmailFailed) {
+            setEmailFields({ helperEmailedAt: updated.helperEmailedAt, helperEmailFailed: updated.helperEmailFailed });
+          }
+          return;
+        }
+        if (result === "sent") {
+          setEmailFields({ helperEmailedAt: updated?.helperEmailedAt ?? new Date().toISOString(), helperEmailFailed: undefined });
+        } else {
+          setEmailFields({ helperEmailedAt: updated?.helperEmailedAt, helperEmailFailed: true });
+        }
+      } finally {
+        setStopEmailSending(false);
       }
-      setStopEmailSending(false);
     })();
   }, [levelState.level, ready]);
 
@@ -1223,12 +1358,41 @@ export function ListeningScreen() {
           } else if (fromCheck) {
             checkRef.current?.resume();
           } else {
-            const attempt = connect();
-            const run = connectRunRef.current;
-            // Issue 195: only the current attempt answers this press; a superseded one never fails it.
-            void attempt.then((ok) => {
-              if (run === connectRunRef.current) endRetry(!ok);
-            });
+            // A failed Start again stops the microphone, so Try again opens it again before connecting.
+            // Leaving, or a later press, supersedes this open the same way Start again does.
+            const mine = (connectRunRef.current += 1);
+            void (async () => {
+              if (!sourceRef.current) {
+                try {
+                  const demo = callRef.current?.demo === true;
+                  const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+                  if (mine !== connectRunRef.current || savingRef.current) {
+                    source.stop();
+                    return;
+                  }
+                  sourceRef.current = source;
+                } catch (error) {
+                  if (mine !== connectRunRef.current || savingRef.current) return;
+                  endRetry(true);
+                  const kind = error instanceof AudioSourceError ? error.kind : "b";
+                  router.replace(`/problem?kind=${kind}`);
+                  return;
+                }
+              }
+              if (mine !== connectRunRef.current || savingRef.current) return;
+              const attempt = connect();
+              const run = connectRunRef.current;
+              // Issue 195: only the current attempt answers this press; a superseded one never fails it.
+              void attempt.then((ok) => {
+                if (run !== connectRunRef.current) return;
+                if (!ok) {
+                  const source = sourceRef.current;
+                  source?.stop();
+                  if (source && sourceRef.current === source) sourceRef.current = null;
+                }
+                endRetry(!ok);
+              });
+            })();
           }
         },
       };
@@ -1258,8 +1422,6 @@ export function ListeningScreen() {
       stopEmail = { phase: "sent", helperName, emailedAt: emailFields.helperEmailedAt };
     } else if (emailFields.helperEmailFailed) {
       stopEmail = { phase: "failed", helperName };
-    } else if (stopEmailStartedRef.current) {
-      stopEmail = { phase: "sending", helperName };
     }
   }
   const fitKey = [
@@ -1374,14 +1536,37 @@ export function ListeningScreen() {
   // and never in calm: Stop stays on screen.
   const cardRef = useRef<HTMLDivElement>(null);
   const cardEndRef = useRef<HTMLSpanElement>(null);
+  // Issue 382: the end of the connecting/problem card under a restored warning, for "More below".
+  const connectEndRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const noBarRef = useRef<HTMLDivElement>(null);
-  const cardShown = cleared && connectPhase === "connected" && !afterCall;
+  const afterBarRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = afterBarRef.current;
+    if (!bar) return;
+    const measure = () => fitActions(bar);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    const settings = new MutationObserver(measure);
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
+    document.fonts.addEventListener("loadingdone", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      settings.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [!!afterCall, afterCall?.held, afterCall?.opening, t.listening.v4.after]);
+  // Issue 382: while a restored warning is on screen (reconnecting or failed reconnect), the
+  // card, its fit and "More below" work as when connected, so nothing jumps when it connects.
+  const cardShown = cleared && (connectPhase === "connected" || restoredWarning) && !afterCall;
   // The live words, on every screen of a call but STOP.
   const liveShown = cardShown && levelState.level !== "stop";
   const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
   const calmCard = cardName === "ok" || cardName === "say-this";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown]);
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, spareDate: levelState.level === "stop", prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop]);
   const v4 = t.listening.v4;
   useWarningRoom(
     rootRef,
@@ -1404,8 +1589,15 @@ export function ListeningScreen() {
   const f = t.format;
   const metaLine = metaDate === null ? null : isDemo ? t.listening.v4.metaSample(metaDate) : t.listening.v4.metaCall(metaDate);
   // Issue 435: a call with no title of its own never says "Listening" while the app can't hear.
-  const plainTitle = notHearing ? t.listening.v4.notListening : words.listening;
-  const calmChip = levelState.level === "ok" && !problemShowing && !quietCard;
+  // Issue 382: while reconnecting with a restored warning, the same title as the connected
+  // screen ("Not listening"), so the card does not jump when it connects.
+  const plainTitle = notHearing || restoredWarning ? t.listening.v4.notListening : words.listening;
+  // Issue 379 (designer, 2026-12-26): in calm, "Checking…" until a check has answered in this
+  // session; "Not checking" 20 seconds after the first words with no answer; then the tick.
+  const calmSpace = levelState.level === "ok" && !problemShowing && !quietCard;
+  const calmChip = calmSpace && checkAnswered;
+  const checkingChip = calmSpace && !checkAnswered && !(wordsHeard && checkWaitOver);
+  const notCheckingChip = calmSpace && !checkAnswered && wordsHeard && checkWaitOver;
   const stopChip = levelState.level === "stop";
   const connected = connectPhase === "connected";
   const connecting = connectPhase === "connecting";
@@ -1444,11 +1636,11 @@ export function ListeningScreen() {
             ? t.listening.v4.after.realTitle
             : isDemo
               ? plainTitle
-              : connected
+              : connected || restoredWarning
                 ? callRef.current?.title?.trim() || plainTitle
                 : words.connecting.title}
         </h1>
-        {connecting && !isDemo ? (
+        {connecting && !isDemo && !restoredWarning ? (
           <p className="listen-tell-them" data-testid="connecting-tell-them">
             {words.connecting.tellThem}
           </p>
@@ -1502,9 +1694,36 @@ export function ListeningScreen() {
             />
           </>
         ) : (
-          /* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing
+          <>
+          {/* Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same
+              warning card at once, before reconnecting, and it stays if the reconnect fails; the
+              problem card waits under it. It leaves only through "I hung up", "This is a false
+              alarm", or the person ending the call. */}
+          {restoredWarning ? (
+            <AdvicePanel
+              state={levelState}
+              problem={null}
+              notHearing={null}
+              helper={helper}
+              personSet={personSet}
+              stopEmail={stopEmail}
+              showReminder={false}
+              justSaid={justSaid}
+              quiet={false}
+              onSaidIt={onSaidIt}
+              onHungUp={() => void endListening(true)}
+              onFalseAlarm={onFalseAlarm}
+              saving={saving}
+              after={afterCall}
+              live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
+              cardRef={cardRef}
+              endRef={cardEndRef}
+              notesShown={false}
+            />
+          ) : null}
+          {/* Designer 4:02Z: the connecting state in the notes area (same shell, so nothing
              jumps when it connects): five grey bars pulsing, "Connecting…" and the hint, then
-             the failed card after 15 s or any error. Never claims to hear the call. */
+             the failed card after 15 s or any error. Never claims to hear the call. */}
           <section
             className="notes listen-connect-area"
             data-notes
@@ -1531,9 +1750,9 @@ export function ListeningScreen() {
               <div className="listen-connect-failed-wrap">
                 <div className="listen-connect-failed problem-card" data-testid="listen-connect-failed">
                   <h2 className="problem-title">
-                    <span>{words.connecting.failedTitle}</span>
+                    <span>{micStopped ? t.problems.f.title : words.connecting.failedTitle}</span>
                   </h2>
-                  <p className="problem-text">{words.connecting.failedText}</p>
+                  <p className="problem-text">{micStopped ? t.problems.f.text : words.connecting.failedText}</p>
                 </div>
                 <button
                   ref={retryButtonRef}
@@ -1551,7 +1770,10 @@ export function ListeningScreen() {
                 </button>
               </div>
             )}
+            {/* The notes box can shrink and clip its end; this line is the real end More below watches. */}
+            <span ref={connectEndRef} className="v4-card-end" aria-hidden="true" />
           </section>
+          </>
         )}
         {justConnected ? (
           <div className="listen-connect-leaving" aria-hidden="true" data-testid="listen-connect-leaving">
@@ -1559,9 +1781,13 @@ export function ListeningScreen() {
           </div>
         ) : null}
       </div>
-      {cardShown && (levelState.level !== "stop" || barFit !== "fits") ? (
+      {cardShown && (levelState.level !== "stop" || restoredWarning || barFit !== "fits") ? (
         <div className="listen-more" data-for={cardName} data-row={levelState.level !== "ok" && notHearing ? "on" : undefined}>
-          {levelState.level !== "stop" ? (
+          {restoredWarning ? (
+            /* Issue 382: under a restored warning the connecting/problem card is the last thing
+               in the body; "More below" points at its end. */
+            <MoreBelow key={`${cardName}-restored`} target={connectEndRef} scroller={bodyRef} />
+          ) : levelState.level !== "stop" ? (
             <CardBelow key={`${cardName}-${notHearing}`} scroller={bodyRef} end={cardEndRef} bar={barFit === "unpinned" ? barRef : undefined} />
           ) : barFit === "pinned" ? (
             <MoreBelow key={`${cardName}-${notHearing}`} target={cardEndRef} scroller={bodyRef} />
@@ -1575,11 +1801,14 @@ export function ListeningScreen() {
       {/* Bottom bar: on tall screens, the quiet thumb bar with status chip, timer and black
           pill Stop (phone: fixed 88px top hairline; laptop: floating white pill). Cleared when
           initial connect fails so the problem card is the only message. */}
-      {(bottomBar || (connected && stopChip) || afterCall) && !connectFailed ? (
-        connected ? (
+      {/* Issue 382: with a restored warning the warning's own bar shows while reconnecting and
+          after a failed reconnect (STOP: I hung up + Call Sarah; Be careful: the status bar with
+          Stop), the same as when connected. */}
+      {(restoredWarning ? stopChip || bottomBar : (bottomBar || (connected && stopChip) || afterCall) && !connectFailed) ? (
+        connected || restoredWarning ? (
           afterCall ? (
             /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
-            <div key="after-bar" className="listen-bar v4-after-bar" data-testid="listen-bar">
+            <div key="after-bar" ref={afterBarRef} className="listen-bar v4-after-bar" data-testid="listen-bar">
               {afterCall.held || afterCall.opening ? (
                 <button
                   key="after-see"
@@ -1589,7 +1818,7 @@ export function ListeningScreen() {
                   disabled={afterCall.opening}
                   data-testid="after-see"
                 >
-                  {t.listening.v4.after.seeSummary}
+                  <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
                 </button>
               ) : (
                 <>
@@ -1604,7 +1833,7 @@ export function ListeningScreen() {
                     }}
                     data-testid="after-stay"
                   >
-                    {t.listening.v4.after.stayHere}
+                    <span className="v4-action-label">{t.listening.v4.after.stayHere}</span>
                   </button>
                   <button
                     key="after-open"
@@ -1613,7 +1842,7 @@ export function ListeningScreen() {
                     onClick={() => setAfterCall((a) => (a ? { ...a, opening: true } : a))}
                     data-testid="after-open"
                   >
-                    {t.listening.v4.after.openNow}
+                    <span className="v4-action-label">{t.listening.v4.after.openNow}</span>
                   </button>
                 </>
               )}
@@ -1630,7 +1859,7 @@ export function ListeningScreen() {
                 disabled={saving}
                 data-testid="i-hung-up"
               >
-                {saving ? a.stop.saving : a.stop.hungUp}
+                <span className="v4-action-label">{saving ? a.stop.saving : a.stop.hungUp}</span>
               </button>
               {personSet && helper?.phone ? (
                 <a
@@ -1638,8 +1867,7 @@ export function ListeningScreen() {
                   href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
                   data-testid="stop-call"
                 >
-                  {a.stop.call.short}
-                  {splitFirstName(helper.name).first}
+                  <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
                 </a>
               ) : null}
             </div>
@@ -1651,6 +1879,15 @@ export function ListeningScreen() {
                   <path d="M5 12l5 5 9-10" />
                 </svg>
                 {a.calm.title.short}
+              </span>
+            ) : checkingChip ? (
+              <span className="bar-status bar-status-checking" data-testid="bar-status">
+                {t.listening.v4.checking}
+              </span>
+            ) : notCheckingChip ? (
+              <span className="bar-status bar-status-off" data-testid="bar-status">
+                <NotHearingMark className="bar-status-mark" />
+                {t.listening.v4.notChecking}
               </span>
             ) : stopChip ? (
               <span className="bar-status bar-status-stop" data-testid="bar-status">

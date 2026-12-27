@@ -100,7 +100,15 @@ export function useWarningRoom(
       const lines = same?.lines ?? (moves(one) < moves(one - line) ? "1" : "2");
       const room = lines === "1" ? one : one - line;
       const withRow = room - row >= careful;
-      const need = same?.need ?? Math.ceil(Math.max(calm, careful, FACTS.map((f) => carefulWith(f.says, "reason-why reason-fact")).sort((a, b) => a - b)[Math.ceil(FACTS.length * FACTS_THAT_FIT) - 1]));
+      // The designer kept the phone layout; only wider screens cap their room to the facts.
+      const need = window.innerWidth < 500
+        ? Infinity
+        : same?.need ?? Math.ceil(Math.max(
+            calm,
+            careful,
+            FACTS.map((f) => carefulWith(f.says, "reason-why reason-fact"))
+              .sort((a, b) => a - b)[Math.ceil(FACTS.length * FACTS_THAT_FIT) - 1],
+          ));
       const now = Math.max(0, Math.min(need, Math.floor(withRow ? room - row : room)));
       const next = same && same.withRow === withRow ? Math.min(same.room, now) : now;
       kept.current = { key, lines, withRow, room: next, need, calm: level !== "careful" };
