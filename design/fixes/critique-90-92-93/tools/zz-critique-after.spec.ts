@@ -1,7 +1,7 @@
 import fs from "node:fs";
-import { test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
-import { openScripted, routeChecks, SARAH } from "./listening-script";
+import { test } from "../../../../tests/fixtures";
+import { APP, seedSettings, waitForHydration } from "../../../../tests/helpers";
+import { openScripted, routeChecks, SARAH } from "../../../../tests/listening-script";
 const OUT = "/home/user/crit2/after"; fs.mkdirSync(OUT, { recursive: true });
 const BRAND = fs.readFileSync("/tmp/brand-app.css", "utf8");
 const FIX = `
@@ -36,7 +36,7 @@ const M: [string, number, number, number, "normal" | "high"][] = [["missing-ipad
 for (const [id, w, h, step, c] of M) test(id, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h }); await seedSettings(page, { textStep: step, contrast: c }); await visited(page);
   await page.goto(`${APP}call?id=abc123`); await page.getByText("Call not found.").waitFor(); await style(page);
-  await page.evaluate((html) => { const p = [...document.querySelectorAll("p")].find(e => e.textContent === "Call not found."); p!.outerHTML = html; }, MISSING);
+  await page.evaluate((html: string) => { const p = [...document.querySelectorAll("p")].find(e => e.textContent === "Call not found."); p!.outerHTML = html; }, MISSING);
   await page.waitForTimeout(200);
   const fit = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, sh: document.documentElement.scrollHeight, btnBottom: Math.round(document.querySelector("a.button-primary")!.getBoundingClientRect().bottom) }));
   fs.writeFileSync(`${OUT}/${id}.json`, JSON.stringify(fit));

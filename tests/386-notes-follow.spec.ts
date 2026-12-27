@@ -63,7 +63,7 @@ for (const mark of ["tap", "wheel-down at the end", "End key at the end"] as con
     await say(page, SAMPLE_LINES[1]);
     await expect(page.getByTestId("note")).toHaveCount(9, { timeout: 15_000 });
     const tall = page.getByTestId("note").last();
-    expect(await tall.evaluate((el) => el.offsetHeight > 99)).toBe(true);
+    expect(await tall.evaluate((el) => (el as HTMLElement).offsetHeight > 99)).toBe(true);
     await expect(page.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(1);
 
     // A short note arrives next: the notes have their own box again and still follow it into view.

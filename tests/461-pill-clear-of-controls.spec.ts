@@ -230,7 +230,7 @@ const NOTE_SIZES = [[320, 568], [360, 640], [360, 780], [375, 667], [390, 844], 
 for (const lang of ["en", "fr", "es"] as const)
   for (const card of ["quiet", "problem", "careful, not hearing"] as const)
     test(`"Notes below" over a cut button lies on no card word: ${card}, ${lang}`, async ({ page }) => {
-      test.setTimeout(360_000);
+      test.setTimeout(110_000);
       await openCard(page, card, lang);
       for (const [width, height] of NOTE_SIZES)
         for (const step of [0, 1, 2, 3, 4]) {

@@ -100,7 +100,7 @@ for (const lang of ["en", "fr", "es"] as const)
         const pin = button.parentElement!;
         const pinned = getComputedStyle(pin).position === "fixed";
         const last = pinned ? [...document.querySelectorAll('[data-testid="demo-start-screen"] li')].pop()! : button;
-        return Math.round(last.getBoundingClientRect().bottom - (pinned ? pin.getBoundingClientRect().top : window.innerHeight));
+        return last.getBoundingClientRect().bottom - (pinned ? window.innerHeight - pin.offsetHeight : window.innerHeight);
       });
     const shown: string[] = [];
     for (const [width, height] of SIZES)
@@ -122,7 +122,7 @@ for (const lang of ["en", "fr", "es"] as const)
         });
         expect.soft(look, `${cell}: the volume line grows with the text; the label wraps evenly`).toMatchObject({ hint: [17, 21.25, 22, 22, 22][step], color: "rgb(74, 75, 70)", wrap: "balance", over: 0 });
         expect.soft(look.uneven, `${cell}: no short last line`).toBeGreaterThan(0.4);
-        const hidden = (await under()) > 2;
+        const hidden = (await under()) > 1;
         await expect.soft(pill, `${cell}: the pill shows exactly when words are hidden`).toHaveCount(hidden ? 1 : 0);
         if (!hidden || !(await pill.count())) continue;
         shown.push(`${width}@${100 + step * 25}`);

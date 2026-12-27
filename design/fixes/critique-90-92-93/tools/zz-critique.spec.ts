@@ -1,7 +1,7 @@
 import fs from "node:fs";
-import { test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
-import { openScripted, routeChecks, SARAH } from "./listening-script";
+import { test } from "../../../../tests/fixtures";
+import { APP, seedSettings, waitForHydration } from "../../../../tests/helpers";
+import { openScripted, routeChecks, SARAH } from "../../../../tests/listening-script";
 const OUT = "/home/user/crit2"; fs.mkdirSync(OUT, { recursive: true });
 const CSS = fs.readFileSync("/tmp/brand-app.css", "utf8");
 const cs = (sel: string, props: string[]) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const s = getComputedStyle(e); return Object.fromEntries(${JSON.stringify(props)}.map(p => [p, s.getPropertyValue(p)])); })()`;
