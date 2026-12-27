@@ -293,3 +293,82 @@ for (const lang of ["en", "fr", "es"] as const) {
     }
   });
 }
+
+// PM correction on PR 521: English at 320x568, 100 to 200%, must keep every
+// box the same as on main. The 320px stat padding had no language scope.
+const MAIN_BOXES = path.join(__dirname, "432-english-main-boxes.json");
+const WRITE_MAIN_BOXES = process.env.MCH_432_WRITE_MAIN_BOXES === "1";
+
+type Box = { path: string; x: number; y: number; w: number; h: number };
+
+async function pageBoxes(page: import("@playwright/test").Page): Promise<Box[]> {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  return page.evaluate(() => {
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const pathOf = (el: Element) => {
+      const parts: string[] = [];
+      let node: Element | null = el;
+      while (node && node !== document.documentElement) {
+        const parent = node.parentElement;
+        const idx = parent ? [...parent.children].indexOf(node) : 0;
+        parts.push(`${node.tagName.toLowerCase()}:${idx}`);
+        node = parent;
+      }
+      return parts.reverse().join("/");
+    };
+    return [...document.body.querySelectorAll("*")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { path: pathOf(el), x: round(r.x), y: round(r.y), w: round(r.width), h: round(r.height) };
+    });
+  });
+}
+
+function boxDiffs(got: Box[], want: Box[]): string[] {
+  const diffs: string[] = [];
+  if (got.length !== want.length) diffs.push(`element count ${got.length} vs main ${want.length}`);
+  const n = Math.min(got.length, want.length);
+  for (let i = 0; i < n; i += 1) {
+    const a = got[i];
+    const b = want[i];
+    if (a.path !== b.path) diffs.push(`${a.path} vs main ${b.path}`);
+    for (const key of ["x", "y", "w", "h"] as const) {
+      if (Math.abs(a[key] - b[key]) > 0.6) diffs.push(`${a.path} ${key} ${a[key]} vs main ${b[key]}`);
+    }
+  }
+  return diffs;
+}
+
+test("English front page and My calls keep the same boxes as main at 320x568, 100 to 200%", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seed(page, { helper: SARAH_PHONE, calls: [seededCalls("en").careful] });
+  const captured: Record<string, Box[]> = {};
+  const mainBoxes: Record<string, Box[]> = WRITE_MAIN_BOXES
+    ? {}
+    : (JSON.parse(fs.readFileSync(MAIN_BOXES, "utf8")) as Record<string, Box[]>);
+
+  for (const step of STEPS) {
+    const pct = 100 + step * 25;
+    await seedSettings(page, { textStep: step, contrast: "normal" });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    const front = await pageBoxes(page);
+    captured[`front-${pct}`] = front;
+    if (!WRITE_MAIN_BOXES) {
+      expect(boxDiffs(front, mainBoxes[`front-${pct}`] ?? []), `English front ${pct}% boxes match main`).toEqual([]);
+    }
+
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.getByTestId("helper-line").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const calls = await pageBoxes(page);
+    captured[`mycalls-${pct}`] = calls;
+    if (!WRITE_MAIN_BOXES) {
+      expect(boxDiffs(calls, mainBoxes[`mycalls-${pct}`] ?? []), `English My calls ${pct}% boxes match main`).toEqual([]);
+    }
+  }
+
+  if (WRITE_MAIN_BOXES) fs.writeFileSync(MAIN_BOXES, `${JSON.stringify(captured, null, 2)}\n`);
+});
