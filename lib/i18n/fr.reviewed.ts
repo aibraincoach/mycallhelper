@@ -332,6 +332,7 @@ export const frReviewed: ReviewedFlags = {
   "listening.connecting.tryingAgain": false,
   "listening.connecting.goBack": false,
   "listening.connecting.cancel": false,
+  "listening.connecting.close": false,
   "listening.stopButton": false,
   "listening.hangUpRule": false,
   "listening.v4.watchFor": false,
