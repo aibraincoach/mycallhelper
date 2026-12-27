@@ -874,6 +874,34 @@
   color: var(--color-ink-muted);
 }
 
+/* Issue 311: designer line and underlined olive link, under the practice title. */
+.practiceAddLine {
+  margin: calc(8px * var(--text-scale)) 0 0;
+  font-family: var(--font-family);
+  font-weight: 400;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+.practiceAddLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  margin-top: calc(4px * var(--text-scale));
+  font-family: var(--font-family);
+  font-weight: 400;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.practiceAddLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .practiceStart {
   margin-top: calc(12px * var(--text-scale));
   width: 100%;
@@ -904,7 +932,9 @@
 }
 
 :global([data-contrast="high"]) .practiceLine1,
-:global([data-contrast="high"]) .practiceLine2 {
+:global([data-contrast="high"]) .practiceLine2,
+:global([data-contrast="high"]) .practiceAddLine,
+:global([data-contrast="high"]) .practiceAddLink {
   color: var(--color-sc-ink);
 }
 
