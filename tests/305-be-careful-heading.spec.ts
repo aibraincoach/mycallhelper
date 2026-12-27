@@ -71,9 +71,10 @@ async function measure(page: Page) {
         range.setEnd(node, i + 1);
         const box = range.getBoundingClientRect();
         if (box.width === 0 && box.height === 0) continue;
-        if (box.left < cr.left - 0.5 || box.right > cr.right + 0.5 || box.top < hr.top - 1 || box.bottom > hr.bottom + 1) {
-          cut.push(value[i]);
-        }
+        // A letter is cut when it leaves the card, or when the heading clips it.
+        const clips = cs.overflow !== "visible" || cs.overflowX !== "visible" || cs.overflowY !== "visible";
+        if (box.left < cr.left - 0.5 || box.right > cr.right + 0.5) cut.push(value[i]);
+        else if (clips && (box.top < hr.top - 1 || box.bottom > hr.bottom + 1)) cut.push(value[i]);
       }
     }
     return {
