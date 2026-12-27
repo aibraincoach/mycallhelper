@@ -872,4 +872,69 @@ test.describe("381 regression: hearing stops during STOP", () => {
     await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
     await expect(page.getByTestId("status-stop")).toBeVisible();
   });
+
+  test("382 whenever a warning's words are cut, More below shows, STOP and Be careful, live and after a reload", async ({
+    page,
+  }) => {
+    test.setTimeout(360_000);
+    let cutCells = 0;
+    for (const level of ["stop", "careful"] as const) {
+      for (const step of [0, 1, 2, 3, 4]) {
+        const cell = `${level}-320x568-${100 + step * 25}%`;
+        await page.setViewportSize({ width: 320, height: 568 });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await page.evaluate(() => sessionStorage.clear());
+        await openRealToLevel(page, level);
+
+        const wordsCut = () =>
+          page.evaluate((which) => {
+            const body = document.querySelector<HTMLElement>(".listening-body");
+            const card = document.querySelector<HTMLElement>(which === "stop" ? ".v4-stop" : ".v4-careful");
+            if (!body || !card) return false;
+            const box = body.getBoundingClientRect();
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              if (!node.textContent?.trim()) continue;
+              range.selectNodeContents(node);
+              for (const r of range.getClientRects()) {
+                if (r.width > 2 && (r.bottom > box.bottom + 1 || r.top < box.top - 1)) return true;
+              }
+            }
+            return false;
+          }, level);
+        const pillShows = () =>
+          page.evaluate(() => {
+            const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+            if (!pill || pill.dataset.shown !== "true" || pill.dataset.place === "wait") return false;
+            const cs = getComputedStyle(pill);
+            return cs.opacity === "1" && cs.visibility === "visible";
+          });
+
+        await page.waitForTimeout(400);
+        if (await wordsCut()) {
+          cutCells += 1;
+          await expect.poll(pillShows, { timeout: 5_000 }).toBe(true);
+        }
+
+        let release: (() => void) | null = null;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (!release) await new Promise<void>((resolve) => (release = resolve));
+          await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 5_000 });
+        await page.waitForTimeout(400);
+        if (await wordsCut()) {
+          cutCells += 1;
+          await expect.poll(pillShows, { timeout: 5_000 }).toBe(true);
+        }
+        release!();
+        await page.unroute("**/api/transcription/secret");
+      }
+    }
+    expect(cutCells, "some warning words are cut on this short phone").toBeGreaterThan(0);
+  });
 });

@@ -150,10 +150,19 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
     // The fade is taller than the pill: it stops short of the one before, too.
     frame.style.setProperty("--room", `${room}px`);
   }
+  // Only a restored warning whose card is wholly in view: then the connect card under it is the
+  // thing hidden. When the warning's own words are cut (large text), placeClear behaves as on main:
+  // the pill shows over the card with its fade. Live calls (no connect area) never enter.
+  const connectArea = area?.querySelector('[data-testid="listen-connect-area"]');
+  const warningCard = area?.querySelector<HTMLElement>(".v4-stop, .v4-careful");
+  const boxRect = area?.getBoundingClientRect();
+  const cardRect = warningCard?.getBoundingClientRect();
+  const restoredWhole =
+    !!connectArea && !!boxRect && !!cardRect && cardRect.top >= boxRect.top - 1 && cardRect.bottom <= boxRect.bottom + 1;
   // A restored warning: if the pill at rest, its own padding up from the box bottom, covers
   // no control and no kept word, it stays. If that rest covers the connect card, it sits above
   // those words when there is room, the same way it sits above a cut button.
-  if (area && (next === "wait" || next === "rest")) {
+  if (area && restoredWhole && (next === "wait" || next === "rest")) {
     const padNow = parseFloat(getComputedStyle(frame).paddingBottom);
     const pad = Number.isFinite(padNow) ? padNow : GAP_PX;
     const restBottom = edge - pad;
