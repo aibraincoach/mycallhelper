@@ -125,4 +125,26 @@ test.describe("397 sample recording ends", () => {
     await expect(page.getByTestId("practice-bar")).toBeVisible({ timeout: 20_000 });
     expect(errors).toEqual([]);
   });
+
+  test("a finish that rejects still closes the session and leaves STOP", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      (window as unknown as { __myCallHelperScriptFinish?: () => Promise<void> }).__myCallHelperScriptFinish = async () => {
+        throw new Error("finish rejected");
+      };
+    });
+    await routeChecks(page, sampleReply);
+    await openScriptedSample(page);
+    await saySample(page);
+    expect(await scriptOpen(page)).toBe(1);
+    await endRecording(page);
+    await expect.poll(() => scriptOpen(page), { timeout: 8_000 }).toBe(0);
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    await expect(page.getByTestId("i-hung-up")).toBeVisible();
+    await expect(page.getByTestId("after-card")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/listening/);
+    expect(errors).toEqual([]);
+  });
 });
