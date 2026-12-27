@@ -3,6 +3,8 @@ import type { CallRecord } from "../lib/db";
 import { expect, test } from "./fixtures";
 import { MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say } from "./listening-script";
+import { hear, installFakeCall, openRealListening, routeFakeCall } from "./73-real-path";
+import { createPendingWrites } from "../lib/listening/finish-call";
 
 const saveWarning = "I can't save notes on this device right now. I'm still listening and I'll still warn you.";
 
@@ -261,3 +263,113 @@ for (const afterHangup of [false, true]) {
     expect(posts).toBe(1);
   });
 }
+
+test("334 a STOP email keeps a quote verified against a partial that was later reworded", async ({ page }) => {
+  const judged = "Read me the code we just texted you";
+  const completed = "Please read that verification number to me.";
+  const why = "That code unlocks your account. Keep it private.";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.context().grantPermissions(["microphone"]);
+  await installFakeCall(page);
+  await routeFakeCall(page, (text) => text.includes(judged)
+    ? { level: "stop", notes: ["Asks for the code."], reasons: [{ quote: judged, why }], highlight: 0 }
+    : { level: "ok", notes: ["The caller says hello."] });
+  let held = 0;
+  let release = () => {};
+  const reply = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/check", async (route) => {
+    if (String(route.request().postDataJSON()?.text ?? "").includes(judged)) {
+      held++;
+      await reply;
+    }
+    await route.fallback();
+  });
+  const sent: string[] = [];
+  await page.route("**/api/helper-email", async (route) => {
+    const body = route.request().postDataJSON();
+    sent.push(body.call.reasons[0].quote);
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
+  });
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async (helper) => {
+    const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.setHelper(helper);
+  }, SARAH);
+  await openRealListening(page);
+  await page.getByTestId("said-it").click();
+  await hear(page, "Hello there.");
+  await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
+  await page.evaluate((words) => {
+    const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }> } }).__fake.pcs.at(-1)!;
+    pc.emit({ type: "input_audio_buffer.committed", item_id: "334-partial" });
+    pc.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "334-partial", delta: words });
+  }, judged);
+  await expect.poll(() => held, { timeout: 15_000 }).toBeGreaterThan(0);
+  // The transcription completes with different words before the verified STOP
+  // reply arrives. Its quote was verified against the earlier judged partial.
+  await page.evaluate((words) => {
+    const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }> } }).__fake.pcs.at(-1)!;
+    pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "334-partial", transcript: words });
+  }, completed);
+  await expect(page.getByTestId("full-text")).toContainText(completed);
+  await expect(page.getByTestId("full-text")).not.toContainText(judged);
+  release();
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("stop-quote")).toContainText(judged);
+  await expect.poll(() => sent, { timeout: 10_000 }).toEqual([judged]);
+});
+
+test("334 a hanging note save warns within six seconds and clears when its write completes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: null });
+  await page.evaluate(() => {
+    const desc = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
+    const callbacks: Array<() => void> = [];
+    let hold = true;
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
+      configurable: true,
+      get() { return desc.get!.call(this); },
+      set(fn: ((this: IDBTransaction, event: Event) => unknown) | null) {
+        const tx = this as IDBTransaction;
+        desc.set!.call(tx, tx.mode === "readwrite" && fn ? (event: Event) => {
+          if (hold) callbacks.push(() => { fn.call(tx, event); });
+          else fn.call(tx, event);
+        } : fn);
+      },
+    });
+    Object.assign(window, {
+      __heldWriteCount: () => callbacks.length,
+      __releaseWrites: () => {
+        hold = false;
+        for (const deliver of callbacks.splice(0)) deliver();
+      },
+    });
+  });
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note").filter({ hasText: SAMPLE_NOTES[0] })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __heldWriteCount(): number }).__heldWriteCount())).toBeGreaterThan(0);
+  const line = page.getByTestId("notes").getByText(saveWarning, { exact: true });
+  await expect(line).toBeVisible({ timeout: 6000 });
+  await page.evaluate(() => (window as unknown as { __releaseWrites(): void }).__releaseWrites());
+  await expect(line).toHaveCount(0);
+});
+
+test("334 an older late failure cannot replace a newer successful save result", async () => {
+  const pending = createPendingWrites();
+  const results: boolean[] = [];
+  const report = (saved: boolean) => results.push(saved);
+  let rejectOld = () => {};
+  const old = pending.track(new Promise<void>((_, reject) => { rejectOld = () => reject(new Error("old write failed")); }), report);
+  let resolveNew = () => {};
+  const newer = pending.track(new Promise<void>((resolve) => { resolveNew = resolve; }), report);
+  resolveNew();
+  await newer;
+  expect(results).toEqual([true]);
+  rejectOld();
+  await old;
+  expect(results).toEqual([true]);
+  await pending.settle();
+  expect(pending.size).toBe(0);
+});
