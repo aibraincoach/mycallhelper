@@ -5,9 +5,10 @@ import { midWordBreaksIntl, previewLang } from "./i18n-helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { hear, installFakeCall, openRealListening, routeFakeCall } from "./73-real-path";
 
-// Designer ruling on issue 305: the Be careful heading is 30px under 500px wide and
-// 36px from 500px, times the text scale, capped by the heading ladder. The icon is
-// 0.9em, 8px from the word, and the heading colour is the careful-head token.
+// Designer ruling on PR 539: the Be careful heading is 36px only when the window
+// is at least 500px wide and at least 500px tall. Otherwise it is 30px. Both are
+// times the text scale, capped by the heading ladder. The icon is 0.9em, 8px from
+// the word, and the heading colour is the careful-head token.
 
 const VIEWS = [
   [320, 568],
@@ -22,8 +23,8 @@ const VIEWS = [
 const STEPS = [0, 1, 2, 3, 4] as const;
 const SCALE = [1, 1.25, 1.5, 1.75, 2] as const;
 
-function expectedSize(width: number, step: number): number {
-  const base = width < 500 ? 30 : 36;
+function expectedSize(width: number, height: number, step: number): number {
+  const base = width < 500 || height < 500 ? 30 : 36;
   const cap = width < 400 ? 40 : width < 500 ? 48 : 56;
   return Math.min(base * SCALE[step], cap);
 }
@@ -103,7 +104,7 @@ for (const [width, height] of VIEWS) {
         }, step);
         await page.waitForTimeout(80);
         const m = await measure(page);
-        const want = expectedSize(width, step);
+        const want = expectedSize(width, height, step);
         expect(m.size, `${width} step ${step} size`).toBeCloseTo(want, 1);
         expect(m.size, `${width} step ${step} not smaller than the step before`).toBeGreaterThanOrEqual(previous - 0.05);
         previous = m.size;
