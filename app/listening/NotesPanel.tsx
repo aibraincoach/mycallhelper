@@ -35,8 +35,16 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   const stopLabel = useT().listening.v4.stop.word;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
+  /** The scrollTop the last onScroll saw (after any snap or follow), to tell up from down. */
+  const lastTopRef = useRef(0);
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
+
+  // Start each view at its own resting position, so the first scroll event is never
+  // misread as a move up from an earlier view.
+  useLayoutEffect(() => {
+    lastTopRef.current = listRef.current?.scrollTop ?? 0;
+  }, [view]);
 
   // Issue 261 / 282 audit: the newest note is never faded. The top fade (at most 64px)
   // covers only the older notes above it: its height stops where the newest note starts.
@@ -77,17 +85,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     if (followRef.current) follow();
   }, [notes.length, transcriptKey, view]);
 
-  // A resize or text step can move the bottom; keep following.
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => {
-      if (followRef.current) follow();
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [view]);
-
   // Only the person can stop the following: layout changes (new notes, a
   // drop step, a text step) also fire scroll events, and those must never
   // count as "scrolled up to read".
@@ -96,13 +93,46 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     userRef.current = true;
   };
 
+  // A resize or text step can move the bottom; keep following.
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      // A layout change is not the person scrolling: a clamped scrollTop must never be
+      // read as a scroll up, and the mark from an earlier gesture does not carry over.
+      userRef.current = false;
+      if (followRef.current) follow();
+      lastTopRef.current = listRef.current?.scrollTop ?? 0;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
+
   const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
+    const top = el.scrollTop;
+    const previous = lastTopRef.current;
+    const up = top < previous;
+    const down = top > previous;
+    // The person moving UP from the newest note: never snap, never clear the mark and
+    // never re-follow, even inside the 4px "at the end" band. Without this the first 1-3px
+    // step of a slow scroll up was undone (live fault from PR 487).
+    const personUp = userRef.current && up;
+    lastTopRef.current = top;
     syncFade();
-    setScrolled(el.scrollTop > 0);
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    setScrolled(top > 0);
+    const atBottom = top + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
+      // Snap and re-follow only on a down move by the person, or when the move was not the
+      // person's at all (a layout change, a press on the pill).
+      if (personUp) {
+        followRef.current = false;
+        return;
+      }
+      // A zero-delta scroll while the mark is set (the person touched the notes at the end
+      // before any movement arrived) changes nothing: following continues.
+      if (userRef.current && !down) return;
       followRef.current = true;
       userRef.current = false;
       // A scroll can stop 2-4px short of the end and still count as "at the end" here; the
@@ -110,7 +140,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
       // A newest note taller than the box keeps follow()'s rule (its first line shows).
       const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
       const last = all[all.length - 1];
-      if ((!last || last.offsetHeight <= el.clientHeight) && el.scrollTop + el.clientHeight < el.scrollHeight - 0.5) {
+      if ((!last || last.offsetHeight <= el.clientHeight) && top + el.clientHeight < el.scrollHeight - 0.5) {
         el.scrollTop = el.scrollHeight;
       }
     } else if (userRef.current) {
@@ -118,6 +148,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     } else if (followRef.current) {
       follow();
     }
+    lastTopRef.current = el.scrollTop;
   };
 
   return (

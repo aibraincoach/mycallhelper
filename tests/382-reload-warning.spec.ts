@@ -937,4 +937,117 @@ test.describe("381 regression: hearing stops during STOP", () => {
     }
     expect(cutCells, "some warning words are cut on this short phone").toBeGreaterThan(0);
   });
+
+  test.describe("restored STOP email line", () => {
+    // 8:50 PM in Denver: the live wrap that put More below on "I emailed Sarah".
+    test.use({ timezoneId: "America/Denver" });
+
+    test("382 restored STOP: More below stays off a wrapped I emailed Sarah line", async ({ page }, testInfo) => {
+      test.setTimeout(240_000);
+      const emailedAt = "2026-12-27T03:50:00.000Z";
+      for (const [w, h, step] of [
+        [390, 844, 0],
+        [390, 844, 4],
+        [320, 568, 0],
+        [320, 568, 4],
+      ] as const) {
+        const cell = `${w}x${h}-${100 + step * 25}%`;
+        await page.setViewportSize({ width: w, height: h });
+        await seedSettings(page, { textStep: step, contrast: "normal" });
+        await page.goto(APP);
+        await page.evaluate(() => sessionStorage.clear());
+        await page.route("**/api/helper-email", (route) =>
+          route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) }),
+        );
+        await openRealToLevel(page, "stop");
+        await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah at", { timeout: 10_000 });
+        await page.evaluate(async (at) => {
+          const id = sessionStorage.getItem("mch.activeCall");
+          const db = (window as unknown as { __myCallHelperDb: { markHelperEmailed(id: string, at: string): Promise<void> } }).__myCallHelperDb;
+          await db.markHelperEmailed(id!, at);
+        }, emailedAt);
+
+        let release: (() => void) | null = null;
+        await page.route("**/api/transcription/secret", async (route) => {
+          if (!release) await new Promise<void>((resolve) => (release = resolve));
+          await route.fulfill({ status: 502, body: "" });
+        });
+        await page.reload();
+        await page.getByTestId("listening").waitFor({ timeout: 15_000 });
+        await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 5_000 });
+        await expect(page.getByTestId("stop-email-status")).toHaveText("I emailed Sarah at 8:50 PM.", { timeout: 10_000 });
+        release!();
+        await expect(page.getByTestId("listen-connect-failed")).toBeAttached({ timeout: 20_000 });
+        await page.waitForTimeout(400);
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll<HTMLElement>('[data-testid="more-below"]')].every((pill) => {
+            if (pill.dataset.shown !== "true") return true;
+            const cs = getComputedStyle(pill);
+            if (pill.dataset.place === "wait") return cs.opacity === "0";
+            return cs.opacity === "1" && cs.visibility === "visible";
+          }),
+        );
+
+        const seen = await page.evaluate(() => {
+          const lines = (sel: string) => {
+            const el = document.querySelector<HTMLElement>(sel);
+            if (!el) return [] as DOMRect[];
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            const rects: DOMRect[] = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              range.selectNodeContents(node);
+              for (const r of range.getClientRects()) if (r.width > 2) rects.push(r);
+            }
+            return rects;
+          };
+          const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+          const button = pill?.querySelector("button");
+          const pillBox = button?.getBoundingClientRect() ?? null;
+          const hits = (box: DOMRect) =>
+            !!pillBox && pillBox.bottom > box.top + 1 && pillBox.top < box.bottom - 1 && pillBox.right > box.left + 1 && pillBox.left < box.right - 1;
+          const body = document.querySelector<HTMLElement>(".listening-body");
+          const card = document.querySelector<HTMLElement>(".v4-stop");
+          const email = lines('[data-testid="stop-email-status"]');
+          const alarm = lines('[data-testid="false-alarm"]');
+          const hung = document.querySelector('[data-testid="i-hung-up"]')?.getBoundingClientRect() ?? null;
+          const call = document.querySelector('[data-testid="stop-call"]')?.getBoundingClientRect() ?? null;
+          const pillShown = !!pill && pill.dataset.shown === "true" && pill.dataset.place !== "wait" && getComputedStyle(pill).opacity === "1";
+          return {
+            emailLines: email.length,
+            emailText: document.querySelector('[data-testid="stop-email-status"]')?.textContent ?? "",
+            place: pill?.dataset.place ?? "",
+            pillShown,
+            coversEmail: pillShown && email.some(hits),
+            coversFalse: pillShown && alarm.some(hits),
+            coversHung: pillShown && !!hung && hits(hung),
+            coversCall: pillShown && !!call && hits(call),
+            cardCut: !!body && !!card && card.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 1,
+            cardWhole: !!body && !!card && card.getBoundingClientRect().top >= body.getBoundingClientRect().top - 1 && card.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1,
+          };
+        });
+
+        await page.screenshot({ path: testInfo.outputPath(`restored-stop-${cell}.png`) });
+        console.log(`382 restored STOP ${cell}: ${JSON.stringify(seen)}`);
+        expect(seen.emailText, `${cell}: fixed emailed line`).toBe("I emailed Sarah at 8:50 PM.");
+        if (w === 390 && step === 0) expect(seen.emailLines, `${cell}: email line stays on one line`).toBe(1);
+        if (w === 390 && step === 4) expect(seen.emailLines, `${cell}: email line wraps`).toBe(2);
+        expect(seen.coversEmail, `${cell}: pill covers I emailed Sarah ${JSON.stringify(seen)}`).toBe(false);
+        expect(seen.coversFalse, `${cell}: pill covers This is a false alarm ${JSON.stringify(seen)}`).toBe(false);
+        expect(seen.coversHung, `${cell}: pill covers I hung up ${JSON.stringify(seen)}`).toBe(false);
+        expect(seen.coversCall, `${cell}: pill covers Call Sarah ${JSON.stringify(seen)}`).toBe(false);
+        if (w === 390 && step === 4) {
+          expect(seen.cardWhole, `${cell}: STOP card is wholly in view ${JSON.stringify(seen)}`).toBe(true);
+          expect(seen.pillShown, `${cell}: More below shows ${JSON.stringify(seen)}`).toBe(true);
+          expect(seen.place, `${cell}: pill rests in the gap under the card ${JSON.stringify(seen)}`).toBe("rest");
+        }
+        if (w === 320 && step === 4) {
+          expect(seen.cardCut, `${cell}: STOP card is cut, so placement stays as on main ${JSON.stringify(seen)}`).toBe(true);
+        }
+
+        await page.unroute("**/api/transcription/secret");
+        await page.unroute("**/api/helper-email");
+      }
+    });
+  });
 });
