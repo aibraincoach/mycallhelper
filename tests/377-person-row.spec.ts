@@ -57,30 +57,47 @@ function call(id: string): Record<string, unknown> {
   };
 }
 
-/** First line of the first call's title, and whether that whole line is in the list (1px slack). */
+/** First line of the first call's title, read from the words themselves, and whether that whole line is in the list (1px slack). */
 async function firstTitleLineState(page: import("@playwright/test").Page): Promise<{
   whole: boolean;
   visible: number;
   lineTop: number;
   lineBottom: number;
+  markBottom: number | null;
 }> {
   return page.evaluate(() => {
     const list = document.querySelector('[data-testid="call-list"]')!.getBoundingClientRect();
     const row = document.querySelector('[data-testid="call-row"]')!;
     const title = row.querySelector('[class*="callRowTitle"]') as HTMLElement | null;
-    const words = (title?.textContent ?? "").trim()
-      ? title!
-      : ([...row.querySelectorAll<HTMLElement>("span")].find((el) => (el.textContent ?? "").trim()) ?? row);
-    const box = words.getBoundingClientRect();
-    const lineHeight = parseFloat(getComputedStyle(words).lineHeight);
-    const lineTop = box.top;
-    const lineBottom = box.top + (Number.isFinite(lineHeight) ? lineHeight : box.height);
+    // Empty title: the first words of the row. Otherwise the title's own text nodes.
+    const root: Node = (title?.textContent ?? "").trim() ? title! : row;
+    const rects: DOMRect[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement?.closest('[data-testid="first-row-line"]')) continue;
+      if (!(node.textContent ?? "").trim()) continue;
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.width > 0 && r.height > 0) rects.push(r);
+      }
+    }
+    const firstTop = rects.length ? Math.min(...rects.map((r) => r.top)) : (title ?? row).getBoundingClientRect().top;
+    const seed = rects.find((r) => r.top === firstTop) ?? rects[0];
+    const firstLine = seed
+      ? rects.filter((r) => r.top < seed.bottom - 0.5 && r.bottom > seed.top + 0.5)
+      : [];
+    const lineTop = firstLine.length ? Math.min(...firstLine.map((r) => r.top)) : firstTop;
+    const lineBottom = firstLine.length ? Math.max(...firstLine.map((r) => r.bottom)) : firstTop;
+    const mark = document.querySelector('[data-testid="first-row-line"]');
     const visible = Math.max(0, Math.min(row.getBoundingClientRect().bottom, list.bottom) - Math.max(row.getBoundingClientRect().top, list.top));
     return {
       whole: lineTop >= list.top - 1 && lineBottom <= list.bottom + 1,
       visible,
       lineTop,
       lineBottom,
+      markBottom: mark ? mark.getBoundingClientRect().bottom : null,
     };
   });
 }
@@ -427,6 +444,23 @@ test.describe("377 person row", () => {
           expect(shown, `${cell}: pill shown iff the first title line isn't whole in view`).toBe(!line.whole);
         }
       }
+    }
+  });
+
+  // Once per text size: the mark's bottom is not above the bottom of the first
+  // line's words by more than 1px.
+  test("the mark sits at or below the first title line's words at every text size", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const step of [0, 1, 2, 3, 4] as const) {
+      await seedSettings(page, { textStep: step, contrast: "normal" });
+      await seed(page, call(`p-mark-${step}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      const line = await firstTitleLineState(page);
+      const pct = [100, 125, 150, 175, 200][step];
+      expect(line.markBottom, `${pct}%: the first call has its line mark`).not.toBeNull();
+      expect(
+        line.markBottom!,
+        `${pct}%: mark bottom is not above the first line's words by more than 1px`,
+      ).toBeGreaterThanOrEqual(line.lineBottom - 1);
     }
   });
 
