@@ -241,6 +241,7 @@
   /* Granola remaining screens (designer 18:51Z–02:55Z): sheet, grab handle, field edge,
      window shadow. Page/list/card/ink tokens above are the shared Granola home tokens. */
   --color-sheet: #ffffff;
+  --sheet-scrim: color-mix(in srgb, var(--color-ink) 40%, transparent);
   --color-grab: #d9dad4;
   --color-field-border: #c9cac4;
   --radius-g: 16px;
@@ -442,6 +443,7 @@
   --sc-control-width: 3px;
   /* Granola remaining screens in high contrast: black on white, no shadow. */
   --color-sheet: #ffffff;
+  --sheet-scrim: rgb(0 0 0 / 60%);
   --color-grab: #000000;
   --color-field-border: #000000;
   --rule-field: 2px;

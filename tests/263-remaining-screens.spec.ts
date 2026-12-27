@@ -154,7 +154,7 @@ test.describe("allow microphone (Granola follow-up)", () => {
 test.describe("Display sheet (Aa)", () => {
   test.use({ returningVisitor: true });
 
-  test("phone: bottom sheet, white, top radius 20, grab handle, serif 24 Display, 56px rows with hairlines, round 44px − / + and a switch", async ({
+  test("phone: bottom sheet, white, top radius 16, grab handle, serif 24 Display, 56px rows with hairlines, round 44px − / + and a switch", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -167,7 +167,8 @@ test.describe("Display sheet (Aa)", () => {
       const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
       const cs = getComputedStyle(el);
       const title = el.querySelector("p")!;
-      const rows = (Array.from(el.children) as HTMLElement[]).filter(
+      const body = (el.querySelector('[data-testid="display-scroll"]')?.firstElementChild ?? el) as HTMLElement;
+      const rows = (Array.from(body.children) as HTMLElement[]).filter(
         (c) => (c.tagName === "DIV" || c.tagName === "LABEL") && !(c.className || "").includes("sheetHead"),
       );
       const round = Array.from(el.querySelectorAll<HTMLElement>("[class*='round']"));
@@ -193,7 +194,7 @@ test.describe("Display sheet (Aa)", () => {
       };
     });
     expect(m.bg).toBe("rgb(255, 255, 255)");
-    expect(m.radiusTop).toBe("20px");
+    expect(m.radiusTop).toBe("16px");
     expect(m.fixedBottom).toBe(0);
     expect(m.width).toBe(390);
     expect(m.grab.w).toBe(36);
