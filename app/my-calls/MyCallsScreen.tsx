@@ -154,6 +154,12 @@ export function MyCallsScreen() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showDeleteAll]);
 
+  useLayoutEffect(() => {
+    if (!showDeleteAll || !deletingAll) return;
+    // Both buttons are disabled while the delete runs, so focus stays on the dialog.
+    deleteAllDialogRef.current?.focus();
+  }, [showDeleteAll, deletingAll]);
+
   useEffect(() => {
     if (!focusEmptyAfterDelete) return;
     emptyListRef.current?.focus();
