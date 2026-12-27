@@ -88,6 +88,15 @@ test("400 the STOP reserve starts at 40 total attempts, even with mixed triggers
   expect(mail.providerCalls()).toBe(41);
 });
 
+test("400 STOP alone can use all 60 provider calls in the hour", async () => {
+  const mail = fakeMail();
+  for (let i = 0; i < 60; i++) {
+    expect((await mail.attempt("stop")).status).toBe(200);
+  }
+  expect((await mail.attempt("stop")).status).toBe(503);
+  expect(mail.providerCalls()).toBe(60);
+});
+
 test("400 a provider daily quota refusal returns the existing failed-send result", async () => {
   const mail = fakeMail(429);
   const result = await mail.attempt("stop");
@@ -109,7 +118,8 @@ test.describe("400 STOP email quota failure on the screen", () => {
     await say(page, SAMPLE_LINES[4]);
     await expect(page.getByTestId("status-stop")).toBeVisible();
     await expect(page.getByTestId("stop-email-status")).toHaveText("I couldn't email Sarah. Call them.");
-    await expect(page.getByRole("link", { name: /Call Sarah/ })).toBeVisible();
+    await expect(page.getByTestId("stop-call")).toBeVisible();
+    await expect(page.getByTestId("stop-call")).toHaveAttribute("href", /^tel:/);
     expect(posts).toBe(1);
   });
 });
