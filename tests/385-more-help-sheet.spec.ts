@@ -99,11 +99,14 @@ for (const [width, height] of [[320, 568], [700, 900], [1366, 900]] as const) {
     await expect(sheet).toBeVisible();
     const layout = await sheet.evaluate((el) => {
       const box = el.getBoundingClientRect();
-      return { x: box.x, y: box.y, width: box.width, height: box.height, bottom: box.bottom, scroll: el.scrollHeight, client: el.clientHeight, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      const sc = el.querySelector<HTMLElement>('[data-testid="help-scroll"]')!;
+      return { x: box.x, y: box.y, width: box.width, height: box.height, bottom: box.bottom, scroll: sc.scrollHeight, client: sc.clientHeight, scrollWidth: sc.scrollWidth, clientWidth: sc.clientWidth, sheetOverflow: el.scrollHeight - el.clientHeight };
     });
     expect(layout.y).toBeGreaterThanOrEqual(0);
     expect(layout.bottom).toBeLessThanOrEqual(height + 1);
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth + 1);
+    // The sheet itself never scrolls: the inner area does.
+    expect(layout.sheetOverflow).toBeLessThanOrEqual(1);
     if (width < 700) {
       expect(layout.x).toBe(0);
       expect(layout.width).toBe(width);
@@ -138,11 +141,194 @@ test("385 pictures: the sheet open over a live quiet call", async ({ page }) => 
     await expect(sheet).toBeVisible();
     await page.screenshot({ path: proofPath(`385/${name}.png`) });
     if (width === 320) {
-      // The bottom of the sheet at 320x568 200%: the button and the link, scrolled into view.
+      // The bottom of the sheet at 320x568 200%: the link reached and the pill gone (the pinned
+      // Back button stays at the bottom).
       const read = sheet.getByRole("link", { name: "Read all help" });
       await read.scrollIntoViewIfNeeded();
       await expect(read).toBeInViewport();
+      await expect(sheet.locator('[data-testid="more-below"]')).toHaveAttribute("data-shown", "false");
+      await page.waitForTimeout(300);
       await page.screenshot({ path: proofPath(`385/${name}-bottom.png`) });
     }
   }
+});
+
+// Designer review of e7041eb (comment 8112351519): only while the content is taller than the
+// sheet, "Back to the call" is pinned at the bottom (12px above the sheet's bottom edge plus
+// the safe area) and the title, the steps and "Read all help" scroll above it with the usual
+// "More below" pill and white fade 12px above the pinned button. Where everything fits,
+// nothing changes: no pin line and no pill.
+test("385 pinned Back, the More below pill, and every word reachable at 320x568 and 844x390", async ({ page }) => {
+  test.setTimeout(300_000);
+  for (const [width, height] of [[320, 568], [844, 390]] as const) {
+    for (const step of [0, 1, 2, 3, 4]) {
+      const cell = `${width}x${height} ${100 + step * 25}%`;
+      await openQuiet(page, width, height, step);
+      await page.getByTestId("quiet-more-help").click();
+      const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+      await expect(sheet).toBeVisible();
+      const back = sheet.getByRole("button", { name: "Back to the call" });
+      const pill = sheet.locator('[data-testid="more-below"][data-shown="true"] button');
+
+      const measure = () =>
+        sheet.evaluate((el) => {
+          const sc = el.querySelector<HTMLElement>('[data-testid="help-scroll"]')!;
+          const pin = el.querySelector<HTMLElement>('[data-testid="help-pin"]');
+          const backEl = [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === "Back to the call")!;
+          const readEl = el.querySelector<HTMLAnchorElement>('a[href="/help"]')!;
+          const wrap = el.querySelector<HTMLElement>('[data-testid="more-below"]');
+          const pillEl = wrap?.querySelector<HTMLButtonElement>("button") ?? null;
+          const r = (x: Element) => x.getBoundingClientRect();
+          const rect = (x: DOMRect) => ({ top: x.top, bottom: x.bottom, left: x.left, right: x.right, width: x.width, height: x.height });
+          const s = r(el);
+          // Each line of words in the scrolling area.
+          const lines: DOMRect[] = [];
+          const walker = document.createTreeWalker(sc, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!n.textContent?.trim()) continue;
+            range.selectNodeContents(n);
+            for (const q of range.getClientRects()) if (q.width > 2) lines.push(q);
+          }
+          const hit = (a: DOMRect, b: DOMRect) => a.right > b.left + 1 && a.left < b.right - 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+          const box = r(sc);
+          const pr = pillEl && getComputedStyle(wrap!).visibility === "visible" ? r(pillEl) : null;
+          // The words of the Read all help link (the cut-button rule measures a plain link by its words).
+          const rr = document.createRange();
+          rr.selectNodeContents(readEl);
+          const readWords = rr.getBoundingClientRect();
+          const controls = [...sc.querySelectorAll<HTMLElement>("button, a[href]")].map(r).filter((q) => q.width > 2);
+          const fadeBottom = wrap ? r(wrap).bottom : 0;
+          const fadeTop = wrap ? fadeBottom - parseFloat(getComputedStyle(wrap, "::before").height) : 0;
+          const over = pr ? lines.filter((q) => q.bottom > box.top + 1 && q.top < box.bottom - 1 && hit(pr, q)) : [];
+          return {
+            pinned: el.dataset.pinned === "true",
+            sheet: rect(s),
+            scroll: { top: sc.scrollTop, height: sc.scrollHeight, client: sc.clientHeight, box: rect(box) },
+            back: rect(r(backEl)),
+            read: rect(r(readEl)),
+            readWords: rect(readWords),
+            backInPin: !!pin && pin.contains(backEl),
+            pinLine: pin ? parseFloat(getComputedStyle(pin).borderTopWidth) : 0,
+            pinGapBelow: pin ? s.bottom - r(backEl).bottom : null,
+            pill: pr ? { ...rect(pr), text: pillEl!.textContent?.trim(), place: wrap!.dataset.place } : null,
+            pillOverControls: pr ? controls.filter((q) => hit(pr, q)).length : 0,
+            pillOverLines: over.map((q) => ({ top: Math.round(q.top), bottom: Math.round(q.bottom) })),
+            fade: { top: Math.round(fadeTop), bottom: Math.round(fadeBottom) },
+            pillGapAboveBack: pr ? r(backEl).top - pr.bottom : null,
+          };
+        });
+
+      const whole = (m: Awaited<ReturnType<typeof measure>>, when: string) => {
+        expect(m.back.top, `${cell} ${when}: button top in view`).toBeGreaterThanOrEqual(-0.5);
+        expect(m.back.bottom, `${cell} ${when}: button bottom in view`).toBeLessThanOrEqual(Math.min(height, m.sheet.bottom) + 0.5);
+        expect(m.back.height, `${cell} ${when}: button at least 56px`).toBeGreaterThanOrEqual(56);
+        expect(m.back.left, `${cell} ${when}: button inside the sheet`).toBeGreaterThanOrEqual(m.sheet.left - 0.5);
+        expect(m.back.right, `${cell} ${when}: button inside the sheet`).toBeLessThanOrEqual(m.sheet.right + 0.5);
+      };
+
+      const open = await measure();
+      whole(open, "on opening");
+      if (open.pinned) {
+        expect(open.scroll.height, `${cell}: pinned only when the content is taller than the sheet`).toBeGreaterThan(open.scroll.client + 0.5);
+        expect(open.backInPin, `${cell}: Back is pinned at the bottom`).toBe(true);
+        expect(open.pinLine, `${cell}: the pin line shows`).toBeGreaterThan(0);
+        // 12px on the bottom sheet; the centred panel adds its 1px border outside that.
+        expect(open.pinGapBelow, `${cell}: Back sits 12px above the sheet's bottom edge`).toBeGreaterThanOrEqual(11.5);
+        expect(open.pinGapBelow, `${cell}: Back sits 12px above the sheet's bottom edge`).toBeLessThanOrEqual(13.5);
+        await expect(pill, `${cell}: More below shows while the end is below`).toBeVisible();
+        await expect(pill).toHaveText("More below ↓");
+        expect(open.pill, `${cell}: pill measured`).not.toBeNull();
+        // At rest the pill sits 12px above the pinned button; when "Read all help" is in its
+        // way (the cut-button rule) it lifts to 12px above that control instead.
+        expect(open.pillGapAboveBack, `${cell}: the pill clears the pinned button by at least 12px`).toBeGreaterThanOrEqual(11.5);
+        expect(open.pillOverControls, `${cell}: pill covers no control`).toBe(0);
+        if (open.pill!.place === "rest") {
+          // At rest: 12px above the pinned button, and every word it lies over is in the white fade.
+          expect(open.pillGapAboveBack, `${cell}: pill sits 12px above the pinned button`).toBeLessThanOrEqual(14);
+          // Every word line the pill lies over is in the white fade above the pinned button.
+          expect(
+            open.pillOverLines.filter((l) => l.bottom <= open.fade.top + 1),
+            `${cell}: pill covers no word above the fade (lines ${JSON.stringify(open.pillOverLines)} vs fade ${JSON.stringify(open.fade)})`,
+          ).toEqual([]);
+        } else {
+          // Lifted above "Read all help" (the cut-button rule): 12px above the link's words.
+          expect(open.pill!.place, `${cell}: pill place`).toBe("above");
+          expect(Math.abs(open.readWords.top - open.pill!.bottom - 12), `${cell}: pill sits 12px above Read all help`).toBeLessThanOrEqual(2);
+        }
+      } else {
+        expect(open.scroll.height, `${cell}: not pinned means everything fits`).toBeLessThanOrEqual(open.scroll.client + 1);
+        expect(open.backInPin, `${cell}: no pin line when everything fits`).toBe(false);
+        expect(open.pinLine, `${cell}: no pin line when everything fits`).toBe(0);
+        expect(open.pill, `${cell}: no pill when everything fits`).toBeNull();
+      }
+
+      // Every step and Read all help reachable, pressing the pill when it shows; the pill goes
+      // away at the end and Back stays whole and in view after scrolling.
+      const reached = new Set<number>();
+      const visibleNow = () =>
+        sheet.evaluate((el) => {
+          const sc = el.querySelector<HTMLElement>('[data-testid="help-scroll"]')!;
+          const box = sc.getBoundingClientRect();
+          const steps = [...sc.querySelectorAll("ol > li")].map((li) => {
+            const r = li.getBoundingClientRect();
+            return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+          });
+          const read = sc.querySelector<HTMLAnchorElement>('a[href="/help"]')!.getBoundingClientRect();
+          return { steps, read: read.top >= box.top - 1 && read.bottom <= box.bottom + 1 };
+        });
+      const record = async () => {
+        const v = await visibleNow();
+        v.steps.forEach((seen, i) => {
+          if (seen) reached.add(i);
+        });
+        return v.read;
+      };
+      let readSeen = await record();
+      for (let i = 0; i < 40 && (await pill.count()); i++) {
+        await pill.click();
+        await page.waitForTimeout(300);
+        readSeen = (await record()) || readSeen;
+      }
+      expect(await pill.count(), `${cell}: the pill goes away at the end`).toBe(0);
+      if (!readSeen) {
+        await sheet.getByRole("link", { name: "Read all help" }).scrollIntoViewIfNeeded();
+        readSeen = await record();
+      }
+      expect([...reached].sort(), `${cell}: every step reached`).toEqual([0, 1, 2, 3]);
+      expect(readSeen, `${cell}: Read all help reached`).toBe(true);
+      const end = await measure();
+      whole(end, "after scrolling");
+      if (end.pinned) expect(end.pill, `${cell}: no pill at the end`).toBeNull();
+
+      // Tab order still loops inside the sheet.
+      const title = sheet.getByRole("heading", { name: "If I can't hear the call" });
+      await title.focus();
+      const names: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press("Tab");
+        const focused = await page.evaluate(() => {
+          const a = document.activeElement as HTMLElement | null;
+          const sheetEl = document.querySelector('[data-testid="listening-help-sheet"]');
+          return { inside: !!a && !!sheetEl && sheetEl.contains(a), name: a?.textContent?.trim() ?? "" };
+        });
+        expect(focused.inside, `${cell}: Tab ${i + 1} stays inside the sheet`).toBe(true);
+        names.push(focused.name);
+      }
+      expect(names, `${cell}: Tab reaches both controls`).toContain("Back to the call");
+      expect(names, `${cell}: Tab reaches both controls`).toContain("Read all help");
+    }
+  }
+});
+
+test("385 pinned at 320x568 200%: STOP arriving closes the sheet at once", async ({ page }) => {
+  await openQuiet(page, 320, 568, 4);
+  await page.getByTestId("quiet-more-help").click();
+  const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAttribute("data-pinned", "true");
+  await say(page, SAMPLE_LINES[4]);
+  await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+  await expect(sheet).toHaveCount(0);
+  expect(await page.evaluate(() => window.__myCallHelperScriptOpen)).toBe(1);
 });
