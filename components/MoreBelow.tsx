@@ -16,7 +16,7 @@ const MIN_ROOM_PX = 56;
  * A fade and a "More below" pill at the bottom of the screen while `target` is still below it.
  * With `scroller`, the same at the bottom of that box: put it straight after the box, in a
  * positioned parent. A target taller than the box must be its last line, not the whole block.
- * Buttons, links and text boxes are never dimmed or covered: see `placeClear`. `over`: except on
+ * Buttons, links, text boxes and selects are never dimmed or covered: see `placeClear`. `over`: except on
  * My calls, where the pill may lie over a row (designer, PR 456).
  * `dock`: the height of a bar fixed to the bottom of the screen, which the pill sits on.
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
@@ -135,7 +135,7 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
   const safe = area ? 0 : parseFloat(getComputedStyle(frame).getPropertyValue("--safe")) || 0;
   const edge = area ? (frame.parentElement?.getBoundingClientRect().bottom ?? 0) : window.innerHeight - dock;
   const top = area ? area.getBoundingClientRect().top : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  const all = [...(area ?? document).querySelectorAll<HTMLElement>("button, a[href], input")]
+  const all = [...(area ?? document).querySelectorAll<HTMLElement>("button, a[href], input, select")]
     .filter((el) => !frame.contains(el) && !el.closest('[data-testid="top-bar"]') && getComputedStyle(el).visibility === "visible")
     .map(shapeOf)
     .filter((r) => r.width > 2)

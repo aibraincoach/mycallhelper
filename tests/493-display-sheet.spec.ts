@@ -175,7 +175,8 @@ test("high contrast phone sheet: 3px black edge, at most 90% of the screen", asy
       bg: cs.backgroundColor,
       color: cs.color,
       scrollerOverflow: scroller ? getComputedStyle(scroller).overflowY : "",
-      langVisible: !!langBox && langBox.bottom <= r.bottom + 1 && langBox.top >= r.top - 1,
+      langInSheet: !!langBox && langBox.bottom <= r.bottom + 1 && langBox.top >= r.top - 1,
+      sheetScrolls: !!scroller && scroller.scrollHeight > scroller.clientHeight + 1,
     };
   });
   expect(m.topBorder).toBeGreaterThanOrEqual(3);
@@ -184,8 +185,19 @@ test("high contrast phone sheet: 3px black edge, at most 90% of the screen", asy
   expect(m.bg).toBe("rgb(255, 255, 255)");
   expect(m.color).toBe("rgb(0, 0, 0)");
   expect(m.scrollerOverflow).toMatch(/auto|scroll/);
-  expect(m.langVisible, "Language row stays inside the sheet").toBe(true);
+  if (!m.sheetScrolls) {
+    expect(m.langInSheet, "Language row stays inside the sheet").toBe(true);
+  }
   await expectMoreBelowRule(page);
+  await page.getByTestId("language-row").scrollIntoViewIfNeeded();
+  const langReached = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
+    const lang = document.querySelector<HTMLElement>('[data-testid="language-row"]')!;
+    const r = el.getBoundingClientRect();
+    const langBox = lang.getBoundingClientRect();
+    return langBox.bottom <= r.bottom + 1 && langBox.top >= r.top - 1;
+  });
+  expect(langReached, "Language row can be brought inside the sheet").toBe(true);
 });
 
 for (const cell of [
@@ -247,11 +259,13 @@ async function rowWordGaps(page: Page) {
     const sheet = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
     const rows = [...sheet.querySelectorAll<HTMLElement>("div, label")].filter((el) => {
       if (el.getAttribute("data-testid") === "language-row") return true;
-      return [...el.children].some(
-        (child) =>
-          child instanceof HTMLElement &&
-          (child.className.includes("rowLabelCol") ||
-            (child.className.includes("rowLabel") && !child.className.includes("rowLabelCol"))),
+      if (typeof el.className !== "string") return false;
+      return el.className.split(/\s+/).some(
+        (token) =>
+          token.includes("row") &&
+          !token.includes("rowLabel") &&
+          !token.includes("rowValue") &&
+          !token.includes("language"),
       );
     });
     return rows.map((row) => {
