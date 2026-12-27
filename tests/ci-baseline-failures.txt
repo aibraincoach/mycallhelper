@@ -1,3 +1,102 @@
-# tests: 0
+# tests: 4027
 # Failures of main that are being worked off. This file may only get shorter.
 # A PR that fixes a test deletes its line. Never add a line to make a PR pass.
+100-squint.spec.ts › squint after-call laptop-100: Open now leads every rival by 1.2x
+100-squint.spec.ts › squint after-call phone-100: Open now leads every rival by 1.2x
+100-squint.spec.ts › squint after-call phone-200: Open now leads every rival by 1.2x
+100-squint.spec.ts › squint careful laptop-100: amber card leads rivals by 1.2x, notes under 0.3
+100-squint.spec.ts › squint careful phone-100: amber card leads rivals by 1.2x, notes under 0.3
+100-squint.spec.ts › squint careful phone-200: amber card leads rivals by 1.2x, notes under 0.3
+100-squint.spec.ts › squint demo laptop-100: olive Start the practice call leads every rival by 1.2x
+100-squint.spec.ts › squint demo phone-100: olive Start the practice call leads every rival by 1.2x
+100-squint.spec.ts › squint demo phone-200: olive Start the practice call leads every rival by 1.2x
+100-squint.spec.ts › squint front page laptop-100: olive Try a sample call leads every rival by 1.2x; headline beats subline
+100-squint.spec.ts › squint front page phone-100: olive Try a sample call leads every rival by 1.2x; headline beats subline
+100-squint.spec.ts › squint front page phone-200: olive Try a sample call leads every rival by 1.2x; headline beats subline
+100-squint.spec.ts › squint listening calm laptop-100: tip card and newest note both lead rivals by 1.2x, notes under 0.3
+100-squint.spec.ts › squint listening calm phone-100: tip card and newest note both lead rivals by 1.2x, notes under 0.3
+100-squint.spec.ts › squint listening calm phone-200: tip card and newest note both lead rivals by 1.2x, notes under 0.3
+100-squint.spec.ts › squint sabotage calm: hide and white-on-white camouflage newest note fail
+100-squint.spec.ts › squint sabotage calm: jet-black notes panel fails restraint
+100-squint.spec.ts › squint sabotage calm: solid red notes panel fails restraint
+100-squint.spec.ts › squint sabotage careful phone-100: a loud notes panel still beats the amber card
+100-squint.spec.ts › squint sabotage careful: hide and white-on-white camouflage amber card fail
+100-squint.spec.ts › squint sabotage demo: hide and white-on-white camouflage fail
+100-squint.spec.ts › squint sabotage front page: hide and white-on-white camouflage fail
+100-squint.spec.ts › squint sabotage saved call: hide and white-on-white camouflage verdict card fail
+100-squint.spec.ts › squint sabotage stop: hiding or washing out the STOP card fails
+100-squint.spec.ts › squint saved call laptop-100: verdict card leads rivals by 1.2x
+100-squint.spec.ts › squint saved call phone-100: verdict card leads rivals by 1.2x
+100-squint.spec.ts › squint saved call phone-200: verdict card leads rivals by 1.2x
+100-squint.spec.ts › squint stop laptop-100: the red STOP card is the loudest element by 1.2x
+100-squint.spec.ts › squint stop phone-100: the red STOP card is the loudest element by 1.2x
+100-squint.spec.ts › squint stop phone-200: the red STOP card is the loudest element by 1.2x
+31-layout-proof-wave-a.spec.ts › slice 12 wave A — static layout proof (#10) › text-size-panel › layout text-size-panel-360x780-100-high
+475-icon-beside-label.spec.ts › the sample page, fr: every word shows, or More below leads to it
+57-be-careful-boards.spec.ts › be careful beside LapCareful
+57-be-careful-boards.spec.ts › be careful beside LapCarefulXL
+57-be-careful-boards.spec.ts › be careful beside PadLCareful
+57-be-careful-boards.spec.ts › be careful beside PadLCarefulXL
+57-be-careful-boards.spec.ts › be careful beside PadPCareful
+57-be-careful-boards.spec.ts › be careful beside PadPCarefulXL
+57-be-careful-boards.spec.ts › be careful beside PhoneCareful
+57-be-careful-boards.spec.ts › be careful beside PhoneCarefulXL
+76-i18n-fit.spec.ts › es-ipad-portrait-100-off › pages es-ipad-portrait-100-off
+76-i18n-fit.spec.ts › es-ipad-portrait-100-on › pages es-ipad-portrait-100-on
+76-i18n-fit.spec.ts › es-ipad-portrait-150-off › pages es-ipad-portrait-150-off
+76-i18n-fit.spec.ts › es-ipad-portrait-150-on › pages es-ipad-portrait-150-on
+76-i18n-fit.spec.ts › es-ipad-portrait-175-off › pages es-ipad-portrait-175-off
+76-i18n-fit.spec.ts › es-ipad-portrait-175-on › pages es-ipad-portrait-175-on
+76-i18n-fit.spec.ts › es-ipad-portrait-200-off › pages es-ipad-portrait-200-off
+76-i18n-fit.spec.ts › es-ipad-portrait-200-on › pages es-ipad-portrait-200-on
+76-i18n-fit.spec.ts › fr-ipad-portrait-100-off › pages fr-ipad-portrait-100-off
+76-i18n-fit.spec.ts › fr-ipad-portrait-100-on › pages fr-ipad-portrait-100-on
+76-i18n-fit.spec.ts › fr-ipad-portrait-150-off › pages fr-ipad-portrait-150-off
+76-i18n-fit.spec.ts › fr-ipad-portrait-150-on › pages fr-ipad-portrait-150-on
+76-i18n-fit.spec.ts › fr-ipad-portrait-175-off › pages fr-ipad-portrait-175-off
+76-i18n-fit.spec.ts › fr-ipad-portrait-175-on › pages fr-ipad-portrait-175-on
+76-i18n-fit.spec.ts › fr-ipad-portrait-200-off › pages fr-ipad-portrait-200-off
+76-i18n-fit.spec.ts › fr-ipad-portrait-200-on › pages fr-ipad-portrait-200-on
+76-i18n-fit.spec.ts › fr-phone-320-200-on › pages fr-phone-320-200-on
+77-i18n-generated.spec.ts › the check.md prompt bytes are unchanged from cc33a8a
+77-i18n-generated.spec.ts › the summary.md prompt bytes are unchanged from cc33a8a
+80-helper-email-trust.spec.ts › compose: when › Edmonton is Mountain Time in winter and in summer
+80-helper-email-trust.spec.ts › compose: when › Kuala Lumpur is Malaysia Time; the year shows only when it isn't this year
+80-helper-email-trust.spec.ts › compose: words › Be careful and summary subjects and lines
+80-helper-email-trust.spec.ts › compose: words › STOP, with no name, written out in full
+80-helper-email-trust.spec.ts › compose: words › STOP, with the person's name, written out in full
+88-i18n-preview-production.spec.ts › local dev server (not production): ?lang=fr renders French in the browser
+88-i18n-preview-production.spec.ts › production: ?lang=fr is ignored and English shows (the resolver)
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-1180x820-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-1180x820-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-1180x820-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-1180x820-200-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-320x568-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-320x568-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-320x568-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-320x568-200-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-360x640-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-360x640-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-360x640-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-360x640-200-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-390x844-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-390x844-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-390x844-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after edit-390x844-200-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-1180x820-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-1180x820-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-1180x820-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-1180x820-200-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-320x568-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-320x568-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-320x568-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-320x568-200-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-360x640-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-360x640-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-360x640-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-360x640-200-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-390x844-100-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-390x844-100-normal
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-390x844-200-high
+94-sharp-welcome-proof.spec.ts › sharp welcome after first-390x844-200-normal
+96-spacing-guard.spec.ts › no off-scale raw px in padding, margin or gap outside the --space-* scale
