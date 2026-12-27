@@ -781,30 +781,73 @@ async function pinMeasure(page: Page) {
   return page.evaluate(() => {
     const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
     const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    const title = dialog?.querySelector("p") ?? null;
     const words = dialog?.querySelectorAll("p")[1] ?? null;
     const pinned = dialog?.getAttribute("data-pinned") === "true";
-    const lineH = words ? parseFloat(getComputedStyle(words).lineHeight) : NaN;
-    const boxH = scroller?.getBoundingClientRect().height ?? 0;
     const overflow = !!scroller && scroller.scrollHeight > scroller.clientHeight + 0.5;
     const pill = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"]');
     const pillShown = !!pill && pill.getAttribute("data-shown") === "true" && getComputedStyle(pill).visibility !== "hidden";
-    return { pinned, lineH, boxH, overflow, pillShown };
+    const pillBtn = pillShown ? pill?.querySelector("button") ?? null : null;
+    const pin = document.querySelector<HTMLElement>('[data-testid="delete-all-pin"]');
+    const lineRects: DOMRect[] = [];
+    for (const el of [title, words]) {
+      if (!el) continue;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) lineRects.push(r);
+    }
+    const grouped: { top: number; bottom: number; height: number }[] = [];
+    for (const r of lineRects.sort((a, b) => a.bottom - b.bottom)) {
+      const last = grouped[grouped.length - 1];
+      if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) {
+        grouped.push({ top: r.top, bottom: r.bottom, height: r.height });
+      } else {
+        last.top = Math.min(last.top, r.top);
+        last.bottom = Math.max(last.bottom, r.bottom);
+        last.height = last.bottom - last.top;
+      }
+    }
+    const scTop = scroller?.getBoundingClientRect().top ?? 0;
+    const pinTop = pinned && pin ? pin.getBoundingClientRect().top : (scroller?.getBoundingClientRect().bottom ?? 0);
+    const pillTop = pillBtn ? pillBtn.getBoundingClientRect().top : pinTop;
+    const visibleBottom = Math.min(pinTop, pillTop);
+    let above = 0;
+    for (const r of grouped) {
+      if (r.top >= scTop - 1 && r.bottom <= visibleBottom + 0.5) above += 1;
+    }
+    const buttons = dialog
+      ? Array.from(dialog.querySelectorAll("button")).filter((b) => !b.closest('[data-testid="more-below"]'))
+      : [];
+    const edge = scroller?.getBoundingClientRect().bottom ?? 0;
+    const buttonCut = buttons.some((b) => {
+      const r = b.getBoundingClientRect();
+      return r.height > 0 && r.top < edge - 0.5 && r.bottom > edge + 0.5;
+    });
+    const pillWaits = pill?.getAttribute("data-place") === "wait";
+    return { pinned, overflow, pillShown, pillWaits, buttonCut, lines: grouped.length, above };
   });
 }
 
 async function expectPinMeasure(page: Page, cell: string) {
   const first = await pinMeasure(page);
   if (first.pinned) {
-    expect(first.lineH, `${cell}: words line height`).toBeGreaterThan(0);
-    expect(first.boxH, `${cell}: pinned words box is at least three line heights`).toBeGreaterThanOrEqual(3 * first.lineH - 0.5);
+    const need = Math.min(3, first.lines);
+    expect(first.above, `${cell}: three whole lines above the pill when pinned`).toBeGreaterThanOrEqual(need);
+    if (first.pillShown) {
+      expect(first.above, `${cell}: three whole lines above the pill`).toBeGreaterThanOrEqual(need);
+    }
   } else if (first.overflow) {
-    await expect.poll(async () => (await pinMeasure(page)).pillShown, {
-      message: `${cell}: unpinned and too tall, More below shows`,
+    await expect.poll(async () => {
+      const now = await pinMeasure(page);
+      if (now.buttonCut) return now.pillWaits || !now.pillShown;
+      return now.pillShown;
+    }, {
+      message: `${cell}: unpinned and overflowing, More below shows, or a cut button makes the pill wait`,
     }).toBe(true);
   }
 }
 
-test("when the confirm is pinned, the words box is three line heights; unpinned overflow shows More below", async ({ page }) => {
+test("when the confirm is pinned, three whole lines sit above the pill; unpinned overflow shows More below", async ({ page }) => {
   test.setTimeout(180_000);
   for (const count of [1, 3] as const) {
     const many = count > 1;
@@ -941,6 +984,152 @@ test("unpinned and too tall, the title stays at the top and More below lasts unt
   const end = await confirmLayout(page);
   expect(end.keepIn, "Keep is fully in view at the end of the dialog").toBe(true);
   expect(end.delIn, "Delete is fully in view at the end of the dialog").toBe(true);
+});
+
+const PIN_SIZES = [
+  { width: 640, height: 360 },
+  { width: 568, height: 320 },
+  { width: 667, height: 375 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+  { width: 932, height: 430 },
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+] as const;
+const PIN_STEPS = [
+  { textStep: 0, pct: 100 },
+  { textStep: 1, pct: 125 },
+  { textStep: 2, pct: 150 },
+  { textStep: 3, pct: 175 },
+  { textStep: 4, pct: 200 },
+] as const;
+
+test("every confirm size keeps three lines above the pill, or unpins with More below, and does not flip", async ({ page }) => {
+  test.setTimeout(900_000);
+  for (const count of [1, 3] as const) {
+    const many = count > 1;
+    if (many) await seedCalls(page, threeCalls());
+    else await seedCalls(page, [callRecord("delete-all-pin-one", "Call from the doctor")]);
+    for (const shot of PIN_SIZES) {
+      for (const step of PIN_STEPS) {
+        const cell = `${shot.width}x${shot.height} ${step.pct}% ${count} call${count === 1 ? "" : "s"}`;
+        await page.setViewportSize({ width: shot.width, height: shot.height });
+        await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+        await page.reload();
+        await waitForHydration(page);
+        await openDeleteDialog(page, many);
+        await expectPinMeasure(page, cell);
+        const first = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+        await page.waitForTimeout(300);
+        const later = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+        expect(later, `${cell}: data-pinned stays ${first} for 300ms`).toBe(first);
+        await page.keyboard.press("Escape");
+      }
+    }
+  }
+});
+
+async function refuseDelete(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __origClear?: typeof IDBObjectStore.prototype.clear;
+      __origDelete?: typeof IDBObjectStore.prototype.delete;
+    };
+    w.__origClear = IDBObjectStore.prototype.clear;
+    w.__origDelete = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.clear = () => {
+      throw new Error("delete refused (test)");
+    };
+    IDBObjectStore.prototype.delete = () => {
+      throw new Error("delete refused (test)");
+    };
+  });
+}
+
+async function restoreDelete(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __origClear: typeof IDBObjectStore.prototype.clear;
+      __origDelete: typeof IDBObjectStore.prototype.delete;
+    };
+    IDBObjectStore.prototype.clear = w.__origClear;
+    IDBObjectStore.prototype.delete = w.__origDelete;
+  });
+}
+
+async function errorLineInView(page: Page) {
+  return page.evaluate(() => {
+    const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    const error = document.querySelector<HTMLElement>('[data-testid="delete-all-error"]');
+    const pill = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"][data-shown="true"]');
+    const pillBtn = pill && getComputedStyle(pill).visibility !== "hidden" ? pill.querySelector("button") : null;
+    if (!scroller || !error) return { ok: false, alerts: 0 };
+    const box = scroller.getBoundingClientRect();
+    const limit = pillBtn ? Math.min(box.bottom, pillBtn.getBoundingClientRect().top) : box.bottom;
+    const range = document.createRange();
+    range.selectNodeContents(error);
+    const lines = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
+    const alerts = document.querySelectorAll('[data-testid="delete-all-dialog"] [role="alert"]').length;
+    if (!lines.length) return { ok: false, alerts };
+    const ok = lines.every((r) => r.top >= box.top - 0.5 && r.bottom <= limit + 0.5);
+    return { ok, alerts };
+  });
+}
+
+test("a failed delete shows the whole error line above the pill", async ({ page }) => {
+  test.setTimeout(300_000);
+  const shots = [
+    { width: 320, height: 568, textStep: 4, pct: 200 },
+    { width: 568, height: 320, textStep: 4, pct: 200 },
+    { width: 667, height: 375, textStep: 4, pct: 200 },
+    { width: 640, height: 360, textStep: 1, pct: 125 },
+    { width: 390, height: 844, textStep: 0, pct: 100 },
+  ] as const;
+  for (const count of [1, 3] as const) {
+    const many = count > 1;
+    for (const shot of shots) {
+      const cell = `${shot.width}x${shot.height} ${shot.pct}% ${count} call${count === 1 ? "" : "s"}`;
+      await page.setViewportSize({ width: shot.width, height: shot.height });
+      await seedSettings(page, { textStep: shot.textStep, contrast: "normal" });
+      if (many) await seedCalls(page, threeCalls());
+      else await seedCalls(page, [callRecord("delete-all-fail-one", "Call from the doctor")]);
+      const dialog = await openDeleteDialog(page, many);
+      await refuseDelete(page);
+      await dialog.getByRole("button", { name: many ? "Delete all" : "Delete", exact: true }).click();
+      await expect(page.getByTestId("delete-all-error"), `${cell}: the error is shown`).toHaveText(SAVE_FAILED);
+      await expect.poll(async () => (await errorLineInView(page)).ok, {
+        message: `${cell}: the whole error line is visible and not under the pill`,
+        timeout: 1000,
+      }).toBe(true);
+      expect((await errorLineInView(page)).alerts, `${cell}: the message is announced once`).toBe(1);
+      await expect(page.getByTestId("delete-all-error")).toHaveAttribute("role", "alert");
+      await restoreDelete(page);
+      await dialog.getByRole("button", { name: many ? "Delete all" : "Delete", exact: true }).click();
+      await expect(page.getByTestId("call-row"), `${cell}: a second press still works`).toHaveCount(0);
+    }
+  }
+});
+
+test("Delete all pictures at 640x360 125% and 320x568 200%", async ({ page }) => {
+  const dir = process.env.MCH_394_PICS;
+  const tag = process.env.MCH_394_PIC_TAG;
+  test.skip(!dir || !tag, "pictures only when MCH_394_PICS and MCH_394_PIC_TAG are set");
+  if (!dir || !tag) return;
+  fs.mkdirSync(dir, { recursive: true });
+  await seedCalls(page, threeCalls());
+  for (const shot of [
+    { width: 640, height: 360, textStep: 1, name: "640x360-125" },
+    { width: 320, height: 568, textStep: 4, name: "320x568-200" },
+  ] as const) {
+    await page.setViewportSize({ width: shot.width, height: shot.height });
+    await seedSettings(page, { textStep: shot.textStep, contrast: "normal" });
+    await page.reload();
+    await waitForHydration(page);
+    await openDeleteDialog(page, true);
+    await page.screenshot({ path: path.join(dir, `394-three-confirm-${shot.name}-${tag}.png`) });
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("Delete all pictures at 667x375 200%", async ({ page }) => {
