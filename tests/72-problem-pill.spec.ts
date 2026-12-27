@@ -27,7 +27,7 @@ type Measure = {
   pill: Rect;
   pillText: string;
   dataProblem: string | null;
-  hasSvg: boolean;
+  hasMark: boolean;
   warning: Rect[];
   fits: string;
   overflowX: number;
@@ -99,12 +99,29 @@ async function settledMeasure(page: Page, level: "careful" | "stop"): Promise<Me
             ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]'),
           ].map(rect);
           const cs = getComputedStyle(pill);
-          const icon = pill.querySelector("svg");
+          const marks = pill.querySelectorAll(".v4-pill-mark");
+          const mark = marks.length === 1 ? marks[0] : null;
+          const markBox = mark?.getBoundingClientRect();
+          const pillBox = pill.getBoundingClientRect();
+          const markStyle = mark ? getComputedStyle(mark) : null;
+          const hasMark = !!(
+            mark &&
+            markBox &&
+            markStyle &&
+            markStyle.display !== "none" &&
+            markStyle.visibility !== "hidden" &&
+            markBox.width >= 15 &&
+            markBox.height >= 15 &&
+            markBox.left >= pillBox.left &&
+            markBox.right <= pillBox.right &&
+            markBox.top >= pillBox.top &&
+            markBox.bottom <= pillBox.bottom
+          );
           return {
             pill: rect(pill),
             pillText: pill.innerText.replace(/\s+/g, " ").trim(),
             dataProblem: pill.getAttribute("data-problem"),
-            hasSvg: !!icon,
+            hasMark,
             warning,
             fits: root.dataset.fits ?? "",
             overflowX: document.documentElement.scrollWidth - window.innerWidth,
@@ -251,7 +268,7 @@ test.describe("the pill during a warning", () => {
               expect(m.dataProblem, id).toBe(kind);
               // Issue 435: "Not listening" with a still "!" mark, ink on white, no colour.
               expect(m.pillText, `${id}: pill words`).toBe("Not listening");
-              expect(m.hasSvg, `${id}: the mark`).toBe(true);
+              expect(m.hasMark, `${id}: the mark`).toBe(true);
               expect(m.iconAnimations, `${id}: nothing moves in the pill`).toBe(0);
               // The 1.5px edge is drawn as 1px on a 1x screen.
               expect(rgb(m.style.bg), id).toEqual([255, 255, 255]);
