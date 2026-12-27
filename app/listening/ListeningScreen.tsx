@@ -252,6 +252,7 @@ export function ListeningScreen() {
   const [afterCall, setAfterCall] = useState<(AfterCallUi & { url: string }) | null>(null);
   /** Issue 380: last check after hang-up said STOP; show the STOP card, not the after-call card. */
   const [afterStop, setAfterStop] = useState(false);
+  const hungUpAtEndRef = useRef(false);
   const saveDoneRef = useRef<Promise<void> | null>(null);
   // Double-tap guard (N11): a second tap of a double tap on I hung up lands where Stay here
   // appears; Stay here ignores taps for 600ms after the after-call card shows.
@@ -698,6 +699,9 @@ export function ListeningScreen() {
       // starts at once too: the countdown never delays saving. Open now, the count reaching 0
       // or See the summary navigates.
       const startedStop = levelRef.current.level === "stop";
+      hungUpAtEndRef.current = hungUp;
+      const wordsAtPress = [textRef.current, partialRef.current].filter(Boolean).join(" ");
+      const noWords = !wordsAtPress.trim();
       if (call) {
         const warning = levelRef.current.level !== "ok";
         const elapsed = Math.max(0, Date.now() - Date.parse(call.startTime));
@@ -711,7 +715,8 @@ export function ListeningScreen() {
         afterShownAtRef.current = Date.now();
         setAfterStop(false);
         // Issue 380: the after-call card waits while the last words and one check finish.
-        // No new line and no spinner text (designer, 2026-12-26).
+        // No new line and no spinner text (designer, 2026-12-26). No words: no wait.
+        // Already STOP: hold the count until the save has settled.
         setAfterCall({
           url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
           hungUp,
@@ -719,15 +724,17 @@ export function ListeningScreen() {
           count: 5,
           held: false,
           opening: false,
-          waiting: !startedStop,
+          waiting: !noWords,
         });
       }
       // PM: 10 s for the finished words already on their way and the one last check together.
       const deadline = Date.now() + 10_000;
-      try {
-        await listeningRef.current?.finish(Math.max(0, deadline - Date.now()));
-      } catch {
-        // Save what we have.
+      if (!noWords) {
+        try {
+          await listeningRef.current?.finish(Math.max(0, deadline - Date.now()));
+        } catch {
+          // Save what we have.
+        }
       }
       const finalText = [textRef.current, partialRef.current].filter(Boolean).join(" ");
       if (!startedStop && finalText.trim()) {
@@ -737,12 +744,6 @@ export function ListeningScreen() {
       if (call) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
         await writesRef.current.settle();
-      }
-      if (!startedStop && levelRef.current.level === "stop") {
-        setAfterCall(null);
-        setAfterStop(true);
-      } else {
-        setAfterCall((a) => (a ? { ...a, waiting: false, warning: levelRef.current.level !== "ok" } : a));
       }
       saveDoneRef.current = endCall({
         hungUp,
@@ -769,6 +770,12 @@ export function ListeningScreen() {
         },
       });
       await saveDoneRef.current;
+      if (!startedStop && levelRef.current.level === "stop") {
+        setAfterCall(null);
+        setAfterStop(true);
+      } else {
+        setAfterCall((a) => (a ? { ...a, waiting: false, warning: levelRef.current.level !== "ok" } : a));
+      }
     },
     [router],
   );
@@ -1304,10 +1311,13 @@ export function ListeningScreen() {
     if (afterStop && call) {
       setAfterStop(false);
       afterShownAtRef.current = Date.now();
+      // Record the false alarm as during a call. The after-call card then shows
+      // hungUp and warning as they really are (no Well done unless I hung up
+      // was pressed on a warning).
       setAfterCall({
         url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
-        hungUp: true,
-        warning: true,
+        hungUp: hungUpAtEndRef.current,
+        warning: levelRef.current.level !== "ok",
         count: 5,
         held: false,
         opening: false,
@@ -1547,7 +1557,7 @@ export function ListeningScreen() {
   const liveShown = cardShown && levelState.level !== "stop";
   const cardName = problemShowing ? `problem-${listeningProblem?.kind}` : quietCard ? "problem-quiet" : showReminder ? "say-this" : levelState.level;
   const calmCard = cardName === "ok" || cardName === "say-this";
-  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, spareDate: levelState.level === "stop", prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop]);
+  const barFit = useBarFit({ layout: rootRef, scroller: bodyRef, words: cardRef, end: cardEndRef, bar: calmCard ? noBarRef : barRef, strip: liveShown, spareDate: levelState.level === "stop", prepareBar: fitActions }, [cardShown, cardName, showReminder, notHearing, bottomBar, liveShown, personSet, helper?.name, helper?.phone, saving, t.listening.advice.stop, afterStop]);
   const v4 = t.listening.v4;
   useWarningRoom(
     rootRef,
@@ -1790,18 +1800,54 @@ export function ListeningScreen() {
       {(restoredWarning ? stopChip || bottomBar : (bottomBar || (connected && stopChip) || afterCall || afterStop) && !connectFailed) ? (
         connected || restoredWarning ? (
           afterStop ? (
-            /* Issue 380: after-call STOP. Call the helper; no "I hung up". */
-            <div key="after-stop-bar" ref={barRef} className="listen-bar v4-stop-bar" data-testid="listen-bar">
+            /* Designer, PR 507: after-call STOP. See the summary, then Call. No automatic move. */
+            <div
+              key="after-stop-bar"
+              ref={barRef}
+              className="listen-bar v4-stop-bar"
+              data-testid="listen-bar"
+              data-after-hangup={personSet && helper?.phone ? "helper" : "trust"}
+            >
               {personSet && helper?.phone ? (
-                <a
-                  className="v4-bar-outline"
-                  href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
-                  data-testid="stop-call"
-                >
-                  <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
-                </a>
+                <>
+                  <button
+                    type="button"
+                    className="v4-bar-secondary"
+                    data-testid="after-see"
+                    onClick={() => {
+                      const id = callRef.current?.id;
+                      if (!id) return;
+                      listeningBarStore.set(null);
+                      router.push(`/call?id=${encodeURIComponent(id)}&writing=1`);
+                    }}
+                  >
+                    <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
+                  </button>
+                  <a
+                    className="v4-bar-primary"
+                    href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
+                    data-testid="stop-call"
+                  >
+                    <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
+                  </a>
+                </>
               ) : (
-                <span className="v4-action-label" data-testid="stop-call-trust">{a.stop.callSomeone}</span>
+                <>
+                  <span className="v4-after-stop-trust" data-testid="stop-call-trust">{a.stop.callSomeone}</span>
+                  <button
+                    type="button"
+                    className="v4-bar-secondary v4-bar-hug"
+                    data-testid="after-see"
+                    onClick={() => {
+                      const id = callRef.current?.id;
+                      if (!id) return;
+                      listeningBarStore.set(null);
+                      router.push(`/call?id=${encodeURIComponent(id)}&writing=1`);
+                    }}
+                  >
+                    <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
+                  </button>
+                </>
               )}
             </div>
           ) : afterCall ? (

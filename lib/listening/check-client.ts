@@ -110,7 +110,9 @@ export function createCheckClient(
   // Issue 380: hang-up is waiting on the last words; ticks send nothing extra.
   let ending = false;
   const idleWaiters: Array<() => void> = [];
+  const slotWaiters: Array<() => void> = [];
   const notifyIdle = () => {
+    while (slotWaiters.length) slotWaiters.shift()?.();
     if (inFlight !== 0) return;
     while (idleWaiters.length) idleWaiters.shift()?.();
   };
@@ -369,19 +371,34 @@ export function createCheckClient(
           });
         });
       };
+      const waitSlot = async () => {
+        if (inFlight < MAX_IN_FLIGHT) return;
+        const left = deadline - now();
+        if (left <= 0) return;
+        await new Promise<void>((resolve) => {
+          const timerId = setTimeout(resolve, left);
+          const wake = () => {
+            if (inFlight < MAX_IN_FLIGHT || now() >= deadline) {
+              clearTimeout(timerId);
+              resolve();
+            } else {
+              slotWaiters.push(wake);
+            }
+          };
+          slotWaiters.push(wake);
+        });
+      };
       if (!text.trim() || state.level === "stop") {
         await waitIdle();
         return;
       }
-      const covers = lastSentText === text;
-      if (inFlight > 0 && covers) {
-        await waitIdle();
-      } else if (text !== lastSentText) {
-        // One new check for the final text. A check in flight on older words
-        // does not cover them, so this send goes even while that one is out.
-        if (inFlight < MAX_IN_FLIGHT) void send();
+      if (lastSentText === text) {
         await waitIdle();
       } else {
+        // Wait for a free slot (wake on every decrement), then send once if the
+        // final text still differs. Past the deadline, do not send at all.
+        await waitSlot();
+        if (now() < deadline && text !== lastSentText && inFlight < MAX_IN_FLIGHT) void send();
         await waitIdle();
       }
       if (inFlight > 0 && now() >= deadline) {

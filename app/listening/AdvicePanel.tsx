@@ -366,7 +366,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
         <p className="v4-stop-why" data-testid="stop-why">
           <span data-pill-keep>{reason?.why || s.codes.long}</span>{notesShown && !afterHangUp ? ` ${v.notesBelow}` : null}
         </p>
-        {!personSet ? (
+        {!personSet && !afterHangUp ? (
           <p className="v4-stop-call" data-pill-keep data-testid="stop-call-trust">
             {stopEmail.phase === "sampleNoPerson" ? e.sampleNoPerson : s.callSomeone}
           </p>

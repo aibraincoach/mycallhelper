@@ -1,6 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test } from "./fixtures";
-import { MY_CALLS, waitForHydration } from "./helpers";
+import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, type CheckLog } from "./listening-script";
+import { createCheckClient, MAX_IN_FLIGHT, SUPERSEDE_AFTER_MS } from "../lib/listening/check-client";
+import { fr } from "../lib/i18n/fr";
+import { es } from "../lib/i18n/es";
+import { frReviewed } from "../lib/i18n/fr.reviewed";
+import { esReviewed } from "../lib/i18n/es.reviewed";
 
 // Issue 380 (designer 2026-12-26, PM 2026-12-27): after hang-up the last words are
 // checked once before the call is treated as finished. Fake providers only.
@@ -82,9 +89,11 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("stop-quote")).toContainText(STOP_QUOTE);
     await expect(page.getByTestId("stop-call")).toContainText("Call");
     await expect(page.getByTestId("stop-call")).toContainText("Sarah");
+    await expect(page.getByTestId("after-see")).toHaveText("See the summary");
     await expect(page.getByTestId("false-alarm")).toHaveText("This is a false alarm");
     await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
     await expect(page.getByText("Hang up now.")).toHaveCount(0);
+    await expect(page.getByTestId("after-open")).toHaveCount(0);
   });
 
   test("a last Be careful line is saved as Be careful with its reason", async ({ page }) => {
@@ -219,9 +228,14 @@ test.describe("380 last words", () => {
     const log: CheckLog = [];
     await routeChecks(page, sampleReply, log);
     await openScripted(page, { helper: SARAH });
+    await page.evaluate(() => {
+      (window as unknown as { __myCallHelperScriptFinish?: () => Promise<void> }).__myCallHelperScriptFinish = () =>
+        new Promise(() => {});
+    });
     const started = Date.now();
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 2_000 });
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(log.length).toBe(0);
   });
@@ -241,5 +255,273 @@ test.describe("380 last words", () => {
     const saved = await savedCall(page);
     expect(saved).not.toBeNull();
     expect(String(saved?.fullText ?? "")).toContain(FIRST);
+  });
+
+  test("MAX_IN_FLIGHT older checks: finishLast waits for a slot, then sends the final text once", async () => {
+    type Sent = { text: string; seq: number };
+    type Pending = { body: Sent; resolve: (r: Response) => void; reject: (e: unknown) => void };
+    const pending: Pending[] = [];
+    const sent: Sent[] = [];
+    const fetchImpl = ((_url: unknown, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as Sent;
+      sent.push(body);
+      return new Promise<Response>((resolve, reject) => {
+        pending.push({ body, resolve, reject });
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      });
+    }) as typeof fetch;
+    let clock = 0;
+    const client = createCheckClient(
+      { onLevel: () => {}, onUnavailable: () => {} },
+      { fetchImpl, now: () => clock },
+    );
+    try {
+      client.updateText("Hello.", true);
+      clock = SUPERSEDE_AFTER_MS;
+      client.updateText("Hello. More.", true);
+      expect(sent).toHaveLength(MAX_IN_FLIGHT);
+      const done = client.finishLast("Hello. More. Last words.", "Hello. More. Last words.".length, 10_000);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(sent, "no send while both slots are taken").toHaveLength(MAX_IN_FLIGHT);
+      pending[0].resolve(
+        new Response(JSON.stringify({ ok: true, seq: pending[0].body.seq, level: "ok", notes: ["n"], reasons: [], highlight: null }), {
+          status: 200,
+        }),
+      );
+      await expect.poll(() => sent.length).toBe(MAX_IN_FLIGHT + 1);
+      expect(sent[sent.length - 1].text).toContain("Last words.");
+      pending[1].resolve(
+        new Response(JSON.stringify({ ok: true, seq: pending[1].body.seq, level: "ok", notes: ["n"], reasons: [], highlight: null }), {
+          status: 200,
+        }),
+      );
+      pending[2].resolve(
+        new Response(JSON.stringify({ ok: true, seq: pending[2].body.seq, level: "ok", notes: ["n"], reasons: [], highlight: null }), {
+          status: 200,
+        }),
+      );
+      await done;
+      expect(sent.filter((s) => s.text.includes("Last words."))).toHaveLength(1);
+    } finally {
+      client.stop();
+    }
+  });
+
+  test("already STOP: the 5 s count does not open the saved call before the save settles", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    for (const line of SAMPLE_LINES) await say(page, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    let releaseFinish: (() => void) | null = null;
+    await page.evaluate(() => {
+      (window as unknown as { __holdFinish?: Promise<void> }).__holdFinish = new Promise<void>((resolve) => {
+        (window as unknown as { __releaseFinish?: () => void }).__releaseFinish = resolve;
+      });
+      (window as unknown as { __myCallHelperScriptFinish?: () => Promise<void> }).__myCallHelperScriptFinish = () =>
+        (window as unknown as { __holdFinish: Promise<void> }).__holdFinish;
+    });
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("after-open")).toHaveCount(0);
+    await page.waitForTimeout(5_500);
+    await expect(page).toHaveURL(/\/listening/);
+    await page.evaluate(() => (window as unknown as { __releaseFinish?: () => void }).__releaseFinish?.());
+    void releaseFinish;
+    await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("no helper: the trust line stands once, and See the summary opens the saved call", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
+    await openScripted(page, { helper: null });
+    await say(page, FIRST);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await say(page, STOP_LINE);
+    await page.getByTestId("stop-listening").click();
+    release();
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-call-trust")).toHaveCount(1);
+    await expect(page.getByTestId("stop-call-trust")).toHaveText("Call someone you trust.");
+    await expect(page.getByTestId("after-see")).toHaveText("See the summary");
+    await page.getByTestId("after-see").click();
+    await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+  });
+
+  test("See the summary opens the same saved call as the after-call card", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
+    await openScripted(page, { helper: SARAH });
+    await say(page, FIRST);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await say(page, STOP_LINE);
+    await page.getByTestId("stop-listening").click();
+    release();
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    const look = await page.getByTestId("listen-bar").evaluate((bar) => {
+      const see = bar.querySelector<HTMLElement>('[data-testid="after-see"]')!;
+      const call = bar.querySelector<HTMLElement>('[data-testid="stop-call"]')!;
+      const seeCs = getComputedStyle(see);
+      const callCs = getComputedStyle(call);
+      const seeBox = see.getBoundingClientRect();
+      const callBox = call.getBoundingClientRect();
+      return {
+        seeLeft: seeBox.left < callBox.left,
+        equal: Math.abs(seeBox.width - callBox.width) < 1.5,
+        gap: callBox.left - seeBox.right,
+        seeH: seeBox.height,
+        callH: callBox.height,
+        seeBg: seeCs.backgroundColor,
+        seeEdge: seeCs.borderTopColor,
+        seeWeight: seeCs.borderTopWidth,
+        callBg: callCs.backgroundColor,
+      };
+    });
+    expect(look.seeLeft).toBe(true);
+    expect(look.equal).toBe(true);
+    expect(look.gap).toBeGreaterThanOrEqual(11);
+    expect(look.gap).toBeLessThanOrEqual(13);
+    expect(look.seeH).toBeGreaterThanOrEqual(56);
+    expect(look.callH).toBeGreaterThanOrEqual(56);
+    expect(look.seeBg).toBe("rgb(255, 255, 255)");
+    expect(look.seeEdge).toBe("rgb(110, 104, 92)");
+    expect(look.callBg).not.toBe("rgb(255, 255, 255)");
+    await page.getByTestId("after-see").click();
+    await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+    await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("This is a false alarm after hang-up records a false alarm and shows no Well done", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
+    await openScripted(page, { helper: SARAH });
+    await say(page, FIRST);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await say(page, STOP_LINE);
+    await page.getByTestId("stop-listening").click();
+    release();
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("false-alarm").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("after-card")).not.toContainText("Well done");
+    await page.getByTestId("after-stay").click();
+    await page.getByTestId("after-see").click();
+    await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+    const saved = await savedCall(page);
+    expect(saved?.falseAlarm).toBe(true);
+    expect(saved?.hungUp).toBe(false);
+  });
+
+  test("Stop pressed twice sends one last check and one helper email", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    let posts = 0;
+    const { release, log } = await holdChecks(page, (text) => text.includes("Read me the code"));
+    await page.route("**/api/helper-email", async (route) => {
+      posts += 1;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
+    });
+    await openScripted(page, { helper: SARAH });
+    await say(page, FIRST);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await say(page, STOP_LINE);
+    await page.getByTestId("stop-listening").click();
+    await page.getByTestId("stop-listening").click({ force: true }).catch(() => {});
+    release();
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => posts, { timeout: 10_000 }).toBe(1);
+    expect(log.filter((c) => c.text.includes("Read me the code")).length).toBe(1);
+  });
+
+  test("reload during the wait keeps the call and its result", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await holdChecks(page, (text) => text.includes("Read me the code"));
+    await openScripted(page, { helper: SARAH });
+    await say(page, FIRST);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await say(page, STOP_LINE);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+    await page.reload();
+    await waitForHydration(page);
+    const saved = await savedCall(page);
+    expect(saved).not.toBeNull();
+    expect(String(saved?.fullText ?? "")).toContain(FIRST);
+    expect(saved?.verdict).toBe("ok");
+  });
+
+  test.describe("late last check", () => {
+    test.use({ allowedConsoleErrors: [/503|Failed to load resource/] });
+
+    test("a late last check leaves the call partly checked", async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await holdChecks(page, (text) => text.includes("Read me the code"));
+      await page.route("**/api/summary", (r) =>
+        r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
+      );
+      await openScripted(page, { helper: SARAH });
+      await say(page, FIRST);
+      await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+      await say(page, STOP_LINE);
+      await page.getByTestId("stop-listening").click();
+      await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(10_500);
+      await page.getByTestId("after-stay").click();
+      await page.getByTestId("after-see").click();
+      await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+      await expect(page.getByTestId("verdict-card").getByRole("heading")).toHaveText(PARTLY_HEADING);
+    });
+  });
+
+  test("French and Spanish Don't call them back drafts stay unreviewed", () => {
+    expect(fr.listening.advice.stop.noCallBack).toBe("Ne les rappelez pas.");
+    expect(es.listening.advice.stop.noCallBack).toBe("No les devuelva la llamada.");
+    expect(frReviewed["listening.advice.stop.noCallBack"]).toBe(false);
+    expect(esReviewed["listening.advice.stop.noCallBack"]).toBe(false);
+  });
+
+  test("proof pictures of after-call STOP and the waiting card", async ({ page }) => {
+    test.setTimeout(180_000);
+    const pics = process.env.MCH_380_PICS;
+    test.skip(!pics, "pictures only when MCH_380_PICS is set");
+    fs.mkdirSync(pics!, { recursive: true });
+    const cells = [
+      { w: 390, h: 844, step: 0, name: "390x844-100" },
+      { w: 320, h: 568, step: 4, name: "320x568-200" },
+    ] as const;
+
+    await holdChecks(page, (text) => text.includes("Read me the code"));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await openScripted(page, { helper: SARAH });
+    await say(page, FIRST);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await say(page, STOP_LINE);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+    await page.screenshot({ path: path.join(pics!, "380-waiting-after-card-390x844-100.png"), fullPage: true });
+
+    for (const helper of [SARAH, null] as const) {
+      for (const cell of cells) {
+        const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
+        await page.setViewportSize({ width: cell.w, height: cell.h });
+        await seedSettings(page, { textStep: cell.step, contrast: "normal" });
+        await openScripted(page, { helper });
+        await say(page, FIRST);
+        await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+        await say(page, STOP_LINE);
+        await page.getByTestId("stop-listening").click();
+        release();
+        await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+        const who = helper ? "helper" : "no-helper";
+        await page.screenshot({ path: path.join(pics!, `380-after-stop-${who}-${cell.name}.png`), fullPage: true });
+      }
+    }
   });
 });
