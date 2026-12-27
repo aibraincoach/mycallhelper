@@ -277,6 +277,17 @@ export function ListeningScreen() {
       if (document.title === title) document.title = before;
     };
   }, [callEnded, t.listening.v4.after.realTitle, t.meta.title]);
+  // Designer on #529: after a failed connect the browser tab says the same words as the bar.
+  // Try again puts the usual listening title back until the next failure.
+  useLayoutEffect(() => {
+    if (callEnded || connectPhase !== "failed" || connectRetrying) return;
+    const before = document.title;
+    const title = t.listening.v4.notListening;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = before;
+    };
+  }, [callEnded, connectPhase, connectRetrying, t.listening.v4.notListening]);
   const hungUpAtEndRef = useRef(false);
   const saveDoneRef = useRef<Promise<void> | null>(null);
   // Double-tap guard (N11): a second tap of a double tap on I hung up lands where Stay here
@@ -1822,7 +1833,9 @@ export function ListeningScreen() {
               ? plainTitle
               : connected || restoredWarning
                 ? callRef.current?.title?.trim() || plainTitle
-                : words.connecting.title}
+                : connectFailed && !connectRetrying
+                  ? t.listening.v4.notListening
+                  : words.connecting.title}
         </h1>
         {connecting && !isDemo && !restoredWarning ? (
           <p className="listen-tell-them" data-testid="connecting-tell-them">
@@ -1952,9 +1965,13 @@ export function ListeningScreen() {
                 >
                   {connectRetrying ? words.connecting.tryingAgain : words.connecting.tryAgain}
                 </button>
-                <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
-                  {words.connecting.goBack}
-                </button>
+                {/* Designer on #529: Close in the failed bar is the way out. Go back stays only
+                    where that Close is not shown, including a failed reconnect under a warning. */}
+                {connectFailed && !connectRetrying && !restoredWarning ? null : (
+                  <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
+                    {words.connecting.goBack}
+                  </button>
+                )}
               </div>
             )}
             {/* The notes box can shrink and clip its end; this line is the real end More below watches. */}

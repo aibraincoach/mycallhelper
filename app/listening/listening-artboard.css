@@ -3288,6 +3288,24 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   width: 100%;
   min-height: 56px;
 }
+/* Designer on #529: the ring sits inside the full-width button, a 2px white gap then 3px ink.
+   The outline is what forced colours still draw; the shadow paints the white gap. */
+.listen-connect-failed-wrap .connect-try-again:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 5px var(--color-ink);
+}
+[data-contrast="high"] .listen-connect-failed-wrap .connect-try-again:focus-visible {
+  outline-color: #000000;
+  box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 5px #000000;
+}
+@media (forced-colors: active) {
+  .listen-connect-failed-wrap .connect-try-again:focus-visible {
+    box-shadow: none;
+    outline: 3px solid;
+    outline-offset: -5px;
+  }
+}
 .listen-connect-failed-wrap .connect-go-back {
   width: 100%;
   min-height: 56px;

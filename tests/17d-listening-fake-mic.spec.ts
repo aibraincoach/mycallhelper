@@ -39,7 +39,7 @@ test("§4.3 copy; the service failing to start -> the connecting failed card, no
   await expect(failed.getByRole("button")).toHaveCount(0);
   const actions = failed.locator("..");
   await expect(actions.getByTestId("connect-try-again")).toBeVisible();
-  await expect(actions.getByTestId("connect-go-back")).toBeVisible();
+  await expect(actions.getByTestId("connect-go-back")).toHaveCount(0);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
   await expect(page.getByTestId("listening-pill")).toHaveCount(0);
   await expect(page.getByTestId("stop-listening")).toHaveCount(0);
