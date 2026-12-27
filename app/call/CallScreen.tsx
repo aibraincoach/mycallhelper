@@ -790,7 +790,7 @@ export function CallScreen() {
           {todos.length ? (
             <section className={styles.section}>
               <h2>{s.todoTitle}</h2>
-              <ul className={styles.todoList}>
+              <ul role="list" className={styles.todoList}>
                 {todos.map((item) => (
                   <li key={item}>
                     <label>

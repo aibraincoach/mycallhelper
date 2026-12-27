@@ -200,7 +200,7 @@ export function HelpScreen() {
       <div className={styles.wideOnly}>
         <nav className={styles.rail} aria-label={h.label} data-testid="help-nav">
           <p className={styles.railHeading}>{h.heading}</p>
-          <ul className={styles.railList}>
+          <ul role="list" className={styles.railList}>
             {items.map((item) => {
               const active = item.id === current.id;
               return (
