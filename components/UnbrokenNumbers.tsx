@@ -27,7 +27,9 @@ export function unbrokenNumbers(text: string): ReactNode[] {
     }
   };
   text.split(/[^\S\u00a0]+/).forEach((tok, i) => {
-    if (NUMISH.test(tok)) run.push(tok);
+    // "$ US" stays one word, and may sit on the next line after the figure.
+    const dollarUs = /^\$\u00a0US$/.test(tok);
+    if (NUMISH.test(tok) && !dollarUs) run.push(tok);
     else {
       flush(`n${i}`);
       units.push(tok);
