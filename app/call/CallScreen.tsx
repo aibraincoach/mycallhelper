@@ -50,6 +50,7 @@ import {
   verdictCopy,
 } from "@/lib/summary/display";
 import { heardNothing } from "@/lib/calls/heard-nothing";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { useT } from "@/lib/i18n/react";
 import { resolveClientLang } from "@/lib/i18n/client";
 import styles from "./call-summary.module.css";
@@ -744,7 +745,7 @@ export function CallScreen() {
           className={styles.fullText}
           testId="saved-full-text"
           segments={callSegments(call)}
-          quotes={shown !== "ok" ? call.reasons.map((r) => r.quote) : []}
+          quotes={shown !== "ok" ? call.reasons.filter((r) => r.quote && isQuoteInText(r.quote, call.fullText)).map((r) => r.quote) : []}
           voicesNote={t.listening.notes.voicesNote}
         />
       ) : (
@@ -787,12 +788,21 @@ export function CallScreen() {
             <section className={styles.section}>
               <h2>{s.warningsTitle}</h2>
               <ul className={styles.warningsList}>
-                {call.reasons.map((r) => (
-                  <li key={`${r.quote}-${r.why}`}>
-                    <span className={styles.reasonQuote}>{t.format.quote(r.quote)}</span>
-                    {t.format.colon} {r.why}
-                  </li>
-                ))}
+                {call.reasons.map((r) => {
+                  // Issue 384: a quote not in the call's words is never shown (the reason stays).
+                  const quote = r.quote && isQuoteInText(r.quote, call.fullText) ? r.quote : "";
+                  return (
+                    <li key={`${r.quote}-${r.why}`}>
+                      {quote ? (
+                        <>
+                          <span className={styles.reasonQuote}>{t.format.quote(quote)}</span>
+                          {t.format.colon}{" "}
+                        </>
+                      ) : null}
+                      {r.why}
+                    </li>
+                  );
+                })}
               </ul>
               {/* 326: one line for each different source page, in list order. */}
               {factSources(call.reasons).map((f) => (

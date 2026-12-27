@@ -1,6 +1,7 @@
 import type { CallRecord } from "@/lib/db";
 import { en, localeOf, type Messages } from "@/lib/i18n";
 import { heardNothing } from "@/lib/calls/heard-nothing";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { shownVerdict, todoItems, uncheckedCall, verdictCopy } from "@/lib/summary/display";
 
 /**
@@ -27,7 +28,11 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   if (shown === "stop" && call.hungUp && verdict.hungUpExtra) parts.push(verdict.hungUpExtra);
   for (const line of call.about) if (line.trim()) parts.push(line.trim());
   if (shown !== "ok")
-    for (const r of call.reasons ?? []) if (r.quote.trim()) parts.push(`${r.quote.trim()}: ${r.why.trim()}`);
+    // Issue 384: a quote not in the call's words is never read out; the reason still is.
+    for (const r of call.reasons ?? []) {
+      const quote = r.quote.trim() && isQuoteInText(r.quote, call.fullText) ? `${r.quote.trim()}: ` : "";
+      if (r.why.trim()) parts.push(`${quote}${r.why.trim()}`);
+    }
   for (const item of todoItems(call, t)) parts.push(item);
   return parts.join(". ");
 }

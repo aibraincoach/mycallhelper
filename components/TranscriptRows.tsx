@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { isVerbatimQuote } from "@/lib/server/scam-check/rules";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { formatNoteTime } from "@/lib/listening/top-bar-store";
 
 // Issue 281: one row per completed turn. The same rows are used on the saved call's
@@ -29,7 +29,7 @@ type Props = {
 };
 
 function Row({ segment, before, quotes }: { segment: TranscriptSegment; before?: TranscriptSegment; quotes: string[] }) {
-  const quoted = quotes.length > 0 && quotes.some((quote) => isVerbatimQuote(quote, segment.text));
+  const quoted = quotes.length > 0 && quotes.some((quote) => isQuoteInText(quote, segment.text));
   // A pause of 6 seconds or more between turns opens the rows apart.
   const paused = !!before && segment.at - before.at >= 6;
   const cls = [

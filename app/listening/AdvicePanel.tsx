@@ -299,10 +299,14 @@ function Careful({ state, cardRef, endRef }: Pick<Props, "state" | "cardRef" | "
         {r ? (
           <div className="reason" data-testid="reason">
             <div className="reason-item">
-              <p className="reason-quote">
-                {c.theySaid}
-                <b>{f.quote(r.quote)}</b>
-              </p>
+              {/* Issue 384 (designer, 2026-12-26): a quote not said on the call is left out;
+                  the warning, its level and its reason stay. */}
+              {r.quote ? (
+                <p className="reason-quote">
+                  {c.theySaid}
+                  <b>{f.quote(r.quote)}</b>
+                </p>
+              ) : null}
               {/* 326: a fact takes the reason's place; it reads 17px with a 12px gap. */}
               <p className={r.fact ? "reason-why reason-fact" : "reason-why"}>{r.why}</p>
             </div>
