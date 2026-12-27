@@ -194,6 +194,7 @@ test("read-aloud still works with the policy on", async ({ page }) => {
   });
   await page.goto(`${APP}call?id=s330-saved`);
   await waitForHydration(page);
+  await page.getByTestId("call-more").click();
   await page.getByTestId("menu-read-aloud").click();
   await expect.poll(async () => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as unknown as { __csp: unknown[] }).__csp)).toEqual([]);
