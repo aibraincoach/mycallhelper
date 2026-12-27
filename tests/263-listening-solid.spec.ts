@@ -147,7 +147,8 @@ test.describe("startup failures and slow network", () => {
     const list = await pcs(page);
     expect(list).toHaveLength(1);
     expect(list[0].closed, "the timed-out start closed its connection").toBe(true);
-    releaseFirst?.();
+    const releaseTimedOutStart = releaseFirst as (() => void) | null;
+    releaseTimedOutStart?.();
 
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 2);
@@ -193,7 +194,8 @@ test.describe("startup failures and slow network", () => {
     await page.clock.fastForward(11_000);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 5_000 });
     holding = false;
-    releaseAll?.();
+    const releaseHeldMint = releaseAll as (() => void) | null;
+    releaseHeldMint?.();
 
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);
@@ -226,7 +228,8 @@ test.describe("startup failures and slow network", () => {
     await page.clock.fastForward(16_000);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 5_000 });
     expect(await pcs(page), "no connection was opened with a missing secret").toHaveLength(0);
-    releaseFirst?.();
+    const releaseHeldSecret = releaseFirst as (() => void) | null;
+    releaseHeldSecret?.();
 
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);

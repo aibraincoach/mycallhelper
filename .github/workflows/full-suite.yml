@@ -1,0 +1,119 @@
+name: full-suite
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - app/**
+      - components/**
+      - lib/**
+      - tests/**
+      - public/**
+      - fixtures/**
+      - middleware.ts
+      - instrumentation.ts
+      - next.config.ts
+      - playwright.config.ts
+      - package.json
+      - package-lock.json
+      - scripts/ci/**
+      - .github/workflows/full-suite.yml
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shard:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shardTotal: [12]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Run shard
+        continue-on-error: true
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob --retries=1 --forbid-only
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report
+          retention-days: 2
+
+  gate:
+    needs: shard
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: blob-report-*
+          merge-multiple: true
+          path: all-blob-reports
+      - name: Require every shard report
+        shell: bash
+        run: |
+          n=$(find all-blob-reports -name '*.zip' | wc -l)
+          if [ "$n" -ne 12 ]; then
+            echo "INCOMPLETE RUN: $n of 12 shards reported"
+            exit 1
+          fi
+      - name: Merge shard reports
+        shell: bash
+        run: PLAYWRIGHT_JSON_OUTPUT_FILE=results.json npx playwright merge-reports --reporter=json ./all-blob-reports
+      - name: Read the baseline on main
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          if git cat-file -e "FETCH_HEAD:tests/ci-baseline-failures.txt" 2>/dev/null; then
+            git show "FETCH_HEAD:tests/ci-baseline-failures.txt" > base-baseline.txt
+          else
+            : > base-baseline.txt
+          fi
+      - name: Compare with the baseline
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/ci/compare-baseline.mjs results.json tests/ci-baseline-failures.txt --shards 12 --base base-baseline.txt
+          else
+            node scripts/ci/compare-baseline.mjs results.json tests/ci-baseline-failures.txt --shards 12
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: full-suite-result
+          path: |
+            results.json
+            current-failures.txt
+          retention-days: 14

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { APP, proofPath, seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { endMic, hear, installFakeCall, openRealListening, routeFakeCall, setHidden } from "./73-real-path";
@@ -13,7 +14,7 @@ const VPS = [
 ];
 
 async function cardStyle(page: Page, testId: string) {
-  return page.getByTestId(testId).evaluate((el) => {
+  return page.getByTestId(testId).evaluate((el: HTMLElement) => {
     const cs = getComputedStyle(el);
     return { bg: cs.backgroundColor, edgeW: cs.borderTopWidth, edgeColor: cs.borderTopColor };
   });

@@ -81,7 +81,7 @@ for (const c of WIDTHS) {
         await page.goto(`${APP}call?id=trio-z${i}`);
         await waitForHydration(page);
         await page.getByTestId("call-title").waitFor();
-        m = await page.evaluate(() => {
+        const titleFit = await page.evaluate(() => {
           const t = document.querySelector('[data-testid="call-title"]')!;
           const b = document.querySelector('[data-testid="call-more"]')!.getBoundingClientRect();
           // A text rect is the font's own box, taller than the line: shrink
@@ -104,9 +104,9 @@ for (const c of WIDTHS) {
           };
         });
         const cell = `${c.width} step ${step} ${TITLES[i]}`;
-        expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
-        expect(m.right, `${cell}: no title text past the screen edge`).toBeLessThanOrEqual(c.width);
-        expect(m.band, `${cell}: no title text under the button`).toBeLessThanOrEqual(m.moreLeft);
+        expect(titleFit.sideways, `${cell}: no sideways scroll`).toBe(0);
+        expect(titleFit.right, `${cell}: no title text past the screen edge`).toBeLessThanOrEqual(c.width);
+        expect(titleFit.band, `${cell}: no title text under the button`).toBeLessThanOrEqual(titleFit.moreLeft);
         await expect(page.getByTestId("call-title"), `${cell}: screen reader name unchanged`).toHaveAccessibleName(TITLES[i]);
       }
     });

@@ -1,7 +1,7 @@
 import fs from "node:fs";
-import { test } from "./fixtures";
-import { APP, seedSettings, waitForHydration } from "./helpers";
-import { openScripted, routeChecks, say, SARAH, type ReplyFor } from "./listening-script";
+import { test } from "../../../tests/fixtures";
+import { APP, seedSettings, waitForHydration } from "../../../tests/helpers";
+import { openScripted, routeChecks, say, SARAH, type ReplyFor } from "../../../tests/listening-script";
 
 const OUT = "/home/user/gallery/src";
 fs.mkdirSync(OUT, { recursive: true });
@@ -25,7 +25,7 @@ const LINES = [
 const CALM_NOTES = ["Says he is Dr. Patel's office.", "Moving my appointment to Tuesday at 10.", "Bring my pill bottles and my health card.", "Wants me to call back if Tuesday doesn't work."];
 const CALM_LINES = ["Hi, this is Dr. Patel's office calling.", "We need to move your appointment to Tuesday at 10.", "Please bring your pill bottles and your health card.", "Call us back if Tuesday doesn't work for you."];
 
-const scamReply: ReplyFor = (t) => {
+const scamReply: ReplyFor = (t: string) => {
   const s = t.toLowerCase();
   if (s.includes("read me the code")) return { level: "stop", notes: NOTES, reasons: [{ quote: "Read me the code we just texted you", why: "That code unlocks your account. Keep it private." }], highlight: 4 };
   if (s.includes("install anydesk")) return { level: "careful", notes: NOTES.slice(0, 4), reasons: [{ quote: "install AnyDesk so I can fix it", why: "That lets a stranger control your screen." }], highlight: 3 };
@@ -33,7 +33,7 @@ const scamReply: ReplyFor = (t) => {
   if (s.includes("cut off today")) return { level: "careful", notes: NOTES.slice(0, 2), reasons: [{ quote: "it will be cut off today", why: "Real companies don't rush you like this." }], highlight: 1 };
   return { level: "ok", notes: NOTES.slice(0, 1) };
 };
-const calmReply: ReplyFor = (t) => {
+const calmReply: ReplyFor = (t: string) => {
   const n = CALM_LINES.filter((l) => t.includes(l.slice(0, 20))).length || 1;
   return { level: "ok", notes: CALM_NOTES.slice(0, n) };
 };

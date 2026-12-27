@@ -10,12 +10,14 @@ const base = (overrides: Partial<CallRecord>): CallRecord => ({
   startTime: "2026-12-15T11:00:00.000Z",
   length: 120,
   title: "",
+  about: [],
   notes: [],
   fullText: "",
   verdict: "ok",
   reasons: [],
   todoStates: {},
   falseAlarm: false,
+  hungUp: false,
   ...overrides,
 });
 
