@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { nextBackstopMs } from "../lib/listening/demo-audio";
 import { HEARING_COPY, QUIET_AFTER_MS, createHearingMonitor } from "../lib/listening/hearing";
 import { formatElapsed, spokenElapsed } from "../lib/listening/top-bar-store";
 import { PROBLEMS } from "../lib/listening/problems";
@@ -30,6 +31,14 @@ test.describe("hearing line (packet §4.4)", () => {
     const m = createHearingMonitor(0, { pinHearing: true });
     expect(m.step(0, 99_999)).toBe("hearing");
     expect(m.step(0.5, 100_000)).toBe("hearing");
+  });
+});
+
+test.describe("sample end backstop", () => {
+  test("a finished recording closes now; a paused one waits twice", () => {
+    expect(nextBackstopMs(0, 0)).toBeNull();
+    expect(nextBackstopMs(12, 0)).toBe(27_000);
+    expect(nextBackstopMs(12, 2)).toBeNull();
   });
 });
 

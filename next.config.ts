@@ -1,13 +1,27 @@
 import type { NextConfig } from "next";
 import { langPreviewFlag } from "./lib/i18n/preview";
+import { securityHeaders } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
+  // Issues 330 and 335: security headers on every response, pages, assets and API alike.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV === "production") }];
+  },
   // Legacy /mycallhelper/... redirects are handled in middleware (including
   // /mycallhelper/ -> /), so Next must not strip the trailing slash first.
   skipTrailingSlashRedirect: true,
   // There is a stray lockfile in the home directory; pin the tracing root to
   // this project so the build does not guess.
   outputFileTracingRoot: process.cwd(),
+  // Issue 331: the scam-check prompts are read from disk at run time
+  // (lib/server/scam-check/service.ts), never imported. Pin them into the two
+  // functions that read them, so shipping them does not depend on what the
+  // build tracer happens to follow. Keys are matched against the route with
+  // picomatch "contains"; after a Next upgrade, repeat the docs/style.md proof.
+  outputFileTracingIncludes: {
+    "/api/check": ["./lib/server/scam-check/prompts/*.md"],
+    "/api/summary": ["./lib/server/scam-check/prompts/*.md"],
+  },
   // No dev-mode badge: the app's own screens are what the evidence shows.
   devIndicators: false,
   // Playwright loads the dev server from 127.0.0.1. Without this, Next logs a

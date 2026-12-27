@@ -50,6 +50,10 @@ export const metadata: Metadata = {
 // Runs before first paint so the stored text size and contrast are in effect
 // on the very first frame — no flash of the default look. Kept in step with
 // lib/settings.ts (same storage key, same accepted range).
+// Issue 335: this is the app's only inline script and its only dangerouslySetInnerHTML.
+// The Content-Security-Policy (lib/security-headers.ts) allows it through 'unsafe-inline'.
+// Do not add its hash to the policy: a hash makes browsers ignore 'unsafe-inline', which
+// blocks Next's own inline scripts. Keep the string constant: no variables in it.
 const NO_FLASH_SCRIPT = `(function(){try{var raw=window.localStorage.getItem("mch.settings");var s=raw?JSON.parse(raw):null;var step=s&&typeof s.textStep==="number"&&s.textStep%1===0&&s.textStep>=0&&s.textStep<=4?s.textStep:0;var contrast=s&&s.contrast==="high"?"high":"normal";var el=document.documentElement;el.setAttribute("data-text-step",String(step));el.setAttribute("data-contrast",contrast);}catch(e){document.documentElement.setAttribute("data-text-step","0");document.documentElement.setAttribute("data-contrast","normal");}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
