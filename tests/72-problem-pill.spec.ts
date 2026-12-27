@@ -126,7 +126,9 @@ async function toLevel(page: Page, level: "careful" | "stop") {
   const lines = level === "careful" ? 2 : 5;
   for (const line of SAMPLE_LINES.slice(0, lines)) await say(page, line);
   await expect(page.getByTestId(`status-${level}`)).toBeVisible({ timeout: 10_000 });
-  if (level === "stop") await expect(page.getByTestId("note")).toHaveCount(5, { timeout: 10_000 });
+  // Careful arrives on the second line: wait for both notes, as 444 does, so the "before"
+  // measurement includes the second note.
+  await expect(page.getByTestId("note")).toHaveCount(level === "careful" ? 2 : 5, { timeout: 10_000 });
 }
 
 async function scriptProblem(page: Page, kind: "c" | "d") {

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { seedSettings } from "./helpers";
+import { proofPath, seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 const steps = [
@@ -122,3 +122,27 @@ for (const [width, height] of [[320, 568], [700, 900], [1366, 900]] as const) {
     await page.screenshot({ path: testInfo.outputPath(`385-help-${width}-200.png`) });
   });
 }
+
+test("385 pictures: the sheet open over a live quiet call", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const [name, width, height, textStep] of [
+    ["sheet-390x844-100", 390, 844, 0],
+    ["sheet-820x1180-100", 820, 1180, 0],
+    ["sheet-320x568-200", 320, 568, 4],
+  ] as const) {
+    await openQuiet(page, width, height, textStep);
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(1);
+    await page.getByTestId("quiet-more-help").click();
+    const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+    await expect(sheet).toBeVisible();
+    await page.screenshot({ path: proofPath(`385/${name}.png`) });
+    if (width === 320) {
+      // The bottom of the sheet at 320x568 200%: the button and the link, scrolled into view.
+      const read = sheet.getByRole("link", { name: "Read all help" });
+      await read.scrollIntoViewIfNeeded();
+      await expect(read).toBeInViewport();
+      await page.screenshot({ path: proofPath(`385/${name}-bottom.png`) });
+    }
+  }
+});
