@@ -376,16 +376,27 @@ export function TopBar({ variant }: TopBarProps = {}) {
               When initial connect fails, nothing shows here so the problem card is the only message. */}
           {!connectFailed ? (
             connecting ? (
-              <span className={styles.connecting} data-testid="top-connecting">
-                {t.listening.connecting.line}
-              </span>
+              /* Issue 382 (designer, 2026-12-26): reconnecting with a restored warning, the pill says "Not listening". */
+              listening.notHearing === true ? (
+                <V4ListeningPill />
+              ) : (
+                <span className={styles.connecting} data-testid="top-connecting">
+                  {t.listening.connecting.line}
+                </span>
+              )
             ) : (
               <V4ListeningPill />
             )
+          ) : listening.notHearing === true ? (
+            /* Issue 382: after a failed reconnect with a restored warning, the pill stays "Not listening". */
+            <V4ListeningPill />
           ) : null}
         </div>
         <div className={styles.right}>
-          {connectFailed ? null : connecting && !listening.bottomStop ? (
+          {/* Issue 382 (PM, 2026-12-26): with a restored warning, Cancel stays out of the top bar
+              (it crowded the pill and buzz); "I hung up" ends the call, and Be careful's Stop
+              takes Cancel's place on short screens. */}
+          {connectFailed && listening.notHearing !== true ? null : connecting && !listening.bottomStop && listening.notHearing !== true ? (
             <button
               type="button"
               className={styles.stop}
