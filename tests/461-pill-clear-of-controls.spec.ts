@@ -13,6 +13,42 @@ type Lang = "en" | "fr" | "es";
 
 const SIZES = [[320, 568], [360, 640], [390, 844], [844, 390], [1366, 768]] as const;
 
+// Issue 461: after a size or text-size change, wait until the pill's kind, place
+// and box and the card's box are the same on looks 100 ms apart for 300 ms
+// (2.5 s at most), then check once. An overlap that stays still fails.
+async function waitPillAndCardSettled(page: P, cardSel: string) {
+  const look = () =>
+    page.evaluate((sel) => {
+      const round = (n: number) => Math.round(n * 100) / 100;
+      const boxOf = (el: Element | null) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [round(r.x), round(r.y), round(r.width), round(r.height)];
+      };
+      const frame = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+      return {
+        kind: frame?.dataset.kind ?? "",
+        place: frame?.dataset.place ?? "",
+        pill: boxOf(frame?.querySelector("button") ?? null),
+        card: boxOf(document.querySelector(sel)),
+      };
+    }, cardSel);
+  const deadline = Date.now() + 2500;
+  let prev = JSON.stringify(await look());
+  let held = 0;
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(100);
+    const now = JSON.stringify(await look());
+    if (now === prev) {
+      held += 100;
+      if (held >= 300) return;
+    } else {
+      held = 0;
+      prev = now;
+    }
+  }
+}
+
 async function sweep(page: P, scroller: string) {
   return page.evaluate(async (sel) => {
     const frames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
@@ -194,13 +230,13 @@ const NOTE_SIZES = [[320, 568], [360, 640], [360, 780], [375, 667], [390, 844], 
 for (const lang of ["en", "fr", "es"] as const)
   for (const card of ["quiet", "problem", "careful, not hearing"] as const)
     test(`"Notes below" over a cut button lies on no card word: ${card}, ${lang}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(360_000);
       await openCard(page, card, lang);
       for (const [width, height] of NOTE_SIZES)
         for (const step of [0, 1, 2, 3, 4]) {
           await page.setViewportSize({ width, height });
           await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
-          await page.waitForTimeout(90);
+          await waitPillAndCardSettled(page, '[data-testid="advice"]');
           const covered = await page.evaluate(() => {
             const frame = document.querySelector<HTMLElement>('[data-testid="more-below"][data-shown="true"][data-kind="notes"][data-place="above"]');
             if (!frame) return [];
