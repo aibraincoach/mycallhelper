@@ -746,6 +746,36 @@ async function eachLineCanBeBroughtIntoScrollBox(page: Page, which: "title" | "w
   }, which);
 }
 
+async function linesAbovePinnedButtons(page: Page) {
+  return page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    const title = dialog?.querySelector("p") ?? null;
+    const words = dialog?.querySelectorAll("p")[1] ?? null;
+    const pin = document.querySelector<HTMLElement>('[data-testid="delete-all-pin"]');
+    const lineRects: DOMRect[] = [];
+    for (const el of [title, words]) {
+      if (!el) continue;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) lineRects.push(r);
+    }
+    const limit = pin ? pin.getBoundingClientRect().top : (scroller?.getBoundingClientRect().bottom ?? 0);
+    const scTop = scroller?.getBoundingClientRect().top ?? 0;
+    const seen: DOMRect[] = [];
+    for (const r of lineRects.sort((a, b) => a.bottom - b.bottom)) {
+      if (r.top >= scTop - 1 && r.bottom <= limit + 0.5) seen.push(r);
+    }
+    let lines = 0;
+    let last: DOMRect | null = null;
+    for (const r of seen) {
+      if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) lines += 1;
+      last = r;
+    }
+    return lines;
+  });
+}
+
 test("sideways at large text, pinned buttons leave three lines of words, or nothing is pinned", async ({ page }) => {
   test.setTimeout(240_000);
   for (const count of [1, 3] as const) {
@@ -762,7 +792,7 @@ test("sideways at large text, pinned buttons leave three lines of words, or noth
         await openDeleteDialog(page, many);
         const open = await confirmLayout(page);
         if (open.pinned) {
-          expect(open.lines, `${cell}: three whole lines of words above the pinned buttons`).toBeGreaterThanOrEqual(3);
+          expect(await linesAbovePinnedButtons(page), `${cell}: three whole lines of words above the pinned buttons`).toBeGreaterThanOrEqual(3);
         } else {
           expect(await eachLineCanBeBroughtIntoScrollBox(page, "title"), `${cell}: every line of the title can be brought fully into view`).toBe(true);
           expect(await eachLineCanBeBroughtIntoScrollBox(page, "words"), `${cell}: every line of the words can be brought fully into view`).toBe(true);
