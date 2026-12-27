@@ -663,7 +663,14 @@ export function ListeningScreen() {
     // The stopped card gives way to the session: to listening when it opens, to the
     // existing failure card (d, or c offline) when it fails.
     setStopped(null);
-    if (!ok || savingRef.current) return;
+    if (!ok) {
+      // The new microphone opened but listening did not start: do not leave it live.
+      const source = sourceRef.current;
+      source?.stop();
+      if (source && sourceRef.current === source) sourceRef.current = null;
+      return;
+    }
+    if (savingRef.current) return;
     setMicStopped(false);
     setRetryFailed(false);
   }, [connect, router]);
@@ -794,7 +801,8 @@ export function ListeningScreen() {
       const realMicrophone = !scriptedRef.current && !demoSample && !fixture;
       if (realMicrophone && !hasStartIntent()) {
         // Without a press, only a real reload of a call still live resumes it.
-        const live = isReloadOfListening() && (await hasResumableCall());
+        // Storage that cannot be read is treated as no live call: One more step, never a blank page.
+        const live = isReloadOfListening() && (await hasResumableCall().catch(() => false));
         if (cancelled) return;
         if (!live) {
           spendStart();
@@ -822,7 +830,17 @@ export function ListeningScreen() {
       // The press is spent: Back, Forward or a later visit to /listening needs a new one.
       if (realMicrophone) spendStart();
       sourceRef.current = source;
-      const call = await openCall(demoSample);
+      let call: CallRecord;
+      try {
+        call = await openCall(demoSample);
+      } catch {
+        // The call could not be made or read on this device. Nothing can be saved, so nothing may listen.
+        if (sourceRef.current === source) sourceRef.current = null;
+        source.stop();
+        if (cancelled) return;
+        router.replace("/problem?kind=d");
+        return;
+      }
       if (cancelled) return;
       callRef.current = call;
       // Issue 345: a real call clears the remembered sample start; a sample keeps it.
@@ -1310,12 +1328,38 @@ export function ListeningScreen() {
           } else if (fromCheck) {
             checkRef.current?.resume();
           } else {
-            const attempt = connect();
-            const run = connectRunRef.current;
-            // Issue 195: only the current attempt answers this press; a superseded one never fails it.
-            void attempt.then((ok) => {
-              if (run === connectRunRef.current) endRetry(!ok);
-            });
+            // A failed Start again stops the microphone, so Try again opens it again before connecting.
+            void (async () => {
+              if (!sourceRef.current) {
+                try {
+                  const demo = callRef.current?.demo === true;
+                  const source = await openSource(scriptedRef.current, demo, fixtureName(window.location.search));
+                  if (savingRef.current) {
+                    source.stop();
+                    endRetry(true);
+                    return;
+                  }
+                  sourceRef.current = source;
+                } catch (error) {
+                  endRetry(true);
+                  const kind = error instanceof AudioSourceError ? error.kind : "b";
+                  router.replace(`/problem?kind=${kind}`);
+                  return;
+                }
+              }
+              const attempt = connect();
+              const run = connectRunRef.current;
+              // Issue 195: only the current attempt answers this press; a superseded one never fails it.
+              void attempt.then((ok) => {
+                if (run !== connectRunRef.current) return;
+                if (!ok) {
+                  const source = sourceRef.current;
+                  source?.stop();
+                  if (source && sourceRef.current === source) sourceRef.current = null;
+                }
+                endRetry(!ok);
+              });
+            })();
           }
         },
       };
