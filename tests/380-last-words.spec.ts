@@ -485,6 +485,110 @@ test.describe("380 last words", () => {
     });
   });
 
+  test("stop() while waitSlot waits with two checks in flight returns", async () => {
+    type Sent = { text: string; seq: number };
+    const fetchImpl = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+    let clock = 1_000;
+    let n = 0;
+    const countingFetch = ((...args: Parameters<typeof fetch>) => {
+      n += 1;
+      return fetchImpl(...args);
+    }) as typeof fetch;
+    const client = createCheckClient(
+      { onLevel: () => {}, onUnavailable: () => {} },
+      { fetchImpl: countingFetch, now: () => clock },
+    );
+    try {
+      client.updateText("Hello there my friend", true, 21);
+      for (let i = 0; i < 12 && n < 2; i++) {
+        clock += 5_000;
+        client.updateText("Hello there my friend number " + i, true, 30);
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      expect(n).toBe(MAX_IN_FLIGHT);
+      const done = client.finishLast("Hello there my friend the very last words", 40, 10_000);
+      await new Promise((r) => setTimeout(r, 50));
+      const started = Date.now();
+      client.stop();
+      expect(Date.now() - started).toBeLessThan(1_000);
+      await Promise.race([
+        done,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("finishLast did not return after stop")), 2_000)),
+      ]);
+    } finally {
+      client.stop();
+    }
+  });
+
+  test("leave /listening during the wait with two hanging checks: My calls opens and can be used", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const log: CheckLog = [];
+    await routeChecks(page, sampleReply, log);
+    await page.route("**/api/check", async (route) => {
+      const body = JSON.parse(route.request().postData() ?? "{}") as { text: string; seq: number };
+      log.push({ text: body.text, seq: body.seq });
+      await new Promise(() => {});
+    });
+    await openScripted(page, { helper: SARAH });
+    await say(page, FIRST);
+    await expect.poll(() => log.length, { timeout: 10_000 }).toBe(1);
+    await page.waitForTimeout(SUPERSEDE_AFTER_MS + 200);
+    await say(page, CAREFUL_LINE);
+    await expect.poll(() => log.length, { timeout: 10_000 }).toBe(2);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await expect(page.getByTestId("my-calls-screen")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("start-card").getByRole("button")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("start-card").getByRole("button").click();
+    await expect(page).not.toHaveURL(/\/my-calls\/?$/, { timeout: 10_000 });
+  });
+
+  test("last check STOP without a quote: no extra check after hang-up", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const log: CheckLog = [];
+    await routeChecks(page, sampleReply, log);
+    await page.route("**/api/check", async (route) => {
+      const body = JSON.parse(route.request().postData() ?? "{}") as { text: string; seq: number };
+      log.push({ text: body.text, seq: body.seq });
+      const stopNoQuote = body.text.includes("Read me the code");
+      const r = stopNoQuote
+        ? {
+            level: "stop" as const,
+            notes: ["Asks me to read him the code he texted."],
+            reasons: [{ quote: "", why: STOP_WHY }],
+            highlight: 0,
+          }
+        : sampleReply(body.text);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          seq: body.seq,
+          level: r.level,
+          notes: r.notes,
+          reasons: r.reasons ?? [],
+          highlight: r.highlight ?? null,
+          provider: "test",
+          fellBack: false,
+        }),
+      });
+    });
+    await openScripted(page, { helper: SARAH });
+    await say(page, FIRST);
+    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await say(page, STOP_LINE);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    const afterHangUp = log.length;
+    await page.waitForTimeout(3_000);
+    expect(log.length).toBe(afterHangUp);
+  });
+
   test("French and Spanish Don't call them back drafts stay unreviewed", () => {
     expect(fr.listening.advice.stop.noCallBack).toBe("Ne les rappelez pas.");
     expect(es.listening.advice.stop.noCallBack).toBe("No les devuelva la llamada.");
