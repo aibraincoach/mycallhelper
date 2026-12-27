@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, waitForHydration } from "./helpers";
+import { MY_CALLS, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, type CheckLog } from "./listening-script";
 
 // Issue 380 (designer 2026-12-26, PM 2026-12-27): after hang-up the last words are
