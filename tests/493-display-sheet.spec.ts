@@ -87,7 +87,9 @@ test("row labels are 18px times scale and hints never fall below 15px", async ({
     const m = await page.evaluate(() => {
       const sheet = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
       const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--text-scale"));
-      const label = sheet.querySelector<HTMLElement>("[class*='rowLabel']")!;
+      const label = [...sheet.querySelectorAll<HTMLElement>("[class*='rowLabel']")].find(
+        (el) => !el.className.includes("rowLabelCol"),
+      )!;
       const hint = sheet.querySelector<HTMLElement>("[data-testid='text-size-value']")!;
       return {
         scale,
