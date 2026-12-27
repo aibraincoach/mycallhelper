@@ -123,6 +123,38 @@ export function MyCallsScreen() {
   }, [showDeleteAll]);
 
   useEffect(() => {
+    if (!showDeleteAll) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const dialog = deleteAllDialogRef.current;
+      if (!dialog) return;
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => el.getClientRects().length > 0 && el.tabIndex !== -1);
+      if (!focusables.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = !!active && focusables.includes(active);
+      if (event.shiftKey) {
+        if (!inside || active === first) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showDeleteAll]);
+
+  useEffect(() => {
     if (!focusEmptyAfterDelete) return;
     emptyListRef.current?.focus();
     setFocusEmptyAfterDelete(false);
