@@ -749,6 +749,7 @@ export function ListeningScreen() {
       hungUpAtEndRef.current = hungUp;
       const wordsAtPress = [textRef.current, partialRef.current].filter(Boolean).join(" ");
       const noWords = !wordsAtPress.trim();
+      const waitingForLastWords = !startedStop && !noWords;
       if (call) {
         const warning = levelRef.current.level !== "ok";
         const elapsed = Math.max(0, Date.now() - Date.parse(call.startTime));
@@ -761,9 +762,8 @@ export function ListeningScreen() {
         setSaving(false);
         afterShownAtRef.current = Date.now();
         setAfterStop(false);
-        // Issue 380: the after-call card waits while the last words and one check finish.
-        // No new line and no spinner text (designer, 2026-12-26). No words: no wait.
-        // Already STOP: hold the count until the save has settled.
+        // Wait only for the last words and check, never storage. No words or an
+        // existing STOP: show the buttons and count at the press.
         setAfterCall({
           url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
           hungUp,
@@ -771,26 +771,27 @@ export function ListeningScreen() {
           count: 5,
           held: false,
           opening: false,
-          waiting: !noWords,
+          waiting: waitingForLastWords,
         });
       }
-      // PM: 10 s for the finished words already on their way and the one last check together.
-      const deadline = Date.now() + 10_000;
-      if (!noWords) {
+      // The finished words already on their way and the last check share one 10 s bound.
+      if (waitingForLastWords) {
+        const deadline = Date.now() + 10_000;
         try {
           await listeningRef.current?.finish(Math.max(0, deadline - Date.now()));
         } catch {
           // Save what we have.
         }
-      }
-      const finalText = [textRef.current, partialRef.current].filter(Boolean).join(" ");
-      if (!startedStop && finalText.trim()) {
-        await checkRef.current?.finishLast(finalText, textRef.current.length, Math.max(0, deadline - Date.now()));
+        const finalText = [textRef.current, partialRef.current].filter(Boolean).join(" ");
+        if (finalText.trim()) {
+          await checkRef.current?.finishLast(finalText, textRef.current.length, Math.max(0, deadline - Date.now()));
+        }
       }
       checkRef.current?.stop();
-      if (call) {
+      // The press's outcome was saved above. The later transaction records the
+      // final check; endCall flushes these writes before opening the summary.
+      if (waitingForLastWords) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
-        await writesRef.current.settle();
       }
       saveDoneRef.current = endCall({
         hungUp,
@@ -800,7 +801,11 @@ export function ListeningScreen() {
         listen: {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
-          finish: async () => {},
+          finish: async () => {
+            // Already STOP: finish the transcription as on the ordinary after-call
+            // screen, while the buttons and countdown are already visible.
+            if (startedStop && !noWords) await listeningRef.current?.finish();
+          },
           close: () => {
             // Issue 195: a connect still pending closes its own session when it lands. Not
             // before finish: the live session's last words arrive through its callbacks.
@@ -816,13 +821,17 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
-      await saveDoneRef.current;
-      if (!startedStop && levelRef.current.level === "stop") {
-        setAfterCall(null);
-        setAfterStop(true);
-      } else {
-        setAfterCall((a) => (a ? { ...a, waiting: false, warning: levelRef.current.level !== "ok" } : a));
+      // Opening the summary awaits saveDoneRef, but the last-check result must
+      // be visible as soon as it is known, even when saving never settles.
+      if (waitingForLastWords) {
+        if (levelRef.current.level === "stop") {
+          setAfterCall(null);
+          setAfterStop(true);
+        } else {
+          setAfterCall((a) => (a ? { ...a, waiting: false, warning: levelRef.current.level !== "ok" } : a));
+        }
       }
+      await saveDoneRef.current;
     },
     [router],
   );
@@ -1367,6 +1376,20 @@ export function ListeningScreen() {
     })();
   }, [levelState.level, ready]);
 
+  const openAfterStopSummary = useCallback(() => {
+    const call = callRef.current;
+    if (!call) return;
+    setAfterStop(false);
+    setAfterCall({
+      url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
+      hungUp: hungUpAtEndRef.current,
+      warning: true,
+      count: 0,
+      held: false,
+      opening: true,
+    });
+  }, []);
+
   const onFalseAlarm = useCallback(() => {
     checkRef.current?.falseAlarm(tRef.current.listening.falseAlarmNote);
     const call = callRef.current;
@@ -1906,12 +1929,7 @@ export function ListeningScreen() {
                     type="button"
                     className="v4-bar-secondary"
                     data-testid="after-see"
-                    onClick={() => {
-                      const id = callRef.current?.id;
-                      if (!id) return;
-                      listeningBarStore.set(null);
-                      router.push(`/call?id=${encodeURIComponent(id)}&writing=1`);
-                    }}
+                    onClick={openAfterStopSummary}
                   >
                     <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
                   </button>
@@ -1930,12 +1948,7 @@ export function ListeningScreen() {
                     type="button"
                     className="v4-bar-secondary v4-bar-hug"
                     data-testid="after-see"
-                    onClick={() => {
-                      const id = callRef.current?.id;
-                      if (!id) return;
-                      listeningBarStore.set(null);
-                      router.push(`/call?id=${encodeURIComponent(id)}&writing=1`);
-                    }}
+                    onClick={openAfterStopSummary}
                   >
                     <span className="v4-action-label">{t.listening.v4.after.seeSummary}</span>
                   </button>
