@@ -105,6 +105,14 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     if (atBottom) {
       followRef.current = true;
       userRef.current = false;
+      // A scroll can stop 2-4px short of the end and still count as "at the end" here; the
+      // pill needs the end within 1px, so finish the move to the real end while following.
+      // A newest note taller than the box keeps follow()'s rule (its first line shows).
+      const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
+      const last = all[all.length - 1];
+      if ((!last || last.offsetHeight <= el.clientHeight) && el.scrollTop + el.clientHeight < el.scrollHeight - 0.5) {
+        el.scrollTop = el.scrollHeight;
+      }
     } else if (userRef.current) {
       followRef.current = false;
     } else if (followRef.current) {

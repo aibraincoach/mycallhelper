@@ -203,6 +203,8 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
   const [kind, setKind] = useState<"card" | "notes" | null>(null);
   // Fading out, it keeps the words it had.
   const [label, setLabel] = useState<"card" | "notes">("card");
+  // The note the last press went to: a note that arrives just after it is followed too (fault 2).
+  const pressedRef = useRef<{ note: HTMLElement | null; at: number } | null>(null);
 
   useLayoutEffect(() => {
     const area = scroller.current;
@@ -215,9 +217,22 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
       resized = false;
       box.current?.style.setProperty("--pill-h", `${pill.current?.offsetHeight ?? 44}px`);
       const floor = bar ? window.innerHeight : Math.min(area.getBoundingClientRect().bottom, window.innerHeight);
-      const last = (bar ?? end).current?.getBoundingClientRect().bottom ?? 0;
+      let last = (bar ?? end).current?.getBoundingClientRect().bottom ?? 0;
       const note = newestNote(area);
-      const next = last > floor + 1 ? "card" : note && noteHidden(note, floor) ? "notes" : null;
+      let next = last > floor + 1 ? "card" : note && noteHidden(note, floor) ? "notes" : null;
+      // A note that arrives during or just after a press is the one the person asked to see:
+      // go to it too while the pill still says Notes below, once per press.
+      const pressed = pressedRef.current;
+      if (next === "notes" && note && pressed && pressed.note !== note && Date.now() - pressed.at < 800) {
+        const room = bar ? window.innerHeight : area.clientHeight;
+        if (note.offsetHeight <= room) {
+          pressed.note = note;
+          note.scrollIntoView({ block: "nearest" });
+          // The pill must match what is hidden after that move, not before it.
+          last = (bar ?? end).current?.getBoundingClientRect().bottom ?? 0;
+          next = last > floor + 1 ? "card" : noteHidden(note, floor) ? "notes" : null;
+        }
+      }
       setKind(next);
       if (next) setLabel(next);
       // The card's words all show then: "Notes below" waits rather than lie on them over a cut button.
@@ -260,6 +275,7 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
     const area = scroller.current;
     if (!area) return;
     const note = newestNote(area);
+    pressedRef.current = { note, at: Date.now() };
     if (kind === "notes" && note) {
       // To the end of the notes' own box: from there it follows new notes again.
       const own = ownScroll(note);

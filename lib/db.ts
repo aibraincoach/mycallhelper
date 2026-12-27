@@ -284,6 +284,11 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
   await txDone(tx);
 }
 
+/** The call with this many more warning signs than its list holds; with none, the key isn't there, nor an old one. */
+function withMore({ moreReasons: _old, ...call }: CallRecord, more: number | undefined): CallRecord {
+  return more ? { ...call, moreReasons: more } : call;
+}
+
 /** Persist in-call verdict before navigating to summary (slice 07 wave C). */
 export async function setCallOutcome(
   callId: string,
@@ -298,7 +303,7 @@ export async function setCallOutcome(
     // Issue 384: the live check already kept only quotes that were in the words it heard,
     // including a line still being spoken. fullText holds completed lines only, so checking
     // it here would blank a real quote. A finished call is checked again when it is read.
-    store.put({ ...base, ...outcome });
+    store.put(withMore({ ...base, ...outcome }, outcome.moreReasons));
   }
   await txDone(tx);
 }
@@ -360,7 +365,7 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
   const verdict = mergeVerdict(inCallVerdict, summary.verdict);
   const kept = reasonsAfterSummary(base, summary.reasons, inCallVerdict, summary.verdict);
-  store.put({
+  const summed: CallRecord = {
     ...base,
     title: summary.title,
     about: summary.about,
@@ -368,10 +373,10 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
     reasons: kept.reasons.map((r) =>
       r.quote && isQuoteInText(r.quote, base.fullText) ? r : { ...r, quote: "" },
     ),
-    moreReasons: kept.more || undefined,
     todoStates,
     summaryFailed: false,
-  });
+  };
+  store.put(withMore(summed, kept.more));
   await txDone(tx);
 }
 
