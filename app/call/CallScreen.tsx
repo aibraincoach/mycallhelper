@@ -652,8 +652,9 @@ export function CallScreen() {
                   >
                     {reading ? s.stopReading : s.readAloud}
                   </button>
-                  {/* Issue 420: no "Email [name]" for a call the app heard nothing of. Issue 378: none for an unchecked call either (the email would say no warning signs). */}
-                  {helperCanEmail && !summaryEmailSent && emailLive && !silent && !unchecked && !partly ? (
+                  {/* Issue 402: practice calls never send an email. Issue 420: no email for a call with no heard words.
+                      Issue 378: none for an unchecked call either (the email would say no warning signs). */}
+                  {!call.demo && helperCanEmail && !summaryEmailSent && emailLive && !silent && !unchecked && !partly ? (
                     <button
                       type="button"
                       role="menuitem"
@@ -790,7 +791,7 @@ export function CallScreen() {
           {todos.length ? (
             <section className={styles.section}>
               <h2>{s.todoTitle}</h2>
-              <ul className={styles.todoList}>
+              <ul role="list" className={styles.todoList}>
                 {todos.map((item) => (
                   <li key={item}>
                     <label>

@@ -111,8 +111,9 @@ function openDb(): Promise<IDBDatabase> {
     return Promise.reject(new Error("IndexedDB is not available in this browser."));
   }
   if (!dbPromise) {
-    dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
+      let blocked = false;
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(CALLS)) {
@@ -125,8 +126,21 @@ function openDb(): Promise<IDBDatabase> {
           db.createObjectStore(SETTINGS);
         }
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onblocked = () => {
+        blocked = true;
+        reject(new Error("The database open is blocked."));
+      };
+      request.onsuccess = () => {
+        // A blocked request cannot be canceled. If it later opens, close its
+        // unused connection rather than keeping a second database open.
+        if (blocked) request.result.close();
+        else resolve(request.result);
+      };
       request.onerror = () => reject(request.error ?? new Error("Could not open the database."));
+    });
+    dbPromise = opening;
+    void opening.catch(() => {
+      if (dbPromise === opening) dbPromise = null;
     });
   }
   return dbPromise;
@@ -228,21 +242,24 @@ export async function appendNote(callId: string, note: string, atSeconds?: numbe
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
-  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) {
-    // Issue 242: the note's elapsed time, aligned with its index in `notes`.
-    let noteTimes = existing.noteTimes;
-    if (atSeconds !== undefined) {
-      noteTimes = [...(existing.noteTimes ?? [])];
-      noteTimes[existing.notes.length] = Math.max(0, Math.round(atSeconds));
-    }
-    store.put({
-      ...existing,
-      notes: [...existing.notes, note],
-      ...(noteTimes ? { noteTimes } : {}),
-      lastActiveAt: new Date().toISOString(),
-    });
+  const record = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!record) {
+    await txDone(tx);
+    throw new Error("Call record is missing.");
   }
+  const existing = normalizeCall(record);
+  // Issue 242: the note's elapsed time, aligned with its index in `notes`.
+  let noteTimes = existing.noteTimes;
+  if (atSeconds !== undefined) {
+    noteTimes = [...(existing.noteTimes ?? [])];
+    noteTimes[existing.notes.length] = Math.max(0, Math.round(atSeconds));
+  }
+  store.put({
+    ...existing,
+    notes: [...existing.notes, note],
+    ...(noteTimes ? { noteTimes } : {}),
+    lastActiveAt: new Date().toISOString(),
+  });
   await txDone(tx);
 }
 
@@ -259,18 +276,21 @@ export async function appendFullText(callId: string, text: string, atSeconds = 0
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
-  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) {
-    // An old-shape call has words but no segments yet: keep them as the first row.
-    const prior: CallSegment[] = existing.segments ?? (existing.fullText.trim() ? [{ at: 0, text: existing.fullText.trim() }] : []);
-    const at = Math.max(0, Math.round(atSeconds));
-    store.put({
-      ...existing,
-      fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece,
-      segments: [...prior, { at, text: piece }],
-      lastActiveAt: new Date().toISOString(),
-    });
+  const record = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!record) {
+    await txDone(tx);
+    throw new Error("Call record is missing.");
   }
+  const existing = normalizeCall(record);
+  // An old-shape call has words but no segments yet: keep them as the first row.
+  const prior: CallSegment[] = existing.segments ?? (existing.fullText.trim() ? [{ at: 0, text: existing.fullText.trim() }] : []);
+  const at = Math.max(0, Math.round(atSeconds));
+  store.put({
+    ...existing,
+    fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece,
+    segments: [...prior, { at, text: piece }],
+    lastActiveAt: new Date().toISOString(),
+  });
   await txDone(tx);
 }
 

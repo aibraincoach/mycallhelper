@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 263 remaining screens: problem/error states, 404, demo start and sample-call end.
 // Designer 18:51Z–02:55Z values and the one-screen rule (2:56Z).
@@ -301,7 +301,8 @@ test.describe("demo start screen", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try a practice call first.");
       await expect(page.getByText("About one minute")).toBeVisible();
       await expect(page.getByText("It doesn't use your microphone")).toBeVisible();
-      await expect(page.getByText("Nothing is saved")).toBeVisible();
+      await expect(page.getByText("It's saved in My calls as a sample", { exact: true })).toBeVisible();
+      await expect(page.getByText("Nothing is saved", { exact: true })).toHaveCount(0);
       await expect(page.getByText("Turn your volume up so you can hear it.")).toBeVisible();
       await expect(page.getByTestId("top-bar-demo-title")).toHaveText("Sample call");
       const m = await page.evaluate(() => {
@@ -340,7 +341,50 @@ test.describe("demo start screen", () => {
       // Issue 475: the label holds its size from 150% on (issue 472's rule), so at 200% it takes two lines.
       expect(m.lines, `step ${step}: Start the practice call's lines`).toBe(step === 4 ? 2 : 1);
       expect(m.fits, `step ${step}: label fits inside the pill`).toBe(true);
+      if (step === 0) await page.screenshot({ path: proofPath("401-demo-390x844-100.png") });
     }
+  });
+
+  test("401 the sample's truthful third tick wraps fully under its mark at 320x568 200%", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await holdAudioUntilPress(page);
+    await page.goto(`${APP}demo`);
+    const screen = page.getByTestId("demo-start-screen");
+    const third = screen.locator("ul > li").nth(2);
+    await expect(third).toHaveText("It's saved in My calls as a sample");
+    await expect(screen.getByText("Nothing is saved", { exact: true })).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const metrics = await third.evaluate((row) => {
+      const text = row.querySelector("span")!;
+      const mark = row.querySelector("svg")!.getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+      const pin = document.querySelector('[data-testid="demo-start-button"]')!.parentElement!.getBoundingClientRect();
+      return {
+        lineCount: lines.length,
+        textFits: text.scrollWidth <= text.clientWidth + 1 && text.scrollHeight <= text.clientHeight + 1,
+        aligned: lines.every((r) => r.left >= mark.right - 0.5 && r.right <= box.right + 0.5),
+        font: getComputedStyle(text).fontSize,
+        firstFont: getComputedStyle(row.parentElement!.querySelector("li span")!).fontSize,
+        abovePin: Math.max(...lines.map((r) => r.bottom)) <= pin.top + 1,
+        belowTop: Math.min(...lines.map((r) => r.top)) >= 0,
+        overflowX: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    console.log("401 tick geometry", JSON.stringify(metrics));
+    expect(metrics.lineCount).toBeGreaterThan(1);
+    expect(metrics.aligned).toBe(true);
+    expect(metrics.font).toBe(metrics.firstFont);
+    expect(metrics.font).toBe("28px");
+    expect(metrics.textFits).toBe(true);
+    expect(metrics.abovePin).toBe(true);
+    expect(metrics.belowTop).toBe(true);
+    expect(metrics.overflowX).toBe(0);
+    await expect(page.getByTestId("demo-start-button")).toBeInViewport();
+    await page.screenshot({ path: proofPath("401-demo-320x568-200.png") });
   });
 });
 

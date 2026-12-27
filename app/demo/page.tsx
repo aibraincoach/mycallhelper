@@ -78,7 +78,7 @@ export default function DemoEntryPage() {
     <div className={styles.screen} data-testid="demo-start-screen">
       <h1 className={styles.title}>{d.title}</h1>
       <p className={styles.lede}>{d.lede}</p>
-      <ul className={styles.ticks}>
+      <ul role="list" className={styles.ticks}>
         {d.ticks.map((tick, i) => (
           <li key={tick} ref={i === d.ticks.length - 1 ? ticksEndRef : undefined} className={styles.tick}>
             <svg className={styles.check} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

@@ -96,25 +96,39 @@ test.describe("helper email UI (slice 13)", () => {
     await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
   });
 
-  test("demo call does not POST on summary", async ({ page }) => {
+  test("402 a sample hides the Email item, while a real saved call still sends", async ({ page }) => {
     let posted = 0;
     await page.route("**/api/helper-email", async (route) => {
       posted += 1;
-      await route.fulfill({ status: 200, body: "{}" });
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, id: "test" }),
+      });
     });
     const demo = { ...FILLED_CALL, id: "demo-email", demo: true };
     await page.goto(MY_CALLS);
     await waitForHydration(page);
-    await page.evaluate(async (call) => {
+    await page.evaluate(async ({ demo, real }) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
-      await db.putCall(call);
+      await db.putCall(demo);
+      await db.putCall(real);
       await db.setHelper({ name: "Sarah", email: "delivered@resend.dev", phone: "" });
-    }, demo);
+    }, { demo, real: FILLED_CALL });
     await page.goto(`${APP}call?id=${demo.id}`);
     await waitForHydration(page);
     await page.getByTestId("call-more").click();
-    await page.getByTestId("email-helper").click();
+    await expect(page.getByTestId("call-menu")).toBeVisible();
+    await expect(page.getByTestId("email-helper")).toHaveCount(0);
     expect(posted).toBe(0);
+
+    await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+    await waitForHydration(page);
+    await page.getByTestId("call-more").click();
+    await expect(page.getByTestId("email-helper")).toHaveText("Email Sarah");
+    await page.getByTestId("email-helper").click();
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
+    expect(posted).toBe(1);
   });
 
   test("STOP auto-send shows I emailed Sarah at time", async ({ page }) => {

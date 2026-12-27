@@ -82,7 +82,7 @@ export function Onboarding() {
   const how = (
     <div className={styles.how}>
       <h2 className="visually-hidden">{o.howTitle}</h2>
-      <ol className={styles.howRows}>
+      <ol role="list" className={styles.howRows}>
         {rows.map((row, index) => (
           <li key={row.key} className={styles.howRow} data-testid={`onboarding-row-${row.key}`}>
             <span className={`${styles.howNum} ${row.tone}`} aria-hidden="true">

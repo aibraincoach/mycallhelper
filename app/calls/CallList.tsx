@@ -50,7 +50,7 @@ export function CallList({ calls, searchQuery, now, firstRowTopRef }: Props) {
       {groups.map((group) => (
         <section key={group.heading} className={styles.callDayGroup} data-testid="call-day-group">
           {showDayHeadings ? <h3 className={styles.callDayHeading}>{group.heading}</h3> : null}
-          <ul className={styles.callDayRows}>
+          <ul role="list" className={styles.callDayRows}>
             {group.calls.map((call, index) => (
               <li key={call.id}>
                 {firstRowTopRef && group === groups[0] && index === 0 ? (

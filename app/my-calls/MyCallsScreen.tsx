@@ -7,6 +7,7 @@ import { CallList } from "@/app/calls/CallList";
 import { CallSearch } from "@/app/calls/CallSearch";
 import { searchCalls } from "@/lib/calls/search";
 import { deleteAllCalls, deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
+import { askBrowserToKeepCalls, hasFinishedRealCall } from "@/lib/keep-calls";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
@@ -105,6 +106,8 @@ export function MyCallsScreen() {
         if (!cancelled) {
           setHelper(helperRecord ?? null);
           setCalls(allCalls);
+          // Issue 393: ask only on My calls, and only after a finished real call.
+          if (hasFinishedRealCall(allCalls)) void askBrowserToKeepCalls();
         }
       })
       .catch(() => {
@@ -218,7 +221,7 @@ export function MyCallsScreen() {
         {/* Issue 467: the three steps scroll with everything else, so the pill can say there is more. */}
         {!loading && !hasCalls ? (
           <section className={styles.emptySteps} data-testid="call-list-empty" aria-label={t.welcome.onboarding.howTitle}>
-            <ol className={styles.emptyStepList}>
+            <ol role="list" className={styles.emptyStepList}>
               {emptySteps.map((step, index) => (
                 <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
                   <span className={styles.emptyStepNum} aria-hidden="true">
