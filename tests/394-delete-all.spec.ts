@@ -750,6 +750,86 @@ test("sideways at large text, pinned buttons leave three lines of words, or noth
   }
 });
 
+async function pinMeasure(page: Page) {
+  return page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
+    const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
+    const words = dialog?.querySelectorAll("p")[1] ?? null;
+    const pinned = dialog?.getAttribute("data-pinned") === "true";
+    const lineH = words ? parseFloat(getComputedStyle(words).lineHeight) : NaN;
+    const boxH = scroller?.getBoundingClientRect().height ?? 0;
+    const overflow = !!scroller && scroller.scrollHeight > scroller.clientHeight + 0.5;
+    const pill = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"]');
+    const pillShown = !!pill && pill.getAttribute("data-shown") === "true" && getComputedStyle(pill).visibility !== "hidden";
+    return { pinned, lineH, boxH, overflow, pillShown };
+  });
+}
+
+async function expectPinMeasure(page: Page, cell: string) {
+  const first = await pinMeasure(page);
+  if (first.pinned) {
+    expect(first.lineH, `${cell}: words line height`).toBeGreaterThan(0);
+    expect(first.boxH, `${cell}: pinned words box is at least three line heights`).toBeGreaterThanOrEqual(3 * first.lineH - 0.5);
+  } else if (first.overflow) {
+    await expect.poll(async () => (await pinMeasure(page)).pillShown, {
+      message: `${cell}: unpinned and too tall, More below shows`,
+    }).toBe(true);
+  }
+}
+
+test("when the confirm is pinned, the words box is three line heights; unpinned overflow shows More below", async ({ page }) => {
+  test.setTimeout(180_000);
+  for (const count of [1, 3] as const) {
+    const many = count > 1;
+    if (many) await seedCalls(page, threeCalls());
+    else await seedCalls(page, [callRecord("delete-all-box-one", "Call from the doctor")]);
+    for (const shot of [
+      { width: 667, height: 375 },
+      { width: 844, height: 390 },
+    ] as const) {
+      for (const step of [
+        { textStep: 3, pct: 175 },
+        { textStep: 4, pct: 200 },
+      ] as const) {
+        const cell = `${shot.width}x${shot.height} ${step.pct}% ${count} call${count === 1 ? "" : "s"}`;
+        await page.setViewportSize({ width: shot.width, height: shot.height });
+        await seedSettings(page, { textStep: step.textStep, contrast: "normal" });
+        await page.reload();
+        await waitForHydration(page);
+        await openDeleteDialog(page, many);
+        await expectPinMeasure(page, cell);
+        await page.keyboard.press("Escape");
+      }
+    }
+  }
+});
+
+test("the delete dialog pin is the same height either way through the sweep", async ({ page }) => {
+  test.setTimeout(600_000);
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await seedCalls(page, threeCalls());
+  for (const width of [320, 390] as const) {
+    await page.setViewportSize({ width, height: 640 });
+    await openDeleteDialog(page, true);
+    const down: Record<number, string | null> = {};
+    for (let height = 640; height >= 240; height--) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(50);
+      down[height] = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      await expectPinMeasure(page, `${width}x${height} down`);
+    }
+    const up: Record<number, string | null> = {};
+    for (let height = 240; height <= 640; height++) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(50);
+      up[height] = await page.getByTestId("delete-all-dialog").getAttribute("data-pinned");
+      await expectPinMeasure(page, `${width}x${height} up`);
+      expect(up[height], `${width}x${height}: pin is the same going up as going down`).toBe(down[height]);
+    }
+    await page.keyboard.press("Escape");
+  }
+});
+
 test("the delete dialog pin does not flip by itself", async ({ page }) => {
   test.setTimeout(600_000);
   await seedSettings(page, { textStep: 4, contrast: "normal" });
