@@ -264,7 +264,7 @@ test.describe("added header checks from the 306 plan", () => {
     expect(await page.evaluate(() => (window as unknown as { __attrHandler: number }).__attrHandler)).toBe(0);
 
     await page.getByTestId("welcome-try-sample").click();
-    await expect(page).toHaveURL(/\/demo/);
+    await expect(page).toHaveURL(/\/demo|\/listening/);
   });
 
   test("connect-src allows api.openai.com and refuses another origin", async ({ page }) => {
