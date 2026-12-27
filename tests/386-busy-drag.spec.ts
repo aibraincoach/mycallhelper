@@ -1,0 +1,57 @@
+// Guard: new lines keep arriving while a finger drags up or a wheel turns.
+import { expect, test } from "./fixtures";
+import { seedSettings } from "./helpers";
+import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say, type ReplyFor } from "./listening-script";
+test.use({ hasTouch: true });
+for (const how of ["touch", "wheel"] as const)
+  test(`busy ${how}`, async ({ page, context }) => {
+    test.setTimeout(180_000);
+    let count = 8;
+    const replyFor: ReplyFor = () => ({ level: "ok", notes: Array.from({ length: count }, (_, i) => `Short note ${i + 1}: they asked about the bill.`), reasons: [], highlight: null });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    await routeChecks(page, replyFor);
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("note")).toHaveCount(8, { timeout: 15_000 });
+    const s = page.getByTestId("note-scroll");
+    const gap = () => s.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop));
+    const box = (await s.boundingBox())!;
+    const x = Math.round(box.x + box.width / 2);
+    const y0 = Math.round(box.y + 12);
+    const cdp = await context.newCDPSession(page);
+    let pulled = 0;
+    const gaps: number[] = [];
+    let said = 0;
+    for (let t = 0; t < 15; t++) {
+      await s.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await expect.poll(gap).toBeLessThanOrEqual(1);
+      await page.waitForTimeout(250);
+      count += 1;
+      let on = true;
+      const talk = (async () => { while (on) { said += 1; await say(page, `Line ${t} ${said} about the bill and the account.`); } })();
+      try {
+        if (how === "touch") {
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0, id: 1 }] });
+          for (let i = 1; i <= 12; i++) {
+            await page.waitForTimeout(20);
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y0 + 5 * i, id: 1 }] });
+          }
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        } else {
+          await page.mouse.move(x, y0 + 20);
+          for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -30); await page.waitForTimeout(60); }
+        }
+      } finally {
+        on = false;
+        await talk;
+      }
+      await page.waitForTimeout(500);
+      const g = await gap();
+      gaps.push(g);
+      if (g < 20) pulled += 1;
+    }
+    console.log(`386 busy ${how}: pulled back ${pulled} of 15, lines said ${said}, px above the end: ${gaps.join(" ")}`);
+    expect(pulled, "no attempt pulls the person back to the end").toBe(0);
+    if (how === "wheel") expect(Math.min(...gaps), "all three wheel notches scroll at least 90px").toBeGreaterThanOrEqual(90);
+  });

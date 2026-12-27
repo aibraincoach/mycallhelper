@@ -85,17 +85,18 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
   // count as "scrolled up to read". Wheel, touch (move too, so a pan that
   // starts just as content arrives is still marked) and keys mark the person.
   const userRef = useRef(false);
+  const userAtRef = useRef(-Infinity);
   const markUser = () => {
     userRef.current = true;
+    userAtRef.current = performance.now();
   };
 
   const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
 
-  // New content: keep the newest line in view while following. A content change is not the
-  // person scrolling: drop the mark first, so a browser scroll anchoring shift after it
-  // (an older note growing) is not read as a person move (issue 386).
+  // New content: keep the newest line in view while following. Drop an old mark,
+  // but keep one from an input event whose scroll event may still be on its way.
   useLayoutEffect(() => {
-    userRef.current = false;
+    if (performance.now() - userAtRef.current > 150) userRef.current = false;
     if (followRef.current) follow();
   }, [notes.length, transcriptKey, view]);
 
@@ -105,9 +106,8 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
     const el = listRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      // A layout change is not the person scrolling: a clamped scrollTop must never be
-      // read as a scroll up, and the mark from an earlier gesture does not carry over.
-      userRef.current = false;
+      // Layout can clamp scrollTop. Keep a fresh input mark until its scroll events arrive.
+      if (performance.now() - userAtRef.current > 150) userRef.current = false;
       if (followRef.current) follow();
       lastTopRef.current = listRef.current?.scrollTop ?? 0;
     });
