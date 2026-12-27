@@ -587,7 +587,7 @@ export function MyCallsScreen() {
                 </p>
                 <p id={deleteAllLineId}>{deleteAllCount === 1 ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
                 {deleteAllError ? (
-                  <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error">
+                  <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error" data-pill-keep>
                     {SAVE_FAILED}
                   </p>
                 ) : null}
