@@ -262,7 +262,7 @@ export function MyCallsScreen() {
             firstRowTopRef={showPerson && !searchOpen ? firstRowTopRef : null}
           />
         ) : null}
-        {!loading && hasCalls && filtered.length > 0 ? (
+        {!loading && hasCalls ? (
           <button
             type="button"
             className={`text-button ${styles.deleteAllCalls}`}

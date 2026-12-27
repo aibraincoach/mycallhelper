@@ -830,19 +830,19 @@
 .deleteDialog {
   margin: auto;
   padding: var(--space-4);
-  border: var(--rule-control) solid var(--color-control-border);
-  border-radius: 16px;
-  color: var(--color-ink);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-card);
+  color: var(--color-sc-ink);
   max-width: min(22rem, calc(100% - 2 * var(--space-4)));
   max-height: calc(100% - 2 * var(--space-2));
   overflow-y: auto;
   box-sizing: border-box;
-  background: var(--color-sheet);
+  background: var(--color-sc-card);
 }
 
 .deleteDialog p {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--color-sc-ink);
 }
 
 .deleteAllTitle {
@@ -851,7 +851,7 @@
 }
 
 .deleteDialog::backdrop {
-  background: color-mix(in srgb, var(--color-ink) 50%, transparent);
+  background: color-mix(in srgb, var(--color-sc-ink) 50%, transparent);
 }
 
 .deleteDialogActions {
