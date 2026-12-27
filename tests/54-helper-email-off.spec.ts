@@ -60,7 +60,7 @@ test.describe("helper email off", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who should I tell you to call?");
     await page.getByLabel("Their email (optional)").fill("not an email");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByTestId("email-error")).toHaveText("Check the email address.");
+    await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
   });
 
   test("a save with no name and a phone: the name box is flagged, the email box is not", async ({ page }) => {
@@ -70,7 +70,7 @@ test.describe("helper email off", () => {
     const email = page.getByLabel("Their email (optional)");
     await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByTestId("name-error")).toHaveText("Add their name.");
+    await expect(page.getByTestId("name-error")).toHaveText("Please add their name.");
     await expect(page.getByTestId("name-error")).toHaveAttribute("role", "alert");
     await expect(name).toHaveAttribute("aria-invalid", "true");
     const describedBy = await name.getAttribute("aria-describedby");
@@ -79,7 +79,7 @@ test.describe("helper email off", () => {
     expect(describedBy!.split(/\s+/)).toHaveLength(2);
     const [hintId, errorId] = describedBy!.split(/\s+/);
     await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint");
-    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Add their name.");
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Please add their name.");
     await expect(name).toBeFocused();
     await expect(page.getByTestId("email-error")).toHaveCount(0);
     await expect(email).toHaveAttribute("aria-invalid", "false");
@@ -88,7 +88,7 @@ test.describe("helper email off", () => {
     await email.fill("not an email");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByTestId("name-error")).toBeVisible();
-    await expect(page.getByTestId("email-error")).toHaveText("Check the email address.");
+    await expect(page.getByTestId("email-error")).toHaveText("Please check the email address.");
     // Typing clears the errors.
     await name.fill("Sarah");
     await expect(page.getByTestId("name-error")).toHaveCount(0);

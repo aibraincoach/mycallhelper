@@ -33,10 +33,10 @@ test("the five leftover English lines use the approved courteous form", () => {
 });
 
 test("STOP stays blunt", () => {
-  expect(en.listening.v4.stop.hangUp.long).toBe("Hang up now.");
-  expect(en.listening.v4.stop.hangUp.short).toBe("Hang up now.");
-  expect(en.listening.v4.stop.hungUp).toBe("I hung up");
-  expect(en.welcome.front.tool.stopHang).toBe("Hang up now.");
+  expect(en.listening.advice.stop.hangUp.long).toBe("Hang up now.");
+  expect(en.listening.advice.stop.hangUp.short).toBe("Hang up now.");
+  expect(en.listening.advice.stop.hungUp).toBe("I hung up");
+  expect(en.welcome.front.mock.stopHang).toBe("Hang up now.");
 });
 
 test("the person form shows the courteous error lines", async ({ page }) => {

@@ -289,7 +289,7 @@ test.describe("F12: failed writes on the Summary", () => {
     await page.getByTestId("delete-call").click();
     await failWrites(page);
     await page.getByTestId("delete-confirm").click();
-    await expect(page.getByTestId("delete-error")).toHaveText("Couldn't save. Try again.");
+    await expect(page.getByTestId("delete-error")).toHaveText("Couldn't save. Please try again.");
     await expect(page.getByTestId("delete-dialog")).toBeVisible();
     await expect(page).toHaveURL(/call\?id=summary-review/);
   });
@@ -301,7 +301,7 @@ test.describe("F12: failed writes on the Summary", () => {
     await expect(box).not.toBeChecked();
     await failWrites(page);
     await box.click();
-    await expect(page.getByTestId("todo-error")).toHaveText("Couldn't save. Try again.");
+    await expect(page.getByTestId("todo-error")).toHaveText("Couldn't save. Please try again.");
     await expect(box).not.toBeChecked();
   });
 

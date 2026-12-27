@@ -127,11 +127,11 @@ export const en = {
       /** Slice 53 (issue 171): the designer's words for the first-name hint. */
       personFirstName: "So they know the email is about you",
     },
-    firstNameOnlyError: "Add their name and email first. Your first name goes only in the email to them.",
+    firstNameOnlyError: "Please add their name and email first. Your first name goes only in the email to them.",
     emailPlaceholder: "name@example.com",
-    nameError: "Add their name.",
-    emailError: "Check the email address.",
-    saveError: "Couldn't save. Try again.",
+    nameError: "Please add their name.",
+    emailError: "Please check the email address.",
+    saveError: "Couldn't save. Please try again.",
     /** Issue 390 (designer, 2026-12-26): the saved helper could not be read. */
     unreadable: "I couldn't read the person you saved. They haven't been deleted. Please try again later, or add them again here.",
     actionsLabel: "Save or skip",
@@ -313,7 +313,7 @@ export const en = {
     drawingAllow: "Allow",
     caption: "Drawing of a typical browser question. It looks a little different in each browser.",
     continue: "Allow the microphone",
-    blocked: "The microphone is blocked. Press the lock next to the web address, turn the microphone on, then press Try again.",
+    blocked: "The microphone is blocked. Please press the icon next to the web address, turn the microphone on, then press Try again.",
     privacy: {
       listen: "I only listen while this page is open.",
       keep: "I don't keep the recording.",
