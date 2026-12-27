@@ -26,7 +26,7 @@ const drop = (page: Page, kind: "c" | "d") =>
 /** The bottom status: ink words, weight 600, with a mark that shows. */
 async function inkStatus(page: Page) {
   const status = page.getByTestId("bar-status");
-  await expect(status.locator("svg")).toBeVisible();
+  await expect(status.locator(".bar-status-mark")).toBeVisible();
   for (const [contrast, ink] of [["normal", "rgb(19, 20, 15)"], ["high", "rgb(0, 0, 0)"]] as const) {
     await page.evaluate((c) => (document.documentElement.dataset.contrast = c), contrast);
     await expect(status).toHaveCSS("color", ink);

@@ -784,7 +784,17 @@ test.describe("382 reload during a warning", () => {
       if (w === 390 && h === 844) {
         const floor = await page.evaluate(() => document.querySelector(".listening-body")!.getBoundingClientRect().bottom);
         expect(failed.tryAgain!.bottom, "390x844 100%: Try again in view with no warning").toBeLessThanOrEqual(floor + 1);
-        expect(failed.goBack!.bottom, "390x844 100%: Go back in view with no warning").toBeLessThanOrEqual(floor + 1);
+        expect(failed.goBack, "390x844 100%: Go back leaves the card while Close is in the bar").toBeNull();
+        // Close sits in the failed bar under the listening body, so it is measured against the screen.
+        const closeBox = await page.evaluate(() => {
+          const el = document.querySelector('[data-testid="connect-close"]');
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          return { top: b.top, bottom: b.bottom, height: innerHeight };
+        });
+        expect(closeBox, "390x844 100%: Close is shown with no warning").not.toBeNull();
+        expect(closeBox!.top, "390x844 100%: Close top in view with no warning").toBeGreaterThanOrEqual(-1);
+        expect(closeBox!.bottom, "390x844 100%: Close in view with no warning").toBeLessThanOrEqual(closeBox!.height + 1);
       }
       await page.unroute("**/api/transcription/secret");
     }

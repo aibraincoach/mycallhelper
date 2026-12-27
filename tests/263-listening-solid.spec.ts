@@ -526,25 +526,20 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
     await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
     await expect(failed).toContainText("Check your internet, then press Try again.");
-    await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
+    await expect(page.locator(".listen-title")).toHaveText("Not listening");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
-    await expect(page.getByTestId("listen-bar")).toHaveCount(0);
+    await expect(page.getByTestId("listen-bar")).toBeVisible();
+    await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+    await expect(page.getByTestId("connect-close")).toBeVisible();
     await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
     await expect(page.getByTestId("top-connecting")).toHaveCount(0);
     const card = await page.evaluate(() => {
       const tryAgain = document.querySelector<HTMLElement>('[data-testid="connect-try-again"]')!;
-      const back = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]')!;
+      const back = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]');
       const r = tryAgain.getBoundingClientRect();
       return {
         tryAgain: { text: tryAgain.textContent, h: r.height, bg: getComputedStyle(tryAgain).backgroundColor, radius: getComputedStyle(tryAgain).borderRadius },
-        back: {
-          text: back.textContent,
-          // Item 9 (board Missing-D frame 12): Go back is an outline pill, not an underlined link.
-          deco: getComputedStyle(back).textDecorationLine,
-          border: getComputedStyle(back).borderTopWidth,
-          radius: getComputedStyle(back).borderRadius,
-          bg: getComputedStyle(back).backgroundColor,
-        },
+        back: back !== null,
         focused: document.activeElement?.getAttribute("data-testid"),
       };
     });
@@ -552,11 +547,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(card.tryAgain.h).toBeGreaterThanOrEqual(56);
     expect(card.tryAgain.bg).toBe("rgb(70, 82, 26)");
     expect(card.tryAgain.radius).toBe("999px");
-    expect(card.back.text).toBe("Go back");
-    expect(card.back.deco).toBe("none");
-    expect(card.back.border).toBe("2px");
-    expect(card.back.radius).toBe("999px");
-    expect(card.back.bg).toBe("rgb(255, 255, 255)");
+    expect(card.back, "Go back leaves the card while Close is in the bar").toBe(false);
     expect(card.focused, "focus moves to Try again when the connecting bar clears").toBe("connect-try-again");
 
     // Try again: busy with aria-busy and "Trying again…", the card stays until it connects.
@@ -575,7 +566,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await waitConnected(page, 2);
   });
 
-  test("Cancel and Go back return to where they came from and stop the microphone", async ({ page }) => {
+  test("Cancel and Close return to where they came from and stop the microphone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
@@ -595,12 +586,12 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(await page.evaluate(() => sessionStorage.getItem("__micStoppedOnCancel")), "the microphone is stopped on Cancel").toBe("1");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
 
-    // Go back from the failed card does the same.
+    // Close from the failed bar does the same.
     await page.unroute("https://api.openai.com/v1/realtime/calls");
     await page.route("https://api.openai.com/v1/realtime/calls", (route) => route.abort());
     await gotoListening(page);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("connect-go-back").click();
+    await page.getByTestId("connect-close").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -689,6 +680,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
           bars: r('[data-testid="connecting-bars"]'),
           tryAgain: r('[data-testid="connect-try-again"]'),
           goBack: r('[data-testid="connect-go-back"]'),
+          close: r('[data-testid="connect-close"]'),
           cancel: r('[data-testid="cancel-connecting"]'),
         };
       });
@@ -709,7 +701,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(failed.fits).toBe("true");
     expect(failed.tryAgain?.in).toBe(true);
     expect(failed.tryAgain?.h).toBeGreaterThanOrEqual(56);
-    expect(failed.goBack?.in).toBe(true);
+    expect(failed.goBack).toBeNull();
+    expect(failed.close?.in).toBe(true);
     expect(failed.cancel).toBeNull();
   });
 });

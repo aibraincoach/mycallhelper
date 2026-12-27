@@ -117,11 +117,12 @@ test("item 8: focus stays inside the dialog; backdrop click closes; 200% scrolls
   await expect(sheet).toHaveAttribute("data-open", "true");
   const m = await page.evaluate(() => {
     const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
-    const cs = getComputedStyle(el);
+    const scroller = document.querySelector<HTMLElement>('[data-testid="display-scroll"]')!;
+    const cs = getComputedStyle(scroller);
     const r = el.getBoundingClientRect();
     return {
       overflowY: cs.overflowY,
-      scrollable: el.scrollHeight >= el.clientHeight,
+      scrollable: scroller.scrollHeight >= scroller.clientHeight,
       clippedX: el.scrollWidth - el.clientWidth,
       inView: r.top >= 0 && r.bottom <= innerHeight + 0.5 && r.left >= 0 && r.right <= innerWidth + 0.5,
     };

@@ -12,7 +12,7 @@
   position: fixed;
   inset: 0;
   z-index: 19;
-  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  background: var(--sheet-scrim);
 }
 
 .sheet {

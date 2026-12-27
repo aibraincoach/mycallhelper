@@ -17,10 +17,10 @@ test("Cancel while connecting: My calls lists no call", async ({ page }) => {
   await expect(page.getByTestId("try-sample-call")).toBeVisible({ timeout: 15_000 });
 });
 
-test("Go back after a failed start: My calls lists no call", async ({ page }) => {
+test("Close after a failed start: My calls lists no call", async ({ page }) => {
   await page.route("**/api/transcription/secret", (r) => r.fulfill({ status: 503, body: "{}" }));
   await start(page);
-  await page.getByTestId("connect-go-back").click({ timeout: 25_000 });
+  await page.getByTestId("connect-close").click({ timeout: 25_000 });
   await expect(page.getByTestId("try-sample-call")).toBeVisible({ timeout: 15_000 });
 });
 
