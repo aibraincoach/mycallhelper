@@ -1075,17 +1075,25 @@ async function errorLineInView(page: Page) {
   return page.evaluate(() => {
     const scroller = document.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
     const error = document.querySelector<HTMLElement>('[data-testid="delete-all-error"]');
+    const dialog = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"]');
     const pillWrap = document.querySelector<HTMLElement>('[data-testid="delete-all-dialog"] [data-testid="more-below"]');
     const pillBtn = pillWrap?.querySelector("button") ?? null;
-    const pillShown = !!pillWrap && pillWrap.getAttribute("data-shown") === "true" && getComputedStyle(pillWrap).visibility !== "hidden";
-    if (!scroller || !error) return { ok: false, alerts: 0, taller: false };
+    const wrapCss = pillWrap ? getComputedStyle(pillWrap) : null;
+    const opacity = wrapCss ? parseFloat(wrapCss.opacity) : 0;
+    // A visible pill: shown, not hidden, and not faded out.
+    const pillVisible = !!pillWrap
+      && pillWrap.getAttribute("data-shown") === "true"
+      && wrapCss!.visibility !== "hidden"
+      && opacity !== 0;
+    const pillWaits = !!pillWrap && pillWrap.getAttribute("data-place") === "wait";
+    if (!scroller || !error) return { ok: false, alerts: 0, taller: false, waitReason: false };
     const box = scroller.getBoundingClientRect();
     const err = error.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(error);
     const lines = Array.from(range.getClientRects()).filter((r) => r.width > 1 && r.height > 1);
     const alerts = document.querySelectorAll('[data-testid="delete-all-dialog"] [role="alert"]').length;
-    if (!lines.length) return { ok: false, alerts, taller: false };
+    if (!lines.length) return { ok: false, alerts, taller: false, waitReason: false };
     const wordBoxes: DOMRect[] = [];
     const walker = document.createTreeWalker(error, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -1098,14 +1106,15 @@ async function errorLineInView(page: Page) {
         for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) wordBoxes.push(r);
       }
     }
-    if (!wordBoxes.length) return { ok: false, alerts, taller: false };
-    const pill = pillShown && pillBtn ? pillBtn.getBoundingClientRect() : null;
+    if (!wordBoxes.length) return { ok: false, alerts, taller: false, waitReason: false };
+    const pill = pillVisible && pillBtn ? pillBtn.getBoundingClientRect() : null;
     const overlapsPill = (r: DOMRect) =>
       !!pill && r.left < pill.right && r.right > pill.left && r.top < pill.bottom && r.bottom > pill.top;
     const underPill = wordBoxes.some(overlapsPill);
-    const pillH = pill ? pill.height : 0;
-    // The error alone taller than the box less the pill: first line whole and clear.
-    const tallerThanBoxLessPill = err.height > box.height - pillH;
+    const pillH = pillBtn ? pillBtn.getBoundingClientRect().height : 0;
+    // The pill's place is the pill plus the 12px gap under it.
+    const pillPlace = pillH + 12;
+    const tallerThanBoxLessPill = err.height > box.height - pillPlace;
     const first = lines[0];
     const firstWhole = !!first && first.top >= box.top - 0.5 && first.bottom <= box.bottom + 0.5;
     const firstClear = firstWhole && !wordBoxes.some((r) => r.bottom <= (first?.bottom ?? 0) + 0.5 && overlapsPill(r));
@@ -1115,14 +1124,43 @@ async function errorLineInView(page: Page) {
     if (!taller) {
       visible = lines.every((r) => r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5);
     } else {
-      visible = firstWhole && first!.top <= box.top + 1 && pillShown;
+      visible = firstWhole && first!.top <= box.top + 1 && (pillVisible || pillWaits);
     }
     const clearOfPill = tallerThanBoxLessPill ? firstClear : !underPill;
-    return { ok: visible && clearOfPill, alerts, taller };
+    const buttons = dialog
+      ? Array.from(dialog.querySelectorAll("button")).filter((b) => !b.closest('[data-testid="more-below"]'))
+      : [];
+    const edge = box.bottom;
+    const rest = pillBtn?.getBoundingClientRect() ?? null;
+    const restTop = rest ? rest.top : edge - pillPlace;
+    const restBottom = rest ? rest.bottom : edge - 12;
+    const buttonCut = buttons.some((b) => {
+      const r = b.getBoundingClientRect();
+      return r.height > 0 && r.top < edge - 0.5 && r.bottom > edge + 0.5;
+    });
+    const buttonInPillPlace = buttons.some((b) => {
+      const r = b.getBoundingClientRect();
+      return r.height > 0 && r.top < restBottom && r.bottom > restTop && r.left < (rest?.right ?? box.right) && r.right > (rest?.left ?? box.left);
+    });
+    const waitReason = !pillWaits || buttonCut || buttonInPillPlace;
+    return {
+      ok: visible && clearOfPill && waitReason,
+      alerts,
+      taller,
+      waitReason,
+      pillWaits,
+      pillVisible,
+      underPill,
+      buttonCut,
+      buttonInPillPlace,
+      errH: err.height,
+      boxH: box.height,
+      pillH,
+    };
   });
 }
 
-test("a failed delete keeps every error word clear of More below, or its first line whole when the error is taller than the box less the pill", async ({ page }) => {
+test("a failed delete keeps every error word clear of a visible More below, or its first line whole when the error is taller than the box less the pill's place", async ({ page }) => {
   test.setTimeout(300_000);
   const shots = [
     { width: 320, height: 568, textStep: 4, pct: 200 },
@@ -1144,7 +1182,7 @@ test("a failed delete keeps every error word clear of More below, or its first l
       await dialog.getByRole("button", { name: many ? "Delete all" : "Delete", exact: true }).click();
       await expect(page.getByTestId("delete-all-error"), `${cell}: the error is shown`).toHaveText(SAVE_FAILED);
       await expect.poll(async () => (await errorLineInView(page)).ok, {
-        message: `${cell}: no error word is under More below, or the first line is whole and clear when the error is taller than the box less the pill`,
+        message: `${cell}: no error word is under a visible More below, or the first line is whole and clear when the error is taller than the box less the pill's place; a waiting pill has a cut button or a button in its place`,
         timeout: 1000,
       }).toBe(true);
       expect((await errorLineInView(page)).alerts, `${cell}: the message is announced once`).toBe(1);
