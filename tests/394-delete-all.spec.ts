@@ -68,7 +68,7 @@ test("the confirm shows the real count, the ruled title, and Keep my calls first
   await expect(dialog).toContainText(TITLE);
   await expect(dialog).toContainText(LINE(2));
   await expect(dialog.getByRole("button", { name: "Keep my calls" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Delete all" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Delete all", exact: true })).toBeVisible();
   const order = await dialog.evaluate((el) => {
     const buttons = Array.from(el.querySelectorAll("button")).map((b) => b.textContent?.trim());
     return buttons;
@@ -95,7 +95,7 @@ test("confirming Delete all clears the calls and keeps the helper", async ({ pag
   await seedSettings(page, { textStep: 2, contrast: "normal" });
   await seedTwoCallsAndHelper(page);
   await page.getByRole("button", { name: "Delete all calls" }).click();
-  await page.getByRole("button", { name: "Delete all" }).click();
+  await page.getByRole("button", { name: "Delete all", exact: true }).click();
   await expect(page.getByTestId("call-row")).toHaveCount(0);
   await expect(page.getByTestId("helper-line")).toBeVisible();
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
