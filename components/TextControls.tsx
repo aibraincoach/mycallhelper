@@ -50,6 +50,13 @@ type TextControlsProps = {
 
 const PANEL_ID = "readability-controls";
 
+const LEVEL_RANK = { ok: 0, careful: 1, stop: 2 } as const;
+
+function listeningLevel(): keyof typeof LEVEL_RANK {
+  const raw = document.querySelector('[data-testid="listening"]')?.getAttribute("data-level");
+  return raw === "careful" || raw === "stop" ? raw : "ok";
+}
+
 // Slice 41 step 1 (S3), Granola 18:51Z–02:55Z: one "Aa" button at every width opens the
 // Display sheet: text size (− / + round 44px buttons), high contrast switch, language.
 // Escape, the close button, or a press on the scrim closes it.
@@ -73,6 +80,27 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
     setOpen(false);
     triggerRef.current?.focus();
   };
+
+  // Same rule as the Help sheet: a rise to Be careful or STOP closes Display at
+  // once. Focus is not sent back to Aa; the warning's own focus rule wins.
+  // Opening Display by hand during a warning leaves it open until the person
+  // closes it, or until the level rises again.
+  useEffect(() => {
+    let previous = listeningLevel();
+    const onLevel = () => {
+      const next = listeningLevel();
+      if (LEVEL_RANK[next] > LEVEL_RANK[previous]) setOpen(false);
+      previous = next;
+    };
+    const observer = new MutationObserver(onLevel);
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-level"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -102,13 +130,18 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
         return;
       }
       if (event.key !== "Escape") return;
+      // Display is the top sheet. Help, and any other Escape listener under it,
+      // must not also close: capture runs first, then the event stops here.
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
       // The sheet is a modal dialog; Escape always returns focus to "Aa"
       // (even when the focused − / + button disabled itself and focus fell to the page).
       close();
     };
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown, true);
     };
   }, [open]);
 
