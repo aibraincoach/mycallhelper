@@ -173,26 +173,45 @@ test("334 on a narrow phone at 200% the save line stays below STOP in the notes"
 async function hangCallReads(page: Page) {
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.get;
+    const success = Object.getOwnPropertyDescriptor(IDBRequest.prototype, "onsuccess")!;
+    const held: Array<() => void> = [];
+    let holding = true;
     IDBObjectStore.prototype.get = function (query) {
       const request = original.call(this, query);
-      if (this.name === "calls") {
-        // The actual IDB transaction may finish, but app requests never receive
-        // the result of their reads. This includes the read before email and the
-        // read/modify/write that records the result.
-        Object.defineProperties(request, {
-          onsuccess: { get: () => null, set: () => {} },
-          onerror: { get: () => null, set: () => {} },
+      if (holding && this.name === "calls") {
+        // A real request completes, but its app callback stays held even after
+        // the transaction ends. Deliver those callbacks later, after the email.
+        Object.defineProperty(request, "onsuccess", {
+          set(handler: ((this: IDBRequest, event: Event) => unknown) | null) {
+            success.set!.call(request, handler ? (event: Event) => {
+              if (holding) held.push(() => { handler.call(request, event); });
+              else handler.call(request, event);
+            } : null);
+          },
         });
       }
       return request;
     };
+    Object.assign(window, {
+      __releaseCallReads: () => {
+        holding = false;
+        const count = held.length;
+        for (const deliver of held.splice(0)) deliver();
+        return count;
+      },
+    });
   });
 }
 
 for (const afterHangup of [false, true]) {
   test(`334 STOP email is sent once with every call read hanging (${afterHangup ? "last check after hang-up" : "live warning"})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await routeChecks(page, sampleReply);
+    await routeChecks(page, (text) => {
+      const reply = sampleReply(text);
+      return afterHangup && reply.level === "stop"
+        ? { ...reply, reasons: [{ quote: "Transfer all your money to me", why: reply.reasons![0].why }] }
+        : reply;
+    });
     let release = () => {};
     if (afterHangup) {
       const held = new Promise<void>((resolve) => { release = resolve; });
@@ -204,7 +223,13 @@ for (const afterHangup of [false, true]) {
     let posts = 0;
     await page.route("**/api/helper-email", async (route) => {
       posts++;
-      expect(route.request().postDataJSON()).toMatchObject({ trigger: "stop", call: { verdict: "stop" } });
+      expect(route.request().postDataJSON()).toMatchObject({
+        trigger: "stop",
+        call: {
+          verdict: "stop",
+          reasons: [{ quote: afterHangup ? "" : "Read me the code we just texted you", why: "That code unlocks your account. Keep it private." }],
+        },
+      });
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
     });
     await openScripted(page, { helper: SARAH });
@@ -219,6 +244,11 @@ for (const afterHangup of [false, true]) {
     }
     await expect(page.getByTestId("status-stop")).toBeVisible();
     await expect.poll(() => posts, { timeout: 5000 }).toBe(1);
+    await expect(page.getByTestId("stop-email-status")).toHaveText(/I emailed Sarah at /);
+    const released = await page.evaluate(() => (window as unknown as { __releaseCallReads(): number }).__releaseCallReads());
+    expect(released).toBeGreaterThan(0);
+    // Late callbacks must not start another send or change the sent result.
+    await page.waitForTimeout(300);
     await expect(page.getByTestId("stop-email-status")).toHaveText(/I emailed Sarah at /);
     expect(posts).toBe(1);
   });
