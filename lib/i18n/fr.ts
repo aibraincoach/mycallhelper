@@ -437,7 +437,7 @@ export const fr: Messages = {
     barTitle: "Appel d'exemple",
     title: "Essayez d'abord un appel de pratique.",
     lede: "Vous entendrez un faux appel frauduleux. Regardez-moi écrire des notes, puis afficher ARRÊT.",
-    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Il est enregistré dans Mes appels comme exemple."],
+    ticks: ["Environ une minute", "Il n'utilise pas votre microphone", "Il est conservé dans Mes appels comme exemple."],
     start: "Commencer l'appel de pratique",
     hint: "Montez le volume pour pouvoir l'entendre.",
   },
