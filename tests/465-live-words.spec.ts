@@ -241,10 +241,11 @@ for (const state of ["calm", "careful", "quiet", "problem"] as const)
 
 // V4 and PR 476: the notes keep their place when Be careful comes. Only its own words may push them,
 // on a screen with no room to spare (the last number). The row then goes under it; it keeps its size.
+// Designer answer 8132557191: 7px at 390x844 125% and 21px at 360x640 100%.
 for (const [width, height, step, allowed] of [
-  [360, 640, 0, 20], [360, 780, 0, 0], [375, 667, 0, 0], [390, 844, 0, 0], [412, 732, 0, 0], [412, 915, 0, 0], [768, 1024, 0, 0],
+  [360, 640, 0, 21], [360, 780, 0, 0], [375, 667, 0, 0], [390, 844, 0, 0], [412, 732, 0, 0], [412, 915, 0, 0], [768, 1024, 0, 0],
   [820, 1180, 0, 0], [1180, 740, 0, 0], [1280, 800, 0, 0], [1366, 768, 0, 0], [1440, 900, 0, 0],
-  [390, 844, 1, 1], [1180, 740, 1, 0], [412, 915, 1, 0], [430, 932, 1, 0], [768, 1024, 1, 0], [1366, 768, 1, 0], [1440, 900, 1, 0],
+  [390, 844, 1, 7], [1180, 740, 1, 0], [412, 915, 1, 0], [430, 932, 1, 0], [768, 1024, 1, 0], [1366, 768, 1, 0], [1440, 900, 1, 0],
 ] as const)
   test(`the notes keep their place when Be careful comes, ${width}x${height}, ${100 + step * 25}%`, async ({ page }) => {
     const at = () =>
