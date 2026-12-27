@@ -153,11 +153,13 @@ test("the confirm shows the real count, the ruled title, and Keep my calls first
 test("Keep my calls and closing the dialog leave both calls", async ({ page }) => {
   await seedTwoCallsAndHelper(page);
   await page.getByRole("button", { name: "Delete all calls" }).click();
+  await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
   await page.getByRole("button", { name: "Keep my calls" }).click();
   await expect(page.getByRole("dialog", { name: TITLE })).toHaveCount(0);
   await expect(page.getByTestId("call-row")).toHaveCount(2);
 
   await page.getByRole("button", { name: "Delete all calls" }).click();
+  await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: TITLE })).toHaveCount(0);
   await expect(page.getByTestId("call-row")).toHaveCount(2);
