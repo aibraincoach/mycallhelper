@@ -803,6 +803,7 @@ export function CallScreen() {
                     </li>
                   );
                 })}
+                {call.moreReasons ? <li className={styles.moreWarnings} data-testid="more-warnings">{s.moreWarnings(call.moreReasons)}</li> : null}
               </ul>
               {/* 326: one line for each different source page, in list order. */}
               {factSources(call.reasons).map((f) => (
