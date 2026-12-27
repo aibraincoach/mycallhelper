@@ -210,7 +210,7 @@ for (const live of [true, false]) {
             const card = page.locator("section").filter({ has: page.getByLabel(/Their email/) });
             await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
             await page.getByRole("button", { name: "Save" }).click();
-            await page.getByRole("alert").filter({ hasText: /Add their name/ }).first().waitFor();
+            await page.getByRole("alert").filter({ hasText: /Please add their name/ }).first().waitFor();
             // The error scrolled the page; measure from the top so the screen holds the whole card.
             await page.evaluate(() => window.scrollTo(0, 0));
             const box = await card.boundingBox();
