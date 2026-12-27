@@ -277,7 +277,7 @@ export function ListeningScreen() {
       if (document.title === title) document.title = before;
     };
   }, [callEnded, t.listening.v4.after.realTitle, t.meta.title]);
-  // Designer on #529: after a failed connect the browser tab says the same words as the bar.
+  // Designer on PR 529: after a failed connect the browser tab says the same words as the bar.
   // Try again puts the usual listening title back until the next failure.
   useLayoutEffect(() => {
     if (callEnded || connectPhase !== "failed" || connectRetrying) return;
@@ -1965,7 +1965,7 @@ export function ListeningScreen() {
                 >
                   {connectRetrying ? words.connecting.tryingAgain : words.connecting.tryAgain}
                 </button>
-                {/* Designer on #529: Close in the failed bar is the way out. Go back stays only
+                {/* Designer on PR 529: Close in the failed bar is the way out. Go back stays only
                     where that Close is not shown, including a failed reconnect under a warning. */}
                 {connectFailed && !connectRetrying && !restoredWarning ? null : (
                   <button type="button" className="connect-go-back" onClick={goBack} data-testid="connect-go-back">
