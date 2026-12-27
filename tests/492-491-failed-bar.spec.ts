@@ -50,7 +50,8 @@ async function markLook(page: Page, selector: string) {
   return page.locator(selector).evaluate((el) => {
     const box = el.getBoundingClientRect();
     const style = getComputedStyle(el);
-    const stroke = el instanceof SVGElement ? parseFloat(style.strokeWidth) : parseFloat(style.borderTopWidth);
+    const shadow = style.boxShadow.match(/([\d.]+)px inset/);
+    const stroke = el instanceof SVGElement ? parseFloat(style.strokeWidth) : shadow ? parseFloat(shadow[1]) : parseFloat(style.borderTopWidth);
     const bang = el.querySelector("[data-mark-bang]") ?? el;
     const bangStyle = getComputedStyle(bang);
     return {
@@ -146,11 +147,24 @@ async function drawnBang(page: Page, selector: string) {
   const ringInner = ring.length ? Math.min(...ring.map((pixel) => pixel.dist)) : 0;
   const bangOuter = bang.length ? Math.max(...bang.map((pixel) => pixel.dist)) : 0;
   const ys = bang.map((pixel) => pixel.y);
+  const mid = Math.floor(height / 2);
+  let strokeRun = 0;
+  let started = false;
+  for (let x = 0; x < width; x++) {
+    const i = (mid * width + x) * 4;
+    const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+    const ink = data[i + 3] > 200 && lum < 180;
+    if (ink) {
+      strokeRun += 1;
+      started = true;
+    } else if (started) break;
+  }
   return {
     width,
     height,
     bangHeight: bang.length ? Math.max(...ys) - Math.min(...ys) + 1 : 0,
     bangInside: bang.length > 0 && ring.length > 0 && bangOuter < ringInner - 1,
+    strokeCss: strokeRun / 4,
   };
 }
 
@@ -284,14 +298,19 @@ test("the drawn Not listening bang grows with the label and stays inside the rin
     expect(ring.width, `drawn ring width at step ${step}`).toBeCloseTo(label, 0);
     expect(ring.height, `drawn ring height at step ${step}`).toBeCloseTo(label, 0);
     const bang = await drawnBang(page, ".v4-pill-mark");
+    const bangBox = await page.locator("[data-mark-bang]").first().evaluate((el) => el.getBoundingClientRect().height);
     expect(bang.bangHeight, `drawn bang height at step ${step}`).toBeGreaterThan(0);
     expect(bang.bangInside, `bang stays inside the ring at step ${step}`).toBe(true);
-    drawn.push({ label, ring: ring.width, bangHeight: bang.bangHeight, bangInside: bang.bangInside });
+    expect(bang.strokeCss, `drawn stroke at step ${step}`).toBeGreaterThanOrEqual(Math.max(1.5, label * 0.1) - 0.15);
+    expect(bang.strokeCss, `drawn stroke at step ${step}`).toBeLessThanOrEqual(Math.max(1.5, label * 0.1) + 0.4);
+    expect(bangBox, `bang box at step ${step}`).toBeCloseTo(label * 0.7, 0);
+    drawn.push({ label, ring: ring.width, bangHeight: bang.bangHeight, bangBox, bangInside: bang.bangInside });
   }
   const labelFactor = drawn[1].label / drawn[0].label;
-  const bangFactor = drawn[1].bangHeight / drawn[0].bangHeight;
+  const bangFactor = drawn[1].bangBox / drawn[0].bangBox;
   expect(labelFactor).toBeCloseTo(20 / 16, 2);
   expect(bangFactor, `bang grew by ${bangFactor}, label by ${labelFactor}`).toBeCloseTo(labelFactor, 1);
+  expect(drawn[1].bangHeight, "screenshot bang grows from 100% to 200%").toBeGreaterThan(drawn[0].bangHeight);
 });
 
 test("the bar marks match the pill at the bar label size, and high contrast is black", async ({ page }) => {
