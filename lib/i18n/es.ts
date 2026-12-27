@@ -267,6 +267,13 @@ export const es: Messages = {
     trySample: "Probar una llamada de ejemplo",
     sampleTitle: "Llamada de ejemplo",
     untitled: "Llamada",
+    /** Issue 394: builder draft Spanish (usted); flagged false until reviewed. */
+    deleteAllCalls: "Eliminar todas las llamadas",
+    deleteAllTitle: "¿Eliminar todas sus llamadas?",
+    deleteAllLine: (n: number) =>
+      `Esto elimina las ${plural(n, "llamada", "llamadas")} y sus notas de este dispositivo. No se puede deshacer.`,
+    deleteAllKeep: "Conservar mis llamadas",
+    deleteAllConfirm: "Eliminar todas",
     verdict: {
       ok: "Sin señales de alerta",
       careful: "Tenga cuidado",

@@ -815,3 +815,75 @@
     padding-right: var(--space-2);
   }
 }
+
+/* Issue 394: Delete all calls sits 24px below the last call. The list already
+   gaps by 16px, so 8px more makes the ruled 24px. */
+.deleteAllCalls {
+  flex: none;
+  align-self: flex-start;
+  margin-top: calc(var(--space-5) - var(--space-4));
+  min-height: var(--button-primary-min-height);
+  color: var(--color-ink);
+  background: var(--color-sheet);
+}
+
+.deleteDialog {
+  margin: auto;
+  padding: var(--space-4);
+  border: var(--rule-control) solid var(--color-control-border);
+  border-radius: 16px;
+  color: var(--color-ink);
+  max-width: min(22rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-2));
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: var(--color-sheet);
+}
+
+.deleteDialog p {
+  margin: 0;
+  color: var(--color-ink);
+}
+
+.deleteAllTitle {
+  font-weight: 700;
+  margin-bottom: var(--space-3);
+}
+
+.deleteDialog::backdrop {
+  background: color-mix(in srgb, var(--color-ink) 50%, transparent);
+}
+
+.deleteDialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.deleteAllKeep {
+  min-height: var(--button-primary-min-height);
+}
+
+.deleteAllConfirm {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--button-primary-min-height);
+  padding: var(--button-primary-padding);
+  border: var(--rule-control) solid var(--color-stop);
+  border-radius: var(--radius-pill);
+  background: var(--color-stop);
+  color: var(--color-sheet);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deleteAllConfirm:disabled {
+  cursor: progress;
+}
+
+.deleteDialog :is(a, button):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}

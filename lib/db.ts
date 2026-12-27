@@ -210,6 +210,14 @@ export async function deleteCall(id: string): Promise<void> {
   await txDone(tx);
 }
 
+/** Issue 394: clear every saved call. Helper and settings stay. */
+export async function deleteAllCalls(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  tx.objectStore(CALLS).clear();
+  await txDone(tx);
+}
+
 /**
  * Append one note to a call, read-modify-write inside a single transaction.
  *
@@ -490,6 +498,7 @@ const testBridge = {
   getCall,
   putCall,
   deleteCall,
+  deleteAllCalls,
   appendNote,
   appendFullText,
   setCallLength,

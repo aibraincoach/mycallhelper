@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CallList } from "@/app/calls/CallList";
 import { CallSearch } from "@/app/calls/CallSearch";
 import { searchCalls } from "@/lib/calls/search";
-import { deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
+import { deleteAllCalls, deleteUnfinishedSamples, getAllCalls, getHelper, LEFTOVER_SAMPLE_AGE_MS, type CallRecord, type HelperRecord } from "@/lib/db";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
@@ -35,6 +35,40 @@ export function MyCallsScreen() {
   const listRef = useRef<HTMLDivElement>(null);
   const firstRowTopRef = useRef<HTMLSpanElement>(null);
   const emptyEndRef = useRef<HTMLSpanElement>(null);
+  const [showDeleteAll, setShowDeleteAll] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
+  const deleteAllTitleId = useId();
+  const deleteAllLineId = useId();
+  const deleteAllDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteAllKeepRef = useRef<HTMLButtonElement>(null);
+  const deleteAllButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!showDeleteAll) return;
+    const dialog = deleteAllDialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    deleteAllKeepRef.current?.focus();
+  }, [showDeleteAll]);
+
+  const closeDeleteAll = () => {
+    deleteAllDialogRef.current?.close();
+    setShowDeleteAll(false);
+    deleteAllButtonRef.current?.focus();
+  };
+
+  const confirmDeleteAll = async () => {
+    if (deletingAll) return;
+    setDeletingAll(true);
+    try {
+      await deleteAllCalls();
+      deleteAllDialogRef.current?.close();
+      setCalls([]);
+      setShowDeleteAll(false);
+      setDeletingAll(false);
+    } catch {
+      setDeletingAll(false);
+    }
+  };
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 499.98px)");
@@ -228,6 +262,17 @@ export function MyCallsScreen() {
             firstRowTopRef={showPerson && !searchOpen ? firstRowTopRef : null}
           />
         ) : null}
+        {!loading && hasCalls && filtered.length > 0 ? (
+          <button
+            type="button"
+            className={`text-button ${styles.deleteAllCalls}`}
+            data-testid="delete-all-calls"
+            ref={deleteAllButtonRef}
+            onClick={() => setShowDeleteAll(true)}
+          >
+            {m.deleteAllCalls}
+          </button>
+        ) : null}
         {!loading && !hasCalls ? (
           <p className={styles.emptySampleRow}>
             {/* #80: create the sample's audio inside the press (needed on Safari). */}
@@ -249,6 +294,49 @@ export function MyCallsScreen() {
         <div className={styles.emptyPill}>
           <MoreBelow target={emptyEndRef} scroller={listRef} />
         </div>
+      ) : null}
+      {showDeleteAll && calls ? (
+        <dialog
+          ref={deleteAllDialogRef}
+          className={styles.deleteDialog}
+          data-testid="delete-all-dialog"
+          aria-labelledby={deleteAllTitleId}
+          aria-describedby={deleteAllLineId}
+          onCancel={(e) => {
+            e.preventDefault();
+            closeDeleteAll();
+          }}
+          onClose={() => {
+            setShowDeleteAll(false);
+          }}
+        >
+          <p id={deleteAllTitleId} className={styles.deleteAllTitle}>
+            {m.deleteAllTitle}
+          </p>
+          <p id={deleteAllLineId}>{m.deleteAllLine(calls.length)}</p>
+          {/* Designer ruling (comment 8098440652): Keep my calls, the safe choice, comes first. */}
+          <div className={styles.deleteDialogActions}>
+            <button
+              type="button"
+              className={`button button-primary ${styles.deleteAllKeep}`}
+              data-testid="delete-all-keep"
+              ref={deleteAllKeepRef}
+              onClick={closeDeleteAll}
+            >
+              {m.deleteAllKeep}
+            </button>
+            <button
+              type="button"
+              className={styles.deleteAllConfirm}
+              data-testid="delete-all-confirm"
+              disabled={deletingAll}
+              aria-busy={deletingAll || undefined}
+              onClick={() => void confirmDeleteAll()}
+            >
+              {m.deleteAllConfirm}
+            </button>
+          </div>
+        </dialog>
       ) : null}
     </div>
   );
