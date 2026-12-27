@@ -381,6 +381,9 @@ export const es: Messages = {
       heading: "No pude verificar esta llamada",
       line: "Oí las palabras, pero no pude comprobar si eran señales de alerta. Por favor, lea «Todo lo dicho». Si algo le preocupa, por favor llame a la empresa a un número de confianza.",
     },
+    uncheckedPartly: {
+      heading: "No pude verificar toda esta llamada",
+    },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
       careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },

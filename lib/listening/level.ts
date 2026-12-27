@@ -43,6 +43,8 @@ export type LevelState = Signs & {
   highlight: number | null;
   /** The seq of the newest reply applied to notes/reasons. -1 = none yet. */
   notesSeq: number;
+  /** Length of the running text the last answered check was given. Missing until a check answers. */
+  judgedLength?: number;
   /** Length of the running text when "This is a false alarm" was last pressed; null if never. */
   dismissedAt: number | null;
   /** App notes (the false-alarm note), each placed after the model note count at the time. */
@@ -100,6 +102,8 @@ export function applyReply(state: LevelState, reply: CheckReply, judgedText = ""
     next.reasons = reasons;
     next.highlight = reply.highlight;
     next.notesSeq = reply.seq;
+    // The reach of this answered check. A stale reply (seq -1) never changes it.
+    next.judgedLength = judgedText.length;
   }
   // Issue 477: every reason heard while the warning is up, not only this reply's.
   if (level !== "ok") Object.assign(next, addReasons(state, replyLevel === "ok" ? { ...reply, reasons: [] } : { ...reply, reasons }, judgedText, state.dismissedAt ?? 0, seen));
@@ -168,7 +172,7 @@ export function shownNotes(state: LevelState): ShownNote[] {
  * afterwards; the warning signs heard before the press are kept. The verdict
  * stays the highest level reached; screens show a false alarm as Be careful.
  */
-export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean; checked?: boolean } {
+export function callOutcome(state: LevelState): { verdict: Level; reasons: Reason[]; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number } {
   const dismissed = state.dismissedAt !== null && state.level === "ok";
   return {
     verdict: state.highest,
@@ -177,5 +181,8 @@ export function callOutcome(state: LevelState): { verdict: Level; reasons: Reaso
     // Issue 378: remember that a check answered, so a saved "ok" is never shown for a call
     // that was never checked. Omitted when none answered, so an earlier true is kept.
     ...(state.notesSeq >= 0 ? { checked: true } : {}),
+    // How far that answered check reached. Omitted when none answered, or after a reload
+    // that rebuilt the level state, so the record keeps the reach it already stored.
+    ...(state.notesSeq >= 0 && state.judgedLength !== undefined ? { checkedUpTo: state.judgedLength } : {}),
   };
 }

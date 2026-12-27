@@ -46,6 +46,7 @@ import {
   WRITING_SUMMARY,
   shownVerdict,
   todoItems,
+  partlyChecked,
   uncheckedCall,
   verdictCopy,
 } from "@/lib/summary/display";
@@ -461,6 +462,8 @@ export function CallScreen() {
   // "I couldn't check this call" card, never the green "No warning signs". While the summary
   // is being written (showWriting returns above), no verdict card shows at all.
   const unchecked = uncheckedCall(call, showWriting);
+  // A check answered, then later words were not checked, and the summary failed.
+  const partly = partlyChecked(call, showWriting);
   const verdict = verdictCopy(call, t);
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
   const todos = todoItems(call, t);
@@ -617,7 +620,7 @@ export function CallScreen() {
                     {reading ? s.stopReading : s.readAloud}
                   </button>
                   {/* Issue 420: no "Email [name]" for a call the app heard nothing of. Issue 378: none for an unchecked call either (the email would say no warning signs). */}
-                  {helperCanEmail && !summaryEmailSent && emailLive && !silent && !unchecked ? (
+                  {helperCanEmail && !summaryEmailSent && emailLive && !silent && !unchecked && !partly ? (
                     <button
                       type="button"
                       role="menuitem"
@@ -711,6 +714,11 @@ export function CallScreen() {
       ) : unchecked ? (
         <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card">
           <h2 className={styles.uncheckedHeading}>{t.summary.unchecked.heading}</h2>
+          <p className={styles.silentBody}>{t.summary.unchecked.line}</p>
+        </section>
+      ) : partly ? (
+        <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card">
+          <h2 className={styles.uncheckedHeading}>{t.summary.uncheckedPartly.heading}</h2>
           <p className={styles.silentBody}>{t.summary.unchecked.line}</p>
         </section>
       ) : (
