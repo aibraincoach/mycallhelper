@@ -257,17 +257,7 @@ test("under reduced motion the sheet still takes focus and a scrim press returns
 async function rowWordGaps(page: Page) {
   return page.evaluate(() => {
     const sheet = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
-    const rows = [...sheet.querySelectorAll<HTMLElement>("div, label")].filter((el) => {
-      if (el.getAttribute("data-testid") === "language-row") return true;
-      if (typeof el.className !== "string") return false;
-      return el.className.split(/\s+/).some(
-        (token) =>
-          token.includes("row") &&
-          !token.includes("rowLabel") &&
-          !token.includes("rowValue") &&
-          !token.includes("language"),
-      );
-    });
+    const rows = [...sheet.querySelectorAll<HTMLElement>('[data-testid="display-row"], [data-testid="language-row"]')];
     return rows.map((row) => {
       const box = row.getBoundingClientRect();
       const words: { text: string; top: number; bottom: number }[] = [];

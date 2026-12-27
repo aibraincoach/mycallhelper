@@ -184,7 +184,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
                 </button>
               </div>
 
-              <div className={styles.row}>
+              <div className={styles.row} data-testid="display-row">
                 <span className={styles.rowLabelCol}>
                   <span className={styles.rowLabel} id={textSizeLabelId}>
                     {t.textControls.textSize}
@@ -217,7 +217,7 @@ export function TextControls({ settings, onChange }: TextControlsProps) {
                 </div>
               </div>
 
-              <div className={styles.row}>
+              <div className={styles.row} data-testid="display-row">
                 <span className={styles.rowLabel}>{t.textControls.highContrastLabel}</span>
                 <button
                   type="button"
