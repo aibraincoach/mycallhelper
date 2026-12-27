@@ -232,6 +232,10 @@ for (const vp of [
 // guard ignores it so the summary still opens on the countdown. A real pointer double tap.
 test("double tap on I hung up (40ms apart): not held, navigates to the summary within 7s", async ({ page }) => {
   await toStop(page);
+  const visited: string[] = [];
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) visited.push(frame.url());
+  });
   const box = (await page.getByTestId("i-hung-up").boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -240,5 +244,6 @@ test("double tap on I hung up (40ms apart): not held, navigates to the summary w
   await page.mouse.click(x, y);
   await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });
   await expect(page.getByTestId("after-held")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/call\?id=.*&writing=1/, { timeout: 7_000 });
+  // The writing URL may be replaced by the saved-call URL between polls.
+  await expect.poll(() => visited.some((url) => /\/call\?id=.*&writing=1/.test(url)), { timeout: 7_000 }).toBe(true);
 });
