@@ -420,9 +420,10 @@
   }
 }
 @media (max-width: 320px) {
-  /* PM correction on PR 521: 16px stat padding is Spanish 175% and 200% only.
-     English keeps the main 24px padding. */
-  :global(html:lang(es):is([data-text-step="3"], [data-text-step="4"])) .stat {
+  /* PM correction on PR 521: 16px stat padding is Spanish only.
+     English keeps the main 24px padding. Spanish 150% also needs it:
+     US$81.500 breaks as US$81.50|0 in the 232px card. */
+  :global(html:lang(es):is([data-text-step="2"], [data-text-step="3"], [data-text-step="4"])) .stat {
     padding: 16px;
   }
   :global(html:lang(fr):is([data-text-step="3"], [data-text-step="4"])) .points li {
