@@ -7,7 +7,7 @@ import { formatRowMeta } from "@/lib/calls/format-row";
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { verdictLabel } from "@/lib/calls/label";
 import { listTitle } from "@/lib/calls/list-line";
-import { shownVerdict, uncheckedCall } from "@/lib/summary/display";
+import { partlyChecked, shownVerdict, uncheckedCall } from "@/lib/summary/display";
 import styles from "@/app/my-calls/my-calls.module.css";
 import { useT } from "@/lib/i18n/react";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
@@ -27,7 +27,7 @@ export function CallRow({ call, now, showDay = true }: { call: CallRecord & { ab
   // when the stored verdict is "ok"; a saved warning always shows.
   const silent = shown === "ok" && heardNothing(call);
   // Issue 378: words heard but never checked: the hollow ring and "Not checked", never "No warning signs".
-  const unchecked = uncheckedCall(call);
+  const unchecked = uncheckedCall(call) || partlyChecked(call);
   const label = silent
     ? { text: t.myCalls.verdict.none, icon: "", className: "verdict-none" }
     : unchecked

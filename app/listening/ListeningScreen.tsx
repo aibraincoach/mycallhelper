@@ -408,7 +408,7 @@ export function ListeningScreen() {
           // Write-through per piece: a reload or crash loses at most this piece.
           void writesRef.current.track(appendFullText(call.id, clean, atSeconds));
           // A completed line goes to the check at once (option C).
-          checkRef.current?.updateText(runningText(), true);
+          checkRef.current?.updateText(runningText(), true, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock runs from the first words.
           armCheckWait();
         },
@@ -417,7 +417,7 @@ export function ListeningScreen() {
           partialRef.current = live.trim();
           setPartial(partialRef.current);
           // The in-progress turn is part of the running text the check sees.
-          checkRef.current?.updateText(runningText(), false);
+          checkRef.current?.updateText(runningText(), false, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock starts on the first partial words too.
           if (partialRef.current) armCheckWait();
         },
@@ -1065,7 +1065,7 @@ export function ListeningScreen() {
       { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current, lang },
     );
     checkRef.current = client;
-    if (textRef.current.trim()) client.updateText(runningText(), true);
+    if (textRef.current.trim()) client.updateText(runningText(), true, textRef.current.length);
     return () => {
       if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
       queueTimerRef.current = null;

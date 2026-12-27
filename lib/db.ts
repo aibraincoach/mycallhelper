@@ -56,6 +56,8 @@ export type CallRecord = {
   summaryFailed?: boolean;
   /** Issue 378: a check answered during the call. Missing: no check answered (never checked). */
   checked?: boolean;
+  /** Length of the finished text when the last answered check was sent. Missing on older records. */
+  checkedUpTo?: number;
   /** Slice 11: sample demo calls must not trigger helper email. */
   demo?: boolean;
   /** ISO timestamp when the helper was emailed successfully (STOP or summary). */
@@ -292,7 +294,7 @@ function withMore({ moreReasons: _old, ...call }: CallRecord, more: number | und
 /** Persist in-call verdict before navigating to summary (slice 07 wave C). */
 export async function setCallOutcome(
   callId: string,
-  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean },
+  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number },
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");

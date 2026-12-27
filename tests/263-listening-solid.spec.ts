@@ -477,7 +477,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
     await expect(page.getByTestId("bar-status")).toBeVisible();
-    await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
+    // #379: a connection is Checking… until a check has answered.
+    await expect(page.getByTestId("bar-status")).toHaveText("Checking…");
     const pill = page.getByTestId("listening-pill");
     await expect(pill).toBeVisible();
     await expect(pill).toHaveText("Listening");
@@ -494,6 +495,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(after.box[3]).toBe(m.cancel.box[3]);
     expect(after.box[0] + after.box[2]).toBeCloseTo(m.cancel.box[0] + m.cancel.box[2], 0);
     await waitConnected(page, 1);
+    await hear(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
   });
 
   test("after 8s the hint changes; after 15s the failed card replaces the bars; Try again is busy then connects", async ({ page }) => {
