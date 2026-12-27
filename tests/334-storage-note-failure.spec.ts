@@ -149,6 +149,9 @@ test("334 on a narrow phone at 200% the save line stays below STOP in the notes"
   await expect(warning).toBeVisible();
   const line = await expectSaveWarning(page, "30px");
   await expect(warning.getByText(saveWarning, { exact: true })).toHaveCount(0);
+  await expect(warning.getByText("STOP", { exact: true })).toBeInViewport();
+  await expect(warning).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: proofPath("334-save-failure-stop-top-320x568-200.png") });
   await line.scrollIntoViewIfNeeded();
   const layout = await line.evaluate((el) => {
     const warning = document.querySelector('[data-testid="status-stop"]')!.getBoundingClientRect();
@@ -160,6 +163,8 @@ test("334 on a narrow phone at 200% the save line stays below STOP in the notes"
       xOverflow: document.documentElement.scrollWidth - innerWidth,
       left: r.left,
       right: r.right,
+      aboveBar: document.querySelector('[data-testid="listen-bar"]')!.getBoundingClientRect().top - r.bottom,
+      belowHeader: r.top - document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom,
     };
   });
   expect(layout.afterCard).toBeGreaterThanOrEqual(-1);
@@ -167,6 +172,9 @@ test("334 on a narrow phone at 200% the save line stays below STOP in the notes"
   expect(layout.xOverflow).toBe(0);
   expect(layout.left).toBeGreaterThanOrEqual(0);
   expect(layout.right).toBeLessThanOrEqual(320);
+  expect(layout.aboveBar).toBeGreaterThanOrEqual(-1);
+  expect(layout.belowHeader).toBeGreaterThanOrEqual(-1);
+  console.log("334 STOP save-line geometry", JSON.stringify(layout));
   await page.screenshot({ path: proofPath("334-save-failure-stop-320x568-200.png") });
 });
 
