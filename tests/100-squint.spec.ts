@@ -16,7 +16,7 @@ import { installFakeCall } from "./73-real-path";
 // Free and deterministic: blur and pixel math run in an in-page canvas with
 // stubbed /api/check and seeded IndexedDB. No paid calls.
 //
-// Measured on this rewrite, main a06ea168 merged, 2026-12-27, BLUR_PX=8, RING_PX=24.
+// Measured on this rewrite, main 1a1820bb merged, 2026-12-27, BLUR_PX=8, RING_PX=24.
 // A screen that misses 1.2x is a design finding; the ratio is not loosened.
 // Findings: front phone-200 target off-screen; connecting 3/3 (bar louder);
 // say-this laptop 0.78x and phone-100 1.14x; problem 3/3 (page title);
@@ -41,24 +41,24 @@ import { installFakeCall } from "./73-real-path";
 //    - phone-200:  allow 0.4807 vs notice 0.2079 (2.31x)
 // 5) Connecting: FAIL 3/3 — title loses to the bottom bar
 //    - laptop-100: title 0.0583 vs bar 0.0697 (0.84x), connecting 0.0462 (1.26x)
-//    - phone-100:  title 0.0773 vs bar 0.1271 (0.61x)
-//    - phone-200:  title 0.0870 vs bar 0.1215 (0.72x)
+//    - phone-100:  title 0.0776 vs bar 0.1271 (0.61x)
+//    - phone-200:  title 0.0869 vs bar 0.1215 (0.72x)
 // 6) Say this first: FAIL laptop-100 and phone-100; phone-200 PASS
 //    - laptop-100: say 0.0575 vs bar 0.0741 (0.78x)
 //    - phone-100:  say 0.1544 vs bar 0.1354 (1.14x)
-//    - phone-200:  say 0.1738 vs bar 0.1281 (1.36x)
+//    - phone-200:  say 0.1738 vs bar 0.1287 (1.35x)
 // 7) Listening calm: PASS 3/3
-//    - laptop-100: tipCard 0.0936 vs olderNote 0.0493 (1.90x); newest 0.0640 vs olderNote 0.0493 (1.30x)
-//    - phone-100:  tipCard 0.0961 vs bottomBar 0.0602 (1.60x); newest 0.0792 vs olderNote 0.0503 (1.57x)
-//    - phone-200:  tipCard 0.0956 vs bottomBar 0.0717 (1.33x); newest 0.1116 vs olderNote 0.0684 (1.63x)
+//    - laptop-100: tipCard 0.0936 vs olderNote 0.0495 (1.89x); newest 0.0640 vs olderNote 0.0495 (1.29x)
+//    - phone-100:  tipCard 0.0961 vs bottomBar 0.0602 (1.60x); newest 0.0790 vs olderNote 0.0503 (1.57x)
+//    - phone-200:  tipCard 0.0956 vs bottomBar 0.0717 (1.33x); newest 0.1114 vs olderNote 0.0687 (1.62x)
 // 8) Be careful: PASS 3/3
 //    - laptop-100: careful 0.0823 vs notes 0.0314 (2.62x)
 //    - phone-100:  careful 0.0878 vs notes 0.0497 (1.77x)
 //    - phone-200:  careful 0.1018 vs bottomBar 0.0588 (1.73x)
 // 9) Listening STOP: PASS 3/3
-//    - laptop-100: stopCard 0.5884 vs bottomBar 0.2223 (2.65x)
-//    - phone-100:  stopCard 0.5259 vs bottomBar 0.1778 (2.96x)
-//    - phone-200:  stopCard 0.5292 vs bottomBar 0.2108 (2.51x)
+//    - laptop-100: stopCard 0.5818 vs bottomBar 0.2024 (2.87x)
+//    - phone-100:  stopCard 0.5260 vs bottomBar 0.1778 (2.96x)
+//    - phone-200:  stopCard 0.4999 vs bottomBar 0.2142 (2.33x)
 // 10) I can't hear: PASS laptop-100; FAIL phone-100 and phone-200
 //    - laptop-100: heading 0.1041 vs bar 0.0708 (1.47x)
 //    - phone-100:  heading 0.1038 vs bar 0.1293 (0.80x)
@@ -74,7 +74,7 @@ import { installFakeCall } from "./73-real-path";
 // 13) Saved call: PASS 3/3
 //    - laptop-100: verdict 0.0906 vs notesList 0.0435 (2.08x)
 //    - phone-100:  verdict 0.1125 vs notesList 0.0569 (1.98x)
-//    - phone-200:  verdict 0.1000 vs meta 0.0631 (1.58x)
+//    - phone-200:  verdict 0.1000 vs meta 0.0628 (1.59x)
 // 14) My calls empty / with calls: PASS 3/3
 //    - empty laptop-100: start 0.4354 vs empty 0.0599 (7.27x)
 //    - with calls laptop-100: start 0.4309 vs list 0.0461 (9.35x)
