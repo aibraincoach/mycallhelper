@@ -18,18 +18,15 @@ export function HelperEmailStatus({
   testId,
   ref,
   className,
-  pillKeep,
 }: {
   children: string;
   testId?: string;
   ref?: Ref<HTMLSpanElement>;
   /** Large-print look: the Summary passes its own colour (the emailed line is ink there). */
   className?: string;
-  /** STOP: More below must stay clear of this line (issue 461). */
-  pillKeep?: boolean;
 }) {
   return (
-    <span className={className ? `${styles.sent} ${className}` : styles.sent} data-testid={testId} data-pill-keep={pillKeep ? "" : undefined} ref={ref} tabIndex={ref ? -1 : undefined}>
+    <span className={className ? `${styles.sent} ${className}` : styles.sent} data-testid={testId} ref={ref} tabIndex={ref ? -1 : undefined}>
       <SentCheck />
       {children}
     </span>
