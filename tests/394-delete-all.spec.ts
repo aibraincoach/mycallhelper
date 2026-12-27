@@ -220,6 +220,10 @@ test("Delete all pictures at 390x844 100% and 320x568 200%", async ({ page }) =>
     await page.getByTestId("call-list").evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });
+    await expect.poll(async () => page.evaluate(() => {
+      const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+      return !pill || pill.getAttribute("data-shown") !== "true" || getComputedStyle(pill).visibility === "hidden";
+    })).toBe(true);
     await page.screenshot({ path: path.join(dir, `394-list-${shot.tag}.png`) });
     await button.click();
     const dialog = page.getByRole("dialog", { name: TITLE });
@@ -367,6 +371,10 @@ test("Delete all calls stays clear of More below, and More below is gone at the 
     await list.evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });
+    await expect.poll(async () => page.evaluate(() => {
+      const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
+      return !pill || pill.getAttribute("data-shown") !== "true" || getComputedStyle(pill).visibility === "hidden";
+    })).toBe(true);
     const end = await page.evaluate(() => {
       const listEl = document.querySelector<HTMLElement>('[data-testid="call-list"]');
       const pill = document.querySelector<HTMLElement>('[data-testid="more-below"]');
