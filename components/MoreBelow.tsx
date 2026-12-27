@@ -68,7 +68,6 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: {
     const area = scroller?.current ?? null;
     const place = () => {
       placeClear(frame, button, area, dock);
-      seatIfRoom(frame, button, area, dock);
       markUnder(frame, button);
       if (panel?.[0].current && panel[1].current) fadeInside(frame, panel[0].current, panel[1].current);
     };
@@ -143,6 +142,7 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
     .sort((x, y) => x.top - y.top);
   const at = all.findLastIndex((r) => r.top < edge && r.bottom > edge - safe - GAP_PX - height - FADE_PX);
   let next = "rest";
+  let lift = at >= 0 ? all[at].top : 0;
   if (at >= 0) {
     const kept = [...(area ?? document).querySelectorAll("[data-pill-keep]")].map((el) => el.getBoundingClientRect().bottom).concat(words ? lineEnds(words) : []).filter((y) => y <= all[at].top + 1);
     const room = all[at].top - Math.max(top, all[at - 1]?.bottom ?? 0, ...kept);
@@ -150,10 +150,40 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
     // The fade is taller than the pill: it stops short of the one before, too.
     frame.style.setProperty("--room", `${room}px`);
   }
+  // A restored warning: if the pill at rest, its own padding up from the box bottom, covers
+  // no control and no kept word, it stays. If that rest covers the connect card, it sits above
+  // those words when there is room, the same way it sits above a cut button.
+  if (area && (next === "wait" || next === "rest")) {
+    const padNow = parseFloat(getComputedStyle(frame).paddingBottom);
+    const pad = Number.isFinite(padNow) ? padNow : GAP_PX;
+    const restBottom = edge - pad;
+    const restTop = restBottom - height;
+    const pillBox = pill.getBoundingClientRect();
+    const hits = (r: DOMRect) => r.width > 2 && r.bottom > restTop + 1 && r.top < restBottom - 1 && r.right > pillBox.left + 1 && r.left < pillBox.right - 1;
+    const wordRoots = [...area.querySelectorAll<HTMLElement>("[data-pill-keep], .v4-careful, [data-testid='listen-connecting'], [data-testid='listen-connect-failed'], [data-testid='stop-email-status']")];
+    const covered = wordRoots.flatMap(lineRects).concat(words ? lineRects(words) : []).filter(hits);
+    if (!covered.length && !all.some(hits)) next = "rest";
+    else if (next === "rest" && covered.length) {
+      const lineTop = Math.min(...covered.map((r) => r.top));
+      const before = wordRoots.flatMap(lineEnds).filter((y) => y <= lineTop + 1);
+      const room = lineTop - Math.max(top, ...before);
+      if (room >= Math.max(MIN_ROOM_PX, height + GAP_PX)) {
+        const liftBottom = lineTop - GAP_PX;
+        const liftTop = liftBottom - height;
+        const liftHits = (r: DOMRect) => r.width > 2 && r.bottom > liftTop + 1 && r.top < liftBottom - 1 && r.right > pillBox.left + 1 && r.left < pillBox.right - 1;
+        const liftCovers = wordRoots.flatMap(lineRects).concat(words ? lineRects(words) : []).some(liftHits) || all.some(liftHits);
+        if (!liftCovers) {
+          next = "above";
+          lift = lineTop;
+          frame.style.setProperty("--room", `${room}px`);
+        } else next = "wait";
+      } else next = "wait";
+    }
+  }
   const moved = frame.dataset.place !== next;
   frame.dataset.place = next;
   if (next === "above" && area) {
-    frame.style.bottom = `${edge - all[at].top}px`;
+    frame.style.bottom = `${edge - lift}px`;
   } else if (next === "above") {
     frame.style.top ||= "0px";
     const off = all[at].top - frame.getBoundingClientRect().bottom;
@@ -168,94 +198,36 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
 
 /** Where each line of words in `el` ends. */
 function lineEnds(el: HTMLElement): number[] {
+  return lineRects(el).map((r) => r.bottom);
+}
+
+/** Each line of words in `el`. */
+function lineRects(el: HTMLElement): DOMRect[] {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
-  const ends: number[] = [];
+  const rects: DOMRect[] = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     range.selectNodeContents(node);
-    for (const r of range.getClientRects()) if (r.width > 2) ends.push(r.bottom);
+    for (const r of range.getClientRects()) if (r.width > 2) rects.push(r);
   }
-  return ends;
+  return rects;
 }
 
-function fullySeen(el: HTMLElement, top: number, floor: number) {
-  const r = el.getBoundingClientRect();
-  return r.height > 0 && r.top >= top - 1 && r.bottom <= floor + 1;
-}
-
-/**
- * A restored warning on a short screen: ordinary More below waits when the false-alarm
- * link leaves too little room above it. If the pill fits under that link, or under the
- * Be careful card, and covers no word or control, it sits there. The page is not scrolled.
- */
-function seatIfRoom(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | null, dock: number) {
-  if (!document.querySelector('[data-testid="listen-connect-area"]')) return;
-  const connectWords = document.querySelector<HTMLElement>('[data-testid="listen-connect-failed"], [data-testid="listen-connecting"]');
-  const pillNow = pill.getBoundingClientRect();
-  const overConnect = !!connectWords && pillNow.bottom > connectWords.getBoundingClientRect().top + 1 && pillNow.top < connectWords.getBoundingClientRect().bottom - 1;
-  const emailLine = document.querySelector<HTMLElement>('[data-testid="stop-email-status"], [data-testid="stop-call-helper"]');
-  const overEmail = !!emailLine && pillNow.bottom > emailLine.getBoundingClientRect().top + 1 && pillNow.top < emailLine.getBoundingClientRect().bottom - 1;
-  if (frame.dataset.shown === "true" && frame.dataset.place !== "wait" && !overConnect && !overEmail) return;
-  const floor = area ? area.getBoundingClientRect().bottom : window.innerHeight - dock;
-  const top = area ? area.getBoundingClientRect().top : 0;
-  const tryAgain = document.querySelector<HTMLElement>('[data-testid="connect-try-again"]');
-  const goBack = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]');
-  const waiting = [tryAgain, goBack].filter((el): el is HTMLElement => !!el);
-  if (waiting.length && waiting.every((el) => fullySeen(el, top, floor))) return;
-
-  const card = document.querySelector<HTMLElement>(".listening .v4-stop, .listening .v4-careful");
-  const anchorEl = document.querySelector<HTMLElement>('[data-testid="false-alarm"]') ?? card;
-  if (!anchorEl) return;
-  const height = pill.offsetHeight;
-  const underTop = anchorEl.getBoundingClientRect().bottom + 4;
-  const underBottom = underTop + height;
-  const words = [...document.querySelectorAll<HTMLElement>('[data-testid="listen-connect-failed"], [data-testid="listen-connecting"], [data-testid="stop-email-status"], [data-testid="false-alarm"]')];
-  const clear = (pillTop: number, pillBottom: number) => {
-    if (pillBottom > floor + 1 || pillTop < top - 1) return false;
-    const blocker = [...document.querySelectorAll<HTMLElement>("button, a[href]")].find((el) => {
-      if (frame.contains(el) || el.closest('[data-testid="top-bar"]')) return false;
-      const r = shapeOf(el);
-      return r.width > 2 && r.bottom > pillTop + 1 && r.top < pillBottom - 1;
-    });
-    if (blocker) return false;
-    return !words.some((el) => {
-      const r = el.getBoundingClientRect();
-      return r.height > 0 && r.bottom > pillTop + 1 && r.top < pillBottom - 1;
-    });
-  };
-  if (clear(underTop, underBottom)) {
-    seatPill(frame, pill, area, dock, underBottom);
-    return;
-  }
-  // The gap under the warning is too short: sit just above the connect card, clear of its words.
-  if (!connectWords) return;
-  const aboveBottom = connectWords.getBoundingClientRect().top - 4;
-  const aboveTop = aboveBottom - height;
-  if (clear(aboveTop, aboveBottom)) seatPill(frame, pill, area, dock, aboveBottom);
-}
-
-function seatPill(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | null, dock: number, pillBottom: number) {
-  frame.dataset.place = "seat";
-  const floor = area ? area.getBoundingClientRect().bottom : window.innerHeight - dock;
-  const edge = area ? (frame.parentElement?.getBoundingClientRect().bottom ?? floor) : window.innerHeight - dock;
-  const frameBottom = pillBottom + (parseFloat(getComputedStyle(frame).paddingBottom) || 0);
-  if (area) {
-    frame.style.top = "";
-    frame.style.bottom = `${edge - frameBottom}px`;
-  } else {
-    frame.style.bottom = "";
-    frame.style.top = `${parseFloat(frame.style.top || "0") + (pillBottom - pill.getBoundingClientRect().bottom)}px`;
-  }
-}
-
-/** Whole pill on the warning card: no edge. Any part on the page: the edge and the page fade. */
+/** Whole pill on the warning card: no edge. Any part on the page: the edge. No fade when no words sit behind the pill. */
 function markUnder(frame: HTMLElement, pill: HTMLElement) {
   const card = document.querySelector<HTMLElement>(".listening .v4-stop, .listening .v4-careful");
   if (!card) {
     delete frame.dataset.under;
+    delete frame.dataset.fade;
     return;
   }
-  frame.dataset.under = pill.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 1 ? "card" : "page";
+  const box = pill.getBoundingClientRect();
+  frame.dataset.under = box.bottom <= card.getBoundingClientRect().bottom + 1 ? "card" : "page";
+  const alarm = card.classList.contains("v4-stop") ? document.querySelector<HTMLElement>('[data-testid="false-alarm"]') : null;
+  const ends = alarm ? lineEnds(alarm) : lineEnds(card);
+  const last = ends.length ? Math.max(...ends) : card.getBoundingClientRect().bottom;
+  if (box.top >= last) frame.dataset.fade = "off";
+  else delete frame.dataset.fade;
 }
 
 /** Cuts the page's fade off at the box's top edge, and shows the box's own fade inside its border. */

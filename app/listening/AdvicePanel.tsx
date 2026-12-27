@@ -365,17 +365,17 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           </p>
         ) : null}
         {stopEmail.phase === "sending" ? (
-          <p className="v4-stop-email" data-testid="stop-email-status">
+          <p className="v4-stop-email" data-pill-keep data-testid="stop-email-status">
             {e.emailing(stopEmail.helperName)}
           </p>
         ) : null}
         {stopEmail.phase === "sent" ? (
-          <HelperEmailStatus testId="stop-email-status">
+          <HelperEmailStatus className="v4-stop-email" testId="stop-email-status" pillKeep>
             {stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt, t)}
           </HelperEmailStatus>
         ) : null}
         {stopEmail.phase === "sample" ? (
-          <HelperEmailStatus testId="stop-email-status">
+          <HelperEmailStatus className="v4-stop-email" testId="stop-email-status" pillKeep>
             {e.sampleEmail(stopEmail.helperName)}
           </HelperEmailStatus>
         ) : null}
@@ -385,7 +385,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           </p>
         ) : null}
         {stopEmail.phase === "failed" ? (
-          <p className="v4-stop-email" data-testid="stop-email-status">
+          <p className="v4-stop-email" data-pill-keep data-testid="stop-email-status">
             {e.stopFailed(stopEmail.helperName)}
           </p>
         ) : null}
