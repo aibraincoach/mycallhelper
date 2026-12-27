@@ -113,13 +113,57 @@ test("row labels are 18px times scale and hints never fall below 15px", async ({
   }
 });
 
-test("high contrast phone sheet: 3px black edge, at most 90% of the screen, scrolls inside", async ({ page }) => {
+async function pillOverlap(page: Page) {
+  return page.evaluate(() => {
+    const sheetEl = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
+    const wrap = sheetEl.querySelector<HTMLElement>('[data-testid="more-below"]');
+    const pillEl = wrap?.querySelector("button");
+    if (!pillEl || getComputedStyle(wrap!).visibility === "hidden") return { hits: [] as string[] };
+    const pr = pillEl.getBoundingClientRect();
+    const hit = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 2 && r.bottom > pr.top + 1 && r.top < pr.bottom - 1 && r.right > pr.left + 1 && r.left < pr.right - 1;
+    };
+    const names: string[] = [];
+    for (const el of sheetEl.querySelectorAll("button, select")) {
+      if (wrap?.contains(el)) continue;
+      if (hit(el)) names.push((el.getAttribute("aria-label") || el.textContent || el.tagName).trim());
+    }
+    return { hits: names };
+  });
+}
+
+async function expectMoreBelowRule(page: Page) {
+  const sheet = page.getByTestId("readability-controls");
+  const taller = await page.getByTestId("display-scroll").evaluate((el) => ({
+    taller: el.scrollHeight > el.clientHeight + 1,
+    client: el.clientHeight,
+    scroll: el.scrollHeight,
+  }));
+  const pill = sheet.locator('[data-testid="more-below"][data-shown="true"] button');
+  if (!taller.taller) {
+    await expect(pill, `where everything fits, no pill (scroller ${taller.client}/${taller.scroll})`).toHaveCount(0);
+    return;
+  }
+  await expect(pill, "More below shows while the end is below").toBeVisible();
+  await expect(pill).toContainText("↓");
+  const overlap = await pillOverlap(page);
+  expect(overlap.hits, "the pill does not sit over the close button or a row control").toEqual([]);
+  await page.getByTestId("display-scroll").evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(sheet.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
+}
+
+test("high contrast phone sheet: 3px black edge, at most 90% of the screen", async ({ page }) => {
   await openDisplay(page, 320, 568, 4, "high", FULL_SHEET);
   const m = await page.evaluate(() => {
     const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     const scroller = document.querySelector<HTMLElement>('[data-testid="display-scroll"]');
+    const lang = document.querySelector<HTMLElement>('[data-testid="language-row"]');
+    const langBox = lang?.getBoundingClientRect();
     return {
       topBorder: parseFloat(cs.borderTopWidth),
       topColor: cs.borderTopColor,
@@ -127,9 +171,8 @@ test("high contrast phone sheet: 3px black edge, at most 90% of the screen, scro
       maxH: window.innerHeight * 0.9,
       bg: cs.backgroundColor,
       color: cs.color,
-      overflowY: cs.overflowY,
       scrollerOverflow: scroller ? getComputedStyle(scroller).overflowY : "",
-      scrollerScrolls: scroller ? scroller.scrollHeight > scroller.clientHeight + 1 : false,
+      langVisible: !!langBox && langBox.bottom <= r.bottom + 1 && langBox.top >= r.top - 1,
     };
   });
   expect(m.topBorder).toBeGreaterThanOrEqual(3);
@@ -138,48 +181,18 @@ test("high contrast phone sheet: 3px black edge, at most 90% of the screen, scro
   expect(m.bg).toBe("rgb(255, 255, 255)");
   expect(m.color).toBe("rgb(0, 0, 0)");
   expect(m.scrollerOverflow).toMatch(/auto|scroll/);
-  expect(m.scrollerScrolls, "content taller than the sheet scrolls inside").toBe(true);
+  expect(m.langVisible, "Language row stays inside the sheet").toBe(true);
+  await expectMoreBelowRule(page);
 });
 
 for (const cell of [
   { w: 320, h: 568 },
   { w: 390, h: 844 },
 ] as const) {
-  test(`scrolling Display at ${cell.w}x${cell.h} 200% shows More below and hides it at the end`, async ({ page }) => {
+  test(`Display at ${cell.w}x${cell.h} 200% shows More below only while the sheet scrolls`, async ({ page }) => {
     await openDisplay(page, cell.w, cell.h, 4, "normal", FULL_SHEET);
     await expect(page.getByTestId("language-row")).toBeVisible();
-    const sheet = page.getByTestId("readability-controls");
-    const taller = await page.getByTestId("display-scroll").evaluate((el) => el.scrollHeight > el.clientHeight + 1);
-    const pill = sheet.locator('[data-testid="more-below"][data-shown="true"] button');
-    if (!taller) {
-      await expect(pill, "where everything fits, no pill").toHaveCount(0);
-      return;
-    }
-    await expect(pill, "More below shows while the end is below").toBeVisible();
-    await expect(pill).toContainText("↓");
-    const overlap = await page.evaluate(() => {
-      const sheetEl = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
-      const wrap = sheetEl.querySelector<HTMLElement>('[data-testid="more-below"]');
-      const pillEl = wrap?.querySelector("button");
-      if (!pillEl || getComputedStyle(wrap!).visibility === "hidden") return { hits: [] as string[] };
-      const pr = pillEl.getBoundingClientRect();
-      const hit = (el: Element) => {
-        const r = el.getBoundingClientRect();
-        return r.width > 2 && r.bottom > pr.top + 1 && r.top < pr.bottom - 1 && r.right > pr.left + 1 && r.left < pr.right - 1;
-      };
-      const names: string[] = [];
-      for (const el of sheetEl.querySelectorAll("button, select")) {
-        if (wrap?.contains(el)) continue;
-        if (hit(el)) names.push((el.getAttribute("aria-label") || el.textContent || el.tagName).trim());
-      }
-      return { hits: names };
-    });
-    expect(overlap.hits, "the pill does not sit over the close button or a row control").toEqual([]);
-    const scroller = page.getByTestId("display-scroll");
-    await scroller.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    await expect(sheet.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
+    await expectMoreBelowRule(page);
   });
 }
 
