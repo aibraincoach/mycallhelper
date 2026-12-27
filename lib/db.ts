@@ -292,9 +292,10 @@ export async function setCallOutcome(
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
   if (existing) {
     const base = normalizeCall(existing);
-    // Issue 384: a quote that is not in the call's words is blanked on save; the reason stays.
-    const reasons = outcome.reasons.map((r) => (r.quote && isQuoteInText(r.quote, base.fullText) ? r : { ...r, quote: "" }));
-    store.put({ ...base, ...outcome, reasons });
+    // Issue 384: the live check already kept only quotes that were in the words it heard,
+    // including a line still being spoken. fullText holds completed lines only, so checking
+    // it here would blank a real quote. A finished call is checked again when it is read.
+    store.put({ ...base, ...outcome });
   }
   await txDone(tx);
 }

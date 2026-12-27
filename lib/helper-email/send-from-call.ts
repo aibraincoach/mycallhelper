@@ -113,9 +113,13 @@ async function sendOnce(
       verdict: outcome?.verdict ?? shownVerdict(call),
       reasons: (outcome?.reasons ?? call.reasons)
         .slice(0, HELPER_EMAIL_LIMITS.reasons)
-        // Issue 384: a quote not in the call's words is never emailed; the reason still is.
+        // Issue 384: a finished call's quote must be in its saved words. The live STOP email
+        // trusts the quote the check already kept: fullText may not yet hold the line being spoken.
         .map((r) => ({
-          quote: r.quote && isQuoteInText(r.quote, fresh.fullText) ? r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars) : "",
+          quote:
+            r.quote && (trigger === "stop" || isQuoteInText(r.quote, fresh.fullText))
+              ? r.quote.slice(0, HELPER_EMAIL_LIMITS.quoteChars)
+              : "",
           why: r.why.slice(0, HELPER_EMAIL_LIMITS.whyChars),
         })),
       ...(title ? { title } : {}),

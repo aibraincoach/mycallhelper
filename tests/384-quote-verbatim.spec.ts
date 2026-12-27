@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { installFakeCall, openRealListening, routeFakeCall } from "./73-real-path";
 import { applyReply, callOutcome, falseAlarm, INITIAL_LEVEL_STATE } from "../lib/listening/level";
 import { isQuoteInText } from "../lib/server/scam-check/rules";
 import { handleCheckRequest } from "../lib/server/scam-check/check-route";
@@ -16,6 +17,9 @@ import type { LevelState } from "../lib/listening/level";
 const INVENTED = "Send me your bank password right now";
 const SAID = "Hi, this is Kevin from the phone company.";
 const WHY = "Never share a password.";
+
+// The half-spoken tests drive the real path. The fake microphone's tone must reach the commit policy.
+test.use({ launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] } });
 
 test.describe("384 a warning never quotes words that were not said", () => {
   test("applyReply: an invented quote is dropped; the level and the reason stay; a verbatim quote stays", () => {
@@ -384,5 +388,140 @@ test.describe("384 a warning never quotes words that were not said", () => {
     } finally {
       client.stop();
     }
+  });
+
+  test.describe("half-spoken line", () => {
+    // Hang-up asks for a summary; these tests stub that request as unavailable so the saved quote is the one from the call.
+    test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 503/] });
+
+    const commitCount = (page: import("@playwright/test").Page) =>
+      page.evaluate(() => {
+        const pc = (window as unknown as { __fake?: { pcs: Array<{ dc: { sent: string[] } }> } }).__fake?.pcs.at(-1);
+        return pc ? pc.dc.sent.filter((m) => m.includes("input_audio_buffer.commit")).length : -1;
+      });
+
+    /** Let the tone commit once, and finish that turn with words that are not the STOP line. */
+    async function hearEarlierTurn(page: import("@playwright/test").Page) {
+      await expect.poll(() => commitCount(page), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+      await page.evaluate(() => {
+        const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }> } }).__fake.pcs.at(-1)!;
+        pc.emit({ type: "input_audio_buffer.committed", item_id: "earlier-1" });
+        pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "earlier-1", transcript: "Hello there." });
+      });
+      await page.waitForTimeout(300);
+    }
+
+  test("STOP on a half-spoken line keeps the real quote in the saved call, Everything said, and the email", async ({ page }) => {
+    test.setTimeout(90_000);
+    const line = "Read me the code we just texted you";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    let posted: { call?: { reasons?: Array<{ quote: string; why: string }> } } | null = null;
+    await installFakeCall(page);
+    await routeFakeCall(page, (text) =>
+      text.includes(line)
+        ? { level: "stop", notes: ["Asks me to read him the code."], reasons: [{ quote: line, why: WHY }], highlight: 0 }
+        : { level: "ok", notes: ["Says he is Kevin."] },
+    );
+    await page.route("**/api/helper-email", async (route) => {
+      posted = JSON.parse(route.request().postData() ?? "{}");
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
+    });
+    await page.route("**/api/summary", (route) =>
+      route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
+    );
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async (helper) => {
+      const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void> } }).__myCallHelperDb;
+      await db.setHelper(helper);
+    }, SARAH);
+    await openRealListening(page);
+    await hearEarlierTurn(page);
+    await page.evaluate((words) => {
+      const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }>; item: number } }).__fake;
+      const item_id = `partial_${(pc.item += 1)}`;
+      pc.pcs.at(-1)!.emit({ type: "conversation.item.input_audio_transcription.delta", item_id, delta: words });
+    }, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("stop-quote")).toContainText(line);
+    await expect.poll(() => posted?.call?.reasons?.[0]?.quote).toBe(line);
+
+    const before = await commitCount(page);
+    await page.getByTestId("i-hung-up").click();
+    await expect.poll(() => commitCount(page), { timeout: 5_000 }).toBeGreaterThan(before);
+    await page.evaluate((words) => {
+      const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }> } }).__fake.pcs.at(-1)!;
+      pc.emit({ type: "input_audio_buffer.committed", item_id: "hang-1" });
+      pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "hang-1", transcript: words });
+    }, line);
+    await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+    const id = new URL(page.url()).searchParams.get("id");
+    const stored = await page.evaluate(async (callId) => {
+      const db = (window as unknown as { __myCallHelperDb: { getCall(id: string): Promise<{ reasons: Array<{ quote: string }>; fullText: string }> } }).__myCallHelperDb;
+      return db.getCall(callId);
+    }, id!);
+    expect(stored.reasons[0]?.quote).toBe(line);
+    expect(stored.fullText).toContain(line);
+    await page.getByRole("tab", { name: "Everything said" }).click();
+    await expect(page.locator('[data-testid="transcript-row"][data-quoted="true"]')).toContainText(line);
+  });
+
+  test("STOP on a half-spoken line drops an invented quote from the saved call, Everything said, and the email", async ({ page }) => {
+    test.setTimeout(90_000);
+    const line = "Read me the code we just texted you";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    let posted: { call?: { reasons?: Array<{ quote: string; why: string }> } } | null = null;
+    await installFakeCall(page);
+    await routeFakeCall(page, (text) =>
+      text.includes(line)
+        ? { level: "stop", notes: ["Asks for a password."], reasons: [{ quote: INVENTED, why: WHY }], highlight: 0 }
+        : { level: "ok", notes: ["Says he is Kevin."] },
+    );
+    await page.route("**/api/helper-email", async (route) => {
+      posted = JSON.parse(route.request().postData() ?? "{}");
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, id: "test" }) });
+    });
+    await page.route("**/api/summary", (route) =>
+      route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) }),
+    );
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async (helper) => {
+      const db = (window as unknown as { __myCallHelperDb: { setHelper(h: unknown): Promise<void> } }).__myCallHelperDb;
+      await db.setHelper(helper);
+    }, SARAH);
+    await openRealListening(page);
+    await hearEarlierTurn(page);
+    await page.evaluate((words) => {
+      const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }>; item: number } }).__fake;
+      const item_id = `partial_${(pc.item += 1)}`;
+      pc.pcs.at(-1)!.emit({ type: "conversation.item.input_audio_transcription.delta", item_id, delta: words });
+    }, line);
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("stop-quote")).toHaveCount(0);
+    await expect.poll(() => posted?.call?.reasons?.[0]?.quote ?? null).toBe("");
+
+    const before = await commitCount(page);
+    await page.getByTestId("i-hung-up").click();
+    await expect.poll(() => commitCount(page), { timeout: 5_000 }).toBeGreaterThan(before);
+    await page.evaluate((words) => {
+      const pc = (window as unknown as { __fake: { pcs: Array<{ emit(e: unknown): void }> } }).__fake.pcs.at(-1)!;
+      pc.emit({ type: "input_audio_buffer.committed", item_id: "hang-1" });
+      pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "hang-1", transcript: words });
+    }, line);
+    await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
+    const id = new URL(page.url()).searchParams.get("id");
+    const stored = await page.evaluate(async (callId) => {
+      const db = (window as unknown as { __myCallHelperDb: { getCall(id: string): Promise<{ reasons: Array<{ quote: string; why: string }> }> } }).__myCallHelperDb;
+      return db.getCall(callId);
+    }, id!);
+    expect(stored.reasons[0]?.why).toBe(WHY);
+    expect(stored.reasons[0]?.quote).toBe("");
+    await page.getByRole("tab", { name: "Everything said" }).click();
+    await expect(page.locator('[data-testid="transcript-row"][data-quoted="true"]')).toHaveCount(0);
+    await expect(page.getByTestId("saved-full-text")).not.toContainText(INVENTED);
+  });
   });
 });
