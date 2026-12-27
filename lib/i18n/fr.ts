@@ -556,6 +556,7 @@ export const fr: Messages = {
         hangUp: { long: "Raccrochez maintenant.", short: "Raccrochez." },
         codes: { long: "Ne donnez aucun code. N'installez rien.", short: "Ne donnez aucun code." },
         hungUp: "J'ai raccroché",
+        noCallBack: "Don't call them back.",
         saving: "Sauvegarde en cours…",
         call: { long: "Puis appelez ", short: "Appelez " },
         callSomeone: "Appelez une personne de confiance.",

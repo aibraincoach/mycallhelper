@@ -79,7 +79,9 @@ type Props = {
   /** Issue 382: notes are on screen. While a reload reconnects they are not, so STOP leaves out "Your notes are still below." */
   notesShown?: boolean;
   /** V4-5: after hanging up (or Stop) the card shows the countdown to the summary. */
-  after?: { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean } | null;
+  after?: { warning: boolean; hungUp: boolean; count: number; held: boolean; opening: boolean; waiting?: boolean } | null;
+  /** Issue 380: STOP found after hang-up. The live STOP card, with no "I hung up". */
+  afterHangUp?: boolean;
 };
 
 export type AfterCallUi = NonNullable<Props["after"]>;
@@ -336,7 +338,7 @@ function HelperName({ name }: { name: string }) {
   );
 }
 
-function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endRef, notesShown = true }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
+function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endRef, notesShown = true, afterHangUp = false }: Omit<Props, "showReminder" | "onSaidIt" | "problem" | "quiet" | "helper" | "onHungUp">) {
   const t = useT();
   const s = t.listening.advice.stop;
   const v = t.listening.v4.stop;
@@ -346,12 +348,13 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
   return (
     <div className="v4-warn" data-testid="warning-space">
       {/* V4-4: solid red card in the warning space, white text: STOP + Hang up now., the
-          lighter THEY SAID box with the quote, the why and "Your notes are still below." */}
+          lighter THEY SAID box with the quote, the why and "Your notes are still below."
+          Issue 380: after hang-up the second line is "Don't call them back." */}
       <div ref={cardRef} className="v4-card v4-stop v4-in" data-status-block data-testid="status-stop">
         <h2 className="v4-stop-head" data-pill-keep tabIndex={-1}>
           <span className="v4-stop-word stop-word">{v.word}</span>
           <span className="v4-stop-hangup stop-line">
-            {s.hangUp.long}
+            {afterHangUp ? s.noCallBack : s.hangUp.long}
           </span>
         </h2>
         {reason?.quote ? (
@@ -361,7 +364,7 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           </div>
         ) : null}
         <p className="v4-stop-why" data-testid="stop-why">
-          <span data-pill-keep>{reason?.why || s.codes.long}</span>{notesShown ? ` ${v.notesBelow}` : null}
+          <span data-pill-keep>{reason?.why || s.codes.long}</span>{notesShown && !afterHangUp ? ` ${v.notesBelow}` : null}
         </p>
         {!personSet ? (
           <p className="v4-stop-call" data-pill-keep data-testid="stop-call-trust">
@@ -413,7 +416,7 @@ function AfterCard({ after }: { after: AfterCallUi }) {
   const t = useT();
   const a = t.listening.v4.after;
   const green = after.warning && after.hungUp;
-  const counting = !after.held && !after.opening && after.count > 0;
+  const counting = !after.held && !after.opening && !after.waiting && after.count > 0;
   // V4-5: focus goes to the card heading when the card appears.
   const headRef = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
@@ -441,7 +444,9 @@ function AfterCard({ after }: { after: AfterCallUi }) {
         </div>
         <p className="v4-after-line">{a.stillBelow}</p>
         <div className="v4-after-box">
-          {counting ? (
+          {after.waiting ? (
+            <div className="v4-after-count" data-testid="after-waiting" />
+          ) : counting ? (
             <div className="v4-after-count">
               <span className="v4-after-ring" aria-hidden="true">
                 {after.count}

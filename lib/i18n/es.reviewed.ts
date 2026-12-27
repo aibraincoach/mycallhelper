@@ -387,6 +387,7 @@ export const esReviewed: ReviewedFlags = {
   "listening.advice.stop.codes.long": true,
   "listening.advice.stop.codes.short": true,
   "listening.advice.stop.hungUp": true,
+  "listening.advice.stop.noCallBack": false,
   "listening.advice.stop.saving": true,
   "listening.advice.stop.call.long": true,
   "listening.advice.stop.call.short": true,

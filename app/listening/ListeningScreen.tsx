@@ -250,6 +250,8 @@ export function ListeningScreen() {
   const [saving, setSaving] = useState(false);
   // V4-5: after I hung up or Stop the screen shows the after-call card and countdown.
   const [afterCall, setAfterCall] = useState<(AfterCallUi & { url: string }) | null>(null);
+  /** Issue 380: last check after hang-up said STOP; show the STOP card, not the after-call card. */
+  const [afterStop, setAfterStop] = useState(false);
   const saveDoneRef = useRef<Promise<void> | null>(null);
   // Double-tap guard (N11): a second tap of a double tap on I hung up lands where Stay here
   // appears; Stay here ignores taps for 600ms after the after-call card shows.
@@ -318,7 +320,7 @@ export function ListeningScreen() {
   const shownProblem: ListeningProblemKind | null = micStopped ? "f" : problem;
   // Issue 435: the one answer to "is the app hearing the call?". When only the advice fails
   // (a d from the check) the words still come in, so that is not in here.
-  const notHearing = connectPhase === "connected" && !afterCall && (micStopped || sessionDown || !!stopped);
+  const notHearing = connectPhase === "connected" && !afterCall && !afterStop && (micStopped || sessionDown || !!stopped);
   // Issue 382 (designer, 2026-12-26): a reload during Be careful or STOP shows the same warning
   // at once, before reconnecting; the pill says "Not listening" while it reconnects.
   const restoredWarning = connectPhase !== "connected" && levelState.level !== "ok";
@@ -676,19 +678,18 @@ export function ListeningScreen() {
       setSaving(true);
       const bar = listeningBarStore.get();
       if (bar) listeningBarStore.set({ ...bar, saving: true });
-      checkRef.current?.stop();
+      // PM 2026-12-27: the mic stops at the press, before anything waits.
+      sourceRef.current?.stop();
+      sourceRef.current = null;
       // V4-5: nothing queued may change the screen after the call ends.
       if (queueTimerRef.current) clearTimeout(queueTimerRef.current);
       queueTimerRef.current = null;
       pendingRef.current = { warning: null, notes: null };
-      // The demo voice stops the moment Hang-up starts, not after the save
-      // finishes: silence first, then the end-of-call writes below.
-      sourceRef.current?.stop();
-      sourceRef.current = null;
       if (call) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
       }
       if (!call) {
+        checkRef.current?.stop();
         listeningBarStore.set(null);
         router.push("/my-calls");
         return;
@@ -696,6 +697,7 @@ export function ListeningScreen() {
       // V4-5: the after-call card shows AT ONCE (never through the 3s queue) and the save
       // starts at once too: the countdown never delays saving. Open now, the count reaching 0
       // or See the summary navigates.
+      const startedStop = levelRef.current.level === "stop";
       if (call) {
         const warning = levelRef.current.level !== "ok";
         const elapsed = Math.max(0, Date.now() - Date.parse(call.startTime));
@@ -707,7 +709,40 @@ export function ListeningScreen() {
         }
         setSaving(false);
         afterShownAtRef.current = Date.now();
-        setAfterCall({ url: `/call?id=${encodeURIComponent(call.id)}&writing=1`, hungUp, warning, count: 5, held: false, opening: false });
+        setAfterStop(false);
+        // Issue 380: the after-call card waits while the last words and one check finish.
+        // No new line and no spinner text (designer, 2026-12-26).
+        setAfterCall({
+          url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
+          hungUp,
+          warning,
+          count: 5,
+          held: false,
+          opening: false,
+          waiting: !startedStop,
+        });
+      }
+      // PM: 10 s for the finished words already on their way and the one last check together.
+      const deadline = Date.now() + 10_000;
+      try {
+        await listeningRef.current?.finish(Math.max(0, deadline - Date.now()));
+      } catch {
+        // Save what we have.
+      }
+      const finalText = [textRef.current, partialRef.current].filter(Boolean).join(" ");
+      if (!startedStop && finalText.trim()) {
+        await checkRef.current?.finishLast(finalText, textRef.current.length, Math.max(0, deadline - Date.now()));
+      }
+      checkRef.current?.stop();
+      if (call) {
+        void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
+        await writesRef.current.settle();
+      }
+      if (!startedStop && levelRef.current.level === "stop") {
+        setAfterCall(null);
+        setAfterStop(true);
+      } else {
+        setAfterCall((a) => (a ? { ...a, waiting: false, warning: levelRef.current.level !== "ok" } : a));
       }
       saveDoneRef.current = endCall({
         hungUp,
@@ -717,9 +752,7 @@ export function ListeningScreen() {
         listen: {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
-          finish: async () => {
-            await listeningRef.current?.finish();
-          },
+          finish: async () => {},
           close: () => {
             // Issue 195: a connect still pending closes its own session when it lands. Not
             // before finish: the live session's last words arrive through its callbacks.
@@ -739,6 +772,17 @@ export function ListeningScreen() {
     },
     [router],
   );
+
+  // PM 2026-12-27: leaving or reloading during the last-words wait still saves the call.
+  useEffect(() => {
+    const save = () => {
+      const call = callRef.current;
+      if (!call || !savingRef.current) return;
+      void setCallOutcome(call.id, callOutcome(levelRef.current));
+    };
+    window.addEventListener("pagehide", save);
+    return () => window.removeEventListener("pagehide", save);
+  }, []);
 
   const stopListeningRef = useRef<() => void>(() => {});
   const startRunRef = useRef(0);
@@ -1175,7 +1219,7 @@ export function ListeningScreen() {
     const bar = listeningBarStore.get();
     // V4-5: on the after-call screen the pill stays "Stopped listening" and there is no buzz
     // or Stop button; the bar store must not drift back on any re-run.
-    const stopShowing = !afterCall && levelState.level === "stop";
+    const stopShowing = !afterCall && (levelState.level === "stop" || afterStop);
     // One small floating bar at the bottom carries Stop on tall screens; short screens keep
     // Stop in the top bar (never two buttons).
     const bottomStop = bottomBar;
@@ -1257,7 +1301,20 @@ export function ListeningScreen() {
     checkRef.current?.falseAlarm(tRef.current.listening.falseAlarmNote);
     const call = callRef.current;
     if (call) void writesRef.current.track(appendNote(call.id, tRef.current.listening.falseAlarmNote));
-  }, []);
+    if (afterStop && call) {
+      setAfterStop(false);
+      afterShownAtRef.current = Date.now();
+      setAfterCall({
+        url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
+        hungUp: true,
+        warning: true,
+        count: 5,
+        held: false,
+        opening: false,
+      });
+      void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
+    }
+  }, [afterStop]);
 
   useEffect(() => {
     if (levelState.level !== "ok") setJustSaid(false);
@@ -1416,7 +1473,7 @@ export function ListeningScreen() {
   }, []);
   // V4-5: the 5-second countdown ticks down to 0, then the summary opens.
   useEffect(() => {
-    if (!afterCall || afterCall.held || afterCall.opening || !pageVisible) return;
+    if (!afterCall || afterCall.held || afterCall.opening || afterCall.waiting || !pageVisible) return;
     if (afterCall.count <= 0) {
       setAfterCall((a) => (a ? { ...a, opening: true } : a));
       return;
@@ -1599,6 +1656,7 @@ export function ListeningScreen() {
               onFalseAlarm={onFalseAlarm}
               saving={saving}
               after={afterCall}
+              afterHangUp={afterStop}
               live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
               cardRef={cardRef}
               endRef={cardEndRef}
@@ -1639,6 +1697,7 @@ export function ListeningScreen() {
               onFalseAlarm={onFalseAlarm}
               saving={saving}
               after={afterCall}
+              afterHangUp={afterStop}
               live={liveShown ? <LiveWords place="flow" segments={allSegments} muted={notHearing} /> : null}
               cardRef={cardRef}
               endRef={cardEndRef}
@@ -1728,12 +1787,27 @@ export function ListeningScreen() {
       {/* Issue 382: with a restored warning the warning's own bar shows while reconnecting and
           after a failed reconnect (STOP: I hung up + Call Sarah; Be careful: the status bar with
           Stop), the same as when connected. */}
-      {(restoredWarning ? stopChip || bottomBar : (bottomBar || (connected && stopChip) || afterCall) && !connectFailed) ? (
+      {(restoredWarning ? stopChip || bottomBar : (bottomBar || (connected && stopChip) || afterCall || afterStop) && !connectFailed) ? (
         connected || restoredWarning ? (
-          afterCall ? (
+          afterStop ? (
+            /* Issue 380: after-call STOP. Call the helper; no "I hung up". */
+            <div key="after-stop-bar" ref={barRef} className="listen-bar v4-stop-bar" data-testid="listen-bar">
+              {personSet && helper?.phone ? (
+                <a
+                  className="v4-bar-outline"
+                  href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`}
+                  data-testid="stop-call"
+                >
+                  <span className="v4-action-label">{a.stop.call.short}<span className="v4-stop-call-name">{splitFirstName(helper.name).first}</span></span>
+                </a>
+              ) : (
+                <span className="v4-action-label" data-testid="stop-call-trust">{a.stop.callSomeone}</span>
+              )}
+            </div>
+          ) : afterCall ? (
             /* V4-5: after the call: Stay here (outline) + Open now (olive); held: See the summary. */
             <div key="after-bar" ref={afterBarRef} className="listen-bar v4-after-bar" data-testid="listen-bar">
-              {afterCall.held || afterCall.opening ? (
+              {afterCall.waiting ? null : afterCall.held || afterCall.opening ? (
                 <button
                   key="after-see"
                   type="button"
