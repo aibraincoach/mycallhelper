@@ -63,30 +63,27 @@ export function MyCallsScreen() {
     const scroller = deleteAllScrollRef.current;
     const error = deleteAllErrorRef.current;
     if (!scroller || !error) return;
-    const box = scroller.getBoundingClientRect();
-    const pill = deleteAllDialogRef.current?.querySelector<HTMLElement>("[data-testid='more-below']") ?? null;
-    const pillShown = !!pill && pill.getAttribute("data-shown") === "true" && getComputedStyle(pill).visibility !== "hidden";
-    const pillBtn = pillShown ? pill?.querySelector("button") ?? null : null;
-    const limit = pillBtn ? Math.min(box.bottom, pillBtn.getBoundingClientRect().top) : box.bottom;
-    const line = error.getBoundingClientRect();
-    if (line.bottom > limit + 0.5) scroller.scrollTop += line.bottom - limit;
-    const after = error.getBoundingClientRect();
-    const boxAfter = scroller.getBoundingClientRect();
-    if (after.top < boxAfter.top - 0.5) scroller.scrollTop -= boxAfter.top - after.top;
-    const settled = error.getBoundingClientRect();
-    const boxSettled = scroller.getBoundingClientRect();
-    const pillSettled = deleteAllDialogRef.current?.querySelector<HTMLElement>("[data-testid='more-below']") ?? null;
-    const pillSettledShown = !!pillSettled && pillSettled.getAttribute("data-shown") === "true" && getComputedStyle(pillSettled).visibility !== "hidden";
-    const pillSettledBtn = pillSettledShown ? pillSettled?.querySelector("button") ?? null : null;
-    const limitSettled = pillSettledBtn ? Math.min(boxSettled.bottom, pillSettledBtn.getBoundingClientRect().top) : boxSettled.bottom;
-    if (settled.top < boxSettled.top - 0.5 || settled.bottom > limitSettled + 0.5) {
-      scroller.scrollTop = scroller.scrollHeight;
-    }
+    const place = () => {
+      const box = scroller.getBoundingClientRect();
+      const line = error.getBoundingClientRect();
+      // Compare the error with the box's full height, not the room above the pill.
+      if (line.height <= box.height + 0.5) {
+        if (line.bottom > box.bottom + 0.5) scroller.scrollTop += line.bottom - box.bottom;
+        const after = error.getBoundingClientRect();
+        const boxAfter = scroller.getBoundingClientRect();
+        if (after.top < boxAfter.top - 0.5) scroller.scrollTop -= boxAfter.top - after.top;
+      } else {
+        scroller.scrollTop += line.top - box.top;
+      }
+    };
+    place();
+    place();
   };
 
   // Pin the confirm buttons only while the words overflow and three lines of
-  // the title and words still fit above the buttons and the pill. The sizes
-  // used here do not change with the pin, so the dialog cannot flip back and forth.
+  // the title and words still fit. Upright windows use the buttons; short
+  // windows use the pill. The sizes used here do not change with the pin, so
+  // the dialog cannot flip back and forth.
   useLayoutEffect(() => {
     if (!showDeleteAll) {
       deleteAllLayoutRef.current = { pinned: false };
@@ -149,7 +146,8 @@ export function MyCallsScreen() {
         }
       }
       const deciding = lines.length === 0 ? Number.POSITIVE_INFINITY : lines[Math.min(3, lines.length) - 1].bottom - contentTop;
-      const room = largestInner - buttonsH - pill;
+      // innerHeight >= 500: third line above the buttons. Under 500: above the pill.
+      const room = window.innerHeight >= 500 ? largestInner - buttonsH : largestInner - buttonsH - pill;
       const pinned = overflows && deciding <= room + 0.5;
       const previous = deleteAllLayoutRef.current;
       if (pinned === previous.pinned) return;
