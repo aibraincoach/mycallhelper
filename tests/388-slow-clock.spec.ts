@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { APP, waitForHydration } from "./helpers";
 import { openScripted, SAMPLE_LINES, SARAH, say } from "./listening-script";
 
 // #388: a slow phone clock keeps a session pass the server has already refused.
@@ -94,5 +95,49 @@ test.describe("a refused session pass is replaced once", () => {
     expect(checks.every((hit) => hit.status === 401)).toBe(true);
     expect(checks[0].token !== checks[1].token).toBe(true);
     expect(minted.n).toBe(mintedBefore + 1);
+  });
+
+  test("two refusals of the same old pass mint only once", async ({ page }) => {
+    test.setTimeout(60_000);
+    let minted = 0;
+    const held: import("@playwright/test").Route[] = [];
+    let oldPass = "";
+    let retried = 0;
+    await page.route("**/api/session", async (route) => {
+      minted += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ token: `race-pass-${minted}`, expiresAt: Date.now() + 600_000 }),
+      });
+    });
+    await page.route("**/api/check", async (route) => {
+      const sent = route.request().headers()["x-mch-session"] ?? "";
+      if (!oldPass) oldPass = sent;
+      if (sent === oldPass) {
+        held.push(route);
+        return;
+      }
+      retried += 1;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+    });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await expect.poll(() => minted).toBeGreaterThan(0);
+    const mintedAfterLoad = minted;
+
+    const both = page.evaluate(async () => {
+      const send = (window as unknown as { __myCallHelperSessionFetch: (input: string, init?: RequestInit) => Promise<Response> }).__myCallHelperSessionFetch;
+      const replies = await Promise.all([send("/api/check", { method: "POST" }), send("/api/check", { method: "POST" })]);
+      return replies.map((reply) => reply.status);
+    });
+    await expect.poll(() => held.length).toBe(2);
+    await held[0].fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+    await expect.poll(() => minted).toBe(mintedAfterLoad + 1);
+    await expect.poll(() => retried).toBe(1);
+    await held[1].fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ ok: false }) });
+    expect(await both).toEqual([200, 200]);
+    expect(minted).toBe(mintedAfterLoad + 1);
+    expect(retried).toBe(2);
   });
 });
