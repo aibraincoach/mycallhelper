@@ -432,7 +432,7 @@ export const es: Messages = {
     barTitle: "Llamada de ejemplo",
     title: "Pruebe primero una llamada de práctica.",
     lede: "Escuchará una llamada de estafa inventada. Vea cómo escribo notas y luego muestro ALTO.",
-    ticks: ["Aproximadamente un minuto", "No usa su micrófono", "No se guarda nada"],
+    ticks: ["Aproximadamente un minuto", "No usa su micrófono", "Se guarda en Mis llamadas como ejemplo"],
     start: "Empezar la llamada de práctica",
     hint: "Suba el volumen para poder oírla.",
   },
@@ -498,6 +498,17 @@ export const es: Messages = {
       fix: "Suba el volumen del altavoz o acerque el teléfono.",
       why: "No puedo buscar señales de alerta hasta poder oírla.",
     },
+    helpSheet: {
+      title: "Si no puedo oír la llamada",
+      steps: [
+        "Ponga su teléfono en altavoz.",
+        "Suba el volumen de su teléfono.",
+        "Ponga el teléfono junto a esta pantalla.",
+        "Asegúrese de que esta página pueda usar el micrófono.",
+      ],
+      back: "Volver a la llamada",
+      readAll: "Leer toda la ayuda",
+    },
     sessionStopped: {
       title: "Dejé de escuchar por ahora",
       startAgain: "Empezar de nuevo",
@@ -552,6 +563,7 @@ export const es: Messages = {
         hangUp: { long: "Cuelgue el teléfono ahora.", short: "Cuelgue ahora." },
         codes: { long: "No comparta ningún código. No instale nada.", short: "No comparta ningún código." },
         hungUp: "Ya colgué",
+        noCallBack: "No les devuelva la llamada.",
         saving: "Guardando…",
         call: { long: "Luego llame a ", short: "Llame a " },
         callSomeone: "Llame a alguien de confianza.",
@@ -574,6 +586,7 @@ export const es: Messages = {
       everythingLabel: "Todo lo que se dijo",
       voicesNote: "No puedo distinguir las voces en un altavoz, así que no digo quién dijo qué.",
       empty: "Las notas aparecerán aquí mientras hablan.",
+      saveFailed: "Ahora mismo no puedo guardar notas en este dispositivo. Sigo escuchando y le seguiré avisando.",
     },
   },
 
@@ -659,7 +672,7 @@ export const es: Messages = {
       recorded: {
         q: "¿Se graba la llamada?",
         p1: "No guardo ninguna grabación. Solo escucho mientras esta página está abierta.",
-        p3: "Sus notas se guardan en este dispositivo. Si agregó a una persona, mis correos a esa persona pueden citar la llamada. Esos correos pasan por una empresa llamada Resend.",
+        p3: "Sus notas se guardan en este dispositivo, en este navegador y en ningún otro lugar. El navegador aún puede borrarlas, por ejemplo si borra el historial de navegación o si el dispositivo se queda sin espacio. Si agregó a una persona, mis correos a esa persona pueden citar la llamada. Esos correos pasan por una empresa llamada Resend.",
         sayThisIntro: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
       },
       person: {

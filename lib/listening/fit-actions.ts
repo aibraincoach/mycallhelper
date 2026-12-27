@@ -28,11 +28,12 @@ export function fitActions(bar: HTMLElement, short = false): number {
   const html = document.documentElement;
   const key = JSON.stringify([
     bar.getBoundingClientRect().width, window.innerHeight, html.lang,
-    html.dataset.textStep, html.dataset.contrast, document.fonts.status,
+    html.dataset.textStep, html.dataset.contrast, document.fonts.status, bar.dataset.afterHangup,
     ...labels.map((label, i) => [label.textContent, styles[i].font, styles[i].paddingInline, styles[i].borderInlineWidth]),
   ]);
   const previous = measured.get(bar);
   if (previous?.key === key && previous.short === short) return previous.grew;
+  const afterHangUp = bar.dataset.afterHangup === "helper";
   let grew = 0;
 
   delete bar.dataset.stack;
@@ -101,6 +102,13 @@ export function fitActions(bar: HTMLElement, short = false): number {
         // A stack would hide too much of the warning. Keep both actions side by side.
         bar.dataset.stackFallback = "true";
       }
+    }
+    // After hang-up, stack ("Call Sarah" first) only where side by side would
+    // cost STOP its three lines (designer, PR 507; #488 rule via useBarFit).
+    if (afterHangUp && short) {
+      bar.dataset.stack = "true";
+      bar.style.removeProperty("--action-columns");
+      delete bar.dataset.stackFallback;
     }
   }
 

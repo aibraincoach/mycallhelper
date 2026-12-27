@@ -478,7 +478,7 @@ export const en = {
     barTitle: "Sample call",
     title: "Try a practice call first.",
     lede: "You'll hear a made-up scam call. Watch me write notes, then show STOP.",
-    ticks: ["About one minute", "It doesn't use your microphone", "Nothing is saved"],
+    ticks: ["About one minute", "It doesn't use your microphone", "It's saved in My calls as a sample"],
     start: "Start the practice call",
     hint: "Turn your volume up so you can hear it.",
   },
@@ -549,6 +549,18 @@ export const en = {
       fix: "Turn up your phone's speaker or move the phone closer.",
       why: "I can't check for warning signs until I can hear it.",
     },
+    /** Issue 385 (designer ruling 2026-12-26): the "More help" sheet over the call screen. */
+    helpSheet: {
+      title: "If I can't hear the call",
+      steps: [
+        "Put your phone on speaker.",
+        "Turn your phone's volume up.",
+        "Put the phone next to this screen.",
+        "Make sure this page can use the microphone.",
+      ],
+      back: "Back to the call",
+      readAll: "Read all help",
+    },
     /** Slice 37 Part B (B3, issue 225): listening stopped itself; the words the designer signs at merge. */
     sessionStopped: {
       title: "I've stopped listening for now",
@@ -607,6 +619,8 @@ export const en = {
         hangUp: { long: "Hang up now.", short: "Hang up now." },
         codes: { long: "Don't share any codes. Don't install anything.", short: "Don't share any codes." },
         hungUp: "I hung up",
+        /** Issue 380 (designer, 2026-12-26): after hang-up, in place of "Hang up now." */
+        noCallBack: "Don't call them back.",
         saving: "Saving…",
         /** Before the helper's name ("Then call Sarah:"); the name is shown between. */
         call: { long: "Then call ", short: "Call " },
@@ -632,6 +646,7 @@ export const en = {
       everythingLabel: "Everything that was said",
       voicesNote: "I can't tell voices apart on a speakerphone, so I don't say who said what.",
       empty: "Notes appear here as people talk.",
+      saveFailed: "I can't save notes on this device right now. I'm still listening and I'll still warn you.",
     },
   },
 
@@ -722,7 +737,7 @@ export const en = {
       recorded: {
         q: "Is it recorded?",
         p1: "I don't keep a recording. I only listen while this page is open.",
-        p3: "Your notes are saved on this device. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
+        p3: "Your notes are saved on this device, in this browser, and nowhere else. The browser can still clear them, for example if you clear your browsing history or the device runs out of space. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
         sayThisIntro: "Because I write down what is said, when a call starts I'll ask you to say: ",
       },
       person: {

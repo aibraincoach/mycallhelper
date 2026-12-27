@@ -340,12 +340,17 @@ test.describe("breaker and eviction", () => {
   });
 
   test("empty rate-limit windows are dropped", async () => {
-    const { bucketCountsForTests } = await import("../lib/server/deploy-gate/paid-route-guard");
+    // The fixed clock can precede an earlier test's last sweep. Fresh stores
+    // isolate both the buckets and their sweep timestamps.
+    const stores = {
+      token: new Map<string, { timestamps: number[] }>(),
+      ip: new Map<string, { timestamps: number[] }>(),
+    };
     const t0 = Date.UTC(2026, 11, 18, 11, 0, 0);
-    for (let i = 0; i < 30; i += 1) guardPaidRoute(paidRequest("check", "{}", `192.0.2.${i}`, t0), "check", { now: () => t0 });
-    expect(bucketCountsForTests().ip).toBeGreaterThanOrEqual(30);
+    for (let i = 0; i < 30; i += 1) guardPaidRoute(paidRequest("check", "{}", `192.0.2.${i}`, t0), "check", { now: () => t0, stores });
+    expect(stores.ip.size).toBeGreaterThanOrEqual(30);
     // An hour later, one more request sweeps the expired windows.
-    guardPaidRoute(paidRequest("check", "{}", "192.0.2.200", t0 + 3600_000), "check", { now: () => t0 + 3600_000 });
-    expect(bucketCountsForTests().ip).toBe(1);
+    guardPaidRoute(paidRequest("check", "{}", "192.0.2.200", t0 + 3600_000), "check", { now: () => t0 + 3600_000, stores });
+    expect(stores.ip.size).toBe(1);
   });
 });

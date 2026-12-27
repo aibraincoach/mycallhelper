@@ -126,7 +126,7 @@ export function FrontPage() {
         <p className={styles.sectionLede}>
           <b>{f.toolLedeBold}</b> {f.toolLede}
         </p>
-        <ul className={styles.points}>
+        <ul role="list" className={styles.points}>
           <li>{f.points.free}</li>
           <li>{f.points.sent}</li>
           <li>{f.points.big}</li>
@@ -146,7 +146,7 @@ export function FrontPage() {
         <h2 id="why-title" className={styles.h2}>
           {f.whyTitle}
         </h2>
-        <ul className={styles.stats}>
+        <ul role="list" className={styles.stats}>
           {stats.map((stat) => (
             <li key={stat.href + stat.value} className={styles.stat} data-testid="front-stat">
               <p className={styles.statValue}>{unbrokenNumbers(stat.value)}</p>
@@ -167,7 +167,7 @@ export function FrontPage() {
         <h2 id="how-title" className={styles.h2}>
           {f.howTitle}
         </h2>
-        <ol className={styles.steps}>
+        <ol role="list" className={styles.steps}>
           <li>
             <span>{f.steps.speaker}</span>
           </li>
@@ -189,7 +189,7 @@ export function FrontPage() {
         <h2 id="privacy-title" className={styles.h2}>
           {f.privacyTitle}
         </h2>
-        <ul className={styles.points}>
+        <ul role="list" className={styles.points}>
           <li>{n.sent}</li>
           <li>{n.why}</li>
           <li>{f.privacy.saved}</li>
@@ -201,7 +201,7 @@ export function FrontPage() {
         <div className={styles.wrap}>
           <h2 className={styles.footerH2}>{f.lostTitle}</h2>
           <p>{f.lostBody}</p>
-          <ul className={styles.reportList}>
+          <ul role="list" className={styles.reportList}>
             <li>
               <strong>{f.us.label}</strong> {f.us.before}{" "}
               <a href="https://reportfraud.ftc.gov">{breakableAddress(f.us.link)}</a> {f.us.middle}{" "}

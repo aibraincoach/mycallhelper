@@ -73,7 +73,7 @@ export function TranscriptRows({ segments, quotes = [], voicesNote, className, t
         </p>
       ) : null}
       {last ? (
-        <ol className="transcript-rows" data-testid="transcript-rows">
+        <ol role="list" className="transcript-rows" data-testid="transcript-rows">
           <FinishedRows segments={finished} quotes={quotes} />
           {last.live ? <Row segment={last} before={finished[finished.length - 1]} quotes={quotes} /> : null}
         </ol>

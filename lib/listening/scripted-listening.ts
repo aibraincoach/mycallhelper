@@ -43,6 +43,7 @@ declare global {
     __myCallHelperScriptConnect?: () => Promise<void>;
     __myCallHelperScriptStale?: { recovered(): void };
     __myCallHelperScriptStart?: () => Promise<void>;
+    __myCallHelperScriptFinish?: () => Promise<void>;
   }
 }
 
@@ -77,7 +78,9 @@ export async function startScriptedListening(callbacks: ListenCallbacks): Promis
     closed: () => each((c) => c.onEnded?.()),
   };
   return {
-    finish: async () => {},
+    finish: async () => {
+      await window.__myCallHelperScriptFinish?.();
+    },
     resume: () => {},
     close: () => {
       if (!openSessions.delete(callbacks)) return;
