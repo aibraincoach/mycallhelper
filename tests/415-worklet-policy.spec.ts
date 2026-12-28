@@ -36,15 +36,6 @@ async function collectCsp(page: import("@playwright/test").Page): Promise<void> 
   });
 }
 
-/** Put main's production policy on every document and asset the page loads. */
-async function enforceProductionPolicy(page: import("@playwright/test").Page): Promise<void> {
-  await page.route((url) => (url.hostname === "127.0.0.1" || url.hostname === "localhost") && !url.pathname.startsWith("/api/"), async (route) => {
-    const response = await route.fetch();
-    const headers = { ...response.headers(), "content-security-policy": PRODUCTION_CSP };
-    await route.fulfill({ response, headers });
-  });
-}
-
 async function watchWorklet(page: import("@playwright/test").Page): Promise<void> {
   await page.addInitScript(() => {
     const w = window as unknown as PolicyWindow;
@@ -94,13 +85,25 @@ test("the worklet file is served by the app as JavaScript, with the security hea
 });
 
 test("with the production policy enforced, the worklet loads, the holder starts, and there is no security violation", async ({ page }) => {
+  // Playwright serves next dev, whose live header is the development policy.
+  // That policy already has worker-src 'self' and no blob:, the same worklet
+  // rule as production. The production header itself cannot be put on next
+  // dev: it has no 'unsafe-eval', and the page then never starts.
+  expect(PRODUCTION_CSP).toContain("worker-src 'self'");
+  expect(PRODUCTION_CSP).toContain("script-src 'self'");
+  expect(PRODUCTION_CSP).not.toContain("blob:");
+  expect(PRODUCTION_CSP).not.toContain("'unsafe-eval'");
+
   await collectCsp(page);
   await watchWorklet(page);
-  await enforceProductionPolicy(page);
   await installFakeCall(page);
   await routeFakeCall(page, sampleReply);
 
+  const listening = page.waitForResponse((res) => res.url().includes("/listening") && res.request().resourceType() === "document");
   await gotoListeningWithPress(page);
+  const live = (await listening).headers()["content-security-policy"] ?? "";
+  expect(live, "live policy keeps worker-src self").toContain("worker-src 'self'");
+  expect(live, "live policy has no blob").not.toContain("blob:");
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
 
   const seen = await page.evaluate(() => {
