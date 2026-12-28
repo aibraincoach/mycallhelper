@@ -150,7 +150,8 @@ export async function readHelperConsent(email: string, deps: ConsentDeps = {}): 
     if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
       const value = (entry as { value?: unknown }).value;
       if (value === "yes" || value === "no") return value;
-      if (value === null || value === undefined || value === "") return "unanswered";
+      // An entry without "value" is lookup_failed; null and "" stay unanswered.
+      if (value === null || value === "") return "unanswered";
     }
     return "lookup_failed";
   } catch {

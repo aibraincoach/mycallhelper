@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
 import { mintInviteToken, resetConsentCacheForTests } from "../lib/server/helper-email/consent";
+import { REVIEWED } from "../lib/i18n";
 import {
   handleHelperEmailRequest,
   resetHelperEmailCapsForTests,
@@ -94,7 +95,7 @@ function makeStandIn(
     hangContacts?: boolean;
     listFail?: boolean;
     badList?: "unreadable" | "odd" | "empty" | "more" | "noflag";
-    badContact?: "unreadable" | "odd" | "wrong" | "noprops" | "oddprops";
+    badContact?: "unreadable" | "odd" | "wrong" | "noprops" | "oddprops" | "novalue";
     slowWriteMs?: number;
     conflictEmails?: "in_progress";
   } = {},
@@ -202,6 +203,18 @@ function makeStandIn(
             { status: 200 },
           );
         }
+        if (net.badContact === "novalue") {
+          return new Response(
+            JSON.stringify({
+              object: "contact",
+              id: "c9",
+              email: HELPER,
+              unsubscribed: false,
+              properties: { helper_consent: { type: "string" } },
+            }),
+            { status: 200 },
+          );
+        }
         const found = contacts.get(email);
         if (!found) return new Response(JSON.stringify({ message: "not found" }), { status: 404 });
         return new Response(JSON.stringify({ object: "contact", ...found }), { status: 200 });
@@ -303,9 +316,15 @@ test("unanswered STOP sends once with the ask and Stop these emails; the no-link
   expect(standIn.mail[0].text).toContain("Stop these emails");
   expect(standIn.mail[0].html).toContain("Yes, email me");
   expect(standIn.mail[0].html).toContain("Stop these emails");
-  // The real warning stays, only the no-links sentence goes.
+  // The real warning stays, only the no-links sentence goes: heading and
+  // warning in the usual place in normal colour, ahead of the muted ask block.
   expect(standIn.mail[0].text).toContain("How to know this email is real");
   expect(standIn.mail[0].text).toContain("never asks you for money, codes, or passwords");
+  const headingAt = standIn.mail[0].html.indexOf("How to know this email is real");
+  const mutedAt = standIn.mail[0].html.indexOf("margin-top:24px");
+  expect(headingAt).toBeGreaterThan(-1);
+  expect(mutedAt).toBeGreaterThan(-1);
+  expect(headingAt).toBeLessThan(mutedAt);
   expect(standIn.mail[0].html).toContain("never asks you for money, codes, or passwords");
   // Designer buttons: an olive button for yes, an underlined link for stop.
   expect(standIn.mail[0].html).toContain("background:#46521a");
@@ -608,6 +627,7 @@ test("an unreadable or odd Resend body is can't-tell, not off or unanswered", as
     { badContact: "wrong" },
     { badContact: "noprops" },
     { badContact: "oddprops" },
+    { badContact: "novalue" },
   ] as const;
   for (const mode of modes) {
     resetPaidRouteBucketsForTests();
@@ -721,6 +741,11 @@ test("an in-progress invitation is never reported as sent", async () => {
   expect(res.status).toBe(503);
   expect(res.body).toEqual({ ok: false, error: "send_failed" });
   expect(standIn.mail).toHaveLength(0);
+});
+
+test("realAsk is reviewed in fr and es", () => {
+  expect(REVIEWED.fr["email.realAsk"]).toBe(true);
+  expect(REVIEWED.es["email.realAsk"]).toBe(true);
 });
 
 test("the confirm link carries the token after #", async () => {

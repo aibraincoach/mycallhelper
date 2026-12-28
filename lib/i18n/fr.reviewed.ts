@@ -446,7 +446,7 @@ export const frReviewed: ReviewedFlags = {
   "email.summaryAbout": true,
   "email.reasonQuote": true,
   "email.real": true,
-  "email.realAsk": false,
+  "email.realAsk": true,
   "email.utcZone": true,
   "email.removedWebAddress": true,
   "email.removedEmailAddress": true,

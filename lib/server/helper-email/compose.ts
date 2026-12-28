@@ -259,9 +259,12 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
 
   // Issue 328: an unanswered STOP email carries a Yes button and a Stop link, so
   // it cannot keep "This email has no links and no attachments." Only that
-  // first sentence goes; the heading and the money-codes-passwords warning stay.
+  // first sentence goes; the heading and the money-codes-passwords warning
+  // stay in their usual place in normal colour, ahead of the muted ask block.
   if (!input.consentAsk) {
     sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
+  } else {
+    sections.push({ heading: W.headingReal, paragraphs: [[W.realAsk]] });
   }
   sections.push({ paragraphs: [[say(words.toStop)]] });
   if (input.consentAsk) {
@@ -269,8 +272,7 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
       ? `You haven't said yes to emails from My Call Helper yet. I sent this one because ${name}'s call looked like a scam.`
       : "You haven't said yes to emails from My Call Helper yet. I sent this one because their call looked like a scam.";
     sections.push({
-      heading: W.headingReal,
-      paragraphs: [[W.realAsk], [ask]],
+      paragraphs: [[ask]],
       links: [
         { text: "Yes, email me", href: input.consentAsk.yesUrl, button: true },
         { text: "Stop these emails", href: input.consentAsk.stopUrl },
