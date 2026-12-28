@@ -349,6 +349,7 @@ export function ListeningScreen() {
     // A session that already reported a problem has no last words to wait for.
     // Close it now so Try again can open a new sample instead of connecting to silence.
     const closeDead = () => {
+      connectAbortRef.current?.abort();
       const dead = listeningRef.current;
       if (dead) {
         listeningRef.current = null;
@@ -387,6 +388,7 @@ export function ListeningScreen() {
       if (!closed) return;
     } else {
       connectRunRef.current += 1;
+      connectAbortRef.current?.abort();
       if (!everConnectedRef.current) {
         connectPhaseRef.current = "failed";
         setConnectPhase("failed");
@@ -650,6 +652,8 @@ export function ListeningScreen() {
     connectRetryingRef.current = true;
     setConnectRetrying(true);
     if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+    // Issue 415: empty the old hold before a new microphone opens. connect() is later.
+    connectAbortRef.current?.abort();
     const track = sourceRef.current?.stream.getAudioTracks()[0];
     if (!sourceRef.current || track?.readyState === "ended") {
       // The old microphone has ended: open a new one, then connect. Leaving supersedes this open.
@@ -699,6 +703,10 @@ export function ListeningScreen() {
   // level are kept.
   const restartMicrophone = useCallback(async (): Promise<"ok" | "failed" | "superseded"> => {
     if (scriptedRef.current || callRef.current?.demo) return "failed";
+    // Issue 415: close the live session and empty its hold before a new microphone opens.
+    connectAbortRef.current?.abort();
+    listeningRef.current?.close();
+    listeningRef.current = null;
     // Hanging up or leaving the screen while the microphone opens supersedes this attempt.
     const before = connectRunRef.current;
     sourceRef.current?.stop();
@@ -733,7 +741,8 @@ export function ListeningScreen() {
     if (source.stream.getAudioTracks()[0]?.readyState !== "live") {
       source.stop();
       if (sourceRef.current === source) sourceRef.current = null;
-      listeningRef.current?.close();
+      const opened = listeningRef.current as Listening | null;
+      opened?.close();
       listeningRef.current = null;
       return "failed";
     }
@@ -750,6 +759,7 @@ export function ListeningScreen() {
   const stoppedAtRef = useRef(0);
   stopSessionRef.current = (why: SessionEnd) => {
     stoppedAtRef.current = Date.now();
+    connectAbortRef.current?.abort();
     const listening = listeningRef.current;
     listeningRef.current = null;
     // Close the session first: stopping the track fires track:ended while session.ts's
@@ -768,6 +778,9 @@ export function ListeningScreen() {
     if (restartingRef.current || savingRef.current) return;
     restartingRef.current = true;
     setRestarting(true);
+    // Issue 415: the stopped session's hold is already closed; abort any start still opening
+    // before a new microphone opens.
+    connectAbortRef.current?.abort();
     // Hanging up or leaving the screen while the microphone opens supersedes this attempt.
     const before = connectRunRef.current;
     try {
@@ -1571,6 +1584,11 @@ export function ListeningScreen() {
             // A failed Start again stops the microphone, so Try again opens it again before connecting.
             // Leaving, or a later press, supersedes this open the same way Start again does.
             const mine = (connectRunRef.current += 1);
+            // Issue 415: abort at the bump, before a new microphone opens. Waiting until
+            // connect() leaves the old hold running while that microphone opens.
+            connectAbortRef.current?.abort();
+            listeningRef.current?.close();
+            listeningRef.current = null;
             void (async () => {
               if (!sourceRef.current) {
                 try {

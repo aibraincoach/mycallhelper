@@ -36,12 +36,16 @@ function rejectOnAbort(signal: AbortSignal): Promise<never> {
 async function startHold(stream: MediaStream, signal: AbortSignal | undefined): Promise<EarlyAudio | null> {
   const pending = holdEarlyAudio(stream);
   if (!signal) return pending;
-  // A hold that lands after its start was abandoned closes at once. If the abort
-  // lands after the hold resolved, the secret race below rejects and the catch
-  // in startListening closes it.
-  void pending.then((held) => {
+  // A hold that lands after its start was abandoned closes at once. Abort also
+  // closes a hold that already resolved, including while the secret or the
+  // session is still opening, so nothing held plays into the next attempt.
+  const closeIfHeld = (held: EarlyAudio | null) => {
     if (signal.aborted) held?.close();
-  });
+  };
+  void pending.then(closeIfHeld);
+  signal.addEventListener("abort", () => {
+    void pending.then((held) => held?.close());
+  }, { once: true });
   return Promise.race([pending, rejectOnAbort(signal)]);
 }
 import { createHearingMonitor, type Hearing } from "./hearing";
@@ -155,6 +159,10 @@ export async function startListening(
     early?.close();
     throw error;
   }
+  if (options.signal?.aborted) {
+    early?.close();
+    throw aborted();
+  }
   const hearing = createHearingMonitor(performance.now(), {
     pinHearing: options.demoPlayback === true,
     initial: options.initialHearing,
@@ -239,73 +247,87 @@ export async function startListening(
   let session: TranscriptionSession;
   // Slice 37 Part B: one report per session when the session closes by itself (not by our close()).
   let reported = false;
+  const starting = startTranscriptionSession({
+    secret,
+    stream,
+    early,
+    policy: options.maxSpeechMs ? { maxSpeechMs: options.maxSpeechMs } : undefined,
+    // One report per session: a close that follows a failure (or the reverse) is not reported twice.
+    onClosed: () => {
+      if (reported) return;
+      // A close that follows a connection drop or failure is part of that problem (shown as c/d
+      // with Try again), not the session ending by itself.
+      if (transport !== "ok" || pc === "failed" || pc === "disconnected") return;
+      reported = true;
+      callbacks.onEnded?.();
+    },
+    onLevel: (rms, now) => {
+      const changed = hearing.change(rms, now);
+      if (changed) callbacks.onHearing(changed);
+    },
+    onEvent: (event) => {
+      const data = event.data as
+        | { type?: string; item_id?: string; delta?: string; transcript?: string; error?: { code?: string } }
+        | undefined;
+      if (event.from === "client") {
+        if (event.type === "commit-sent") commitsSent += 1;
+        else if (event.type === EARLY_AUDIO_LOST) {
+          noHold.add(stream);
+          show("d");
+        } else if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
+        else if (event.type.startsWith("track:")) onMicEvent(event.type);
+        return;
+      }
+      if (!data) return;
+      if (data.type === "input_audio_buffer.committed") {
+        commitsAcked += 1;
+        if (data.item_id) committed.add(data.item_id);
+        return;
+      }
+      if (data.type === "error" && data.error?.code === "input_audio_buffer_commit_empty") {
+        // The server refused a commit with too little audio; it will never be acknowledged.
+        if (commitsAcked < commitsSent) commitsAcked += 1;
+        return;
+      }
+      if (!data.item_id) return;
+      if (data.type === "conversation.item.input_audio_transcription.delta") {
+        // A late delta for an item already completed must not bring its words back.
+        if (completed.has(data.item_id)) return;
+        partial[data.item_id] = (partial[data.item_id] ?? "") + (data.delta ?? "");
+        callbacks.onPartial(data.item_id, partial[data.item_id]);
+      } else if (data.type === "conversation.item.input_audio_transcription.completed" && !completed.has(data.item_id)) {
+        completed.add(data.item_id);
+        delete partial[data.item_id];
+        const cleaned = collapseLeadingRepeat(
+          lastCompleted,
+          cleanCompletedTranscript(data.transcript ?? "", options.lang ?? "en"),
+        );
+        if (!cleaned) {
+          // Only a hallucinated character (or a repeated boundary word): show nothing for it.
+          callbacks.onPartial(data.item_id, "");
+          return;
+        }
+        lastCompleted = cleaned;
+        callbacks.onCompleted(data.item_id, cleaned);
+      }
+    },
+  });
   try {
-    session = await startTranscriptionSession({
-      secret,
-      stream,
-      early,
-      policy: options.maxSpeechMs ? { maxSpeechMs: options.maxSpeechMs } : undefined,
-      // One report per session: a close that follows a failure (or the reverse) is not reported twice.
-      onClosed: () => {
-        if (reported) return;
-        // A close that follows a connection drop or failure is part of that problem (shown as c/d
-        // with Try again), not the session ending by itself.
-        if (transport !== "ok" || pc === "failed" || pc === "disconnected") return;
-        reported = true;
-        callbacks.onEnded?.();
-      },
-      onLevel: (rms, now) => {
-        const changed = hearing.change(rms, now);
-        if (changed) callbacks.onHearing(changed);
-      },
-      onEvent: (event) => {
-        const data = event.data as
-          | { type?: string; item_id?: string; delta?: string; transcript?: string; error?: { code?: string } }
-          | undefined;
-        if (event.from === "client") {
-          if (event.type === "commit-sent") commitsSent += 1;
-          else if (event.type === EARLY_AUDIO_LOST) {
-            noHold.add(stream);
-            show("d");
-          } else if (event.type.startsWith("pc:")) onPcState(event.type.slice(3));
-          else if (event.type.startsWith("track:")) onMicEvent(event.type);
-          return;
-        }
-        if (!data) return;
-        if (data.type === "input_audio_buffer.committed") {
-          commitsAcked += 1;
-          if (data.item_id) committed.add(data.item_id);
-          return;
-        }
-        if (data.type === "error" && data.error?.code === "input_audio_buffer_commit_empty") {
-          // The server refused a commit with too little audio; it will never be acknowledged.
-          if (commitsAcked < commitsSent) commitsAcked += 1;
-          return;
-        }
-        if (!data.item_id) return;
-        if (data.type === "conversation.item.input_audio_transcription.delta") {
-          // A late delta for an item already completed must not bring its words back.
-          if (completed.has(data.item_id)) return;
-          partial[data.item_id] = (partial[data.item_id] ?? "") + (data.delta ?? "");
-          callbacks.onPartial(data.item_id, partial[data.item_id]);
-        } else if (data.type === "conversation.item.input_audio_transcription.completed" && !completed.has(data.item_id)) {
-          completed.add(data.item_id);
-          delete partial[data.item_id];
-          const cleaned = collapseLeadingRepeat(
-            lastCompleted,
-            cleanCompletedTranscript(data.transcript ?? "", options.lang ?? "en"),
-          );
-          if (!cleaned) {
-            // Only a hallucinated character (or a repeated boundary word): show nothing for it.
-            callbacks.onPartial(data.item_id, "");
-            return;
-          }
-          lastCompleted = cleaned;
-          callbacks.onCompleted(data.item_id, cleaned);
-        }
-      },
-    });
+    session = options.signal
+      ? await Promise.race([starting, rejectOnAbort(options.signal)])
+      : await starting;
+    if (options.signal?.aborted) {
+      session.close();
+      early?.close();
+      throw aborted();
+    }
   } catch (error) {
+    if (options.signal?.aborted) {
+      // The session may still open after the abort: close it when it lands.
+      void starting.then((late) => late.close(), () => {});
+      early?.close();
+      throw aborted();
+    }
     if ((error as Error)?.message === EARLY_AUDIO_LOST) noHold.add(stream);
     // Issue 415: a session that never started owns nothing; the hold empties here
     // so neither the held nor the flowing sound plays into the next attempt.
