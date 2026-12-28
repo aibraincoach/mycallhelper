@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders(process.env.NODE_ENV === "production") },
       // The versioned worklet can be cached: a new build ships a new file name.
-      { source: "/early-audio-worklet.v1.js", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/early-audio-worklet.v2.js", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
   // Legacy /mycallhelper/... redirects are handled in middleware (including

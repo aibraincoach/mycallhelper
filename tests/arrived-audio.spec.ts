@@ -22,9 +22,9 @@ import { expect, test } from "./fixtures";
 import { APP, MY_CALLS } from "./helpers";
 
 const WAV = path.join(__dirname, "..", "public", "demo", "sample-call.wav");
-const WORKLET = path.join(__dirname, "..", "public", "early-audio-worklet.v1.js");
+const WORKLET = path.join(__dirname, "..", "public", "early-audio-worklet.v2.js");
 const HOP = 240; // 10 ms at 24 kHz
-const RED_DUMP = "/home/ubuntu/.openrig/workspace/missions/my-call-helper-launch/slices/lost-first-words/measured5-red";
+const RED_DUMP = "/home/ubuntu/.openrig/workspace/missions/my-call-helper-launch/slices/lost-first-words/measured6-red";
 
 /** Loudness per 10 ms. */
 function loudness(x: ArrayLike<number>): number[] {
@@ -296,7 +296,7 @@ for (const delay of [1500, 6000]) {
       // real file is served at the browser fetch layer. The holder's own steps are unchanged.
       const cdp = await page.context().newCDPSession(page);
       const workletBody = Buffer.from(recordingWorkletSource(), "utf8").toString("base64");
-      await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v1.js*", requestStage: "Request" }] });
+      await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v2.js*", requestStage: "Request" }] });
       cdp.on("Fetch.requestPaused", (event) => {
         void cdp.send("Fetch.fulfillRequest", {
           requestId: event.requestId,

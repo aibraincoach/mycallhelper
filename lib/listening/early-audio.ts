@@ -3,7 +3,7 @@
 import { speakerlessContext } from "./speakerless-context";
 
 /** Served by the app itself, so the security policy can load it (issue 415). */
-export const EARLY_AUDIO_WORKLET = "/early-audio-worklet.v1.js";
+export const EARLY_AUDIO_WORKLET = "/early-audio-worklet.v2.js";
 
 /** Fetch the worklet ahead of Start. Needs no permission and starts no audio. */
 export function preloadEarlyAudioWorklet(): void {
@@ -21,12 +21,22 @@ export type EarlyAudio = {
 };
 
 /** null when this browser can't hold sound: the caller then sends the microphone directly, as before. */
-export async function holdEarlyAudio(mic: MediaStream): Promise<EarlyAudio | null> {
+export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Promise<EarlyAudio | null> {
   let ctx: AudioContext | null = null;
+  const closeCtx = () => {
+    if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
+  };
+  if (signal?.aborted) return null;
+  const onAbort = () => closeCtx();
+  signal?.addEventListener("abort", onAbort, { once: true });
   try {
     ctx = speakerlessContext();
     void ctx.resume().catch(() => {});
     await ctx.audioWorklet.addModule(EARLY_AUDIO_WORKLET);
+    if (signal?.aborted || ctx.state === "closed") {
+      closeCtx();
+      return null;
+    }
     const audio = ctx;
     const node = new AudioWorkletNode(audio, "early-audio", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: "explicit" });
     const out = audio.createMediaStreamDestination();
@@ -60,10 +70,17 @@ export async function holdEarlyAudio(mic: MediaStream): Promise<EarlyAudio | nul
           clock = audio.currentTime;
         }, 500);
       },
-      close() { if (watch) clearInterval(watch); watch = null; caughtUp = null; out.stream.getTracks().forEach((t) => t.stop()); if (audio.state !== "closed") void audio.close().catch(() => {}); },
+      close() {
+        signal?.removeEventListener("abort", onAbort);
+        if (watch) clearInterval(watch);
+        watch = null;
+        caughtUp = null;
+        out.stream.getTracks().forEach((t) => t.stop());
+        if (audio.state !== "closed") void audio.close().catch(() => {});
+      },
     };
   } catch {
-    if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
+    closeCtx();
     return null;
   }
 }

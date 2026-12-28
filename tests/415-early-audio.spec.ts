@@ -453,7 +453,22 @@ test("first buffers of zeros, then the connection opens: the microphone is sent 
       return dest.stream;
     };
   });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __holderNode: boolean };
+    w.__holderNode = false;
+    const Orig = AudioWorkletNode;
+    window.AudioWorkletNode = class extends Orig {
+      constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+        super(ctx, name, options);
+        if (name === "early-audio") w.__holderNode = true;
+      }
+    };
+  });
   await routeFakeCall(page, sampleReply);
+  await page.route("**/api/transcription/secret", async (route) => {
+    await page.waitForFunction(() => (window as unknown as { __holderNode: boolean }).__holderNode);
+    await route.fallback();
+  });
 
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });

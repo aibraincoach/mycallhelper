@@ -7,7 +7,7 @@ import { contentSecurityPolicy } from "../lib/security-headers";
 // Issue 415: the holder must load under main's production policy. The policy
 // itself is not loosened: no blob: in script-src or worker-src.
 
-const WORKLET = "/early-audio-worklet.v1.js";
+const WORKLET = "/early-audio-worklet.v2.js";
 const PRODUCTION_CSP = contentSecurityPolicy(true, true);
 
 test.use({
@@ -131,7 +131,7 @@ test("if the worklet file cannot be loaded, the microphone is sent directly", as
   // is refused at the browser fetch layer instead.
   const cdp = await page.context().newCDPSession(page);
   let refused = 0;
-  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v1.js*", requestStage: "Request" }] });
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v2.js*", requestStage: "Request" }] });
   cdp.on("Fetch.requestPaused", (event) => {
     refused += 1;
     void cdp.send("Fetch.failRequest", { requestId: event.requestId, errorReason: "Failed" });

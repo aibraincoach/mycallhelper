@@ -4,7 +4,15 @@ registerProcessor("early-audio", class extends AudioWorkletProcessor {
   process(inputs, outputs) {
     const i = inputs[0][0], o = outputs[0][0];
     if (this.done) { if (i) o.set(i); return true; }
-    if (i) { if (!this.heard) { this.heard = true; this.port.postMessage("started"); } this.q.push(i.slice()); }
+    if (i) {
+      let silent = true;
+      for (let k = 0; k < i.length; k += 1) { if (i[k] !== 0) { silent = false; break; } }
+      // A microphone that is not awake yet delivers exact zeros. Those are not held,
+      // and "started" waits for the first sample that is not exactly 0.
+      if (!this.heard) {
+        if (!silent) { this.heard = true; this.port.postMessage("started"); this.q.push(i.slice()); }
+      } else this.q.push(i.slice());
+    }
     if (this.q.length > CAP * sampleRate / 128) this.q.shift();
     if (!this.open) return true;
     // Catch up by skipping quiet stretches longer than 200 ms, never speech.

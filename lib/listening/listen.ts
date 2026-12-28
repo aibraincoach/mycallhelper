@@ -34,7 +34,7 @@ function rejectOnAbort(signal: AbortSignal): Promise<never> {
  * superseded first. A hold that lands after its start was abandoned closes at once.
  */
 async function startHold(stream: MediaStream, signal: AbortSignal | undefined): Promise<EarlyAudio | null> {
-  const pending = holdEarlyAudio(stream);
+  const pending = holdEarlyAudio(stream, signal);
   if (!signal) return pending;
   // A hold that lands after its start was abandoned closes at once. Abort also
   // closes a hold that already resolved, including while the secret or the
@@ -48,6 +48,9 @@ async function startHold(stream: MediaStream, signal: AbortSignal | undefined): 
   }, { once: true });
   return Promise.race([pending, rejectOnAbort(signal)]);
 }
+
+/** Issue 415: the holder may take at most this long from the microphone's arrival. */
+export const HOLDER_WAIT_MS = 1_000;
 import { createHearingMonitor, type Hearing } from "./hearing";
 import { cleanCompletedTranscript, collapseLeadingRepeat } from "./transcript-clean";
 import type { ProblemKind } from "./audio-source";
@@ -149,19 +152,60 @@ export async function startListening(
   } = {},
 ): Promise<Listening> {
   // Hold what is said while the connection opens. The sample starts its own sound later instead.
-  const early = options.demoPlayback || noHold.has(stream) ? null : await startHold(stream, options.signal);
+  // The secret is asked at once, side by side with the holder. The holder has at most
+  // one second from the microphone's arrival; a holder that is not ready then is closed
+  // and the microphone is sent directly. A holder that gets ready after that is closed too.
+  const skipHold = options.demoPlayback === true || noHold.has(stream);
+  const holdAbort = new AbortController();
+  const abortHold = () => {
+    if (!holdAbort.signal.aborted) holdAbort.abort();
+  };
+  if (options.signal) {
+    if (options.signal.aborted) abortHold();
+    else options.signal.addEventListener("abort", abortHold, { once: true });
+  }
+  let holdResult: EarlyAudio | null | undefined = skipHold ? null : undefined;
+  const pendingHold = skipHold
+    ? Promise.resolve(null)
+    : startHold(stream, holdAbort.signal).then(
+        (held) => {
+          holdResult = held;
+          return held;
+        },
+        () => {
+          holdResult = null;
+          return null;
+        },
+      );
+  const cap = skipHold
+    ? undefined
+    : setTimeout(() => {
+        if (holdResult === undefined) abortHold();
+      }, HOLDER_WAIT_MS);
   let secret: string;
   try {
     secret = options.signal
       ? await Promise.race([fetchClientSecret(options.lang), rejectOnAbort(options.signal)])
       : await fetchClientSecret(options.lang);
   } catch (error) {
-    early?.close();
+    if (cap) clearTimeout(cap);
+    abortHold();
+    void pendingHold.then((held) => held?.close());
     throw error;
   }
+  if (cap) clearTimeout(cap);
   if (options.signal?.aborted) {
-    early?.close();
+    abortHold();
+    void pendingHold.then((held) => held?.close());
     throw aborted();
+  }
+  let early: EarlyAudio | null = holdResult ?? null;
+  if (!skipHold && holdResult === undefined) {
+    // The connection can open now and the holder is not ready: send the microphone
+    // at this moment, and do not wait out the rest of the second.
+    abortHold();
+    void pendingHold.then((held) => held?.close());
+    early = null;
   }
   const hearing = createHearingMonitor(performance.now(), {
     pinHearing: options.demoPlayback === true,
