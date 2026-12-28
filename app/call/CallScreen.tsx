@@ -132,6 +132,8 @@ export function CallScreen() {
   const emailSendingRef = useRef(false);
   // Issue 204: the send failed and nothing could be stored (an IndexedDB write failed).
   const [emailError, setEmailError] = useState(false);
+  // Issue 328 PR (2): the server refused the summary send (not_confirmed).
+  const [emailRefused, setEmailRefused] = useState(false);
   // Issue 204: when the email went, if this device couldn't store it (the email still went).
   const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
@@ -409,9 +411,10 @@ export function CallScreen() {
     emailSendingRef.current = true;
     setEmailSending(true);
     setEmailError(false);
+    setEmailRefused(false);
     let sent = false;
     try {
-      const { result, sentAt, stored } = await sendHelperEmailForCallDetailed(call, helper, "summary");
+      const { result, sentAt, stored, error } = await sendHelperEmailForCallDetailed(call, helper, "summary");
       if (result === "sent" && sentAt && !stored) {
         // The email went but this device couldn't record it: say it was sent, never "Couldn't send".
         setEmailedAtUnstored(sentAt);
@@ -419,7 +422,10 @@ export function CallScreen() {
       } else {
         const record = await refresh(id);
         sent = !!record?.helperEmailedAt;
-        if (!sent && result !== "skipped") setEmailError(true);
+        // Issue 328 PR (2): the server refused (the helper said no), so the
+        // round 2 (b) sentence stands here instead of "Couldn't send".
+        if (!sent && error === "not_confirmed") setEmailRefused(true);
+        else if (!sent && result !== "skipped") setEmailError(true);
       }
     } catch {
       // A failed IndexedDB read or write: the button comes back with the failure words.
@@ -506,6 +512,11 @@ export function CallScreen() {
   const todos = todoItems(call, t);
   const helperName = helper?.name?.trim() || s.yourHelper;
   const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
+  // Issue 328 PR (2): no summary button while the helper hasn't answered or
+  // said no; the round 2 (b) sentence for that state stands in its place.
+  const consentBlocksEmail = helper?.helperConsentState === "waiting" || helper?.helperConsentState === "no";
+  const consentBlockedSentence =
+    helper?.helperConsentState === "waiting" ? t.myCalls.waitingConsent(helperName) : t.myCalls.saidNo(helperName);
   const summaryEmailedAt = call.helperEmailedAt ?? emailedAtUnstored ?? undefined;
   const summaryEmailSent = !!summaryEmailedAt;
   const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
@@ -653,7 +664,17 @@ export function CallScreen() {
                   </button>
                   {/* Issue 402: practice calls never send an email. Issue 420: no email for a call with no heard words.
                       Issue 378: none for an unchecked call either (the email would say no warning signs). */}
-                  {!call.demo && helperCanEmail && !summaryEmailSent && emailLive && !silent && !unchecked && !partly ? (
+                  {/* Issue 328 PR (2): no button to email the summary while waiting or after a
+                      no; the round 2 (b) sentence for that state stands there instead. */}
+                  {!call.demo &&
+                  helperCanEmail &&
+                  !summaryEmailSent &&
+                  emailLive &&
+                  !silent &&
+                  !unchecked &&
+                  !partly &&
+                  !consentBlocksEmail &&
+                  !emailRefused ? (
                     <button
                       type="button"
                       role="menuitem"
@@ -670,6 +691,18 @@ export function CallScreen() {
                           ? t.helperEmail.sendFailed
                           : t.helperEmail.sendLabel(helperName)}
                     </button>
+                  ) : null}
+                  {!call.demo &&
+                  helperCanEmail &&
+                  !summaryEmailSent &&
+                  emailLive &&
+                  !silent &&
+                  !unchecked &&
+                  !partly &&
+                  (consentBlocksEmail || emailRefused) ? (
+                    <p className={styles.menuItem} data-testid="email-helper-blocked">
+                      {consentBlockedSentence}
+                    </p>
                   ) : null}
                   <div className={styles.menuRule} role="separator" />
                   <button

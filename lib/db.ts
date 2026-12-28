@@ -91,6 +91,19 @@ export type HelperRecord = {
   phone: string;
   /** Slice 53 (issue 171): the person's own first name, for the helper email. Optional. */
   personFirstName?: string;
+  /**
+   * Issue 328 PR (2): the person's side of the confirmation. The address an
+   * answer belongs to, its status ticket, the last known state, and when the
+   * address was last asked and last checked. Another address starts all of it
+   * again. Old records without these fields keep working.
+   */
+  helperConsentEmail?: string;
+  helperConsentTicket?: string;
+  helperConsentState?: "waiting" | "yes" | "no";
+  helperConsentAskedAt?: string;
+  helperConsentCheckedAt?: string;
+  /** The last invite or status answer came from the switch being on. */
+  helperConsentSwitchOn?: boolean;
 };
 
 export type StoredSettings = {

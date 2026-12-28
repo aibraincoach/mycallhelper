@@ -34,7 +34,9 @@ export type StopEmailUi =
   /** Issue 345: a sample at STOP with email on and a valid address: "On a real call, I'd email Sarah now." */
   | { phase: "sample"; helperName: string }
   /** Issue 345: a sample at STOP with no person saved: the reminder, in place of "Call someone you trust." */
-  | { phase: "sampleNoPerson" };
+  | { phase: "sampleNoPerson" }
+  /** Issue 328 PR (2): the server refused because the helper said no: "Sarah asked not to get emails, so I didn't email them." */
+  | { phase: "notConfirmed"; helperName: string };
 
 /** Slice 31 (#91): a problem while listening (packet §4.8 c or d), shown in the status slot. */
 /**
@@ -407,6 +409,11 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           <p className="v4-stop-email" data-testid="stop-email-status">
             {e.stopFailed(stopEmail.helperName)}
           </p>
+        ) : null}
+        {stopEmail.phase === "notConfirmed" ? (
+          <HelperEmailStatus testId="stop-email-status">
+            {e.notConfirmed(stopEmail.helperName)}
+          </HelperEmailStatus>
         ) : null}
         {/* G5 default: the false alarm stays as a white underlined text link under the card. */}
         <button

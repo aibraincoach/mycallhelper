@@ -19,10 +19,22 @@ import { postHelperEmail } from "./client";
 export type HelperEmailSendResult = "sent" | "failed" | "skipped";
 
 /**
+ * Issue 328 PR (2): the server's refusal reason travels with a failed send, so
+ * the screens can tell "Sarah said no" (not_confirmed) from a send that failed.
+ */
+export type HelperEmailSendError = "not_confirmed" | "other";
+
+/**
  * Issue 204: the result with when it was sent. stored is false when the email went but this
  * device couldn't record it, so the screen can still say it was sent.
  */
-export type HelperEmailSendDetail = { result: HelperEmailSendResult; sentAt?: string; stored?: boolean };
+export type HelperEmailSendDetail = {
+  result: HelperEmailSendResult;
+  sentAt?: string;
+  stored?: boolean;
+  /** Present only when the send failed: the server's reason, if it gave one. */
+  error?: HelperEmailSendError;
+};
 
 function canEmail(helper: HelperRecord | null | undefined): helper is HelperRecord {
   if (!helper?.name?.trim() || !helper.email?.trim()) return false;
@@ -179,8 +191,11 @@ async function sendOnce(
     }
     return { result: "sent", sentAt: at, stored: true };
   }
+  // A refused send is not a failed send: nothing is marked for retry, and the
+  // screens show the refusal words instead of the failure line.
+  if (result.error === "not_confirmed") return { result: "failed", error: "not_confirmed" };
   const recording = markHelperEmailFailed(call.id);
   if (trigger === "stop") await stopStorage(recording);
   else await recording;
-  return { result: "failed" };
+  return { result: "failed", error: "other" };
 }

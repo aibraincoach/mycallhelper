@@ -15,6 +15,7 @@ import { canListen, fixtureName, microphonePermission } from "@/lib/listening/au
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
+import { ensureHelperInvite, refreshHelperStatus } from "@/lib/helper-email/consent-client";
 import { MoreBelow } from "@/components/MoreBelow";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { HugLabel } from "@/components/HugLabel";
@@ -342,6 +343,18 @@ export function MyCallsScreen() {
           setCalls(allCalls);
           // Issue 393: ask only on My calls, and only after a finished real call.
           if (hasFinishedRealCall(allCalls)) void askBrowserToKeepCalls();
+          // Issue 328 PR (2): once for a helper saved before this change, when
+          // the app opens; then the state while waiting or yes. Never blocks
+          // the screen: the row re-reads the record when the answers land.
+          if (helperRecord) {
+            void ensureHelperInvite()
+              .then(() => refreshHelperStatus())
+              .then(() => getHelper())
+              .then((fresh) => {
+                if (!cancelled && fresh) setHelper(fresh);
+              })
+              .catch(() => {});
+          }
         }
       })
       .catch(() => {
@@ -383,13 +396,23 @@ export function MyCallsScreen() {
   // saved while email was off) nothing would be sent, so the row uses the
   // "call" words.
   const personLine1 = helper ? helper.name : m.personAdd;
-  const personLine2 = helper
-    ? emailLive && helper.email.trim()
-      ? m.personSavedEmail
-      : m.personSavedCall
-    : emailLive
-      ? m.personAddEmail
-      : m.personAddCall;
+  // Issue 328 PR (2), designer round 2 (b): while the helper hasn't answered,
+  // and after a no, row line 2 says so. Yes, unknown or switched off: as today.
+  const consentLine2 =
+    helper && helper.helperConsentState === "waiting"
+      ? m.waitingConsent(helper.name)
+      : helper && helper.helperConsentState === "no"
+        ? m.saidNo(helper.name)
+        : null;
+  const personLine2 =
+    consentLine2 ??
+    (helper
+      ? emailLive && helper.email.trim()
+        ? m.personSavedEmail
+        : m.personSavedCall
+      : emailLive
+        ? m.personAddEmail
+        : m.personAddCall);
   const oRows = t.welcome.onboarding.rows;
   const emptySteps = [
     { key: "speaker", title: oRows.speaker.title, line: oRows.speaker.line },
