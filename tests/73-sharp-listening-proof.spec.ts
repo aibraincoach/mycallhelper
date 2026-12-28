@@ -71,6 +71,7 @@ const STATES: State[] = [
     async run(page) {
       for (const l of SAMPLE_LINES) await say(page, l);
       await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
     },
   },
   {
@@ -353,6 +354,7 @@ for (const c of PROBLEM_DURING) {
     const lines = c.level === "careful" ? SAMPLE_LINES.slice(0, 2) : SAMPLE_LINES;
     for (const l of lines) await say(page, l);
     await expect(page.getByTestId(c.level === "careful" ? "status-careful" : "status-stop")).toBeVisible({ timeout: 10_000 });
+    if (c.level === "stop") await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
     await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", /.+/);
     await settle(page);

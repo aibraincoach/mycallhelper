@@ -151,6 +151,7 @@ for (const lang of LANGUAGES) for (const contrast of CONTRASTS) for (const name 
     await openScripted(page, { helper: { name, email: "helper@example.com", phone: "416-555-0123" } });
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible();
+    await expect(page.getByTestId("stop-quote")).toBeVisible();
     await waitForHydration(page);
     const words = messages(lang).listening.advice.stop;
     const measurements = [];
@@ -262,6 +263,7 @@ test("the date line goes only on STOP, once, and comes back with the room", asyn
   expect([careful.date, careful.dateShown]).toEqual(["", true]);
   for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("stop-email-status")).toHaveCount(1, { timeout: 10_000 });
   await page.waitForTimeout(700);
   // Hidden, and still: nothing is measured again and nothing moves for 30 frames.

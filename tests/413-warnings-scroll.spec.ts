@@ -30,6 +30,7 @@ async function open(page: Page, width: number, height: number, textStep: 0 | 1 |
 async function upTo(page: Page, level: "careful" | "stop", from = 0): Promise<void> {
   for (let i = from; i < (level === "careful" ? 2 : 5); i += 1) await say(page, SAMPLE_LINES[i]);
   await expect(page.getByTestId(`status-${level}`)).toBeVisible();
+  if (level === "stop") await expect(page.getByTestId("stop-quote")).toBeVisible();
 }
 
 const px = (page: Page, sel: string): Promise<number> =>

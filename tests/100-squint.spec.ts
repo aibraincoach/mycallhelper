@@ -517,6 +517,7 @@ async function openListeningStop(page: Page, cell: (typeof CELLS)[number]) {
   await openScripted(page, { helper: SARAH });
   for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => document.fonts.ready);
   await freezeMotion(page);
 }

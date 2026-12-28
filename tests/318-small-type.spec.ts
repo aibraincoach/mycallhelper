@@ -106,6 +106,7 @@ test.describe("item 10: no visible text under 15px at 390x844", () => {
     await check(page, "listening careful");
     for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
     await check(page, "listening stop");
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 5_000 });

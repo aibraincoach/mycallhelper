@@ -55,6 +55,7 @@ async function openRealToLevel(page: import("@playwright/test").Page, level: "ca
   const lines = level === "stop" ? SAMPLE_LINES : SAMPLE_LINES.slice(0, 2);
   for (const line of lines) await hear(page, line);
   await expect(page.getByTestId(level === "stop" ? "status-stop" : "status-careful")).toBeVisible({ timeout: 15_000 });
+  if (level === "stop") await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(500);
 }
 

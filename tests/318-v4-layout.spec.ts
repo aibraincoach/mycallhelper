@@ -105,6 +105,7 @@ for (const vp of [
     // causing line gets the red STOP tag; one soft buzz; I hung up + Call Sarah in the bar.
     for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
     await page.getByTestId("status-stop").waitFor();
+    await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
     const stopCard = page.getByTestId("status-stop");
     await expect(stopCard).toContainText("STOP");
     await expect(stopCard).toContainText("Hang up now.");

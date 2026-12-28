@@ -221,6 +221,7 @@ for (const { lang, size, step, contrast } of CELLS) {
             await check("careful");
             for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
             await expect(page.getByTestId("status-stop")).toBeVisible();
+            await expect(page.getByTestId("stop-quote")).toBeVisible();
             await expect(page.locator(".stop-word")).toHaveText(t.listening.v4.stop.word);
             await page.waitForTimeout(300);
             await check("stop");
