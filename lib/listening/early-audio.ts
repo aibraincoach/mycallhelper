@@ -32,18 +32,14 @@ export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Pr
   try {
     ctx = speakerlessContext();
     void ctx.resume().catch(() => {});
-    await ctx.audioWorklet.addModule(EARLY_AUDIO_WORKLET);
-    if (signal?.aborted || ctx.state === "closed") {
-      closeCtx();
-      return null;
-    }
     const audio = ctx;
-    const node = new AudioWorkletNode(audio, "early-audio", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: "explicit" });
     const out = audio.createMediaStreamDestination();
     // "running" is not proof: only sound that reached the holder is (issue 415).
     let started = false;
+    let node: AudioWorkletNode | null = null;
     let caughtUp: ((passing: boolean) => void) | null = null;
     let watch: ReturnType<typeof setInterval> | null = null;
+    let closed = false;
     const finish = (passing: boolean) => {
       if (watch) clearInterval(watch);
       watch = null;
@@ -51,16 +47,14 @@ export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Pr
       caughtUp = null;
       done?.(passing);
     };
-    node.port.onmessage = (e) => {
-      if (e.data === "started") started = true;
-      else finish(true);
-    };
-    audio.createMediaStreamSource(mic).connect(node);
-    node.connect(out);
-    return {
+    const held: EarlyAudio = {
       stream: out.stream,
       started: () => started,
       release(onDone) {
+        if (!node || closed) {
+          onDone(false);
+          return;
+        }
         caughtUp = onDone;
         node.port.postMessage("open");
         // If the engine stops while it catches up, stop waiting for it.
@@ -71,6 +65,7 @@ export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Pr
         }, 500);
       },
       close() {
+        closed = true;
         signal?.removeEventListener("abort", onAbort);
         if (watch) clearInterval(watch);
         watch = null;
@@ -79,6 +74,28 @@ export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Pr
         if (audio.state !== "closed") void audio.close().catch(() => {});
       },
     };
+    // The stream is ready at once, so the connection can open while the worklet
+    // file is still loading. A holder that never loads stays unstarted, and the
+    // microphone is sent when the connection opens.
+    void audio.audioWorklet.addModule(EARLY_AUDIO_WORKLET).then(
+      () => {
+        if (closed || signal?.aborted || audio.state === "closed") {
+          held.close();
+          return;
+        }
+        node = new AudioWorkletNode(audio, "early-audio", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: "explicit" });
+        node.port.onmessage = (e) => {
+          if (e.data === "started") started = true;
+          else finish(true);
+        };
+        audio.createMediaStreamSource(mic).connect(node);
+        node.connect(out);
+      },
+      () => {
+        if (!closed) held.close();
+      },
+    );
+    return held;
   } catch {
     closeCtx();
     return null;

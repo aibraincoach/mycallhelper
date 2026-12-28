@@ -11,9 +11,15 @@ import { sessionFetch } from "@/lib/session/client";
 import type { Lang } from "@/lib/i18n";
 import { EARLY_AUDIO_LOST, startTranscriptionSession, type TranscriptionSession } from "@/lib/transcription/session";
 import { holdEarlyAudio, type EarlyAudio } from "./early-audio";
+import { createHearingMonitor, type Hearing } from "./hearing";
+import { cleanCompletedTranscript, collapseLeadingRepeat } from "./transcript-clean";
+import type { ProblemKind } from "./audio-source";
 
 /** Issue 415: microphones whose hold was lost once; the next start sends them directly. */
 const noHold = new WeakSet<MediaStream>();
+
+/** Issue 415: the holder may take at most this long from the microphone's arrival. */
+export const HOLDER_WAIT_MS = 1_000;
 
 /** Rejection for a start superseded while it was still opening (unmount, Go back, a newer attempt). */
 function aborted(): Error {
@@ -48,12 +54,6 @@ async function startHold(stream: MediaStream, signal: AbortSignal | undefined): 
   }, { once: true });
   return Promise.race([pending, rejectOnAbort(signal)]);
 }
-
-/** Issue 415: the holder may take at most this long from the microphone's arrival. */
-export const HOLDER_WAIT_MS = 1_000;
-import { createHearingMonitor, type Hearing } from "./hearing";
-import { cleanCompletedTranscript, collapseLeadingRepeat } from "./transcript-clean";
-import type { ProblemKind } from "./audio-source";
 
 export const SECRET_ROUTE = "/api/transcription/secret";
 
@@ -182,6 +182,11 @@ export async function startListening(
     ? undefined
     : setTimeout(() => {
         if (holdResult === undefined) abortHold();
+        else if (holdResult && !holdResult.started()) {
+          abortHold();
+          holdResult.close();
+          holdResult = null;
+        }
       }, HOLDER_WAIT_MS);
   let secret: string;
   try {
@@ -200,22 +205,15 @@ export async function startListening(
     void pendingHold.then((held) => held?.close());
     throw aborted();
   }
-  let early: EarlyAudio | null = holdResult ?? null;
-  if (!skipHold && holdResult === undefined) {
-    // The holder is not ready yet. Wait only the rest of the second from the
-    // microphone's arrival, then close it and send the microphone directly.
-    const remaining = Math.max(0, HOLDER_WAIT_MS - (performance.now() - arrivedAt));
-    early = await Promise.race([
-      pendingHold,
-      new Promise<null>((resolve) => {
-        setTimeout(() => resolve(null), remaining);
-      }),
-    ]);
-    if (!early) {
-      abortHold();
-      void pendingHold.then((held) => held?.close());
-      early = null;
-    }
+  // The holder object is ready as soon as its stream exists; the worklet file
+  // may still be loading. Do not wait out the rest of the second for it.
+  let early: EarlyAudio | null = skipHold ? null : (holdResult !== undefined ? holdResult : await pendingHold);
+  if (early && performance.now() - arrivedAt >= HOLDER_WAIT_MS && !early.started()) {
+    // The second is already up and no sound reached the holder: close it and
+    // send the microphone directly.
+    abortHold();
+    early.close();
+    early = null;
   }
   if (options.signal?.aborted) {
     abortHold();
