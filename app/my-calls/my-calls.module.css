@@ -842,3 +842,133 @@
     padding-right: var(--space-2);
   }
 }
+
+/* Issue 394: Delete all calls sits 24px below the last call. The list already
+   gaps by 16px, so 8px more makes the ruled 24px. The More below pill watches
+   the first row, so it hides before this button comes into view. */
+.deleteAllCalls {
+  flex: none;
+  align-self: flex-start;
+  margin-top: calc(var(--space-5) - var(--space-4));
+  min-height: var(--button-primary-min-height);
+  color: var(--color-ink);
+  background: var(--color-sheet);
+}
+
+.deleteDialog {
+  margin: auto;
+  padding: var(--space-4);
+  border: var(--sc-border-width) solid var(--color-sc-border);
+  border-radius: var(--sc-radius-card);
+  color: var(--color-sc-ink);
+  max-width: min(22rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-2));
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--color-sc-card);
+}
+
+.deleteDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Same wrap as the help sheet: the words scroll, More below sits on that box. */
+.deleteDialogScrollWrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  --more-fade: var(--color-sc-card);
+}
+
+.deleteDialogScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.deleteDialogEnd {
+  display: block;
+  width: 1px;
+  height: 0;
+  pointer-events: none;
+}
+
+.deleteDialogPin {
+  position: relative;
+  flex: none;
+  padding-top: var(--space-3);
+}
+
+.deleteDialogPin::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-sc-border);
+  pointer-events: none;
+}
+
+.deleteDialog[data-pinned="true"] .deleteDialogActions {
+  margin-top: 0;
+}
+
+.deleteDialog p {
+  margin: 0;
+  color: var(--color-sc-ink);
+}
+
+.deleteAllTitle {
+  font-weight: 700;
+  margin-bottom: var(--space-3);
+}
+
+.deleteAllError {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-sc-ink);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--color-stop);
+}
+
+.deleteDialog::backdrop {
+  background: color-mix(in srgb, var(--color-sc-ink) 50%, transparent);
+}
+
+.deleteDialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.deleteAllKeep {
+  min-height: var(--button-primary-min-height);
+}
+
+.deleteAllConfirm {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--button-primary-min-height);
+  padding: var(--button-primary-padding);
+  border: var(--rule-control) solid var(--color-stop);
+  border-radius: var(--radius-pill);
+  background: var(--color-stop);
+  color: var(--color-sheet);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deleteAllConfirm:disabled {
+  cursor: progress;
+}
+
+.deleteDialog :is(a, button):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}

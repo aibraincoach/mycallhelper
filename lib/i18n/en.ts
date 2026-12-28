@@ -286,6 +286,18 @@ export const en = {
     sampleTitle: "Sample call",
     /** The row and summary title of a call with no title yet. */
     untitled: "Call",
+    /** Issue 394: delete every saved call from My calls. */
+    deleteAllCalls: "Delete all calls",
+    deleteAllTitle: "Delete all your calls?",
+    deleteAllLine: (n: number) =>
+      `This deletes all ${n} calls and their notes from this device. You can't undo this.`,
+    /** Issue 394: one saved call. Designer comment 8127022546. */
+    deleteAllTitleOne: "Delete your saved call?",
+    deleteAllLineOne: "This deletes your saved call and its notes from this device. You can't undo this.",
+    deleteAllKeep: "Keep my calls",
+    deleteAllKeepOne: "Keep my call",
+    deleteAllConfirm: "Delete all",
+    deleteAllConfirmOne: "Delete",
     verdict: {
       ok: "No warning signs",
       careful: "Be careful",
