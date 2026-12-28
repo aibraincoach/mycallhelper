@@ -873,13 +873,12 @@
   outline-offset: 2px;
 }
 
-.practiceStart {
+.practiceBar .practiceStart {
   margin-top: calc(12px * var(--text-scale));
   width: 100%;
   min-height: 56px;
   padding: var(--space-2) var(--space-4);
   border: none;
-  border-radius: var(--radius-pill);
   background: var(--color-brand);
   color: var(--color-sheet);
   font: inherit;
@@ -890,7 +889,7 @@
 }
 
 @media (min-width: 500px) {
-  .practiceStart {
+  .practiceBar .practiceStart {
     width: 280px;
   }
 }

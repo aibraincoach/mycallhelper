@@ -61,7 +61,7 @@ import styles from "./call-summary.module.css";
 type Tab = "summary" | "full";
 
 /** Issue 501: measure the label so the shared pill rule follows actual wrapping. */
-function WordsButton({ label, onClick, unchecked = false }: { label: string; onClick: () => void; unchecked?: boolean }) {
+function WrappingPill({ label, onClick, className, testId }: { label: string; onClick: () => void; className: string; testId?: string }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -88,10 +88,14 @@ function WordsButton({ label, onClick, unchecked = false }: { label: string; onC
     };
   }, [label]);
   return (
-    <button type="button" ref={buttonRef} className={`wrapping-pill ${styles.failedShow}${unchecked ? ` ${styles.uncheckedShow}` : ""}`} data-testid="show-everything-said" onClick={onClick}>
+    <button type="button" ref={buttonRef} className={`wrapping-pill ${className}`} data-testid={testId} onClick={onClick}>
       <span ref={labelRef}>{label}</span>
     </button>
   );
+}
+
+function WordsButton({ label, onClick, unchecked = false }: { label: string; onClick: () => void; unchecked?: boolean }) {
+  return <WrappingPill label={label} onClick={onClick} className={`${styles.failedShow}${unchecked ? ` ${styles.uncheckedShow}` : ""}`} testId="show-everything-said" />;
 }
 
 /** The verdict card's line icon, drawn in currentColor (the verdict's heading colour). */
@@ -758,13 +762,11 @@ export function CallScreen() {
             </>
           ) : null}
           <p className={styles.practiceLine2}>{t.sampleEnd.realLine}</p>
-          <button
-            type="button"
+          <WrappingPill
             className={styles.practiceStart}
             onClick={() => void startRealCall()}
-          >
-            {t.sampleEnd.startReal}
-          </button>
+            label={t.sampleEnd.startReal}
+          />
         </div>
       ) : null}
 
