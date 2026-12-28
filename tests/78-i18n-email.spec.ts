@@ -172,7 +172,7 @@ test.describe("live-site helper email language", () => {
 
   test("saved French call sends an English email from the browser on the live site", async ({ page }) => {
     const call = {
-      id: "saved-french-email", startTime: new Date(Date.now() - 60_000).toISOString(),
+      id: `call-${Date.now()}-savedfr`, startTime: new Date(Date.now() - 60_000).toISOString(),
       length: 60, title: "Bank call", about: [], notes: [], fullText: "read me the code",
       verdict: "stop", reasons: INPUT.reasons, todoStates: {}, falseAlarm: false, hungUp: true, lang: "fr",
     };
