@@ -1931,18 +1931,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Cancel while connecting is a primary button too (olive); Stop during a call stays
-   the only black pill (issue 282 item 3). */
-.listen-bar .stop-bottom.connect-cancel {
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-}
-
-.listen-bar .stop-bottom.connect-cancel:hover:not(:disabled) {
-  background: var(--color-brand-strong);
-  color: var(--color-on-brand);
-}
-
 .connect-go-back {
   min-height: var(--control-min-size);
   padding: var(--space-2) var(--space-1);
@@ -3080,6 +3068,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 .listening .listen-bar .stop-bottom-secondary:disabled {
   background: var(--color-sheet);
   color: var(--color-ink-muted);
+  border-width: var(--rule-control);
   border-style: dashed;
   border-color: var(--color-control-disabled);
 }
