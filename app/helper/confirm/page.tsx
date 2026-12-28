@@ -10,6 +10,7 @@
  * pass for the POST is minted on the press.
  */
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { useT } from "@/lib/i18n/react";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import { sessionFetch } from "@/lib/session/client";
@@ -64,11 +65,20 @@ export default function HelperConfirmPage() {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const link = useRef<Link | null>(null);
   const busy = useRef(false);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     link.current = readLink();
     setPhase(link.current ? { name: "ask", ask: link.current.ask } : { name: "broken" });
   }, []);
+
+  // Round 2.9: after a press, focus moves to the new headline, so a screen
+  // reader says the result. The ask page keeps focus where it was.
+  useEffect(() => {
+    if (phase.name !== "loading" && phase.name !== "ask" && phase.name !== "sending") {
+      headlineRef.current?.focus();
+    }
+  }, [phase]);
 
   async function press(action: AskAction) {
     const current = link.current;
@@ -109,7 +119,14 @@ export default function HelperConfirmPage() {
   return (
     <div className={nf.nfPage} data-testid="helper-confirm">
       <section className={nf.nfHero}>
-        <ConfirmBody phase={phase} person={person} words={t.helperConfirm} onPress={press} onRetry={retry} />
+        <ConfirmBody
+          phase={phase}
+          person={person}
+          words={t.helperConfirm}
+          headlineRef={headlineRef}
+          onPress={press}
+          onRetry={retry}
+        />
       </section>
     </div>
   );
@@ -119,29 +136,33 @@ function ConfirmBody({
   phase,
   person,
   words,
+  headlineRef,
   onPress,
   onRetry,
 }: {
   phase: Phase;
   person: string | null;
   words: Messages["helperConfirm"];
+  headlineRef: RefObject<HTMLHeadingElement | null>;
   onPress: (action: AskAction) => void;
   onRetry: () => void;
 }) {
+  const title = (text: string, testId?: string) => (
+    <h1 className={nf.nfTitle} tabIndex={-1} ref={headlineRef} data-testid={testId}>
+      {text}
+    </h1>
+  );
   switch (phase.name) {
     case "loading":
       return null;
     case "ask":
-    case "sending":
-    case "failed": {
+    case "sending": {
       const sending = phase.name === "sending";
-      const failed = phase.name === "failed";
       if (phase.ask === "stop") {
         return (
           <>
             <h1 className={nf.nfTitle}>{words.stopTitle}</h1>
             <p className={nf.nfLine}>{person ? words.stopLine(person) : words.stopLineNoName}</p>
-            {failed && <p className={styles.hcFailed} role="alert" data-testid="helper-confirm-failed">{words.failedLine}</p>}
             <button
               type="button"
               className={nf.nfButton}
@@ -152,11 +173,6 @@ function ConfirmBody({
             >
               {words.stopButton}
             </button>
-            {failed && (
-              <button type="button" className={nf.nfButton} data-testid="helper-confirm-retry" onClick={onRetry}>
-                {words.tryAgain}
-              </button>
-            )}
           </>
         );
       }
@@ -164,7 +180,6 @@ function ConfirmBody({
         <>
           <h1 className={nf.nfTitle}>{person ? words.agreeTitle(person) : words.agreeTitleNoName}</h1>
           <p className={nf.nfLine}>{person ? words.agreeLine(person) : words.agreeLineNoName}</p>
-          {failed && <p className={styles.hcFailed} role="alert" data-testid="helper-confirm-failed">{words.failedLine}</p>}
           <div className={styles.hcRow}>
             <button
               type="button"
@@ -186,22 +201,35 @@ function ConfirmBody({
               {words.noButton}
             </button>
           </div>
-          {failed && (
-            <button type="button" className={nf.nfButton} data-testid="helper-confirm-retry" onClick={onRetry}>
-              {words.tryAgain}
-            </button>
-          )}
+        </>
+      );
+    }
+    case "failed": {
+      // Round 2.9: one button that tries again, not the old buttons beside it.
+      const stop = phase.ask === "stop";
+      return (
+        <>
+          {title(stop ? words.stopTitle : person ? words.agreeTitle(person) : words.agreeTitleNoName)}
+          <p className={nf.nfLine}>
+            {stop ? (person ? words.stopLine(person) : words.stopLineNoName) : person ? words.agreeLine(person) : words.agreeLineNoName}
+          </p>
+          <p className={styles.hcFailed} role="alert" data-testid="helper-confirm-failed">
+            {words.failedLine}
+          </p>
+          <button type="button" className={nf.nfButton} data-testid="helper-confirm-retry" onClick={onRetry}>
+            {words.tryAgain}
+          </button>
         </>
       );
     }
     case "doneYes":
-      return <h1 className={nf.nfTitle} data-testid="helper-confirm-done">{words.afterYes}</h1>;
+      return title(words.afterYes, "helper-confirm-done");
     case "doneNo":
-      return <h1 className={nf.nfTitle} data-testid="helper-confirm-done">{words.afterNo}</h1>;
+      return title(words.afterNo, "helper-confirm-done");
     case "doneStopped":
       return (
         <>
-          <h1 className={nf.nfTitle} data-testid="helper-confirm-done">{words.stoppedTitle}</h1>
+          {title(words.stoppedTitle, "helper-confirm-done")}
           <p className={nf.nfLine}>{phase.person ? words.stoppedLine(phase.person) : words.stoppedLineNoName}</p>
         </>
       );
@@ -209,7 +237,7 @@ function ConfirmBody({
     case "broken":
       return (
         <>
-          <h1 className={nf.nfTitle}>{words.expiredTitle}</h1>
+          {title(words.expiredTitle)}
           <p className={nf.nfLine}>{words.expiredLine}</p>
         </>
       );

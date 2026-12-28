@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { clearHelper, getHelper, setHelper } from "@/lib/db";
+import { clearHelper, getHelper, saveHelperPreservingConsent } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { clampHelperName, decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
@@ -174,7 +174,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     setBusy(true);
     try {
       if (outcome.kind === "save") {
-        await setHelper(outcome.helper);
+        // Round 2.4: the same address keeps the stored answer; a new one starts clean.
+        await saveHelperPreservingConsent(outcome.helper);
         // Issue 328 PR (2): invite after a good Save with a new or changed
         // email. Fire and forget: saving never waits on it and never fails
         // because of it.

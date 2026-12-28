@@ -85,6 +85,42 @@ test.describe("328 person side", () => {
     await expect(page).toHaveURL(/\/my-calls$/, { timeout: 10_000 });
   });
 
+  test("an edit with the same address keeps the answer", async ({ page }) => {
+    await seedHelper(page, {
+      ...waitingHelper(),
+      helperConsentCheckedAt: new Date().toISOString(),
+    });
+    await page.goto("/welcome?mode=edit");
+    await waitForHydration(page);
+    await page.getByLabel("Their phone number (optional)").fill("555-0100");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/my-calls$/, { timeout: 10_000 });
+    const state = await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      return (await db.getHelper()).helperConsentState;
+    });
+    expect(state).toBe("waiting");
+    await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.");
+  });
+
+  test("with the switch off every screen is as today, even with a stored no", async ({ page }) => {
+    await seedHelper(page, { ...waitingHelper(), helperConsentState: "no", helperConsentSwitchOn: false });
+    await expect(page.getByTestId("helper-line")).toContainText("Your person to email");
+    await expect(page.getByTestId("helper-line")).not.toContainText("asked not to get emails");
+
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async ({ call }) => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      await db.putCall(call);
+    }, { call: FILLED_CALL });
+    await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+    await waitForHydration(page);
+    await page.getByTestId("call-more").click();
+    await expect(page.getByTestId("email-helper")).toBeVisible();
+    await expect(page.getByTestId("email-helper-blocked")).toHaveCount(0);
+  });
+
   test("no summary button while waiting; the waiting sentence stands there instead", async ({ page }) => {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
@@ -98,6 +134,8 @@ test.describe("328 person side", () => {
     await page.getByTestId("call-more").click();
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
     await expect(page.getByTestId("email-helper-blocked")).toContainText("Waiting for Sarah's yes.");
+    // The sentence stands outside the menu, so it is read out.
+    await expect(page.locator('[data-testid="call-menu"] [data-testid="email-helper-blocked"]')).toHaveCount(0);
   });
 
   // The stubbed 403 logs a console error; named here so the fixtures allow it.
@@ -108,7 +146,7 @@ test.describe("328 person side", () => {
       await route.fulfill({
         status: 403,
         contentType: "application/json",
-        body: JSON.stringify({ ok: false, error: "not_confirmed" }),
+        body: JSON.stringify({ ok: false, error: "not_confirmed", answer: "no" }),
       });
     });
     await page.goto(MY_CALLS);
@@ -125,26 +163,53 @@ test.describe("328 person side", () => {
     await expect(page.getByTestId("email-helper-blocked")).toContainText("Sarah asked not to get emails.");
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
     });
+
+    test("a refused summary for waiting shows the waiting sentence, not Couldn't send", async ({ page }) => {
+      await page.route("**/api/helper-email", async (route) => {
+        await route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: false, error: "not_confirmed", answer: "waiting" }),
+        });
+      });
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      await page.evaluate(async ({ call, email }) => {
+        const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+        await db.putCall(call);
+        await db.setHelper({ name: "Sarah", email, phone: "555-0100" });
+      }, { call: FILLED_CALL, email: CONSENT_MAIL });
+      await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+      await waitForHydration(page);
+      await page.getByTestId("call-more").click();
+      await page.getByTestId("email-helper").click();
+      await expect(page.getByTestId("email-helper-blocked")).toContainText("Waiting for Sarah's yes.");
+    });
   });
 
-  test("Help names Resend only while the switch is on", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    // checkedAt now: My calls must not phone home and overwrite the switch.
-    await seedHelper(page, {
-      ...waitingHelper(),
-      helperConsentSwitchOn: true,
-      helperConsentCheckedAt: new Date().toISOString(),
-    });
-    await page.goto("/help");
-    await waitForHydration(page);
-    await page.getByTestId("help-q-recorded").click();
-    await expect(page.getByTestId("help-a-recorded")).toContainText("It keeps their email address so they can say yes");
+  // The second seed's fresh address invites once, which answers 503 with no
+  // contact key in this environment; that error is the app's normal answer.
+  test.describe("help switch", () => {
+    test.use({ allowedConsoleErrors: [/503/] });
+    test("Help names Resend only while the switch is on", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      // checkedAt now: My calls must not phone home and overwrite the switch.
+      await seedHelper(page, {
+        ...waitingHelper(),
+        helperConsentSwitchOn: true,
+        helperConsentCheckedAt: new Date().toISOString(),
+      });
+      await page.goto("/help");
+      await waitForHydration(page);
+      await page.getByTestId("help-q-recorded").click();
+      await expect(page.getByTestId("help-a-recorded")).toContainText("It keeps their email address so they can say yes");
 
-    await seedHelper(page, { name: "Sarah", email: CONSENT_MAIL, phone: "" });
-    await page.goto("/help");
-    await waitForHydration(page);
-    await page.getByTestId("help-q-recorded").click();
-    await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await seedHelper(page, { name: "Sarah", email: CONSENT_MAIL, phone: "" });
+      await page.goto("/help");
+      await waitForHydration(page);
+      await page.getByTestId("help-q-recorded").click();
+      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+    });
   });
 
   test.describe("STOP after a no", () => {
@@ -166,7 +231,7 @@ test.describe("328 person side", () => {
         await route.fulfill({
           status: 403,
           contentType: "application/json",
-          body: JSON.stringify({ ok: false, error: "not_confirmed" }),
+          body: JSON.stringify({ ok: false, error: "not_confirmed", answer: "no" }),
         });
       });
       await openScripted(page, { helper: SARAH });

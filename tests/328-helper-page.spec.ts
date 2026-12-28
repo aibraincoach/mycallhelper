@@ -374,6 +374,46 @@ test("a GET at the confirm and status handlers records nothing", async () => {
   expect(standIn.contacts.size).toBe(0);
 });
 
+test("a refused STOP for a no carries the answer", async () => {
+  const standIn = makeStandIn();
+  standIn.contacts.set(HELPER, {
+    email: HELPER,
+    unsubscribed: false,
+    properties: { helper_consent: { value: "no", type: "string" } },
+  });
+  const res = await gateCall("helper_email", "/api/helper-email", stopBody(`call-${Date.now()}-refno`), standIn.fetchImpl);
+  expect(res.status).toBe(403);
+  expect(await res.json()).toEqual({ ok: false, error: "not_confirmed", answer: "no" });
+  expect(standIn.mail).toHaveLength(0);
+});
+
+test("a refused summary carries waiting for unanswered and unknown for can't-tell", async () => {
+  const standIn = makeStandIn();
+  const waiting = await gateCall(
+    "helper_email",
+    "/api/helper-email",
+    stopBody(`call-${Date.now()}-refwait`, "summary"),
+    standIn.fetchImpl,
+  );
+  expect(waiting.status).toBe(403);
+  expect(await waiting.json()).toEqual({ ok: false, error: "not_confirmed", answer: "waiting" });
+
+  const failing = makeStandIn({ contactFail: true });
+  const unknown = await gateCall(
+    "helper_email",
+    "/api/helper-email",
+    stopBody(`call-${Date.now()}-refunknown`, "summary"),
+    failing.fetchImpl,
+  );
+  expect(unknown.status).toBe(403);
+  expect(await unknown.json()).toEqual({ ok: false, error: "not_confirmed", answer: "unknown" });
+});
+
+test("the status hourly ceiling holds a check a minute for everyone together", async () => {
+  const { PAID_ROUTE_HOURLY_CEILING } = await import("../lib/server/deploy-gate/paid-route-guard");
+  expect(PAID_ROUTE_HOURLY_CEILING.helper_status).toBe(600);
+});
+
 test("status logs hold no address and no ticket", async () => {
   const standIn = makeStandIn();
   const seen: Record<string, unknown>[] = [];

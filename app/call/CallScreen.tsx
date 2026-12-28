@@ -22,6 +22,7 @@ import {
   useHelperEmailLive,
 } from "@/lib/helper-email/display";
 import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
+import { consentStateFor, noteConsentAnswer } from "@/lib/helper-email/consent-client";
 import {
   applySummary,
   callSegments,
@@ -135,8 +136,9 @@ export function CallScreen() {
   const emailSendingRef = useRef(false);
   // Issue 204: the send failed and nothing could be stored (an IndexedDB write failed).
   const [emailError, setEmailError] = useState(false);
-  // Issue 328 PR (2): the server refused the summary send (not_confirmed).
-  const [emailRefused, setEmailRefused] = useState(false);
+  // Round 2.6: the server refused the summary send; no and waiting show
+  // their own sentence instead.
+  const [emailRefused, setEmailRefused] = useState<"no" | "waiting" | null>(null);
   // Issue 204: when the email went, if this device couldn't store it (the email still went).
   const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
@@ -414,10 +416,10 @@ export function CallScreen() {
     emailSendingRef.current = true;
     setEmailSending(true);
     setEmailError(false);
-    setEmailRefused(false);
+    setEmailRefused(null);
     let sent = false;
     try {
-      const { result, sentAt, stored, error } = await sendHelperEmailForCallDetailed(call, helper, "summary");
+      const { result, sentAt, stored, error, consent } = await sendHelperEmailForCallDetailed(call, helper, "summary");
       if (result === "sent" && sentAt && !stored) {
         // The email went but this device couldn't record it: say it was sent, never "Couldn't send".
         setEmailedAtUnstored(sentAt);
@@ -425,10 +427,13 @@ export function CallScreen() {
       } else {
         const record = await refresh(id);
         sent = !!record?.helperEmailedAt;
-        // Issue 328 PR (2): the server refused (the helper said no), so the
-        // round 2 (b) sentence stands here instead of "Couldn't send".
-        if (!sent && error === "not_confirmed") setEmailRefused(true);
-        else if (!sent && result !== "skipped") setEmailError(true);
+        // Round 2.6: no and waiting show their own sentence and update the
+        // stored state; unknown shows "Couldn't send. Try again." with the button.
+        if (!sent && error === "not_confirmed" && consent === "unknown") setEmailError(true);
+        else if (!sent && error === "not_confirmed" && (consent === "no" || consent === "waiting")) {
+          setEmailRefused(consent);
+          void noteConsentAnswer(helper.email.trim(), consent);
+        } else if (!sent && result !== "skipped") setEmailError(true);
       }
     } catch {
       // A failed IndexedDB read or write: the button comes back with the failure words.
@@ -515,11 +520,15 @@ export function CallScreen() {
   const todos = todoItems(call, t);
   const helperName = helper?.name?.trim() || s.yourHelper;
   const helperCanEmail = !!helper?.email?.trim() && EMAIL_PATTERN.test(helper.email.trim());
-  // Issue 328 PR (2): no summary button while the helper hasn't answered or
-  // said no; the round 2 (b) sentence for that state stands in its place.
-  const consentBlocksEmail = helper?.helperConsentState === "waiting" || helper?.helperConsentState === "no";
-  const consentBlockedSentence =
-    helper?.helperConsentState === "waiting" ? t.myCalls.waitingConsent(helperName) : t.myCalls.saidNo(helperName);
+  // Issue 328 PR (2) round 2: no summary button while the helper hasn't
+  // answered or said no; the round 2 (b) sentence for that state stands in
+  // its place. The stored state counts only for the current address and never
+  // while the switch is off (round 2.3, 2.7).
+  const storedConsent = consentStateFor(helper);
+  const refusal =
+    emailRefused ?? (storedConsent === "waiting" || storedConsent === "no" ? storedConsent : null);
+  const blockedSentence =
+    refusal === "waiting" ? t.myCalls.waitingConsent(helperName) : t.myCalls.saidNo(helperName);
   const summaryEmailedAt = call.helperEmailedAt ?? emailedAtUnstored ?? undefined;
   const summaryEmailSent = !!summaryEmailedAt;
   const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
@@ -669,8 +678,7 @@ export function CallScreen() {
                   !silent &&
                   !unchecked &&
                   !partly &&
-                  !consentBlocksEmail &&
-                  !emailRefused ? (
+                  !refusal ? (
                     <button
                       type="button"
                       role="menuitem"
@@ -688,18 +696,6 @@ export function CallScreen() {
                           : t.helperEmail.sendLabel(helperName)}
                     </button>
                   ) : null}
-                  {!call.demo &&
-                  helperCanEmail &&
-                  !summaryEmailSent &&
-                  emailLive &&
-                  !silent &&
-                  !unchecked &&
-                  !partly &&
-                  (consentBlocksEmail || emailRefused) ? (
-                    <p className={styles.menuItem} data-testid="email-helper-blocked">
-                      {consentBlockedSentence}
-                    </p>
-                  ) : null}
                   <div className={styles.menuRule} role="separator" />
                   <button
                     type="button"
@@ -714,6 +710,21 @@ export function CallScreen() {
                     {s.deleteCall}
                   </button>
                 </div>
+              ) : null}
+              {/* Round 2.10: the blocked sentence stands outside the menu (a <p>
+                  is no menu item), where the email button would be. */}
+              {menuOpen &&
+              !call.demo &&
+              helperCanEmail &&
+              !summaryEmailSent &&
+              emailLive &&
+              !silent &&
+              !unchecked &&
+              !partly &&
+              refusal ? (
+                <p className={styles.menuItem} data-testid="email-helper-blocked">
+                  {blockedSentence}
+                </p>
               ) : null}
             </div>
           ) : null}

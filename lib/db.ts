@@ -102,9 +102,33 @@ export type HelperRecord = {
   helperConsentState?: "waiting" | "yes" | "no";
   helperConsentAskedAt?: string;
   helperConsentCheckedAt?: string;
+  /** When an invitation was actually sent (a 200 with an id or alreadySent). A sent invitation is sent once. */
+  helperConsentInviteSentAt?: string;
   /** The last invite or status answer came from the switch being on. */
   helperConsentSwitchOn?: boolean;
 };
+
+/** The consent fields the phone's record keeps, point 9. */
+export type HelperConsentFields = Pick<
+  HelperRecord,
+  | "helperConsentEmail"
+  | "helperConsentTicket"
+  | "helperConsentState"
+  | "helperConsentAskedAt"
+  | "helperConsentCheckedAt"
+  | "helperConsentInviteSentAt"
+  | "helperConsentSwitchOn"
+>;
+
+const CONSENT_KEYS = [
+  "helperConsentEmail",
+  "helperConsentTicket",
+  "helperConsentState",
+  "helperConsentAskedAt",
+  "helperConsentCheckedAt",
+  "helperConsentInviteSentAt",
+  "helperConsentSwitchOn",
+] as const;
 
 export type StoredSettings = {
   textStep: number;
@@ -505,6 +529,67 @@ export async function setHelper(helper: HelperRecord): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(HELPER, "readwrite");
   tx.objectStore(HELPER).put(helper, SINGLE_KEY);
+  await txDone(tx);
+}
+
+/**
+ * Issue 328 PR (2) round 2.1: write only the consent fields, in one readwrite
+ * transaction that reads the record again. The write lands only if the record
+ * still exists with the same address (and, for a status, the same ticket), so
+ * an answer that arrives after a replacement or a clearing changes nothing.
+ * The consent client never calls setHelper.
+ */
+export async function updateHelperConsent(
+  match: { email: string; ticket?: string },
+  patch: Partial<HelperConsentFields>,
+): Promise<boolean> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  const store = tx.objectStore(HELPER);
+  const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  if (!current) return false;
+  if (current.email.trim().toLowerCase() !== match.email.trim().toLowerCase()) return false;
+  if (match.ticket !== undefined && current.helperConsentTicket !== match.ticket) return false;
+  store.put({ ...current, ...patch }, SINGLE_KEY);
+  await txDone(tx);
+  return true;
+}
+
+/**
+ * Issue 328 PR (2) round 2.3: another address drops all consent fields first,
+ * in the same transaction. Old records without these fields keep working.
+ */
+export async function clearHelperConsent(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  const store = tx.objectStore(HELPER);
+  const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  if (!current) return;
+  const next = { ...current };
+  for (const key of CONSENT_KEYS) delete next[key];
+  store.put(next, SINGLE_KEY);
+  await txDone(tx);
+}
+
+/**
+ * Issue 328 PR (2) round 2.4: saving with the same address (trimmed, any
+ * case) keeps the consent fields, in the same transaction. A new address
+ * carries none.
+ */
+export async function saveHelperPreservingConsent(helper: HelperRecord): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  const store = tx.objectStore(HELPER);
+  const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  if (current && current.email.trim().toLowerCase() === helper.email.trim().toLowerCase()) {
+    const kept: Partial<HelperConsentFields> = {};
+    for (const key of CONSENT_KEYS) {
+      if (current[key] !== undefined) (kept as Record<string, unknown>)[key] = current[key];
+    }
+    store.put({ ...helper, ...kept }, SINGLE_KEY);
+  } else {
+    store.put(helper, SINGLE_KEY);
+  }
   await txDone(tx);
 }
 

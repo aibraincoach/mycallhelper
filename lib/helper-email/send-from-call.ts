@@ -34,6 +34,8 @@ export type HelperEmailSendDetail = {
   stored?: boolean;
   /** Present only when the send failed: the server's reason, if it gave one. */
   error?: HelperEmailSendError;
+  /** Round 2.6: which answer refused the send (no, waiting or unknown). */
+  consent?: "no" | "waiting" | "unknown";
 };
 
 function canEmail(helper: HelperRecord | null | undefined): helper is HelperRecord {
@@ -193,7 +195,10 @@ async function sendOnce(
   }
   // A refused send is not a failed send: nothing is marked for retry, and the
   // screens show the refusal words instead of the failure line.
-  if (result.error === "not_confirmed") return { result: "failed", error: "not_confirmed" };
+  if (result.error === "not_confirmed") {
+    const consent = result.answer === "no" || result.answer === "waiting" ? result.answer : "unknown";
+    return { result: "failed", error: "not_confirmed", consent };
+  }
   const recording = markHelperEmailFailed(call.id);
   if (trigger === "stop") await stopStorage(recording);
   else await recording;

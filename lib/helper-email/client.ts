@@ -23,7 +23,7 @@ export type HelperEmailPayload = {
  */
 export type HelperEmailApiResult =
   | { ok: true; id?: string; alreadySent?: boolean; sentAt?: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; answer?: unknown };
 
 /** Issue 383: a send that never answers is a failed send; the STOP line leaves "Emailing…". */
 export const HELPER_EMAIL_TIMEOUT_MS = 10_000;
@@ -40,7 +40,8 @@ export async function postHelperEmail(body: HelperEmailPayload): Promise<HelperE
     });
     const parsed = (await response.json()) as HelperEmailApiResult;
     if (!response.ok || !parsed.ok) {
-      return { ok: false, error: "ok" in parsed && !parsed.ok ? parsed.error : "request_failed" };
+      if ("ok" in parsed && !parsed.ok) return { ok: false, error: parsed.error, answer: parsed.answer };
+      return { ok: false, error: "request_failed" };
     }
     return parsed;
   } catch {

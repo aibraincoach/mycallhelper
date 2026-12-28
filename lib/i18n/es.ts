@@ -367,7 +367,7 @@ export const es: Messages = {
     agreeTitleNoName: "¿Recibir correos de My Call Helper?",
     agreeLine: (person: string) => `Solo le escribiré si una llamada de ${person} parece una posible estafa.`,
     agreeLineNoName: "Solo le escribiré si una de sus llamadas parece una posible estafa.",
-    yesButton: "Sí, escríbeme",
+    yesButton: "Sí, escríbame",
     noButton: "No, gracias",
     afterYes: "Gracias. Solo sabrá de nosotros si una llamada parece una estafa.",
     afterNo: "No recibirá ningún correo de My Call Helper.",
@@ -381,7 +381,7 @@ export const es: Messages = {
     stoppedLineNoName:
       "Ya no le escribiré sobre sus llamadas. Si fue un error, abra la invitación y pulse Sí.",
     failedLine: "No pude guardar su respuesta. Inténtelo de nuevo.",
-    tryAgain: "Intentar de nuevo",
+    tryAgain: "Inténtelo de nuevo",
     expiredTitle: "Este enlace ya no funciona",
     expiredLine: "Pida a la persona que le añadió que le añada de nuevo.",
   },

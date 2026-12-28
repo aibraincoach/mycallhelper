@@ -67,7 +67,10 @@ export const PAID_ROUTE_HOURLY_CEILING: Record<BreakerKind, number> = {
   helper_email: 60,
   helper_invite: 60,
   helper_confirm: 60,
-  helper_status: 60,
+  // Round 2.8: 60 an hour is one check a minute for all people together, and
+  // it sends an alarm. 600 holds a 5-minute poll for hundreds of people on
+  // one instance. The per-person rate limit above does not change.
+  helper_status: 600,
 };
 
 const HOUR_MS = 60 * 60 * 1000;

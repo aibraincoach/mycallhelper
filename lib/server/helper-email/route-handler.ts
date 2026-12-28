@@ -221,9 +221,13 @@ export async function handleHelperEmailRequest(
     consent = switchState === "unknown" ? "lookup_failed" : "off";
   }
   if (consent !== "off") {
+    // Round 2.6: the 403 carries which answer refused the send, so the phone
+    // can show the right sentence: no, waiting (an unanswered summary), or
+    // unknown (the lookup failed).
     if (consent === "no" || (body.trigger === "summary" && consent !== "yes")) {
+      const answer = consent === "no" ? "no" : consent === "unanswered" ? "waiting" : "unknown";
       log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "not_confirmed" });
-      return json(403, { ok: false, error: "not_confirmed" });
+      return json(403, { ok: false, error: "not_confirmed", answer });
     }
     if (body.trigger === "stop" && consent === "unanswered") {
       const personFirstName = sanitizePersonFirstName(body.person?.firstName) ?? "";

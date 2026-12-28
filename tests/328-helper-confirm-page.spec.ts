@@ -95,6 +95,28 @@ test("an unreadable token shows the no-longer-works words", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
 });
 
+test("a failed press leaves one retry button and moves focus to the headline", async ({ page }) => {
+  await page.goto(agreeUrl("Margaret"));
+  await expect(page.getByTestId("helper-confirm-yes")).toBeVisible();
+  await page.getByTestId("helper-confirm-yes").click();
+  await expect(page.getByTestId("helper-confirm-failed")).toBeVisible();
+  await expect(page.getByTestId("helper-confirm-retry")).toBeVisible();
+  await expect(page.getByTestId("helper-confirm-yes")).toHaveCount(0);
+  await expect(page.getByTestId("helper-confirm-no")).toHaveCount(0);
+  const focused = await page.evaluate(() => document.activeElement?.textContent ?? "");
+  expect(focused).toContain("Get emails for Margaret?");
+});
+
+test("a failed stop press leaves one retry button and moves focus to the headline", async ({ page }) => {
+  await page.goto(stopUrl("Margaret"));
+  await page.getByTestId("helper-confirm-stop").click();
+  await expect(page.getByTestId("helper-confirm-failed")).toBeVisible();
+  await expect(page.getByTestId("helper-confirm-retry")).toHaveCount(1);
+  await expect(page.getByTestId("helper-confirm-stop")).toHaveCount(0);
+  const focused = await page.evaluate(() => document.activeElement?.textContent ?? "");
+  expect(focused).toContain("Stop these emails?");
+});
+
 test("a GET at /api/helper-email/confirm is refused before it can record anything", async ({ request }) => {
   // No session pass on a bare GET: the deploy gate refuses with 401, so the
   // handler (which answers 405 to a GET) is never reached and nothing about

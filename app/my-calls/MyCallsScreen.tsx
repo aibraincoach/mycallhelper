@@ -15,7 +15,7 @@ import { canListen, fixtureName, microphonePermission } from "@/lib/listening/au
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
-import { ensureHelperInvite, refreshHelperStatus } from "@/lib/helper-email/consent-client";
+import { consentStateFor, ensureHelperInvite, refreshHelperStatus } from "@/lib/helper-email/consent-client";
 import { MoreBelow } from "@/components/MoreBelow";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { HugLabel } from "@/components/HugLabel";
@@ -397,11 +397,14 @@ export function MyCallsScreen() {
   // "call" words.
   const personLine1 = helper ? helper.name : m.personAdd;
   // Issue 328 PR (2), designer round 2 (b): while the helper hasn't answered,
-  // and after a no, row line 2 says so. Yes, unknown or switched off: as today.
+  // and after a no, row line 2 says so. Yes, unknown or switched off: as
+  // today. The stored state counts only for the current address (round 2.3,
+  // 2.7).
+  const storedConsent = consentStateFor(helper);
   const consentLine2 =
-    helper && helper.helperConsentState === "waiting"
+    helper && storedConsent === "waiting"
       ? m.waitingConsent(helper.name)
-      : helper && helper.helperConsentState === "no"
+      : helper && storedConsent === "no"
         ? m.saidNo(helper.name)
         : null;
   const personLine2 =

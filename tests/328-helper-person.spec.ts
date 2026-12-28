@@ -8,11 +8,34 @@ import type { HelperRecord } from "../lib/db";
 
 type Post = (url: string, body: object) => Promise<{ status: number; body: unknown }>;
 
+const CONSENT_KEYS = [
+  "helperConsentEmail",
+  "helperConsentTicket",
+  "helperConsentState",
+  "helperConsentAskedAt",
+  "helperConsentCheckedAt",
+  "helperConsentInviteSentAt",
+  "helperConsentSwitchOn",
+] as const;
+
 function memoryStore(helper: HelperRecord | undefined) {
   let current = helper;
   return {
     load: async () => current,
     save: async (next: HelperRecord) => {
+      current = next;
+    },
+    update: async (match: { email: string; ticket?: string }, patch: Record<string, unknown>) => {
+      if (!current) return false;
+      if (current.email.trim().toLowerCase() !== match.email.trim().toLowerCase()) return false;
+      if (match.ticket !== undefined && current.helperConsentTicket !== match.ticket) return false;
+      current = { ...current, ...patch };
+      return true;
+    },
+    clear: async () => {
+      if (!current) return;
+      const next = { ...current };
+      for (const key of CONSENT_KEYS) delete (next as Record<string, unknown>)[key];
       current = next;
     },
     get: () => current,
@@ -159,4 +182,183 @@ test("a rejected ticket is forgotten so the next opening invites again", async (
   });
   await refreshHelperStatus(store, async () => ({ status: 401, body: { ok: false } }));
   expect(store.get()?.helperConsentTicket).toBeUndefined();
+});
+
+// PR (2), round 2.1: a replaced helper is never written back.
+test("an answer that lands after a replacement changes nothing", async () => {
+  const sarah = { ...HELPER };
+  const tom = { name: "Tom", email: "tom@example.test", phone: "" };
+  const store = memoryStore(sarah);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const slow: Post = async () => {
+    await gate;
+    return { status: 200, body: { ok: true, id: "m9", ticket: "sarah-ticket" } };
+  };
+  const pending = ensureHelperInvite(store, slow);
+  // While the invite travels, the person replaces Sarah with Tom.
+  store.save(tom);
+  release();
+  await pending;
+  expect(store.get()).toEqual(tom);
+});
+
+test("a status that lands after a replacement changes nothing", async () => {
+  const sarah = {
+    ...HELPER,
+    helperConsentEmail: HELPER.email,
+    helperConsentTicket: "t1",
+    helperConsentState: "waiting" as const,
+    helperConsentAskedAt: new Date().toISOString(),
+  };
+  const tom = { name: "Tom", email: "tom@example.test", phone: "" };
+  const store = memoryStore(sarah);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const pending = refreshHelperStatus(store, async () => {
+    await gate;
+    return { status: 200, body: { ok: true, status: "no" } };
+  });
+  store.save(tom);
+  release();
+  await pending;
+  expect(store.get()).toEqual(tom);
+});
+
+test("a status for an old ticket changes nothing", async () => {
+  const first = {
+    ...HELPER,
+    helperConsentEmail: HELPER.email,
+    helperConsentTicket: "t1",
+    helperConsentState: "waiting" as const,
+    helperConsentAskedAt: new Date().toISOString(),
+  };
+  const store = memoryStore(first);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const pending = refreshHelperStatus(store, async () => {
+    await gate;
+    return { status: 200, body: { ok: true, status: "no" } };
+  });
+  // A newer ticket lands while the old answer travels.
+  store.save({ ...first, helperConsentTicket: "t2" });
+  release();
+  await pending;
+  const saved = store.get();
+  expect(saved?.helperConsentTicket).toBe("t2");
+  expect(saved?.helperConsentState).toBe("waiting");
+});
+
+// PR (2), round 2.2: a sent invitation is sent once; only failures retry daily.
+test("a sent invitation is never sent again, even the next day", async () => {
+  const store = memoryStore({
+    ...HELPER,
+    helperConsentEmail: HELPER.email,
+    helperConsentTicket: "t1",
+    helperConsentState: "waiting" as const,
+    helperConsentAskedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+    helperConsentInviteSentAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+  });
+  let posts = 0;
+  await ensureHelperInvite(store, async () => {
+    posts += 1;
+    return { status: 200, body: {} };
+  });
+  expect(posts).toBe(0);
+});
+
+test("a failed invite without a ticket is tried again the next day", async () => {
+  const store = memoryStore({
+    ...HELPER,
+    helperConsentEmail: HELPER.email,
+    helperConsentAskedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+  });
+  let posts = 0;
+  await ensureHelperInvite(store, async () => {
+    posts += 1;
+    return okInvite("t9")("x", {});
+  });
+  expect(posts).toBe(1);
+  expect(store.get()?.helperConsentTicket).toBe("t9");
+});
+
+test("an old ticket asks the invite route again, once; a yes sends nothing", async () => {
+  const store = memoryStore({
+    ...HELPER,
+    helperConsentEmail: HELPER.email,
+    helperConsentTicket: "expired-ticket",
+    helperConsentState: "yes" as const,
+    helperConsentAskedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+    helperConsentInviteSentAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+  await refreshHelperStatus(store, async () => ({ status: 401, body: { ok: false } }));
+  expect(store.get()?.helperConsentTicket).toBeUndefined();
+  let invites = 0;
+  let inviteBody: unknown = null;
+  await ensureHelperInvite(store, async (url, body) => {
+    invites += 1;
+    inviteBody = body;
+    return { status: 200, body: { ok: true, answer: "yes", ticket: "fresh" } };
+  });
+  expect(invites).toBe(1);
+  expect(store.get()?.helperConsentState).toBe("yes");
+  expect(store.get()?.helperConsentTicket).toBe("fresh");
+  expect(inviteBody).toBeTruthy();
+});
+
+// PR (2), round 2.3: a new address drops the old answer first.
+test("a failed invite for a new address keeps no old state and no old ticket", async () => {
+  const store = memoryStore({
+    ...HELPER,
+    email: "new@example.test",
+    helperConsentEmail: HELPER.email,
+    helperConsentTicket: "old-ticket",
+    helperConsentState: "yes" as const,
+    helperConsentAskedAt: new Date().toISOString(),
+    helperConsentInviteSentAt: new Date().toISOString(),
+  });
+  await ensureHelperInvite(store, async () => ({ status: 503, body: { ok: false, error: "send_failed" } }));
+  const saved = store.get();
+  expect(saved?.helperConsentEmail).toBe("new@example.test");
+  expect(saved?.helperConsentTicket).toBeUndefined();
+  expect(saved?.helperConsentState).toBeUndefined();
+  expect(saved?.helperConsentInviteSentAt).toBeUndefined();
+});
+
+// PR (2), round 2.5: one request at a time per address.
+test("two invites at once send a single request", async () => {
+  const store = memoryStore({ ...HELPER });
+  let posts = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const slow: Post = async () => {
+    posts += 1;
+    await gate;
+    return { status: 200, body: { ok: true, id: "m1", ticket: "t" } };
+  };
+  const both = Promise.all([ensureHelperInvite(store, slow), ensureHelperInvite(store, slow)]);
+  await new Promise((r) => setTimeout(r, 50));
+  release();
+  await both;
+  expect(posts).toBe(1);
+});
+
+// PR (2), round 2.11: French and Spanish drafts, still unreviewed.
+test("fr uses fraude and es uses usted in the confirm words", async () => {
+  const { fr } = await import("../lib/i18n/fr");
+  const { es } = await import("../lib/i18n/es");
+  const frWords = Object.values(fr.helperConfirm).map((v) => (typeof v === "function" ? v("X") : v));
+  for (const w of frWords) expect(w).not.toMatch(/arnaque/i);
+  const esWords = Object.values(es.helperConfirm).map((v) => (typeof v === "function" ? v("X") : v));
+  for (const w of esWords) expect(w).not.toMatch(/escríbeme|recibirás|tienes/i);
+  expect(es.helperConfirm.yesButton).toBe("Sí, escríbame");
+  expect(es.helperConfirm.tryAgain).toBe("Inténtelo de nuevo");
 });
