@@ -96,20 +96,47 @@ export function formatEmailTime(startTime: string, timeZone?: string, now: Date 
   return utc ? `${text} ${t.email.utcZone}` : text;
 }
 
-/** Adjust the instant by the bounded difference between the two time-zone tables. */
-function deviceAdjustedStartTime(startTime: string, timeZone?: string, offset?: number): string {
+/** Format the device's wall time when its offset differs from the server's table.
+ * The ordinary formatter is the fallback for UTC, matching offsets, or unusable data.
+ */
+function deviceAdjustedEmailTime(startTime: string, timeZone: string | undefined, offset: number | undefined, now: Date, t: Messages): string | undefined {
   if (typeof offset !== "number" || !Number.isInteger(offset) || offset < -720 || offset > 840 ||
-      !validTimeZone(timeZone)) return startTime;
-  const start = new Date(startTime);
-  const zoneOffset = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
-    .formatToParts(start).find(part => part.type === "timeZoneName")?.value;
-  const match = /^GMT([+-])(\d{2}):(\d{2})$/.exec(zoneOffset ?? "");
-  if (zoneOffset !== "GMT" && !match) return startTime;
-  const serverOffset = match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
-  const difference = offset - serverOffset;
-  if (Math.abs(difference) > 60 || difference === 0) return startTime;
-  const adjusted = new Date(start.getTime() + difference * 60_000);
-  return Number.isFinite(adjusted.getTime()) ? adjusted.toISOString() : startTime;
+      !validTimeZone(timeZone) || timeZone === "UTC" || timeZone === "Etc/UTC") return undefined;
+  try {
+    const start = new Date(startTime);
+    const zoneOffset = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+      .formatToParts(start).find(part => part.type === "timeZoneName")?.value;
+    const match = /^GMT([+-])(\d{2}):(\d{2})$/.exec(zoneOffset ?? "");
+    if (zoneOffset !== "GMT" && !match) return undefined;
+    const serverOffset = match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
+    const difference = offset - serverOffset;
+    if (Math.abs(difference) > 60 || difference === 0) return undefined;
+
+    // Represent the device's wall clock as UTC. Formatting a shifted instant
+    // back in the zone can cross a clock change and apply the wrong offset.
+    const wall = new Date(start.getTime() + offset * 60_000);
+    const wallNow = new Date(now.getTime() + offset * 60_000);
+    if (!Number.isFinite(wall.getTime()) || !Number.isFinite(wallNow.getTime())) return undefined;
+    const locale = localeOf(t) || "en-US";
+    const options: Intl.DateTimeFormatOptions = {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      ...(wall.getUTCFullYear() !== wallNow.getUTCFullYear() ? { year: "numeric" } : {}),
+      timeZoneName: "longGeneric",
+    };
+    const zoneName = new Intl.DateTimeFormat(locale, { ...options, timeZone })
+      .formatToParts(start).find(part => part.type === "timeZoneName")?.value;
+    if (!zoneName) return undefined;
+    const parts = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).formatToParts(wall);
+    if (!parts.some(part => part.type === "timeZoneName")) return undefined;
+    return parts.map(part => part.type === "timeZoneName" ? zoneName : part.value).join("").replace(/\u202f/g, " ");
+  } catch {
+    // The device offset is advisory; a bad table or formatter must not stop mail.
+    return undefined;
+  }
 }
 
 const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'>\]])?/gi;
@@ -248,8 +275,10 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
   const W = t.email;
   const name = sanitizePersonFirstName(input.personFirstName);
   const words = name ? W.named : W.noName;
-  const startTime = deviceAdjustedStartTime(input.startTime, input.timeZone, input.utcOffsetMinutes);
-  const values = { personName: name ?? "", time: formatEmailTime(startTime, input.timeZone, input.now, t) };
+  const now = input.now ?? new Date();
+  const time = deviceAdjustedEmailTime(input.startTime, input.timeZone, input.utcOffsetMinutes, now, t) ??
+    formatEmailTime(input.startTime, input.timeZone, now, t);
+  const values = { personName: name ?? "", time };
   const say = (template: string, extra: Record<string, string> = {}) => fill(template, { ...values, ...extra });
 
   const summary = input.trigger === "summary";

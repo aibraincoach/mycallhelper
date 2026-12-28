@@ -188,7 +188,7 @@ test.describe("live-site helper email language", () => {
     await page.route("**/api/helper-email", async (route) => {
       const body = route.request().postDataJSON();
       requestLang = body.lang;
-      expect(body.utcOffsetMinutes).toBe(await page.evaluate(start => -new Date(start).getTimezoneOffset(), call.startTime));
+      expect(body.utcOffsetMinutes).toBe(await page.evaluate(start => 0 - new Date(start).getTimezoneOffset(), call.startTime));
       expect(body.when).toBeUndefined();
       const result = await send(body);
       sent.push(...result.sent);

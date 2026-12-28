@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
-import { formatEmailTime } from "../lib/server/helper-email/compose";
+import { composeHelperEmail, formatEmailTime } from "../lib/server/helper-email/compose";
+import { localeOf, messages } from "../lib/i18n";
 import { handleHelperEmailRequest, resetHelperEmailCapsForTests } from "../lib/server/helper-email/route-handler";
 import { resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 
@@ -97,7 +98,71 @@ test.describe("route: the device time", () => {
     expect(sent[0].text).toContain(formatEmailTime(WINTER, "UTC"));
   });
 
+  for (const zone of ["UTC", "Etc/UTC"]) {
+    test(`${zone} keeps the unadjusted call time even with a device offset`, async () => {
+      const { status, sent } = await send({ timeZone: zone, utcOffsetMinutes: 60 });
+      expect(status).toBe(200);
+      expect(sent).toHaveLength(1);
+      const time = formatEmailTime(WINTER, zone);
+      expect(time).toContain("10:42 PM");
+      expect(sent[0].text).toContain(time);
+      expect(sent[0].html).toContain(time);
+    });
+  }
+
 });
+
+// The runner's zone table may already contain a rule the device has, or may
+// still have the earlier rule. Derive the server offset from its calendar fields.
+function serverOffsetAt(instant: string, zone: string): number {
+  const date = new Date(instant);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: zone, year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23",
+  }).formatToParts(date).map(({ type, value }) => [type, Number(value)]));
+  const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+  return (wall - date.getTime()) / 60_000;
+}
+
+const boundaryCases = [
+  { label: "Edmonton before the spring change", zone: EDMONTON, start: "2027-03-14T08:30:00Z", offset: -360, wall: "2027-03-14T02:30:00Z", now: "2027-03-14T12:00:00Z", year: false },
+  { label: "Edmonton after the spring change", zone: EDMONTON, start: "2027-03-14T09:30:00Z", offset: -420, wall: "2027-03-14T02:30:00Z", now: "2027-03-14T12:00:00Z", year: false },
+  { label: "London before the spring change", zone: "Europe/London", start: "2027-03-28T00:30:00Z", offset: 60, wall: "2027-03-28T01:30:00Z", now: "2027-03-28T12:00:00Z", year: false },
+  { label: "St John's before the spring change", zone: "America/St_Johns", start: "2027-03-14T05:00:00Z", offset: -150, wall: "2027-03-14T02:30:00Z", now: "2027-03-14T12:00:00Z", year: false },
+  { label: "device new year", zone: EDMONTON, start: "2027-01-01T06:30:00Z", offset: -360, wall: "2027-01-01T00:30:00Z", now: "2027-01-01T06:30:00Z", year: false },
+  { label: "device previous year", zone: EDMONTON, start: "2027-01-01T05:30:00Z", offset: -360, wall: "2026-12-31T23:30:00Z", now: "2027-01-01T06:30:00Z", year: true },
+] as const;
+
+for (const c of boundaryCases) {
+  test(`${c.label}: device wall time and year in all three languages`, () => {
+    const serverOffset = serverOffsetAt(c.start, c.zone);
+    expect(Math.abs(serverOffset - c.offset), "server and device tables at most one hour apart").toBeLessThanOrEqual(60);
+    for (const lang of ["en", "fr", "es"] as const) {
+      const t = messages(lang);
+      const locale = localeOf(t) || "en-US";
+      const input = { trigger: "stop" as const, startTime: c.start, verdict: "stop" as const, reasons: [R_CODE], timeZone: c.zone, now: new Date(c.now) };
+      const actual = composeHelperEmail({ ...input, utcOffsetMinutes: c.offset }, t);
+      // The hard-coded wall clock and year above are independent of the server's
+      // offset table. Use its locale-specific zone label and formatting pattern.
+      const options: Intl.DateTimeFormatOptions = {
+        weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit",
+        ...(c.year ? { year: "numeric" } : {}), timeZoneName: "longGeneric",
+      };
+      const zoneName = new Intl.DateTimeFormat(locale, { ...options, timeZone: c.zone })
+        .formatToParts(new Date(c.start)).find(part => part.type === "timeZoneName")?.value;
+      expect(zoneName, lang).toBeTruthy();
+      const expected = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" })
+        .formatToParts(new Date(c.wall)).map(part => part.type === "timeZoneName" ? zoneName : part.value).join("").replace(/\u202f/g, " ");
+      expect(actual.text, lang).toContain(expected);
+      expect(actual.html, lang).toContain(expected);
+      // An equal server offset or no usable offset must keep the old email byte for byte.
+      const baseline = composeHelperEmail(input, t);
+      expect(composeHelperEmail({ ...input, utcOffsetMinutes: serverOffset }, t), lang).toEqual(baseline);
+      expect(composeHelperEmail({ ...input, utcOffsetMinutes: serverOffset + 61 }, t), lang).toEqual(baseline);
+      if (c.offset === serverOffset) expect(actual, lang).toEqual(baseline);
+    }
+  });
+}
 
 test("STOP: the posted email carries the device's UTC offset at the call start", async ({ page }) => {
   const posted: Array<{ call: { startTime: string }; timeZone?: string; utcOffsetMinutes?: number; when?: string }> = [];
@@ -112,6 +177,6 @@ test("STOP: the posted email carries the device's UTC offset at the call start",
   await expect.poll(() => posted.length, { timeout: 10_000 }).toBe(1);
   const body = posted[0];
   expect(typeof body.timeZone).toBe("string");
-  expect(body.utcOffsetMinutes).toBe(await page.evaluate(start => -new Date(start).getTimezoneOffset(), body.call.startTime));
+  expect(body.utcOffsetMinutes).toBe(await page.evaluate(start => 0 - new Date(start).getTimezoneOffset(), body.call.startTime));
   expect(body.when).toBeUndefined();
 });
