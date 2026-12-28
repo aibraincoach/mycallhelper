@@ -20,6 +20,8 @@ const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Bo
 
 /** The "More below" pill at its largest, with its gap; one line of the opening text at 100%. */
 const PILL_ROOM_PX = 56;
+/** The transparent edge of the fade above the pill. */
+const PILL_FADE_PX = 24;
 const WHY_LINE_PX = 18 * 1.35;
 
 type Fields = Required<HelperFields>;
@@ -55,6 +57,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
 
   const nameRef = useRef<HTMLInputElement>(null);
   const nameFieldRef = useRef<HTMLDivElement>(null);
+  const firstNameErrorRef = useRef<HTMLParagraphElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
@@ -76,31 +79,66 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       const css = getComputedStyle(root);
       const scale = parseFloat(css.getPropertyValue("--text-scale")) || 1;
       const room = root.clientHeight - (parseFloat(css.scrollPaddingTop) || 0) - height - PILL_ROOM_PX;
-      const pinned = room >= 3 * WHY_LINE_PX * scale;
+      const firstNameError = firstNameErrorRef.current;
+      const name = nameRef.current;
+      // Issue 534: the box and its explanation need room above the full fade.
+      const validationRoom = firstNameError && name
+        ? firstNameError.getBoundingClientRect().bottom - name.getBoundingClientRect().top + PILL_FADE_PX
+        : 0;
+      const pinned = room >= Math.max(3 * WHY_LINE_PX * scale, validationRoom);
       if (!pinned) dock.dataset.dock = "flow";
       root.style.setProperty("--welcome-dock-h", pinned ? `${height}px` : "0px");
       root.classList.toggle("welcome-dock-active", pinned);
       setDockH(pinned ? height : 0);
     };
-    publish();
+    const measure = () => {
+      const message = firstNameErrorRef.current;
+      const name = nameRef.current;
+      if (message && name) {
+        // Measure the usual size against the room with Save in flow. Only shrink
+        // if even that room cannot hold the box and the complete message.
+        delete message.dataset.compact;
+        const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+        const room = root.clientHeight - top - PILL_ROOM_PX - PILL_FADE_PX;
+        if (message.getBoundingClientRect().bottom - name.getBoundingClientRect().top > room) {
+          message.dataset.compact = "true";
+        }
+      }
+      publish();
+    };
+    measure();
     const observer = new ResizeObserver(publish);
     observer.observe(dock);
-    window.addEventListener("resize", publish);
-    const settings = new MutationObserver(publish);
+    window.addEventListener("resize", measure);
+    const settings = new MutationObserver(measure);
     settings.observe(root, { attributes: true, attributeFilter: ["data-text-step"] });
     return () => {
       observer.disconnect();
       settings.disconnect();
-      window.removeEventListener("resize", publish);
+      window.removeEventListener("resize", measure);
       root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
     };
-  }, [editMode]);
+  }, [editMode, error]);
 
   useEffect(() => {
     if (!error) return;
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
+    // Issue 534: the first-name-only message sits under Their name, so the empty box and the message can both be in view.
     const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
+    if (error.firstNameOnly && field.current && input.current && firstNameErrorRef.current) {
+      const root = document.documentElement;
+      const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+      const dock = actionsRef.current;
+      const dockHeight = dock && dock.dataset.dock !== "flow" ? dock.getBoundingClientRect().height : 0;
+      const bottom = root.clientHeight - dockHeight - PILL_ROOM_PX - PILL_FADE_PX;
+      // Start with the label, moving up only as far as the complete message requires.
+      const fieldTop = field.current.getBoundingClientRect().top;
+      const messageBottom = firstNameErrorRef.current.getBoundingClientRect().bottom;
+      window.scrollBy({ top: Math.max(Math.floor(fieldTop - top), Math.ceil(messageBottom - bottom)), behavior: "instant" });
+      input.current.focus({ preventScroll: true });
+      return;
+    }
     field.current?.scrollIntoView({ block: "nearest" });
     // At large text the field can be taller than the room above the bar: what went wrong comes first.
     field.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
@@ -218,13 +256,22 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   autoComplete="off"
                   value={fields.name}
                   disabled={!loaded}
-                  aria-invalid={error?.name ? "true" : "false"}
-                  aria-describedby={describedBy(nameHintId, error?.name && nameErrorId)}
+                  aria-invalid={error?.name || error?.firstNameOnly ? "true" : "false"}
+                  aria-describedby={describedBy(
+                    nameHintId,
+                    error?.name && nameErrorId,
+                    error?.firstNameOnly && personNameErrorId,
+                  )}
                   onChange={(event) => update("name")(event.target.value)}
                 />
                 {error?.name ? (
                   <p id={nameErrorId} className={styles.fieldError} role="alert" data-testid="name-error">
                     {w.nameError}
+                  </p>
+                ) : null}
+                {error?.firstNameOnly ? (
+                  <p id={personNameErrorId} ref={firstNameErrorRef} className={styles.fieldError} data-pill-keep role="alert" data-testid="person-first-name-error">
+                    {w.firstNameOnlyError}
                   </p>
                 ) : null}
               </div>
@@ -286,16 +333,10 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                     maxLength={PERSON_FIRST_NAME_MAX}
                     value={fields.personFirstName}
                     disabled={!loaded}
-                    aria-invalid={error?.firstNameOnly ? "true" : "false"}
-                    aria-describedby={describedBy(personNameHintId, error?.firstNameOnly && personNameErrorId)}
+                    aria-describedby={describedBy(personNameHintId)}
                     data-testid="person-first-name"
                     onChange={(event) => update("personFirstName")(event.target.value)}
                   />
-                  {error?.firstNameOnly ? (
-                    <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
-                      {w.firstNameOnlyError}
-                    </p>
-                  ) : null}
                 </div>
               ) : null}
 
