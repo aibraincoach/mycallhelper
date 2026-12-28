@@ -590,7 +590,7 @@ export const fr: Messages = {
       chipNotes: "Notes ▾",
       chipEverything: "Tous les mots ▾",
       saidJustNow: "DIT À L'INSTANT",
-      saidNothingYet: "Les mots s'afficheront ici.",
+      saidNothingYet: "Les mots s'écriront ici.",
       tabNotes: "Notes",
       tabEverything: "Tous les mots",
       everythingLabel: "Tout ce qui a été dit",
@@ -680,7 +680,7 @@ export const fr: Messages = {
         p3: "Puis appelez une personne de confiance à un numéro que vous connaissez déjà.",
       },
       recorded: {
-        q: "L'appel est-il enregistré?",
+        q: "Est-ce enregistré?",
         p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
         p3: "Vos notes sont gardées sur cet appareil, dans ce navigateur, et nulle part ailleurs. Le navigateur peut quand même les effacer, par exemple si vous effacez l'historique de navigation ou si l'appareil n'a plus d'espace. Si vous avez ajouté une personne, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
         sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
