@@ -207,8 +207,6 @@ function V4Timer() {
 export function ListeningScreen() {
   const t = useT();
   const words = t.listening;
-  // Issue 14 (PLAN decision 2): the language is fixed for the call once listening starts.
-  const lang = resolveClientLang();
   const tRef = useRef(t);
   const router = useRouter();
   const [partial, setPartial] = useState("");
@@ -1265,7 +1263,7 @@ export function ListeningScreen() {
       },
       },
       // Issue 103: after a reload into a long call, the saved notes stay on screen past the first cut.
-      { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current, lang },
+      { restoredNotes: callRef.current?.notes ?? [], initialState: levelRef.current, lang: callRef.current?.lang ?? "en" },
     );
     checkRef.current = client;
     if (textRef.current.trim()) client.updateText(runningText(), true, textRef.current.length);
