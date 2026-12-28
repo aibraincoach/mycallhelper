@@ -17,7 +17,8 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
     await page.goto("/welcome?mode=edit");
     await waitForHydration(page);
 
-    await page.getByLabel("Your first name (optional)").fill("Margaret");
+    const firstName = page.getByLabel("Your first name (optional)");
+    await firstName.fill("Margaret");
     await page.getByRole("button", { name: "Save" }).click();
 
     const theirName = page.getByLabel("Their name");
@@ -65,6 +66,10 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
       };
     });
 
+    expect(await message.evaluate((el) => getComputedStyle(el).fontSize)).toBe(await page.getByTestId("helper-form").evaluate((form) => getComputedStyle(form).fontSize));
+    await expect(theirName).toHaveAttribute("aria-invalid", "true");
+    await expect(firstName).not.toHaveAttribute("aria-invalid", "true");
+    expect(await firstName.getAttribute("aria-describedby")).not.toContain(await message.getAttribute("id"));
     expect(pos.nameTop, "Their name top").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
     expect(pos.nameBottom, "Their name above Save bar").toBeLessThanOrEqual(pos.actionsTop + 0.5);
     expect(pos.nameLeft, "Their name left").toBeGreaterThanOrEqual(0);
@@ -85,7 +90,7 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
     // Measurements show that the whole field fits at every requested size.
     expect(pos.labelTop, "Their name label").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
     expect(pos.hintTop, "Their name example").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
-    expect(pos.pinned).toBe(!(width === 320 && textStep === 4));
+    expect(pos.pinned).toBe(!(width === 320 && textStep >= 2));
     await theirName.fill("Pat");
     await expect(message).toHaveCount(0);
     await expect(page.getByTestId("welcome-actions")).toHaveCSS("position", "fixed");

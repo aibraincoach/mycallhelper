@@ -128,12 +128,6 @@
   scroll-margin-bottom: 76px;
 }
 
-/* Issue 534: use the existing field-help text size for this longer explanation. */
-.firstNameError {
-  font-size: calc(16px * var(--text-scale));
-  line-height: 1.25;
-}
-
 .hint {
   margin: 0;
   font-size: calc(16px * var(--text-scale));

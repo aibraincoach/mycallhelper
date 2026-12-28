@@ -241,7 +241,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   autoComplete="off"
                   value={fields.name}
                   disabled={!loaded}
-                  aria-invalid={error?.name ? "true" : "false"}
+                  aria-invalid={error?.name || error?.firstNameOnly ? "true" : "false"}
                   aria-describedby={describedBy(
                     nameHintId,
                     error?.name && nameErrorId,
@@ -255,7 +255,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   </p>
                 ) : null}
                 {error?.firstNameOnly ? (
-                  <p id={personNameErrorId} ref={firstNameErrorRef} className={`${styles.fieldError} ${styles.firstNameError}`} role="alert" data-testid="person-first-name-error">
+                  <p id={personNameErrorId} ref={firstNameErrorRef} className={styles.fieldError} data-pill-keep role="alert" data-testid="person-first-name-error">
                     {w.firstNameOnlyError}
                   </p>
                 ) : null}
@@ -318,8 +318,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                     maxLength={PERSON_FIRST_NAME_MAX}
                     value={fields.personFirstName}
                     disabled={!loaded}
-                    aria-invalid={error?.firstNameOnly ? "true" : "false"}
-                    aria-describedby={describedBy(personNameHintId, error?.firstNameOnly && personNameErrorId)}
+                    aria-describedby={describedBy(personNameHintId)}
                     data-testid="person-first-name"
                     onChange={(event) => update("personFirstName")(event.target.value)}
                   />
