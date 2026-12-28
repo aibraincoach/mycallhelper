@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { en, emailLang, messages, type Lang, type ReviewedFlags } from "../lib/i18n";
 import { frReviewed } from "../lib/i18n/fr.reviewed";
 import { composeHelperEmail, formatEmailTime } from "../lib/server/helper-email/compose";
@@ -111,13 +112,6 @@ test("no dictionary string contains a literal ${ or {NB}, and composed emails ha
   }
 });
 
-test("the live flags: a French call's email is English while email.* is unreviewed", () => {
-  const unreviewed = EMAIL_KEYS.filter((k) => !frReviewed[k as keyof typeof frReviewed]);
-  if (unreviewed.length === 0) test.skip(true, "every French email key is reviewed now");
-  expect(emailLang("fr")).toBe("en");
-  expect(emailLang("es")).toBe("en");
-});
-
 // The route, end to end on the server side: the body's lang reaches the composer.
 const SECRET = "playwright-test-session-secret";
 function authedRequest(body: object) {
@@ -129,31 +123,83 @@ function authedRequest(body: object) {
   });
 }
 
-test("route: a French call's email (lang: fr) goes out wholly in English while email.* is unreviewed", async () => {
-  resetPaidRouteBucketsForTests();
-  resetHelperEmailCapsForTests();
-  process.env.SESSION_SECRET = SECRET;
-  process.env.HELPER_EMAIL_ENABLED = "on";
-  process.env.RESEND_API_KEY = "test-key";
-  const sent: Array<{ subject: string; text: string }> = [];
-  const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
-    sent.push(JSON.parse(String(init?.body)));
-    return new Response(JSON.stringify({ id: "x" }), { status: 200 });
-  }) as typeof fetch;
-  const body = {
-    callId: `call-${Date.now()}-fr1234`,
-    trigger: "stop",
-    helper: { name: "Sarah", email: "delivered@resend.dev" },
-    call: { startTime: new Date(Date.now() - 60_000).toISOString(), verdict: "stop", reasons: INPUT.reasons },
-    timeZone: "UTC",
-    lang: "fr",
-  };
-  const gate = guardPaidRoute(authedRequest(body), "helper_email");
-  if (!gate.ok) throw new Error("gate");
-  const res = await handleHelperEmailRequest(authedRequest(body), gate.clientKey, { fetchImpl, log: () => {} });
-  expect(res.status).toBe(200);
-  expect(sent).toHaveLength(1);
-  const expected = emailLang("fr") === "fr" ? messages("fr") : en;
-  expect(sent[0].subject).toBe(expected.email.noName.subjectStop);
-  expect(sent[0].text.startsWith(expected.email.noName.opening)).toBe(true);
+test.describe("live-site helper email language", () => {
+  let previousEnv: string | undefined;
+  test.beforeEach(() => {
+    previousEnv = process.env.VERCEL_ENV;
+    process.env.VERCEL_ENV = "production";
+    resetPaidRouteBucketsForTests();
+    resetHelperEmailCapsForTests();
+    process.env.SESSION_SECRET = SECRET;
+    process.env.HELPER_EMAIL_ENABLED = "on";
+  });
+  test.afterEach(() => {
+    if (previousEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousEnv;
+  });
+
+  async function send(body: object) {
+    const sent: Array<{ subject: string; text: string; html: string }> = [];
+    const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ id: "x" }), { status: 200 });
+    }) as typeof fetch;
+    const gate = guardPaidRoute(authedRequest(body), "helper_email");
+    if (!gate.ok) throw new Error("gate");
+    const res = await handleHelperEmailRequest(authedRequest(body), gate.clientKey, {
+      fetchImpl, apiKey: "test-key", log: () => {},
+    });
+    return { res, sent };
+  }
+
+  for (const lang of ["fr", "es"] as const) {
+    test(`route: ${lang} sends an English email on the live site`, async () => {
+      const startTime = new Date(Date.now() - 60_000).toISOString();
+      const body = {
+        callId: `call-${Date.now()}-${lang}1234`,
+        trigger: "stop",
+        helper: { name: "Sarah", email: "delivered@resend.dev" },
+        call: { startTime, verdict: "stop", reasons: INPUT.reasons },
+        timeZone: "UTC",
+        lang,
+      };
+      const { res, sent } = await send(body);
+      expect(res.status).toBe(200);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject(composeHelperEmail({ ...INPUT, startTime, timeZone: "UTC" }, en));
+    });
+  }
+
+  test("saved French call sends an English email from the browser on the live site", async ({ page }) => {
+    const call = {
+      id: `call-${Date.now()}-savedfr`, startTime: new Date(Date.now() - 60_000).toISOString(),
+      length: 60, title: "Bank call", about: [], notes: [], fullText: "read me the code",
+      verdict: "stop", reasons: INPUT.reasons, todoStates: {}, falseAlarm: false, hungUp: true, lang: "fr",
+    };
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async (record) => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      await db.putCall(record);
+      await db.setHelper({ name: "Sarah", email: "delivered@resend.dev", phone: "" });
+    }, call);
+    const sent: Array<{ subject: string; text: string; html: string }> = [];
+    let requestLang: string | undefined;
+    await page.route("**/api/helper-email", async (route) => {
+      const body = route.request().postDataJSON();
+      requestLang = body.lang;
+      const result = await send(body);
+      sent.push(...result.sent);
+      await route.fulfill({ status: result.res.status, contentType: "application/json", body: await result.res.text() });
+    });
+    await page.goto(`${APP}call?id=${call.id}`);
+    await waitForHydration(page);
+    await page.getByTestId("call-more").click();
+    await page.getByTestId("email-helper").click();
+    await expect(page.getByTestId("email-helper-status")).toContainText("Emailed to Sarah");
+    expect(requestLang).toBe("fr");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].subject).toBe(en.email.noName.subjectSummary);
+    expect(sent[0].text.startsWith(en.email.noName.opening)).toBe(true);
+  });
 });
