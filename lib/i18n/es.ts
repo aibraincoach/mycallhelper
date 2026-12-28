@@ -300,7 +300,7 @@ export const es: Messages = {
     drawingBlock: "Bloquear",
     drawingAllow: "Permitir",
     continue: "Permitir el micrófono",
-    blocked: "Micrófono bloqueado. Por favor actívelo con el ícono junto a la dirección web y presione Intentar de nuevo.",
+    blocked: "Micrófono bloqueado. Por favor actívelo con el ícono junto a la dirección web y pulse Intentar de nuevo.",
     blockedLink: "Presioné Bloquear por error",
   },
 
