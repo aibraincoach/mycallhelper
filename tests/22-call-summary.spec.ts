@@ -50,10 +50,10 @@ test("call summary screen after a stubbed summary request", async ({ page }) => 
   await expect(page.getByTestId("verdict-card")).toContainText("No warning signs");
 });
 // Issue 228: fr/es summary requests carry the call's language; en sends nothing (unchanged).
-for (const lang of ["fr", "es", "en"] as const) {
-  test(`a ${lang} call's summary request carries ${lang === "en" ? "no language (unchanged)" : `lang ${lang} and no line text`}`, async ({ page }) => {
+for (const [lang, screenLang] of [["fr", "fr"], ["es", "es"], ["en", "en"], ["fr", "en"], ["en", "fr"], [undefined, "es"]] as const) {
+  test(`a ${lang ?? "legacy English"} call on a ${screenLang} screen requests its own language`, async ({ page }) => {
     const { previewLang } = await import("./i18n-helpers");
-    await previewLang(page, lang);
+    await previewLang(page, screenLang);
     const bodies: string[] = [];
     await page.route("**/api/summary", async (route) => {
       bodies.push(route.request().postData() ?? "");
@@ -64,10 +64,11 @@ for (const lang of ["fr", "es", "en"] as const) {
       });
     });
     await page.goto(MY_CALLS);
-    await page.evaluate(async () => {
+    await page.evaluate(async (lang) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       await db.putCall({
         id: "call-summary-lang",
+        lang,
         startTime: new Date().toISOString(),
         length: 60,
         title: "",
@@ -80,13 +81,13 @@ for (const lang of ["fr", "es", "en"] as const) {
         falseAlarm: false,
         hungUp: false,
       });
-    });
+    }, lang);
     await page.goto(`${APP}call?id=call-summary-lang&writing=1`);
     await expect.poll(() => bodies.length).toBeGreaterThan(0);
     for (const body of bodies) {
       const parsed = JSON.parse(body) as Record<string, unknown>;
       expect(body).not.toMatch(/French|Spanish|français|español/i);
-      if (lang === "en") expect(Object.keys(parsed)).not.toContain("lang");
+      if (!lang || lang === "en") expect(Object.keys(parsed)).not.toContain("lang");
       else expect(parsed.lang).toBe(lang);
     }
   });
