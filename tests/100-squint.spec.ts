@@ -1267,8 +1267,15 @@ test("squint sabotage can't hear: hide and white-on-white camouflage fail", asyn
   await page.evaluate(() =>
     (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"),
   );
-  await expect(page.getByTestId("status-quiet")).toBeVisible({ timeout: 10_000 });
+  const card = page.getByTestId("status-quiet");
+  await expect(card).toBeVisible({ timeout: 10_000 });
   await freezeMotion(page);
+  // Issue 530: camouflage the card's edge and surrounding text too, so the now-quiet bar isn't compared against artificial ring contrast.
+  await page.addStyleTag({ content: CAMO_CSS('[data-testid="status-quiet"]') });
+  await expect(card).toBeInViewport();
+  await expect(card.getByRole("heading")).toBeInViewport();
+  expect(await selectorRect(page, '[data-testid="status-quiet"] h2')).not.toBeNull();
+  expect(await testIdRect(page, "listen-bar")).not.toBeNull();
   await sabotageHideAndCamo(page, "quiet", '[data-testid="status-quiet"] h2', '[data-testid="listen-bar"]');
 });
 
