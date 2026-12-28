@@ -8,11 +8,12 @@ import { seedSettings, waitForHydration } from "./helpers";
 const MESSAGE =
   "Please add their name and email first. Your first name goes only in the email to them.";
 
-test("after Save with only a first name, Their name and the message are both in view at 320 and 200%", async ({
+for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568, 4], [360, 640, 0], [390, 844, 0], [390, 844, 4]]) {
+test(`after Save at ${width}x${height} step ${textStep}, show as much of Their name as fits`, async ({
   page,
 }, testInfo) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.setViewportSize({ width, height });
+  await seedSettings(page, { textStep, contrast: "normal" });
   await page.goto("/welcome?mode=edit");
   await waitForHydration(page);
 
@@ -29,7 +30,10 @@ test("after Save with only a first name, Their name and the message are both in 
   await page.screenshot({ path: testInfo.outputPath("settled.png") });
 
   const pos = await page.evaluate(() => {
-    const name = document.querySelector('input[name="name"]')!.getBoundingClientRect();
+    const input = document.querySelector<HTMLInputElement>('input[name="name"]')!;
+    const name = input.getBoundingClientRect();
+    const label = input.labels![0].getBoundingClientRect();
+    const hint = input.parentElement!.querySelector('[data-hint]')!.getBoundingClientRect();
     const alert = [...document.querySelectorAll('[role="alert"]')].find((el) =>
       (el.textContent ?? "").includes("Please add their name and email first."),
     )!.getBoundingClientRect();
@@ -43,6 +47,9 @@ test("after Save with only a first name, Their name and the message are both in 
     const moreVisible = moreStyle.visibility === "visible" && Number(moreStyle.opacity) > 0;
     const fadeTop = fade.display === "none" ? pill.top : moreBox.bottom - parseFloat(fade.height);
     return {
+      labelTop: label.top,
+      hintTop: hint.top,
+      pinned: getComputedStyle(document.querySelector('[data-testid="welcome-actions"]')!).position === "fixed",
       moreVisible,
       moreTop: Math.min(pill.top, fadeTop),
       nameTop: name.top,
@@ -75,4 +82,17 @@ test("after Save with only a first name, Their name and the message are both in 
     expect(pos.nameBottom, "Their name above More below and its fade").toBeLessThanOrEqual(pos.moreTop + 0.5);
     expect(pos.alertBottom, "message above More below and its fade").toBeLessThanOrEqual(pos.moreTop + 0.5);
   }
+  const availableBottom = Math.min(pos.viewH, pos.actionsTop, pos.moreVisible ? pos.moreTop : pos.viewH);
+  console.log({ width, height, textStep, ...pos, availableBottom });
+  if (pos.alertBottom - pos.labelTop <= availableBottom - pos.barBottom) {
+    expect(pos.labelTop, "Their name label when it fits").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
+    expect(pos.hintTop, "Their name example when it fits").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
+  }
+  if (width === 390 && textStep === 0) expect(pos.pinned).toBe(true);
+  await theirName.fill("Pat");
+  await expect(message).toHaveCount(0);
+  if (width === 390 && textStep === 0) {
+    await expect(page.getByTestId("welcome-actions")).toHaveCSS("position", "fixed");
+  }
 });
+}
