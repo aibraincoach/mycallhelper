@@ -12,7 +12,7 @@ import type { Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
 import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
-import { endCall, newListeningWrites } from "@/lib/listening/end-call";
+import { endCall, newListeningWrites, summaryUrl } from "@/lib/listening/end-call";
 import { formatElapsed, listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, callOutcome, cardReason, shownNotes, type LevelState } from "@/lib/listening/level";
 import { addReasons, type Signs } from "@/lib/listening/warning-signs";
@@ -878,7 +878,7 @@ export function ListeningScreen() {
         // Wait only for the last words and check, never storage. No words or an
         // existing STOP: show the buttons and count at the press.
         setAfterCall({
-          url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
+          url: summaryUrl(call.id),
           hungUp,
           warning,
           count: 5,
@@ -1498,7 +1498,7 @@ export function ListeningScreen() {
     if (!call) return;
     setAfterStop(false);
     setAfterCall({
-      url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
+      url: summaryUrl(call.id),
       hungUp: hungUpAtEndRef.current,
       warning: true,
       count: 0,
@@ -1518,7 +1518,7 @@ export function ListeningScreen() {
       // hungUp and warning as they really are (no Well done unless I hung up
       // was pressed on a warning).
       setAfterCall({
-        url: `/call?id=${encodeURIComponent(call.id)}&writing=1`,
+        url: summaryUrl(call.id),
         hungUp: hungUpAtEndRef.current,
         warning: levelRef.current.level !== "ok",
         count: 5,

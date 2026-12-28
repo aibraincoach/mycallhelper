@@ -22,6 +22,27 @@ export function writeProofText(name: string, text: string): void {
   fs.writeFileSync(proofPath(name), text.endsWith("\n") ? text : `${text}\n`);
 }
 
+/**
+ * Local noon today. A call seeded an hour before this stays on today in the
+ * first hour after midnight, when "one hour ago" would otherwise be yesterday.
+ */
+export function todayNoon(): Date {
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
+  return noon;
+}
+
+/**
+ * Pin the page clock to today's local noon. Timers stay real, so waits and
+ * hydration still run. Call this before the first navigation, and seed from
+ * the same noon so the page and the stored call share one clock.
+ */
+export async function pinPageToTodayNoon(page: Page): Promise<Date> {
+  const noon = todayNoon();
+  await page.clock.setFixedTime(noon);
+  return noon;
+}
+
 /** Put a settings object in localStorage before the app's scripts run. */
 export async function seedSettings(page: Page, settings: Settings): Promise<void> {
   await page.addInitScript((value) => {

@@ -5,6 +5,11 @@ import { createPendingWrites, finishCall, type PendingWrites } from "@/lib/liste
 
 export type EndCallRouter = { push: (url: string) => void };
 
+/** The summary address a person opens after hang-up. */
+export function summaryUrl(callId: string): string {
+  return `/call?id=${encodeURIComponent(callId)}&writing=1`;
+}
+
 export type EndCallListen = {
   callId: string;
   startedAt: number;
@@ -44,7 +49,7 @@ export async function endCall(input: {
     return;
   }
   listen.clearBar();
-  router.push(`/call?id=${encodeURIComponent(listen.callId)}&writing=1`);
+  router.push(summaryUrl(listen.callId));
 }
 
 /** Fresh pending-write tracker for a listening session. */

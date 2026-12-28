@@ -88,6 +88,7 @@ for (const surface of SURFACES)
           for (const line of SAMPLE_LINES.slice(0, state.lines)) await say(page, line);
           // V4: "Say this first" / "I said it" is gone; the note is the calm content.
           await expect(page.getByTestId(state.testId)).toBeVisible({ timeout: 10_000 });
+          if (state.name === "stop") await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
           if (state.name !== "stop") await expect(page.getByTestId("note")).toHaveCount(state.name === "careful" ? 2 : 1);
           // Let the live fit settle (it re-runs on the next frame after changes).
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -598,6 +599,7 @@ test.describe("short wide shared container", () => {
       await openScripted(page, { helper: SARAH });
       for (const line of SAMPLE_LINES) await say(page, line);
       await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const m = await page.evaluate(() => {
         const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
@@ -676,6 +678,7 @@ test.describe("short wide shared container", () => {
     });
     for (const line of SAMPLE_LINES.slice(1)) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const m = await page.evaluate(() => {
       const rect = (el: Element) => {
