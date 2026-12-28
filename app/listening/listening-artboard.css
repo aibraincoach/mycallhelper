@@ -25,7 +25,7 @@
   flex: none;
 }
 
-@media (max-width: 499px) {
+@media (max-width: 499.98px) {
   [data-text-step="3"] .listening[data-reminder="on"] .hearing-line,
   [data-text-step="4"] .listening[data-reminder="on"] .hearing-line {
     display: none;
@@ -115,7 +115,7 @@
   }
 }
 
-@media (max-width: 499px) {
+@media (max-width: 499.98px) {
   .notes {
     padding: var(--space-3) var(--space-4) var(--space-4);
   }
@@ -186,7 +186,7 @@
   line-height: 1.35;
 }
 
-@media (max-width: 499px) {
+@media (max-width: 499.98px) {
   .reference-wide {
     display: none;
   }

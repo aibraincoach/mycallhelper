@@ -1126,7 +1126,7 @@ main.page:has(.listening) {
   }
 }
 
-@media (max-width: 499px) {
+@media (max-width: 499.98px) {
   /* PM decision 8: phone Advice padding 12px. */
   .advice {
     padding: var(--space-3);
@@ -1240,7 +1240,7 @@ main.page:has(.listening) {
 
 /* Phones at 175%+ in calm: the reminder, in its short form, takes the status
    card's place while it shows; the card comes back after "I said it". */
-@media (max-width: 499px) {
+@media (max-width: 499.98px) {
   [data-text-step="3"] .reminder-long,
   [data-text-step="4"] .reminder-long {
     display: none;
@@ -1301,7 +1301,7 @@ main.page:has(.listening) {
   height: 0.95em;
 }
 
-@media (max-width: 499px) {
+@media (max-width: 499.98px) {
   .status-card-careful {
     padding: var(--space-3);
   }
@@ -1471,7 +1471,7 @@ main.page:has(.listening) {
   }
 }
 
-@media (max-width: 499px) {
+@media (max-width: 499.98px) {
   /* §0 rule 8: phones at 175%+ in calm hide the "I'm listening…" line. Slice 26
      (designer 01:24Z): the reference card is no longer hidden here; it follows
      the live fit (it goes only when the newest note would be cut off). */

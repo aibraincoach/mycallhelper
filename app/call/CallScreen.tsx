@@ -10,6 +10,7 @@ import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { SavedTabs } from "@/components/SavedTabs";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import { CallNotFound } from "./CallNotFound";
+import { PHONE_QUERY } from "@/lib/phone-query";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -114,9 +115,6 @@ function VerdictIcon({ verdict }: { verdict: Verdict }) {
     </svg>
   );
 }
-
-/** Main's phone width (globals.css and Welcome use the same query). */
-const PHONE_QUERY = "(max-width: 499.98px)";
 
 export function CallScreen() {
   const t = useT();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PHONE_QUERY } from "./use-live-fit";
+import { PHONE_QUERY } from "../phone-query";
 
 /** Phones (under 500px) at 175% or 200% text: the packet's "phones at 175% and above" rules. */
 export function usePhoneBigText(): boolean {

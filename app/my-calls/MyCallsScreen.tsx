@@ -10,6 +10,7 @@ import { callIsStillRunning, deleteAllCalls, deleteUnfinishedSamples, getAllCall
 import { SAVE_FAILED } from "@/lib/summary/display";
 import { askBrowserToKeepCalls, hasFinishedRealCall } from "@/lib/keep-calls";
 import { isFirstVisitDone } from "@/lib/firstVisit";
+import { PHONE_QUERY } from "@/lib/phone-query";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
@@ -305,7 +306,7 @@ export function MyCallsScreen() {
   };
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 499.98px)");
+    const mq = window.matchMedia(PHONE_QUERY);
     const apply = () => setIsPhone(mq.matches);
     apply();
     mq.addEventListener("change", apply);
