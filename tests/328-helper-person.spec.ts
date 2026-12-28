@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ensureHelperInvite, refreshHelperStatus } from "../lib/helper-email/consent-client";
+import { consentStateFor, ensureHelperInvite, refreshHelperStatus } from "../lib/helper-email/consent-client";
 import type { HelperRecord } from "../lib/db";
 
 // Issue 328 PR (2), the person's side: invite once per address per day, status
@@ -16,6 +16,7 @@ const CONSENT_KEYS = [
   "helperConsentCheckedAt",
   "helperConsentInviteSentAt",
   "helperConsentSwitchOn",
+  "helperConsentStatusUnknown",
 ] as const;
 
 function memoryStore(helper: HelperRecord | undefined) {
@@ -25,18 +26,21 @@ function memoryStore(helper: HelperRecord | undefined) {
     save: async (next: HelperRecord) => {
       current = next;
     },
-    update: async (match: { email: string; ticket?: string }, patch: Record<string, unknown>) => {
+    update: async (match: { email: string; ticket?: string; checkedAt?: string }, patch: Record<string, unknown>) => {
       if (!current) return false;
       if (current.email.trim().toLowerCase() !== match.email.trim().toLowerCase()) return false;
-      if (match.ticket !== undefined && current.helperConsentTicket !== match.ticket) return false;
+      if ("ticket" in match && current.helperConsentTicket !== match.ticket) return false;
+      if ("checkedAt" in match && current.helperConsentCheckedAt !== match.checkedAt) return false;
       current = { ...current, ...patch };
       return true;
     },
-    clear: async () => {
-      if (!current) return;
+    clear: async (email?: string) => {
+      if (!current) return false;
+      if (email && (current.email !== email || current.helperConsentEmail === email)) return false;
       const next = { ...current };
       for (const key of CONSENT_KEYS) delete (next as Record<string, unknown>)[key];
       current = next;
+      return true;
     },
     get: () => current,
   };
@@ -194,7 +198,7 @@ test("a no becomes a yes when the server says so", async () => {
   expect(posts).toBe(1);
 });
 
-test("a rejected ticket is forgotten so the next opening invites again", async () => {
+test("a rejected ticket renews during the same opening", async () => {
   const store = memoryStore({
     ...HELPER,
     helperConsentEmail: HELPER.email,
@@ -202,8 +206,10 @@ test("a rejected ticket is forgotten so the next opening invites again", async (
     helperConsentState: "waiting",
     helperConsentAskedAt: new Date().toISOString(),
   });
-  await refreshHelperStatus(store, async () => ({ status: 401, body: { ok: false } }));
-  expect(store.get()?.helperConsentTicket).toBeUndefined();
+  await refreshHelperStatus(store, async (url) => url.endsWith("/status")
+    ? { status: 401, body: { ok: false } }
+    : { status: 200, body: { ok: true, id: "m1", ticket: "new" } });
+  expect(store.get()?.helperConsentTicket).toBe("new");
 });
 
 // PR (2), round 2.1: a replaced helper is never written back.
@@ -319,11 +325,10 @@ test("an old ticket asks the invite route again, once; a yes sends nothing", asy
     helperConsentAskedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
     helperConsentInviteSentAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
   });
-  await refreshHelperStatus(store, async () => ({ status: 401, body: { ok: false } }));
-  expect(store.get()?.helperConsentTicket).toBeUndefined();
   let invites = 0;
   let inviteBody: unknown = null;
-  await ensureHelperInvite(store, async (url, body) => {
+  await refreshHelperStatus(store, async (url, body) => {
+    if (url.endsWith("/status")) return { status: 401, body: { ok: false } };
     invites += 1;
     inviteBody = body;
     return { status: 200, body: { ok: true, answer: "yes", ticket: "fresh" } };
@@ -332,6 +337,8 @@ test("an old ticket asks the invite route again, once; a yes sends nothing", asy
   expect(store.get()?.helperConsentState).toBe("yes");
   expect(store.get()?.helperConsentTicket).toBe("fresh");
   expect(inviteBody).toBeTruthy();
+  await ensureHelperInvite(store, async () => { invites++; return { status: 503, body: {} }; });
+  expect(invites).toBe(1);
 });
 
 // PR (2), round 2.3: a new address drops the old answer first.
@@ -372,6 +379,67 @@ test("two invites at once send a single request", async () => {
   await both;
   expect(posts).toBe(1);
 });
+
+test("a conditional clear leaves a replacement's fields intact", async () => {
+  const tom = { ...HELPER, name: "Tom", email: "tom@example.test", helperConsentEmail: "tom@example.test", helperConsentTicket: "tom-ticket" };
+  const store = memoryStore({ ...HELPER, helperConsentEmail: "older@example.test" });
+  const clear = async (email?: string) => {
+    await store.save(tom);
+    if (email && store.get()?.email !== email) return false;
+    await store.clear();
+    return true;
+  };
+  await ensureHelperInvite({ ...store, clear }, async () => ({ status: 503, body: {} }));
+  expect(store.get()?.helperConsentTicket).toBe("tom-ticket");
+});
+
+test("two status refreshes at once recheck the new record inside the lock", async () => {
+  const store = memoryStore({ ...HELPER, helperConsentEmail: HELPER.email, helperConsentState: "waiting", helperConsentTicket: "t" });
+  let checks = 0;
+  const post: Post = async () => {
+    checks++;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    return { status: 200, body: { status: "yes" } };
+  };
+  await Promise.all([refreshHelperStatus(store, post), refreshHelperStatus(store, post)]);
+  expect(checks).toBe(1);
+});
+
+test("an invitation drops its old snapshot if the last status check changed before the lock", async () => {
+  const store = memoryStore({ ...HELPER, helperConsentEmail: HELPER.email });
+  let loads = 0;
+  let invites = 0;
+  const load = async () => {
+    const helper = await store.load();
+    if (++loads === 1 && helper) {
+      await store.save({ ...helper, helperConsentCheckedAt: new Date().toISOString(), helperConsentState: "no" });
+    }
+    return helper;
+  };
+  await ensureHelperInvite({ ...store, load }, async () => {
+    invites++;
+    return { status: 200, body: { ok: true, answer: "no", ticket: "new" } };
+  });
+  expect(invites).toBe(0);
+});
+
+for (const failure of ["network", "503", "unknown"] as const) {
+  test(`a ${failure} status attempt counts for five minutes and hides the old answer`, async () => {
+    const store = memoryStore({ ...HELPER, helperConsentEmail: HELPER.email, helperConsentState: "no", helperConsentTicket: "t" });
+    let checks = 0;
+    const post: Post = async () => {
+      checks++;
+      if (failure === "network") throw new Error("network");
+      return failure === "503" ? { status: 503, body: {} } : { status: 200, body: { status: "unknown" } };
+    };
+    await refreshHelperStatus(store, post);
+    expect(store.get()?.helperConsentState).toBe("no");
+    expect(consentStateFor(store.get())).toBeUndefined();
+    expect(store.get()?.helperConsentCheckedAt).toBeTruthy();
+    await refreshHelperStatus(store, post);
+    expect(checks).toBe(1);
+  });
+}
 
 // PR (2), round 2.11: French and Spanish drafts, still unreviewed.
 test("fr uses fraude and es uses usted in the confirm words", async () => {

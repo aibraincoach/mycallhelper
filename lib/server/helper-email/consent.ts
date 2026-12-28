@@ -304,7 +304,9 @@ export function verifyStatusTicket(
   secret = getSessionSecret(),
 ): { ok: true; claims: StatusTicketClaims } | { ok: false } {
   const verified = verifyLabeledToken(ticket, STATUS_TICKET_LABEL, now, secret);
-  if (!verified.ok || verified.expired) return { ok: false };
+  // A status ticket can only read an answer. A good signature remains valid
+  // across the old 30-day expiry, so a waiting helper is not invited again.
+  if (!verified.ok) return { ok: false };
   if (typeof verified.payload.email !== "string") return { ok: false };
   return { ok: true, claims: { email: verified.payload.email } };
 }

@@ -411,9 +411,9 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, cardRef, endR
           </p>
         ) : null}
         {stopEmail.phase === "notConfirmed" ? (
-          <HelperEmailStatus testId="stop-email-status">
+          <p className="v4-stop-email" data-testid="stop-email-status">
             {e.notConfirmed(stopEmail.helperName)}
-          </HelperEmailStatus>
+          </p>
         ) : null}
         {/* G5 default: the false alarm stays as a white underlined text link under the card. */}
         <button

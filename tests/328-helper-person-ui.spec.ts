@@ -53,7 +53,7 @@ const FILLED_CALL = {
 test.describe("328 person side", () => {
   test("a waiting helper shows the waiting line on My calls", async ({ page }) => {
     await page.route("**/api/helper-email/status", async (route) => {
-      await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) });
+      await route.fulfill({ status: 200, json: { ok: true, status: "waiting" } });
     });
     await seedHelper(page, waitingHelper());
     await expect(page.getByTestId("helper-line")).toContainText(
@@ -62,6 +62,7 @@ test.describe("328 person side", () => {
   });
 
   test("a helper who said no shows the no line on My calls", async ({ page }) => {
+    await page.route("**/api/helper-email/status", (route) => route.fulfill({ status: 200, json: { ok: true, status: "no" } }));
     await seedHelper(page, { ...waitingHelper(), helperConsentState: "no" });
     await expect(page.getByTestId("helper-line")).toContainText(
       "Sarah asked not to get emails. I'll still tell you to call them.",
@@ -72,6 +73,49 @@ test.describe("328 person side", () => {
     await page.route("**/api/helper-email/status", () => new Promise(() => {}));
     await seedHelper(page, waitingHelper());
     await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.", { timeout: 10_000 });
+  });
+
+  test.describe("invalid status ticket", () => {
+    test.use({ allowedConsoleErrors: [/401/] });
+    for (const state of ["waiting", "yes", "no"] as const) {
+      test(`opening My calls renews an invalid ticket once from ${state}`, async ({ page }) => {
+        let invites = 0;
+        await page.route("**/api/helper-email/status", (route) => route.fulfill({ status: 401, json: { ok: false, error: "invalid_ticket" } }));
+        await page.route("**/api/helper-email/invite", (route) => {
+          invites++;
+          return route.fulfill({ status: 200, json: { ok: true, answer: "yes", ticket: "new-ticket" } });
+        });
+        await seedHelper(page, { ...waitingHelper(), helperConsentState: state, helperConsentInviteSentAt: new Date().toISOString() });
+        await expect.poll(async () => page.evaluate(async () => {
+          const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+          return (await db.getHelper()).helperConsentTicket;
+        })).toBe("new-ticket");
+        expect(invites).toBe(1);
+      });
+    }
+  });
+
+  test("a saved call picks up the in-flight My calls status answer", async ({ page }) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/api/helper-email/status", async (route) => {
+      await gate;
+      await route.fulfill({ status: 200, json: { ok: true, status: "yes" } });
+    });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async ({ call, helper }) => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      await db.putCall(call);
+      await db.setHelper(helper);
+    }, { call: FILLED_CALL, helper: waitingHelper() });
+    await page.reload();
+    await page.getByTestId("call-row").click();
+    await expect(page.getByTestId("email-helper-blocked")).toContainText("Waiting for Sarah's yes.");
+    release();
+    await expect(page.getByTestId("email-helper-blocked")).toHaveCount(0);
+    await page.getByTestId("call-more").click();
+    await expect(page.getByTestId("email-helper")).toBeVisible();
   });
 
   test("a hanging invite does not slow down Save", async ({ page }) => {
@@ -103,6 +147,20 @@ test.describe("328 person side", () => {
     await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.");
   });
 
+  test("the database consent clear does not erase a replacement's ticket", async ({ page }) => {
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    const saved = await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      await db.setHelper({ name: "Sarah", email: "sarah@example.test", phone: "", helperConsentEmail: "older@example.test" });
+      const replacement = db.setHelper({ name: "Tom", email: "tom@example.test", phone: "", helperConsentEmail: "tom@example.test", helperConsentTicket: "tom-ticket" });
+      const clear = db.clearHelperConsent("sarah@example.test");
+      await Promise.all([replacement, clear]);
+      return db.getHelper();
+    });
+    expect(saved).toMatchObject({ name: "Tom", helperConsentEmail: "tom@example.test", helperConsentTicket: "tom-ticket" });
+  });
+
   // The status poll answers 503 with no contact key here; that is the app's normal answer.
   test.describe("switch off", () => {
     test.use({ allowedConsoleErrors: [/503/] });
@@ -132,11 +190,21 @@ test.describe("328 person side", () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       await db.putCall(call);
       await db.setHelper(helper);
-    }, { call: FILLED_CALL, helper: waitingHelper() });
+    }, { call: FILLED_CALL, helper: { ...waitingHelper(), helperConsentCheckedAt: new Date().toISOString() } });
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
     // Always visible where the emailed line stands, menu never opened.
     await expect(page.getByTestId("email-helper-blocked")).toContainText("Waiting for Sarah's yes.");
+    const blocked = page.getByTestId("email-helper-blocked");
+    const facts = page.getByTestId("call-facts");
+    await expect(facts).not.toContainText("Waiting for Sarah's yes.");
+    await expect(blocked).toHaveAttribute("role", "status");
+    const factsBox = await facts.boundingBox();
+    const blockedBox = await blocked.boundingBox();
+    expect(blockedBox!.y).toBeGreaterThanOrEqual(factsBox!.y + factsBox!.height - 1);
+    expect(await blocked.evaluate((line) => getComputedStyle(line).fontSize)).toBe(
+      await facts.evaluate((line) => getComputedStyle(line).fontSize),
+    );
     await expect(page.getByTestId("call-menu")).toHaveCount(0);
   });
 
@@ -193,7 +261,7 @@ test.describe("328 person side", () => {
   // contact key in this environment; that error is the app's normal answer.
   test.describe("help switch", () => {
     test.use({ allowedConsoleErrors: [/503/] });
-    test("Help names Resend only while the switch is on", async ({ page }) => {
+    test("Help omits the new Resend sentence even with a stored switch-on flag", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       // checkedAt now: My calls must not phone home and overwrite the switch.
       await seedHelper(page, {
@@ -204,7 +272,8 @@ test.describe("328 person side", () => {
       await page.goto("/help");
       await waitForHydration(page);
       await page.getByTestId("help-q-recorded").click();
-      await expect(page.getByTestId("help-a-recorded")).toContainText("It keeps their email address so they can say yes");
+      await page.waitForTimeout(300);
+      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address so they can say yes");
 
       await seedHelper(page, { name: "Sarah", email: CONSENT_MAIL, phone: "" });
       await page.goto("/help");
@@ -243,7 +312,13 @@ test.describe("328 person side", () => {
         "Sarah asked not to get emails, so I didn't email them.",
         { timeout: 10_000 },
       );
+      await expect(page.getByTestId("stop-email-status").locator("svg")).toHaveCount(0);
       await expect(page.getByTestId("stop-call")).toBeVisible();
+      await expect.poll(async () => page.evaluate(async () => {
+        const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+        const helper = await db.getHelper();
+        return [helper.helperConsentEmail, helper.helperConsentState, helper.helperConsentSwitchOn];
+      })).toEqual([SARAH.email, "no", true]);
     });
   });
 });

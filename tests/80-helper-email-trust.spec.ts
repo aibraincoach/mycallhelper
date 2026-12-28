@@ -372,63 +372,72 @@ test.describe("Welcome: the person's first name", () => {
   const WELCOME = "/welcome";
   const EDIT = "/welcome?mode=edit";
 
-  test("saves, reloads in edit mode, and is sent with the STOP email", async ({ page }) => {
-    await page.goto(`${WELCOME}?mode=edit`);
-    await waitForHydration(page);
-    await page.getByLabel("Their name").fill("Sarah");
-    await page.getByLabel("Their email").fill("sarah@example.com");
-    await page.getByLabel("Your first name (optional)").fill("  Margaret ");
-    await page.getByRole("button", { name: "Save" }).click();
-    // Saving the form lands on My calls (comment in WelcomeScreen.finish).
-    await page.waitForURL(/\/my-calls$/);
-    const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
-    expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
-
-    await page.goto(EDIT);
-    await waitForHydration(page);
-    await expect(page.getByLabel("Your first name (optional)")).toHaveValue("Margaret");
-    await expect(page.getByLabel("Your first name (optional)")).toHaveAttribute("maxlength", "30");
-
-    const posted: Array<Record<string, any>> = [];
-    await routeChecks(page, sampleReply);
-    await page.route("**/api/helper-email", async (route) => {
-      posted.push(route.request().postDataJSON());
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+  test.describe("while the recipient confirmation switch is off", () => {
+    test.use({ allowedConsoleErrors: [/503/] });
+    test.beforeEach(async ({ page }) => {
+      await page.route("**/api/helper-email/invite", (route) => route.fulfill({ status: 503, json: { ok: false, error: "disabled" } }));
     });
-    await openScripted(page);
-    for (const line of SAMPLE_LINES) await say(page, line);
-    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-    await expect.poll(() => posted.length, { timeout: 10_000 }).toBe(1);
-    expect(posted[0].person).toEqual({ firstName: "Margaret" });
-    expect(posted[0].call.title).toBeUndefined();
-  });
+    const savedMargaret = {
+      name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret",
+      helperConsentEmail: "sarah@example.com", helperConsentAskedAt: expect.any(String), helperConsentSwitchOn: false,
+    };
 
-  test("a first name with no helper asks for the helper, keeps the name and saves nothing", async ({ page }) => {
-    await page.goto(`${WELCOME}?mode=edit`);
-    await waitForHydration(page);
-    const firstName = page.getByLabel("Your first name (optional)");
-    await firstName.fill("Margaret");
-    await page.getByRole("button", { name: "Save" }).click();
-    const error = page.getByTestId("person-first-name-error");
-    await expect(error).toHaveText("Please add their name and email first. Your first name goes only in the email to them.");
-    await expect(error).toHaveAttribute("role", "alert");
-    await expect(firstName).toHaveAttribute("aria-invalid", "true");
-    expect(await firstName.getAttribute("aria-describedby")).toContain(await error.getAttribute("id"));
-    // Focus goes to the first empty helper box.
-    await expect(page.getByLabel("Their name")).toBeFocused();
-    await expect(page.getByTestId("email-error")).toHaveCount(0);
-    await expect(firstName).toHaveValue("Margaret");
-    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
-    const stored = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
-    expect(stored).toBeUndefined();
-    // Fixed by adding the helper: saves with the name.
-    await page.getByLabel("Their name").fill("Sarah");
-    await page.getByLabel("Their email").fill("sarah@example.com");
-    await page.getByRole("button", { name: "Save" }).click();
-    // Saving the form lands on My calls (comment in WelcomeScreen.finish).
-    await page.waitForURL(/\/my-calls$/);
-    const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
-    expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
+    test("saves, reloads in edit mode, and is sent with the STOP email", async ({ page }) => {
+      await page.goto(`${WELCOME}?mode=edit`);
+      await waitForHydration(page);
+      await page.getByLabel("Their name").fill("Sarah");
+      await page.getByLabel("Their email").fill("sarah@example.com");
+      await page.getByLabel("Your first name (optional)").fill("  Margaret ");
+      await page.getByRole("button", { name: "Save" }).click();
+      // Saving the form lands on My calls (comment in WelcomeScreen.finish).
+      await page.waitForURL(/\/my-calls$/);
+      await expect.poll(() => page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper())).toEqual(savedMargaret);
+
+      await page.goto(EDIT);
+      await waitForHydration(page);
+      await expect(page.getByLabel("Your first name (optional)")).toHaveValue("Margaret");
+      await expect(page.getByLabel("Your first name (optional)")).toHaveAttribute("maxlength", "30");
+
+      const posted: Array<Record<string, any>> = [];
+      await routeChecks(page, sampleReply);
+      await page.route("**/api/helper-email", async (route) => {
+        posted.push(route.request().postDataJSON());
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+      });
+      await openScripted(page);
+      for (const line of SAMPLE_LINES) await say(page, line);
+      await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+      await expect.poll(() => posted.length, { timeout: 10_000 }).toBe(1);
+      expect(posted[0].person).toEqual({ firstName: "Margaret" });
+      expect(posted[0].call.title).toBeUndefined();
+    });
+
+    test("a first name with no helper asks for the helper, keeps the name and saves nothing", async ({ page }) => {
+      await page.goto(`${WELCOME}?mode=edit`);
+      await waitForHydration(page);
+      const firstName = page.getByLabel("Your first name (optional)");
+      await firstName.fill("Margaret");
+      await page.getByRole("button", { name: "Save" }).click();
+      const error = page.getByTestId("person-first-name-error");
+      await expect(error).toHaveText("Please add their name and email first. Your first name goes only in the email to them.");
+      await expect(error).toHaveAttribute("role", "alert");
+      await expect(firstName).toHaveAttribute("aria-invalid", "true");
+      expect(await firstName.getAttribute("aria-describedby")).toContain(await error.getAttribute("id"));
+      // Focus goes to the first empty helper box.
+      await expect(page.getByLabel("Their name")).toBeFocused();
+      await expect(page.getByTestId("email-error")).toHaveCount(0);
+      await expect(firstName).toHaveValue("Margaret");
+      await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+      const stored = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
+      expect(stored).toBeUndefined();
+      // Fixed by adding the helper: saves with the name.
+      await page.getByLabel("Their name").fill("Sarah");
+      await page.getByLabel("Their email").fill("sarah@example.com");
+      await page.getByRole("button", { name: "Save" }).click();
+      // Saving the form lands on My calls (comment in WelcomeScreen.finish).
+      await page.waitForURL(/\/my-calls$/);
+      await expect.poll(() => page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper())).toEqual(savedMargaret);
+    });
   });
 
   test("with no first name nothing extra is stored or sent", async ({ page }) => {

@@ -29,14 +29,14 @@ export const HELPER_STATUS_ROUTE = "/api/helper-email/status";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STATUS_MS = 5 * 60 * 1000;
 
-export type ConsentMatch = { email: string; ticket?: string };
+export type ConsentMatch = { email: string; ticket?: string; checkedAt?: string };
 
 export type ConsentStore = {
   load: () => Promise<HelperRecord | undefined>;
   /** Conditional consent-field patch (round 2.1); false when the record moved on. */
   update: (match: ConsentMatch, patch: Partial<HelperConsentFields>) => Promise<boolean>;
   /** Drop all consent fields (round 2.3). */
-  clear: () => Promise<void>;
+  clear: (email: string) => Promise<boolean>;
 };
 
 export type ConsentPost = (url: string, body: object) => Promise<{ status: number; body: unknown }>;
@@ -46,16 +46,16 @@ export type ConsentPost = (url: string, body: object) => Promise<{ status: numbe
 const inflight = new Map<string, Promise<void>>();
 
 async function runExclusive(email: string, body: () => Promise<void>): Promise<void> {
-  const running = inflight.get(email);
-  if (running) {
+  let running = inflight.get(email);
+  while (running) {
     try {
       await running;
     } catch {
       // The first attempt's outcome is its own; re-evaluate below.
     }
-    return body();
+    running = inflight.get(email);
   }
-  const own = body();
+  const own = Promise.resolve().then(body);
   inflight.set(email, own);
   try {
     await own;
@@ -103,7 +103,7 @@ function normEmail(value: string | undefined): string {
  */
 export function consentStateFor(helper: HelperRecord | null | undefined): "waiting" | "yes" | "no" | undefined {
   if (!helper) return undefined;
-  if (helper.helperConsentSwitchOn === false) return undefined;
+  if (helper.helperConsentSwitchOn === false || helper.helperConsentStatusUnknown) return undefined;
   if (normEmail(helper.helperConsentEmail) !== normEmail(helper.email) || !helper.email.trim()) return undefined;
   const state = helper.helperConsentState;
   return state === "waiting" || state === "yes" || state === "no" ? state : undefined;
@@ -128,35 +128,38 @@ export async function ensureHelperInvite(
   if (!helper) return;
   const email = helper.email.trim();
   if (!email) return;
-  return runExclusive(normEmail(email), () => inviteOnce(store, post, email));
+  const expected = { ticket: helper.helperConsentTicket, checkedAt: helper.helperConsentCheckedAt };
+  return runExclusive(normEmail(email), () => inviteOnce(store, post, email, expected));
 }
 
-async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string): Promise<void> {
+async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string, expected: Pick<ConsentMatch, "ticket" | "checkedAt">): Promise<void> {
   let helper: HelperRecord | undefined;
   try {
     helper = await store.load();
   } catch {
     return;
   }
-  if (!helper || normEmail(helper.email) !== normEmail(email)) return;
+  if (!helper || normEmail(helper.email) !== normEmail(email) ||
+      helper.helperConsentTicket !== expected.ticket || helper.helperConsentCheckedAt !== expected.checkedAt) return;
   const now = Date.now();
   const sameAddress = normEmail(helper.helperConsentEmail) === normEmail(email);
   if (sameAddress) {
     // Settled with its ticket: never again. Sent: once, never again. Anything
     // else: one attempt per address per day.
-    if ((helper.helperConsentState === "yes" || helper.helperConsentState === "no") && helper.helperConsentTicket) {
-      return;
-    }
+    if (helper.helperConsentTicket) return;
     if (helper.helperConsentInviteSentAt) return;
     if (sameDay(helper.helperConsentAskedAt, now)) return;
   } else {
     // Another address drops all consent fields first (round 2.3).
     try {
-      await store.clear();
+      if (!await store.clear(email)) return;
+      helper = await store.load();
+      if (!helper || normEmail(helper.email) !== normEmail(email) || normEmail(helper.helperConsentEmail) === normEmail(email)) return;
     } catch {
       return;
     }
   }
+  const match = { email, ticket: helper.helperConsentTicket, checkedAt: helper.helperConsentCheckedAt };
   let status = 0;
   let answer: Record<string, unknown> = {};
   try {
@@ -169,7 +172,7 @@ async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string)
   } catch {
     // Tried today: the next opening tries again, at most once a day.
     try {
-      await store.update({ email }, { helperConsentEmail: email, helperConsentAskedAt: new Date(now).toISOString() });
+      await store.update(match, { helperConsentEmail: email, helperConsentAskedAt: new Date(now).toISOString() });
     } catch {
       // Saving never fails because of the invite.
     }
@@ -187,6 +190,7 @@ async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string)
     patch.helperConsentSwitchOn = false;
   } else if (status === 200) {
     patch.helperConsentSwitchOn = true;
+    patch.helperConsentStatusUnknown = false;
     if (typeof answer.ticket === "string" && answer.ticket) patch.helperConsentTicket = answer.ticket;
     if (answer.answer === "yes" || answer.answer === "no") {
       patch.helperConsentState = answer.answer;
@@ -200,17 +204,15 @@ async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string)
   }
   try {
     // Lands only if the helper still holds this address (round 2.1).
-    await store.update({ email }, patch);
+    await store.update(match, patch);
   } catch {
     // Saving never fails because of the invite.
   }
 }
 
 /**
- * While waiting or yes, ask for the state at most every 5 minutes. A rejected
- * ticket is forgotten (with the sent mark) so the invite route is asked again,
- * once. A 401 also reaches state "yes": the server then answers yes and sends
- * nothing.
+ * While waiting, yes or no, ask at most every five minutes. A rejected ticket
+ * (the signing secret changed) renews once in the same opening.
  */
 export async function refreshHelperStatus(
   store: ConsentStore = dbStore,
@@ -230,14 +232,25 @@ export async function refreshHelperStatus(
   if (!ticket || (state !== "waiting" && state !== "yes" && state !== "no")) return;
   const email = helper.email.trim();
   if (!email) return;
-  const now = Date.now();
-  const checked = helper.helperConsentCheckedAt ? Date.parse(helper.helperConsentCheckedAt) : NaN;
-  if (Number.isFinite(checked) && now - checked < STATUS_MS) return;
-  return runExclusive(normEmail(email), () => statusOnce(store, post, email, ticket));
+  const checkedAt = helper.helperConsentCheckedAt;
+  return runExclusive(normEmail(email), () => statusOnce(store, post, email, ticket, checkedAt));
 }
 
-async function statusOnce(store: ConsentStore, post: ConsentPost, email: string, ticket: string): Promise<void> {
+async function statusOnce(store: ConsentStore, post: ConsentPost, email: string, ticket: string, checkedAt: string | undefined): Promise<void> {
+  let helper: HelperRecord | undefined;
+  try {
+    helper = await store.load();
+  } catch {
+    return;
+  }
+  if (!helper || normEmail(helper.email) !== normEmail(email) ||
+      normEmail(helper.helperConsentEmail) !== normEmail(email) ||
+      helper.helperConsentTicket !== ticket || helper.helperConsentCheckedAt !== checkedAt) return;
   const now = Date.now();
+  const checked = checkedAt ? Date.parse(checkedAt) : NaN;
+  if (Number.isFinite(checked) && now - checked < STATUS_MS) return;
+  const match = { email, ticket, checkedAt };
+  const attemptedAt = new Date(now).toISOString();
   let status = 0;
   let answer: Record<string, unknown> = {};
   try {
@@ -245,46 +258,43 @@ async function statusOnce(store: ConsentStore, post: ConsentPost, email: string,
     status = sent.status;
     answer = bodyObject(sent.body);
   } catch {
-    return;
+    // Failed attempts count for the same five-minute interval.
   }
   if (status === 401) {
-    // Ticket too old (or gone): forget it and the sent mark, so the invite
-    // route is asked again, once. Lands only for the same ticket (round 2.1).
+    // The signing secret changed. The old invitation link is gone too. Clear
+    // its ticket and sent mark, then renew once while still holding the lock.
     try {
-      await store.update(
-        { email, ticket },
+      const cleared = await store.update(
+        match,
         {
           helperConsentTicket: undefined,
           helperConsentInviteSentAt: undefined,
-          helperConsentCheckedAt: new Date(now).toISOString(),
+          helperConsentAskedAt: undefined,
+          helperConsentCheckedAt: attemptedAt,
+          helperConsentStatusUnknown: true,
         },
       );
+      if (cleared) await inviteOnce(store, post, email, { ticket: undefined, checkedAt: attemptedAt });
     } catch {
       // A status check never breaks the screen.
     }
     return;
   }
-  if (status !== 200) {
-    if (status === 503 && answer.error === "disabled") {
-      try {
-        await store.update(
-          { email, ticket },
-          { helperConsentSwitchOn: false, helperConsentCheckedAt: new Date(now).toISOString() },
-        );
-      } catch {
-        // A status check never breaks the screen.
-      }
-    }
-    return;
-  }
   const patch: Partial<HelperConsentFields> = {
-    helperConsentSwitchOn: true,
-    helperConsentCheckedAt: new Date(now).toISOString(),
+    helperConsentCheckedAt: attemptedAt,
+    helperConsentStatusUnknown: true,
   };
   const value = answer.status;
-  if (value === "yes" || value === "no" || value === "waiting") patch.helperConsentState = value;
+  if (status === 503 && answer.error === "disabled") patch.helperConsentSwitchOn = false;
+  if (status === 200) {
+    patch.helperConsentSwitchOn = true;
+    if (value === "yes" || value === "no" || value === "waiting") {
+      patch.helperConsentState = value;
+      patch.helperConsentStatusUnknown = false;
+    }
+  }
   try {
-    await store.update({ email, ticket }, patch);
+    await store.update(match, patch);
   } catch {
     // A status check never breaks the screen.
   }
@@ -298,7 +308,13 @@ export async function noteConsentAnswer(email: string, answer: "no" | "waiting")
   try {
     await updateHelperConsent(
       { email },
-      { helperConsentState: answer, helperConsentCheckedAt: new Date().toISOString() },
+      {
+        helperConsentEmail: email,
+        helperConsentState: answer,
+        helperConsentSwitchOn: true,
+        helperConsentStatusUnknown: false,
+        helperConsentCheckedAt: new Date().toISOString(),
+      },
     );
   } catch {
     // A refusal note never breaks the screen.

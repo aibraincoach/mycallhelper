@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, waitForHydration } from "./helpers";
+import type { Locator } from "@playwright/test";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { mintInviteToken } from "../lib/server/helper-email/consent";
 
@@ -47,12 +48,25 @@ for (const size of SIZES) {
     test("states", async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await page.setViewportSize(size);
-    const shot = async (name: string) => {
+    await seedSettings(page, { textStep: size.width === 320 ? 4 : 0, contrast: "normal" });
+    const shot = async (name: string, target?: Locator) => {
+      await expect(page.locator("html")).toHaveAttribute("data-text-step", size.width === 320 ? "4" : "0");
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(700);
       await page.screenshot({ path: testInfo.outputPath(`${name}-${tag}.png`) });
+      const bounds = await target?.boundingBox();
+      if (bounds && bounds.y + bounds.height > size.height) {
+        await target?.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: testInfo.outputPath(`${name}-scrolled-${tag}.png`) });
+      }
     };
     // A hash-only move is a same-document navigation: reload so the page reads the new link.
+    let linkNumber = 0;
     const show = async (hash: string) => {
+      // Each link state represents a fresh helper opening a mail. The real
+      // per-IP rate limit remains active and must not change these pictures.
+      await page.setExtraHTTPHeaders({ "x-vercel-forwarded-for": `2001:db8:2::${size.width}:${++linkNumber}` });
       await page.goto(`/helper/confirm${hash}`);
       await page.reload();
       await waitForHydration(page);
@@ -61,10 +75,10 @@ for (const size of SIZES) {
     // The page: agree and stop ask states.
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=agree`);
     await expect(page.getByTestId("helper-confirm-yes")).toBeVisible();
-    await shot("page-agree");
+    await shot("page-agree", page.getByTestId("helper-confirm-no"));
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=stop`);
     await expect(page.getByTestId("helper-confirm-stop")).toBeVisible();
-    await shot("page-stop");
+    await shot("page-stop", page.getByTestId("helper-confirm-stop"));
 
     // After yes and after no (the press answers 200 here).
     await page.route("**/api/helper-email/confirm", async (route) => {
@@ -88,16 +102,11 @@ for (const size of SIZES) {
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=agree`);
     await page.getByTestId("helper-confirm-yes").click();
     await expect(page.getByTestId("helper-confirm-failed")).toBeVisible();
-    await shot("page-failed");
+    await shot("page-failed", page.getByTestId("helper-confirm-retry"));
     // The real server answers 410 for an expired agree; stub it here.
-    await page.route("**/api/helper-email/confirm", async (route) => {
-      await route.fulfill({ status: 410, contentType: "application/json", body: JSON.stringify({ ok: false, error: "gone" }) });
-    });
     await show(`#t=${encodeURIComponent(token("Margaret", 31 * 24 * 60 * 60 * 1000))}&a=agree`);
-    await page.getByTestId("helper-confirm-yes").click();
     await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
     await shot("page-expired");
-    await page.unroute("**/api/helper-email/confirm");
 
     // The row: waiting and no.
     await page.goto(MY_CALLS);
@@ -145,9 +154,10 @@ for (const size of SIZES) {
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
     await expect(page.getByTestId("email-helper-blocked")).toBeVisible();
-    await shot("call-blocked");
+    await shot("call-blocked", page.getByTestId("email-helper-blocked"));
 
-    // Help: with and without the Resend sentence.
+    // Help: round 4 removes the new sentence, whether the stored switch says
+    // on or off. Show the existing Resend paragraph in both screenshots.
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       const h = await db.getHelper();
@@ -155,9 +165,10 @@ for (const size of SIZES) {
     });
     await page.goto("/help");
     await waitForHydration(page);
-    if (size.width < 600) {
+    if (size.width < 900) {
       await page.getByTestId("help-q-recorded").click();
-      await expect(page.getByTestId("help-a-recorded")).toContainText("It keeps their email address");
+      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-with");
       await page.evaluate(async () => {
         const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -167,10 +178,13 @@ for (const size of SIZES) {
       await page.reload();
       await waitForHydration(page);
       await page.getByTestId("help-q-recorded").click();
+      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     } else {
       await page.getByTestId("help-nav-recorded").click();
-      await expect(page.getByTestId("help-article")).toContainText("It keeps their email address");
+      await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
+      await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-with");
       await page.evaluate(async () => {
         const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -180,6 +194,8 @@ for (const size of SIZES) {
       await page.reload();
       await waitForHydration(page);
       await page.getByTestId("help-nav-recorded").click();
+      await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
+      await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     }
     });
@@ -190,6 +206,7 @@ for (const size of SIZES) {
     test("refused", async ({ page }, testInfo) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
+    await seedSettings(page, { textStep: size.width === 320 ? 4 : 0, contrast: "normal" });
     const stopReply = (text: string) =>
       /read me the code|install anydesk/i.test(text)
         ? {
@@ -210,8 +227,12 @@ for (const size of SIZES) {
     await openScripted(page, { helper: SARAH });
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("stop-email-status")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("stop-email-status")).toHaveText("Sarah asked not to get emails, so I didn't email them.");
+    await expect(page.locator("html")).toHaveAttribute("data-text-step", size.width === 320 ? "4" : "0");
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(700);
+    await page.getByTestId("stop-email-status").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
     await page.screenshot({ path: testInfo.outputPath(`stop-refused-${tag}.png`) });
     });
   }));

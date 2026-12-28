@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getHelper } from "@/lib/db";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
@@ -47,20 +46,6 @@ export function HelpScreen() {
   // Phone: one answer open at a time (or null when toggled shut). Laptop/iPad: active question.
   const [openPhone, setOpenPhone] = useState<HelpId | null>("start");
   const [activeWide, setActiveWide] = useState<HelpId>("start");
-  // Issue 328 PR (2), designer round 2 (d): the Resend sentence shows only
-  // while the consent switch is on, as the last contact answer said.
-  const [consentSwitchOn, setConsentSwitchOn] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    getHelper()
-      .then((helper) => {
-        if (!cancelled) setConsentSwitchOn(helper?.helperConsentSwitchOn === true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     const sync = () => {
@@ -118,7 +103,6 @@ export function HelpScreen() {
       question: q.recorded.q,
       paragraphs: [
         q.recorded.p1, n.who, n.why, n.improve, q.recorded.p3,
-        ...(consentSwitchOn ? [q.recorded.p4] : []),
         `${q.recorded.sayThisIntro}${t.format.quote(t.listening.advice.recordingLine)} ${t.welcome.sayThisNote}`,
       ],
       image: { src: "/brand/scene.svg" },

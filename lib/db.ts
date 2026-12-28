@@ -106,6 +106,8 @@ export type HelperRecord = {
   helperConsentInviteSentAt?: string;
   /** The last invite or status answer came from the switch being on. */
   helperConsentSwitchOn?: boolean;
+  /** Last status attempt could not establish the current answer. Keep the last real answer for polling. */
+  helperConsentStatusUnknown?: boolean;
 };
 
 /** The consent fields the phone's record keeps, point 9. */
@@ -118,6 +120,7 @@ export type HelperConsentFields = Pick<
   | "helperConsentCheckedAt"
   | "helperConsentInviteSentAt"
   | "helperConsentSwitchOn"
+  | "helperConsentStatusUnknown"
 >;
 
 const CONSENT_KEYS = [
@@ -128,6 +131,7 @@ const CONSENT_KEYS = [
   "helperConsentCheckedAt",
   "helperConsentInviteSentAt",
   "helperConsentSwitchOn",
+  "helperConsentStatusUnknown",
 ] as const;
 
 export type StoredSettings = {
@@ -540,7 +544,7 @@ export async function setHelper(helper: HelperRecord): Promise<void> {
  * The consent client never calls setHelper.
  */
 export async function updateHelperConsent(
-  match: { email: string; ticket?: string },
+  match: { email: string; ticket?: string; checkedAt?: string },
   patch: Partial<HelperConsentFields>,
 ): Promise<boolean> {
   const db = await openDb();
@@ -549,8 +553,13 @@ export async function updateHelperConsent(
   const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
   if (!current) return false;
   if (current.email.trim().toLowerCase() !== match.email.trim().toLowerCase()) return false;
-  if (match.ticket !== undefined && current.helperConsentTicket !== match.ticket) return false;
-  store.put({ ...current, ...patch }, SINGLE_KEY);
+  if ("ticket" in match && current.helperConsentTicket !== match.ticket) return false;
+  if ("checkedAt" in match && current.helperConsentCheckedAt !== match.checkedAt) return false;
+  const next = { ...current };
+  if (patch.helperConsentEmail && current.helperConsentEmail?.trim().toLowerCase() !== patch.helperConsentEmail.trim().toLowerCase()) {
+    for (const key of CONSENT_KEYS) delete next[key];
+  }
+  store.put({ ...next, ...patch }, SINGLE_KEY);
   await txDone(tx);
   return true;
 }
@@ -559,16 +568,18 @@ export async function updateHelperConsent(
  * Issue 328 PR (2) round 2.3: another address drops all consent fields first,
  * in the same transaction. Old records without these fields keep working.
  */
-export async function clearHelperConsent(): Promise<void> {
+export async function clearHelperConsent(email: string): Promise<boolean> {
   const db = await openDb();
   const tx = db.transaction(HELPER, "readwrite");
   const store = tx.objectStore(HELPER);
   const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
-  if (!current) return;
+  if (!current || current.email.trim().toLowerCase() !== email.trim().toLowerCase()) return false;
+  if (current.helperConsentEmail?.trim().toLowerCase() === email.trim().toLowerCase()) return false;
   const next = { ...current };
   for (const key of CONSENT_KEYS) delete next[key];
   store.put(next, SINGLE_KEY);
   await txDone(tx);
+  return true;
 }
 
 /**
@@ -643,6 +654,7 @@ const testBridge = {
   getHelper,
   setHelper,
   clearHelper,
+  clearHelperConsent,
   getStoredSettings,
   setStoredSettings,
 };

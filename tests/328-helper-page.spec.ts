@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
-import { mintInviteToken, resetConsentCacheForTests } from "../lib/server/helper-email/consent";
+import { mintInviteToken, mintStatusTicket, resetConsentCacheForTests } from "../lib/server/helper-email/consent";
 import { handleHelperEmailRequest, resetHelperEmailCapsForTests } from "../lib/server/helper-email/route-handler";
 import { handleHelperInviteRequest } from "../lib/server/helper-email/invite-handler";
 import { handleHelperConfirmRequest } from "../lib/server/helper-email/confirm-handler";
@@ -185,6 +185,12 @@ test.beforeEach(() => {
   process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
 });
 
+test.afterEach(() => {
+  process.env.RESEND_API_KEY = "";
+  process.env.RESEND_CONTACTS_API_KEY = "";
+  resetConsentCacheForTests();
+});
+
 test("the invite answer carries a status ticket; the status route answers waiting", async () => {
   const standIn = makeStandIn();
   const res = await gateCall("helper_invite", "/api/helper-email/invite", inviteBody(), standIn.fetchImpl);
@@ -314,12 +320,67 @@ test("a yes-consent STOP email ends with the Stop these emails link", async () =
   expect(res.status).toBe(200);
   expect(standIn.mail).toHaveLength(1);
   const text = standIn.mail[0].text;
+  expect(text).not.toContain("This email has no links");
+  expect(standIn.mail[0].html).not.toContain("This email has no links");
   expect(text.endsWith(`Stop these emails\n${stopLinkFromMail(text)}`)).toBe(true);
   const link = stopLinkFromMail(text);
   expect(link).toContain("/helper/confirm#t=");
   expect(link).toContain("a=stop");
   expect(standIn.mail[0].html).toContain("text-decoration:underline");
   expect(standIn.mail[0].html).toContain("Stop these emails");
+});
+
+test("only a known-on switch adds the Stop link to a STOP with a failed lookup", async () => {
+  const unknown = makeStandIn({ lookup: "fail" });
+  expect((await gateCall("helper_email", "/api/helper-email", stopBody(`call-${Date.now()}-unknown`), unknown.fetchImpl)).status).toBe(200);
+  expect(unknown.mail[0].text).not.toContain("Stop these emails");
+  expect(unknown.mail[0].text).toContain("This email has no links");
+  resetConsentCacheForTests();
+  const known = makeStandIn({ contactFail: true });
+  expect((await gateCall("helper_email", "/api/helper-email", stopBody(`call-${Date.now()}-known`), known.fetchImpl)).status).toBe(200);
+  expect(known.mail[0].text).toContain("Stop these emails");
+  expect(known.mail[0].text).not.toContain("This email has no links");
+});
+
+for (const [trigger, name, expected] of [["stop", "rate_limit_exceeded", 2], ["stop", "daily_quota_exceeded", 1], ["summary", "rate_limit_exceeded", 1]] as const) {
+  test(`Resend ${name}: ${trigger} makes ${expected} send attempt(s)`, async () => {
+    const standIn = makeStandIn();
+    standIn.contacts.set(HELPER, { email: HELPER, unsubscribed: false, properties: { helper_consent: { type: "string", value: "yes" } } });
+    let attempts = 0;
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/emails") && ++attempts === 1) {
+        return new Response(JSON.stringify({ name }), { status: 429, headers: { "retry-after": "0" } });
+      }
+      return standIn.fetchImpl(input, init);
+    }) as typeof fetch;
+    const res = await gateCall("helper_email", "/api/helper-email", stopBody(`call-${Date.now()}-retry`, trigger), fetchImpl);
+    expect(attempts).toBe(expected);
+    expect(res.status).toBe(expected === 2 ? 200 : 503);
+    expect(standIn.mail).toHaveLength(expected === 2 ? 1 : 0);
+  });
+}
+
+test("STOP waits at most one second and never retries a second rate-limit response", async () => {
+  delete process.env.RESEND_CONTACTS_API_KEY;
+  const attempts: number[] = [];
+  const fetchImpl = (async () => {
+    attempts.push(Date.now());
+    return new Response(JSON.stringify({ name: "rate_limit_exceeded" }), { status: 429, headers: { "retry-after": "10" } });
+  }) as typeof fetch;
+  const res = await gateCall("helper_email", "/api/helper-email", stopBody(`call-${Date.now()}-again`), fetchImpl);
+  expect(res.status).toBe(503);
+  expect(attempts).toHaveLength(2);
+  expect(attempts[1] - attempts[0]).toBeGreaterThanOrEqual(900);
+  expect(attempts[1] - attempts[0]).toBeLessThan(2_000);
+});
+
+test("a waiting helper's 31-day-old status ticket still reads the answer without an invitation", async () => {
+  const standIn = makeStandIn();
+  const ticket = mintStatusTicket(HELPER, Date.now() - 31 * 24 * 60 * 60 * 1000, SECRET);
+  const response = await gateCall("helper_status", "/api/helper-email/status", { ticket }, standIn.fetchImpl);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ ok: true, status: "waiting" });
+  expect(standIn.mail).toHaveLength(0);
 });
 
 function stopLinkFromMail(text: string): string {

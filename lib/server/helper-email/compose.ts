@@ -267,7 +267,7 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
   // it cannot keep "This email has no links and no attachments." Only that
   // first sentence goes; the heading and the money-codes-passwords warning
   // stay in their usual place in normal colour, ahead of the muted ask block.
-  if (!input.consentAsk) {
+  if (!input.consentAsk && !input.consentStopUrl) {
     sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
   } else {
     sections.push({ heading: W.headingReal, paragraphs: [[W.realAsk]] });

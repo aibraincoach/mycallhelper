@@ -7,6 +7,7 @@ import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { WrappingPill } from "@/components/WrappingPill";
 import { SavedTabs } from "@/components/SavedTabs";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import { CallNotFound } from "./CallNotFound";
@@ -22,7 +23,7 @@ import {
   useHelperEmailLive,
 } from "@/lib/helper-email/display";
 import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
-import { consentStateFor, noteConsentAnswer } from "@/lib/helper-email/consent-client";
+import { consentStateFor, noteConsentAnswer, refreshHelperStatus } from "@/lib/helper-email/consent-client";
 import {
   applySummary,
   callSegments,
@@ -60,40 +61,6 @@ import { resolveClientLang } from "@/lib/i18n/client";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
-
-/** Issue 501: measure the label so the shared pill rule follows actual wrapping. */
-function WrappingPill({ label, onClick, className, testId }: { label: string; onClick: () => void; className: string; testId?: string }) {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const button = buttonRef.current;
-    const text = labelRef.current;
-    if (!button || !text) return;
-    const measure = () => {
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
-      button.dataset.lines = lines.size > 1 ? "2" : "1";
-    };
-    measure();
-    const sizes = new ResizeObserver(measure);
-    sizes.observe(button);
-    sizes.observe(text);
-    const settings = new MutationObserver(measure);
-    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
-    document.fonts.addEventListener("loadingdone", measure);
-    return () => {
-      sizes.disconnect();
-      settings.disconnect();
-      document.fonts.removeEventListener("loadingdone", measure);
-    };
-  }, [label]);
-  return (
-    <button type="button" ref={buttonRef} className={`wrapping-pill ${className}`} data-testid={testId} onClick={onClick}>
-      <span ref={labelRef}>{label}</span>
-    </button>
-  );
-}
 
 function WordsButton({ label, onClick, unchecked = false }: { label: string; onClick: () => void; unchecked?: boolean }) {
   return <WrappingPill label={label} onClick={onClick} className={`${styles.failedShow}${unchecked ? ` ${styles.uncheckedShow}` : ""}`} testId="show-everything-said" />;
@@ -143,9 +110,6 @@ export function CallScreen() {
   const emailSendingRef = useRef(false);
   // Issue 204: the send failed and nothing could be stored (an IndexedDB write failed).
   const [emailError, setEmailError] = useState(false);
-  // Round 2.6: the server refused the summary send; no and waiting show
-  // their own sentence instead.
-  const [emailRefused, setEmailRefused] = useState<"no" | "waiting" | null>(null);
   // Issue 204: when the email went, if this device couldn't store it (the email still went).
   const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
@@ -272,7 +236,16 @@ export function CallScreen() {
     void refresh(id);
     void getHelper()
       .then((h) => {
-        if (active) setHelper(h ?? null);
+        if (!active) return;
+        setHelper(h ?? null);
+        // A status request started on My calls may finish while this page is
+        // open. The shared lock reuses that work; the first display never waits.
+        if (h) {
+          void refreshHelperStatus()
+            .then(() => getHelper())
+            .then((fresh) => { if (active) setHelper(fresh ?? null); })
+            .catch(() => {});
+        }
       })
       .catch(() => {
         // A failed read still lets the saved call open. Leave helper unset so
@@ -439,7 +412,6 @@ export function CallScreen() {
     emailSendingRef.current = true;
     setEmailSending(true);
     setEmailError(false);
-    setEmailRefused(null);
     let sent = false;
     try {
       const { result, sentAt, stored, error, consent } = await sendHelperEmailForCallDetailed(call, helper, "summary");
@@ -454,8 +426,11 @@ export function CallScreen() {
         // stored state; unknown shows "Couldn't send. Try again." with the button.
         if (!sent && error === "not_confirmed" && consent === "unknown") setEmailError(true);
         else if (!sent && error === "not_confirmed" && (consent === "no" || consent === "waiting")) {
-          setEmailRefused(consent);
-          void noteConsentAnswer(helper.email.trim(), consent);
+          const email = helper.email.trim();
+          setHelper((current) => current?.email.trim().toLowerCase() === email.toLowerCase()
+            ? { ...current, helperConsentEmail: email, helperConsentState: consent, helperConsentSwitchOn: true, helperConsentStatusUnknown: false }
+            : current);
+          void noteConsentAnswer(email, consent);
         } else if (!sent && result !== "skipped") setEmailError(true);
       }
     } catch {
@@ -548,8 +523,7 @@ export function CallScreen() {
   // its place. The stored state counts only for the current address and never
   // while the switch is off (round 2.3, 2.7).
   const storedConsent = consentStateFor(helper);
-  const refusal =
-    emailRefused ?? (storedConsent === "waiting" || storedConsent === "no" ? storedConsent : null);
+  const refusal = storedConsent === "waiting" || storedConsent === "no" ? storedConsent : null;
   const blockedSentence =
     refusal === "waiting" ? t.myCalls.waitingConsent(helperName) : t.myCalls.saidNo(helperName);
   const summaryEmailedAt = call.helperEmailedAt ?? emailedAtUnstored ?? undefined;
@@ -743,29 +717,35 @@ export function CallScreen() {
       </div>
 
       {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
-      <p className={styles.metaLine} data-testid="call-facts">
-        {/* Issue 423: a sample titled from the call says so first; a title that
-            already is "Sample call" is not repeated. */}
-        {call.demo && call.title !== t.myCalls.sampleTitle ? (
-          <span data-testid="sample-label">{`${t.myCalls.sampleTitle} · `}</span>
-        ) : null}
-        <span>{formatCallFacts(call.startTime, call.length, t)}</span>
-        {/* Issue 345: on a sample the title already says what it is, so the meta
-            line drops "Sample call" (and, as ever, who it was emailed to). */}
-        {!call.demo && helperCanEmail && summaryEmailSent ? (
-          <>
-            <span aria-hidden="true">{" · "}</span>
-            {/* F5: one polite status region for the emailed line. */}
-            <span className={styles.emailArea} role="status" data-testid="email-helper-live">
-              <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
-                {t.helperEmail.summaryEmailedTo(helperName)}
-              </HelperEmailStatus>
-            </span>
-          </>
-        ) : null}
-        {/* Round 3.3: while the send is blocked, the round 2 (b) sentence
-            stands where the emailed line stands: always visible (not only
-            while the menu is open) and read out. */}
+      <div>
+        <p className={styles.metaLine} data-testid="call-facts">
+          {/* Issue 423: a sample titled from the call says so first; a title that
+              already is "Sample call" is not repeated. */}
+          {call.demo && call.title !== t.myCalls.sampleTitle ? (
+            <span data-testid="sample-label">{`${t.myCalls.sampleTitle} · `}</span>
+          ) : null}
+          <span>{formatCallFacts(call.startTime, call.length, t)}</span>
+          {/* Issue 345: on a sample the title already says what it is, so the meta
+              line drops "Sample call" (and, as ever, who it was emailed to). */}
+          {!call.demo && helperCanEmail && summaryEmailSent ? (
+            <>
+              <span aria-hidden="true">{" · "}</span>
+              {/* F5: one polite status region for the emailed line. */}
+              <span className={styles.emailArea} role="status" data-testid="email-helper-live">
+                <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
+                  {t.helperEmail.summaryEmailedTo(helperName)}
+                </HelperEmailStatus>
+              </span>
+            </>
+          ) : null}
+          {call.hungUp ? (
+            <>
+              <span aria-hidden="true">{" · "}</span>
+              <span data-testid="hung-up-well-done">{t.summary.hungUpMeta}</span>
+            </>
+          ) : null}
+        </p>
+        {/* Round 4: the refusal gets its own line below the call facts. */}
         {!call.demo &&
         helperCanEmail &&
         !summaryEmailSent &&
@@ -774,20 +754,11 @@ export function CallScreen() {
         !unchecked &&
         !partly &&
         refusal ? (
-          <>
-            <span aria-hidden="true">{" · "}</span>
-            <span role="status" data-testid="email-helper-blocked">
-              {blockedSentence}
-            </span>
-          </>
+          <p className={styles.metaLine} role="status" data-testid="email-helper-blocked">
+            {blockedSentence}
+          </p>
         ) : null}
-        {call.hungUp ? (
-          <>
-            <span aria-hidden="true">{" · "}</span>
-            <span data-testid="hung-up-well-done">{t.summary.hungUpMeta}</span>
-          </>
-        ) : null}
-      </p>
+      </div>
 
       {/* Issue 345: the sample ends on this saved call, with one bar saying it was practice. */}
       {call.demo ? (
