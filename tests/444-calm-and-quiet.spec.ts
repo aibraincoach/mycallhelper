@@ -12,7 +12,7 @@ import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from
 const COMMON = [[320, 568], [360, 640], [390, 844], [844, 390], [768, 1024], [1366, 768]] as const;
 const SHORT = [[320, 500], [360, 560], [667, 375], [740, 360], [1366, 500]] as const;
 
-const MORE = { en: "More below ↓", fr: "Lire la suite ↓", es: "Más abajo ↓" };
+const MORE = { en: "More below ↓", fr: "Plus bas ↓", es: "Más abajo ↓" };
 const NOTES = { en: "Notes below ↓", fr: "Notes plus bas ↓", es: "Notas abajo ↓" };
 const CARDS = { calm: "tip-card", quiet: "status-quiet", problem: "problem-d", careful: "status-careful" };
 

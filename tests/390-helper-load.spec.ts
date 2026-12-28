@@ -134,15 +134,15 @@ test.describe("390 helper load", () => {
     expect(await getHelper(page)).toBeUndefined();
   });
 
-  test("French and Spanish drafts stay unreviewed", () => {
+  test("French and Spanish unreadable-helper lines match the reviewed wording", () => {
     expect(fr.welcome.unreadable).toBe(
-      "Je n'ai pas pu lire la personne que vous avez enregistrée. Elle n'a pas été supprimée. Veuillez réessayer plus tard ou l'ajouter de nouveau ici.",
+      "Je n'ai pas pu lire les coordonnées de la personne que vous avez ajoutée. Elles n'ont pas été supprimées. Veuillez réessayer plus tard ou ajouter la personne de nouveau ici.",
     );
     expect(es.welcome.unreadable).toBe(
-      "No pude leer la persona que guardó. No se ha eliminado. Por favor, inténtelo más tarde o agréguela de nuevo aquí.",
+      "No pude leer los datos de la persona que guardó. No se han eliminado. Por favor inténtelo más tarde o agregue a la persona de nuevo aquí.",
     );
-    expect(frReviewed["welcome.unreadable"]).toBe(false);
-    expect(esReviewed["welcome.unreadable"]).toBe(false);
+    expect(frReviewed["welcome.unreadable"]).toBe(true);
+    expect(esReviewed["welcome.unreadable"]).toBe(true);
   });
 
   test("the white card fits at 390x844 100% and 320x568 200%", async ({ page }) => {

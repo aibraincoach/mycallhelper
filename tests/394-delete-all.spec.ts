@@ -395,8 +395,8 @@ test("singular confirm strings are filled in English, French, and Spanish", asyn
     "myCalls.deleteAllKeepOne",
     "myCalls.deleteAllConfirmOne",
   ] as const) {
-    expect(frReviewed[key], key).toBe(false);
-    expect(esReviewed[key], key).toBe(false);
+    expect(frReviewed[key], key).toBe(true);
+    expect(esReviewed[key], key).toBe(true);
   }
 });
 
