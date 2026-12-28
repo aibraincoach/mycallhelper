@@ -29,7 +29,7 @@ export const NEXUS_TIMEOUT_MS = 6000;
 /** How long Astra gets as the fallback. */
 export const ASTRA_TIMEOUT_MS = 15000;
 
-export type CheckRequest = { text: string; lastLevel: Level; timeoutMs?: number; lang?: CheckLang };
+export type CheckRequest = { text: string; lastLevel: Level; timeoutMs?: number; lang?: CheckLang; safetyId?: string };
 
 export type CheckProvider = (input: CheckRequest) => Promise<CallOutcome<unknown>>;
 
@@ -45,6 +45,7 @@ export type FallbackInput = {
   seq: number;
   /** Slice 49 phase (c): the call's language; fr/es append the check language line. */
   lang?: CheckLang;
+  safetyId?: string;
   providers?: CheckProviders;
   timeoutMs?: number;
   /** Gate only: run one provider alone ("nexus-auto" = no fallback, "astra" = skip Nexus). */
@@ -119,7 +120,7 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
 
   if (input.forced === "astra") {
     if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", false, input.seq, started, "skipped");
-    const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS }));
+    const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
     return shape(astra, "astra", false, input.seq, started, "skipped");
   }
 
@@ -139,7 +140,7 @@ export async function checkWithFallback(input: FallbackInput): Promise<FallbackR
   // the check fails as when both are down (the caller shows §4.8 d).
   if (!takeProviderCall("check_astra", now())) return shape(ASTRA_CEILING, "astra", true, input.seq, started, nexusStatus);
 
-  const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS }));
+  const astra = await safely(() => providers.astra({ ...request, timeoutMs: ASTRA_TIMEOUT_MS, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
   return shape(astra, "astra", true, input.seq, started, nexusStatus);
 }
 
