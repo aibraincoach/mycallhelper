@@ -273,8 +273,14 @@ const HEADINGS: Heading[] = [
     name: "problem",
     url: () => `${APP}problem?kind=a`,
     locator: "h1",
-    base: () => 24,
-    cap: (w) => Math.min(capFor(w), 48),
+    base: () => 20,
+    cap: (w) => Math.min(capFor(w), w < 500 ? 32 : 48),
+  },
+  {
+    name: "problem card",
+    url: () => `${APP}problem?kind=a`,
+    locator: '[data-testid="problem-title"]',
+    base: (w) => w < 500 ? 28 : 32,
   },
   {
     name: "helper-form",
