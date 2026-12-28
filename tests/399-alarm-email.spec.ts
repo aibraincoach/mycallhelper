@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkWithFallback, type CheckProvider, type CheckProviders } from "../lib/server/scam-check/check-with-fallback";
-import { raiseAlarm, resetAlarmsForTests } from "../lib/server/scam-check/alarm";
+import { alarmsSettled, raiseAlarm, resetAlarmsForTests } from "../lib/server/scam-check/alarm";
 import { sendViaResend } from "../lib/server/helper-email/send";
 import { DEFAULT_HELPER_EMAIL_FROM } from "../lib/server/helper-email/enabled";
 import type { CallOutcome } from "../lib/server/scam-check/service";
@@ -13,13 +13,19 @@ const FAKE_KEY = "fake-alarm-test-key";
 const CALL_WORDS = "please buy gift cards and read me the numbers";
 
 const TEXT_402 =
-  "Nexus refused a scam check because the monthly limit is used up. The app is using its backup, OpenAI, which costs money.";
+  "Nexus refused a scam check or a call summary because the monthly limit is used up. The app is using its backup, OpenAI, which costs money.";
+const TEXT_429 =
+  "Nexus refused a scam check or a call summary because it is rate limiting requests.";
+const TEXT_CHECK_ASTRA =
+  "The OpenAI backup for scam checks reached this server's hourly ceiling. Checks that Nexus answers still work. When Nexus fails, the check fails until the hour turns.";
+const TEXT_SUMMARY_ASTRA =
+  "The OpenAI backup for call summaries reached this server's hourly ceiling. Summaries that Nexus answers still work. When Nexus fails, the summary fails until the hour turns. With SUMMARY_PROVIDER=astra every new summary fails until then.";
 
-type MailCall = { url: string; headers: Record<string, string>; body: string };
+type MailCall = { url: string; headers: Record<string, string>; body: string; signal?: AbortSignal };
 
 const env = process.env as Record<string, string | undefined>;
 const saved: Record<string, string | undefined> = {};
-const ENV_KEYS = ["NODE_ENV", "ALARM_EMAIL", "RESEND_API_KEY", "HELPER_EMAIL_FROM", "MCH_TEST"] as const;
+const ENV_KEYS = ["NODE_ENV", "VERCEL_ENV", "ALARM_EMAIL", "RESEND_API_KEY", "HELPER_EMAIL_FROM", "MCH_TEST"] as const;
 
 function saveEnv(): void {
   for (const key of ENV_KEYS) saved[key] = env[key];
@@ -34,6 +40,7 @@ function restoreEnv(): void {
 
 function productionMailEnv(): void {
   env.NODE_ENV = "production";
+  env.VERCEL_ENV = "production";
   env.ALARM_EMAIL = ALARM_TO;
   env.RESEND_API_KEY = FAKE_KEY;
   delete env.HELPER_EMAIL_FROM;
@@ -89,7 +96,12 @@ function installMail(handler: (call: MailCall) => Promise<Response> | Response):
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.startsWith("https://api.resend.com/")) {
-      const call = { url, headers: headerMap(init?.headers), body: String(init?.body ?? "") };
+      const call = {
+        url,
+        headers: headerMap(init?.headers),
+        body: String(init?.body ?? ""),
+        signal: init?.signal ?? undefined,
+      };
       calls.push(call);
       return handler(call);
     }
@@ -139,6 +151,7 @@ test("402 sends one email with the key and the fixed text", async () => {
     expect(payload.from).toBe(DEFAULT_HELPER_EMAIL_FROM);
     expect(payload.to).toEqual([ALARM_TO]);
     expect(payload.text).toContain(TEXT_402);
+    expect(payload.text).toContain("scam check or a call summary");
     expect(payload.text).not.toContain(CALL_WORDS);
     expect(payload.subject).not.toContain(CALL_WORDS);
     expect(payload.text).not.toContain(ALARM_TO);
@@ -234,6 +247,72 @@ test("409 and network errors change nothing in the check answer", async () => {
   }
 });
 
+test("NODE_ENV production with VERCEL_ENV preview sends nothing", async () => {
+  env.VERCEL_ENV = "preview";
+  const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
+  try {
+    const result = await checkWithFallback({ text: CALL_WORDS, lastLevel: "ok", seq: 1, providers: providers() });
+    expect(result).toMatchObject({ ok: true, provider: "astra", fellBack: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mail.calls).toHaveLength(0);
+  } finally {
+    mail.restore();
+  }
+});
+
+test("NODE_ENV production with VERCEL_ENV missing sends nothing", async () => {
+  delete env.VERCEL_ENV;
+  const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
+  try {
+    const result = await checkWithFallback({ text: CALL_WORDS, lastLevel: "ok", seq: 1, providers: providers() });
+    expect(result).toMatchObject({ ok: true, provider: "astra", fellBack: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mail.calls).toHaveLength(0);
+  } finally {
+    mail.restore();
+  }
+});
+
+test("429 names a scam check or a call summary", async () => {
+  const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
+  try {
+    expect(raiseAlarm({ kind: "nexus_429" })).toBe(true);
+    await waitForMail(mail.calls, 1);
+    const payload = JSON.parse(mail.calls[0].body) as { subject: string; text: string };
+    expect(payload.subject).toBe("My Call Helper: Nexus is refusing requests");
+    expect(payload.text).toContain(TEXT_429);
+    expect(payload.text).not.toContain(CALL_WORDS);
+  } finally {
+    mail.restore();
+  }
+});
+
+test("Astra check breaker says Nexus checks still work", async () => {
+  const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
+  try {
+    expect(raiseAlarm({ kind: "breaker_check_astra" })).toBe(true);
+    await waitForMail(mail.calls, 1);
+    const payload = JSON.parse(mail.calls[0].body) as { text: string };
+    expect(payload.text).toContain(TEXT_CHECK_ASTRA);
+    expect(payload.text).not.toContain("new checks are refused");
+  } finally {
+    mail.restore();
+  }
+});
+
+test("Astra summary breaker says Nexus summaries still work", async () => {
+  const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
+  try {
+    expect(raiseAlarm({ kind: "breaker_summary_astra" })).toBe(true);
+    await waitForMail(mail.calls, 1);
+    const payload = JSON.parse(mail.calls[0].body) as { text: string };
+    expect(payload.text).toContain(TEXT_SUMMARY_ASTRA);
+    expect(payload.text).not.toContain("new summaries are refused");
+  } finally {
+    mail.restore();
+  }
+});
+
 test("without ALARM_EMAIL nothing is sent", async () => {
   delete env.ALARM_EMAIL;
   const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
@@ -285,6 +364,48 @@ test("a breaker alarm sends its own email", async () => {
   }
 });
 
+test("a mailer that never answers times out and does not count as sent", async () => {
+  test.setTimeout(20_000);
+  const logs: string[] = [];
+  const orig = console.error;
+  console.error = (...args: unknown[]) => {
+    logs.push(args.map(String).join(" "));
+  };
+  const mail = installMail(
+    (call) =>
+      new Promise<Response>((_resolve, reject) => {
+        const signal = call.signal;
+        if (!signal) return;
+        const onAbort = () => reject(signal.reason ?? new Error("aborted"));
+        if (signal.aborted) onAbort();
+        else signal.addEventListener("abort", onAbort, { once: true });
+      }),
+  );
+  try {
+    expect(raiseAlarm({ kind: "nexus_402" })).toBe(true);
+    await waitForMail(mail.calls, 1);
+    expect(mail.calls[0].signal).toBeDefined();
+    const started = Date.now();
+    await alarmsSettled();
+    const elapsed = Date.now() - started;
+    expect(elapsed).toBeGreaterThanOrEqual(9_000);
+    expect(elapsed).toBeLessThan(12_000);
+    expect(logs.some((line) => line.includes("ALARM_EMAIL") && line.includes("failed"))).toBe(true);
+    expect(logs.some((line) => line.includes("ALARM_EMAIL") && line.includes('"sent"'))).toBe(false);
+    const realNow = Date.now;
+    Date.now = () => realNow() + 10 * 60 * 1000 + 1;
+    try {
+      expect(raiseAlarm({ kind: "nexus_402" })).toBe(true);
+      await waitForMail(mail.calls, 2);
+    } finally {
+      Date.now = realNow;
+    }
+  } finally {
+    console.error = orig;
+    mail.restore();
+  }
+});
+
 test("helper emails carry no Idempotency-Key", async () => {
   const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
   try {
@@ -300,6 +421,7 @@ test("helper emails carry no Idempotency-Key", async () => {
     expect(sent.ok).toBe(true);
     expect(mail.calls).toHaveLength(1);
     expect(mail.calls[0].headers["idempotency-key"]).toBeUndefined();
+    expect(mail.calls[0].signal).toBeUndefined();
   } finally {
     mail.restore();
   }
