@@ -20,6 +20,8 @@ const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Bo
 
 /** The "More below" pill at its largest, with its gap; one line of the opening text at 100%. */
 const PILL_ROOM_PX = 56;
+/** The transparent edge of the fade above the pill. */
+const PILL_FADE_PX = 24;
 const WHY_LINE_PX = 18 * 1.35;
 
 type Fields = Required<HelperFields>;
@@ -81,7 +83,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       const name = nameRef.current;
       // Issue 534: the box and its explanation need room above the full fade.
       const validationRoom = firstNameError && name
-        ? firstNameError.getBoundingClientRect().bottom - name.getBoundingClientRect().top + 28
+        ? firstNameError.getBoundingClientRect().bottom - name.getBoundingClientRect().top + PILL_FADE_PX
         : 0;
       const pinned = room >= Math.max(3 * WHY_LINE_PX * scale, validationRoom);
       if (!pinned) dock.dataset.dock = "flow";
@@ -109,9 +111,16 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
     // Issue 534: the first-name-only message sits under Their name, so the empty box and the message can both be in view.
     const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
-    if (error.firstNameOnly && input.current) {
-      const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-      window.scrollBy({ top: input.current.getBoundingClientRect().top - top - 6, behavior: "instant" });
+    if (error.firstNameOnly && field.current && input.current && firstNameErrorRef.current) {
+      const root = document.documentElement;
+      const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+      const dock = actionsRef.current;
+      const dockHeight = dock && dock.dataset.dock !== "flow" ? dock.getBoundingClientRect().height : 0;
+      const bottom = root.clientHeight - dockHeight - PILL_ROOM_PX - PILL_FADE_PX;
+      // Start with the label, moving up only as far as the complete message requires.
+      const fieldTop = field.current.getBoundingClientRect().top;
+      const messageBottom = firstNameErrorRef.current.getBoundingClientRect().bottom;
+      window.scrollBy({ top: Math.ceil(Math.max(fieldTop - top, messageBottom - bottom)), behavior: "instant" });
       input.current.focus({ preventScroll: true });
       return;
     }
