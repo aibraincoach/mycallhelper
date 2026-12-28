@@ -27,6 +27,11 @@ export type HelperEmailComposeInput = {
   summaryTitle?: string | null;
   /** For the "add the year only if it isn't this year" rule; defaults to now. */
   now?: Date;
+  /**
+   * Issue 328: a STOP email to a helper who has not answered. The no-links line
+   * is left off, and the ask, Yes, and Stop words are added at the end.
+   */
+  consentAsk?: { yesUrl: string; stopUrl: string };
 };
 
 export type ComposedHelperEmail = { subject: string; text: string; html: string };
@@ -122,13 +127,50 @@ export function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** A paragraph is one or more lines; a section has an optional bold heading. */
-type Section = { heading?: string; paragraphs: string[][] };
+/**
+ * A paragraph is one or more lines; a section has an optional bold heading.
+ * A link renders as its words with the address on its own line in text, and
+ * as a real link in HTML: an olive button when `button` is set (white words,
+ * app colours), an underlined link otherwise.
+ */
+export type EmailLink = { text: string; href: string; button?: boolean };
+export type Section = {
+  heading?: string;
+  paragraphs: string[][];
+  links?: EmailLink[];
+  /** Muted words, e.g. the consent ask under the STOP content. */
+  muted?: boolean;
+  /** A 24px gap above the block. */
+  spaced?: boolean;
+};
+
+/** Olive button (white words on brand olive), and the plain underlined link. */
+const OLIVE = "#46521a";
+const MUTED = "#4a463d";
+const WHITE = "#ffffff";
 
 function toText(sections: Section[]): string {
   return sections
-    .map((s) => [s.heading, s.paragraphs.map((p) => p.join("\n")).join("\n\n")].filter(Boolean).join("\n"))
+    .map((s) => {
+      const linkLines = (s.links ?? []).map((l) => [l.text, l.href].join("\n"));
+      return [s.heading, s.paragraphs.map((p) => p.join("\n")).join("\n\n"), linkLines.join("\n\n")]
+        .filter(Boolean)
+        .join("\n");
+    })
     .join("\n\n");
+}
+
+function linkHtml(link: EmailLink): string {
+  const href = escapeHtml(link.href);
+  const text = escapeHtml(link.text);
+  if (link.button) {
+    return (
+      `<p style="margin:18px 0;">` +
+      `<a href="${href}" style="display:inline-block;background:${OLIVE};color:${WHITE};` +
+      `font-weight:700;text-decoration:none;border-radius:999px;padding:14px 32px;">${text}</a></p>`
+    );
+  }
+  return `<p style="margin:0 0 18px 0;"><a href="${href}" style="color:${OLIVE};text-decoration:underline;">${text}</a></p>`;
 }
 
 function toHtml(subject: string, sections: Section[], lang: string): string {
@@ -137,7 +179,13 @@ function toHtml(subject: string, sections: Section[], lang: string): string {
     .map((s) => {
       const heading = s.heading ? `<p style="margin:28px 0 4px 0;font-weight:bold;">${escapeHtml(s.heading)}</p>` : "";
       // Escape first, then turn every line break (including one inside a quote) into <br>.
-      return heading + s.paragraphs.map((lines) => p(escapeHtml(lines.join("\n")).replace(/\r?\n/g, "<br>"))).join("");
+      const content =
+        heading +
+        s.paragraphs.map((lines) => p(escapeHtml(lines.join("\n")).replace(/\r?\n/g, "<br>"))).join("") +
+        (s.links ?? []).map(linkHtml).join("");
+      if (!s.muted && !s.spaced) return content;
+      const style = `${s.spaced ? "margin-top:24px;" : ""}${s.muted ? `color:${MUTED};` : ""}`;
+      return `<div style="${style}">${content}</div>`;
     })
     .join("\n");
   return [
@@ -156,6 +204,15 @@ function toHtml(subject: string, sections: Section[], lang: string): string {
     "</body>",
     "</html>",
   ].join("\n");
+}
+
+/** Render shared email sections (used by the call email and the #328 invitation). */
+export function renderEmail(
+  subject: string,
+  sections: Section[],
+  lang: string,
+): { subject: string; text: string; html: string } {
+  return { subject, text: toText(sections), html: toHtml(subject, sections, lang) };
 }
 
 /**
@@ -200,8 +257,30 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
     sections.push({ heading: W.headingWhatToDo, paragraphs: [[say(words.whatToDo)]] });
   }
 
-  sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
+  // Issue 328: an unanswered STOP email carries a Yes button and a Stop link, so
+  // it cannot keep "This email has no links and no attachments." Only that
+  // first sentence goes; the heading and the money-codes-passwords warning
+  // stay in their usual place in normal colour, ahead of the muted ask block.
+  if (!input.consentAsk) {
+    sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
+  } else {
+    sections.push({ heading: W.headingReal, paragraphs: [[W.realAsk]] });
+  }
   sections.push({ paragraphs: [[say(words.toStop)]] });
+  if (input.consentAsk) {
+    const ask = name
+      ? `You haven't said yes to emails from My Call Helper yet. I sent this one because ${name}'s call looked like a scam.`
+      : "You haven't said yes to emails from My Call Helper yet. I sent this one because their call looked like a scam.";
+    sections.push({
+      paragraphs: [[ask]],
+      links: [
+        { text: "Yes, email me", href: input.consentAsk.yesUrl, button: true },
+        { text: "Stop these emails", href: input.consentAsk.stopUrl },
+      ],
+      muted: true,
+      spaced: true,
+    });
+  }
 
   return { subject, text: toText(sections), html: toHtml(subject, sections, t.format.locale || "en") };
 }

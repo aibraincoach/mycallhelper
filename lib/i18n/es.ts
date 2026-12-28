@@ -636,6 +636,8 @@ export const es: Messages = {
     summaryAbout: "De qué trató la llamada: {summaryTitle}",
     reasonQuote: 'Quien llamó dijo: "{reasonQuote}"',
     real: "Este correo no tiene enlaces ni archivos adjuntos. My Call Helper nunca le pide dinero, códigos ni contraseñas. Si un correo que se parece a este le pide algo de eso, no lo responda.",
+    /** Ver realAsk en inglés: la advertencia sin la primera frase. */
+    realAsk: "My Call Helper nunca le pide dinero, códigos ni contraseñas. Si un correo que se parece a este le pide algo de eso, no lo responda.",
     utcZone: "UTC (hora mundial)",
     removedWebAddress: "[dirección web eliminada]",
     removedEmailAddress: "[dirección de correo eliminada]",
