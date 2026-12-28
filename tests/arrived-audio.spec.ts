@@ -163,6 +163,7 @@ function holderExact(blocks: HolderBlock[], rate: number, openedAt: number): { o
   if (openedAt < 0) return { ok: false, why: "the holder was never opened" };
   const queue: number[][] = [];
   let quiet = 0;
+  let heard = false;
   const take = (skipped: boolean): string | null => {
     const block = queue.shift();
     if (!block) return "the holder output a block with nothing held";
@@ -175,7 +176,10 @@ function holderExact(blocks: HolderBlock[], rate: number, openedAt: number): { o
   };
   for (let t = 0; t < blocks.length; t += 1) {
     const step = blocks[t];
-    if (step.input) queue.push(step.input);
+    if (step.input && (heard || !allZero(step.input))) {
+      heard = true;
+      queue.push(step.input);
+    }
     const opened = t >= openedAt;
     if (!opened) {
       if (!allZero(step.output)) return { ok: false, why: `output block ${t} was not silent before the holder opened` };

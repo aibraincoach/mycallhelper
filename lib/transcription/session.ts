@@ -202,18 +202,36 @@ export async function startTranscriptionSession(options: StartOptions): Promise<
     source.connect(analyser);
     // Send the microphone itself from here on. One more try if the browser refuses.
     const sendMicrophone = async (): Promise<boolean> => {
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      let timedOut = false;
+      const timeout = new Promise<boolean>((resolve) => {
+        deadline = setTimeout(() => {
+          timedOut = true;
+          resolve(false);
+        }, 2000);
+      });
+      const switched = async (): Promise<boolean> => {
+        try {
+          await sender.replaceTrack(track).catch(() => {
+            if (timedOut || closedByUs) throw new Error("microphone switch ended");
+            return sender.replaceTrack(track);
+          });
+        } catch {
+          return false;
+        }
+        if (closedByUs || closedReported || pc.connectionState === "closed") return true;
+        source.disconnect();
+        source = audioCtx.createMediaStreamSource(options.stream);
+        source.connect(analyser);
+        early?.close();
+        client("early-audio-sent");
+        return true;
+      };
       try {
-        await sender.replaceTrack(track).catch(() => sender.replaceTrack(track));
-      } catch {
-        return false;
+        return await Promise.race([switched(), timeout]);
+      } finally {
+        if (deadline) clearTimeout(deadline);
       }
-      if (closedByUs) return true;
-      source.disconnect();
-      source = audioCtx.createMediaStreamSource(options.stream);
-      source.connect(analyser);
-      early?.close();
-      client("early-audio-sent");
-      return true;
     };
     if (early && !early.started()) {
       // Nothing reached the holder. If the switch fails too, the call would be silent

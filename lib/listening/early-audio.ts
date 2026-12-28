@@ -65,6 +65,7 @@ export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Pr
         }, 500);
       },
       close() {
+        if (closed) return;
         closed = true;
         signal?.removeEventListener("abort", onAbort);
         if (watch) clearInterval(watch);
@@ -91,10 +92,7 @@ export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Pr
         audio.createMediaStreamSource(mic).connect(node);
         node.connect(out);
       },
-      () => {
-        if (!closed) held.close();
-      },
-    );
+    ).catch(() => held.close());
     return held;
   } catch {
     closeCtx();
