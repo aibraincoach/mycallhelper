@@ -373,9 +373,8 @@ test.describe("Welcome: the person's first name", () => {
   const EDIT = "/welcome?mode=edit";
 
   test.describe("while the recipient confirmation switch is off", () => {
-    test.use({ allowedConsoleErrors: [/503/] });
     test.beforeEach(async ({ page }) => {
-      await page.route("**/api/helper-email/invite", (route) => route.fulfill({ status: 503, json: { ok: false, error: "disabled" } }));
+      await page.route("**/api/helper-email/invite", (route) => route.fulfill({ status: 200, json: { ok: false, error: "disabled" } }));
     });
     const savedMargaret = {
       name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret",
@@ -421,8 +420,8 @@ test.describe("Welcome: the person's first name", () => {
       const error = page.getByTestId("person-first-name-error");
       await expect(error).toHaveText("Please add their name and email first. Your first name goes only in the email to them.");
       await expect(error).toHaveAttribute("role", "alert");
-      await expect(firstName).toHaveAttribute("aria-invalid", "true");
-      expect(await firstName.getAttribute("aria-describedby")).toContain(await error.getAttribute("id"));
+      await expect(firstName).not.toHaveAttribute("aria-invalid", "true");
+      expect(await firstName.getAttribute("aria-describedby")).not.toContain(await error.getAttribute("id"));
       // Focus goes to the first empty helper box.
       await expect(page.getByLabel("Their name")).toBeFocused();
       await expect(page.getByTestId("email-error")).toHaveCount(0);

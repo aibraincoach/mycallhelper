@@ -128,6 +128,12 @@
   scroll-margin-bottom: 76px;
 }
 
+/* Issue 534: the box and message must fit together in the clear space. */
+.fieldError[data-compact="true"] {
+  font-size: calc(16px * var(--text-scale));
+  line-height: 1.25;
+}
+
 .hint {
   margin: 0;
   font-size: calc(16px * var(--text-scale));
