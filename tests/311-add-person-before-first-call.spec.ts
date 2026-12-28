@@ -128,7 +128,9 @@ test("if the helper cannot be read, the line and the link stay hidden", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await seedCall(page, DEMO);
   await page.addInitScript(() => {
+    const state = window as typeof window & { __helperReadFailed?: number };
     const fail = () => {
+      state.__helperReadFailed = (state.__helperReadFailed ?? 0) + 1;
       throw new DOMException("Forced helper read failure", "UnknownError");
     };
     const open = IDBFactory.prototype.open;
@@ -156,17 +158,16 @@ test("if the helper cannot be read, the line and the link stay hidden", async ({
   });
   await page.goto(`${APP}call?id=${DEMO.id}`);
   await waitForHydration(page);
-  // Issue 536: a failed helper read is an old blank-page fault. This test checks
-  // only that the line and the link stay hidden. Wait for the read to fail first,
-  // so the check cannot pass before the error arrives.
-  const allowed = "pageerror: Forced helper read failure";
-  await expect.poll(() => pageErrors.includes(allowed)).toBe(true);
+  // Issue 536: wait for the helper read to fail before checking that the saved
+  // sample call opens, the line and link stay hidden, and no page error occurs.
+  await expect.poll(() => page.evaluate(() =>
+    (window as typeof window & { __helperReadFailed?: number }).__helperReadFailed ?? 0,
+  )).toBeGreaterThan(0);
+  await expect(page.getByTestId("call-title")).toHaveText(DEMO.title);
+  await expect(page.getByTestId("call-title")).toBeVisible();
   await expect(page.getByTestId("sample-add-person-line")).toHaveCount(0);
   await expect(page.getByTestId("sample-add-person")).toHaveCount(0);
-  // Issue 536: allow exactly the one unhandled helper-read rejection in this test.
-  const index = pageErrors.indexOf(allowed);
-  expect(index, "the one allowed helper-read error").toBeGreaterThanOrEqual(0);
-  pageErrors.splice(index, 1);
+  expect(pageErrors).toEqual([]);
 });
 
 for (const size of SIZES) {

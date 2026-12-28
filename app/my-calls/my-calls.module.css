@@ -372,6 +372,7 @@
 
 /* Granola primary: black pill, white 700 text, 56px tall (grows with text size). */
 .startButton {
+  font-family: var(--font-family);
   display: flex;
   align-items: center;
   justify-content: center;
