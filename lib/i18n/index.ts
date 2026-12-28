@@ -83,8 +83,9 @@ export function emailLang(lang: Lang, flags?: ReviewedFlags): Lang {
  * matrix on the large-print look. Off: only English is offered (no Language row, no
  * switch from the browser's language); ?lang=fr / ?lang=es still reach them for review.
  * Turning it on offers every language that passes the REVIEWED gate (reviewedLangs).
+ * Off again (issue 308) until fr/es are fully reviewed and the owner says to switch on.
  */
-export const LANGUAGE_SELECTOR_ON = true;
+export const LANGUAGE_SELECTOR_ON = false;
 
 /** The gate: English, plus each language whose on-screen strings are all reviewed. */
 export function reviewedLangs(reviewed: Record<Exclude<Lang, "en">, ReviewedFlags> = REVIEWED): Lang[] {

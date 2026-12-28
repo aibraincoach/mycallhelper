@@ -103,12 +103,9 @@ test("gate: every on-screen key counts; flipping only the STOP word to false hid
   }
 });
 
-test("the selector is on: English plus every reviewed language is offered", () => {
-  expect(LANGUAGE_SELECTOR_ON).toBe(true);
-  // Issue 263 added unreviewed fr/es strings, so the live gate offers only what is reviewed
-  // (English until the reviewer flips the new flags). The gate itself is unchanged.
-  expect(offeredLangs()).toEqual(reviewedLangs());
-  expect(offeredLangs()[0]).toBe("en");
+test("the selector is off until the owner switches it on: only English is offered", () => {
+  expect(LANGUAGE_SELECTOR_ON).toBe(false);
+  expect(offeredLangs()).toEqual(["en"]);
   const all: Lang[] = ["en", "fr", "es"];
   // A French or Spanish browser gets its language once it is offered; a saved choice is honoured.
   expect(pickLang(["fr-CA"], null, null, all)).toBe("fr");
@@ -116,6 +113,11 @@ test("the selector is on: English plus every reviewed language is offered", () =
   expect(pickLang(["en-US"], "fr", null, all)).toBe("fr");
   // ?lang= still previews any language, reviewed or not.
   expect(pickLang(["en-US"], null, "fr", all)).toBe("fr");
+  expect(offeredLangs(false)).toEqual(["en"]);
+  // A French browser with a saved French choice still gets English while the selector is off.
+  expect(pickLang(["fr-CA"], "fr", null)).toBe("en");
+  // Review by ?lang= still works.
+  expect(pickLang(["en-US"], null, "fr")).toBe("fr");
 });
 
 test("gate: once the selector is on, it offers what the live flags allow (fr/es with email.* unreviewed)", () => {
@@ -149,7 +151,7 @@ test("pickLang: preview first, then a saved offered choice, then an offered brow
 });
 
 // Issue 344 (owner order Dec 25): no shown line says "Nothing is recorded", in any language.
-// Keys never shown (kept for a later clean-up before the fr/es review, #308) are skipped.
+// Keys never shown are skipped. The unused allowMicrophone keys were removed for issue 308.
 test("no shown string says nothing is recorded", () => {
   const SKIP = [
     "welcome.hero.privacy",
@@ -157,12 +159,6 @@ test("no shown string says nothing is recorded", () => {
     "welcome.goodToKnow.storageWide",
     "welcome.goodToKnow.storagePhone",
     "welcome.goodToKnow.mistakes",
-    "allowMicrophone.note",
-    "allowMicrophone.privacy.listen",
-    "allowMicrophone.privacy.keep",
-    "allowMicrophone.privacy.notes",
-    "allowMicrophone.privacy.internet",
-    "allowMicrophone.morePrivacy",
   ];
   const BANNED = ["Nothing is recorded", "Rien n'est enregistré", "No se graba nada"];
   const dicts = { en, fr: messages("fr"), es: messages("es") } as const;
