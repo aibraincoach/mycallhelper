@@ -27,6 +27,7 @@ export default defineConfig({
         OPENAI_API_KEY: "",
         NEXUS_API_KEY: "",
         RESEND_API_KEY: "",
+        RESEND_CONTACTS_API_KEY: "",
         SESSION_SECRET: process.env.SESSION_SECRET ?? "playwright-test-session-secret",
         // #82: many page loads from one IP; see playwright.config.ts.
         MCH_MINT_LIMIT: process.env.MCH_MINT_LIMIT ?? "100000",

@@ -111,7 +111,7 @@ function makeStandIn(opts: { property?: boolean; lookup?: "ok" | "fail" } = {}) 
       if (method === "GET") {
         const found = contacts.get(email);
         if (!found) return new Response(JSON.stringify({ message: "not found" }), { status: 404 });
-        return new Response(JSON.stringify({ object: "contact", email, ...found }), { status: 200 });
+        return new Response(JSON.stringify({ object: "contact", ...found }), { status: 200 });
       }
       if (method === "PATCH" || method === "POST") {
         const body = JSON.parse(String(init?.body ?? "{}")) as {

@@ -1,0 +1,77 @@
+import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
+import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
+import { isHelperConsentSwitchOn, verifyInviteToken, writeHelperConsent } from "./consent";
+
+if (typeof window !== "undefined") {
+  throw new Error("lib/server/helper-email/confirm-handler.ts is server-only.");
+}
+
+export const HELPER_CONFIRM_MAX_BODY_BYTES = 8_192;
+
+export type HelperConfirmDeps = {
+  fetchImpl?: typeof fetch;
+  contactsKey?: string;
+  log?: (entry: Record<string, unknown>) => void;
+};
+
+function json(status: number, body: object): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+export async function handleHelperConfirmRequest(
+  request: Request,
+  clientKey: string,
+  deps: HelperConfirmDeps = {},
+): Promise<Response> {
+  const log = deps.log ?? ((entry) => console.log(JSON.stringify(entry)));
+
+  // A GET, including a mail scanner, records nothing.
+  if (request.method !== "POST") {
+    log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "method_not_allowed" });
+    return json(405, { ok: false, error: "method_not_allowed" });
+  }
+
+  const switchOn = await isHelperConsentSwitchOn({ fetchImpl: deps.fetchImpl, contactsKey: deps.contactsKey });
+  if (!switchOn) {
+    log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "switch_off" });
+    return json(503, { ok: false, error: "disabled" });
+  }
+
+  const read = await readJsonBody(request, HELPER_CONFIRM_MAX_BODY_BYTES);
+  if (!read.ok) {
+    return read.status === 413 ? json(413, { ok: false, error: "too_long" }) : json(400, { ok: false, error: "invalid_json" });
+  }
+  const raw = read.value;
+  if (!raw || typeof raw !== "object") return json(400, { ok: false, error: "invalid_body" });
+  const o = raw as Record<string, unknown>;
+  const token = typeof o.token === "string" ? o.token : "";
+  const action = o.action;
+  if (!token || (action !== "agree" && action !== "stop")) {
+    return json(400, { ok: false, error: "invalid_body" });
+  }
+
+  const verified = verifyInviteToken(token);
+  if (!verified.ok) {
+    log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "bad_link" });
+    return json(403, { ok: false, error: "bad_link" });
+  }
+
+  if (!takeProviderCall("helper_confirm")) return breakerResponse();
+
+  const answer = action === "agree" ? "yes" : "no";
+  const wrote = await writeHelperConsent(verified.claims.email, answer, {
+    fetchImpl: deps.fetchImpl,
+    contactsKey: deps.contactsKey,
+  });
+  log({
+    t: new Date().toISOString(),
+    route: "helper_confirm",
+    clientKey,
+    status: wrote ? answer : "write_failed",
+  });
+  if (!wrote) return json(503, { ok: false, error: "write_failed" });
+  return json(200, { ok: true, answer });
+}

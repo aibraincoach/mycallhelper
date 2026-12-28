@@ -27,6 +27,11 @@ export type HelperEmailComposeInput = {
   summaryTitle?: string | null;
   /** For the "add the year only if it isn't this year" rule; defaults to now. */
   now?: Date;
+  /**
+   * Issue 328: a STOP email to a helper who has not answered. The no-links line
+   * is left off, and the ask, Yes, and Stop words are added at the end.
+   */
+  consentAsk?: { yesUrl: string; stopUrl: string };
 };
 
 export type ComposedHelperEmail = { subject: string; text: string; html: string };
@@ -200,8 +205,24 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
     sections.push({ heading: W.headingWhatToDo, paragraphs: [[say(words.whatToDo)]] });
   }
 
-  sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
+  // Issue 328: an unanswered STOP email carries a Yes button and a Stop link, so
+  // it cannot keep "This email has no links and no attachments."
+  if (!input.consentAsk) {
+    sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
+  }
   sections.push({ paragraphs: [[say(words.toStop)]] });
+  if (input.consentAsk) {
+    const ask = name
+      ? `You haven't said yes to emails from My Call Helper yet. I sent this one because ${name}'s call looked like a scam.`
+      : "You haven't said yes to emails from My Call Helper yet. I sent this one because their call looked like a scam.";
+    sections.push({
+      paragraphs: [
+        [ask],
+        ["Yes, email me", input.consentAsk.yesUrl],
+        ["Stop these emails", input.consentAsk.stopUrl],
+      ],
+    });
+  }
 
   return { subject, text: toText(sections), html: toHtml(subject, sections, t.format.locale || "en") };
 }
