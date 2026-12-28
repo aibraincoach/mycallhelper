@@ -93,8 +93,8 @@ function makeStandIn(
     lookup?: "ok" | "fail";
     hangContacts?: boolean;
     listFail?: boolean;
-    badList?: "unreadable" | "odd" | "empty" | "more";
-    badContact?: "unreadable" | "odd" | "wrong";
+    badList?: "unreadable" | "odd" | "empty" | "more" | "noflag";
+    badContact?: "unreadable" | "odd" | "wrong" | "noprops" | "oddprops";
     slowWriteMs?: number;
     conflictEmails?: "in_progress";
   } = {},
@@ -173,6 +173,7 @@ function makeStandIn(
       if (net.badList === "odd") return new Response(JSON.stringify({ data: [{}] }), { status: 200 });
       if (net.badList === "empty") return new Response(JSON.stringify({}), { status: 200 });
       if (net.badList === "more") return new Response(JSON.stringify({ data: [], has_more: true }), { status: 200 });
+      if (net.badList === "noflag") return new Response(JSON.stringify({ data: [] }), { status: 200 });
       const data = property
         ? [{ key: "helper_consent", type: "string", fallback_value: "" }]
         : [];
@@ -187,6 +188,17 @@ function makeStandIn(
         if (net.badContact === "wrong") {
           return new Response(
             JSON.stringify({ object: "contact", id: "c9", email: "someone@else.test", unsubscribed: false, properties: {} }),
+            { status: 200 },
+          );
+        }
+        if (net.badContact === "noprops") {
+          return new Response(JSON.stringify({ object: "contact", id: "c9", email: HELPER, unsubscribed: false }), {
+            status: 200,
+          });
+        }
+        if (net.badContact === "oddprops") {
+          return new Response(
+            JSON.stringify({ object: "contact", id: "c9", email: HELPER, unsubscribed: false, properties: "yes" }),
             { status: 200 },
           );
         }
@@ -291,6 +303,10 @@ test("unanswered STOP sends once with the ask and Stop these emails; the no-link
   expect(standIn.mail[0].text).toContain("Stop these emails");
   expect(standIn.mail[0].html).toContain("Yes, email me");
   expect(standIn.mail[0].html).toContain("Stop these emails");
+  // The real warning stays, only the no-links sentence goes.
+  expect(standIn.mail[0].text).toContain("How to know this email is real");
+  expect(standIn.mail[0].text).toContain("never asks you for money, codes, or passwords");
+  expect(standIn.mail[0].html).toContain("never asks you for money, codes, or passwords");
   // Designer buttons: an olive button for yes, an underlined link for stop.
   expect(standIn.mail[0].html).toContain("background:#46521a");
   expect(standIn.mail[0].html).toContain("text-decoration:underline");
@@ -586,9 +602,12 @@ test("an unreadable or odd Resend body is can't-tell, not off or unanswered", as
     { badList: "odd" },
     { badList: "empty" },
     { badList: "more" },
+    { badList: "noflag" },
     { badContact: "unreadable" },
     { badContact: "odd" },
     { badContact: "wrong" },
+    { badContact: "noprops" },
+    { badContact: "oddprops" },
   ] as const;
   for (const mode of modes) {
     resetPaidRouteBucketsForTests();

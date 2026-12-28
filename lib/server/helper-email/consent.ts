@@ -60,14 +60,6 @@ function contactHeaders(key: string): HeadersInit {
   return { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
 }
 
-function propertyValue(raw: unknown): string | undefined {
-  if (typeof raw === "string") return raw;
-  if (raw && typeof raw === "object" && "value" in raw && typeof (raw as { value: unknown }).value === "string") {
-    return (raw as { value: string }).value;
-  }
-  return undefined;
-}
-
 /**
  * Read the consent switch. On only when the contact key is set and Resend
  * already has the helper_consent property. Off when the key is missing, or
@@ -105,7 +97,9 @@ export async function consentSwitchState(deps: ConsentDeps = {}): Promise<Consen
     const present = listed.data.some((row) => (row as { key?: unknown }).key === CONSENT_KEY);
     if (present) propertySeen = true;
     if (present) return "on";
-    if (!wellFormed || listed.has_more === true) return "unknown";
+    // Off only when has_more is exactly false: anything missing or odd, and
+    // a partial page, can't prove the property is missing.
+    if (!wellFormed || listed.has_more !== false) return "unknown";
     return "off";
   } catch {
     return "unknown";
@@ -143,12 +137,21 @@ export async function readHelperConsent(email: string, deps: ConsentDeps = {}): 
       return "lookup_failed";
     }
     const props = contact.properties;
-    if (props === undefined || props === null) return "unanswered";
+    // Missing, null or oddly shaped properties: can't tell. Only an absent
+    // entry, null, "" or an entry whose value is null or "" is unanswered.
+    if (props === undefined || props === null) return "lookup_failed";
     if (typeof props !== "object" || Array.isArray(props)) return "lookup_failed";
-    const value = propertyValue((props as Record<string, unknown>)[CONSENT_KEY]);
-    if (value === "yes" || value === "no") return value;
-    // Absent, null or empty: no answer yet. Anything else: can't tell.
-    if (value === undefined || value === "") return "unanswered";
+    const entry = (props as Record<string, unknown>)[CONSENT_KEY];
+    if (entry === undefined || entry === null) return "unanswered";
+    if (typeof entry === "string") {
+      if (entry === "yes" || entry === "no") return entry;
+      return entry === "" ? "unanswered" : "lookup_failed";
+    }
+    if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
+      const value = (entry as { value?: unknown }).value;
+      if (value === "yes" || value === "no") return value;
+      if (value === null || value === undefined || value === "") return "unanswered";
+    }
     return "lookup_failed";
   } catch {
     return "lookup_failed";
