@@ -652,14 +652,52 @@ test.describe("377 person row", () => {
     }
   }
 
-  // Keyboard order is the DOM order on main and here: the start card precedes
-  // the list, so Tab from the last call leaves the page content, as on main.
+  // Keyboard order: last call, Tab, Delete all calls, Tab, BODY. Shift+Tab from
+  // the button goes back to the last call. No invisible stop after the list.
   test("keyboard: tab from the last call leaves the page content", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     for (let i = 0; i < 3; i++) {
       await seed(page, call(`p-tab-${i}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
     }
+    const rows = page.getByTestId("call-row");
+    await rows.last().focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("delete-all-calls")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+    await page.getByTestId("delete-all-calls").focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(rows.last()).toBeFocused();
+  });
+
+  // With no finished call to delete there is no button: Tab from the last call
+  // leaves the content as before. No invisible stop after the list.
+  test("keyboard: tab from a running call alone leaves the page content", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "normal" });
+    const now = new Date().toISOString();
+    await seed(
+      page,
+      {
+        id: "p-tab-running",
+        startTime: now,
+        lastActiveAt: now,
+        length: 0,
+        title: "Call still going",
+        about: [],
+        notes: [],
+        fullText: "",
+        verdict: "ok",
+        reasons: [],
+        todoStates: {},
+        falseAlarm: false,
+        hungUp: false,
+      },
+      { name: "Sarah", email: "sarah@example.com", phone: "" },
+      true,
+    );
+    await expect(page.getByTestId("delete-all-calls")).toHaveCount(0);
     const rows = page.getByTestId("call-row");
     await rows.last().focus();
     await page.keyboard.press("Tab");
