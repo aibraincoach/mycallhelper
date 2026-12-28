@@ -140,7 +140,22 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
     await end.goto("http://localhost:9/");
     const page = await (await near.newContext({ baseURL })).newPage();
     await page.route((u) => u.hostname !== "127.0.0.1" && u.hostname !== "localhost", (r) => r.abort());
-    await page.route("**/early-audio-worklet.v1.js", (r) => r.fulfill({ contentType: "application/javascript", body: countingWorkletSource() }));
+    // AudioWorklet.addModule is not visible to Playwright routing, so the counting
+    // copy is served at the browser fetch layer.
+    const cdp = await page.context().newCDPSession(page);
+    const workletBody = Buffer.from(countingWorkletSource(), "utf8").toString("base64");
+    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v1.js*", requestStage: "Request" }] });
+    cdp.on("Fetch.requestPaused", (event) => {
+      void cdp.send("Fetch.fulfillRequest", {
+        requestId: event.requestId,
+        responseCode: 200,
+        responseHeaders: [
+          { name: "Content-Type", value: "application/javascript" },
+          { name: "Cache-Control", value: "no-store" },
+        ],
+        body: workletBody,
+      });
+    });
     await page.route("**/api/check", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, seq: 0, level: "ok", notes: [], reasons: [], highlight: null, provider: "test", fellBack: false }) }));
     await page.route("**/api/transcription/secret", async (r) => {
       await new Promise((x) => setTimeout(x, DELAY));
@@ -193,6 +208,15 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
       w.__gumAt = null;
       w.__ctxAt = null;
       w.__caughtUpAt = null;
+      w.__workletOk = null;
+      w.__holderNode = false;
+      const add = AudioWorklet.prototype.addModule;
+      AudioWorklet.prototype.addModule = function (this: AudioWorklet, ...a: Parameters<typeof add>) {
+        return add.apply(this, a).then(
+          () => { w.__workletOk = true; },
+          (error) => { w.__workletOk = false; throw error; },
+        );
+      };
       const gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (c) => {
         const stream = await gum(c);
@@ -216,6 +240,7 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
         constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
           super(ctx, name, options);
           if (name !== "early-audio") return;
+          w.__holderNode = true;
           const port = this.port;
           let appHandler: ((e: MessageEvent) => void) | null = null;
           Object.defineProperty(port, "onmessage", {
@@ -257,8 +282,12 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
         latencyHint: w.__latencyHint,
         sinkId: w.__sinkId,
         caughtUpAt: w.__caughtUpAt,
+        workletOk: w.__workletOk,
+        holderNode: w.__holderNode,
       };
     });
+    expect(tap.workletOk, "the counting worklet loaded").toBe(true);
+    expect(tap.holderNode, "the holder node was created").toBe(true);
     expect(tap.report, "the counting worklet posted its gap report").toBeTruthy();
     const report = tap.report as { gaps: Array<{ t: number; kind: "missing" | "zero" }>; blocks: number; missing: number; zero: number; firstProcess: number | null; firstHeard: number | null; sampleRate: number };
     const gumOffset = tap.gumAt != null && tap.ctxAt != null ? (tap.ctxAt - tap.gumAt) / 1000 : 0;
@@ -272,7 +301,7 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
     const lowest = Math.min(...found.map((f) => f.whole));
     const load = fs.readFileSync("/proc/loadavg", "utf8").trim();
     const caughtUpS = tap.caughtUpAt != null && tap.gumAt != null ? +((tap.caughtUpAt - tap.gumAt) / 1000).toFixed(3) : null;
-    console.log(`GAPS #${info.repeatEachIndex} load=${load} blocks=${report.blocks} missing=${report.missing} zero=${report.zero} firstProcess=${report.firstProcess} firstHeard=${report.firstHeard} gumOffset=${gumOffset.toFixed(4)} heardOffset=${heardOffset} ctxRate=${tap.ctxRate} sampleRate=${report.sampleRate} latencyHint=${JSON.stringify(tap.latencyHint)} sinkId=${JSON.stringify(tap.sinkId)} caughtUpS=${caughtUpS} lowest=${lowest} speechGaps=${speechGaps.length}`);
+    console.log(`GAPS #${info.repeatEachIndex} load=${load} blocks=${report.blocks} missing=${report.missing} zero=${report.zero} firstProcess=${report.firstProcess} firstHeard=${report.firstHeard} gumOffset=${gumOffset.toFixed(4)} heardOffset=${heardOffset} ctxRate=${tap.ctxRate} sampleRate=${report.sampleRate} latencyHint=${JSON.stringify(tap.latencyHint)} sinkId=${JSON.stringify(tap.sinkId)} caughtUpS=${caughtUpS} lowest=${lowest} speechGaps=${speechGaps.length} workletOk=${tap.workletOk} holderNode=${tap.holderNode}`);
     console.log(`GAPS speech #${info.repeatEachIndex} ${JSON.stringify(speechGaps)}`);
     console.log(`GAPS arrived #${info.repeatEachIndex} ${JSON.stringify(found.map((f) => [f.said, f.length, f.arrived, f.match, f.whole]))}`);
     expect(report.blocks, "the holder processed input blocks").toBeGreaterThan(100);
