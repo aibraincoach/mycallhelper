@@ -144,3 +144,6 @@ test("the guard is a no-op in production and without MCH_TEST", () => {
     uninstall();
   }
 });
+
+// tmp probe for #370: forces the smoke check red (closed unmerged).
+test.only("tmp 370 probe", async () => {});
