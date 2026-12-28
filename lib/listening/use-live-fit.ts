@@ -8,9 +8,9 @@
 // development rather than shrink anything.
 
 import { useLayoutEffect, type RefObject } from "react";
+import { PHONE_QUERY } from "../phone-query";
 import { ALL_DROP_CLASSES, chooseDrops, stepsFor, type Level, type Surface } from "./fit";
 
-export const PHONE_QUERY = "(max-width: 499px)";
 /** The two-column layout (globals.css): wide and landscape. */
 export const WIDE_QUERY = "(min-width: 1000px) and (min-aspect-ratio: 1/1)";
 
