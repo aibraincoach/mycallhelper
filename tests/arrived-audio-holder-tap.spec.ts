@@ -142,21 +142,23 @@ test("holder tap: holder output next to what arrives, connection after 1500 ms",
     await page.addInitScript(() => {
       const w = window as any;
       const tap = (stream: MediaStream, key: string) => {
-        const ctx = new AudioContext({ sampleRate: 24000 });
-        void ctx.resume().catch(() => {});
-        const src = ctx.createMediaStreamSource(stream);
-        const proc = ctx.createScriptProcessor(2048, 1, 1);
+        const track = stream.getAudioTracks()[0];
         const chunks: number[] = [];
-        proc.onaudioprocess = (ev) => {
-          const x = ev.inputBuffer.getChannelData(0);
-          for (let i = 0; i < x.length; i += 1) chunks.push(Math.round(x[i] * 32767));
-        };
-        const mute = ctx.createGain();
-        mute.gain.value = 0;
-        src.connect(proc);
-        proc.connect(mute);
-        mute.connect(ctx.destination);
-        w[key] = { chunks, rate: ctx.sampleRate, keep: [ctx, src, proc, mute] };
+        w[key] = { chunks, rate: 0 };
+        if (!track || typeof (window as any).MediaStreamTrackProcessor !== "function") return;
+        const proc = new (window as any).MediaStreamTrackProcessor({ track });
+        const reader = proc.readable.getReader();
+        void (async () => {
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) return;
+            w[key].rate = value.sampleRate;
+            const x = new Float32Array(value.numberOfFrames);
+            value.copyTo(x, { planeIndex: 0 });
+            for (let i = 0; i < x.length; i += 1) chunks.push(Math.round(x[i] * 32767));
+            value.close();
+          }
+        })();
       };
       const gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (c) => {
