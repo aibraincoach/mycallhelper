@@ -103,7 +103,10 @@ test.describe("328 person side", () => {
     await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.");
   });
 
-  test("with the switch off every screen is as today, even with a stored no", async ({ page }) => {
+  // The status poll answers 503 with no contact key here; that is the app's normal answer.
+  test.describe("switch off", () => {
+    test.use({ allowedConsoleErrors: [/503/] });
+    test("with the switch off every screen is as today, even with a stored no", async ({ page }) => {
     await seedHelper(page, { ...waitingHelper(), helperConsentState: "no", helperConsentSwitchOn: false });
     await expect(page.getByTestId("helper-line")).toContainText("Your person to email");
     await expect(page.getByTestId("helper-line")).not.toContainText("asked not to get emails");
@@ -119,6 +122,7 @@ test.describe("328 person side", () => {
     await page.getByTestId("call-more").click();
     await expect(page.getByTestId("email-helper")).toBeVisible();
     await expect(page.getByTestId("email-helper-blocked")).toHaveCount(0);
+    });
   });
 
   test("no summary button while waiting; the waiting sentence stands there instead", async ({ page }) => {
