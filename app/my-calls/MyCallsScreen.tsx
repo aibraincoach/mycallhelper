@@ -12,6 +12,7 @@ import { askBrowserToKeepCalls, hasFinishedRealCall } from "@/lib/keep-calls";
 import { isFirstVisitDone } from "@/lib/firstVisit";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
+import { preloadEarlyAudioWorklet } from "@/lib/listening/early-audio";
 import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { MoreBelow } from "@/components/MoreBelow";
@@ -183,6 +184,10 @@ export function MyCallsScreen() {
       deleteAllKeepRef.current?.focus({ preventScroll: true });
     }
   }, [deleteAllPinned, showDeleteAll]);
+
+  useEffect(() => {
+    preloadEarlyAudioWorklet();
+  }, []);
 
   useEffect(() => {
     if (!showDeleteAll) return;
