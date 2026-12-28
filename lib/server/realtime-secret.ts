@@ -47,19 +47,19 @@ export type TranscriptionSecret = {
   expiresAt: number;
 };
 
-export async function mintTranscriptionSecret(lang: TranscriptionLang = "en"): Promise<TranscriptionSecret> {
+export async function mintTranscriptionSecret(lang: TranscriptionLang = "en", safetyId?: string): Promise<TranscriptionSecret> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("OPENAI_API_KEY is not set in the environment.");
   const response = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, ...(safetyId ? { "OpenAI-Safety-Identifier": safetyId } : {}) },
     body: JSON.stringify({
       expires_after: { anchor: "created_at", seconds: SECRET_TTL_SECONDS },
       ...transcriptionSessionBody(lang),
     }),
   });
   const body = await response.text();
-  if (!response.ok) throw new Error(`client_secrets HTTP ${response.status}: ${body.slice(0, 400)}`);
+  if (!response.ok) throw new Error(`client_secrets HTTP ${response.status}: ${(safetyId ? body.replaceAll(safetyId, "[redacted]") : body).slice(0, 400)}`);
   const data = JSON.parse(body);
   if (typeof data.value !== "string" || !data.value) throw new Error("client_secrets: no secret value in the response.");
   return { value: data.value, expiresAt: Number(data.expires_at) };

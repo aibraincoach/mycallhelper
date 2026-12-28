@@ -678,7 +678,7 @@ export const es: Messages = {
   privacyNotice: {
     sent: "El sonido y las palabras de su llamada se envían por internet a OpenAI y a Fireworks, para que yo pueda escribir notas y detectar estafas. No guardo ninguna grabación.",
     why: "Necesitamos esta información para protegerle. Usamos estos datos para mejorar, y los usamos solo con fines éticos.",
-    who: "El sonido va a OpenAI, que lo convierte en palabras. Las palabras van a Fireworks, o a OpenAI si Fireworks no responde. Cada empresa tiene sus propias reglas sobre lo que guarda.",
+    who: "El sonido va a OpenAI, que lo convierte en palabras. Las palabras van a Fireworks, o a OpenAI si Fireworks no responde. Cada empresa tiene sus propias reglas sobre lo que guarda. También envío a OpenAI un código aleatorio cada vez que abre la aplicación, para que puedan ayudar a evitar el uso indebido. El código no dice quién es usted.",
     improve: "Lo que guardo para mejorar es cuánto tardó cada revisión y si funcionó, nunca sus palabras.",
   },
 
