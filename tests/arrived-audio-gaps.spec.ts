@@ -82,6 +82,7 @@ registerProcessor("early-audio", class extends AudioWorkletProcessor {
     this.q = []; this.open = false; this.quiet = 0; this.done = false; this.heard = false;
     this.gaps = []; this.blocks = 0; this.missing = 0; this.zero = 0;
     this.firstProcess = null; this.firstHeard = null;
+    this.turns = []; this.lastZero = null;
     this.port.onmessage = () => { this.open = true; };
   }
   process(inputs, outputs) {
@@ -98,8 +99,13 @@ registerProcessor("early-audio", class extends AudioWorkletProcessor {
     }
     if (missing) { this.missing += 1; this.gaps.push({ t: currentTime, kind: "missing" }); }
     else if (allZero) { this.zero += 1; this.gaps.push({ t: currentTime, kind: "zero" }); }
+    const silent = missing || allZero;
+    if (this.lastZero === null || silent !== this.lastZero) {
+      if (this.turns.length < 40) this.turns.push({ t: currentTime, silent });
+      this.lastZero = silent;
+    }
     if (this.blocks % 40 === 0 || this.done) {
-      this.port.postMessage({ kind: "gap-count", gaps: this.gaps, blocks: this.blocks, missing: this.missing, zero: this.zero, firstProcess: this.firstProcess, firstHeard: this.firstHeard, sampleRate });
+      this.port.postMessage({ kind: "gap-count", gaps: this.gaps, blocks: this.blocks, missing: this.missing, zero: this.zero, firstProcess: this.firstProcess, firstHeard: this.firstHeard, sampleRate, turns: this.turns });
     }
     if (this.done) { if (i) o.set(i); return true; }
     if (i) { if (!this.heard) { this.heard = true; this.firstHeard = currentTime; this.port.postMessage("started"); } this.q.push(i.slice()); }
@@ -113,7 +119,7 @@ registerProcessor("early-audio", class extends AudioWorkletProcessor {
       b = this.q.shift();
     }
     if (b) o.set(b);
-    if (!this.q.length) { this.done = true; this.port.postMessage("caught-up"); this.port.postMessage({ kind: "gap-count", gaps: this.gaps, blocks: this.blocks, missing: this.missing, zero: this.zero, firstProcess: this.firstProcess, firstHeard: this.firstHeard, sampleRate }); }
+    if (!this.q.length) { this.done = true; this.port.postMessage("caught-up"); this.port.postMessage({ kind: "gap-count", gaps: this.gaps, blocks: this.blocks, missing: this.missing, zero: this.zero, firstProcess: this.firstProcess, firstHeard: this.firstHeard, sampleRate, turns: this.turns }); }
     return true;
   }
 });
@@ -289,22 +295,36 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
     expect(tap.workletOk, "the counting worklet loaded").toBe(true);
     expect(tap.holderNode, "the holder node was created").toBe(true);
     expect(tap.report, "the counting worklet posted its gap report").toBeTruthy();
-    const report = tap.report as { gaps: Array<{ t: number; kind: "missing" | "zero" }>; blocks: number; missing: number; zero: number; firstProcess: number | null; firstHeard: number | null; sampleRate: number };
+    const report = tap.report as { gaps: Array<{ t: number; kind: "missing" | "zero" }>; blocks: number; missing: number; zero: number; firstProcess: number | null; firstHeard: number | null; sampleRate: number; turns: Array<{ t: number; silent: boolean }> };
     const gumOffset = tap.gumAt != null && tap.ctxAt != null ? (tap.ctxAt - tap.gumAt) / 1000 : 0;
-    const heardOffset = report.firstHeard != null ? FIRST_NONZERO_S - report.firstHeard : null;
+    // The recording's first non-zero sample is at 0.3 s. The worklet's first
+    // input block can be silent zeros, and a zero-filled buffer still counts as
+    // "started", so align on the first block that is not silent.
+    const soundStart = report.turns.find((x) => !x.silent)?.t ?? null;
+    const heardOffset = soundStart != null ? FIRST_NONZERO_S - soundStart : null;
     const mapped: Gap[] = report.gaps.map((g) => {
       const recHeard = heardOffset != null ? g.t + heardOffset : g.t - gumOffset;
       return { t: +g.t.toFixed(4), kind: g.kind, rec: +recHeard.toFixed(4) };
     });
     const speechGaps = mapped.filter((g) => inSpeech(g.rec));
+    const speechGapGroups: Array<{ from: number; to: number; n: number; kind: string }> = [];
+    for (const g of speechGaps) {
+      const last = speechGapGroups.at(-1);
+      if (last && g.kind === last.kind && g.rec - last.to < 0.01) {
+        last.to = g.rec;
+        last.n += 1;
+      } else speechGapGroups.push({ from: g.rec, to: g.rec, n: 1, kind: g.kind });
+    }
     const found = arrivals(await end.evaluate(() => (window as any).got));
     const lowest = Math.min(...found.map((f) => f.whole));
     const load = fs.readFileSync("/proc/loadavg", "utf8").trim();
     const caughtUpS = tap.caughtUpAt != null && tap.gumAt != null ? +((tap.caughtUpAt - tap.gumAt) / 1000).toFixed(3) : null;
-    console.log(`GAPS #${info.repeatEachIndex} load=${load} blocks=${report.blocks} missing=${report.missing} zero=${report.zero} firstProcess=${report.firstProcess} firstHeard=${report.firstHeard} gumOffset=${gumOffset.toFixed(4)} heardOffset=${heardOffset} ctxRate=${tap.ctxRate} sampleRate=${report.sampleRate} latencyHint=${JSON.stringify(tap.latencyHint)} sinkId=${JSON.stringify(tap.sinkId)} caughtUpS=${caughtUpS} lowest=${lowest} speechGaps=${speechGaps.length} workletOk=${tap.workletOk} holderNode=${tap.holderNode}`);
-    console.log(`GAPS speech #${info.repeatEachIndex} ${JSON.stringify(speechGaps)}`);
+    console.log(`GAPS #${info.repeatEachIndex} load=${load} blocks=${report.blocks} missing=${report.missing} zero=${report.zero} firstProcess=${report.firstProcess} firstHeard=${report.firstHeard} soundStart=${soundStart} gumOffset=${gumOffset.toFixed(4)} heardOffset=${heardOffset} ctxRate=${tap.ctxRate} sampleRate=${report.sampleRate} latencyHint=${JSON.stringify(tap.latencyHint)} sinkId=${JSON.stringify(tap.sinkId)} caughtUpS=${caughtUpS} lowest=${lowest} speechGaps=${speechGaps.length} workletOk=${tap.workletOk} holderNode=${tap.holderNode}`);
+    console.log(`GAPS turns #${info.repeatEachIndex} ${JSON.stringify(report.turns.map((x) => [+x.t.toFixed(4), x.silent ? "silent" : "sound"]))}`);
+    console.log(`GAPS speech #${info.repeatEachIndex} ${JSON.stringify(speechGapGroups)}`);
     console.log(`GAPS arrived #${info.repeatEachIndex} ${JSON.stringify(found.map((f) => [f.said, f.length, f.arrived, f.match, f.whole]))}`);
     expect(report.blocks, "the holder processed input blocks").toBeGreaterThan(100);
+    expect(soundStart, "the holder received sound from the recording").not.toBeNull();
   } finally {
     await near.close();
     await far.close();
