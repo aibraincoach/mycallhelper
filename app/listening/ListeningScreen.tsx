@@ -10,6 +10,7 @@ import { clearSampleReturn, sampleEnded } from "@/lib/listening/sample-return";
 import { isDemoSampleEntry } from "@/lib/listening/demo-flag";
 import type { Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
+import { preloadEarlyAudioWorklet } from "@/lib/listening/early-audio";
 import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
 import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
 import { endCall, newListeningWrites, summaryUrl } from "@/lib/listening/end-call";
@@ -652,6 +653,7 @@ export function ListeningScreen() {
     connectRetryingRef.current = true;
     setConnectRetrying(true);
     if (connectRetryTimerRef.current) clearTimeout(connectRetryTimerRef.current);
+    preloadEarlyAudioWorklet();
     // Issue 415: empty the old hold before a new microphone opens. connect() is later.
     connectAbortRef.current?.abort();
     const track = sourceRef.current?.stream.getAudioTracks()[0];
@@ -703,6 +705,7 @@ export function ListeningScreen() {
   // level are kept.
   const restartMicrophone = useCallback(async (): Promise<"ok" | "failed" | "superseded"> => {
     if (scriptedRef.current || callRef.current?.demo) return "failed";
+    preloadEarlyAudioWorklet();
     // Issue 415: close the live session and empty its hold before a new microphone opens.
     connectAbortRef.current?.abort();
     listeningRef.current?.close();
@@ -778,6 +781,7 @@ export function ListeningScreen() {
     if (restartingRef.current || savingRef.current) return;
     restartingRef.current = true;
     setRestarting(true);
+    preloadEarlyAudioWorklet();
     // Issue 415: the stopped session's hold is already closed; abort any start still opening
     // before a new microphone opens.
     connectAbortRef.current?.abort();
@@ -1002,6 +1006,7 @@ export function ListeningScreen() {
     const run = ++startRunRef.current;
     (async () => {
       let source: AudioSource;
+      preloadEarlyAudioWorklet();
       const demoSample = isDemoSampleEntry();
       const fixture = fixtureName(window.location.search); // development only
       scriptedRef.current = isScriptedSource(window.location.search); // development only
@@ -1589,6 +1594,7 @@ export function ListeningScreen() {
             connectAbortRef.current?.abort();
             listeningRef.current?.close();
             listeningRef.current = null;
+            preloadEarlyAudioWorklet();
             void (async () => {
               if (!sourceRef.current) {
                 try {
