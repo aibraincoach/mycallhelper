@@ -1,5 +1,5 @@
 /* Problem screens — Granola values (designer 18:51Z–02:55Z, one-screen 2:56Z):
-   white card, 1px ink edge, 16px radius, serif 24px title, 18px body, one black pill
+   white card, 1px ink edge, 16px radius, serif 20px page title, 18px body, one black pill
    action. Fits one screen at 390x844 and at 200% text. */
 
 .page {
@@ -104,9 +104,9 @@
   letter-spacing: -0.015em;
   margin: 0;
   /* Designer: the problem headings stop at 48px from 400px up. */
-  font-size: min(calc(24px * var(--text-scale)), var(--heading-cap), 48px);
+  font-size: min(calc(20px * var(--text-scale)), var(--heading-cap), 48px);
   line-height: 1.15;
-  color: var(--color-ink);
+  color: var(--color-ink-muted);
 }
 
 .card {
@@ -130,8 +130,7 @@
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.015em;
-  /* Designer: the problem headings stop at 48px from 400px up. */
-  font-size: min(calc(24px * var(--text-scale)), var(--heading-cap), 48px);
+  font-size: min(calc(32px * var(--text-scale)), var(--heading-cap));
   line-height: 1.2;
   color: var(--color-ink);
   overflow-wrap: normal;
@@ -194,6 +193,14 @@
 
   .card {
     padding: var(--space-4);
+  }
+
+  .pageTitle {
+    font-size: min(calc(20px * var(--text-scale)), var(--heading-cap), 32px);
+  }
+
+  .cardTitle {
+    font-size: min(calc(28px * var(--text-scale)), var(--heading-cap));
   }
 }
 
