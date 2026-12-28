@@ -698,6 +698,8 @@ export const en = {
     summaryAbout: "What the call was about: {summaryTitle}",
     reasonQuote: 'The caller said: "{reasonQuote}"',
     real: "This email has no links and no attachments. My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
+    /** The real warning without the first sentence, for the unanswered STOP email that carries links. */
+    realAsk: "My Call Helper never asks you for money, codes, or passwords. If an email that looks like this one asks for any of those, don't reply to it.",
     /** The zone label when the person's zone is missing or unknown. */
     utcZone: "UTC (world time)",
     /** Put in place of a web address, email address or phone number inside quoted call text, so mail apps link nothing. */
