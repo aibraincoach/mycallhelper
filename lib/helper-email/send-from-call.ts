@@ -1,8 +1,6 @@
 import { helperEmailLive } from "./display";
 import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
 import { PERSON_FIRST_NAME_SEND_MAX } from "@/lib/helper-email/person-name";
-import { formatEmailTime } from "@/lib/helper-email/format-time";
-import { emailLang, isLang, messages } from "@/lib/i18n";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { partlyChecked, shownVerdict, uncheckedCall } from "@/lib/summary/display";
 import { heardNothing } from "@/lib/calls/heard-nothing";
@@ -51,16 +49,6 @@ export type HelperEmailOutcome = { verdict: Verdict; reasons: CallReason[] };
 function browserTimeZone(): string | undefined {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Issue 538: write the call time on this device, the clock the person sees. */
-function deviceWhen(startTime: string, lang: unknown): string | undefined {
-  try {
-    const callLang = isLang(lang) ? lang : "en";
-    return formatEmailTime(startTime, browserTimeZone(), new Date(), messages(emailLang(callLang)));
   } catch {
     return undefined;
   }
@@ -154,7 +142,6 @@ async function sendOnce(
   // and never the fallback when the summary failed); the person's first name says who.
   const title = trigger === "summary" && !fresh.summaryFailed ? (fresh.title ?? "").trim().slice(0, HELPER_EMAIL_LIMITS.titleChars) : "";
   const firstName = (helper.personFirstName ?? "").replace(NAME_CONTROL_CHARS, " ").trim().slice(0, PERSON_FIRST_NAME_SEND_MAX);
-  const when = deviceWhen(call.startTime, fresh.lang);
 
   const result = await postHelperEmail({
     callId: call.id,
@@ -186,8 +173,6 @@ async function sendOnce(
     },
     ...(firstName ? { person: { firstName } } : {}),
     timeZone: browserTimeZone(),
-    // Issue 538: the server uses this time when it looks like a time, else its own.
-    ...(when ? { when } : {}),
     // Slice 49 (issue 14): the email is in the call's language (stored with the call).
     ...(fresh.lang && fresh.lang !== "en" ? { lang: fresh.lang } : {}),
   });

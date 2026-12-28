@@ -13,8 +13,6 @@ export type HelperEmailPayload = {
   person?: { firstName: string };
   /** The browser's IANA time zone, so the email shows the person's own time (#74). */
   timeZone?: string;
-  /** Issue 538: the call time as this device wrote it, so the email matches the person's own clock. */
-  when?: string;
   /** Slice 49 (issue 14): the call's language, so the email is written in it. */
   lang?: "en" | "fr" | "es";
 };
