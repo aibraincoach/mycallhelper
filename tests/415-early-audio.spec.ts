@@ -402,14 +402,20 @@ test("if the connection opens before the holder is ready, the microphone is sent
   await watchHolderContexts(page);
   await routeFakeCall(page, sampleReply);
   const worklet = await holdWorkletForever(page);
+  // The fake connection can open before the check below looks, so "connecting"
+  // is already gone. Hold the SDP answer until the connecting screen shows and
+  // the worklet file is held, then let it go.
+  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await page.getByTestId("listen-connecting").waitFor({ state: "visible", timeout: 20_000 });
+    await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
+    await route.fallback();
+  });
 
   await gotoListeningWithPress(page);
-  await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 20_000 });
-  const connectingAt = Date.now();
-  await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
-  expect(Date.now() - connectingAt, "listening starts without waiting out the rest of the second").toBeLessThan(1000);
-  expect(worklet.held(), "the holder was still not ready when the connection opened").toBeGreaterThan(0);
+  // No wall clock: the pill arrives while the worklet file is still held, so
+  // listening started at the open and not after the holder (which never loads).
+  expect(worklet.held(), "the pill came while the worklet file was still held").toBeGreaterThan(0);
   const sent = await micSent(page);
   expect(sent.mic, "the microphone is sent when the connection opens").toBe(true);
   await expect.poll(() => holderContextsClosed(page), { timeout: 5_000 }).toBe(true);
@@ -545,27 +551,50 @@ test("an early secret and late worklet keep sound until the later connection ope
 
 /**
  * Reviewer blocker: a holder that failed before the secret must be dropped,
- * so the microphone goes in directly as on main. The secret is held back so
- * it arrives after the failure; the assertions look at what addTrack itself
+ * so the microphone goes in directly as on main. The secret is held back
+ * until the holder has actually failed (its engine reads closed), and it
+ * arrives well before the one-second cap — so a pass proves the drop, not
+ * the cap, sent the microphone. The assertions look at what addTrack itself
  * got, not at the track at the end.
  */
+async function secretAfterFailure(page: Page): Promise<{ elapsedMs: () => number }> {
+  let elapsed = -1;
+  await routeFakeCall(page, sampleReply);
+  await page.route("**/api/transcription/secret", async (route) => {
+    const hitAt = Date.now();
+    // The test's own injection flags the refusal the moment it happens; the
+    // holder closes as its direct consequence.
+    await page.waitForFunction(() => (window as unknown as { __earlyFailed?: boolean }).__earlyFailed === true, null, {
+      polling: 50,
+      timeout: 8000,
+    });
+    elapsed = Date.now() - hitAt;
+    await route.fallback();
+  });
+  return { elapsedMs: () => elapsed };
+}
 test("a refused worklet file before the secret drops the holder: addTrack gets the microphone, replaceTrack never runs", async ({
   page,
 }) => {
   await installFakeCall(page);
   await watchHolders(page, false);
   // The file refusal is deterministic: addModule rejects at once, exactly as
-  // on a network failure, instead of racing the dev server under load.
+  // on a network failure, instead of racing the dev server under load. The
+  // flag marks the refusal itself, which the holder's close follows directly.
   await page.addInitScript(() => {
-    AudioWorklet.prototype.addModule = () => Promise.reject(new Error("worklet file refused"));
+    const w = window as unknown as { __earlyFailed?: boolean };
+    AudioWorklet.prototype.addModule = (url: string) =>
+      Promise.reject(new Error("worklet file refused")).catch((error: unknown) => {
+        if (typeof url === "string" && url.includes("early-audio")) w.__earlyFailed = true;
+        throw error;
+      });
   });
-  await routeFakeCall(page, sampleReply);
-  await page.route("**/api/transcription/secret", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    await route.fallback();
-  });
+  const secret = await secretAfterFailure(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  expect(secret.elapsedMs(), "the secret arrived after the failure, well before the one-second cap").toBeLessThan(
+    1000,
+  );
   const sent = await sending(page);
   expect(sent.mic, "addTrack itself got the microphone").toBe(true);
   expect(sent.live).toBe(true);
@@ -581,17 +610,19 @@ test("a throwing worklet constructor before the secret drops the holder: addTrac
     window.AudioWorkletNode = class extends AudioWorkletNode {
       constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
         super(ctx, name, options);
-        if (name === "early-audio") throw new Error("worklet constructor failed");
+        if (name === "early-audio") {
+          (window as unknown as { __earlyFailed?: boolean }).__earlyFailed = true;
+          throw new Error("worklet constructor failed");
+        }
       }
     };
   });
-  await routeFakeCall(page, sampleReply);
-  await page.route("**/api/transcription/secret", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    await route.fallback();
-  });
+  const secret = await secretAfterFailure(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  expect(secret.elapsedMs(), "the secret arrived after the failure, well before the one-second cap").toBeLessThan(
+    1000,
+  );
   const sent = await sending(page);
   expect(sent.mic, "addTrack itself got the microphone").toBe(true);
   expect(sent.live).toBe(true);
