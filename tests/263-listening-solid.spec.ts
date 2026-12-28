@@ -1,7 +1,7 @@
 import { previewLang } from "./i18n-helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS } from "./helpers";
+import { APP, MY_CALLS, seedSettings } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
 import {
   cleanCompletedTranscript,
@@ -270,6 +270,35 @@ test.describe("connection drops", () => {
 });
 
 test.describe("commit boundaries and saving", () => {
+  test("530 high contrast: disabling the secondary Stop keeps its edge and size", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSettings(page, { textStep: 0, contrast: "high" });
+    await routeChecks(page, growingReply);
+    await openScripted(page, { helper: SARAH });
+    await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
+    const stop = page.getByTestId("stop-listening");
+    await expect(stop).toBeEnabled();
+    for (const step of [0, 4]) {
+      await page.evaluate((n) => { document.documentElement.dataset.textStep = String(n); }, step);
+      const boxes = await stop.evaluate((el: HTMLButtonElement) => {
+        const size = () => {
+          const rect = el.getBoundingClientRect();
+          const styles = getComputedStyle(el);
+          return { width: rect.width, height: rect.height, edge: styles.borderTopWidth };
+        };
+        const enabled = size();
+        // Isolate the saving control's disabled styling with the same label and viewport.
+        // The ordinary end-call flow replaces the Stop bar with the after-call bar at once.
+        el.disabled = true;
+        const disabled = size();
+        el.disabled = false;
+        return { enabled, disabled };
+      });
+      expect(boxes.enabled.edge).toBe("2px");
+      expect(boxes.disabled, `text step ${step}: disabling Stop preserves the edge and box`).toEqual(boxes.enabled);
+    }
+  });
+
   test("Stop listening waits for the stop commit's words before saving the call", async ({ page }) => {
     test.setTimeout(60_000);
     await installFakeCall(page);
@@ -472,8 +501,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(m.hint).toEqual({ text: "This takes a few seconds.", size: "18px", color: "rgb(74, 75, 70)" });
     expect(m.label).toEqual({ text: "Connecting…", size: "16px", weight: "700", color: "rgb(74, 75, 70)" });
     expect(m.cancel.text).toBe("Cancel");
-    expect(m.cancel.bg, "V4 olive").toBe("rgb(74, 82, 34)");
-    expect(m.cancel.color).toBe("rgb(255, 255, 255)");
+    expect(m.cancel.bg, "secondary white").toBe("rgb(255, 255, 255)");
+    expect(m.cancel.color).toBe("rgb(19, 20, 15)");
     expect(m.cancel.h).toBeGreaterThanOrEqual(56);
     expect(m.focused).toBe("cancel-connecting");
     expect(m.timer).toBe(false);
