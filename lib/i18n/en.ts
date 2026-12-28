@@ -708,9 +708,9 @@ export const en = {
 
   /** Issue 344: the shared privacy notice (the owner's Dec 25 words for `why`). */
   privacyNotice: {
-    sent: "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording. I also send OpenAI a random code for this time you have the app open, to help prevent misuse.",
+    sent: "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
     why: "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
-    who: "The sound goes to OpenAI, which turns it into words. The words go to Fireworks, or to OpenAI if Fireworks doesn't answer. Each company has its own rules about what it keeps. I also send OpenAI a random code for this time you have the app open, to help prevent misuse.",
+    who: "The sound goes to OpenAI, which turns it into words. The words go to Fireworks, or to OpenAI if Fireworks doesn't answer. Each company has its own rules about what it keeps. I also send OpenAI a random code for each time you open the app, so they can help stop misuse. The code doesn't say who you are.",
     improve: "What I keep to improve is how long each check took and whether it worked, never your words.",
   },
 

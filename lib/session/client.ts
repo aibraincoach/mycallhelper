@@ -10,6 +10,15 @@ let expiresAt = 0;
 let renewTimer: ReturnType<typeof setInterval> | undefined;
 let minting: Promise<void> | null = null;
 
+function randomSafetySession(): string {
+  if (globalThis.crypto.randomUUID) return globalThis.crypto.randomUUID();
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 async function fetchSession(): Promise<void> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -76,8 +85,8 @@ export async function sessionFetch(input: RequestInfo | URL, init?: RequestInit)
       const url = new URL(input instanceof Request ? input.url : input, window.location.href);
       if (url.origin === window.location.origin &&
           ["/api/transcription/secret", "/api/check", "/api/summary"].includes(url.pathname)) {
-        safetySession ??= globalThis.crypto?.randomUUID?.();
-        if (safetySession) headers.set("x-mch-safety-session", safetySession);
+        safetySession ??= randomSafetySession();
+        headers.set("x-mch-safety-session", safetySession);
       }
     }
     const response = await fetch(input, { ...init, headers });

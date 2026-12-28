@@ -35,7 +35,7 @@ test.describe("mic step", () => {
     // Privacy notice (#344): sent, then why, above the drawing.
     const note = page.getByTestId("allow-quiet-note");
     await expect(note).toHaveText(
-      "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording. I also send OpenAI a random code for this time you have the app open, to help prevent misuse.",
+      "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
     );
     await expect(page.getByTestId("allow-notice-why")).toHaveText(
       "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
@@ -116,8 +116,8 @@ test.describe("mic step", () => {
       await page.goto(`${APP}allow-microphone`);
       await waitForHydration(page);
       await page.evaluate(() => document.fonts.ready);
-      // The added disclosure needs the existing scroll affordance at 360x640 and smaller.
-      if (vp.width <= 360) await expect(page.getByTestId("more-below")).toBeVisible();
+      // Issue 406: 320x568 can't show the whole notice, so its words scroll with the pill.
+      if (vp.width === 320) await expect(page.getByTestId("more-below")).toBeVisible();
       else await expect(page.getByTestId("more-below")).toHaveCount(0);
       await expect(page.getByTestId("allow-prompt-sample")).toBeHidden();
       const m = await page.evaluate(() => {
@@ -142,17 +142,14 @@ test.describe("mic step", () => {
     });
   }
 
-  // At 360x640 the longer notice is readable through the existing scrolling pane.
-  test("360x640 100%: the complete notice is reachable above the pinned button", async ({ page }) => {
+  // PR #406 correction 4: at 360x640 and 100% the screen fits with no scroll.
+  test("360x640 100%: everything fits with the button on screen, no page scroll", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await page.goto(`${APP}allow-microphone`);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.getByTestId("more-below")).toBeVisible();
-    await page.getByTestId("allow-notice-why").scrollIntoViewIfNeeded();
-    await expect(page.getByTestId("allow-notice-why")).toBeInViewport({ ratio: 1 });
-    await expect(page.getByTestId("allow-continue")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("more-below")).toHaveCount(0);
     const m = await page.evaluate(() => {
       const why = document.querySelector('[data-testid="allow-notice-why"]')!.getBoundingClientRect();
       const bar = document.querySelector('[data-testid="allow-continue"]')!.parentElement!.getBoundingClientRect();

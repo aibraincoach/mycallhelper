@@ -10,7 +10,7 @@ import { mintTranscriptionSecret } from "../lib/server/realtime-secret";
 import { runCheck, runSummary } from "../lib/server/scam-check/service";
 import { checkWithFallback } from "../lib/server/scam-check/check-with-fallback";
 import { summaryWithFallback } from "../lib/server/scam-check/summary-with-fallback";
-import { proofPath, seedSettings, waitForHydration } from "./helpers";
+import { waitForHydration } from "./helpers";
 
 test.use({ allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 401/] });
 
@@ -136,50 +136,42 @@ test("all three routes send the same derived safety identifier", async () => {
   }
 });
 
-test("notice screenshot and disclosure", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await seedSettings(page, { textStep: 0, contrast: "normal" });
-  await page.goto("/allow-microphone");
-  await waitForHydration(page);
-  await page.evaluate(() => document.fonts.ready);
-  const note = page.getByTestId("allow-quiet-note");
-  const sentence = "I also send OpenAI a random code for this time you have the app open, to help prevent misuse.";
-  const changed = (await note.textContent())?.includes(sentence);
-  await page.screenshot({ path: proofPath(changed ? "398-after.png" : "398-before.png"), fullPage: true });
-  await expect(note).toContainText(sentence);
-});
-
-test("page nonce survives retry and changes on reload", async ({ page }) => {
-  const seen: (string | undefined)[] = [];
-  let passes = 0;
-  await page.route("**/api/session", route => route.fulfill({ json: { token: "test-pass-" + ++passes, expiresAt: Date.now() + 600000 } }));
-  await page.route(/\/api\/(transcription\/secret|check|summary|helper-email)$/, route => {
-    seen.push(route.request().headers()["x-mch-safety-session"]);
-    expect(route.request().postData()).toBe("{}");
-    return route.fulfill({ status: seen.length === 1 ? 401 : 200, json: {} });
+for (const withoutRandomUUID of [false, true]) {
+  test(`page nonce survives retry and changes on reload (randomUUID ${withoutRandomUUID ? "missing" : "available"})`, async ({ page }) => {
+    if (withoutRandomUUID) await page.addInitScript(() => {
+      Object.defineProperty(crypto, "randomUUID", { value: undefined });
+    });
+    const seen: (string | undefined)[] = [];
+    let passes = 0;
+    await page.route("**/api/session", route => route.fulfill({ json: { token: "test-pass-" + ++passes, expiresAt: Date.now() + 600000 } }));
+    await page.route(/\/api\/(transcription\/secret|check|summary|helper-email)$/, route => {
+      seen.push(route.request().headers()["x-mch-safety-session"]);
+      expect(route.request().postData()).toBe("{}");
+      return route.fulfill({ status: seen.length === 1 ? 401 : 200, json: {} });
+    });
+    await page.goto("/my-calls");
+    await waitForHydration(page);
+    const send = async (path: string) => page.evaluate(async path => {
+      const sessionFetch = (window as unknown as { __myCallHelperSessionFetch: typeof fetch }).__myCallHelperSessionFetch;
+      await sessionFetch(path, { method: "POST", body: "{}" });
+    }, path);
+    for (const route of ["transcription/secret", "check", "summary", "helper-email"]) await send("/api/" + route);
+    expect(seen[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(seen.slice(0, 4)).toEqual(Array(4).fill(seen[0]));
+    expect(seen[4]).toBeUndefined();
+    expect(passes).toBeGreaterThanOrEqual(2);
+    const persisted = await page.evaluate(async () => JSON.stringify({
+      local: { ...localStorage }, session: { ...sessionStorage }, cookies: document.cookie,
+      calls: await (window as unknown as { __myCallHelperDb: { getAllCalls(): Promise<unknown> } }).__myCallHelperDb.getAllCalls(),
+    }));
+    expect(persisted).not.toContain(seen[0]!);
+    await page.reload();
+    await waitForHydration(page);
+    await send("/api/check");
+    expect(seen[5]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(seen[5]).not.toBe(seen[0]);
   });
-  await page.goto("/my-calls");
-  await waitForHydration(page);
-  const send = async (path: string) => page.evaluate(async path => {
-    const sessionFetch = (window as unknown as { __myCallHelperSessionFetch: typeof fetch }).__myCallHelperSessionFetch;
-    await sessionFetch(path, { method: "POST", body: "{}" });
-  }, path);
-  for (const route of ["transcription/secret", "check", "summary", "helper-email"]) await send("/api/" + route);
-  expect(seen[0]).toMatch(/^[0-9a-f-]{36}$/);
-  expect(seen.slice(0, 4)).toEqual(Array(4).fill(seen[0]));
-  expect(seen[4]).toBeUndefined();
-  expect(passes).toBeGreaterThanOrEqual(2);
-  const persisted = await page.evaluate(async () => JSON.stringify({
-    local: { ...localStorage }, session: { ...sessionStorage }, cookies: document.cookie,
-    calls: await (window as unknown as { __myCallHelperDb: { getAllCalls(): Promise<unknown> } }).__myCallHelperDb.getAllCalls(),
-  }));
-  expect(persisted).not.toContain(seen[0]!);
-  await page.reload();
-  await waitForHydration(page);
-  await send("/api/check");
-  expect(seen[5]).toMatch(/^[0-9a-f-]{36}$/);
-  expect(seen[5]).not.toBe(seen[0]);
-});
+}
 
 test("Astra-only calls redact echoed IDs and legacy direct calls omit them", async () => {
   const realFetch = globalThis.fetch;
@@ -252,25 +244,23 @@ test("Astra-only calls redact echoed IDs and legacy direct calls omit them", asy
   }
 });
 
-test("privacy notice is readable on phone and tablet including large type", async ({ page }) => {
-  const sentence = "I also send OpenAI a random code for this time you have the app open, to help prevent misuse.";
-  await page.goto("/my-calls");
+test("Help privacy notice is readable on phone and tablet including large type", async ({ page }, testInfo) => {
+  const sentence = "I also send OpenAI a random code for each time you open the app, so they can help stop misuse. The code doesn't say who you are.";
   for (const [width, height, textStep] of [[390, 844, 0], [820, 1180, 0], [390, 844, 4]] as const) {
     await page.setViewportSize({ width, height });
+    await page.goto("/my-calls");
+    await waitForHydration(page);
     await page.evaluate(step => localStorage.setItem("mch.settings", JSON.stringify({ textStep: step, contrast: "normal" })), textStep);
-    for (const [path, name] of [["/allow-microphone", "mic"], ["/help#recorded", "help"], ["/", "front"]] as const) {
-      await page.goto(path);
-      await waitForHydration(page);
-      await page.evaluate(() => document.fonts.ready);
-      const notice = name === "mic"
-        ? page.getByTestId("allow-quiet-note")
-        : page.getByText(name === "help" ? /^The sound goes to OpenAI/ : /^The sound and words of your call are sent over/).filter({ visible: true });
-      await expect(notice).toBeVisible();
-      const changed = (await notice.textContent())?.includes(sentence);
-      await notice.evaluate(element => element.scrollIntoView({ block: "end" }));
-      await page.screenshot({ path: proofPath(`398-${changed ? "after" : "before"}-${name}-${width}-${textStep}.png`) });
-      expect.soft(await notice.textContent()).toContain(sentence);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    }
+    await page.goto("/help#recorded");
+    await waitForHydration(page);
+    await expect(page.locator("html")).toHaveAttribute("data-text-step", String(textStep));
+    await page.evaluate(() => document.fonts.ready);
+    const notice = page.getByText(/^The sound goes to OpenAI/).filter({ visible: true });
+    await expect(notice).toBeVisible();
+    const changed = (await notice.textContent())?.includes(sentence);
+    await notice.evaluate(element => element.scrollIntoView({ block: "end" }));
+    await page.screenshot({ path: testInfo.outputPath(`398-${changed ? "after" : "before"}-help-${width}-${textStep}.png`), fullPage: textStep === 4 });
+    expect.soft(await notice.textContent()).toContain(sentence);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });
