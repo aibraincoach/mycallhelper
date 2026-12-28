@@ -415,7 +415,7 @@ export const fr: Messages = {
     moreWarnings: (n: number) => `Et ${n} ${n <= 1 ? "autre" : "autres"} dans Tout ce qui s'est dit`,
     todoTitle: "Que faire maintenant",
     deleteCall: "Supprimer cet appel",
-    deleteConfirmText: "Supprimer cet appel? C'est irréversible. Veuillez vous assurer de vouloir le supprimer.",
+    deleteConfirmText: "Voulez-vous vraiment supprimer cet appel? C'est irréversible.",
     deleteConfirm: "Supprimer",
     deleteKeep: "Le garder",
     cancelRename: "Annuler",

@@ -410,7 +410,7 @@ export const es: Messages = {
     moreWarnings: (n: number) => `Y ${n} más en Todo lo dicho`,
     todoTitle: "Qué hacer ahora",
     deleteCall: "Eliminar esta llamada",
-    deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer. Por favor asegúrese de que quiere eliminarla.",
+    deleteConfirmText: "¿De verdad quiere eliminar esta llamada? No se puede deshacer.",
     deleteConfirm: "Eliminar",
     deleteKeep: "Conservarla",
     cancelRename: "Cancelar",

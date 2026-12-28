@@ -3,6 +3,8 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { previewLang } from "./i18n-helpers";
+import { messages } from "../lib/i18n";
 
 // Slice 58 (issue 179, slice 52 F6): the Summary's delete confirmation is a real modal. It opens
 // centred and fully on screen at every size, takes focus on "Keep it", Escape and "Keep it" give
@@ -174,6 +176,55 @@ for (const size of SIZES)
         if (contrast === "normal" && CAPTURES.includes(`${key}-${pct}`)) {
           fs.mkdirSync(OUT, { recursive: true });
           await page.screenshot({ path: path.join(OUT, `${key}-${pct}.png`) });
+        }
+        // #308: at 320x568 200% the French and Spanish delete buttons must be whole
+        // on screen, or reachable, as they are in English.
+        if (size.width === 320 && size.height === 568 && step === 4) {
+          for (const lang of ["fr", "es"] as const) {
+            await previewLang(page, lang);
+            await seedSettings(page, { textStep: step, contrast });
+            await page.goto(`${MY_CALLS}?lang=${lang}`);
+            await waitForHydration(page);
+            await page.evaluate(async (call) => {
+              const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+              await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
+              await db.putCall(call);
+            }, { ...CALL, lang });
+            await page.goto(`${APP}call?id=${CALL.id}&lang=${lang}`);
+            await waitForHydration(page);
+            await expect(page.getByTestId("verdict-card")).toBeVisible();
+            const other = await openDialog(page);
+            await expect(other).toContainText(messages(lang).summary.deleteConfirmText);
+            const fit = await other.evaluate((el) => {
+              const d = el.getBoundingClientRect();
+              const vh = window.innerHeight;
+              const vw = document.documentElement.clientWidth;
+              const button = (id: string) => {
+                const r = el.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+                const whole = r.top >= 0 && r.bottom <= vh && r.left >= 0 && r.right <= vw && r.height >= 44;
+                return { whole, top: r.top, bottom: r.bottom };
+              };
+              return {
+                dialogOnScreen: d.top >= 0 && d.bottom <= vh && d.left >= 0 && d.right <= vw,
+                scrolls: el.scrollHeight > el.clientHeight + 1,
+                keep: button("delete-keep"),
+                del: button("delete-confirm"),
+              };
+            });
+            expect(fit.dialogOnScreen, `${lang} dialog on screen`).toBe(true);
+            for (const [name, button] of [["keep", fit.keep], ["delete", fit.del]] as const) {
+              if (button.whole) continue;
+              expect(fit.scrolls, `${lang} ${name} reachable by scrolling the dialog`).toBe(true);
+              await other.evaluate((el, id) => {
+                el.querySelector(`[data-testid="${id}"]`)!.scrollIntoView({ block: "nearest" });
+              }, name === "keep" ? "delete-keep" : "delete-confirm");
+              const after = await page.getByTestId(name === "keep" ? "delete-keep" : "delete-confirm").evaluate((el) => {
+                const r = el.getBoundingClientRect();
+                return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= document.documentElement.clientWidth;
+              });
+              expect(after, `${lang} ${name} whole after scrolling`).toBe(true);
+            }
+          }
         }
       });
     }
