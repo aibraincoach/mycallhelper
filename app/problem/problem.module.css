@@ -195,6 +195,10 @@
     padding: var(--space-4);
   }
 
+  .pageTitle {
+    font-size: min(calc(20px * var(--text-scale)), var(--heading-cap), 32px);
+  }
+
   .cardTitle {
     font-size: min(calc(28px * var(--text-scale)), var(--heading-cap));
   }

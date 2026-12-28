@@ -274,7 +274,7 @@ const HEADINGS: Heading[] = [
     url: () => `${APP}problem?kind=a`,
     locator: "h1",
     base: () => 20,
-    cap: (w) => Math.min(capFor(w), 48),
+    cap: (w) => Math.min(capFor(w), w < 500 ? 32 : 48),
   },
   {
     name: "problem card",

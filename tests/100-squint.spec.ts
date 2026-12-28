@@ -21,7 +21,7 @@ import { installFakeCall } from "./73-real-path";
 // Measured on this rewrite, main 1a1820bb merged, 2026-12-27, BLUR_PX=8, RING_PX=24.
 // A screen that misses 1.2x is a design finding; the ratio is not loosened.
 // Issue 530 originally recorded 19 findings. The seven call-bar misses now
-// require the full 1.2x lead. Two problem-page checks now pass; phone 200% remains below target.
+// require the full 1.2x lead. All three problem-page checks now pass.
 // Ten cells are designer-approved exceptions (see KNOWN).
 // Findings: front phone-200 target off-screen; connecting 3/3 (bar louder);
 // say-this laptop 0.78x and phone-100 1.14x; problem 3/3 (page title);
@@ -120,7 +120,7 @@ const RATIO = 1.2;
 /** Notes restraint ceiling on calm and Be careful screens. */
 const NOTES_MAX = 0.3;
 
-// Issue 530: ten designer-approved exceptions and one remaining problem-page finding.
+// Issue 530: ten designer-approved exceptions.
 // Designer approval for the four accepted screens:
 // https://github.com/aibraincoach/mycallhelper/issues/530#issuecomment-8148570266
 // Front at phone 200%: More below; helper: Save may lead; Help: title may
@@ -129,7 +129,6 @@ const KNOWN: Array<{ screen: string; cell: string; wins: string; ratio: string; 
   // Designer accepted 1.11x: https://github.com/aibraincoach/mycallhelper/issues/530#issuecomment-8154649650
   { screen: "calm newest note", cell: "laptop-100", wins: "the Stop pill is too close", ratio: "1.11x", issue: 530 },
   { screen: "front page", cell: "phone-200", wins: "below the edge", ratio: "off-screen", issue: 530 },
-  { screen: "something went wrong", cell: "phone-200", wins: "the page title", ratio: "1.07x", issue: 530 },
   { screen: "helper form", cell: "laptop-100", wins: "the Save button", ratio: "0.16x", issue: 530 },
   { screen: "helper form", cell: "phone-100", wins: "the Save button", ratio: "0.15x", issue: 530 },
   { screen: "helper form", cell: "phone-200", wins: "the Save button", ratio: "0.18x", issue: 530 },
@@ -140,7 +139,7 @@ const KNOWN: Array<{ screen: string; cell: string; wins: string; ratio: string; 
   { screen: "page not found", cell: "phone-200", wins: "the button", ratio: "0.16x", issue: 530 },
 ];
 
-if (KNOWN.length !== 11) throw new Error(`issue 530 KNOWN must list 11 findings, got ${KNOWN.length}`);
+if (KNOWN.length !== 10) throw new Error(`issue 530 KNOWN must list 10 findings, got ${KNOWN.length}`);
 for (const hit of KNOWN) {
   if (hit.issue !== 530) throw new Error(`KNOWN entry must point to issue 530: ${hit.screen} ${hit.cell}`);
   if (/\bstop\b|be careful/i.test(hit.screen)) {
