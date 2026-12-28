@@ -176,6 +176,35 @@ const sending = (page: Page) =>
     return { mic: w.__fake.tracks.includes(track), live: track.readyState === "live", tries: w.__fake.replaceTries, holders: w.__holders.length };
   });
 
+/**
+ * These two tests refuse the switch twice. If the fake connection opens before
+ * the holder reports its first sound, session.ts sends the microphone directly
+ * and both refusals fail the start with early-audio-lost. Hold the SDP answer
+ * until the holder posts "started", so the test is about a holder that has sound.
+ */
+async function holdConnectionUntilHolderStarted(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __holderStarted: boolean };
+    w.__holderStarted = false;
+    const Orig = AudioWorkletNode;
+    window.AudioWorkletNode = class extends Orig {
+      constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+        super(ctx, name, options);
+        if (name === "early-audio") {
+          this.port.addEventListener("message", (event) => {
+            if (event.data === "started") w.__holderStarted = true;
+          });
+          this.port.start();
+        }
+      }
+    };
+  });
+  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await page.waitForFunction(() => (window as unknown as { __holderStarted: boolean }).__holderStarted);
+    await route.fallback();
+  });
+}
+
 test("the switch is refused and the holder is empty: the start fails, Try again sends the microphone with no holder", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -222,6 +251,7 @@ test("the switch is refused while the holder passes sound: the call carries on t
   await watchHolders(page, false);
   await refuseSwitch(page, 2);
   await routeFakeCall(page, sampleReply);
+  await holdConnectionUntilHolderStarted(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
   // The holder catches up in a quiet moment, then asks for the switch.
@@ -242,6 +272,7 @@ test("the holder stops while it catches up and the switch is refused: the call s
   await watchHolders(page, false);
   await refuseSwitch(page, 2);
   await routeFakeCall(page, sampleReply);
+  await holdConnectionUntilHolderStarted(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => Promise.all((window as unknown as SpyWindow).__holders.map((c) => (c.state === "closed" ? null : c.suspend()))));
