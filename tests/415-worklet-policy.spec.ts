@@ -17,8 +17,9 @@ test.use({
 
 type PolicyWindow = {
   __csp: Array<{ directive: string; blocked: string; disposition: string }>;
-  __worklet: { url: string; ok: boolean; ms: number } | null;
+  __worklet: { url: string; ok: boolean; ms: number; error?: string } | null;
   __holderNode: boolean;
+  __holderContext: AudioContext | null;
   __fake: { tracks: MediaStreamTrack[]; pcs: { sender: { track: MediaStreamTrack | null } | null }[] };
 };
 
@@ -41,16 +42,26 @@ async function watchWorklet(page: import("@playwright/test").Page): Promise<void
     const w = window as unknown as PolicyWindow;
     w.__worklet = null;
     w.__holderNode = false;
+    w.__holderContext = null;
+    const contexts = new WeakMap<AudioWorklet, AudioContext>();
+    const OriginalContext = window.AudioContext;
+    window.AudioContext = class extends OriginalContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        contexts.set(this.audioWorklet, this);
+      }
+    } as typeof AudioContext;
     const add = AudioWorklet.prototype.addModule;
     AudioWorklet.prototype.addModule = function (this: AudioWorklet, ...a: Parameters<typeof add>) {
       const url = String(a[0]);
       const started = performance.now();
+      w.__holderContext = contexts.get(this) ?? null;
       return add.apply(this, a).then(
         () => {
           w.__worklet = { url, ok: true, ms: performance.now() - started };
         },
         (error) => {
-          w.__worklet = { url, ok: false, ms: performance.now() - started };
+          w.__worklet = { url, ok: false, ms: performance.now() - started, error: String(error) };
           throw error;
         },
       );
@@ -85,7 +96,7 @@ test("the worklet file is served by the app as JavaScript, with the security hea
   expect(body).toContain('registerProcessor("early-audio"');
 });
 
-test("under the development policy, the worklet loads and the holder starts", async ({ page }) => {
+test("under the development policy, the worklet loads and the holder starts", async ({ page }, testInfo) => {
   // Playwright serves next dev, whose live header is the development policy.
   // That policy already has worker-src 'self' and no blob:, the same worklet
   // rule as production. The production header itself cannot be put on next
@@ -98,6 +109,24 @@ test("under the development policy, the worklet loads and the holder starts", as
   await watchWorklet(page);
   await installFakeCall(page);
   await routeFakeCall(page, sampleReply);
+
+  // Warm the actual file before starting. The fake connection opens much faster
+  // than a real call, so let the worklet settle before returning its SDP answer.
+  // Otherwise the intended direct-microphone fallback can close the context
+  // while addModule is still fetching, even when the policy allows it.
+  await page.goto(APP);
+  await page.evaluate(async (url) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Worklet warm-up failed: ${response.status}`);
+    await response.arrayBuffer();
+  }, WORKLET);
+  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await page.waitForFunction(() => {
+      const w = window as unknown as PolicyWindow;
+      return w.__worklet !== null;
+    });
+    await route.fallback();
+  });
 
   const listening = page.waitForResponse((res) => res.url().includes("/listening") && res.request().resourceType() === "document");
   await gotoListeningWithPress(page);
@@ -112,14 +141,17 @@ test("under the development policy, the worklet loads and the holder starts", as
     return {
       worklet: w.__worklet,
       holder: w.__holderNode,
+      holderState: w.__holderContext?.state ?? null,
       mic: track ? w.__fake.tracks.includes(track) : null,
     };
   });
-  expect(seen.worklet, "addModule ran").toBeTruthy();
-  expect(seen.worklet!.url, "loaded from the app, not a blob").toContain(WORKLET);
-  expect(seen.worklet!.ok, "the worklet loaded").toBe(true);
-  expect(seen.holder, "the holder starts").toBe(true);
+  const details = JSON.stringify(seen);
+  expect(seen.worklet, `addModule ran: ${details}`).toBeTruthy();
+  expect(seen.worklet!.url, `loaded from the app, not a blob: ${details}`).toContain(WORKLET);
+  expect(seen.worklet!.ok, `the worklet loaded: ${details}`).toBe(true);
+  expect(seen.holder, `the holder starts: ${details}`).toBe(true);
   console.log(`addModule ms: ${seen.worklet!.ms}`);
+  await page.screenshot({ path: testInfo.outputPath("after.png") });
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
@@ -148,14 +180,55 @@ test("if the worklet file cannot be loaded, the microphone is sent directly", as
     return {
       worklet: w.__worklet,
       holder: w.__holderNode,
+      holderState: w.__holderContext?.state ?? null,
       mic: w.__fake.tracks.includes(track),
       live: track.readyState,
     };
   });
-  expect(seen.worklet?.ok, "the worklet file did not load").toBe(false);
+  expect(seen.worklet?.ok, `the worklet file did not load: ${JSON.stringify(seen)}`).toBe(false);
   expect(seen.holder, "the holder does not start").toBe(false);
   expect(seen.mic, "the microphone's own track is sent").toBe(true);
   expect(seen.live).toBe("live");
+  await hear(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+});
+
+test("if the worklet file is slow, the microphone is sent directly and listening starts", async ({ page }, testInfo) => {
+  await watchWorklet(page);
+  const cdp = await page.context().newCDPSession(page);
+  let delayed = 0;
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v2.js*", requestStage: "Request" }] });
+  cdp.on("Fetch.requestPaused", async (event) => {
+    delayed += 1;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // The holder may already have closed and cancelled its request.
+    await cdp.send("Fetch.continueRequest", { requestId: event.requestId }).catch(() => {});
+  });
+  await installFakeCall(page);
+  await routeFakeCall(page, sampleReply);
+
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  expect(delayed, "the worklet request was delayed").toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as PolicyWindow).__worklet)).not.toBeNull();
+  const seen = await page.evaluate(() => {
+    const w = window as unknown as PolicyWindow;
+    const track = w.__fake.pcs.at(-1)!.sender!.track!;
+    return {
+      worklet: w.__worklet,
+      holder: w.__holderNode,
+      holderState: w.__holderContext?.state ?? null,
+      mic: w.__fake.tracks.includes(track),
+      live: track.readyState,
+    };
+  });
+  const details = JSON.stringify(seen);
+  expect(seen.worklet?.ok, `the delayed worklet did not load: ${details}`).toBe(false);
+  expect(seen.holder, `the holder does not start: ${details}`).toBe(false);
+  expect(seen.holderState, `the holder closes: ${details}`).toBe("closed");
+  expect(seen.mic, "the microphone's own track is sent").toBe(true);
+  expect(seen.live).toBe("live");
+  await page.screenshot({ path: testInfo.outputPath("before.png") });
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
