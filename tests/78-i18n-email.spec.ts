@@ -188,6 +188,8 @@ test.describe("live-site helper email language", () => {
     await page.route("**/api/helper-email", async (route) => {
       const body = route.request().postDataJSON();
       requestLang = body.lang;
+      expect(body.utcOffsetMinutes).toBe(await page.evaluate(start => 0 - new Date(start).getTimezoneOffset(), call.startTime));
+      expect(body.when).toBeUndefined();
       const result = await send(body);
       sent.push(...result.sent);
       await route.fulfill({ status: result.res.status, contentType: "application/json", body: await result.res.text() });
@@ -201,5 +203,6 @@ test.describe("live-site helper email language", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe(en.email.noName.subjectSummary);
     expect(sent[0].text.startsWith(en.email.noName.opening)).toBe(true);
+    expect(sent[0].text).toContain(formatEmailTime(call.startTime, await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)));
   });
 });
