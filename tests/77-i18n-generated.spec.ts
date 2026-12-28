@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test } from "./fixtures";
+import { APP } from "./helpers";
+import { hear, installFakeCall, openRealListening, routeFakeCall, waitConnected } from "./73-real-path";
 import { previewLang, SARAH_PHONE } from "./i18n-helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say, type CheckLog } from "./listening-script";
 import { readFileSync } from "node:fs";
@@ -48,6 +50,33 @@ for (const lang of ["fr", "es", "en"] as const) {
       if (lang === "en") expect(Object.keys(parsed)).not.toContain("lang");
       else expect(parsed.lang).toBe(lang);
     }
+  });
+}
+
+// Exercise the real reload path with fake audio, transcription and checks.
+for (const [stored, screen] of [["fr", "en"], ["en", "fr"]] as const) {
+  test(`resumed ${stored} call on ${screen} screen checks in the stored language`, async ({ page }) => {
+    await installFakeCall(page);
+    await routeFakeCall(page, sampleReply);
+    await page.goto(`${APP}?lang=${stored}`);
+    await openRealListening(page);
+    const activeId = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+    expect(activeId).toBeTruthy();
+    // Listen on the original call before changing the display language.
+    const firstCheck = page.waitForRequest((request) => request.url().endsWith("/api/check"));
+    await hear(page, SAMPLE_LINES[0]);
+    expect((await firstCheck).postDataJSON().lang).toBe(stored === "en" ? undefined : stored);
+    await page.evaluate((lang) => sessionStorage.setItem("mch.langPreview", lang), screen);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", screen);
+    await waitConnected(page);
+    expect(await page.evaluate(() => sessionStorage.getItem("mch.activeCall"))).toBe(activeId);
+    const nextCheck = page.waitForRequest((request) => request.url().endsWith("/api/check") &&
+      request.postDataJSON().text.includes(SAMPLE_LINES[1]));
+    await hear(page, SAMPLE_LINES[1]);
+    const body = (await nextCheck).postDataJSON();
+    if (stored === "en") expect(body).not.toHaveProperty("lang");
+    else expect(body.lang).toBe(stored);
   });
 }
 

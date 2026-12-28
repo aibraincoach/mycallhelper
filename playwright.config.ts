@@ -38,6 +38,7 @@ export default defineConfig({
       OPENAI_API_KEY: "",
       NEXUS_API_KEY: "",
       RESEND_API_KEY: "",
+      RESEND_CONTACTS_API_KEY: "",
       // Turns on the paid-call fetch guard (instrumentation.ts, lib/server/test-fetch-guard.ts).
       // MCH_TEST_RUN_ID (set above) reaches the server through process.env.
       MCH_TEST: "1",
