@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkWithFallback, type CheckProvider, type CheckProviders } from "../lib/server/scam-check/check-with-fallback";
-import { resetAlarmsForTests } from "../lib/server/scam-check/alarm";
+import { raiseAlarm, resetAlarmsForTests } from "../lib/server/scam-check/alarm";
 import { sendViaResend } from "../lib/server/helper-email/send";
 import { DEFAULT_HELPER_EMAIL_FROM } from "../lib/server/helper-email/enabled";
 import type { CallOutcome } from "../lib/server/scam-check/service";
@@ -267,6 +267,20 @@ test("the check answer does not wait for a mail that hangs", async () => {
     await waitForMail(mail.calls, 1);
   } finally {
     release();
+    mail.restore();
+  }
+});
+
+test("a breaker alarm sends its own email", async () => {
+  const mail = installMail(() => new Response(JSON.stringify({ id: "fake" }), { status: 200 }));
+  try {
+    expect(raiseAlarm({ kind: "breaker_check" })).toBe(true);
+    await waitForMail(mail.calls, 1);
+    expect(mail.calls[0].headers["idempotency-key"]).toBe(`alarm/breaker_check/${utcDay(Date.now())}`);
+    const payload = JSON.parse(mail.calls[0].body) as { text: string };
+    expect(payload.text).toContain("hourly ceiling");
+    expect(payload.text).not.toContain(CALL_WORDS);
+  } finally {
     mail.restore();
   }
 });

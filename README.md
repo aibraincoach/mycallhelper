@@ -35,7 +35,8 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
    | `OPENAI_API_KEY` | Yes | gpt-6.3-astra (the check and summary fallback) and gpt-live-transcribe (realtime transcription) |
    | `NEXUS_API_KEY` | Yes | Fireworks Nexus `auto` (in-call scam check and call summary) |
    | `SESSION_SECRET` | Yes | Signs browser session tokens for paid API routes (transcription secret, in-call check, summary) |
-   | `RESEND_API_KEY` | Yes, for helper email | The helper email on STOP and from the summary, and the production alarm email when Nexus rate-limits |
+   | `RESEND_API_KEY` | Yes, for helper email | The helper email on STOP and from the summary, and the production alarm email when an alarm fires |
+   | `ALARM_EMAIL` | Optional | One address that gets an email when an alarm fires. Set at deploy. Empty means the alarm is a log line only |
    | `TRUSTED_ORIGINS` | Optional | Extra origins the deploy gate accepts (comma-separated) |
    | `SUMMARY_PROVIDER` | Optional | `nexus` (the default) or `astra` to run the summary on Astra alone |
    | `HELPER_EMAIL_ENABLED` | Optional | Turns the helper email off without a deploy |

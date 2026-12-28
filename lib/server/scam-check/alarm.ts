@@ -1,39 +1,175 @@
-// Server-side alarms the team can see (#21, PM decision D2).
+// Server-side alarms the team can see.
 //
-// Wave B's sink is a structured log line. In production the first Nexus 429 or
-// 402 (#245) also sends one Resend email to ALARM_EMAIL (set at deploy; no
-// address in the repo). An alarm fires once per server process per kind.
+// Every alarm writes one structured log line. In production, when ALARM_EMAIL
+// and RESEND_API_KEY are both set, the same alarm also sends one plain-text
+// email to that address. The subject and body are the same for one kind on one
+// UTC day, and the Resend idempotency key is alarm/<kind>/<UTC date>, so many
+// server instances still produce one email per kind per day. A process that
+// lives past midnight UTC may fire again on the new date. A failed send does
+// not count as sent: that kind may try again after 10 minutes. Outside
+// production, or when either value is missing, the log line is the only sink.
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/alarm.ts is server-only.");
 }
 
+import { helperEmailFromAddress } from "@/lib/server/helper-email/enabled";
+import { sendViaResend } from "@/lib/server/helper-email/send";
+
 export type AlarmKind =
   | "nexus_429"
-  // #245: a Nexus usage-cap refusal (402) is a hard billing/plan cap, not a
+  // A Nexus usage-cap refusal (402) is a hard billing/plan cap, not a
   // transient rate limit — its own kind so a prior 429 never swallows it.
   | "nexus_402"
-  // #82: a paid route reached its hourly ceiling on this instance.
+  // A paid route reached its hourly ceiling on this instance.
   | "breaker_check"
-  // Slice 37: the Astra fallback reached its hourly ceiling on this instance.
+  // The Astra fallback reached its hourly ceiling on this instance.
   | "breaker_check_astra"
   | "breaker_transcription_secret"
   | "breaker_summary"
-  // Slice 50: the summary's Astra calls reached their hourly ceiling.
+  // The summary's Astra calls reached their hourly ceiling.
   | "breaker_summary_astra"
   | "breaker_helper_email";
 
-const fired = new Set<AlarmKind>();
+/** After a failed send, the next try for that kind is no sooner than this. */
+export const ALARM_RETRY_MS = 10 * 60 * 1000;
+
+const fired = new Map<AlarmKind, string>();
+const retryAfter = new Map<AlarmKind, number>();
+const pending = new Set<Promise<void>>();
+
+const TEXT: Record<AlarmKind, { subject: string; text: string }> = {
+  nexus_429: {
+    subject: "My Call Helper: Nexus is refusing scam checks",
+    text: [
+      "Nexus refused a scam check because it is rate limiting requests.",
+      "The app is using its backup, OpenAI, which costs money.",
+      "Look in the Vercel log for nexus_429, and at the Fireworks account rate limits.",
+    ].join("\n"),
+  },
+  nexus_402: {
+    subject: "My Call Helper: Nexus hit its monthly limit",
+    text: [
+      "Nexus refused a scam check because the monthly limit is used up. The app is using its backup, OpenAI, which costs money.",
+      "Look in the Vercel log for nexus_402, and at the Fireworks account billing and plan.",
+    ].join("\n"),
+  },
+  breaker_check: {
+    subject: "My Call Helper: scam checks hit the hourly ceiling",
+    text: [
+      "Scam checks reached this server's hourly ceiling, so new checks are refused until the hour turns.",
+      "Look in the Vercel log for breaker_check.",
+    ].join("\n"),
+  },
+  breaker_check_astra: {
+    subject: "My Call Helper: backup scam checks hit the hourly ceiling",
+    text: [
+      "The OpenAI backup for scam checks reached this server's hourly ceiling, so new checks are refused until the hour turns.",
+      "Look in the Vercel log for breaker_check_astra.",
+    ].join("\n"),
+  },
+  breaker_transcription_secret: {
+    subject: "My Call Helper: transcription starts hit the hourly ceiling",
+    text: [
+      "Transcription starts reached this server's hourly ceiling, so a new call cannot start listening until the hour turns.",
+      "Look in the Vercel log for breaker_transcription_secret.",
+    ].join("\n"),
+  },
+  breaker_summary: {
+    subject: "My Call Helper: call summaries hit the hourly ceiling",
+    text: [
+      "Call summaries reached this server's hourly ceiling, so new summaries are refused until the hour turns.",
+      "Look in the Vercel log for breaker_summary.",
+    ].join("\n"),
+  },
+  breaker_summary_astra: {
+    subject: "My Call Helper: backup summaries hit the hourly ceiling",
+    text: [
+      "The OpenAI backup for call summaries reached this server's hourly ceiling, so new summaries are refused until the hour turns.",
+      "Look in the Vercel log for breaker_summary_astra.",
+    ].join("\n"),
+  },
+  breaker_helper_email: {
+    subject: "My Call Helper: helper emails hit the hourly ceiling",
+    text: [
+      "Helper emails reached this server's hourly ceiling, so new helper emails are refused until the hour turns.",
+      "Look in the Vercel log for breaker_helper_email.",
+    ].join("\n"),
+  },
+};
+
+function utcDay(now: number): string {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+function alarmRecipient(): string | null {
+  const value = process.env.ALARM_EMAIL?.trim() ?? "";
+  return value.length > 0 ? value : null;
+}
+
+function canSendAlarmEmail(): boolean {
+  return process.env.NODE_ENV === "production" && !!alarmRecipient() && !!process.env.RESEND_API_KEY?.trim();
+}
+
+function logMail(kind: AlarmKind, result: string, http: number | null): void {
+  console.error(JSON.stringify({ event: "ALARM_EMAIL", kind, result, http }));
+}
+
+async function sendAlarmEmail(kind: AlarmKind, day: string, startedAt: number): Promise<void> {
+  const to = alarmRecipient();
+  if (!to) {
+    logMail(kind, "not_configured", null);
+    return;
+  }
+  const copy = TEXT[kind];
+  try {
+    const sent = await sendViaResend({
+      from: helperEmailFromAddress(),
+      to,
+      subject: copy.subject,
+      text: copy.text,
+      idempotencyKey: `alarm/${kind}/${day}`,
+    });
+    if (sent.ok || sent.status === 409) {
+      fired.set(kind, day);
+      logMail(kind, sent.ok ? "sent" : "already_sent", sent.ok ? 200 : 409);
+      return;
+    }
+    if (fired.get(kind) === day) fired.delete(kind);
+    retryAfter.set(kind, startedAt + ALARM_RETRY_MS);
+    logMail(kind, "failed", sent.status ?? null);
+  } catch {
+    if (fired.get(kind) === day) fired.delete(kind);
+    retryAfter.set(kind, startedAt + ALARM_RETRY_MS);
+    logMail(kind, "failed", null);
+  }
+}
 
 /** Returns true if this call fired the alarm (false if it had already fired). */
 export function raiseAlarm(input: { kind: AlarmKind }): boolean {
-  if (fired.has(input.kind)) return false;
-  fired.add(input.kind);
-  console.error(JSON.stringify({ event: "ALARM", kind: input.kind, t: new Date().toISOString() }));
+  const now = Date.now();
+  const day = utcDay(now);
+  if (fired.get(input.kind) === day) return false;
+  if ((retryAfter.get(input.kind) ?? 0) > now) return false;
+  fired.set(input.kind, day);
+  console.error(JSON.stringify({ event: "ALARM", kind: input.kind, t: new Date(now).toISOString() }));
+  if (canSendAlarmEmail()) {
+    const send = sendAlarmEmail(input.kind, day, now).finally(() => {
+      pending.delete(send);
+    });
+    pending.add(send);
+  }
   return true;
+}
+
+/** Route handlers wait for alarm mail after the answer has gone out. */
+export function alarmsSettled(): Promise<void> {
+  return Promise.all([...pending]).then(() => undefined);
 }
 
 /** Tests only: forget which alarms fired. */
 export function resetAlarmsForTests(): void {
   fired.clear();
+  retryAfter.clear();
+  pending.clear();
 }
