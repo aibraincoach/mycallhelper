@@ -66,7 +66,9 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
       };
     });
 
-    expect(await message.evaluate((el) => getComputedStyle(el).fontSize)).toBe(await page.getByTestId("helper-form").evaluate((form) => getComputedStyle(form).fontSize));
+    const usualSize = await page.getByTestId("helper-form").evaluate((form) => getComputedStyle(form).fontSize);
+    const expectedSize = width === 320 && textStep === 4 ? "32px" : usualSize;
+    await expect(message).toHaveCSS("font-size", expectedSize);
     await expect(theirName).toHaveAttribute("aria-invalid", "true");
     await expect(firstName).not.toHaveAttribute("aria-invalid", "true");
     expect(await firstName.getAttribute("aria-describedby")).not.toContain(await message.getAttribute("id"));

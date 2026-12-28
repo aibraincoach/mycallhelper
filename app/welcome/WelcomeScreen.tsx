@@ -91,20 +91,35 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       root.classList.toggle("welcome-dock-active", pinned);
       setDockH(pinned ? height : 0);
     };
-    publish();
+    const measure = () => {
+      const message = firstNameErrorRef.current;
+      const name = nameRef.current;
+      if (message && name) {
+        // Measure the usual size against the room with Save in flow. Only shrink
+        // if even that room cannot hold the box and the complete message.
+        delete message.dataset.compact;
+        const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+        const room = root.clientHeight - top - PILL_ROOM_PX - PILL_FADE_PX;
+        if (message.getBoundingClientRect().bottom - name.getBoundingClientRect().top > room) {
+          message.dataset.compact = "true";
+        }
+      }
+      publish();
+    };
+    measure();
     const observer = new ResizeObserver(publish);
     observer.observe(dock);
-    window.addEventListener("resize", publish);
-    const settings = new MutationObserver(publish);
+    window.addEventListener("resize", measure);
+    const settings = new MutationObserver(measure);
     settings.observe(root, { attributes: true, attributeFilter: ["data-text-step"] });
     return () => {
       observer.disconnect();
       settings.disconnect();
-      window.removeEventListener("resize", publish);
+      window.removeEventListener("resize", measure);
       root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
     };
-  }, [editMode, error?.firstNameOnly]);
+  }, [editMode, error]);
 
   useEffect(() => {
     if (!error) return;
