@@ -128,19 +128,36 @@ test("with the production policy enforced, the worklet loads, the holder starts,
 
 test("if the worklet file cannot be loaded, the microphone is sent directly", async ({ page }) => {
   await collectCsp(page);
-  await page.route(`**${WORKLET}`, (route) => route.abort());
+  await watchWorklet(page);
+  // AudioWorklet.addModule is not visible to Playwright routing, so the file
+  // is refused at the browser fetch layer instead.
+  const cdp = await page.context().newCDPSession(page);
+  let refused = 0;
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v1.js*", requestStage: "Request" }] });
+  cdp.on("Fetch.requestPaused", (event) => {
+    refused += 1;
+    void cdp.send("Fetch.failRequest", { requestId: event.requestId, errorReason: "Failed" });
+  });
   await installFakeCall(page);
   await routeFakeCall(page, sampleReply);
 
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
-  const sent = await page.evaluate(() => {
+  expect(refused, "the worklet request was refused").toBeGreaterThan(0);
+  const seen = await page.evaluate(() => {
     const w = window as unknown as PolicyWindow;
     const track = w.__fake.pcs.at(-1)!.sender!.track!;
-    return { mic: w.__fake.tracks.includes(track), live: track.readyState };
+    return {
+      worklet: w.__worklet,
+      holder: w.__holderNode,
+      mic: w.__fake.tracks.includes(track),
+      live: track.readyState,
+    };
   });
-  expect(sent.mic, "the microphone's own track is sent").toBe(true);
-  expect(sent.live).toBe("live");
+  expect(seen.worklet?.ok, "the worklet file did not load").toBe(false);
+  expect(seen.holder, "the holder does not start").toBe(false);
+  expect(seen.mic, "the microphone's own track is sent").toBe(true);
+  expect(seen.live).toBe("live");
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
