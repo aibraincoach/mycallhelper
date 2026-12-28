@@ -717,6 +717,9 @@ test.describe("377 person row", () => {
         await seedSettings(page, { textStep: step, contrast: "normal" });
         if (lang !== "en") await previewLang(page, lang);
         await seed(page, null, null, true);
+        // The empty steps arrive after the list is read: measure only once they are drawn.
+        await expect(page.locator('[data-testid="call-list-empty"] li').last()).toBeVisible();
+        await expect(page.getByTestId("try-sample-call")).toBeVisible();
         await page.evaluate(() => {
           // Long steps scroll in a box of their own.
           let el: HTMLElement | null = document.querySelector('[data-testid="call-list-empty"] li');
