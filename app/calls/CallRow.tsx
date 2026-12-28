@@ -11,6 +11,7 @@ import { partlyChecked, shownVerdict, uncheckedCall } from "@/lib/summary/displa
 import styles from "@/app/my-calls/my-calls.module.css";
 import { useT } from "@/lib/i18n/react";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
+import type { RefObject } from "react";
 
 const STATUS: Record<string, string> = {
   "verdict-ok": styles.statusOk,
@@ -19,7 +20,7 @@ const STATUS: Record<string, string> = {
   "verdict-none": styles.statusNone,
 };
 
-export function CallRow({ call, now, showDay = true }: { call: CallRecord & { about?: string[] }; now?: Date; showDay?: boolean }) {
+export function CallRow({ call, now, showDay = true, firstRowLineRef }: { call: CallRecord & { about?: string[] }; now?: Date; showDay?: boolean; firstRowLineRef?: RefObject<HTMLSpanElement | null> | null }) {
   // #85: a call dismissed as a false alarm is listed as Be careful.
   const t = useT();
   const shown = shownVerdict(call);
@@ -37,6 +38,13 @@ export function CallRow({ call, now, showDay = true }: { call: CallRecord & { ab
   const date = new Date(call.startTime);
   const month = date.toLocaleDateString(localeOf(t) || "en-US", { month: "short" }).replace(".", "").toUpperCase();
   const day = date.getDate();
+  const title = listTitle(call, t);
+  // Designer 8130950119 point 2: the list pill watches the bottom of the first
+  // title line. A missing title uses the first line of words of the row.
+  const titleHasWords = title.trim().length > 0;
+  const lineMark = firstRowLineRef ? (
+    <span ref={firstRowLineRef} className={styles.firstRowLine} data-testid="first-row-line" aria-hidden="true" />
+  ) : null;
   return (
     <Link href={`/call?id=${encodeURIComponent(call.id)}`} className={styles.callRow} data-testid="call-row">
       <span className={styles.dateTile} aria-hidden="true">
@@ -44,8 +52,14 @@ export function CallRow({ call, now, showDay = true }: { call: CallRecord & { ab
         <span className={styles.dateDay}>{day}</span>
       </span>
       <span className={styles.callRowBody}>
-        <span className={styles.callRowTitle}>{unbrokenNumbers(listTitle(call, t))}</span>
-        <span className={styles.callRowMeta}>{formatRowMeta(call.startTime, call.length, now, t, !showDay)}</span>
+        <span className={styles.callRowTitle}>
+          {unbrokenNumbers(title)}
+          {titleHasWords ? lineMark : null}
+        </span>
+        <span className={styles.callRowMeta}>
+          {formatRowMeta(call.startTime, call.length, now, t, !showDay)}
+          {!titleHasWords ? lineMark : null}
+        </span>
         <span className={`${styles.status} ${status}`} data-verdict={silent ? "none" : unchecked ? "unchecked" : shown} data-testid="call-row-label">
           <span className={styles.statusDot} aria-hidden="true" />
           {label.text}
