@@ -253,6 +253,9 @@ export const es: Messages = {
     personAddEmail: "Si una llamada parece una estafa, le enviaré un correo a esa persona.",
     personSavedCall: "La persona a quien llamar si una llamada parece una estafa.",
     personSavedEmail: "La persona a quien escribir si una llamada parece una estafa.",
+    // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+    waitingConsent: (name: string) => `Espero el sí de ${name}. Hasta entonces, solo le escribo si una llamada parece una estafa.`,
+    saidNo: (name: string) => `${name} pidió no recibir correos. Igual le diré que le llame.`,
     change: "Cambiar",
     noHelper: "No ha agregado ninguna persona de confianza.",
     addHelper: "Agregar una persona de confianza",
@@ -358,6 +361,31 @@ export const es: Messages = {
     bandTitle: "Vea cómo funciona en un minuto.",
   },
 
+  // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+  helperConfirm: {
+    agreeTitle: (person: string) => `¿Recibir correos para ${person}?`,
+    agreeTitleNoName: "¿Recibir correos de My Call Helper?",
+    agreeLine: (person: string) => `Solo le escribiré si una llamada de ${person} parece una posible estafa.`,
+    agreeLineNoName: "Solo le escribiré si una de sus llamadas parece una posible estafa.",
+    yesButton: "Sí, escríbame",
+    noButton: "No, gracias",
+    afterYes: "Gracias. Solo sabrá de nosotros si una llamada parece una estafa.",
+    afterNo: "No recibirá ningún correo de My Call Helper.",
+    stopTitle: "¿Dejar de recibir estos correos?",
+    stopLine: (person: string) => `Ya no le escribiré sobre las llamadas de ${person}.`,
+    stopLineNoName: "Ya no le escribiré sobre sus llamadas.",
+    stopButton: "Dejar de recibir estos correos",
+    stoppedTitle: "Ya no recibirá más correos",
+    stoppedLine: (person: string) =>
+      `Ya no le escribiré sobre las llamadas de ${person}. Si fue un error, abra la invitación de nuevo y pulse Sí.`,
+    stoppedLineNoName:
+      "Ya no le escribiré sobre sus llamadas. Si fue un error, abra la invitación de nuevo y pulse Sí.",
+    failedLine: "No pude guardar su respuesta. Inténtelo de nuevo.",
+    tryAgain: "Intentar de nuevo",
+    expiredTitle: "Este enlace ya no funciona",
+    expiredLine: "Pida a la persona que le añadió que le añada de nuevo.",
+  },
+
   sampleEnd: {
     practice: "Era una llamada de práctica.",
     realLine: "En una llamada real, guardo notas como estas para usted.",
@@ -425,6 +453,8 @@ export const es: Messages = {
     stopEmailed: (name: string, time: string) => `Le envié un correo a ${name} (${time}).`,
     emailing: (name: string) => `Enviando correo a ${name}…`,
     stopFailed: (name: string) => `No pude enviarle un correo a ${name}. Llame a ${name}.`,
+    // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+    notConfirmed: (name: string) => `${name} pidió no recibir correos, así que no le escribí.`,
     sendLabel: (name: string) => `Enviar por correo a ${name}`,
     sending: "Enviando…",
     sendFailed: "No se pudo enviar. Inténtelo de nuevo.",
@@ -680,6 +710,8 @@ export const es: Messages = {
         q: "¿Se graba la llamada?",
         p1: "No guardo ninguna grabación. Solo escucho mientras esta página está abierta.",
         p3: "Sus notas se guardan en este dispositivo, en este navegador y en ningún otro lugar. El navegador aún puede borrarlas, por ejemplo si borra el historial de navegación o si el dispositivo se queda sin espacio. Si agregó a una persona, mis correos a esa persona pueden citar la llamada. Esos correos pasan por una empresa llamada Resend.",
+        // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+        p4: "Para enviar estos correos uso un servicio llamado Resend. Guarda su dirección para que puedan decir que sí o dejar de recibir los correos en cualquier momento.",
         sayThisIntro: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
       },
       person: {

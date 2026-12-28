@@ -11,11 +11,7 @@ export type InviteEmailInput = {
   confirmUrl: string;
 };
 
-/**
- * PROVISIONAL (designer pending): the fallback words when the person gave no
- * first name. The invitation isn't used on the live site before the designer
- * has approved these words.
- */
+/** Designer final (issue 328, 11:21Z): the fallback words when the person gave no first name. */
 const NO_NAME_SUBJECT = "Someone you know would like you to be their call helper";
 
 /** Designer round 1 invitation words, English only for PR (1). */

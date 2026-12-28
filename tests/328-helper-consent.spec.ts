@@ -298,6 +298,12 @@ test.beforeEach(() => {
   delete process.env.RESEND_CONTACTS_API_KEY;
 });
 
+test.afterEach(() => {
+  process.env.RESEND_API_KEY = "";
+  process.env.RESEND_CONTACTS_API_KEY = "";
+  resetConsentCacheForTests();
+});
+
 test("without the contact key a STOP email still goes out and Resend contacts are not asked", async () => {
   const standIn = makeStandIn();
   const res = await sendCall(stopBody(`call-${Date.now()}-off1`), standIn.fetchImpl);
@@ -360,11 +366,11 @@ test("an unanswered summary is not sent", async () => {
   const standIn = makeStandIn();
   const res = await sendCall(stopBody(`call-${Date.now()}-sum1`, "summary"), standIn.fetchImpl);
   expect(res.status).toBe(403);
-  expect(await res.json()).toEqual({ ok: false, error: "not_confirmed" });
+  expect(await res.json()).toEqual({ ok: false, error: "not_confirmed", answer: "waiting" });
   expect(standIn.mail).toHaveLength(0);
 });
 
-test("a helper who said yes gets the STOP email and the summary as today", async () => {
+test("a helper who said yes gets the STOP email and the summary with a Stop link", async () => {
   process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
   const standIn = makeStandIn();
   standIn.contacts.set(HELPER, {
@@ -374,11 +380,14 @@ test("a helper who said yes gets the STOP email and the summary as today", async
   });
   const stop = await sendCall(stopBody(`call-${Date.now()}-yes1`), standIn.fetchImpl);
   expect(stop.status).toBe(200);
-  expect(standIn.mail[0].text).toContain(NO_LINKS);
+  expect(standIn.mail[0].text).not.toContain(NO_LINKS);
+  expect(standIn.mail[0].text).toContain("Stop these emails");
   expect(standIn.mail[0].text).not.toContain(ASK);
   const summary = await sendCall(stopBody(`call-${Date.now()}-yes2`, "summary"), standIn.fetchImpl);
   expect(summary.status).toBe(200);
   expect(standIn.mail).toHaveLength(2);
+  expect(standIn.mail[1].text).not.toContain(NO_LINKS);
+  expect(standIn.mail[1].text).toContain("Stop these emails");
 });
 
 test("a helper who said no gets neither the STOP email nor the summary", async () => {
@@ -391,7 +400,7 @@ test("a helper who said no gets neither the STOP email nor the summary", async (
   });
   const stop = await sendCall(stopBody(`call-${Date.now()}-no1`), standIn.fetchImpl);
   expect(stop.status).toBe(403);
-  expect(await stop.json()).toEqual({ ok: false, error: "not_confirmed" });
+  expect(await stop.json()).toEqual({ ok: false, error: "not_confirmed", answer: "no" });
   const summary = await sendCall(stopBody(`call-${Date.now()}-no2`, "summary"), standIn.fetchImpl);
   expect(summary.status).toBe(403);
   expect(standIn.mail).toHaveLength(0);
@@ -462,7 +471,8 @@ test("the invitation uses the designer words and a signed link, and a yes is a P
 
   const stop = await sendCall(stopBody(`call-${Date.now()}-afteryes`), standIn.fetchImpl);
   expect(stop.status).toBe(200);
-  expect(standIn.mail.at(-1)?.text).toContain(NO_LINKS);
+  expect(standIn.mail.at(-1)?.text).not.toContain(NO_LINKS);
+  expect(standIn.mail.at(-1)?.text).toContain("Stop these emails");
   expect(standIn.mail.at(-1)?.text).not.toContain(ASK);
 });
 
@@ -587,7 +597,7 @@ test("a failed property list is lookup-failed, not switch-off", async () => {
   expect(standIn.mail[0].text).not.toContain(ASK);
   const summary = await sendCall(stopBody(`call-${Date.now()}-listfailsum`, "summary"), standIn.fetchImpl);
   expect(summary.status).toBe(403);
-  expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
+  expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed", answer: "unknown" });
   expect(standIn.mail).toHaveLength(1);
 
   const invited = await sendInvite(standIn, { name: "Sarah", email: HELPER });
@@ -637,7 +647,7 @@ test("one invitation per address per day", async () => {
 
   const second = await sendInvite(standIn, { name: "Sarah Smith", email: HELPER });
   expect(second.status).toBe(200);
-  expect(second.body).toEqual({ ok: true, alreadySent: true });
+  expect(second.body).toEqual({ ok: true, alreadySent: true, ticket: expect.any(String) });
   expect(standIn.mail).toHaveLength(1);
 });
 
@@ -659,15 +669,22 @@ test("an unreadable or odd Resend body is can't-tell, not off or unanswered", as
   for (const mode of modes) {
     resetPaidRouteBucketsForTests();
     resetHelperEmailCapsForTests();
+    resetConsentCacheForTests();
     const standIn = makeStandIn(mode);
     const stop = await sendCall(stopBody(`call-${Date.now()}-badbody`), standIn.fetchImpl);
     expect(stop.status).toBe(200);
     expect(standIn.mail).toHaveLength(1);
-    expect(standIn.mail[0].text).toContain(NO_LINKS);
+    if ("badList" in mode) {
+      expect(standIn.mail[0].text).toContain(NO_LINKS);
+      expect(standIn.mail[0].text).not.toContain("Stop these emails");
+    } else {
+      expect(standIn.mail[0].text).not.toContain(NO_LINKS);
+      expect(standIn.mail[0].text).toContain("Stop these emails");
+    }
     expect(standIn.mail[0].text).not.toContain(ASK);
     const summary = await sendCall(stopBody(`call-${Date.now()}-badbodysum`, "summary"), standIn.fetchImpl);
     expect(summary.status).toBe(403);
-    expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
+    expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed", answer: "unknown" });
   }
 });
 
@@ -694,7 +711,7 @@ test("a non-contact answer is lookup_failed even with the right address", async 
   expect(standIn.mail[0].text).not.toContain(ASK);
   const summary = await sendCall(stopBody(`call-${Date.now()}-notctsum`, "summary"), standIn.fetchImpl);
   expect(summary.status).toBe(403);
-  expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
+  expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed", answer: "unknown" });
 });
 
 test("an unexpected consent value is lookup-failed", async () => {

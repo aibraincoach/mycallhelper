@@ -224,6 +224,7 @@ test.describe("the ceilings as built", () => {
       helper_email: 60,
       helper_invite: 60,
       helper_confirm: 60,
+      helper_status: 600,
     });
   });
 

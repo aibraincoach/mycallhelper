@@ -36,6 +36,10 @@ const KNOWN: Array<{ rule: string; id: string; note: string }> = [
   { rule: "serial-comma", id: "lib/i18n/en:put-your-call-on-speaker-next", note: "Issue 320, 17b8b9d: front page, owner's words; keep" },
   // Slice 252 (issue 252) courteous voice: PM-approved English rows add "please" to asks.
   // docs/style.md conflict 6 is open for the designer; these stay until ruled.
+  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about-3", note: "Issue 328, owner rule #252: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-won-t-email-you-about-4", note: "Issue 328, owner rule #252: keep" },
+  { rule: "no-please", id: "lib/i18n/en:i-couldn-t-save-your-answer", note: "Issue 328, owner rule #252: keep" },
+  { rule: "no-please", id: "lib/i18n/en:please-ask-the-person-who-added", note: "Issue 328, owner rule #252: keep" },
   { rule: "no-please", id: "lib/i18n/en:on-a-call-please-turn-on", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:your-browser-is-blocking-the-microphone", note: "Slice 252 PM-approved courteous voice: keep" },
   { rule: "no-please", id: "lib/i18n/en:your-browser-is-blocking-the-microphone-2", note: "Slice 252 PM-approved courteous voice: keep" },

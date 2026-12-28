@@ -1,5 +1,6 @@
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
+import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import {
   CONSENT_LOOKUP_TIMEOUT_MS,
   CONSENT_WRITE_TIMEOUT_MS,
@@ -25,6 +26,24 @@ function json(status: number, body: object): Response {
     status,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
+}
+
+/** Check a link before displaying any of its names. This never reads or
+ * writes a contact, and works even while the contact switch is off. */
+export async function handleHelperLinkCheckRequest(request: Request): Promise<Response> {
+  const read = await readJsonBody(request, HELPER_CONFIRM_MAX_BODY_BYTES);
+  if (!read.ok) return json(read.status, { ok: false, error: read.status === 413 ? "too_long" : "invalid_json" });
+  const raw = read.value;
+  if (!raw || typeof raw !== "object") return json(400, { ok: false, error: "invalid_body" });
+  const { token, action } = raw as Record<string, unknown>;
+  if (typeof token !== "string" || !token || (action !== "agree" && action !== "stop")) {
+    return json(400, { ok: false, error: "invalid_body" });
+  }
+  if (!takeProviderCall("helper_status")) return breakerResponse();
+  const verified = verifyInviteToken(token);
+  if (!verified.ok) return json(403, { ok: false, error: "bad_link" });
+  if (verified.expired && action === "agree") return json(410, { ok: false, error: "gone" });
+  return json(200, { ok: true, personFirstName: sanitizePersonFirstName(verified.claims.personFirstName) });
 }
 
 export async function handleHelperConfirmRequest(
@@ -69,6 +88,12 @@ export async function handleHelperConfirmRequest(
   if (!verified.ok) {
     log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "bad_link" });
     return json(403, { ok: false, error: "bad_link" });
+  }
+  // An expired link with a good signature still stops, so a late Stop press
+  // is honoured; it no longer agrees, so an old Yes press can't opt anyone in.
+  if (verified.expired && action === "agree") {
+    log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "expired_link" });
+    return json(410, { ok: false, error: "gone" });
   }
 
   if (!takeProviderCall("helper_confirm")) return breakerResponse();

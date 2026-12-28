@@ -270,6 +270,10 @@ export const en = {
     personAddEmail: "If a call sounds like a scam, I'll email them.",
     personSavedCall: "Your person to call if a call sounds like a scam.",
     personSavedEmail: "Your person to email if a call sounds like a scam.",
+    /** Issue 328 PR (2), designer round 2 (b): while the helper hasn't answered. */
+    waitingConsent: (name: string) => `Waiting for ${name}'s yes. Until then I only email them if a call looks like a scam.`,
+    /** Issue 328 PR (2), designer round 2 (b): after the helper said no. */
+    saidNo: (name: string) => `${name} asked not to get emails. I'll still tell you to call them.`,
     change: "Change",
     noHelper: "No helper set up.",
     addHelper: "Add a helper",
@@ -385,6 +389,38 @@ export const en = {
     bandTitle: "Hear how it works in one minute.",
   },
 
+  /**
+   * Issue 328 PR (2): the helper's own answer page (/helper/confirm, link
+   * token after "#"). Designer round 1 (agree) and round 2 (c) (stop);
+   * the stop-before-press, failed and expired lines are provisional.
+   * English only: fr and es stay unreviewed until the designer passes them.
+   */
+  helperConfirm: {
+    agreeTitle: (person: string) => `Get emails for ${person}?`,
+    /** Not ruled: keep marked for the designer's look at the pictures. */
+    agreeTitleNoName: "Get emails from My Call Helper?",
+    agreeLine: (person: string) => `I'll email you only if one of ${person}'s calls looks like a scam.`,
+    agreeLineNoName: "I'll email you only if one of their calls looks like a scam.",
+    yesButton: "Yes, email me",
+    noButton: "No, thank you",
+    afterYes: "Thank you. You'll only hear from us if a call looks like a scam.",
+    afterNo: "You won't get any emails from My Call Helper.",
+    stopTitle: "Stop these emails?",
+    stopLine: (person: string) => `I won't email you about ${person}'s calls again.`,
+    stopLineNoName: "I won't email you about their calls again.",
+    stopButton: "Stop these emails",
+    stoppedTitle: "You won't get any more emails",
+    stoppedLine: (person: string) =>
+      `I won't email you about ${person}'s calls again. If this was a mistake, please open the invitation again and press Yes.`,
+    stoppedLineNoName:
+      "I won't email you about their calls again. If this was a mistake, please open the invitation again and press Yes.",
+    /** Not ruled: keep marked for the designer's look at the pictures. */
+    failedLine: "I couldn't save your answer. Please try again.",
+    tryAgain: "Try again",
+    expiredTitle: "This link doesn't work any more",
+    expiredLine: "Please ask the person who added you to add you again.",
+  },
+
   sampleEnd: {
     practice: "That was a practice call.",
     realLine: "On a real call, I save notes like these for you.",
@@ -468,6 +504,8 @@ export const en = {
     stopEmailed: (name: string, time: string) => `I emailed ${name} at ${time}.`,
     emailing: (name: string) => `Emailing ${name}…`,
     stopFailed: (name: string) => `I couldn't email ${name}. Call them.`,
+    /** Issue 328 PR (2), designer round 2 (b): the helper said no, so nothing went. */
+    notConfirmed: (name: string) => `${name} asked not to get emails, so I didn't email them.`,
     sendLabel: (name: string) => `Email ${name}`,
     sending: "Sending…",
     sendFailed: "Couldn't send. Try again.",
@@ -744,6 +782,8 @@ export const en = {
         q: "Is it recorded?",
         p1: "I don't keep a recording. I only listen while this page is open.",
         p3: "Your notes are saved on this device, in this browser, and nowhere else. The browser can still clear them, for example if you clear your browsing history or the device runs out of space. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
+        /** Issue 328 PR (2), designer round 2 (d): only while the consent switch is on. */
+        p4: "To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.",
         sayThisIntro: "Because I write down what is said, when a call starts I'll ask you to say: ",
       },
       person: {

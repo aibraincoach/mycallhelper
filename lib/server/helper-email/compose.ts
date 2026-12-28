@@ -32,6 +32,12 @@ export type HelperEmailComposeInput = {
    * is left off, and the ask, Yes, and Stop words are added at the end.
    */
   consentAsk?: { yesUrl: string; stopUrl: string };
+  /**
+   * Issue 328 PR (2): helpers who said yes need a way out too. While the
+   * switch is on, every call email without the ask block ends with this
+   * muted underlined stop link. Never set together with consentAsk.
+   */
+  consentStopUrl?: string;
 };
 
 export type ComposedHelperEmail = { subject: string; text: string; html: string };
@@ -261,7 +267,7 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
   // it cannot keep "This email has no links and no attachments." Only that
   // first sentence goes; the heading and the money-codes-passwords warning
   // stay in their usual place in normal colour, ahead of the muted ask block.
-  if (!input.consentAsk) {
+  if (!input.consentAsk && !input.consentStopUrl) {
     sections.push({ heading: W.headingReal, paragraphs: [[W.real]] });
   } else {
     sections.push({ heading: W.headingReal, paragraphs: [[W.realAsk]] });
@@ -277,6 +283,14 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
         { text: "Yes, email me", href: input.consentAsk.yesUrl, button: true },
         { text: "Stop these emails", href: input.consentAsk.stopUrl },
       ],
+      muted: true,
+      spaced: true,
+    });
+  } else if (input.consentStopUrl) {
+    // A yes helper's way out: the last line of the email, muted, underlined.
+    sections.push({
+      paragraphs: [],
+      links: [{ text: "Stop these emails", href: input.consentStopUrl }],
       muted: true,
       spaced: true,
     });

@@ -258,6 +258,9 @@ export const fr: Messages = {
     personAddEmail: "Si un appel ressemble à une fraude, je lui enverrai un courriel.",
     personSavedCall: "La personne à appeler si un appel ressemble à une fraude.",
     personSavedEmail: "La personne à qui écrire si un appel ressemble à une fraude.",
+    // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+    waitingConsent: (name: string) => `J'attends le oui de ${name}. D'ici là, je ne lui écris que si un appel ressemble à une fraude.`,
+    saidNo: (name: string) => `${name} a demandé à ne pas recevoir de courriels. Je vous dirai quand même de l'appeler.`,
     change: "Modifier",
     noHelper: "Aucune personne-ressource.",
     addHelper: "Ajouter une personne-ressource",
@@ -363,6 +366,31 @@ export const fr: Messages = {
     bandTitle: "Découvrez comment ça fonctionne en une minute.",
   },
 
+  // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+  helperConfirm: {
+    agreeTitle: (person: string) => `Recevoir des courriels pour ${person}${NB}?`,
+    agreeTitleNoName: "Recevoir des courriels de My Call Helper?",
+    agreeLine: (person: string) => `Je vous écrirai seulement si un appel de ${person} ressemble à une fraude possible.`,
+    agreeLineNoName: "Je vous écrirai seulement si un de leurs appels ressemble à une fraude possible.",
+    yesButton: "Oui, écrivez-moi",
+    noButton: "Non, merci",
+    afterYes: "Merci. Vous n'aurez de nos nouvelles que si un appel ressemble à une fraude.",
+    afterNo: "Vous ne recevrez aucun courriel de My Call Helper.",
+    stopTitle: "Arrêter ces courriels?",
+    stopLine: (person: string) => `Je ne vous écrirai plus au sujet des appels de ${person}.`,
+    stopLineNoName: "Je ne vous écrirai plus au sujet de leurs appels.",
+    stopButton: "Arrêter ces courriels",
+    stoppedTitle: "Vous ne recevrez plus aucun courriel",
+    stoppedLine: (person: string) =>
+      `Je ne vous écrirai plus au sujet des appels de ${person}. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.`,
+    stoppedLineNoName:
+      "Je ne vous écrirai plus au sujet de leurs appels. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.",
+    failedLine: "Je n'ai pas pu enregistrer votre réponse. Veuillez réessayer.",
+    tryAgain: "Réessayer",
+    expiredTitle: "Ce lien ne fonctionne plus",
+    expiredLine: "Veuillez demander à la personne qui vous a ajouté de vous ajouter de nouveau.",
+  },
+
   sampleEnd: {
     practice: "C'était un appel d'essai.",
     realLine: "Lors d'un vrai appel, je garde des notes comme celles-ci pour vous.",
@@ -430,6 +458,8 @@ export const fr: Messages = {
     stopEmailed: (name: string, time: string) => `J'ai envoyé un courriel à ${name} à ${time}.`,
     emailing: (name: string) => `Envoi du courriel à ${name}…`,
     stopFailed: (name: string) => `Je n'ai pas pu envoyer de courriel à ${name}. Appelez ${name}.`,
+    // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+    notConfirmed: (name: string) => `${name} a demandé à ne pas recevoir de courriels, alors je ne lui ai pas écrit.`,
     sendLabel: (name: string) => `Envoyer par courriel à ${name}`,
     sending: "Envoi…",
     sendFailed: "Échec de l'envoi. Réessayez.",
@@ -685,6 +715,8 @@ export const fr: Messages = {
         q: "Est-ce enregistré?",
         p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
         p3: "Vos notes sont gardées sur cet appareil, dans ce navigateur, et nulle part ailleurs. Le navigateur peut quand même les effacer, par exemple si vous effacez l'historique de navigation ou si l'appareil n'a plus d'espace. Si vous avez ajouté une personne, mes courriels à cette personne peuvent citer l'appel. Ces courriels passent par une entreprise appelée Resend.",
+        // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+        p4: "Pour envoyer ces courriels, j'utilise un service appelé Resend. Il garde leur adresse pour qu'ils puissent dire oui ou arrêter les courriels à tout moment.",
         sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
       },
       person: {

@@ -6,7 +6,14 @@ import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import { getSessionSecret } from "@/lib/server/deploy-gate/session-token";
 import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
 import { composeHelperInvite } from "./invite-compose";
-import { CONSENT_LOOKUP_TIMEOUT_MS, consentSwitchState, helperConfirmUrl, mintInviteToken } from "./consent";
+import {
+  CONSENT_LOOKUP_TIMEOUT_MS,
+  consentSwitchState,
+  helperConfirmUrl,
+  mintInviteToken,
+  mintStatusTicket,
+  readHelperConsent,
+} from "./consent";
 import { sendViaResend } from "./send";
 
 if (typeof window !== "undefined") {
@@ -51,18 +58,21 @@ export async function handleHelperInviteRequest(
 
   if (!isHelperEmailEnabled()) {
     log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: "disabled" });
-    return json(503, { ok: false, error: "disabled" });
+    return json(200, { ok: false, error: "disabled" });
   }
 
+  // The switch and the contact read share one 2-second signal; a hanging
+  // Resend never holds up the answer.
+  const lookupSignal = AbortSignal.timeout(CONSENT_LOOKUP_TIMEOUT_MS);
   const switchState = await consentSwitchState({
     fetchImpl: deps.fetchImpl,
     contactsKey: deps.contactsKey,
-    signal: AbortSignal.timeout(CONSENT_LOOKUP_TIMEOUT_MS),
+    signal: lookupSignal,
   });
   if (switchState !== "on") {
     const unknown = switchState === "unknown";
     log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: unknown ? "switch_unknown" : "switch_off" });
-    return json(503, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
+    return json(unknown ? 503 : 200, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
   }
 
   const read = await readJsonBody(request, HELPER_INVITE_MAX_BODY_BYTES);
@@ -92,6 +102,25 @@ export async function handleHelperInviteRequest(
     return json(400, { ok: false, error: "invalid_body" });
   }
 
+  // Resend is asked before any email goes out. Already yes: no email,
+  // answer yes. Already no: no email, answer no; a no also ends invitations,
+  // so a stranger can't send one every day. Can't tell: no email, 503, the
+  // phone tries again later. Only unanswered reaches the send below.
+  const consent = await readHelperConsent(email, {
+    fetchImpl: deps.fetchImpl,
+    contactsKey: deps.contactsKey,
+    signal: lookupSignal,
+  });
+  const ticket = mintStatusTicket(email);
+  if (consent === "yes" || consent === "no") {
+    log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: `already_${consent}` });
+    return json(200, { ok: true, answer: consent, ticket });
+  }
+  if (consent === "lookup_failed") {
+    log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: "consent_unknown" });
+    return json(503, { ok: false, error: "confirm_unavailable" });
+  }
+
   if (!takeProviderCall("helper_invite")) return breakerResponse();
 
   const token = mintInviteToken({ email, helperName, personFirstName: personFirstName ?? "" });
@@ -113,7 +142,7 @@ export async function handleHelperInviteRequest(
   // key with a different body as a 409, which counts as already sent.
   if (!result.ok && result.conflict === "different_payload") {
     log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: "already_sent" });
-    return json(200, { ok: true, alreadySent: true });
+    return json(200, { ok: true, alreadySent: true, ticket });
   }
 
   log({
@@ -124,5 +153,5 @@ export async function handleHelperInviteRequest(
   });
 
   if (!result.ok) return json(503, { ok: false, error: "send_failed" });
-  return json(200, { ok: true, id: result.id });
+  return json(200, { ok: true, id: result.id, ticket });
 }

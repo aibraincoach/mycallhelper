@@ -28,6 +28,7 @@ import { useSessionLimit } from "@/lib/listening/use-session-limit";
 import type { SessionEnd } from "@/lib/listening/session-limit";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
+import { noteConsentAnswer } from "@/lib/helper-email/consent-client";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
 import { AdvicePanel, type AfterCallUi, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
@@ -238,7 +239,12 @@ export function ListeningScreen() {
   const [helper, setHelper] = useState<HelperLine>(null);
   const [stopEmailSending, setStopEmailSending] = useState(false);
   const emailLive = useHelperEmailLive();
-  const [emailFields, setEmailFields] = useState<{ helperEmailedAt?: string; helperEmailFailed?: boolean }>({});
+  const [emailFields, setEmailFields] = useState<{
+    helperEmailedAt?: string;
+    helperEmailFailed?: boolean;
+    /** Issue 328 PR (2): the server refused the send because the helper said no. */
+    helperEmailNotConfirmed?: boolean;
+  }>({});
   const [saidIt, setSaidIt] = useState(false);
   // The calm card that takes the reminder's place on "I said it" is not announced.
   const [justSaid, setJustSaid] = useState(false);
@@ -1476,7 +1482,7 @@ export function ListeningScreen() {
         // #73: the record still says "ok" mid-call; send what STOP is showing now.
         // Issue 383: the line follows the send result (sent or failed), never "a send was started";
         // the request has a time limit, so a hung send leaves "Emailing…" and shows the failure line.
-        const { result, sentAt } = await sendHelperEmailForCallDetailed(call, helperRecord, "stop", {
+        const { result, sentAt, error, consent } = await sendHelperEmailForCallDetailed(call, helperRecord, "stop", {
           verdict: "stop",
           reasons: levelRef.current.reasons.map((r) => ({ quote: r.quote, why: r.why })),
         });
@@ -1488,7 +1494,18 @@ export function ListeningScreen() {
           }
           setEmailFields({ helperEmailedAt: sentAt, helperEmailFailed: undefined });
         } else if (result === "failed") {
-          setEmailFields((previous) => ({ ...previous, helperEmailFailed: true }));
+          // Issue 328 PR (2): the server decides, not the phone. A refused
+          // send for "no" shows the refusal words, not the failure line;
+          // "Call Sarah" stays. STOP keeps its line for "no".
+          if (error === "not_confirmed" && consent === "no") {
+            setEmailFields((previous) => ({ ...previous, helperEmailNotConfirmed: true }));
+            void noteConsentAnswer(helperRecord.email.trim(), "no");
+          } else {
+            setEmailFields((previous) => ({ ...previous, helperEmailFailed: true }));
+            if (error === "not_confirmed" && consent === "waiting" && helperRecord.email.trim()) {
+              void noteConsentAnswer(helperRecord.email.trim(), "waiting");
+            }
+          }
         }
       } finally {
         setStopEmailSending(false);
@@ -1652,6 +1669,8 @@ export function ListeningScreen() {
     if (stopEmailSending) stopEmail = { phase: "sending", helperName };
     else if (emailFields.helperEmailedAt) {
       stopEmail = { phase: "sent", helperName, emailedAt: emailFields.helperEmailedAt };
+    } else if (emailFields.helperEmailNotConfirmed) {
+      stopEmail = { phase: "notConfirmed", helperName };
     } else if (emailFields.helperEmailFailed) {
       stopEmail = { phase: "failed", helperName };
     }
@@ -1675,6 +1694,7 @@ export function ListeningScreen() {
     stopEmail.phase,
     emailFields.helperEmailedAt ?? "",
     emailFields.helperEmailFailed ?? "",
+    emailFields.helperEmailNotConfirmed ?? "",
     noteSaveFailed,
     helperCanEmail,
     cleared,

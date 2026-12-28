@@ -1,0 +1,60 @@
+/* Issue 328 PR (2): the helper's answer page. The hero copies the 404 look
+   (not-found.module.css); the secondary answer and the failed line are local. */
+
+.hcRow {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+}
+
+.hcHero h1 {
+  text-wrap: balance;
+}
+
+.hcPrimary {
+  border: 0;
+}
+
+.hcSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-primary-min-height);
+  max-width: 100%;
+  padding: var(--button-primary-padding);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-ink);
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  cursor: pointer;
+}
+
+.hcSecondary:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.hcSecondary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.hcFailed {
+  margin: calc(var(--space-3) - var(--space-5)) 0 0;
+  max-width: 34em;
+  box-sizing: border-box;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.45;
+  color: var(--color-ink);
+}
