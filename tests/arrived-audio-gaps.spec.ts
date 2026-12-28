@@ -2,6 +2,8 @@
 // or all zero while the recording's speech is playing. Same recording, far end
 // and counting as arrived-audio at 1500 ms. The app worklet file is unchanged;
 // this test serves a copy that also counts. Runs only when ARRIVED_AUDIO_GAPS=1.
+// ARRIVED_AUDIO_PLAYBACK=1 adds latencyHint "playback" on the holder's
+// AudioContext only, so both sides of a pair run the same build.
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
@@ -127,6 +129,7 @@ registerProcessor("early-audio", class extends AudioWorkletProcessor {
 }
 
 const RUN = process.env.ARRIVED_AUDIO_GAPS === "1";
+const PLAYBACK = process.env.ARRIVED_AUDIO_PLAYBACK === "1";
 test.skip(!RUN, "set ARRIVED_AUDIO_GAPS=1 to count missing or silent holder inputs");
 
 const ORIGINAL_WORKLET = fs.readFileSync(WORKLET, "utf8");
@@ -208,7 +211,7 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
         return pc.localDescription!.sdp;
       }, offer),
     );
-    await page.addInitScript(() => {
+    await page.addInitScript((playback: boolean) => {
       const w = window as any;
       w.__gapReport = null;
       w.__gumAt = null;
@@ -216,6 +219,10 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
       w.__caughtUpAt = null;
       w.__workletOk = null;
       w.__holderNode = false;
+      w.__holderPlayback = playback;
+      w.__holderCtxPatched = false;
+      w.__baseLatency = null;
+      w.__meterLatencyHint = undefined;
       const add = AudioWorklet.prototype.addModule;
       AudioWorklet.prototype.addModule = function (this: AudioWorklet, ...a: Parameters<typeof add>) {
         return add.apply(this, a).then(
@@ -232,12 +239,24 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
       const OrigAC = window.AudioContext;
       window.AudioContext = class extends OrigAC {
         constructor(o?: AudioContextOptions) {
-          super(o);
+          const sink = (o as { sinkId?: { type?: string } } | undefined)?.sinkId;
+          const holderSink = !!sink && typeof sink === "object" && sink.type === "none";
+          // The holder opens the first speakerless context. The level meter
+          // opens the next one, and that one is left as the app made it.
+          let opts = o;
+          if (playback && holderSink && !w.__holderCtxPatched) {
+            opts = { ...(o as AudioContextOptions), latencyHint: "playback" };
+            w.__holderCtxPatched = true;
+          }
+          super(opts);
           if (w.__ctxAt == null) {
             w.__ctxAt = performance.now();
             w.__ctxRate = this.sampleRate;
-            w.__latencyHint = (o as any)?.latencyHint ?? null;
-            w.__sinkId = (o as any)?.sinkId ?? null;
+            w.__latencyHint = (opts as { latencyHint?: unknown } | undefined)?.latencyHint ?? null;
+            w.__sinkId = (opts as { sinkId?: unknown } | undefined)?.sinkId ?? null;
+            w.__baseLatency = this.baseLatency;
+          } else if (holderSink && w.__meterLatencyHint == null) {
+            w.__meterLatencyHint = (o as { latencyHint?: unknown } | undefined)?.latencyHint ?? null;
           }
         }
       } as typeof AudioContext;
@@ -272,7 +291,7 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
         String(i).startsWith("https://api.openai.com/v1/realtime/calls")
           ? new Response(await w.__answer(String(init?.body)), { status: 200 })
           : real(i, init);
-    });
+    }, PLAYBACK);
     await page.goto(MY_CALLS);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
@@ -287,6 +306,9 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
         ctxRate: w.__ctxRate ?? null,
         latencyHint: w.__latencyHint,
         sinkId: w.__sinkId,
+        baseLatency: w.__baseLatency,
+        meterLatencyHint: w.__meterLatencyHint ?? null,
+        holderPlayback: w.__holderPlayback,
         caughtUpAt: w.__caughtUpAt,
         workletOk: w.__workletOk,
         holderNode: w.__holderNode,
@@ -319,12 +341,15 @@ test("gap count: missing or silent holder inputs while speech plays, connection 
     const lowest = Math.min(...found.map((f) => f.whole));
     const load = fs.readFileSync("/proc/loadavg", "utf8").trim();
     const caughtUpS = tap.caughtUpAt != null && tap.gumAt != null ? +((tap.caughtUpAt - tap.gumAt) / 1000).toFixed(3) : null;
-    console.log(`GAPS #${info.repeatEachIndex} load=${load} blocks=${report.blocks} missing=${report.missing} zero=${report.zero} firstProcess=${report.firstProcess} firstHeard=${report.firstHeard} soundStart=${soundStart} gumOffset=${gumOffset.toFixed(4)} heardOffset=${heardOffset} ctxRate=${tap.ctxRate} sampleRate=${report.sampleRate} latencyHint=${JSON.stringify(tap.latencyHint)} sinkId=${JSON.stringify(tap.sinkId)} caughtUpS=${caughtUpS} lowest=${lowest} speechGaps=${speechGaps.length} workletOk=${tap.workletOk} holderNode=${tap.holderNode}`);
+    console.log(`GAPS #${info.repeatEachIndex} load=${load} blocks=${report.blocks} missing=${report.missing} zero=${report.zero} firstProcess=${report.firstProcess} firstHeard=${report.firstHeard} soundStart=${soundStart} gumOffset=${gumOffset.toFixed(4)} heardOffset=${heardOffset} ctxRate=${tap.ctxRate} sampleRate=${report.sampleRate} latencyHint=${JSON.stringify(tap.latencyHint)} sinkId=${JSON.stringify(tap.sinkId)} baseLatency=${tap.baseLatency} meterLatencyHint=${JSON.stringify(tap.meterLatencyHint)} playback=${tap.holderPlayback} caughtUpS=${caughtUpS} lowest=${lowest} speechGaps=${speechGaps.length} workletOk=${tap.workletOk} holderNode=${tap.holderNode}`);
     console.log(`GAPS turns #${info.repeatEachIndex} ${JSON.stringify(report.turns.map((x) => [+x.t.toFixed(4), x.silent ? "silent" : "sound"]))}`);
     console.log(`GAPS speech #${info.repeatEachIndex} ${JSON.stringify(speechGapGroups)}`);
     console.log(`GAPS arrived #${info.repeatEachIndex} ${JSON.stringify(found.map((f) => [f.said, f.length, f.arrived, f.match, f.whole]))}`);
     expect(report.blocks, "the holder processed input blocks").toBeGreaterThan(100);
     expect(soundStart, "the holder received sound from the recording").not.toBeNull();
+    if (PLAYBACK) expect(tap.latencyHint, "the holder context asked for playback latency").toBe("playback");
+    else expect(tap.latencyHint, "the holder context kept the browser default latency").toBeNull();
+    expect(tap.meterLatencyHint, "the level meter context was not given playback").toBeNull();
   } finally {
     await near.close();
     await far.close();
