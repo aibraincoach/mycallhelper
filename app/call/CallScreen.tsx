@@ -60,7 +60,7 @@ import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
 
-/** #501: measure the label so the shared pill rule follows actual wrapping. */
+/** Issue 501: measure the label so the shared pill rule follows actual wrapping. */
 function WordsButton({ label, onClick, unchecked = false }: { label: string; onClick: () => void; unchecked?: boolean }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);

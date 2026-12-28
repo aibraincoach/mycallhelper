@@ -605,7 +605,7 @@ a:is([class*="utton"], [class*="primary"], [class*="secondary"], [class*="pill"]
     padding-inline: 16px;
   }
 }
-[data-contrast="high"] .wrapping-pill:focus-visible {
+html[data-contrast="high"] .wrapping-pill:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: -5px;
 }
