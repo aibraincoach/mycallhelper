@@ -1,5 +1,5 @@
 import type { CallRecord } from "@/lib/db";
-import { en, localeOf, type Messages } from "@/lib/i18n";
+import { en, localeOf, messages, type Messages } from "@/lib/i18n";
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { partlyChecked, shownVerdict, todoItems, uncheckedCall, verdictCopy } from "@/lib/summary/display";
@@ -56,12 +56,13 @@ export function readSummaryAloud(
   call: CallRecord,
   onDone: () => void = () => {},
   synth: SpeechSynth = window.speechSynthesis,
-  t: Messages = en,
+  screenT: Messages = en,
 ): () => void {
+  const t = messages(call.lang ?? "en");
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(summarySpeechText(call, t));
-  // Slice 49 (issue 14): a French or Spanish voice for French or Spanish words; English unchanged.
-  const locale = localeOf(t);
+  // Use the call language; explicitly select English when the page is in another language.
+  const locale = localeOf(t) ?? (localeOf(screenT) ? "en" : undefined);
   if (locale) utterance.lang = locale;
   let done = false;
   const finish = () => {
