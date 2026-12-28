@@ -127,7 +127,8 @@ export function CallScreen() {
   const [call, setCall] = useState<CallRecord | null | undefined>(undefined);
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   // Issue 536: the helper read has finished, whether it worked or not.
-  const [helperReady, setHelperReady] = useState(false);
+  const [helperReadId, setHelperReadId] = useState<string | null>(null);
+  const helperReady = helperReadId === id;
   const emailLive = useHelperEmailLive();
   const [emailSending, setEmailSending] = useState(false);
   // Issue 204: set at the press itself, so a second press before the next render does nothing.
@@ -250,18 +251,28 @@ export function CallScreen() {
   }, []);
 
   useEffect(() => {
+    setHelper(undefined);
+    setHelperReadId(null);
     if (!id) {
       setCall(null);
       return;
     }
+    let active = true;
     void refresh(id);
     void getHelper()
-      .then((h) => setHelper(h ?? null))
+      .then((h) => {
+        if (active) setHelper(h ?? null);
+      })
       .catch(() => {
         // A failed read still lets the saved call open. Leave helper unset so
         // the sample "Add someone to call" line stays hidden.
       })
-      .finally(() => setHelperReady(true));
+      .finally(() => {
+        if (active) setHelperReadId(id);
+      });
+    return () => {
+      active = false;
+    };
   }, [id, refresh]);
 
   useEffect(() => {
@@ -459,7 +470,7 @@ export function CallScreen() {
 
   const showWriting =
     !!call &&
-    helper !== undefined &&
+    helperReady &&
     (writing || (writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed));
   useEffect(() => {
     if (showWriting) {

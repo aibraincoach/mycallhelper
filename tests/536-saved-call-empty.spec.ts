@@ -20,7 +20,7 @@ const CALL = {
   hungUp: true,
 };
 
-async function seedSavedCall(page: Page) {
+async function seedSavedCall(page: Page, overrides: Record<string, unknown> = {}) {
   await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (record) => {
@@ -32,7 +32,7 @@ async function seedSavedCall(page: Page) {
     }).__myCallHelperDb;
     await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
     await db.putCall(record);
-  }, CALL);
+  }, { ...CALL, ...overrides });
 }
 
 async function failHelperReads(page: Page) {
@@ -70,4 +70,35 @@ test("a saved call still opens when reading someone to call fails", async ({ pag
   await expect(page.getByTestId("delete-call")).toBeVisible();
   await expect(page.getByTestId("email-helper")).toHaveCount(0);
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+});
+
+test("a sample call opens without the add-person line when the helper read fails", async ({ page }) => {
+  await seedSavedCall(page, { demo: true });
+  await failHelperReads(page);
+  await page.goto(`${APP}call?id=${CALL.id}`);
+  await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
+  await expect(page.getByTestId("verdict-card")).toBeVisible();
+  await expect(page.getByTestId("sample-add-person-line")).toHaveCount(0);
+  await expect(page.getByTestId("email-helper")).toHaveCount(0);
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+});
+
+test("a failed helper read still shows the writing screen until the summary finishes", async ({ page }) => {
+  let releaseSummary!: () => void;
+  const held = new Promise<void>((resolve) => { releaseSummary = resolve; });
+  await page.route("**/api/summary", async (route) => {
+    await held;
+    await route.fulfill({ json: {
+      ok: true, title: CALL.title, about: CALL.about,
+      verdict: CALL.verdict, reasons: CALL.reasons, todo: [],
+    } });
+  });
+  await seedSavedCall(page, { title: "", about: [] });
+  await failHelperReads(page);
+  await page.goto(`${APP}call?id=${CALL.id}&writing=1`);
+  await expect(page.getByTestId("call-writing")).toContainText("Writing your summary…");
+  releaseSummary();
+  await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
+  await expect(page.getByTestId("verdict-card")).toBeVisible();
+  await expect(page.getByTestId("email-helper")).toHaveCount(0);
 });
