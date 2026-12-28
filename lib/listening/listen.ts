@@ -155,6 +155,7 @@ export async function startListening(
   // The secret is asked at once, side by side with the holder. The holder has at most
   // one second from the microphone's arrival; a holder that is not ready then is closed
   // and the microphone is sent directly. A holder that gets ready after that is closed too.
+  const arrivedAt = performance.now();
   const skipHold = options.demoPlayback === true || noHold.has(stream);
   const holdAbort = new AbortController();
   const abortHold = () => {
@@ -201,11 +202,25 @@ export async function startListening(
   }
   let early: EarlyAudio | null = holdResult ?? null;
   if (!skipHold && holdResult === undefined) {
-    // The connection can open now and the holder is not ready: send the microphone
-    // at this moment, and do not wait out the rest of the second.
+    // The holder is not ready yet. Wait only the rest of the second from the
+    // microphone's arrival, then close it and send the microphone directly.
+    const remaining = Math.max(0, HOLDER_WAIT_MS - (performance.now() - arrivedAt));
+    early = await Promise.race([
+      pendingHold,
+      new Promise<null>((resolve) => {
+        setTimeout(() => resolve(null), remaining);
+      }),
+    ]);
+    if (!early) {
+      abortHold();
+      void pendingHold.then((held) => held?.close());
+      early = null;
+    }
+  }
+  if (options.signal?.aborted) {
     abortHold();
-    void pendingHold.then((held) => held?.close());
-    early = null;
+    early?.close();
+    throw aborted();
   }
   const hearing = createHearingMonitor(performance.now(), {
     pinHearing: options.demoPlayback === true,
