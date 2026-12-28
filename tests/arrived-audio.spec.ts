@@ -10,7 +10,9 @@
 // next input block, sample for sample, or a later one. A skipped input block must itself be
 // quiet (RMS under 0.01) and lie more than 200 ms into a quiet stretch. Blocks still held at
 // the end of the recording do not count. An all-zero output that matches an all-zero input is
-// passed on, not skipped. An all-zero output while the next input is not zero is waiting
+// passed on, not skipped. Catch-up may skip quiet blocks first and then output a later
+// all-zero block; those skipped blocks must still be quiet and more than 200 ms into quiet.
+// An all-zero output while the next held input is not zero, and cannot be skipped, is waiting
 // before the holder is opened, and a loss after it is opened with blocks held.
 // Samples are compared as they are, before any rounding or resampling.
 // The far end is judged against the holder output: whole more than 0.94 and match more than 0.75.
@@ -182,17 +184,29 @@ function holderExact(blocks: HolderBlock[], rate: number, openedAt: number): { o
     }
     if (allZero(step.output)) {
       // Passed-on silence: the next held input is itself all zero, and the samples match.
-      if (queue.length && allZero(queue[0]) && sameBlock(step.output, queue[0])) {
-        const err = take(false);
-        if (err) return { ok: false, why: `${err} at output block ${t}` };
+      // A later all-zero match is allowed only when every skipped block is a legal quiet skip.
+      let foundZero = -1;
+      for (let k = 0; k < queue.length; k += 1) {
+        if (sameBlock(step.output, queue[k])) {
+          foundZero = k;
+          break;
+        }
+      }
+      if (foundZero < 0) {
+        if (queue.length && !allZero(queue[0])) {
+          return { ok: false, why: `silence while open at output block ${t}: the next held input is not zero` };
+        }
+        if (queue.length && allZero(queue[0])) {
+          return { ok: false, why: `all-zero output block ${t} did not match the next held all-zero input` };
+        }
         continue;
       }
-      if (queue.length && !allZero(queue[0])) {
-        return { ok: false, why: `silence while open at output block ${t}: the next held input is not zero` };
+      for (let k = 0; k < foundZero; k += 1) {
+        const err = take(true);
+        if (err) return { ok: false, why: `${err} before output block ${t}` };
       }
-      if (queue.length && allZero(queue[0])) {
-        return { ok: false, why: `all-zero output block ${t} did not match the next held all-zero input` };
-      }
+      const err = take(false);
+      if (err) return { ok: false, why: `${err} at output block ${t}` };
       continue;
     }
     let found = -1;
