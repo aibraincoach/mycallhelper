@@ -95,7 +95,10 @@ export function useWarningRoom(
       const careful = carefulWith(USUAL_WHY, "reason-why");
       const calm = heightAt(space, make("div", "v4-card v4-tip", make("div", "v4-tip-label", w.watchFor), make("p", "v4-tip-rule", w.rule), make("p", "v4-tip-calm", w.calm)));
 
-      const most = parseFloat(getComputedStyle(root).getPropertyValue("--v4-warn-h")) || Infinity;
+      // Same windows as the strip rule: width and height both at least 500. A shorter window keeps the 344px cap.
+      const most = window.innerWidth >= 500 && window.innerHeight >= 500
+        ? Infinity
+        : parseFloat(getComputedStyle(root).getPropertyValue("--v4-warn-h")) || Infinity;
       const moves = (room: number) => Math.max(0, careful - Math.max(calm, Math.min(room, most)));
       const lines = same?.lines ?? (moves(one) < moves(one - line) ? "1" : "2");
       const room = lines === "1" ? one : one - line;

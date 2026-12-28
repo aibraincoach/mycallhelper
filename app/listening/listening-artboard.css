@@ -3729,6 +3729,13 @@ body:has(.listening[data-bar-fit="unpinned"]) {
 .listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
   min-height: min(var(--v4-warn-h), var(--warn-room, 0px));
 }
+/* Windows at least 500px wide and 500px tall take the measured room. The later stacked
+   and short-window rules still set min-height 0. Designer answers 8134052958 and 8134100823. */
+@media (min-width: 500px) and (min-height: 500px) {
+  .listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
+    min-height: var(--warn-room, 0px);
+  }
+}
 /* With a problem card under it, it keeps none. Nor in short windows, with the notes beside it (issue 418). */
 .listening[data-stacked="on"]:not([data-level="careful"]):is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
   min-height: 0;
