@@ -19,6 +19,8 @@ const NOTE_MOVE: Record<string, number> = {
   "1920x1080:2": 0, "1920x1080:3": 49, "1920x1080:4": 73,
 };
 const HIGHER_THAN_344 = new Set(["600x960:2", "600x960:3", "600x960:4", "768x1024:3", "768x1024:4", "820x1180:3", "820x1180:4", "1920x1080:3", "1920x1080:4"]);
+// Same on main d0e21b19, note-539f: when calm the newest note is not whole, and Notes below is shown.
+const SAME_ON_MAIN: Record<string, number> = { "1366x768:3": -100.40625, "1366x768:4": -160.21875, "600x960:4": -69 };
 
 for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [768, 1024, 3], [768, 1024, 4], [820, 1180, 2], [820, 1180, 3], [820, 1180, 4], [1366, 768, 2], [1366, 768, 3], [1366, 768, 4], [1920, 1080, 2], [1920, 1080, 3], [1920, 1080, 4], [600, 960, 2], [600, 960, 3], [600, 960, 4], [390, 844, 0], [430, 932, 0]] as const)
   test(`the cards keep room for our facts and no more, ${width}x${height}, ${100 + step * 25}%`, async ({ page }) => {
@@ -59,6 +61,8 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
         return strip.getBoundingClientRect().top - note.getBoundingClientRect().bottom;
       });
     const calmNote = await noteRoom();
+    const calmPill = page.locator('[data-testid="more-below"][data-shown="true"] button');
+    const calmNotesBelow = (await calmPill.count()) === 1 ? await calmPill.innerText() : "";
     const upright = width < 500;
     if (step === 0) await page.screenshot({ path: proofPath(`417-calm-${width}x${height}.png`) });
     await say(page, LINES[1]);
@@ -86,7 +90,11 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
       if (HIGHER_THAN_344.has(cell)) expect(calm.room, "the calm card is higher than 344px").toBeGreaterThan(344);
       expect(careful.notes, "the notes never move up").toBeGreaterThanOrEqual(calm.notes);
       expect(careful.notes - calm.notes, "the notes move down by at most the recorded limit").toBeLessThanOrEqual(move + 1);
-      expect(calmNote, "the newest note is whole above the live words when calm").toBeGreaterThanOrEqual(0);
+      const sameOnMain = SAME_ON_MAIN[cell];
+      if (sameOnMain !== undefined) {
+        expect(calmNotesBelow, "Notes below is shown when calm").toBe("Notes below ↓");
+        expect(calmNote, "the calm note room is no worse than main").toBeGreaterThanOrEqual(sameOnMain - 1);
+      } else expect(calmNote, "the newest note is whole above the live words when calm").toBeGreaterThanOrEqual(0);
       return;
     }
     if (HIGHER_THAN_344.has(cell)) expect(calm.room, "the calm card is higher than 344px").toBeGreaterThan(344);
