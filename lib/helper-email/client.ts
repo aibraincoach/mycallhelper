@@ -13,6 +13,8 @@ export type HelperEmailPayload = {
   person?: { firstName: string };
   /** The browser's IANA time zone, so the email shows the person's own time (#74). */
   timeZone?: string;
+  /** The device’s UTC offset in minutes at the start of the call (#538). */
+  utcOffsetMinutes?: number;
   /** Slice 49 (issue 14): the call's language, so the email is written in it. */
   lang?: "en" | "fr" | "es";
 };

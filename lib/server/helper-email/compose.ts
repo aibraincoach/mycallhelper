@@ -21,6 +21,8 @@ export type HelperEmailComposeInput = {
   reasons: CallReason[];
   /** The person's IANA time zone, already validated; anything else is shown in UTC. */
   timeZone?: string;
+  /** Device UTC offset at call start (#538). */
+  utcOffsetMinutes?: number;
   /** The person's own first name as typed; sanitized here, dropped when it isn't a plain name. */
   personFirstName?: string | null;
   /** The summary's title; used for the summary trigger only. */
@@ -92,6 +94,22 @@ export function formatEmailTime(startTime: string, timeZone?: string, now: Date 
   };
   const text = new Intl.DateTimeFormat(locale, options).format(when).replace(/\u202f/g, " ");
   return utc ? `${text} ${t.email.utcZone}` : text;
+}
+
+/** Adjust the instant by the bounded difference between the two time-zone tables. */
+function deviceAdjustedStartTime(startTime: string, timeZone?: string, offset?: number): string {
+  if (typeof offset !== "number" || !Number.isInteger(offset) || offset < -720 || offset > 840 ||
+      !validTimeZone(timeZone)) return startTime;
+  const start = new Date(startTime);
+  const zoneOffset = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+    .formatToParts(start).find(part => part.type === "timeZoneName")?.value;
+  const match = /^GMT([+-])(\d{2}):(\d{2})$/.exec(zoneOffset ?? "");
+  if (zoneOffset !== "GMT" && !match) return startTime;
+  const serverOffset = match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
+  const difference = offset - serverOffset;
+  if (Math.abs(difference) > 60 || difference === 0) return startTime;
+  const adjusted = new Date(start.getTime() + difference * 60_000);
+  return Number.isFinite(adjusted.getTime()) ? adjusted.toISOString() : startTime;
 }
 
 const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'>\]])?/gi;
@@ -230,7 +248,8 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
   const W = t.email;
   const name = sanitizePersonFirstName(input.personFirstName);
   const words = name ? W.named : W.noName;
-  const values = { personName: name ?? "", time: formatEmailTime(input.startTime, input.timeZone, input.now, t) };
+  const startTime = deviceAdjustedStartTime(input.startTime, input.timeZone, input.utcOffsetMinutes);
+  const values = { personName: name ?? "", time: formatEmailTime(startTime, input.timeZone, input.now, t) };
   const say = (template: string, extra: Record<string, string> = {}) => fill(template, { ...values, ...extra });
 
   const summary = input.trigger === "summary";

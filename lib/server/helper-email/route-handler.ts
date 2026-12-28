@@ -44,6 +44,7 @@ export type HelperEmailRequestBody = {
   person?: { firstName?: string };
   /** The person's IANA time zone; UTC when missing or unknown (#74). */
   timeZone: string;
+  utcOffsetMinutes?: number;
   /**
    * Slice 49 (issue 14): the call's language. The email is written in it once its email.*
    * strings are reviewed (emailLang); until then, and when missing or unknown, in English.
@@ -124,6 +125,8 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
     },
     ...(firstName !== undefined ? { person: { firstName } } : {}),
     timeZone: validTimeZone(o.timeZone) ? o.timeZone : "UTC",
+    ...(validTimeZone(o.timeZone) && typeof o.utcOffsetMinutes === "number"
+      ? { utcOffsetMinutes: o.utcOffsetMinutes } : {}),
     lang: isLang(o.lang) ? o.lang : "en",
   };
 }
@@ -295,6 +298,7 @@ export async function handleHelperEmailRequest(
     verdict: body.call.verdict,
     reasons: body.call.reasons,
     timeZone: body.timeZone,
+    utcOffsetMinutes: body.utcOffsetMinutes,
     personFirstName: body.person?.firstName,
     summaryTitle: body.call.title,
     consentAsk,
