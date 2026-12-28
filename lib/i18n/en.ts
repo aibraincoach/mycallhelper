@@ -318,22 +318,11 @@ export const en = {
       bold: "Allow",
       after: ".",
     },
-    note: "I only listen while this page is open. What I hear is sent over the internet so I can write notes; I don't keep the recording.",
-    drawingSite: "mycallhelper.vercel.app wants to",
     drawingAsk: "Use your microphone",
     drawingBlock: "Block",
     drawingAllow: "Allow",
-    caption: "Drawing of a typical browser question. It looks a little different in each browser.",
     continue: "Allow the microphone",
     blocked: "The microphone is blocked. Please press the icon next to the web address, turn the microphone on, then press Try again.",
-    privacy: {
-      listen: "I only listen while this page is open.",
-      keep: "I don't keep the recording.",
-      notes: "Notes stay on this phone.",
-      internet: "What I hear is sent over the internet so I can write notes.",
-    },
-    /** Issue 282: at 175%+ text the privacy box links to Help -> "Is it recorded?". */
-    morePrivacy: "More about privacy",
     /** Mic step (board Missing-C frame 10): the underlined "Block" link. */
     blockedLink: "I pressed Block by mistake",
   },
