@@ -71,7 +71,7 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
     await page.waitForTimeout(700);
     const careful = await look(FACTS.map((f) => f.says));
     if (step === 0) await page.screenshot({ path: proofPath(`417-careful-fact-${width}x${height}.png`) });
-    console.log(`417 ${width}x${height} ${100 + step * 25}%`, JSON.stringify({ calm, careful, of: FACTS.length }));
+    console.log(`417 ${width}x${height} ${100 + step * 25}%`, JSON.stringify({ calm, careful, of: FACTS.length, calmNote }));
     // The designer kept the existing phone layout. On the tall 430px phone main
     // uses the full 344px warning room at 100%; the notes stay at the same height.
     if (upright) {
@@ -97,6 +97,8 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
       } else expect(calmNote, "the newest note is whole above the live words when calm").toBeGreaterThanOrEqual(0);
       return;
     }
+    // PM 01:48Z: the four move-0 cells also keep the newest note whole when calm.
+    if (move === 0) expect(calmNote, "the newest note is whole above the live words when calm").toBeGreaterThanOrEqual(0);
     if (HIGHER_THAN_344.has(cell)) expect(calm.room, "the calm card is higher than 344px").toBeGreaterThan(344);
     expect(careful.room, "one height for both cards").toBe(calm.room);
     expect(careful.room, "no more room than the longest fact or the calm words need").toBeLessThanOrEqual(Math.max(careful.most, calm.most) + 2);
