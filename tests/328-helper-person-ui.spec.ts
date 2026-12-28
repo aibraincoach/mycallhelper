@@ -131,11 +131,9 @@ test.describe("328 person side", () => {
     }, { call: FILLED_CALL, helper: waitingHelper() });
     await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
     await waitForHydration(page);
-    await page.getByTestId("call-more").click();
-    await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    // Always visible where the emailed line stands, menu never opened.
     await expect(page.getByTestId("email-helper-blocked")).toContainText("Waiting for Sarah's yes.");
-    // The sentence stands outside the menu, so it is read out.
-    await expect(page.locator('[data-testid="call-menu"] [data-testid="email-helper-blocked"]')).toHaveCount(0);
+    await expect(page.getByTestId("call-menu")).toHaveCount(0);
   });
 
   // The stubbed 403 logs a console error; named here so the fixtures allow it.

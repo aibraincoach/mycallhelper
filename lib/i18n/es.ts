@@ -377,11 +377,11 @@ export const es: Messages = {
     stopButton: "Dejar de recibir estos correos",
     stoppedTitle: "Ya no recibirá más correos",
     stoppedLine: (person: string) =>
-      `Ya no le escribiré sobre las llamadas de ${person}. Si fue un error, abra la invitación y pulse Sí.`,
+      `Ya no le escribiré sobre las llamadas de ${person}. Si fue un error, abra la invitación de nuevo y pulse Sí.`,
     stoppedLineNoName:
-      "Ya no le escribiré sobre sus llamadas. Si fue un error, abra la invitación y pulse Sí.",
+      "Ya no le escribiré sobre sus llamadas. Si fue un error, abra la invitación de nuevo y pulse Sí.",
     failedLine: "No pude guardar su respuesta. Inténtelo de nuevo.",
-    tryAgain: "Inténtelo de nuevo",
+    tryAgain: "Intentar de nuevo",
     expiredTitle: "Este enlace ya no funciona",
     expiredLine: "Pida a la persona que le añadió que le añada de nuevo.",
   },

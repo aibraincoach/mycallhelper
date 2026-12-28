@@ -172,6 +172,28 @@ test("the status refresh stores yes and asks at most every 5 minutes", async () 
   expect(posts).toBe(1);
 });
 
+test("a no becomes a yes when the server says so", async () => {
+  const store = memoryStore({
+    ...HELPER,
+    helperConsentEmail: HELPER.email,
+    helperConsentTicket: "t1",
+    helperConsentState: "no" as const,
+    helperConsentAskedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  });
+  let posts = 0;
+  await refreshHelperStatus(store, async () => {
+    posts += 1;
+    return { status: 200, body: { ok: true, status: "yes" } };
+  });
+  expect(posts).toBe(1);
+  expect(store.get()?.helperConsentState).toBe("yes");
+  await refreshHelperStatus(store, async () => {
+    posts += 1;
+    return { status: 200, body: { ok: true, status: "yes" } };
+  });
+  expect(posts).toBe(1);
+});
+
 test("a rejected ticket is forgotten so the next opening invites again", async () => {
   const store = memoryStore({
     ...HELPER,
@@ -360,5 +382,11 @@ test("fr uses fraude and es uses usted in the confirm words", async () => {
   const esWords = Object.values(es.helperConfirm).map((v) => (typeof v === "function" ? v("X") : v));
   for (const w of esWords) expect(w).not.toMatch(/escríbeme|recibirás|tienes/i);
   expect(es.helperConfirm.yesButton).toBe("Sí, escríbame");
-  expect(es.helperConfirm.tryAgain).toBe("Inténtelo de nuevo");
+  // Round 3.2: the reviewed wording of every such button, and the invitation
+  // sentence says to open it again, in both variants.
+  expect(es.helperConfirm.tryAgain).toBe("Intentar de nuevo");
+  expect(es.helperConfirm.stoppedLine("X")).toContain("de nuevo");
+  expect(es.helperConfirm.stoppedLineNoName).toContain("de nuevo");
+  expect(fr.helperConfirm.stoppedLine("X")).toContain("de nouveau");
+  expect(fr.helperConfirm.stoppedLineNoName).toContain("de nouveau");
 });

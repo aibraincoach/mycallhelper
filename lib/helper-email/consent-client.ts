@@ -225,7 +225,9 @@ export async function refreshHelperStatus(
   if (!helper) return;
   const ticket = helper.helperConsentTicket;
   const state = helper.helperConsentState;
-  if (!ticket || (state !== "waiting" && state !== "yes")) return;
+  // Round 3.1: a no can become a yes, so the status is asked while waiting,
+  // yes or no. The saved call uses what is stored after that.
+  if (!ticket || (state !== "waiting" && state !== "yes" && state !== "no")) return;
   const email = helper.email.trim();
   if (!email) return;
   const now = Date.now();

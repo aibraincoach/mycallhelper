@@ -382,9 +382,9 @@ export const fr: Messages = {
     stopButton: "Arrêter ces courriels",
     stoppedTitle: "Vous ne recevrez plus aucun courriel",
     stoppedLine: (person: string) =>
-      `Je ne vous écrirai plus au sujet des appels de ${person}. Si c'est une erreur, ouvrez l'invitation et appuyez sur Oui.`,
+      `Je ne vous écrirai plus au sujet des appels de ${person}. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.`,
     stoppedLineNoName:
-      "Je ne vous écrirai plus au sujet de leurs appels. Si c'est une erreur, ouvrez l'invitation et appuyez sur Oui.",
+      "Je ne vous écrirai plus au sujet de leurs appels. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.",
     failedLine: "Je n'ai pas pu enregistrer votre réponse. Veuillez réessayer.",
     tryAgain: "Réessayer",
     expiredTitle: "Ce lien ne fonctionne plus",

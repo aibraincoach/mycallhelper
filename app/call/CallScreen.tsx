@@ -711,21 +711,6 @@ export function CallScreen() {
                   </button>
                 </div>
               ) : null}
-              {/* Round 2.10: the blocked sentence stands outside the menu (a <p>
-                  is no menu item), where the email button would be. */}
-              {menuOpen &&
-              !call.demo &&
-              helperCanEmail &&
-              !summaryEmailSent &&
-              emailLive &&
-              !silent &&
-              !unchecked &&
-              !partly &&
-              refusal ? (
-                <p className={styles.menuItem} data-testid="email-helper-blocked">
-                  {blockedSentence}
-                </p>
-              ) : null}
             </div>
           ) : null}
         {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
@@ -752,6 +737,24 @@ export function CallScreen() {
               <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
                 {t.helperEmail.summaryEmailedTo(helperName)}
               </HelperEmailStatus>
+            </span>
+          </>
+        ) : null}
+        {/* Round 3.3: while the send is blocked, the round 2 (b) sentence
+            stands where the emailed line stands: always visible (not only
+            while the menu is open) and read out. */}
+        {!call.demo &&
+        helperCanEmail &&
+        !summaryEmailSent &&
+        emailLive &&
+        !silent &&
+        !unchecked &&
+        !partly &&
+        refusal ? (
+          <>
+            <span aria-hidden="true">{" · "}</span>
+            <span role="status" data-testid="email-helper-blocked">
+              {blockedSentence}
             </span>
           </>
         ) : null}
