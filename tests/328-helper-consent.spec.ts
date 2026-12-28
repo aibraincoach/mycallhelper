@@ -93,6 +93,8 @@ function makeStandIn(
     property?: boolean;
     lookup?: "ok" | "fail";
     hangContacts?: boolean;
+    hangList?: boolean;
+    hangContact?: boolean;
     listFail?: boolean;
     badList?: "unreadable" | "odd" | "empty" | "more" | "noflag";
     badContact?: "unreadable" | "odd" | "wrong" | "noprops" | "oddprops" | "novalue";
@@ -107,7 +109,8 @@ function makeStandIn(
   const lookup = opts.lookup ?? "ok";
   // Mutable mid-test: flip net.listFail after a success to prove the cached switch.
   const net = {
-    hang: opts.hangContacts === true,
+    hangList: opts.hangList === true || opts.hangContacts === true,
+    hangContact: opts.hangContact === true || opts.hangContacts === true,
     listFail: opts.listFail === true,
     badList: opts.badList,
     badContact: opts.badContact,
@@ -158,7 +161,17 @@ function makeStandIn(
     if (authorization !== `Bearer ${CONTACT_KEY}`) {
       return new Response(JSON.stringify({ name: "restricted_api_key" }), { status: 401 });
     }
-    if (net.hang && (url === "https://api.resend.com/contact-properties" || url.includes("/contacts"))) {
+    if (
+      net.hangList &&
+      url.startsWith("https://api.resend.com/contact-properties")
+    ) {
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal as AbortSignal | null | undefined;
+        if (signal?.aborted) return reject(new DOMException("aborted", "AbortError"));
+        signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      });
+    }
+    if (net.hangContact && url.includes("/contacts")) {
       return new Promise<Response>((_resolve, reject) => {
         const signal = init?.signal as AbortSignal | null | undefined;
         if (signal?.aborted) return reject(new DOMException("aborted", "AbortError"));
@@ -171,7 +184,8 @@ function makeStandIn(
     if (url.startsWith("https://api.resend.com/contact-properties") && method === "GET") {
       if (net.listFail) return new Response(JSON.stringify({ message: "down" }), { status: 500 });
       if (net.badList === "unreadable") return new Response("cut off {{", { status: 200 });
-      if (net.badList === "odd") return new Response(JSON.stringify({ data: [{}] }), { status: 200 });
+      if (net.badList === "odd")
+        return new Response(JSON.stringify({ data: [{}], has_more: false }), { status: 200 });
       if (net.badList === "empty") return new Response(JSON.stringify({}), { status: 200 });
       if (net.badList === "more") return new Response(JSON.stringify({ data: [], has_more: true }), { status: 200 });
       if (net.badList === "noflag") return new Response(JSON.stringify({ data: [] }), { status: 200 });
@@ -537,15 +551,28 @@ async function sendInvite(
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
 
-test("a hanging contacts lookup never holds up a STOP email", async () => {
+test("a hanging property list never holds up a STOP email", async () => {
   process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
-  const standIn = makeStandIn({ hangContacts: true });
+  const standIn = makeStandIn({ hangList: true });
   const start = Date.now();
-  const stop = await sendCall(stopBody(`call-${Date.now()}-hangstop`), standIn.fetchImpl);
+  const stop = await sendCall(stopBody(`call-${Date.now()}-hanglist`), standIn.fetchImpl);
   expect(Date.now() - start).toBeLessThan(3000);
   expect(stop.status).toBe(200);
   expect(standIn.mail).toHaveLength(1);
-  const summary = await sendCall(stopBody(`call-${Date.now()}-hangsum`, "summary"), standIn.fetchImpl);
+  const summary = await sendCall(stopBody(`call-${Date.now()}-hanglistsum`, "summary"), standIn.fetchImpl);
+  expect(summary.status).toBe(403);
+  expect(standIn.mail).toHaveLength(1);
+});
+
+test("a hanging contact read never holds up a STOP email", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn({ hangContact: true });
+  const start = Date.now();
+  const stop = await sendCall(stopBody(`call-${Date.now()}-hangread`), standIn.fetchImpl);
+  expect(Date.now() - start).toBeLessThan(3000);
+  expect(stop.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  const summary = await sendCall(stopBody(`call-${Date.now()}-hangreadsum`, "summary"), standIn.fetchImpl);
   expect(summary.status).toBe(403);
   expect(standIn.mail).toHaveLength(1);
 });
@@ -642,6 +669,32 @@ test("an unreadable or odd Resend body is can't-tell, not off or unanswered", as
     expect(summary.status).toBe(403);
     expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
   }
+});
+
+test("a non-contact answer is lookup_failed even with the right address", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  standIn.contacts.set(HELPER, {
+    email: HELPER,
+    unsubscribed: false,
+    properties: { helper_consent: { value: "yes", type: "string" } },
+  });
+  const raw = standIn.fetchImpl;
+  standIn.fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const res = await raw(input, init);
+    if (String(input).includes("/contacts/")) {
+      const body = (await res.json()) as Record<string, unknown>;
+      return new Response(JSON.stringify({ ...body, object: "other" }), { status: res.status });
+    }
+    return res;
+  }) as typeof fetch;
+  const stop = await sendCall(stopBody(`call-${Date.now()}-notcontact`), standIn.fetchImpl);
+  expect(stop.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  expect(standIn.mail[0].text).not.toContain(ASK);
+  const summary = await sendCall(stopBody(`call-${Date.now()}-notctsum`, "summary"), standIn.fetchImpl);
+  expect(summary.status).toBe(403);
+  expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
 });
 
 test("an unexpected consent value is lookup-failed", async () => {

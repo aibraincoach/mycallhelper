@@ -129,7 +129,8 @@ export async function readHelperConsent(email: string, deps: ConsentDeps = {}): 
     if (!body || typeof body !== "object" || Array.isArray(body)) return "lookup_failed";
     // The answer counts only if it's a contact object for the address asked
     // about, with a properties object.
-    const contact = body as { email?: unknown; properties?: unknown };
+    const contact = body as { object?: unknown; email?: unknown; properties?: unknown };
+    if (contact.object !== "contact") return "lookup_failed";
     if (
       typeof contact.email !== "string" ||
       contact.email.trim().toLowerCase() !== email.trim().toLowerCase()
