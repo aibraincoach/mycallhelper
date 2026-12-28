@@ -10,7 +10,7 @@ const NOTES = ["Asks how you are.", "Says it will be cut off today."];
 /** The fact in the middle of the list by length, as a usual one. */
 const USUAL = [...FACTS].sort((a, b) => a.says.length - b.says.length)[Math.floor(FACTS.length / 2)];
 
-for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [820, 1180, 2], [820, 1180, 4], [1920, 1080, 4], [600, 960, 2], [390, 844, 0], [430, 932, 0]] as const)
+for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [820, 1180, 2], [820, 1180, 3], [820, 1180, 4], [1920, 1080, 4], [600, 960, 2], [390, 844, 0], [430, 932, 0]] as const)
   test(`the cards keep room for our facts and no more, ${width}x${height}, ${100 + step * 25}%`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await seedSettings(page, { textStep: step, contrast: "normal" });
@@ -41,6 +41,14 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
         return { room, empty: Math.round(room - need()), fit: facts.filter((f) => need(f) <= room + 0.5).length, most: Math.max(need(), ...facts.map((f) => need(f))), notes: Math.round(document.querySelector(".v4-said-label")!.getBoundingClientRect().top) };
       }, facts);
     const calm = await look([]);
+    const noteRoom = () =>
+      page.evaluate(() => {
+        const note = [...document.querySelectorAll('[data-testid="note"]')].pop();
+        const strip = document.querySelector('[data-testid="live-strip"]');
+        if (!note || !strip) return null;
+        return strip.getBoundingClientRect().top - note.getBoundingClientRect().bottom;
+      });
+    const calmNote = await noteRoom();
     const upright = width < 500;
     if (step === 0) await page.screenshot({ path: proofPath(`417-calm-${width}x${height}.png`) });
     await say(page, LINES[1]);
@@ -61,20 +69,24 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
       }
       return;
     }
+    // The room for the newest note comes first. Designer answer 8135621854, question-539e.
+    const noteFirst = (width === 820 && height === 1180 && step === 4) || (width === 1920 && height === 1080 && step === 4) || (width === 600 && height === 960 && step === 2);
+    if (noteFirst) {
+      const limit = width === 1920 ? 73 : 34;
+      expect(calm.room, "the calm card is higher than 344px").toBeGreaterThan(344);
+      expect(careful.notes, "the notes never move up").toBeGreaterThanOrEqual(calm.notes);
+      expect(careful.notes - calm.notes, "the notes move down by at most the recorded limit").toBeLessThanOrEqual(limit + 1);
+      expect(calmNote, "the newest note is whole above the live words when calm").toBeGreaterThanOrEqual(0);
+      return;
+    }
     expect(careful.room, "one height for both cards").toBe(calm.room);
     expect(careful.room, "no more room than the longest fact or the calm words need").toBeLessThanOrEqual(Math.max(careful.most, calm.most) + 2);
     // Designer answer 8134052958: 49px of empty room in the calm card at 100% is accepted.
     if (step === 0) expect(calm.empty, "little empty room in the calm card").toBeLessThanOrEqual(49);
     expect(careful.fit, "nine in ten of the facts fit, counted from the list").toBeGreaterThanOrEqual(Math.ceil(FACTS.length * 0.9));
     expect(careful.notes, "the notes keep their place when a fact comes").toBe(calm.notes);
-    const added = (width === 820 && height === 1180 && step >= 2) || (width === 1920 && height === 1080 && step === 4) || (width === 600 && height === 960 && step === 2);
-    if (added) {
-      const noteRoom = await page.evaluate(() => {
-        const note = [...document.querySelectorAll('[data-testid="note"]')].pop();
-        const strip = document.querySelector('[data-testid="live-strip"]');
-        if (!note || !strip) return null;
-        return strip.getBoundingClientRect().top - note.getBoundingClientRect().bottom;
-      });
-      expect(noteRoom, "the newest note is whole above the live words").toBeGreaterThanOrEqual(0);
+    if (width === 820 && height === 1180 && step === 2) {
+      const carefulNote = await noteRoom();
+      expect(carefulNote, "the newest note is whole above the live words").toBeGreaterThanOrEqual(0);
     }
   });
