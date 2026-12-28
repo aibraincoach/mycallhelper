@@ -60,7 +60,7 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
 
 ## Checks
 
-Every pull request runs the `build` and `smoke` checks on GitHub's free runners: a type check, a production build, and the specs in `.github/smoke-specs.txt`. The full suite runs in shards on ready pull requests that touch product or test code, nightly on main, and on demand. `tests/ci-baseline-failures.txt` lists failures already on main; a pull request may only make that file shorter. Whoever adds or removes tests updates `# tests:` in the same pull request, and the full-suite run on that head is the number that counts. If this repository is ever made private, change the full suite to nightly only, because private repositories meter Actions minutes.
+Every pull request runs the `build` and `smoke` checks on GitHub's free runners: a type check, a production build, and the specs in `.github/smoke-specs.txt`. The full suite runs in shards on ready pull requests that touch product or test code, nightly on main, and on demand. `tests/ci-baseline-failures.txt` lists failures already on main; a pull request may only make that file shorter. `# tests:` lets the gate notice a missing shard. Raise it in its own small pull request when a full run counts over 100 more tests; a pull request that removes tests lowers it if the run would fall under 98%. If this repository is ever made private, change the full suite to nightly only, because private repositories meter Actions minutes.
 
 ## Demo
 
