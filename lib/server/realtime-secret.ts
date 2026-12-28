@@ -22,13 +22,14 @@ export type TranscriptionLang = "en" | "fr" | "es";
 
 /**
  * Slice 49 (issue 14): the client_secrets body. For French and Spanish it adds
- * `audio.input.transcription.language` (ISO-639-1), the realtime transcription
- * language hint (OpenAI API reference, Create client secret, checked 2026-12-18).
- * English keeps the exact body it had.
+ * `audio.input.transcription.languages` (an array of ISO-639-1 codes).
+ * gpt-live-transcribe takes `languages`, not the singular `language`; never send
+ * both (OpenAI realtime transcription guide and Create client secret, read
+ * 2026-12-28). English keeps the exact body it had.
  */
 export function transcriptionSessionBody(lang: TranscriptionLang = "en") {
-  const transcription: { model: string; language?: string } = { model: TRANSCRIPTION_MODEL };
-  if (lang === "fr" || lang === "es") transcription.language = lang;
+  const transcription: { model: string; languages?: string[] } = { model: TRANSCRIPTION_MODEL };
+  if (lang === "fr" || lang === "es") transcription.languages = [lang];
   return { session: { type: "transcription", audio: { input: { transcription } } } };
 }
 /**

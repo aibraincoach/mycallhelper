@@ -11,7 +11,7 @@ import { MCH_TEST_BASE, MCH_TEST_HOST_HEADER } from "./test-server";
 // paid call (PLAN "Other cost points": the live fr/es sample is dropped).
 // 1. The browser: a French or Spanish call sends {lang} to our secret route; English
 //    sends the same empty POST as before.
-// 2. The server: our route turns it into audio.input.transcription.language in the
+// 2. The server: our route turns it into audio.input.transcription.languages in the
 //    client_secrets body (OpenAI is stubbed in-process; nothing leaves the machine).
 
 test.use({ launchOptions: { args: [FAKE_DEVICE, FAKE_UI_ALLOW] } });
@@ -45,12 +45,19 @@ for (const lang of ["fr", "es", "en"] as const) {
   });
 }
 
-test("body: fr and es add the ISO-639-1 language; en is byte-identical to before", () => {
+test("body: fr and es add languages: [code]; en is byte-identical to before", () => {
   expect(JSON.stringify(transcriptionSessionBody("en"))).toBe(
     JSON.stringify({ session: { type: "transcription", audio: { input: { transcription: { model: TRANSCRIPTION_MODEL } } } } }),
   );
   for (const lang of ["fr", "es"] as const) {
-    expect(transcriptionSessionBody(lang).session.audio.input.transcription).toEqual({ model: TRANSCRIPTION_MODEL, language: lang });
+    expect(transcriptionSessionBody(lang).session.audio.input.transcription).toEqual({ model: TRANSCRIPTION_MODEL, languages: [lang] });
+  }
+});
+
+test("the key language is absent from the transcription body", () => {
+  for (const lang of ["en", "fr", "es"] as const) {
+    const transcription = transcriptionSessionBody(lang).session.audio.input.transcription as Record<string, unknown>;
+    expect(Object.keys(transcription), lang).not.toContain("language");
   }
 });
 
@@ -82,8 +89,10 @@ test("route: {lang} from the browser reaches OpenAI's client_secrets body (stubb
         }),
       );
       expect(res.status, body).toBe(200);
-      const last = sent[sent.length - 1] as ReturnType<typeof transcriptionSessionBody>;
-      expect(last.session.audio.input.transcription.language, body).toBe(expected);
+      const last = sent[sent.length - 1] as {
+        session: { audio: { input: { transcription: { languages?: string[] } } } };
+      };
+      expect(last.session.audio.input.transcription.languages, body).toEqual(expected ? [expected] : undefined);
     }
   } finally {
     globalThis.fetch = realFetch;
