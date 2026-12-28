@@ -644,9 +644,9 @@ export const es: Messages = {
 
   /** Issue 344: builder draft Spanish (usted); flagged false until reviewed. */
   privacyNotice: {
-    sent: "El sonido y las palabras de su llamada se envían por internet a OpenAI y a Fireworks, para que yo pueda escribir notas y detectar estafas. No guardo ninguna grabación.",
+    sent: "El sonido y las palabras de su llamada se envían por internet a OpenAI y a Fireworks, para que yo pueda escribir notas y detectar estafas. No guardo ninguna grabación. También envío a OpenAI un código aleatorio durante el tiempo que tenga abierta la aplicación, para ayudar a prevenir el uso indebido.",
     why: "Necesitamos esta información para protegerle. Usamos estos datos para mejorar, y los usamos solo con fines éticos.",
-    who: "El sonido va a OpenAI, que lo convierte en palabras. Las palabras van a Fireworks, o a OpenAI si Fireworks no responde. Cada empresa tiene sus propias reglas sobre lo que guarda.",
+    who: "El sonido va a OpenAI, que lo convierte en palabras. Las palabras van a Fireworks, o a OpenAI si Fireworks no responde. Cada empresa tiene sus propias reglas sobre lo que guarda. También envío a OpenAI un código aleatorio durante el tiempo que tenga abierta la aplicación, para ayudar a prevenir el uso indebido.",
     improve: "Lo que guardo para mejorar es cuánto tardó cada revisión y si funcionó, nunca sus palabras.",
   },
 

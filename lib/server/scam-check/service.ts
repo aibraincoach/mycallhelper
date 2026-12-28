@@ -129,6 +129,7 @@ async function callAstra(
   schema: object,
   effort: string | undefined,
   timeoutMs: number,
+  safetyId?: string,
 ): Promise<RawCall> {
   const response = await fetch(OPENAI_URL, {
     method: "POST",
@@ -143,11 +144,12 @@ async function callAstra(
       ...(effort ? { reasoning: { effort } } : {}),
       text: { format: { type: "json_schema", name: schemaName, strict: true, schema } },
       store: false,
+      ...(safetyId ? { safety_identifier: safetyId } : {}),
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const body = await response.text();
-  if (!response.ok) throw new Error(`OpenAI HTTP ${response.status}: ${body.slice(0, 500)}`);
+  if (!response.ok) throw new Error(`OpenAI HTTP ${response.status}: ${(safetyId ? body.replaceAll(safetyId, "[redacted]") : body).slice(0, 500)}`);
   const data = JSON.parse(body);
   const text =
     (Array.isArray(data?.output) ? data.output : [])
@@ -269,6 +271,7 @@ export function runCheck(input: {
   timeoutMs?: number;
   /** Slice 49 phase (c): the call's language; only the eval passes fr/es for now. */
   lang?: CheckLang;
+  safetyId?: string;
 }): Promise<CallOutcome<CheckResult>> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const user = JSON.stringify({ text: input.text, last_level: input.lastLevel });
@@ -276,7 +279,7 @@ export function runCheck(input: {
     // Issue 331: inside timed(), so a prompt that cannot be read is an error result, not a throw.
     const system = checkSystemText(input.lang);
     return input.provider === "astra"
-      ? callAstra(system, user, "scam_check", CHECK_JSON_SCHEMA, astraCheckEffort(), timeoutMs)
+      ? callAstra(system, user, "scam_check", CHECK_JSON_SCHEMA, astraCheckEffort(), timeoutMs, input.safetyId)
       : callNexus(system, user, timeoutMs);
   }, validateCheck);
 }
@@ -293,6 +296,7 @@ export function runSummary(input: {
   timeoutMs?: number;
   /** Issue 228: the call's language; fr/es append the summary language line. */
   lang?: SummaryLang;
+  safetyId?: string;
 }): Promise<CallOutcome<SummaryResult>> {
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const user = JSON.stringify({ text: input.text });
@@ -300,7 +304,7 @@ export function runSummary(input: {
     // Issue 331: inside timed(), so a prompt that cannot be read is an error result, not a throw.
     const system = summarySystemText(input.lang);
     return input.provider === "astra"
-      ? callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined, timeoutMs)
+      ? callAstra(system, user, "call_summary", SUMMARY_JSON_SCHEMA, undefined, timeoutMs, input.safetyId)
       : callNexus(system, user, timeoutMs);
   }, validateSummary);
 }

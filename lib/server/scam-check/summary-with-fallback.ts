@@ -38,7 +38,7 @@ export function summaryProvider(value: string | undefined = process.env.SUMMARY_
   return value?.trim().toLowerCase() === "astra" ? "astra" : "nexus";
 }
 
-export type SummaryRequest = { text: string; timeoutMs: number; lang?: SummaryLang };
+export type SummaryRequest = { text: string; timeoutMs: number; lang?: SummaryLang; safetyId?: string };
 
 export type SummaryProvider = (input: SummaryRequest) => Promise<CallOutcome<SummaryResult>>;
 
@@ -82,6 +82,7 @@ export async function summaryWithFallback(input: {
   text: string;
   /** Issue 228: the call's language; fr/es append the summary language line. */
   lang?: SummaryLang;
+  safetyId?: string;
   providers?: SummaryProviders;
   /** Defaults to SUMMARY_PROVIDER. */
   primary?: SummaryProviderName;
@@ -96,7 +97,7 @@ export async function summaryWithFallback(input: {
 
   const astra = async (fellBack: boolean, nexusStatus: NexusStatus): Promise<SummaryFallbackResult> => {
     if (!takeProviderCall("summary_astra", now())) return { ...total(ASTRA_CEILING), provider: "astra", fellBack, nexusStatus };
-    const outcome = await safely(() => providers.astra({ text: input.text, timeoutMs: ASTRA_SUMMARY_TIMEOUT_MS, lang: input.lang }));
+    const outcome = await safely(() => providers.astra({ text: input.text, timeoutMs: ASTRA_SUMMARY_TIMEOUT_MS, lang: input.lang, ...(input.safetyId ? { safetyId: input.safetyId } : {}) }));
     return { ...total(outcome), provider: "astra", fellBack, nexusStatus };
   };
 

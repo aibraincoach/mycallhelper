@@ -141,7 +141,7 @@ test.describe("allow microphone (Granola follow-up)", () => {
     expect(m.cardBg, "white inner prompt card").toBe("rgb(255, 255, 255)");
     const note = page.getByTestId("allow-quiet-note");
     await expect(note).toHaveText(
-      "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+      "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording. I also send OpenAI a random code for this time you have the app open, to help prevent misuse.",
     );
     await expect(page.getByTestId("allow-notice-why")).toHaveText(
       "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",

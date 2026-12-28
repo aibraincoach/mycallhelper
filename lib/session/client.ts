@@ -4,6 +4,7 @@ const SKEW_MS = 30_000;
 /** A mint that never answers is a failed mint: callers (check, secret, summary) show an error and can retry. */
 export const SESSION_FETCH_TIMEOUT_MS = 10_000;
 
+let safetySession: string | undefined;
 let token: string | null = null;
 let expiresAt = 0;
 let renewTimer: ReturnType<typeof setInterval> | undefined;
@@ -71,6 +72,14 @@ export async function sessionFetch(input: RequestInfo | URL, init?: RequestInit)
     const sent = await ensureSession();
     const headers = new Headers(init?.headers);
     headers.set("x-mch-session", sent);
+    if (typeof window !== "undefined") {
+      const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+      if (url.origin === window.location.origin &&
+          ["/api/transcription/secret", "/api/check", "/api/summary"].includes(url.pathname)) {
+        safetySession ??= globalThis.crypto?.randomUUID?.();
+        if (safetySession) headers.set("x-mch-safety-session", safetySession);
+      }
+    }
     const response = await fetch(input, { ...init, headers });
     return { sent, response };
   };

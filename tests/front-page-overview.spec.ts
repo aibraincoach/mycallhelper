@@ -24,7 +24,7 @@ const OLD_WORDS = [
   "Put the phone next to this screen and press Start listening.",
   "I'll write notes as you talk and warn you if it sounds like a scam.",
   "What happens to what you say",
-  "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+  "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording. I also send OpenAI a random code for this time you have the app open, to help prevent misuse.",
   "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
   "Your notes are saved on this computer, tablet, or phone. If you clear your browser's history, they're deleted. If you've added a person, my emails to them can quote the call.",
   "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
