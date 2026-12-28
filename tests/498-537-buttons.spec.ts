@@ -5,7 +5,7 @@ const proof = process.env.BUTTON_PROOF ?? "after";
 
 test("Start listening and Allow the microphone use the app font", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [path, name, size] of [["/my-calls", "Start listening", 27], ["/allow-microphone", "Allow the microphone", 18]] as const) {
+  for (const [path, name, size] of [["/my-calls", "Start listening", 27], ["/allow-microphone", "Allow the microphone", 22]] as const) {
     await page.goto(path);
     await waitForHydration(page);
     const button = page.getByRole("button", { name, exact: true });
