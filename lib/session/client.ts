@@ -4,10 +4,30 @@ const SKEW_MS = 30_000;
 /** A mint that never answers is a failed mint: callers (check, secret, summary) show an error and can retry. */
 export const SESSION_FETCH_TIMEOUT_MS = 10_000;
 
+let safetySession: string | undefined;
 let token: string | null = null;
 let expiresAt = 0;
 let renewTimer: ReturnType<typeof setInterval> | undefined;
 let minting: Promise<void> | null = null;
+
+function randomSafetySession(): string | undefined {
+  try {
+    const uuid = globalThis.crypto?.randomUUID?.();
+    if (uuid) return uuid;
+  } catch {
+    // Try the other browser random source before falling back to the session pass.
+  }
+  try {
+    const bytes = globalThis.crypto?.getRandomValues?.(new Uint8Array(16));
+    if (!bytes) return undefined;
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  } catch {
+    return undefined;
+  }
+}
 
 async function fetchSession(): Promise<void> {
   const controller = new AbortController();
@@ -71,6 +91,15 @@ export async function sessionFetch(input: RequestInfo | URL, init?: RequestInit)
     const sent = await ensureSession();
     const headers = new Headers(init?.headers);
     headers.set("x-mch-session", sent);
+    if (typeof window !== "undefined") {
+      const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+      if (url.origin === window.location.origin &&
+          ["/api/transcription/secret", "/api/check", "/api/summary"].includes(url.pathname)) {
+        safetySession ??= randomSafetySession();
+        if (safetySession) headers.set("x-mch-safety-session", safetySession);
+        else headers.delete("x-mch-safety-session");
+      }
+    }
     const response = await fetch(input, { ...init, headers });
     return { sent, response };
   };

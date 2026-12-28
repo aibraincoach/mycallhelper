@@ -2,6 +2,7 @@ import type { CallRecord, Verdict } from "@/lib/db";
 import { en, localeOf, type Messages } from "@/lib/i18n";
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { formatClockTime } from "@/lib/time/clock";
+import { dayHeading } from "@/lib/calls/group-by-day";
 
 // The words are in lib/i18n/en.ts (summary). These names stay for the code and
 // tests that use them; screens read the dictionary from context.
@@ -33,10 +34,7 @@ export const VERDICT_COPY: Record<Verdict, VerdictCopy> = en.summary.verdict;
 export function formatCallFacts(startTime: string, lengthSeconds: number, t: Messages = en): string {
   const start = new Date(startTime);
   const time = formatClockTime(start, localeOf(t));
-  const day =
-    start.toDateString() === new Date().toDateString()
-      ? t.time.today
-      : start.toLocaleDateString(localeOf(t) || "en-US", { weekday: "long", month: "long", day: "numeric" });
+  const day = dayHeading(start, new Date(), t);
   const minutes = Math.max(1, Math.round(lengthSeconds / 60));
   return t.time.callFacts(day, time, minutes);
 }

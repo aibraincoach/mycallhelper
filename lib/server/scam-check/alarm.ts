@@ -31,7 +31,10 @@ export type AlarmKind =
   | "breaker_summary"
   // The summary's Astra calls reached their hourly ceiling.
   | "breaker_summary_astra"
-  | "breaker_helper_email";
+  | "breaker_helper_email"
+  | "breaker_helper_invite"
+  | "breaker_helper_confirm"
+  | "breaker_helper_status";
 
 /** After a failed send, the next try for that kind is no sooner than this. */
 export const ALARM_RETRY_MS = 10 * 60 * 1000;
@@ -99,6 +102,27 @@ const TEXT: Record<AlarmKind, { subject: string; text: string }> = {
     text: [
       "Helper emails reached this server's hourly ceiling, so new helper emails are refused until the hour turns.",
       "Look in the Vercel log for breaker_helper_email.",
+    ].join("\n"),
+  },
+  breaker_helper_invite: {
+    subject: "My Call Helper: helper invitations hit the hourly ceiling",
+    text: [
+      "Helper invitation emails reached this server's hourly ceiling, so new invitations are refused until the hour turns.",
+      "Look in the Vercel log for breaker_helper_invite.",
+    ].join("\n"),
+  },
+  breaker_helper_confirm: {
+    subject: "My Call Helper: helper yes and no answers hit the hourly ceiling",
+    text: [
+      "Helper yes and no answers reached this server's hourly ceiling, so new answers are refused until the hour turns.",
+      "Look in the Vercel log for breaker_helper_confirm.",
+    ].join("\n"),
+  },
+  breaker_helper_status: {
+    subject: "My Call Helper: helper status checks hit the hourly ceiling",
+    text: [
+      "Helper status checks reached this server's hourly ceiling, so new status checks are refused until the hour turns.",
+      "Look in the Vercel log for breaker_helper_status.",
     ].join("\n"),
   },
 };

@@ -41,9 +41,10 @@ export type CheckLogEntry = {
 };
 
 export type CheckRouteDeps = {
+  safetyId?: string;
   providers?: CheckProviders;
   /** Replace the whole check (tests of the route alone). */
-  check?: (input: { text: string; lastLevel: Level; seq: number; lang?: CheckLang }) => Promise<FallbackResult>;
+  check?: (input: { text: string; lastLevel: Level; seq: number; lang?: CheckLang; safetyId?: string }) => Promise<FallbackResult>;
   log?: (entry: CheckLogEntry) => void;
   now?: () => number;
 };
@@ -90,7 +91,7 @@ export async function handleCheckRequest(request: Request, deps: CheckRouteDeps 
 
   if (!takeProviderCall("check", now())) return breakerResponse();
   const reqLang = (lang as CheckLang | undefined) ?? "en";
-  const result = await check({ text, lastLevel, seq, lang: reqLang });
+  const result = await check({ text, lastLevel, seq, lang: reqLang, ...(deps.safetyId ? { safetyId: deps.safetyId } : {}) });
   // Issue 384 (designer, 2026-12-26): a quote that is not in the text this check was given is
   // never sent back — the model's own words never become a quote. The reason and level stay.
   const verbatim = (rs: NonNullable<typeof result.reasons>) =>

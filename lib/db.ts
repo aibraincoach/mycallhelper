@@ -91,7 +91,48 @@ export type HelperRecord = {
   phone: string;
   /** Slice 53 (issue 171): the person's own first name, for the helper email. Optional. */
   personFirstName?: string;
+  /**
+   * Issue 328 PR (2): the person's side of the confirmation. The address an
+   * answer belongs to, its status ticket, the last known state, and when the
+   * address was last asked and last checked. Another address starts all of it
+   * again. Old records without these fields keep working.
+   */
+  helperConsentEmail?: string;
+  helperConsentTicket?: string;
+  helperConsentState?: "waiting" | "yes" | "no";
+  helperConsentAskedAt?: string;
+  helperConsentCheckedAt?: string;
+  /** When an invitation was actually sent (a 200 with an id or alreadySent). A sent invitation is sent once. */
+  helperConsentInviteSentAt?: string;
+  /** The last invite or status answer came from the switch being on. */
+  helperConsentSwitchOn?: boolean;
+  /** Last status attempt could not establish the current answer. Keep the last real answer for polling. */
+  helperConsentStatusUnknown?: boolean;
 };
+
+/** The consent fields the phone's record keeps, point 9. */
+export type HelperConsentFields = Pick<
+  HelperRecord,
+  | "helperConsentEmail"
+  | "helperConsentTicket"
+  | "helperConsentState"
+  | "helperConsentAskedAt"
+  | "helperConsentCheckedAt"
+  | "helperConsentInviteSentAt"
+  | "helperConsentSwitchOn"
+  | "helperConsentStatusUnknown"
+>;
+
+const CONSENT_KEYS = [
+  "helperConsentEmail",
+  "helperConsentTicket",
+  "helperConsentState",
+  "helperConsentAskedAt",
+  "helperConsentCheckedAt",
+  "helperConsentInviteSentAt",
+  "helperConsentSwitchOn",
+  "helperConsentStatusUnknown",
+] as const;
 
 export type StoredSettings = {
   textStep: number;
@@ -495,6 +536,89 @@ export async function setHelper(helper: HelperRecord): Promise<void> {
   await txDone(tx);
 }
 
+/**
+ * Issue 328 PR (2) round 2.1: write only the consent fields, in one readwrite
+ * transaction that reads the record again. The write lands only if the record
+ * still exists with the same address (and, for a status, the same ticket), so
+ * an answer that arrives after a replacement or a clearing changes nothing.
+ * The consent client never calls setHelper.
+ */
+export async function updateHelperConsent(
+  match: { email: string; ticket?: string; checkedAt?: string },
+  patch: Partial<HelperConsentFields>,
+): Promise<boolean> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  const store = tx.objectStore(HELPER);
+  const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  if (!current) return false;
+  if (current.email.trim().toLowerCase() !== match.email.trim().toLowerCase()) return false;
+  if ("ticket" in match && current.helperConsentTicket !== match.ticket) return false;
+  if ("checkedAt" in match && current.helperConsentCheckedAt !== match.checkedAt) return false;
+  if (patch.helperConsentCheckedAt && current.helperConsentCheckedAt &&
+      current.helperConsentEmail?.trim().toLowerCase() === match.email.trim().toLowerCase() &&
+      Date.parse(current.helperConsentCheckedAt) > Date.parse(patch.helperConsentCheckedAt)) return false;
+  const next = { ...current };
+  if (patch.helperConsentEmail && current.helperConsentEmail?.trim().toLowerCase() !== patch.helperConsentEmail.trim().toLowerCase()) {
+    for (const key of CONSENT_KEYS) delete next[key];
+  }
+  store.put({ ...next, ...patch }, SINGLE_KEY);
+  await txDone(tx);
+  return true;
+}
+
+/**
+ * Issue 328 PR (2) round 2.3: another address drops all consent fields first,
+ * in the same transaction. Old records without these fields keep working.
+ */
+export async function clearHelperConsent(email: string): Promise<boolean> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  const store = tx.objectStore(HELPER);
+  const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  if (!current || current.email.trim().toLowerCase() !== email.trim().toLowerCase()) return false;
+  if (current.helperConsentEmail?.trim().toLowerCase() === email.trim().toLowerCase()) return false;
+  // A helper saved before consent was enabled has nothing to clear.
+  if (!CONSENT_KEYS.some((key) => key in current)) return true;
+  const next = { ...current };
+  for (const key of CONSENT_KEYS) delete next[key];
+  store.put(next, SINGLE_KEY);
+  await txDone(tx);
+  return true;
+}
+
+/**
+ * Issue 328 PR (2) round 2.4: saving with the same address (trimmed, any
+ * case) keeps the consent fields, in the same transaction. A new address
+ * carries none.
+ */
+export async function saveHelperPreservingConsent(helper: HelperRecord): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(HELPER, "readwrite");
+  const store = tx.objectStore(HELPER);
+  let current: HelperRecord | undefined;
+  try {
+    current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  } catch {
+    // Issue 390: an unreadable saved person must not prevent replacing them.
+    // The original transaction may have aborted, so use the ordinary write.
+    const replacement = { ...helper };
+    for (const key of CONSENT_KEYS) delete replacement[key];
+    await setHelper(replacement);
+    return;
+  }
+  if (current && current.email.trim().toLowerCase() === helper.email.trim().toLowerCase()) {
+    const kept: Partial<HelperConsentFields> = {};
+    for (const key of CONSENT_KEYS) {
+      if (current[key] !== undefined) (kept as Record<string, unknown>)[key] = current[key];
+    }
+    store.put({ ...helper, ...kept }, SINGLE_KEY);
+  } else {
+    store.put(helper, SINGLE_KEY);
+  }
+  await txDone(tx);
+}
+
 /** Remove the helper (edit mode, when the person clears every field and saves). */
 export async function clearHelper(): Promise<void> {
   const db = await openDb();
@@ -545,6 +669,7 @@ const testBridge = {
   getHelper,
   setHelper,
   clearHelper,
+  clearHelperConsent,
   getStoredSettings,
   setStoredSettings,
 };

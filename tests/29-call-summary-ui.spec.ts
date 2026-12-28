@@ -1,6 +1,8 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { summarySpeechText } from "../lib/call/read-aloud";
+import { messages } from "../lib/i18n";
+import { previewLang, seed } from "./i18n-helpers";
 
 const FILLED_CALL = {
   id: "ui-summary-call",
@@ -113,3 +115,45 @@ test("summary speech text includes hungUp line", () => {
   const text = summarySpeechText(FILLED_CALL);
   expect(text).toContain("You hung up. Well done — thank you for trusting me with this call.");
 });
+for (const [callLang, screenLang, voiceLang] of [
+  ["fr", "en", "fr-CA"],
+  ["en", "fr", "en"],
+  ["es", "fr", "es-US"],
+  ["en", "en", ""],
+  [undefined, "fr", "en"],
+] as const) {
+  test(`read aloud: ${callLang ?? "legacy"} call on ${screenLang} screen`, async ({ page }, testInfo) => {
+    await previewLang(page, screenLang);
+    await page.addInitScript(() => {
+      const synth = {
+        speak(u: SpeechSynthesisUtterance) {
+          (window as any).__spoken = {
+            text: u.text, lang: u.lang, rate: u.rate, pitch: u.pitch,
+            volume: u.volume, voice: u.voice,
+          };
+        },
+        cancel() {},
+        getVoices: () => [],
+        paused: false,
+        pending: false,
+        speaking: false,
+      };
+      Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+    });
+    const call = { ...FILLED_CALL, ...(callLang ? { lang: callLang } : {}) };
+    await seed(page, { calls: [call] });
+    await page.goto(`${APP}call?id=${call.id}`);
+    await waitForHydration(page);
+    await expect(page.locator("html")).toHaveAttribute("lang", screenLang);
+    await page.getByTestId("call-more").click();
+    const read = page.getByTestId("menu-read-aloud");
+    await expect(read).toHaveText(messages(screenLang).summary.readAloud);
+    if (callLang === "fr") await page.screenshot({ path: testInfo.outputPath("read-aloud.png") });
+    await read.click();
+    const expectedText = summarySpeechText(call, messages(callLang ?? "en"));
+    const spoken = await page.evaluate(() => (window as any).__spoken);
+    expect(spoken).toEqual({
+      text: expectedText, lang: voiceLang, rate: 1, pitch: 1, volume: 1, voice: null,
+    });
+  });
+}

@@ -128,7 +128,6 @@ test.describe("My calls laptop (item 6)", () => {
     await expect(page.locator('label[for="call-search-input"]')).toHaveCount(0);
     const m = await page.evaluate(() => {
       const shell = document.querySelector('[data-testid="my-calls-screen"]')!;
-      const sr = shell.getBoundingClientRect();
       const title = shell.querySelector("h1")!;
       const tcs = getComputedStyle(title);
       const topRow = title.parentElement!.getBoundingClientRect();
@@ -145,7 +144,11 @@ test.describe("My calls laptop (item 6)", () => {
       const firstGroup = document.querySelector('[data-testid="call-day-group"]')!;
       const list = document.querySelector('[data-testid="call-list"]') as HTMLElement;
       return {
-        shell: { w: sr.width, left: sr.left, right: sr.right },
+        column: { w: topRow.width, left: topRow.left },
+        callRows: Array.from(list.querySelectorAll('[data-testid="call-row"]'), (row) => {
+          const rect = row.getBoundingClientRect();
+          return { w: rect.width, left: rect.left };
+        }),
         title: { family: tcs.fontFamily.toLowerCase(), size: parseFloat(tcs.fontSize) },
         search: { w: face.width, h: face.height, radius: getComputedStyle(searchBtn).borderTopLeftRadius, inTop: title.parentElement!.contains(searchBtn) },
         person: { firstInList: list.firstElementChild === person, line1: person.querySelector('[class*="personLine1"]')?.textContent?.trim() },
@@ -165,8 +168,14 @@ test.describe("My calls laptop (item 6)", () => {
         docScroll: document.documentElement.scrollHeight - window.innerHeight,
       };
     });
-    expect(m.shell.w).toBeCloseTo(720, 0);
-    expect(m.shell.left).toBeCloseTo((1280 - 720) / 2, 0);
+    expect(m.column.w).toBeCloseTo(720, 0);
+    expect(m.column.left).toBeCloseTo((1280 - 720) / 2, 0);
+    // The call rows sit inside the sheet's 1px border on each side.
+    expect(m.callRows).toHaveLength(6);
+    for (const row of m.callRows) {
+      expect(row.w).toBeCloseTo(718, 0);
+      expect(row.left).toBeCloseTo((1280 - 718) / 2, 0);
+    }
     expect(m.title.family).toContain("literata");
     expect(m.title.size).toBeCloseTo(40, 0);
     expect(m.search.w).toBeCloseTo(44, 0);
