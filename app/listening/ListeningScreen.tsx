@@ -2196,7 +2196,7 @@ export function ListeningScreen() {
             <V4Timer />
             <button
               type="button"
-              className="stop-bottom"
+              className={`stop-bottom${levelState.level === "ok" && !problemShowing ? " stop-bottom-secondary" : ""}`}
               onClick={() => void endListening(false)}
               disabled={saving}
               data-testid="stop-listening"
@@ -2223,7 +2223,7 @@ export function ListeningScreen() {
             </button>
           </div>
         ) : (
-          /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, black Cancel pill
+          /* Designer 4:02Z: bottom bar while connecting: "Connecting…" left, secondary Cancel pill
              in the Stop button's place; no timer yet. Try again uses this same bar. */
           <div className="listen-bar listen-bar-connecting" data-testid="listen-bar">
             <span className="listen-connect-label" data-testid="connecting-bar-label">
@@ -2232,7 +2232,7 @@ export function ListeningScreen() {
             <button
               ref={cancelRef}
               type="button"
-              className="stop-bottom connect-cancel"
+              className="stop-bottom connect-cancel stop-bottom-secondary"
               onClick={goBack}
               data-testid="cancel-connecting"
             >
