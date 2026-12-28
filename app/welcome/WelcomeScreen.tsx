@@ -55,6 +55,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
 
   const nameRef = useRef<HTMLInputElement>(null);
   const nameFieldRef = useRef<HTMLDivElement>(null);
+  const firstNameErrorRef = useRef<HTMLParagraphElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
@@ -76,7 +77,13 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       const css = getComputedStyle(root);
       const scale = parseFloat(css.getPropertyValue("--text-scale")) || 1;
       const room = root.clientHeight - (parseFloat(css.scrollPaddingTop) || 0) - height - PILL_ROOM_PX;
-      const pinned = room >= 3 * WHY_LINE_PX * scale;
+      const firstNameError = firstNameErrorRef.current;
+      const name = nameRef.current;
+      // Issue 534: the box and its explanation need room above the full fade.
+      const validationRoom = firstNameError && name
+        ? firstNameError.getBoundingClientRect().bottom - name.getBoundingClientRect().top + 28
+        : 0;
+      const pinned = room >= Math.max(3 * WHY_LINE_PX * scale, validationRoom);
       if (!pinned) dock.dataset.dock = "flow";
       root.style.setProperty("--welcome-dock-h", pinned ? `${height}px` : "0px");
       root.classList.toggle("welcome-dock-active", pinned);
@@ -95,13 +102,19 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
     };
-  }, [editMode]);
+  }, [editMode, error?.firstNameOnly]);
 
   useEffect(() => {
     if (!error) return;
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
     // Issue 534: the first-name-only message sits under Their name, so the empty box and the message can both be in view.
     const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
+    if (error.firstNameOnly && input.current) {
+      const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      window.scrollBy({ top: input.current.getBoundingClientRect().top - top - 6, behavior: "instant" });
+      input.current.focus({ preventScroll: true });
+      return;
+    }
     field.current?.scrollIntoView({ block: "nearest" });
     // At large text the field can be taller than the room above the bar: what went wrong comes first.
     field.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
@@ -233,7 +246,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   </p>
                 ) : null}
                 {error?.firstNameOnly ? (
-                  <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
+                  <p id={personNameErrorId} ref={firstNameErrorRef} className={`${styles.fieldError} ${styles.firstNameError}`} role="alert" data-testid="person-first-name-error">
                     {w.firstNameOnlyError}
                   </p>
                 ) : null}
