@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { previewLang } from "./i18n-helpers";
 import { installFakeCall } from "./73-real-path";
 
 // Issue #306: an older user with poor eyesight must see the single most
@@ -20,9 +21,8 @@ import { installFakeCall } from "./73-real-path";
 // Measured on this rewrite, main 1a1820bb merged, 2026-12-27, BLUR_PX=8, RING_PX=24.
 // A screen that misses 1.2x is a design finding; the ratio is not loosened.
 // Issue 530 originally recorded 19 findings. The seven call-bar misses now
-// require the full 1.2x lead. The three problem-page misses await a designer
-// decision; nine other cells are designer-approved exceptions (see KNOWN).
-// The new isolated Stop-pill check has one unresolved laptop calm-cell miss.
+// require the full 1.2x lead. Two problem-page checks now pass; phone 200% remains below target.
+// Ten cells are designer-approved exceptions (see KNOWN).
 // Findings: front phone-200 target off-screen; connecting 3/3 (bar louder);
 // say-this laptop 0.78x and phone-100 1.14x; problem 3/3 (page title);
 // helper 3/3 (Save pill); help phone-100 0.64x and phone-200 1.02x;
@@ -120,18 +120,16 @@ const RATIO = 1.2;
 /** Notes restraint ceiling on calm and Be careful screens. */
 const NOTES_MAX = 0.3;
 
-// Issue 530: three unresolved problem-page findings, one calm Stop-pill
-// finding and nine accepted cells.
+// Issue 530: ten designer-approved exceptions and one remaining problem-page finding.
 // Designer approval for the four accepted screens:
 // https://github.com/aibraincoach/mycallhelper/issues/530#issuecomment-8148570266
 // Front at phone 200%: More below; helper: Save may lead; Help: title may
 // lead; page not found: the way-out button may lead.
 const KNOWN: Array<{ screen: string; cell: string; wins: string; ratio: string; issue: number }> = [
+  // Designer accepted 1.11x: https://github.com/aibraincoach/mycallhelper/issues/530#issuecomment-8154649650
   { screen: "calm newest note", cell: "laptop-100", wins: "the Stop pill is too close", ratio: "1.11x", issue: 530 },
   { screen: "front page", cell: "phone-200", wins: "below the edge", ratio: "off-screen", issue: 530 },
-  { screen: "something went wrong", cell: "laptop-100", wins: "the page title", ratio: "0.99x", issue: 530 },
-  { screen: "something went wrong", cell: "phone-100", wins: "the page title", ratio: "0.69x", issue: 530 },
-  { screen: "something went wrong", cell: "phone-200", wins: "the page title", ratio: "0.81x", issue: 530 },
+  { screen: "something went wrong", cell: "phone-200", wins: "the page title", ratio: "1.07x", issue: 530 },
   { screen: "helper form", cell: "laptop-100", wins: "the Save button", ratio: "0.16x", issue: 530 },
   { screen: "helper form", cell: "phone-100", wins: "the Save button", ratio: "0.15x", issue: 530 },
   { screen: "helper form", cell: "phone-200", wins: "the Save button", ratio: "0.18x", issue: 530 },
@@ -142,7 +140,7 @@ const KNOWN: Array<{ screen: string; cell: string; wins: string; ratio: string; 
   { screen: "page not found", cell: "phone-200", wins: "the button", ratio: "0.16x", issue: 530 },
 ];
 
-if (KNOWN.length !== 13) throw new Error(`issue 530 KNOWN must list 13 findings, got ${KNOWN.length}`);
+if (KNOWN.length !== 11) throw new Error(`issue 530 KNOWN must list 11 findings, got ${KNOWN.length}`);
 for (const hit of KNOWN) {
   if (hit.issue !== 530) throw new Error(`KNOWN entry must point to issue 530: ${hit.screen} ${hit.cell}`);
   if (/\bstop\b|be careful/i.test(hit.screen)) {
@@ -894,8 +892,9 @@ for (const cell of CELLS) {
     await expectSecondaryCallAction(page, "stop-listening");
   });
 
-  test(`squint something went wrong ${cell.name}: the problem card heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+  test(`squint something went wrong ${cell.name}: the problem card heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }, testInfo) => {
     await openScreen(page, cell, "problem?kind=a", '[data-testid="problem-title"]');
+    await page.screenshot({ path: testInfo.outputPath(`problem-${cell.name}.png`) });
     const label = `problem ${cell.name}`;
     await measureLead(page, label, "heading", await testIdRect(page, "problem-title"), {
       pageTitle: await rivalRect(page, '[data-testid="problem-page"] h1', label),
@@ -1341,3 +1340,42 @@ test("squint sabotage call not found: hide and white-on-white camouflage fail", 
   await openScreen(page, CELLS[0], "call?id=missing-squint-call", '[data-testid="call-not-found"] h1');
   await sabotageHideAndCamo(page, "call-not-found", '[data-testid="call-not-found"] h1', '[data-testid="call-not-found-words"]');
 });
+
+// Issue 530: larger headings must still fit the narrowest screen in every preview language.
+for (const lang of ["en", "fr", "es"] as const) {
+  for (const contrast of ["normal", "high"] as const) {
+    test(`problem heading fit 320x568 200% ${lang} ${contrast}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await seedSettings(page, { textStep: 4, contrast });
+      if (lang !== "en") await previewLang(page, lang);
+      for (const kind of ["a", "b", "c", "d", "e"] as const) {
+        await page.goto(`${APP}problem?kind=${kind}`);
+        await waitForHydration(page);
+        await page.evaluate(() => document.fonts.ready);
+        const card = page.getByTestId(`problem-${kind}`);
+        await expect(card).toBeVisible();
+        await expect(page.getByTestId("problem-title")).toHaveCSS("font-size", "40px");
+        expect(await midWordBreaks(page), `${kind}: words stay whole`).toEqual([]);
+        const clipped = await page.getByTestId("problem-page").evaluate((root) => {
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          const clipped: string[] = [];
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            if ([...range.getClientRects()].some((r) => r.left < 0 || r.right > innerWidth + 1)) {
+              clipped.push(node.textContent);
+            }
+          }
+          return clipped;
+        });
+        expect(clipped, `${kind}: no text clipped sideways`).toEqual([]);
+        for (const action of await page.getByTestId("problem-page").locator("button, a").all()) {
+          if (!(await action.isVisible()) || await action.getAttribute("data-testid") === null) continue;
+          await action.scrollIntoViewIfNeeded();
+          await expect(action).toBeInViewport({ ratio: 0.99 });
+        }
+      }
+    });
+  }
+}

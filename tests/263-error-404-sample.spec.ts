@@ -12,7 +12,7 @@ async function overflow(page: Page): Promise<number> {
 test.describe("problem / error states", () => {
   // Item 9 (board Missing-D frames 14a-14e): white card with a 2px ink edge; Try again is the
   // full-width olive pill BELOW the card, with the underlined "Go to My calls" link under it.
-  test("Granola card: white, 2px ink edge, radius 16, serif 24 title, 18px body, olive Try again below + Go to My calls", async ({ page }) => {
+  test("Granola card: white, 2px ink edge, radius 16, serif 28 title, 18px body, olive Try again below + Go to My calls", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${APP}problem?kind=a`);
     await waitForHydration(page);
@@ -57,7 +57,7 @@ test.describe("problem / error states", () => {
     expect(m.card.shadow).toBe("none");
     expect(m.title.family).toContain("literata");
     expect(m.title.weight).toBe("400");
-    expect(m.title.size).toBeCloseTo(24, 0);
+    expect(m.title.size).toBeCloseTo(28, 0);
     expect(m.body.family).toContain("atkinson");
     expect(m.body.size).toBeCloseTo(18, 0);
     expect(m.button.bg, "olive Try again").toBe("rgb(70, 82, 26)");
