@@ -385,6 +385,36 @@ export const en = {
     bandTitle: "Hear how it works in one minute.",
   },
 
+  /**
+   * Issue 328 PR (2): the helper's own answer page (/helper/confirm, link
+   * token after "#"). Designer round 1 (agree) and round 2 (c) (stop);
+   * the stop-before-press, failed and expired lines are provisional.
+   * English only: fr and es stay unreviewed until the designer passes them.
+   */
+  helperConfirm: {
+    agreeTitle: (person: string) => `Get emails for ${person}?`,
+    agreeTitleNoName: "Get emails from My Call Helper?",
+    agreeLine: (person: string) => `I'll email you only if one of ${person}'s calls looks like a scam.`,
+    agreeLineNoName: "I'll email you only if one of their calls looks like a scam.",
+    yesButton: "Yes, email me",
+    noButton: "No, thank you",
+    afterYes: "Thank you. You'll only hear from us if a call looks like a scam.",
+    afterNo: "You won't get any emails from My Call Helper.",
+    stopTitle: "Stop these emails?",
+    stopLine: (person: string) => `I won't email you about ${person}'s calls again.`,
+    stopLineNoName: "I won't email you about their calls again.",
+    stopButton: "Stop these emails",
+    stoppedTitle: "You won't get any more emails",
+    stoppedLine: (person: string) =>
+      `I won't email you about ${person}'s calls again. If this was a mistake, please open the invitation again and press Yes.`,
+    stoppedLineNoName:
+      "I won't email you about their calls again. If this was a mistake, please open the invitation again and press Yes.",
+    failedLine: "I couldn't save your answer. Please try again.",
+    tryAgain: "Try again",
+    expiredTitle: "This link doesn't work any more",
+    expiredLine: "Please ask the person who added you to add you again.",
+  },
+
   sampleEnd: {
     practice: "That was a practice call.",
     realLine: "On a real call, I save notes like these for you.",

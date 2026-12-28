@@ -358,6 +358,31 @@ export const es: Messages = {
     bandTitle: "Vea cómo funciona en un minuto.",
   },
 
+  // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
+  helperConfirm: {
+    agreeTitle: (person: string) => `¿Recibir correos para ${person}?`,
+    agreeTitleNoName: "¿Recibir correos de My Call Helper?",
+    agreeLine: (person: string) => `Solo le escribiré si una llamada de ${person} parece una posible estafa.`,
+    agreeLineNoName: "Solo le escribiré si una de sus llamadas parece una posible estafa.",
+    yesButton: "Sí, escríbeme",
+    noButton: "No, gracias",
+    afterYes: "Gracias. Solo sabrá de nosotros si una llamada parece una estafa.",
+    afterNo: "No recibirá ningún correo de My Call Helper.",
+    stopTitle: "¿Dejar de recibir estos correos?",
+    stopLine: (person: string) => `Ya no le escribiré sobre las llamadas de ${person}.`,
+    stopLineNoName: "Ya no le escribiré sobre sus llamadas.",
+    stopButton: "Dejar de recibir estos correos",
+    stoppedTitle: "Ya no recibirá más correos",
+    stoppedLine: (person: string) =>
+      `Ya no le escribiré sobre las llamadas de ${person}. Si fue un error, abra la invitación y pulse Sí.`,
+    stoppedLineNoName:
+      "Ya no le escribiré sobre sus llamadas. Si fue un error, abra la invitación y pulse Sí.",
+    failedLine: "No pude guardar su respuesta. Inténtelo de nuevo.",
+    tryAgain: "Intentar de nuevo",
+    expiredTitle: "Este enlace ya no funciona",
+    expiredLine: "Pida a la persona que le añadió que le añada de nuevo.",
+  },
+
   sampleEnd: {
     practice: "Era una llamada de práctica.",
     realLine: "En una llamada real, guardo notas como estas para usted.",

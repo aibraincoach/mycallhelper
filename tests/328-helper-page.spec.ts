@@ -362,6 +362,18 @@ test("an expired link still stops but no longer agrees", async () => {
   expect(standIn.contacts.get(HELPER)?.properties.helper_consent?.value).toBe("no");
 });
 
+test("a GET at the confirm and status handlers records nothing", async () => {
+  const standIn = makeStandIn();
+  const calls = standIn.contactCalls.length;
+  const get = new Request(`${MCH_TEST_BASE}/api/helper-email/confirm`, { method: "GET" });
+  const confirmRes = await handleHelperConfirmRequest(get, "test", { fetchImpl: standIn.fetchImpl, log: () => {} });
+  expect(confirmRes.status).toBe(405);
+  const statusRes = await handleHelperStatusRequest(get, "test", { fetchImpl: standIn.fetchImpl, log: () => {} });
+  expect(statusRes.status).toBe(405);
+  expect(standIn.contactCalls).toHaveLength(calls);
+  expect(standIn.contacts.size).toBe(0);
+});
+
 test("status logs hold no address and no ticket", async () => {
   const standIn = makeStandIn();
   const seen: Record<string, unknown>[] = [];
