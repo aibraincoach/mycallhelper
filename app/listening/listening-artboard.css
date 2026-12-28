@@ -1931,18 +1931,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Cancel while connecting is a primary button too (olive); Stop during a call stays
-   the only black pill (issue 282 item 3). */
-.listen-bar .stop-bottom.connect-cancel {
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-}
-
-.listen-bar .stop-bottom.connect-cancel:hover:not(:disabled) {
-  background: var(--color-brand-strong);
-  color: var(--color-on-brand);
-}
-
 .connect-go-back {
   min-height: var(--control-min-size);
   padding: var(--space-2) var(--space-1);
@@ -2572,7 +2560,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   height: 56px;
   min-height: 56px;
   margin: 0;
-  padding: 0 24px;
+  --stop-inline-padding: 24px;
+  padding: 0 var(--stop-inline-padding);
   border: none;
   border-radius: 999px;
   background: var(--color-v4-ink);
@@ -3064,10 +3053,27 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   color: var(--color-page);
 }
 
-/* V4: the connecting bar's Cancel keeps the olive primary (the Stop pill's black is for Stop). */
-.listening .listen-bar .connect-cancel {
-  background: var(--color-v4-olive);
-  color: var(--color-page);
+/* Issue 530: on calm, Say this first, quiet and Connecting the bar action is secondary.
+   Take the edge out of the existing padding to keep the pill's size. */
+.listening .listen-bar .stop-bottom-secondary {
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  border: var(--rule-control) solid var(--color-control-border);
+  padding-inline: calc(var(--stop-inline-padding) - var(--rule-control));
+}
+.listening .listen-bar .stop-bottom-secondary:hover:not(:disabled) {
+  background: var(--color-sheet);
+  color: var(--color-ink);
+}
+.listening .listen-bar .stop-bottom-secondary:disabled {
+  background: var(--color-sheet);
+  color: var(--color-ink-muted);
+  border-width: var(--rule-control);
+  border-style: dashed;
+  border-color: var(--color-control-disabled);
+}
+.listening .stop-bottom-secondary .v4-stop-mark {
+  background: currentColor;
 }
 
 
@@ -3396,7 +3402,7 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
   [data-text-step="2"] .listening .listen-bar .stop-bottom,
   [data-text-step="3"] .listening .listen-bar .stop-bottom,
   [data-text-step="4"] .listening .listen-bar .stop-bottom {
-    padding: 0 var(--space-4);
+    --stop-inline-padding: var(--space-4);
   }
   /* The status word ("Be careful", "No warning signs") is safety info: it may wrap to two
      lines at 150-200%, never clip or run under the timer or Stop. */
