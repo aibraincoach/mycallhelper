@@ -344,7 +344,7 @@ test("385 pinned Back, the More below pill, and every word reachable at 320x568,
 });
 
 for (const [width, height, step] of [[667, 375, 0], [844, 390, 1], [844, 390, 4]] as const) {
-  test(`385 sideways pinned row ${width}x${height} ${100 + step * 25}%`, async ({ page }) => {
+  test(`385 sideways pinned row ${width}x${height} ${100 + step * 25}%`, async ({ page }, testInfo) => {
     await openQuiet(page, width, height, step);
     const call = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
     await page.getByTestId("quiet-more-help").click();
@@ -354,7 +354,7 @@ for (const [width, height, step] of [[667, 375, 0], [844, 390, 1], [844, 390, 4]
     const read = pin.getByRole("link", { name: "Read all help" });
     await expect(back).toBeVisible();
     await expect(read).toBeVisible();
-    const metrics = await pin.evaluate((row) => {
+    const measure = () => pin.evaluate((row) => {
       const button = row.querySelector("button")!;
       const link = row.querySelector("a")!;
       const b = button.getBoundingClientRect();
@@ -385,6 +385,12 @@ for (const [width, height, step] of [[667, 375, 0], [844, 390, 1], [844, 390, 4]
         pillGap: pillRect ? r.top - pillRect.bottom : null,
       };
     });
+    let metrics = await measure();
+    if (metrics.stepsHidden) {
+      // MoreBelow renders after its IntersectionObserver first reports the hidden end.
+      await expect(sheet.locator('[data-testid="more-below"][data-shown="true"] button')).toBeVisible({ timeout: 1000 });
+      metrics = await measure();
+    }
     console.log("385 sideways row", JSON.stringify({ width, height, step, metrics }));
     expect(metrics.topGap).toBeCloseTo(12, 0);
     expect(metrics.bottomGap).toBeCloseTo(12, 0);
@@ -396,7 +402,7 @@ for (const [width, height, step] of [[667, 375, 0], [844, 390, 1], [844, 390, 4]
     expect(Math.abs(metrics.extraWidth)).toBeLessThanOrEqual(3);
     if (metrics.stepsHidden) expect(metrics.pillGap).toBeCloseTo(12, 0);
     else expect(metrics.pillGap).toBeNull();
-    await page.screenshot({ path: proofPath(`385/hs-${width}x${height}-${100 + step * 25}.png`) });
+    await page.screenshot({ path: testInfo.outputPath(`hs-${width}x${height}-${100 + step * 25}.png`) });
     const [help] = await Promise.all([page.waitForEvent("popup"), read.click()]);
     await expect(help).toHaveURL(/\/help$/);
     await expectSameCall(page, call);

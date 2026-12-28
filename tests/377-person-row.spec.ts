@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, pinPageToTodayNoon, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
 
 // A brown row, first in the scrolling list, says what the person is for. The old
@@ -470,11 +470,15 @@ test.describe("377 person row", () => {
     { name: "390x844 100%", width: 390, height: 844, step: 0 as const },
     { name: "320x568 200%", width: 320, height: 568, step: 4 as const },
   ]) {
-    test(`first call stands where it does on main ${c.name}`, async ({ page }) => {
+    test(`first call stands where it does on main ${c.name}`, async ({ page }, testInfo) => {
+      const noon = await pinPageToTodayNoon(page);
+      // Keep the minute text in the row at every wall-clock hour.
+      const startTime = new Date(noon.setHours(8, 34, 0, 0)).toISOString();
       await page.setViewportSize({ width: c.width, height: c.height });
       await seedSettings(page, { textStep: c.step, contrast: "normal" });
-      await seed(page, call(`p-stand-${c.name}`), { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
+      await seed(page, { ...call(`p-stand-${c.name}`), startTime }, { name: "Sarah", email: "sarah@example.com", phone: "" }, true);
       const m = await firstCallPlace(page);
+      await page.getByTestId("call-row").first().screenshot({ path: testInfo.outputPath("clock.png") });
       const want = FIRST_CALL_PLACE[c.name];
       const cell = `first call stands where it does on main ${c.name}`;
       expect(m.row.height, `${cell}: row height`).toBeCloseTo(want.row.height, 0);
