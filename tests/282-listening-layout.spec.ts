@@ -270,7 +270,7 @@ test.describe("V4 item 2: Be careful is a bounded amber card, never full-screen 
     { name: "laptop", width: 1440, height: 900 },
     { name: "phone", width: 390, height: 844 },
   ] as const) {
-    test(`${view.name}: card colours, 2px edge, radius 16, Atkinson 700 26px heading, why and 18px bold to-do`, async ({ page }) => {
+    test(`${view.name}: card colours, 2px edge, radius 16, Atkinson 700 heading, why and 18px bold to-do`, async ({ page }) => {
       await page.setViewportSize({ width: view.width, height: view.height });
       await seedSettings(page, { textStep: 0, contrast: "normal" });
       await routeChecks(page, () => ({
@@ -318,10 +318,12 @@ test.describe("V4 item 2: Be careful is a bounded amber card, never full-screen 
       // Never full-screen amber: the page stays white and only the card is pale amber.
       expect(m.rootBg).toBe("rgb(255, 255, 255)");
       expect(m.bodyBg).toBe("rgb(255, 255, 255)");
-      // PR #324: V4 amber wash, 2px amber edge and 26px bold heading.
+      // PR #324: V4 amber wash and 2px amber edge. Issue 305: heading 30px phone, 36px laptop.
       expect(m.card).toEqual({ bg: "rgb(251, 241, 221)", edgeColor: "rgb(166, 106, 0)", edgeWidth: "2px", radius: "16px" });
       expect(m.title.family).toContain("atkinson");
-      expect(m.title).toMatchObject({ size: "26px", lineHeight: "31.2px", weight: "700", color: "rgb(110, 68, 0)" });
+      expect(m.title).toMatchObject(view.width < 500
+        ? { size: "30px", lineHeight: "36px", weight: "700", color: "rgb(107, 74, 0)" }
+        : { size: "36px", lineHeight: "43.2px", weight: "700", color: "rgb(107, 74, 0)" });
       expect(m.quote.text).toBe('They said: “it will be cut off today”');
       expect(m.why).toEqual({ text: "Real companies don't rush you like this.", color: "rgb(62, 59, 53)" });
       expect(m.todo).toEqual({

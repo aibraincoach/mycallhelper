@@ -201,8 +201,82 @@ function placeClear(frame: HTMLElement, pill: HTMLElement, area: HTMLElement | n
     frame.style.top = "";
     frame.style.bottom = "";
   }
+  // Notes below only, and only under 500px tall: if the pill would still lie on a
+  // Be careful word, it waits. More below is left as it was. The wait is the same
+  // data-place the pill already uses.
+  if (words && window.innerHeight < 500 && next !== "wait") {
+    const careful = document.querySelector<HTMLElement>(".listening .v4-careful");
+    if (careful && carefulWordHits(careful, pill.getBoundingClientRect())) {
+      next = "wait";
+      frame.dataset.place = "wait";
+      frame.style.top = "";
+      frame.style.bottom = "";
+    }
+  }
   // From one side of a button to the other it fades in, rather than sliding over the button.
   if (moved && Math.abs(pill.getBoundingClientRect().top - was) > FADE_PX) frame.animate?.([{ opacity: 0 }, { opacity: 1 }], 160);
+}
+
+/** Tight card padding, and no less. The normal padding stays the stylesheet value. */
+const TIGHT_PAD_PX = 16;
+
+/**
+ * Card padding for the page at rest at the top. Scroll is added back so the
+ * answer does not change while the person scrolls. Inline padding is set only
+ * for the tight case; every other case keeps the stylesheet padding.
+ */
+function fitCarefulPad(area: HTMLElement, pill: HTMLElement | null, floor: number, pageScroll: boolean) {
+  const card = area.querySelector<HTMLElement>(".v4-careful");
+  if (!card) return;
+  card.style.paddingTop = "";
+  card.style.paddingBottom = "";
+  if (window.innerHeight >= 500) return;
+  const scrolled = pageScroll ? window.scrollY : area.scrollTop;
+  const normal = parseFloat(getComputedStyle(card).paddingTop);
+  const cardBottomRest = card.getBoundingClientRect().bottom + scrolled;
+  // Words cut at the stylesheet padding: More below stays as on main.
+  if (!Number.isFinite(normal) || cardBottomRest > floor + 1) return;
+  const height = pill?.offsetHeight || 44;
+  const frame = area.parentElement?.querySelector<HTMLElement>("[data-testid='more-below']");
+  const edge = frame?.parentElement?.getBoundingClientRect().bottom ?? floor;
+  const restTop = edge - GAP_PX - height;
+  const pillBox = pill?.getBoundingClientRect();
+  const under = carefulWordBottoms(card).some((word) => {
+    const bottomRest = word.bottom + scrolled;
+    if (bottomRest <= restTop) return false;
+    if (!pillBox || pillBox.width < 2) return true;
+    return word.right > pillBox.left + 1 && word.left < pillBox.right - 1;
+  });
+  if (under && normal > TIGHT_PAD_PX) {
+    card.style.paddingTop = `${TIGHT_PAD_PX}px`;
+    card.style.paddingBottom = `${TIGHT_PAD_PX}px`;
+  }
+}
+
+function carefulWordBottoms(card: HTMLElement): DOMRect[] {
+  const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const rects: DOMRect[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const value = node.textContent ?? "";
+    const re = /\S+/g;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(value))) {
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + match[0].length);
+      for (const box of range.getClientRects()) if (box.width >= 1 && box.height >= 1) rects.push(box);
+    }
+  }
+  return rects;
+}
+
+function carefulWordHits(card: HTMLElement, pill: DOMRect): boolean {
+  if (pill.width < 2 || pill.height < 2) return false;
+  return carefulWordBottoms(card).some((word) => {
+    const overlapX = Math.min(word.right, pill.right) - Math.max(word.left, pill.left);
+    const overlapY = Math.min(word.bottom, pill.bottom) - Math.max(word.top, pill.top);
+    return overlapX > 0.5 && overlapY > 0.5;
+  });
 }
 
 /** Where each line of words in `el` ends. */
@@ -276,6 +350,8 @@ export function CardBelow({ scroller, end, bar }: Record<"scroller" | "end", Ref
     let resized = true;
     const measure = () => {
       frame = 0;
+      const floorNow = bar ? window.innerHeight : Math.min(area.getBoundingClientRect().bottom, window.innerHeight);
+      fitCarefulPad(area, pill.current, floorNow, !!bar);
       if (resized && !bar) flowNotes(area);
       resized = false;
       box.current?.style.setProperty("--pill-h", `${pill.current?.offsetHeight ?? 44}px`);
