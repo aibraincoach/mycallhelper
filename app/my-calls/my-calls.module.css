@@ -24,8 +24,16 @@
 
 @media (min-width: 600px) {
   .shell[data-has-calls="true"] {
-    /* The scroll area bounds the list; the shell must leave the focus ring visible. */
-    overflow: visible;
+    /* Keep the viewport clip and extend the shell around the list's side room.
+       The content retains its original width and centered position. */
+    width: auto;
+    max-width: calc(720px + 2 * var(--space-2));
+    margin-inline: max(calc(-1 * var(--space-2)), calc((100% - 720px) / 2 - var(--space-2)));
+    padding-inline: var(--space-2);
+  }
+
+  .shell[data-has-calls="true"] .scrollArea {
+    margin-bottom: 0;
   }
 }
 
