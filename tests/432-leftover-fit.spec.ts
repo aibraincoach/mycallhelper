@@ -257,8 +257,43 @@ test("French Be careful 844x390: probe after Notes plus bas, then the newest not
     });
 
   const before = await snap();
-  const pill = page.locator('[data-testid="more-below"][data-shown="true"] button');
-  if (await pill.count()) await pill.click();
+  const frame = page.locator('.listen-more [data-testid="more-below"]');
+  const place = await frame.getAttribute("data-place");
+  const shown = await frame.getAttribute("data-shown");
+  // Notes plus bas waits when a card word would sit under it. Press only when it is not waiting.
+  if (shown === "true" && place !== "wait") {
+    await frame.locator("button").click();
+  } else if (place === "wait") {
+    const hit = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>('[data-testid="status-careful"]')!;
+      const pill = document.querySelector<HTMLElement>('.listen-more [data-testid="more-below"] button')!;
+      const box = pill.getBoundingClientRect();
+      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let node: Text | null;
+      while ((node = walker.nextNode() as Text | null)) {
+        const value = node.textContent ?? "";
+        const re = /\S+/g;
+        let match: RegExpExecArray | null;
+        while ((match = re.exec(value))) {
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          for (const word of range.getClientRects()) {
+            if (word.width < 1 || word.height < 1) continue;
+            const overlapX = Math.min(word.right, box.right) - Math.max(word.left, box.left);
+            const overlapY = Math.min(word.bottom, box.bottom) - Math.max(word.top, box.top);
+            if (overlapX > 0.5 && overlapY > 0.5) return match[0];
+          }
+        }
+      }
+      return null;
+    });
+    expect(hit, "a card word would be under Notes plus bas").not.toBeNull();
+    await page.evaluate(() => {
+      const note = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')].pop();
+      note?.scrollIntoView({ block: "nearest" });
+    });
+  }
   const at50 = await page.waitForTimeout(50).then(snap);
   const at200 = await page.waitForTimeout(150).then(snap);
   const at600 = await page.waitForTimeout(400).then(snap);

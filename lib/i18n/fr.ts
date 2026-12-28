@@ -272,6 +272,18 @@ export const fr: Messages = {
     trySample: "Essayer un appel d'exemple",
     sampleTitle: "Appel d'exemple",
     untitled: "Appel",
+    /** Issue 394: builder draft Canadian French; flagged false until reviewed. */
+    deleteAllCalls: "Supprimer tous les appels",
+    deleteAllTitle: "Supprimer tous vos appels?",
+    deleteAllLine: (n: number) =>
+      `Cela supprime les ${plural(n, "appel", "appels")} et leurs notes de cet appareil. C'est irréversible.`,
+    /** Issue 394: one saved call. Builder draft; flags false. */
+    deleteAllTitleOne: "Supprimer votre appel enregistré?",
+    deleteAllLineOne: "Cela supprime votre appel enregistré et ses notes de cet appareil. C'est irréversible.",
+    deleteAllKeep: "Garder mes appels",
+    deleteAllKeepOne: "Garder mon appel",
+    deleteAllConfirm: "Tout supprimer",
+    deleteAllConfirmOne: "Supprimer",
     verdict: {
       ok: "Aucun signe d'alerte",
       careful: "Attention",

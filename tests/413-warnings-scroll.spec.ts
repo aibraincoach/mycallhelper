@@ -375,7 +375,7 @@ test("no words get smaller past 150%, headings included", async ({ page }) => {
 test("Be careful grows from 150% to its 40px cap", async ({ page }) => {
   await open(page, 360, 640, 2);
   await upTo(page, "careful");
-  expect(await px(page, ".v4-careful-head")).toBe(39);
+  expect(await px(page, ".v4-careful-head")).toBe(40);
   for (const step of ["3", "4"]) {
     await page.evaluate((s) => (document.documentElement.dataset.textStep = s), step);
     expect(await px(page, ".v4-careful-head"), `at step ${step}`).toBe(40);

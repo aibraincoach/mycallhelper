@@ -225,26 +225,42 @@ for (const state of ["calm", "careful", "quiet", "problem"] as const)
           else script.problem("d");
         }, state);
       if (state !== "calm" && !(state === "careful" && k === 1)) await expect(page.getByTestId({ careful: "status-careful", quiet: "status-quiet", problem: "problem-d" }[state])).toBeVisible();
-      await expect(page.getByTestId("note").first()).toBeAttached({ timeout: 10_000 });
+      // The check count moves before the note is drawn, so line k can still show k-1 notes.
+      await expect(page.getByTestId("note")).toHaveCount(k, { timeout: 10_000 });
       for (const [width, height] of [[390, 844], [360, 780], [820, 1180], [1180, 740], [1366, 768]]) {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(200);
-        const room = await page.evaluate(() => {
+        const seen = await page.evaluate(() => {
+          const list = document.querySelector<HTMLElement>('[data-testid="note-scroll"]');
           const note = [...document.querySelectorAll('[data-testid="note"]')].pop();
-          return note ? document.querySelector('[data-testid="live-strip"]')!.getBoundingClientRect().top - note.getBoundingClientRect().bottom : null;
+          const strip = document.querySelector('[data-testid="live-strip"]');
+          if (!list || !note || !strip) return null;
+          return {
+            room: strip.getBoundingClientRect().top - note.getBoundingClientRect().bottom,
+            scrollTop: list.scrollTop,
+            clientHeight: list.clientHeight,
+            scrollHeight: list.scrollHeight,
+          };
         });
-        expect.soft(room, `${state} ${width}x${height}, line ${k}`).not.toBeNull();
-        expect.soft(room ?? 0, `${state} ${width}x${height}, line ${k}: room under the newest note`).toBeGreaterThanOrEqual(-0.5);
+        expect.soft(seen, `${state} ${width}x${height}, line ${k}`).not.toBeNull();
+        // The list scrolls in whole pixels, and the box is a fraction of a pixel short, so up to 1px can remain.
+        if (seen && seen.scrollHeight > seen.clientHeight) {
+          expect.soft(seen.scrollTop + seen.clientHeight, `${state} ${width}x${height}, line ${k}: notes list at its end`).toBeGreaterThanOrEqual(seen.scrollHeight - 1);
+          expect.soft(seen.room, `${state} ${width}x${height}, line ${k}: room under the newest note`).toBeGreaterThanOrEqual(-1);
+        } else {
+          expect.soft(seen?.room ?? 0, `${state} ${width}x${height}, line ${k}: room under the newest note`).toBeGreaterThanOrEqual(-0.5);
+        }
       }
     }
   });
 
 // V4 and PR 476: the notes keep their place when Be careful comes. Only its own words may push them,
 // on a screen with no room to spare (the last number). The row then goes under it; it keeps its size.
+// Designer answer 8132557191: 7px at 390x844 125% and 21px at 360x640 100%.
 for (const [width, height, step, allowed] of [
-  [360, 640, 0, 20], [360, 780, 0, 0], [375, 667, 0, 0], [390, 844, 0, 0], [412, 732, 0, 0], [412, 915, 0, 0], [768, 1024, 0, 0],
+  [360, 640, 0, 21], [360, 780, 0, 0], [375, 667, 0, 0], [390, 844, 0, 0], [412, 732, 0, 0], [412, 915, 0, 0], [768, 1024, 0, 0],
   [820, 1180, 0, 0], [1180, 740, 0, 0], [1280, 800, 0, 0], [1366, 768, 0, 0], [1440, 900, 0, 0],
-  [390, 844, 1, 1], [1180, 740, 1, 0], [412, 915, 1, 0], [430, 932, 1, 0], [768, 1024, 1, 0], [1366, 768, 1, 0], [1440, 900, 1, 0],
+  [390, 844, 1, 7], [1180, 740, 1, 0], [412, 915, 1, 0], [430, 932, 1, 0], [768, 1024, 1, 0], [1366, 768, 1, 0], [1440, 900, 1, 0],
 ] as const)
   test(`the notes keep their place when Be careful comes, ${width}x${height}, ${100 + step * 25}%`, async ({ page }) => {
     const at = () =>

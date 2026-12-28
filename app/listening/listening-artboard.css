@@ -2651,10 +2651,15 @@ html:not([data-contrast="high"]) .listening .bar-status-careful {
   gap: var(--v4-careful-head-gap);
   margin: 0;
   font-family: var(--font-family);
-  font-size: calc(26px * var(--text-scale));
+  font-size: min(calc(30px * var(--text-scale)), var(--heading-cap));
   font-weight: 700;
   line-height: 1.2;
-  color: var(--color-v4-amber-ink);
+  color: var(--color-v4-careful-head);
+}
+@media (min-width: 500px) and (min-height: 500px) {
+  .listening .v4-careful-head {
+    font-size: min(calc(36px * var(--text-scale)), var(--heading-cap));
+  }
 }
 /* Designer, PR 495: the heading can take focus after a reload, with no visible ring. */
 .listening .v4-careful-head:focus,
@@ -2812,8 +2817,8 @@ html:not([data-contrast="high"]) .listening .bar-status-careful,
 }
 /* The warning triangle scales with the heading at 200% (planner note on V4-2). */
 .listening .v4-careful-head svg {
-  width: 1em;
-  height: 1em;
+  width: 0.9em;
+  height: 0.9em;
 }
 
 
@@ -3564,10 +3569,6 @@ body:has(.listening[data-bar-fit="unpinned"]) {
   [data-text-step="4"] .listening .v4-stop-hangup {
     font-size: calc(23px * 1.5);
   }
-  [data-text-step="3"] .listening .v4-careful-head,
-  [data-text-step="4"] .listening .v4-careful-head {
-    font-size: 40px;
-  }
   [data-text-step="3"] .listening .v4-stop-quote-text,
   [data-text-step="4"] .listening .v4-stop-quote-text {
     font-size: calc(19px * 1.5);
@@ -3727,6 +3728,13 @@ body:has(.listening[data-bar-fit="unpinned"]) {
    nothing moves when a warning comes (lib/listening/use-warning-room.ts). */
 .listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
   min-height: min(var(--v4-warn-h), var(--warn-room, 0px));
+}
+/* Windows at least 500px wide and 500px tall take the measured room. The later stacked
+   and short-window rules still set min-height 0. Designer answers 8134052958 and 8134100823. */
+@media (min-width: 500px) and (min-height: 500px) {
+  .listening:is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {
+    min-height: var(--warn-room, 0px);
+  }
 }
 /* With a problem card under it, it keeps none. Nor in short windows, with the notes beside it (issue 418). */
 .listening[data-stacked="on"]:not([data-level="careful"]):is([data-strip="2"], [data-strip="1"]) :is(.v4-warn, .v4-card) {

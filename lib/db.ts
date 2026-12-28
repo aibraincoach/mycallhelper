@@ -13,6 +13,7 @@ import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
 import { isQuoteInText } from "./server/scam-check/rules";
 import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
+import { canResumeCall } from "./listening/active-call";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -221,6 +222,25 @@ export async function deleteCall(id: string): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   tx.objectStore(CALLS).delete(id);
+  await txDone(tx);
+}
+
+/** Issue 394: a call still going in another tab is left alone. */
+export function callIsStillRunning(call: CallRecord, now: number): boolean {
+  return call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
+}
+
+/** Issue 394: delete every saved call that is not still running. Helper and settings stay. */
+export async function deleteAllCalls(now = Date.now()): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const raw = await requestResult(store.getAll() as IDBRequest<CallRecord[]>);
+  for (const item of raw) {
+    const call = normalizeCall(item);
+    if (callIsStillRunning(call, now)) continue;
+    store.delete(call.id);
+  }
   await txDone(tx);
 }
 
@@ -510,6 +530,7 @@ const testBridge = {
   getCall,
   putCall,
   deleteCall,
+  deleteAllCalls,
   appendNote,
   appendFullText,
   setCallLength,
