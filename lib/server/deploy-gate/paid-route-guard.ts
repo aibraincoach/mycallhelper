@@ -36,16 +36,22 @@ const MAX_WINDOW_MS = 10 * 60 * 1000;
  * returns 503 until the hour rolls, and one alarm is raised. One place to raise
  * them if launch traffic needs more.
  *
- * Slice 37: set against the monthly OpenAI budget (about $4 an hour worst case).
+ * Prices read 2026-12-28: gpt-6.3-astra Standard short context is $8.00 input,
+ * $40.00 output, and $0.40 cached input per 1M tokens; gpt-live-transcribe is
+ * $0.017 a minute. Saved runs costed at those Astra rates: one Astra check
+ * $0.0131; one Astra summary $0.0125 to $0.0144.
  * The counts are PER SERVER INSTANCE, held in this process's memory: there is
  * no shared store, so the real worst case is these numbers times the number of
  * warm instances. That is why they are low.
- * - check_astra: the Astra fallback, the one priced call (about $0.006 each).
+ * Hourly worst case, one server instance, ceilings unchanged, measured Astra sizes:
+ * - check_astra: the Astra fallback, 400 × $0.0131 = $5.24
  * - check: all checks; bounds load, no longer the money limit.
  * - summary_astra: the summary's Astra calls (fallback, or primary when
- *   SUMMARY_PROVIDER=astra); the same as the summary route's ceiling.
- * - summary, transcription_secret: placeholders until their prices are read
- *   off the usage page; one a minute each.
+ *   SUMMARY_PROVIDER=astra); 60 × $0.0144 = $0.86. Astra together about $6.10
+ *   an hour.
+ * - transcription_secret: $0.017 a minute. One 60-minute session is $1.02.
+ *   The ceiling counts 60 secret mints an hour.
+ * - summary: the summary route's ceiling; summary_astra matches it.
  * - helper_email: not OpenAI; unchanged.
  */
 export const PAID_ROUTE_HOURLY_CEILING: Record<BreakerKind, number> = {
