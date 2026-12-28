@@ -7,7 +7,7 @@ export type ResendSendInput = {
   text: string;
   /** Slice 53 (issue 171): the same words as `text`, as a plain single-column HTML body. */
   html?: string;
-  /** Alarm mail only. Helper emails leave this unset, so they send no Idempotency-Key. */
+  /** Alarm mail and the #328 helper invitation. Call emails leave this unset. */
   idempotencyKey?: string;
   /** Alarm mail only. Helper emails leave this unset, so they have no send time limit. */
   signal?: AbortSignal;
@@ -15,7 +15,7 @@ export type ResendSendInput = {
 
 export type ResendSendResult =
   | { ok: true; id: string }
-  | { ok: false; error: string; status?: number };
+  | { ok: false; error: string; status?: number; conflict?: "different_payload" | "in_progress" };
 
 export async function sendViaResend(
   input: ResendSendInput,
@@ -41,8 +41,17 @@ export async function sendViaResend(
         ...(input.html ? { html: input.html } : {}),
       }),
     });
-    const body = (await response.json().catch(() => ({}))) as { id?: string };
+    const body = (await response.json().catch(() => ({}))) as { id?: string; name?: string };
     if (!response.ok) {
+      // The provider's own text is never copied into the result, only this mapping.
+      if (response.status === 409) {
+        if (body.name === "invalid_idempotent_request") {
+          return { ok: false, error: "resend_error", status: 409, conflict: "different_payload" };
+        }
+        if (body.name === "concurrent_idempotent_requests") {
+          return { ok: false, error: "resend_error", status: 409, conflict: "in_progress" };
+        }
+      }
       return { ok: false, error: "resend_error", status: response.status };
     }
     return { ok: true, id: body.id ?? "unknown" };

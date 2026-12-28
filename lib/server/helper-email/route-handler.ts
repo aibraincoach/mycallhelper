@@ -7,6 +7,15 @@ import { composeHelperEmail, validTimeZone } from "./compose";
 import { emailLang, isLang, messages, type Lang } from "@/lib/i18n";
 import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
 import { sendViaResend } from "./send";
+import {
+  CONSENT_LOOKUP_TIMEOUT_MS,
+  type ConsentAnswer,
+  consentSwitchState,
+  helperConfirmUrl,
+  mintInviteToken,
+  readHelperConsent,
+} from "./consent";
+import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/helper-email/route-handler.ts is server-only.");
@@ -192,6 +201,43 @@ export async function handleHelperEmailRequest(
     log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "demo_blocked" });
     return json(403, { ok: false, error: "demo_blocked" });
   }
+
+  // Issue 328: with the contact key set and helper_consent present, a no never
+  // sends, a summary waits for a yes, and an unanswered STOP still goes once.
+  // A failed lookup is not a no: STOP still goes, the summary waits. A failed
+  // property list is "can't tell", not "off": same treatment, plain STOP.
+  // Without the contact key, or until the property exists, send exactly as today.
+  // Both lookups together get 2 seconds; this lookup stays ahead of the
+  // per-call slot: nothing may await between the in-progress check and
+  // takeCallSlot, or two requests at once both pass.
+  let consentAsk: { yesUrl: string; stopUrl: string } | undefined;
+  const gateSignal = AbortSignal.timeout(CONSENT_LOOKUP_TIMEOUT_MS);
+  const switchState = await consentSwitchState({ fetchImpl: deps.fetchImpl, signal: gateSignal });
+  let consent: ConsentAnswer | "off";
+  if (switchState === "on") {
+    consent = await readHelperConsent(body.helper.email, { fetchImpl: deps.fetchImpl, signal: gateSignal });
+  } else {
+    consent = switchState === "unknown" ? "lookup_failed" : "off";
+  }
+  if (consent !== "off") {
+    if (consent === "no" || (body.trigger === "summary" && consent !== "yes")) {
+      log({ t: new Date().toISOString(), route: "helper_email", trigger: body.trigger, callId: body.callId, clientKey, status: "not_confirmed" });
+      return json(403, { ok: false, error: "not_confirmed" });
+    }
+    if (body.trigger === "stop" && consent === "unanswered") {
+      const personFirstName = sanitizePersonFirstName(body.person?.firstName) ?? "";
+      const token = mintInviteToken({
+        email: body.helper.email,
+        helperName: body.helper.name,
+        personFirstName,
+      });
+      consentAsk = {
+        yesUrl: helperConfirmUrl(request, token, "agree"),
+        stopUrl: helperConfirmUrl(request, token, "stop"),
+      };
+    }
+  }
+
   const recipient = recipientKey(body.helper.email);
   // Issue 204: this call's email already went to this helper (a retry after the device lost
   // its record of it). Nothing is sent; the answer says when it went, so the screen shows that.
@@ -232,6 +278,7 @@ export async function handleHelperEmailRequest(
     timeZone: body.timeZone,
     personFirstName: body.person?.firstName,
     summaryTitle: body.call.title,
+    consentAsk,
   }, messages(emailLang(body.lang)));
 
   const result = await sendViaResend(

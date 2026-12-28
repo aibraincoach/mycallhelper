@@ -222,6 +222,8 @@ test.describe("the ceilings as built", () => {
       summary: 60,
       transcription_secret: 60,
       helper_email: 60,
+      helper_invite: 60,
+      helper_confirm: 60,
     });
   });
 

@@ -12,6 +12,7 @@ import { fr } from "./fr";
 import { es } from "./es";
 import { frReviewed } from "./fr.reviewed";
 import { esReviewed } from "./es.reviewed";
+import { langPreviewAllowedFor } from "./preview";
 
 export { en };
 
@@ -69,10 +70,11 @@ export function isReviewed(lang: Lang, flags?: ReviewedFlags): boolean {
 /**
  * The language the helper email is written in: the call's language when every one of its
  * email.* strings is reviewed, otherwise English for the whole email (never a mix).
+ * While the selector is off, live-site emails are English; previews retain the review gate.
  * The email also uses the verdict lines (summary.verdict); they are on-screen strings.
  */
 export function emailLang(lang: Lang, flags?: ReviewedFlags): Lang {
-  if (lang === "en") return "en";
+  if (lang === "en" || (!LANGUAGE_SELECTOR_ON && !langPreviewAllowedFor(process.env.VERCEL_ENV))) return "en";
   const all = flags ?? REVIEWED[lang];
   const emailReviewed = Object.entries(all).every(([key, flag]) => !isEmailKey(key) || flag === true);
   return emailReviewed && isReviewed(lang, all) ? lang : "en";

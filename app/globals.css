@@ -576,6 +576,40 @@ a:is([class*="utton"], [class*="primary"], [class*="secondary"], [class*="pill"]
   text-wrap: balance;
 }
 
+/* #501: apply to pill buttons with measured data-lines; two or more lines use 24px corners. */
+.wrapping-pill {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 56px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-family: var(--font-family);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+.wrapping-pill > span {
+  display: block;
+  min-width: 0;
+}
+.wrapping-pill[data-lines="2"] {
+  border-radius: 24px;
+}
+@media (max-width: 399.98px) {
+  .wrapping-pill {
+    width: 100%;
+    padding-inline: 16px;
+  }
+}
+html[data-contrast="high"] .wrapping-pill:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -5px;
+}
+
 :root { --heading-cap: 56px; }
 @media (max-width: 499.98px) { :root { --heading-cap: 48px; } }
 @media (max-width: 399.98px) { :root { --heading-cap: 40px; } }
