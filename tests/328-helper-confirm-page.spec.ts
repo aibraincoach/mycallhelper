@@ -114,6 +114,7 @@ test("a link without a token shows the no-longer-works words", async ({ page }) 
   const posts = await confirmPosts(page);
   await page.goto("/helper/confirm#t=&a=agree");
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).not.toBeFocused();
   await expect(page.getByText("ask the person who added you to add you again")).toBeVisible();
   await page.waitForTimeout(500);
   expect(posts).toHaveLength(0);
@@ -153,9 +154,17 @@ test("an expired signed agree link shows expiry, but its stop link still shows t
   const token = mintInviteToken({ email: "sarah@example.test", helperName: "Sarah", personFirstName: "Margaret" }, Date.now() - 31 * 24 * 60 * 60 * 1000, SECRET);
   await page.goto(`/helper/confirm#t=${encodeURIComponent(token)}&a=agree`);
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).not.toBeFocused();
   await page.goto(`/helper/confirm#t=${encodeURIComponent(token)}&a=stop`);
   await page.reload();
   await expect(page.getByText("I won't email you about Margaret's calls again.")).toBeVisible();
+});
+
+test("expiry returned after a press still moves focus to the new headline", async ({ page }) => {
+  await page.route("**/api/helper-email/confirm", (route) => route.fulfill({ status: 410, json: { ok: false, error: "gone" } }));
+  await page.goto(agreeUrl("Margaret"));
+  await page.getByTestId("helper-confirm-yes").click();
+  await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeFocused();
 });
 
 test("a failed press leaves one retry button and moves focus to the headline", async ({ page }) => {

@@ -555,6 +555,9 @@ export async function updateHelperConsent(
   if (current.email.trim().toLowerCase() !== match.email.trim().toLowerCase()) return false;
   if ("ticket" in match && current.helperConsentTicket !== match.ticket) return false;
   if ("checkedAt" in match && current.helperConsentCheckedAt !== match.checkedAt) return false;
+  if (patch.helperConsentCheckedAt && current.helperConsentCheckedAt &&
+      current.helperConsentEmail?.trim().toLowerCase() === match.email.trim().toLowerCase() &&
+      Date.parse(current.helperConsentCheckedAt) > Date.parse(patch.helperConsentCheckedAt)) return false;
   const next = { ...current };
   if (patch.helperConsentEmail && current.helperConsentEmail?.trim().toLowerCase() !== patch.helperConsentEmail.trim().toLowerCase()) {
     for (const key of CONSENT_KEYS) delete next[key];

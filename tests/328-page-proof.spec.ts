@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { mintInviteToken } from "../lib/server/helper-email/consent";
@@ -42,25 +42,26 @@ function token(personFirstName?: string, ageMs = 0): string {
 
 for (const size of SIZES) {
   const tag = `${size.width}x${size.height}`;
+  const capture = async (page: Page, testInfo: TestInfo, name: string, target?: Locator) => {
+    await expect(page.locator("html")).toHaveAttribute("data-text-step", size.width === 320 ? "4" : "0");
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: testInfo.outputPath(`${name}-${tag}.png`) });
+    const bounds = await target?.boundingBox();
+    if (bounds && bounds.y + bounds.height > size.height) {
+      await target?.evaluate((el) => el.scrollIntoView({ block: "end" }));
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: testInfo.outputPath(`${name}-scrolled-${tag}.png`) });
+    }
+  };
   test.describe(`328 pictures at ${tag}`, () => {
-    // Presses answer 503 (no contact key here) or the stubbed 410.
+    // Presses answer 503 (no contact key here); expired agree checks answer 410.
     test.use({ allowedConsoleErrors: [/50[23]|410/] });
     test("states", async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await page.setViewportSize(size);
     await seedSettings(page, { textStep: size.width === 320 ? 4 : 0, contrast: "normal" });
-    const shot = async (name: string, target?: Locator) => {
-      await expect(page.locator("html")).toHaveAttribute("data-text-step", size.width === 320 ? "4" : "0");
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(700);
-      await page.screenshot({ path: testInfo.outputPath(`${name}-${tag}.png`) });
-      const bounds = await target?.boundingBox();
-      if (bounds && bounds.y + bounds.height > size.height) {
-        await target?.evaluate((el) => el.scrollIntoView({ block: "end" }));
-        await page.waitForTimeout(700);
-        await page.screenshot({ path: testInfo.outputPath(`${name}-scrolled-${tag}.png`) });
-      }
-    };
+    const shot = (name: string, target?: Locator) => capture(page, testInfo, name, target);
     // A hash-only move is a same-document navigation: reload so the page reads the new link.
     let linkNumber = 0;
     const show = async (hash: string) => {
@@ -98,15 +99,11 @@ for (const size of SIZES) {
     await shot("page-stopped", page.getByTestId("helper-confirm").locator("p").last());
     await page.unroute("**/api/helper-email/confirm");
 
-    // Failed (no contact key here, so the press answers 503) and expired.
+    // Failed (no contact key here, so the press answers 503).
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=agree`);
     await page.getByTestId("helper-confirm-yes").click();
     await expect(page.getByTestId("helper-confirm-failed")).toBeVisible();
     await shot("page-failed", page.getByTestId("helper-confirm-retry"));
-    // The real server answers 410 for an expired agree; stub it here.
-    await show(`#t=${encodeURIComponent(token("Margaret", 31 * 24 * 60 * 60 * 1000))}&a=agree`);
-    await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
-    await shot("page-expired", page.getByTestId("helper-confirm").locator("p").last());
 
     // The row: waiting and no.
     await page.goto(MY_CALLS);
@@ -200,6 +197,18 @@ for (const size of SIZES) {
       await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     }
+    });
+
+    test("expired link picture", async ({ page }, testInfo) => {
+      await page.setViewportSize(size);
+      await seedSettings(page, { textStep: size.width === 320 ? 4 : 0, contrast: "normal" });
+      await page.setExtraHTTPHeaders({ "x-vercel-forwarded-for": `2001:db8:3::${size.width}` });
+      await page.goto(`/helper/confirm#t=${encodeURIComponent(token("Margaret", 31 * 24 * 60 * 60 * 1000))}&a=agree`);
+      await waitForHydration(page);
+      const headline = page.getByRole("heading", { name: "This link doesn't work any more" });
+      await expect(headline).toBeVisible();
+      await expect(headline).not.toBeFocused();
+      await capture(page, testInfo, "page-expired", page.getByTestId("helper-confirm").locator("p").last());
     });
   });
 

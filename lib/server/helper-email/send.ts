@@ -9,7 +9,7 @@ export type ResendSendInput = {
   html?: string;
   /** Alarm mail and the #328 helper invitation. Call emails leave this unset. */
   idempotencyKey?: string;
-  /** Alarm mail and the bounded STOP send. */
+  /** Alarm mail only. Helper email sends can finish after the phone times out. */
   signal?: AbortSignal;
 };
 

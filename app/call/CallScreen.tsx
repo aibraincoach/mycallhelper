@@ -61,6 +61,28 @@ import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
 
+/** A delayed database read must not replace a newer consent answer for the same address. */
+function withLatestConsent(current: HelperRecord | null | undefined, fresh: HelperRecord | null): HelperRecord | null {
+  if (!current || !fresh || current.email.trim().toLowerCase() !== fresh.email.trim().toLowerCase()) return fresh;
+  const email = current.email.trim().toLowerCase();
+  if (current.helperConsentEmail?.trim().toLowerCase() !== email) return fresh;
+  const previous = Date.parse(current.helperConsentCheckedAt ?? "");
+  const incoming = fresh.helperConsentEmail?.trim().toLowerCase() === email
+    ? Date.parse(fresh.helperConsentCheckedAt ?? "") : NaN;
+  if (!Number.isFinite(previous) || (Number.isFinite(incoming) && incoming >= previous)) return fresh;
+  return {
+    ...fresh,
+    helperConsentEmail: current.helperConsentEmail,
+    helperConsentTicket: current.helperConsentTicket,
+    helperConsentState: current.helperConsentState,
+    helperConsentAskedAt: current.helperConsentAskedAt,
+    helperConsentCheckedAt: current.helperConsentCheckedAt,
+    helperConsentInviteSentAt: current.helperConsentInviteSentAt,
+    helperConsentSwitchOn: current.helperConsentSwitchOn,
+    helperConsentStatusUnknown: current.helperConsentStatusUnknown,
+  };
+}
+
 function WordsButton({ label, onClick, unchecked = false }: { label: string; onClick: () => void; unchecked?: boolean }) {
   return <WrappingPill label={label} onClick={onClick} className={`${styles.failedShow}${unchecked ? ` ${styles.uncheckedShow}` : ""}`} testId="show-everything-said" />;
 }
@@ -242,7 +264,7 @@ export function CallScreen() {
         if (h) {
           void refreshHelperStatus()
             .then(() => getHelper())
-            .then((fresh) => { if (active) setHelper(fresh ?? null); })
+            .then((fresh) => { if (active) setHelper((current) => withLatestConsent(current, fresh ?? null)); })
             .catch(() => {});
         }
       })
@@ -426,10 +448,11 @@ export function CallScreen() {
         if (!sent && error === "not_confirmed" && consent === "unknown") setEmailError(true);
         else if (!sent && error === "not_confirmed" && (consent === "no" || consent === "waiting")) {
           const email = helper.email.trim();
+          const checkedAt = new Date().toISOString();
           setHelper((current) => current?.email.trim().toLowerCase() === email.toLowerCase()
-            ? { ...current, helperConsentEmail: email, helperConsentState: consent, helperConsentSwitchOn: true, helperConsentStatusUnknown: false }
+            ? withLatestConsent(current, { ...current, helperConsentEmail: email, helperConsentState: consent, helperConsentSwitchOn: true, helperConsentStatusUnknown: false, helperConsentCheckedAt: checkedAt })
             : current);
-          void noteConsentAnswer(email, consent);
+          void noteConsentAnswer(email, consent, checkedAt);
         } else if (!sent && result !== "skipped") setEmailError(true);
       }
     } catch {

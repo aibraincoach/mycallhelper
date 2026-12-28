@@ -75,6 +75,33 @@ test.describe("328 person side", () => {
     await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.", { timeout: 10_000 });
   });
 
+  test("a silent status request releases the lock and the next opening can check again", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install();
+    let checks = 0;
+    await page.route("**/api/helper-email/status", async (route) => {
+      if (++checks === 1) await new Promise<void>(() => {});
+      else await route.fulfill({ status: 200, json: { ok: true, status: "yes" } });
+    });
+    await seedHelper(page, waitingHelper());
+    await expect.poll(() => checks).toBe(1);
+    await page.clock.fastForward(16_000);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      return (await db.getHelper()).helperConsentStatusUnknown;
+    })).toBe(true);
+    await expect(page.getByTestId("helper-line")).not.toContainText("Waiting for Sarah's yes.");
+    await page.getByTestId("top-bar-help").click();
+    await expect(page.getByTestId("help-screen")).toBeVisible();
+    await page.clock.fastForward(5 * 60_000 + 1_000);
+    await page.getByTestId("help-back-button").click();
+    await expect.poll(() => checks).toBe(2);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      return (await db.getHelper()).helperConsentState;
+    })).toBe("yes");
+  });
+
   test.describe("invalid status ticket", () => {
     test.use({ allowedConsoleErrors: [/401/] });
     for (const state of ["waiting", "yes", "no"] as const) {
@@ -95,28 +122,30 @@ test.describe("328 person side", () => {
     }
   });
 
-  test("a saved call picks up the in-flight My calls status answer", async ({ page }) => {
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    await page.route("**/api/helper-email/status", async (route) => {
-      await gate;
-      await route.fulfill({ status: 200, json: { ok: true, status: "yes" } });
+  for (const previous of ["waiting", "no"] as const) {
+    test(`a saved call picks up the in-flight My calls status answer after ${previous}`, async ({ page }) => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      await page.route("**/api/helper-email/status", async (route) => {
+        await gate;
+        await route.fulfill({ status: 200, json: { ok: true, status: "yes" } });
+      });
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      await page.evaluate(async ({ call, helper }) => {
+        const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+        await db.putCall(call);
+        await db.setHelper(helper);
+      }, { call: FILLED_CALL, helper: { ...waitingHelper(), helperConsentState: previous } });
+      await page.reload();
+      await page.getByTestId("call-row").click();
+      await expect(page.getByTestId("email-helper-blocked")).toContainText(previous === "waiting" ? "Waiting for Sarah's yes." : "Sarah asked not to get emails.");
+      release();
+      await expect(page.getByTestId("email-helper-blocked")).toHaveCount(0);
+      await page.getByTestId("call-more").click();
+      await expect(page.getByTestId("email-helper")).toBeVisible();
     });
-    await page.goto(MY_CALLS);
-    await waitForHydration(page);
-    await page.evaluate(async ({ call, helper }) => {
-      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
-      await db.putCall(call);
-      await db.setHelper(helper);
-    }, { call: FILLED_CALL, helper: waitingHelper() });
-    await page.reload();
-    await page.getByTestId("call-row").click();
-    await expect(page.getByTestId("email-helper-blocked")).toContainText("Waiting for Sarah's yes.");
-    release();
-    await expect(page.getByTestId("email-helper-blocked")).toHaveCount(0);
-    await page.getByTestId("call-more").click();
-    await expect(page.getByTestId("email-helper")).toBeVisible();
-  });
+  }
 
   test("a hanging invite does not slow down Save", async ({ page }) => {
     await page.route("**/api/helper-email/invite", () => new Promise(() => {}));
@@ -211,6 +240,63 @@ test.describe("328 person side", () => {
   // The stubbed 403 logs a console error; named here so the fixtures allow it.
   test.describe("refused send", () => {
     test.use({ allowedConsoleErrors: [/403/] });
+    test("a late read of the earlier status cannot undo a live no", async ({ page }) => {
+      let releaseStatus!: () => void;
+      let statusStarted = false;
+      const statusGate = new Promise<void>((resolve) => { releaseStatus = resolve; });
+      await page.route("**/api/helper-email/status", async (route) => {
+        statusStarted = true;
+        await statusGate;
+        await route.fulfill({ status: 200, json: { ok: true, status: "yes" } });
+      });
+      await page.route("**/api/helper-email", (route) => route.fulfill({ status: 403, json: { ok: false, error: "not_confirmed", answer: "no" } }));
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      await page.evaluate(async ({ call, helper }) => {
+        const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+        await db.putCall(call);
+        await db.setHelper(helper);
+      }, { call: FILLED_CALL, helper: { ...waitingHelper(), helperConsentState: "yes", helperConsentCheckedAt: new Date(Date.now() - 600_000).toISOString() } });
+      await page.goto(`${APP}call?id=${FILLED_CALL.id}`);
+      await expect.poll(() => statusStarted).toBe(true);
+      // Hold precisely the next read-only helper result, after IndexedDB has
+      // captured it and before the screen receives it. Writes continue normally.
+      await page.evaluate(() => {
+        const open = IDBObjectStore.prototype.get;
+        const setSuccess = Object.getOwnPropertyDescriptor(IDBRequest.prototype, "onsuccess")!.set!;
+        IDBObjectStore.prototype.get = function (query) {
+          const request = open.call(this, query);
+          if (this.name === "helper" && this.transaction.mode === "readonly") {
+            IDBObjectStore.prototype.get = open;
+            Object.defineProperty(request, "onsuccess", {
+              set(handler: (event: Event) => void) {
+                setSuccess.call(request, (event: Event) => {
+                  (window as unknown as { releaseHelperRead?: () => void }).releaseHelperRead = () => handler.call(request, event);
+                });
+              },
+            });
+          }
+          return request;
+        };
+      });
+      releaseStatus();
+      await expect.poll(() => page.evaluate(() => !!(window as unknown as { releaseHelperRead?: () => void }).releaseHelperRead)).toBe(true);
+      await page.getByTestId("call-more").click();
+      await page.getByTestId("email-helper").click();
+      await expect(page.getByTestId("email-helper-blocked")).toContainText("Sarah asked not to get emails.");
+      await expect.poll(() => page.evaluate(async () => {
+        const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+        return (await db.getHelper()).helperConsentState;
+      })).toBe("no");
+      await page.evaluate(async () => {
+        (window as unknown as { releaseHelperRead: () => void }).releaseHelperRead();
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+      });
+      await expect(page.getByTestId("email-helper-blocked")).toContainText("Sarah asked not to get emails.");
+      await expect(page.getByTestId("email-helper")).toHaveCount(0);
+    });
+
     test("a refused summary send shows the refusal sentence, not Couldn't send", async ({ page }) => {
     await page.route("**/api/helper-email", async (route) => {
       await route.fulfill({

@@ -67,18 +67,29 @@ async function runExclusive(email: string, body: () => Promise<void>): Promise<v
 const dbStore: ConsentStore = { load: getHelper, update: updateHelperConsent, clear: clearHelperConsent };
 
 async function defaultPost(url: string, body: object): Promise<{ status: number; body: unknown }> {
-  const response = await sessionFetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error("Helper consent request timed out"));
+      controller.abort();
+    }, 15_000);
   });
-  let parsed: unknown = null;
   try {
-    parsed = await response.json();
-  } catch {
-    parsed = null;
+    const request = async () => {
+      const response = await sessionFetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      const parsed: unknown = await response.json().catch(() => null);
+      return { status: response.status, body: parsed };
+    };
+    return await Promise.race([request(), deadline]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return { status: response.status, body: parsed };
 }
 
 function sameDay(a: string | undefined, now: number): boolean {
@@ -304,7 +315,7 @@ async function statusOnce(store: ConsentStore, post: ConsentPost, email: string,
  * A 403 not_confirmed carried an answer (round 2.6): no and waiting update
  * the stored state; unknown stores nothing.
  */
-export async function noteConsentAnswer(email: string, answer: "no" | "waiting"): Promise<void> {
+export async function noteConsentAnswer(email: string, answer: "no" | "waiting", checkedAt = new Date().toISOString()): Promise<void> {
   try {
     await updateHelperConsent(
       { email },
@@ -313,7 +324,7 @@ export async function noteConsentAnswer(email: string, answer: "no" | "waiting")
         helperConsentState: answer,
         helperConsentSwitchOn: true,
         helperConsentStatusUnknown: false,
-        helperConsentCheckedAt: new Date().toISOString(),
+        helperConsentCheckedAt: checkedAt,
       },
     );
   } catch {

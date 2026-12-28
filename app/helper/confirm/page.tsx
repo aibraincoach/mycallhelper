@@ -81,6 +81,7 @@ export default function HelperConfirmPage() {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const link = useRef<Link | null>(null);
   const busy = useRef(false);
+  const hasPressed = useRef(false);
   const headlineRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -106,7 +107,7 @@ export default function HelperConfirmPage() {
   // Round 2.9: after a press, focus moves to the new headline, so a screen
   // reader says the result. The ask page keeps focus where it was.
   useEffect(() => {
-    if (phase.name !== "loading" && phase.name !== "ask" && phase.name !== "sending") {
+    if (hasPressed.current && phase.name !== "loading" && phase.name !== "ask" && phase.name !== "sending") {
       headlineRef.current?.focus();
     }
   }, [phase]);
@@ -117,6 +118,7 @@ export default function HelperConfirmPage() {
     // One press only: the buttons disable at once, and the guard below holds
     // while the answer travels.
     busy.current = true;
+    hasPressed.current = true;
     setPhase({ name: "sending", ask: current.ask, action });
     const response = await postWithDeadline(CONFIRM_ROUTE, { token: current.token, action }, 15_000);
     if (response?.ok) {

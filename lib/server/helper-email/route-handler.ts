@@ -212,10 +212,9 @@ export async function handleHelperEmailRequest(
   // takeCallSlot, or two requests at once both pass.
   let consentAsk: { yesUrl: string; stopUrl: string } | undefined;
   let consentStopUrl: string | undefined;
-  // Keep both lookups, the STOP send and any rate-limit retry inside the
-  // phone's ten-second email deadline. Leave a little time for the response.
+  // The first send is allowed to finish even after the phone's deadline.
+  // Only starting a second attempt is bounded by the remaining time.
   const stopDeadline = Date.now() + 9_000;
-  const stopSignal = body.trigger === "stop" ? AbortSignal.timeout(9_000) : undefined;
   const gateSignal = AbortSignal.timeout(CONSENT_LOOKUP_TIMEOUT_MS);
   const switchState = await consentSwitchState({ fetchImpl: deps.fetchImpl, signal: gateSignal });
   let consent: ConsentAnswer | "off";
@@ -308,14 +307,13 @@ export async function handleHelperEmailRequest(
     subject,
     text,
     html,
-    signal: stopSignal,
   };
   let result = await sendViaResend(sendInput, deps);
   if (body.trigger === "stop" && !result.ok && result.retryAfterMs !== undefined &&
       Date.now() + result.retryAfterMs < stopDeadline) {
     const retryAfterMs = result.retryAfterMs;
     await new Promise((resolve) => setTimeout(resolve, retryAfterMs));
-    if (!stopSignal?.aborted) result = await sendViaResend(sendInput, deps);
+    if (Date.now() < stopDeadline) result = await sendViaResend(sendInput, deps);
   }
 
   log({

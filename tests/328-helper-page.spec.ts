@@ -374,6 +374,32 @@ test("STOP waits at most one second and never retries a second rate-limit respon
   expect(attempts[1] - attempts[0]).toBeLessThan(2_000);
 });
 
+for (const enabled of [false, true]) {
+  test(`a first STOP send can finish after eleven seconds with consent switch ${enabled ? "on" : "off"}`, async () => {
+    if (!enabled) delete process.env.RESEND_CONTACTS_API_KEY;
+    const standIn = makeStandIn();
+    standIn.contacts.set(HELPER, { email: HELPER, unsubscribed: false, properties: { helper_consent: { type: "string", value: "yes" } } });
+    let sendSignal: AbortSignal | null | undefined;
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/emails")) {
+        sendSignal = init?.signal;
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(resolve, 11_000);
+          sendSignal?.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(sendSignal?.reason);
+          }, { once: true });
+        });
+      }
+      return standIn.fetchImpl(input, init);
+    }) as typeof fetch;
+    const response = await gateCall("helper_email", "/api/helper-email", stopBody(`call-${Date.now()}-slowfirst`), fetchImpl);
+    expect(response.status).toBe(200);
+    expect(sendSignal).toBeUndefined();
+    expect(standIn.mail).toHaveLength(1);
+  });
+}
+
 test("a waiting helper's 31-day-old status ticket still reads the answer without an invitation", async () => {
   const standIn = makeStandIn();
   const ticket = mintStatusTicket(HELPER, Date.now() - 31 * 24 * 60 * 60 * 1000, SECRET);
