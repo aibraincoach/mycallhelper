@@ -1,5 +1,5 @@
 import type { CallRecord, Verdict } from "@/lib/db";
-import { en, localeOf, type Messages } from "@/lib/i18n";
+import { en, LANGS, localeOf, messages, type Messages } from "@/lib/i18n";
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { formatClockTime } from "@/lib/time/clock";
 import { dayHeading } from "@/lib/calls/group-by-day";
@@ -40,9 +40,20 @@ export function formatCallFacts(startTime: string, lengthSeconds: number, t: Mes
 }
 /**
  * Packet §4.7: "Always, on a scam warning". Added by the app, never by the model.
- * Also the key its checkbox state is saved under, so it must stay the same text.
+ * Older calls used the displayed sentence as the checkbox key.
  */
 export const BANK_TODO = en.summary.bankTodo;
+const BANK_TODO_KEY = "summary.bankTodo";
+const LEGACY_BANK_TODOS = LANGS.map((lang) => messages(lang).summary.bankTodo);
+
+export function todoKey(item: string): string {
+  return LEGACY_BANK_TODOS.includes(item) ? BANK_TODO_KEY : item;
+}
+
+export function todoChecked(states: CallRecord["todoStates"], item: string): boolean {
+  const key = todoKey(item);
+  return states[key] ?? (key === BANK_TODO_KEY && LEGACY_BANK_TODOS.some((legacy) => states[legacy]));
+}
 
 /** Packet §4.6: the heading a call dismissed as a false alarm shows (PM decision, #85). */
 export const FALSE_ALARM_HEADING = en.summary.falseAlarmHeading;
@@ -112,7 +123,7 @@ export function verdictCopy(call: ShownCall, t: Messages = en): VerdictCopy {
 export function todoItems(call: Pick<CallRecord, "verdict" | "falseAlarm" | "todoStates">, t: Messages = en): string[] {
   const bank = t.summary.bankTodo;
   const generated = Object.keys(call.todoStates ?? {})
-    .filter((item) => item.trim() && item !== bank)
+    .filter((item) => item.trim() && todoKey(item) !== BANK_TODO_KEY)
     .slice(0, MAX_GENERATED_TODOS);
   return shownVerdict(call) === "stop" ? [bank, ...generated] : generated;
 }

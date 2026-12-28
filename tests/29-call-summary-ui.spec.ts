@@ -157,3 +157,53 @@ for (const [callLang, screenLang, voiceLang] of [
     });
   });
 }
+
+test("bank step remains ticked once across screen languages", async ({ page }, testInfo) => {
+  const call = { ...FILLED_CALL, lang: "en" as const, todoStates: { "Tell Sarah.": false } };
+  await seed(page, { calls: [call] });
+  const url = `${APP}call?id=${call.id}`;
+  await page.goto(`${url}&lang=fr`);
+  const french = page.getByRole("checkbox", { name: messages("fr").summary.bankTodo });
+  await french.check();
+  await page.reload();
+  await expect(french).toBeChecked();
+  await page.goto(`${url}&lang=en`);
+  const english = page.getByRole("checkbox", { name: messages("en").summary.bankTodo });
+  await expect(english).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("bank-step.png"), fullPage: true });
+  await expect(english).toBeChecked();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await expect(page.getByRole("checkbox", { name: "Tell Sarah." })).not.toBeChecked();
+});
+
+test("legacy English bank tick survives preview and can be unticked", async ({ page }) => {
+  const call = {
+    ...FILLED_CALL,
+    lang: "en" as const,
+    todoStates: { [messages("en").summary.bankTodo]: true, "Tell Sarah.": true },
+  };
+  await seed(page, { calls: [call] });
+  const url = `${APP}call?id=${call.id}`;
+  await page.goto(`${url}&lang=es`);
+  const spanish = page.getByRole("checkbox", { name: messages("es").summary.bankTodo });
+  await expect(spanish).toBeChecked();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await spanish.uncheck();
+  await page.reload();
+  await expect(spanish).not.toBeChecked();
+  await page.goto(`${url}&lang=en`);
+  await expect(page.getByRole("checkbox", { name: messages("en").summary.bankTodo })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Tell Sarah." })).toBeChecked();
+});
+
+test("read aloud omits stable and translated bank keys", () => {
+  const call = {
+    ...FILLED_CALL,
+    todoStates: { "summary.bankTodo": true, [messages("fr").summary.bankTodo]: true, "Tell Sarah.": false },
+  };
+  const text = summarySpeechText(call);
+  expect(text.split(messages("en").summary.bankTodo)).toHaveLength(2);
+  expect(text).not.toContain(messages("fr").summary.bankTodo);
+  expect(text).not.toContain("summary.bankTodo");
+  expect(text).toContain("Tell Sarah.");
+});

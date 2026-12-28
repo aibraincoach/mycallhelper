@@ -48,6 +48,8 @@ import {
   WRITING_SUMMARY,
   shownVerdict,
   todoItems,
+  todoKey,
+  todoChecked,
   partlyChecked,
   uncheckedCall,
   verdictCopy,
@@ -827,8 +829,8 @@ export function CallScreen() {
                     <label>
                       <input
                         type="checkbox"
-                        checked={call.todoStates[item] ?? false}
-                        onChange={(e) => void toggleTodo(call.id, item, e.target.checked)}
+                        checked={todoChecked(call.todoStates, item)}
+                        onChange={(e) => void toggleTodo(call.id, todoKey(item), e.target.checked)}
                       />
                       <span className={styles.todoText}>{item}</span>
                     </label>
