@@ -70,7 +70,7 @@ function inviteBody() {
   };
 }
 
-function makeStandIn(opts: { lookup?: "ok" | "fail"; contactFail?: boolean } = {}) {
+function makeStandIn(opts: { lookup?: "ok" | "fail"; contactFail?: boolean; propertyMissing?: boolean } = {}) {
   const contacts = new Map<string, Contact>();
   const mail: SentMail[] = [];
   const contactCalls: { method: string; url: string; authorization: string }[] = [];
@@ -113,7 +113,7 @@ function makeStandIn(opts: { lookup?: "ok" | "fail"; contactFail?: boolean } = {
     if (url.startsWith("https://api.resend.com/contact-properties") && method === "GET") {
       if (lookup === "fail") return new Response(JSON.stringify({ message: "down" }), { status: 500 });
       return new Response(
-        JSON.stringify({ data: [{ key: "helper_consent", type: "string", fallback_value: "" }], has_more: false }),
+        JSON.stringify({ data: opts.propertyMissing ? [] : [{ key: "helper_consent", type: "string", fallback_value: "" }], has_more: false }),
         { status: 200 },
       );
     }
@@ -189,6 +189,18 @@ test.afterEach(() => {
   process.env.RESEND_API_KEY = "";
   process.env.RESEND_CONTACTS_API_KEY = "";
   resetConsentCacheForTests();
+});
+
+test("a complete property list without consent answers disabled quietly for invite and status", async () => {
+  const standIn = makeStandIn({ propertyMissing: true });
+  const invite = await gateCall("helper_invite", "/api/helper-email/invite", inviteBody(), standIn.fetchImpl);
+  expect(invite.status).toBe(200);
+  expect(await invite.json()).toEqual({ ok: false, error: "disabled" });
+  const status = await gateCall("helper_status", "/api/helper-email/status", { ticket: mintStatusTicket(HELPER) }, standIn.fetchImpl);
+  expect(status.status).toBe(200);
+  expect(await status.json()).toEqual({ ok: false, error: "disabled" });
+  expect(standIn.mail).toHaveLength(0);
+  expect(standIn.contactCalls.every((call) => call.url.includes("/contact-properties"))).toBe(true);
 });
 
 test("the invite answer carries a status ticket; the status route answers waiting", async () => {

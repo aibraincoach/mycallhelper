@@ -58,7 +58,7 @@ export async function handleHelperInviteRequest(
 
   if (!isHelperEmailEnabled()) {
     log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: "disabled" });
-    return json(503, { ok: false, error: "disabled" });
+    return json(200, { ok: false, error: "disabled" });
   }
 
   // The switch and the contact read share one 2-second signal; a hanging
@@ -72,7 +72,7 @@ export async function handleHelperInviteRequest(
   if (switchState !== "on") {
     const unknown = switchState === "unknown";
     log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: unknown ? "switch_unknown" : "switch_off" });
-    return json(503, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
+    return json(unknown ? 503 : 200, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
   }
 
   const read = await readJsonBody(request, HELPER_INVITE_MAX_BODY_BYTES);

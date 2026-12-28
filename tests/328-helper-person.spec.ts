@@ -108,6 +108,35 @@ test("an invite answered yes or no stores the answer and sends nothing more", as
   }
 });
 
+for (const status of [200, 503, 401]) {
+  test(`a disabled invite or status (${status}) keeps the switch off and throttles the next opening`, async () => {
+    const newHelper = memoryStore({ ...HELPER });
+    const invited: string[] = [];
+    const disabled: Post = async (url) => {
+      invited.push(url);
+      return { status, body: { ok: false, error: "disabled" } };
+    };
+    await ensureHelperInvite(newHelper, disabled);
+    expect(newHelper.get()).toMatchObject({ helperConsentSwitchOn: false, helperConsentEmail: HELPER.email });
+    expect(newHelper.get()?.helperConsentState).toBeUndefined();
+    expect(consentStateFor(newHelper.get())).toBeUndefined();
+    await ensureHelperInvite(newHelper, disabled);
+    expect(invited).toEqual(["/api/helper-email/invite"]);
+
+    const stored = memoryStore({ ...HELPER, helperConsentEmail: HELPER.email, helperConsentTicket: "existing-ticket", helperConsentState: "no" });
+    const checked: string[] = [];
+    const off: Post = async (url) => {
+      checked.push(url);
+      return { status, body: { ok: false, error: "disabled" } };
+    };
+    await refreshHelperStatus(stored, off);
+    expect(stored.get()).toMatchObject({ helperConsentSwitchOn: false, helperConsentTicket: "existing-ticket", helperConsentState: "no" });
+    expect(consentStateFor(stored.get())).toBeUndefined();
+    await refreshHelperStatus(stored, off);
+    expect(checked).toEqual(["/api/helper-email/status"]);
+  });
+}
+
 test("a failed invite is tried again at the next opening, at most once a day", async () => {
   const store = memoryStore({ ...HELPER });
   let posts = 0;

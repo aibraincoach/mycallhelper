@@ -195,9 +195,9 @@ async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string,
     helperConsentEmail: email,
     helperConsentAskedAt: new Date(now).toISOString(),
   };
-  if (status === 503 && answer.error === "disabled") {
+  if (answer.error === "disabled") {
     // The switch is off: no ticket and no state, so every screen keeps
-    // today's words. The next opening tries again.
+    // today's words. The next day's opening may try again.
     patch.helperConsentSwitchOn = false;
   } else if (status === 200) {
     patch.helperConsentSwitchOn = true;
@@ -271,7 +271,7 @@ async function statusOnce(store: ConsentStore, post: ConsentPost, email: string,
   } catch {
     // Failed attempts count for the same five-minute interval.
   }
-  if (status === 401) {
+  if (status === 401 && answer.error !== "disabled") {
     // The signing secret changed. The old invitation link is gone too. Clear
     // its ticket and sent mark, then renew once while still holding the lock.
     try {
@@ -296,8 +296,8 @@ async function statusOnce(store: ConsentStore, post: ConsentPost, email: string,
     helperConsentStatusUnknown: true,
   };
   const value = answer.status;
-  if (status === 503 && answer.error === "disabled") patch.helperConsentSwitchOn = false;
-  if (status === 200) {
+  if (answer.error === "disabled") patch.helperConsentSwitchOn = false;
+  else if (status === 200) {
     patch.helperConsentSwitchOn = true;
     if (value === "yes" || value === "no" || value === "waiting") {
       patch.helperConsentState = value;

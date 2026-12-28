@@ -51,6 +51,61 @@ const FILLED_CALL = {
 };
 
 test.describe("328 person side", () => {
+  test("switch off is quiet on repeated invite and status requests without a session", async ({ page }) => {
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    const replies = await page.evaluate(async () => {
+      const results: Array<{ status: number; body: unknown }> = [];
+      for (let i = 0; i < 8; i += 1) {
+        for (const route of ["invite", "status"]) {
+          const response = await fetch(`/api/helper-email/${route}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+          results.push({ status: response.status, body: await response.json() });
+        }
+      }
+      return results;
+    });
+    expect(replies).toEqual(Array.from({ length: 16 }, () => ({ status: 200, body: { ok: false, error: "disabled" } })));
+  });
+
+  test("switch off does not mint extra sessions on My calls or Save", async ({ page }) => {
+    let sessionRequests = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/session") sessionRequests += 1;
+    });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await expect.poll(() => sessionRequests).toBe(1);
+    await page.evaluate(async (email) => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      await db.setHelper({ name: "Sarah", email, phone: "" });
+    }, CONSENT_MAIL);
+    // A fresh opening with an existing helper: exactly the same shell mint as without one.
+    sessionRequests = 0;
+    await page.reload();
+    await waitForHydration(page);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      return (await db.getHelper()).helperConsentSwitchOn;
+    })).toBe(false);
+    expect(sessionRequests).toBe(1);
+
+    sessionRequests = 0;
+    await page.goto("/welcome?mode=edit");
+    await waitForHydration(page);
+    await page.getByLabel("Their email").fill("tom@example.test");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      return (await db.getHelper()).helperConsentSwitchOn;
+    })).toBe(false);
+    expect(sessionRequests).toBe(1);
+  });
+
   test("a waiting helper shows the waiting line on My calls", async ({ page }) => {
     await page.route("**/api/helper-email/status", async (route) => {
       await route.fulfill({ status: 200, json: { ok: true, status: "waiting" } });
@@ -190,9 +245,8 @@ test.describe("328 person side", () => {
     expect(saved).toMatchObject({ name: "Tom", helperConsentEmail: "tom@example.test", helperConsentTicket: "tom-ticket" });
   });
 
-  // The status poll answers 503 with no contact key here; that is the app's normal answer.
+  // A missing contact key returns the quiet disabled response.
   test.describe("switch off", () => {
-    test.use({ allowedConsoleErrors: [/503/] });
     test("with the switch off every screen is as today, even with a stored no", async ({ page }) => {
     await seedHelper(page, { ...waitingHelper(), helperConsentState: "no", helperConsentSwitchOn: false });
     await expect(page.getByTestId("helper-line")).toContainText("Your person to email");
@@ -343,10 +397,8 @@ test.describe("328 person side", () => {
     });
   });
 
-  // The second seed's fresh address invites once, which answers 503 with no
-  // contact key in this environment; that error is the app's normal answer.
+  // The fresh address receives the quiet disabled response with no contact key.
   test.describe("help switch", () => {
-    test.use({ allowedConsoleErrors: [/503/] });
     test("Help omits the new Resend sentence even with a stored switch-on flag", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       // checkedAt now: My calls must not phone home and overwrite the switch.

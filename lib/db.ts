@@ -594,7 +594,17 @@ export async function saveHelperPreservingConsent(helper: HelperRecord): Promise
   const db = await openDb();
   const tx = db.transaction(HELPER, "readwrite");
   const store = tx.objectStore(HELPER);
-  const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  let current: HelperRecord | undefined;
+  try {
+    current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
+  } catch {
+    // Issue 390: an unreadable saved person must not prevent replacing them.
+    // The original transaction may have aborted, so use the ordinary write.
+    const replacement = { ...helper };
+    for (const key of CONSENT_KEYS) delete replacement[key];
+    await setHelper(replacement);
+    return;
+  }
   if (current && current.email.trim().toLowerCase() === helper.email.trim().toLowerCase()) {
     const kept: Partial<HelperConsentFields> = {};
     for (const key of CONSENT_KEYS) {

@@ -54,7 +54,7 @@ export async function handleHelperStatusRequest(
   if (switchState !== "on") {
     const unknown = switchState === "unknown";
     log({ t: new Date().toISOString(), route: "helper_status", clientKey, status: unknown ? "switch_unknown" : "switch_off" });
-    return json(503, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
+    return json(unknown ? 503 : 200, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
   }
 
   const read = await readJsonBody(request, HELPER_STATUS_MAX_BODY_BYTES);
