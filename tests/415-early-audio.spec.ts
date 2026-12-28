@@ -502,3 +502,88 @@ test("two presses on Try again open no more than one session", async ({ page }) 
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
+
+test("an early secret and late worklet keep sound until the later connection opens", async ({ page }) => {
+  await installFakeCall(page);
+  await watchHolderContexts(page);
+  await routeFakeCall(page, sampleReply);
+  await page.addInitScript(() => {
+    const add = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = async function (...args) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      return add.apply(this, args);
+    };
+  });
+  await holdConnectionUntilHolderStarted(page);
+  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.fallback();
+  });
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 10_000 });
+  expect(await micSent(page)).toEqual({ mic: false, live: true });
+  const audible = await page.evaluate(async () => {
+    const track = (window as unknown as SpyWindow).__fake.pcs.at(-1)!.sender!.track!;
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser();
+    ctx.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    await ctx.resume();
+    try {
+      for (let i = 0; i < 20; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        analyser.getFloatTimeDomainData(samples);
+        if (samples.some((sample) => Math.abs(sample) > 0.01)) return true;
+      }
+      return false;
+    } finally {
+      await ctx.close();
+    }
+  });
+  expect(audible, "sound held after the worklet starts reaches the sent track").toBe(true);
+});
+
+test("a throwing worklet constructor closes the holder and sends the microphone", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await installFakeCall(page);
+  await watchHolderContexts(page);
+  await page.addInitScript(() => {
+    window.AudioWorkletNode = class extends AudioWorkletNode {
+      constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+        super(ctx, name, options);
+        if (name === "early-audio") throw new Error("worklet constructor failed");
+      }
+    };
+  });
+  await routeFakeCall(page, sampleReply);
+  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.fallback();
+  });
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible();
+  expect(await micSent(page)).toEqual({ mic: true, live: true });
+  await expect.poll(() => holderContextsClosed(page)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("a hung microphone switch with an empty holder fails promptly and Try again listens", async ({ page }) => {
+  await installFakeCall(page);
+  await watchHolders(page, true);
+  await page.addInitScript(() => {
+    const add = RTCPeerConnection.prototype.addTrack;
+    RTCPeerConnection.prototype.addTrack = function (...args) {
+      const sender = add.apply(this, args);
+      sender.replaceTrack = () => new Promise<void>(() => {});
+      return sender;
+    };
+  });
+  await routeFakeCall(page, sampleReply);
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("connect-try-again")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("listening-pill")).toHaveCount(0);
+  await page.getByTestId("connect-try-again").click();
+  await expect(page.getByTestId("listening-pill")).toBeVisible();
+  expect(await micSent(page)).toEqual({ mic: true, live: true });
+});
