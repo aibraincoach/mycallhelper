@@ -120,7 +120,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       // Start with the label, moving up only as far as the complete message requires.
       const fieldTop = field.current.getBoundingClientRect().top;
       const messageBottom = firstNameErrorRef.current.getBoundingClientRect().bottom;
-      window.scrollBy({ top: Math.ceil(Math.max(fieldTop - top, messageBottom - bottom)), behavior: "instant" });
+      window.scrollBy({ top: Math.max(Math.floor(fieldTop - top), Math.ceil(messageBottom - bottom)), behavior: "instant" });
       input.current.focus({ preventScroll: true });
       return;
     }

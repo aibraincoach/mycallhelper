@@ -82,12 +82,10 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
     }
     const availableBottom = Math.min(pos.viewH, pos.actionsTop, pos.moreVisible ? pos.moreTop : pos.viewH);
     console.log({ width, height, textStep, ...pos, availableBottom });
-    if (pos.alertBottom - pos.labelTop <= availableBottom - pos.barBottom) {
-      expect(pos.labelTop, "Their name label when it fits").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
-      expect(pos.hintTop, "Their name example when it fits").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
-    }
-    if (width === 390 && textStep === 0) expect(pos.pinned).toBe(true);
-    if (width === 320 && textStep === 4) expect(pos.pinned).toBe(false);
+    // Measurements show that the whole field fits at every requested size.
+    expect(pos.labelTop, "Their name label").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
+    expect(pos.hintTop, "Their name example").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
+    expect(pos.pinned).toBe(!(width === 320 && textStep === 4));
     await theirName.fill("Pat");
     await expect(message).toHaveCount(0);
     await expect(page.getByTestId("welcome-actions")).toHaveCSS("position", "fixed");
