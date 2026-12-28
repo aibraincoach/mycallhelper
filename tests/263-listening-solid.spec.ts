@@ -1,3 +1,4 @@
+import { previewLang } from "./i18n-helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS } from "./helpers";
@@ -107,6 +108,14 @@ test.describe("startup failures and slow network", () => {
     await expect(failed).toContainText("Check your internet, then press Try again.");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
     await expect(page.getByTestId("session-stopped")).toHaveCount(0);
+    // Issue 455: its heading stops at 40px under 400px wide, 44px from there.
+    for (const [width, want] of [[390, [22, 27.5, 33, 38.5, 40]], [430, [22, 27.5, 33, 38.5, 44]], [1366, [22, 27.5, 33, 38.5, 44]]] as const)
+      for (const [step, size] of want.entries()) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+        const got = await failed.getByRole("heading").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(got, `heading ${width} step ${step}`).toBeCloseTo(size, 1);
+      }
     const list = await pcs(page);
     expect(list).toHaveLength(1);
     expect(list[0].closed, "the failed start closed its connection").toBe(true);
@@ -138,7 +147,8 @@ test.describe("startup failures and slow network", () => {
     const list = await pcs(page);
     expect(list).toHaveLength(1);
     expect(list[0].closed, "the timed-out start closed its connection").toBe(true);
-    releaseFirst?.();
+    const releaseTimedOutStart = releaseFirst as (() => void) | null;
+    releaseTimedOutStart?.();
 
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 2);
@@ -184,7 +194,8 @@ test.describe("startup failures and slow network", () => {
     await page.clock.fastForward(11_000);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 5_000 });
     holding = false;
-    releaseAll?.();
+    const releaseHeldMint = releaseAll as (() => void) | null;
+    releaseHeldMint?.();
 
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);
@@ -217,7 +228,8 @@ test.describe("startup failures and slow network", () => {
     await page.clock.fastForward(16_000);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 5_000 });
     expect(await pcs(page), "no connection was opened with a missing secret").toHaveLength(0);
-    releaseFirst?.();
+    const releaseHeldSecret = releaseFirst as (() => void) | null;
+    releaseHeldSecret?.();
 
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 1);
@@ -292,6 +304,10 @@ test.describe("commit boundaries and saving", () => {
       pc.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "stop-1", delta: "Read me the code." });
       pc.emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "stop-1", transcript: "Read me the code." });
     });
+    // The final words are STOP: the completed-call warning stays on screen
+    // until the person chooses to see the summary.
+    await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("after-see").click();
     await expect(page).toHaveURL(/\/call\?id=/, { timeout: 15_000 });
     await expect(page.getByTestId("call-title")).toBeVisible({ timeout: 15_000 });
     const saved = await storedCall(page, id);
@@ -468,7 +484,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
     await expect(page.getByTestId("bar-status")).toBeVisible();
-    await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
+    // #379: a connection is Checking… until a check has answered.
+    await expect(page.getByTestId("bar-status")).toHaveText("Checking…");
     const pill = page.getByTestId("listening-pill");
     await expect(pill).toBeVisible();
     await expect(pill).toHaveText("Listening");
@@ -485,6 +502,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(after.box[3]).toBe(m.cancel.box[3]);
     expect(after.box[0] + after.box[2]).toBeCloseTo(m.cancel.box[0] + m.cancel.box[2], 0);
     await waitConnected(page, 1);
+    await hear(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("bar-status")).toContainText("No warning signs");
   });
 
   test("after 8s the hint changes; after 15s the failed card replaces the bars; Try again is busy then connects", async ({ page }) => {
@@ -507,25 +526,20 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.getByTestId("listen-connecting")).toHaveCount(0);
     await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
     await expect(failed).toContainText("Check your internet, then press Try again.");
-    await expect(page.locator(".listen-title")).toHaveText("Getting ready to listen");
+    await expect(page.locator(".listen-title")).toHaveText("Not listening");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
-    await expect(page.getByTestId("listen-bar")).toHaveCount(0);
+    await expect(page.getByTestId("listen-bar")).toBeVisible();
+    await expect(page.getByTestId("bar-status")).toHaveText("Not listening");
+    await expect(page.getByTestId("connect-close")).toBeVisible();
     await expect(page.getByTestId("cancel-connecting")).toHaveCount(0);
     await expect(page.getByTestId("top-connecting")).toHaveCount(0);
     const card = await page.evaluate(() => {
       const tryAgain = document.querySelector<HTMLElement>('[data-testid="connect-try-again"]')!;
-      const back = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]')!;
+      const back = document.querySelector<HTMLElement>('[data-testid="connect-go-back"]');
       const r = tryAgain.getBoundingClientRect();
       return {
         tryAgain: { text: tryAgain.textContent, h: r.height, bg: getComputedStyle(tryAgain).backgroundColor, radius: getComputedStyle(tryAgain).borderRadius },
-        back: {
-          text: back.textContent,
-          // Item 9 (board Missing-D frame 12): Go back is an outline pill, not an underlined link.
-          deco: getComputedStyle(back).textDecorationLine,
-          border: getComputedStyle(back).borderTopWidth,
-          radius: getComputedStyle(back).borderRadius,
-          bg: getComputedStyle(back).backgroundColor,
-        },
+        back: back !== null,
         focused: document.activeElement?.getAttribute("data-testid"),
       };
     });
@@ -533,11 +547,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(card.tryAgain.h).toBeGreaterThanOrEqual(56);
     expect(card.tryAgain.bg).toBe("rgb(70, 82, 26)");
     expect(card.tryAgain.radius).toBe("999px");
-    expect(card.back.text).toBe("Go back");
-    expect(card.back.deco).toBe("none");
-    expect(card.back.border).toBe("2px");
-    expect(card.back.radius).toBe("999px");
-    expect(card.back.bg).toBe("rgb(255, 255, 255)");
+    expect(card.back, "Go back leaves the card while Close is in the bar").toBe(false);
     expect(card.focused, "focus moves to Try again when the connecting bar clears").toBe("connect-try-again");
 
     // Try again: busy with aria-busy and "Trying again…", the card stays until it connects.
@@ -556,7 +566,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await waitConnected(page, 2);
   });
 
-  test("Cancel and Go back return to where they came from and stop the microphone", async ({ page }) => {
+  test("Cancel and Close return to where they came from and stop the microphone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installFakeCall(page);
     await routeFakeCall(page, growingReply);
@@ -576,12 +586,12 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(await page.evaluate(() => sessionStorage.getItem("__micStoppedOnCancel")), "the microphone is stopped on Cancel").toBe("1");
     await expect(page.getByTestId("listening-pill")).toHaveCount(0);
 
-    // Go back from the failed card does the same.
+    // Close from the failed bar does the same.
     await page.unroute("https://api.openai.com/v1/realtime/calls");
     await page.route("https://api.openai.com/v1/realtime/calls", (route) => route.abort());
     await gotoListening(page);
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("connect-go-back").click();
+    await page.getByTestId("connect-close").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -604,6 +614,37 @@ test.describe("connecting state (designer 4:02Z)", () => {
     await expect(page.locator(".listen-title")).toHaveText("Listening", { timeout: 10_000 });
     await expect(page.getByTestId("listen-connect-leaving")).toBeHidden();
   });
+
+  for (const lang of ["en", "fr", "es"] as const)
+    test(`issue 466: "please tell them" shows whole while connecting, with Cancel, at every size (${lang})`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await installFakeCall(page);
+      await routeFakeCall(page, growingReply);
+      if (lang !== "en") await previewLang(page, lang);
+      const sdp = await holdOffers(page);
+      await gotoListening(page);
+      await expect.poll(sdp.offers).toBe(1);
+      const line = page.getByTestId("connecting-tell-them");
+      await expect(line).toBeVisible();
+      if (lang === "en") await expect(line).toHaveText("When it starts, please tell them the call is being recorded.");
+      for (const [width, height] of [[320, 568], [360, 640], [390, 844], [844, 390], [1366, 768]])
+        for (const step of [0, 2, 4]) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+          await page.waitForTimeout(200);
+          const cell = `${width}x${height} ${100 + step * 25}%`;
+          await expect.soft(line, cell).toBeInViewport({ ratio: 0.99 });
+          const m = await page.evaluate(() => {
+            const at = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+            const [tell, bars, wait] = [at("connecting-tell-them")!, at("connecting-bars")!, document.querySelector(".listen-connect-line")!.getBoundingClientRect()];
+            const cancel = [...document.querySelectorAll('[data-testid="cancel-connecting"]')].map((b) => b.getBoundingClientRect()).find((b) => b.width > 2);
+            return { clear: bars.top >= tell.bottom - 1, wait: wait.bottom <= innerHeight + 1, cancel: !!cancel && cancel.top >= 0 && cancel.bottom <= innerHeight + 1 };
+          });
+          expect.soft(m, cell).toEqual({ clear: true, wait: true, cancel: true });
+          if (process.env.SAY_SHOTS && lang === "en") await page.screenshot({ path: `${process.env.SAY_SHOTS}/connecting-${width}x${height}-${100 + step * 25}.png` });
+        }
+    });
 
   test("fits one screen at 360x780 and 200% in both the connecting and failed states", async ({ page }) => {
     test.setTimeout(60_000);
@@ -639,6 +680,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
           bars: r('[data-testid="connecting-bars"]'),
           tryAgain: r('[data-testid="connect-try-again"]'),
           goBack: r('[data-testid="connect-go-back"]'),
+          close: r('[data-testid="connect-close"]'),
           cancel: r('[data-testid="cancel-connecting"]'),
         };
       });
@@ -659,7 +701,8 @@ test.describe("connecting state (designer 4:02Z)", () => {
     expect(failed.fits).toBe("true");
     expect(failed.tryAgain?.in).toBe(true);
     expect(failed.tryAgain?.h).toBeGreaterThanOrEqual(56);
-    expect(failed.goBack?.in).toBe(true);
+    expect(failed.goBack).toBeNull();
+    expect(failed.close?.in).toBe(true);
     expect(failed.cancel).toBeNull();
   });
 });

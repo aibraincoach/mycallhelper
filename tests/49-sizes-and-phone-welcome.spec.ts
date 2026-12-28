@@ -10,14 +10,14 @@ const EDIT = "/welcome?mode=edit";
 const MIC = "/allow-microphone";
 const BODY = 22;
 
-// Canvas Start listening: PhoneHome 27 / PhoneHomeXL 54; PadLHome, PadPHome,
-// LapHome 29 / their XL boards 59. Top-bar controls do not grow (18 px, 17 px on Welcome's
-// wide bar as the Welcome board draws it).
+// Issue 282: Start listening is 27px on phones and 22px on wider surfaces at 100%.
+// Issue 472 / PR 474: at 200%, it is 32px at every width. Top-bar controls
+// do not grow (18 px, 17 px on Welcome's wide bar as the board draws it).
 const SURFACES = [
-  { name: "phone-360x700", width: 360, height: 700, start: [27, 54] },
-  { name: "padL-1180x740", width: 1180, height: 740, start: [29, 59] },
-  { name: "padP-820x1100", width: 820, height: 1100, start: [29, 59] },
-  { name: "lap-1366x630", width: 1366, height: 630, start: [29, 59] },
+  { name: "phone-360x700", width: 360, height: 700 },
+  { name: "padL-1180x740", width: 1180, height: 740 },
+  { name: "padP-820x1100", width: 820, height: 1100 },
+  { name: "lap-1366x630", width: 1366, height: 630 },
 ] as const;
 
 /** Every visible button, input label and link-button outside the top bar, with its font size. */
@@ -25,6 +25,8 @@ async function controlSizes(page: Page) {
   return page.evaluate(() => {
     const bar = document.querySelector('[data-testid="top-bar"]');
     return Array.from(document.querySelectorAll("button, label"))
+      // Issue 406: the More below pill is 16px text by design, like the Block link.
+      .filter((el) => !el.closest('[data-testid="more-below"]'))
       .filter((el) => el.getClientRects().length > 0 && !(bar && bar.contains(el)))
       .map((el) => ({
         name: (el as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
@@ -52,7 +54,7 @@ test.describe("sizes (Issue 87, 94)", () => {
       const scale = step === 0 ? 1 : 2;
       const pct = step === 0 ? 100 : 200;
 
-      test(`my calls ${s.name} ${pct}%: Start listening follows the canvas; buttons and labels at body size or more`, async ({
+      test(`my calls ${s.name} ${pct}%: Start listening follows the approved sizes; other buttons and labels at body size or more`, async ({
         page,
       }) => {
         await page.setViewportSize({ width: s.width, height: s.height });
@@ -62,18 +64,20 @@ test.describe("sizes (Issue 87, 94)", () => {
         const start = page.getByRole("button", { name: "Start listening" });
         await expect(start).toBeVisible();
         const startPx = await start.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        // Issue 282: on laptop/iPad Start listening is the title-row pill at body size (22px,
-        // 44px at 200%); on phones it keeps the canvas size (capped at 28px at 175%+).
-        const wantStart = s.width < 500 ? (step === 4 ? 28 : 27) : step === 0 ? 22 : 44;
+        // Issue 282 sets the 100% sizes; designer issue 472 / PR 474 sets 32px everywhere at 200%.
+        const wantStart = step === 4 ? 32 : s.width < 500 ? 27 : 22;
         expect(Math.abs(startPx - wantStart), `Start listening ${startPx}px`).toBeLessThanOrEqual(1);
         const sizes = await controlSizes(page);
         const names = sizes.map((c) => c.name);
         // Issue 263: with no saved calls there is nothing to search, so the search box is hidden.
         expect(names).not.toContain("Find a call");
         for (const c of sizes) {
-          // Designer 19:22Z / PR #277: Start listening on phones and the two secondary links
-          // ("Try a sample call", "How to use this") cap at 28px at 175%+ so 360x780 200% fits.
-          if (c.name === "Start listening" && s.width < 500 && step === 4) continue;
+          // Issue 472: Start listening retains the exact approved size. The two secondary
+          // links retain PR 277's 28px cap at 175%+ so 360x780 200% fits.
+          if (c.name === "Start listening") {
+            expect.soft(Math.abs(c.px - wantStart), `${c.name} ${c.px}px`).toBeLessThanOrEqual(1);
+            continue;
+          }
           if ((c.name === "Try a sample call" || c.name === "How to use this") && step === 4) {
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
             continue;
@@ -112,10 +116,13 @@ test.describe("sizes (Issue 87, 94)", () => {
         const inputPx = await searchInput.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
         expect(inputPx, `search input ${inputPx}px`).toBeGreaterThanOrEqual(BODY * scale - 0.1);
         await expect(page.getByTestId("call-search-hint")).toHaveCount(0);
-        // Close search again so the title row (and "Your person") is back.
+        // Close search again so the title row (and the person row) is back.
         await page.getByRole("button", { name: "Cancel" }).click();
         for (const c of withCall) {
-          if (c.name === "Start listening" && s.width < 500 && step === 4) continue;
+          if (c.name === "Start listening") {
+            expect.soft(Math.abs(c.px - wantStart), `${c.name} ${c.px}px`).toBeLessThanOrEqual(1);
+            continue;
+          }
           if ((c.name === "Try a sample call" || c.name === "How to use this") && step === 4) {
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(28 - 0.1);
             continue;
@@ -141,20 +148,22 @@ test.describe("sizes (Issue 87, 94)", () => {
         await waitForHydration(page);
         const sizes = await controlSizes(page);
         // Issue 278 (one-second test): olive Try a sample call pill + outline Start on a real call pill.
+        // Issue 375: exact sizes, from the CSS. Phones grow 18px with the step; wide
+        // screens grow 20px with the step, from their own 100% base (18px under
+        // 1220px, 19px up to 1400px, 20px above).
         const samplePx = await page.getByRole("link", { name: "Try a sample call" }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-        const minSample = step === 0 ? 18 : 28;
-        expect(samplePx, `Try a sample call ${samplePx}px`).toBeGreaterThanOrEqual(minSample - 0.1);
+        const base100 =
+          s.width < 600 ? 18 : s.width < 1024 ? 20 : s.width < 1220 ? 18 : s.width < 1400 ? 19 : 20;
+        const wantSample = step === 0 ? base100 : s.width < 600 ? 18 * scale : 20 * scale;
+        expect(samplePx, `Try a sample call ${samplePx}px`).toBeCloseTo(wantSample, 0);
         const rowPx = await page.getByTestId("onboarding-row-speaker").evaluate((el) => {
           const title = el.querySelector("[class*='howRowTitle']");
           return title ? parseFloat(getComputedStyle(title).fontSize) : 0;
         });
         expect(rowPx, `How-it-works row ${rowPx}px`).toBeGreaterThanOrEqual(15 - 0.1);
         for (const c of sizes) {
-          if (c.name === "Try a sample call") {
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(minSample - 0.1);
-          } else if (c.name === "Start on a real call") {
-            const minLink = step === 0 ? 18 : s.width < 600 ? 26 : 32;
-            expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(minLink - 0.1);
+          if (c.name === "Try a sample call" || c.name === "Start on a real call") {
+            expect.soft(c.px, `${c.name} ${c.px}px`).toBeCloseTo(wantSample, 0);
           } else if (c.name === "Questions? Read the help") {
             // Issue 283: 16px link under the privacy line (20px on phone 200%, 26px on wide 200%).
             expect.soft(c.px, `${c.name} ${c.px}px`).toBeGreaterThanOrEqual(16 - 0.1);
@@ -202,16 +211,18 @@ test.describe("Welcome front page (issue 263)", () => {
         await waitForHydration(page);
         await page.getByTestId("welcome-onboarding").waitFor();
         const buttons = await page.evaluate(() =>
-          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a')).map((b) => {
-            const r = b.getBoundingClientRect();
-            return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
-          }),
+          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="welcome-onboarding"] button, [data-testid="welcome-onboarding"] a'))
+            .filter((b) => b.getBoundingClientRect().width > 0 && !b.closest('[data-testid="more-below"]'))
+            .map((b) => {
+              const r = b.getBoundingClientRect();
+              return { label: b.innerText.replace(/\s+/g, " ").trim(), w: r.width, h: r.height };
+            }),
         );
-        expect(buttons.map((b) => b.label)).toEqual([
-          "Try a sample call",
-          "Start on a real call",
-          "Questions? Read the help",
-        ]);
+        // Designer ruling (Dec 25, 22:57 UTC): the help link stays at every size. Issue 375: where the
+        // words scroll, it's the last of them, so it comes before the buttons.
+        const fits = (await page.getByTestId("welcome-onboarding").getAttribute("data-bar-fit")) === "fits";
+        const [help, ...actions] = ["Questions? Read the help", "Try a sample call", "Start on a real call"];
+        expect(buttons.map((b) => b.label)).toEqual(fits ? [...actions, help] : [help, ...actions]);
         for (const b of buttons) {
           expect(b.w, `${b.label} width`).toBeGreaterThanOrEqual(44);
           expect(b.h, `${b.label} height`).toBeGreaterThanOrEqual(44);

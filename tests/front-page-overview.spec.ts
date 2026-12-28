@@ -5,17 +5,18 @@ import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
 // antiscamtools.tech (that repo's tag backup-pre-takedown-2026-12-21T0125), word for word,
 // plus a sourced "Why it matters" section. These are the old page's exact words: change them
 // only with a later written order from the owner.
+// Owner order 2026-12-25 (#374, #344): the dollar figure and the privacy lines below.
 const OLD_WORDS = [
   "Free",
   "No sign-in. Works in your browser.",
   "A calm second pair of ears on every phone call.",
   "Put the call on speaker. My Call Helper writes down what's said, and tells you to hang up if it sounds like a scam.",
-  "Nothing is recorded. Your notes stay on your device.",
+  "I don't keep a recording. Your notes are saved on your device.",
   "The tool",
   "Help on the phone, in big type.",
   "Put your call on speaker next to an iPad or laptop and press Start listening. Notes appear in plain words as you talk. If the caller asks for a code, gift cards or control of your screen, a red STOP tells you to hang up.",
   "Free. No account and no login.",
-  "What you hear is sent to write the notes. The notes stay on your device, and no recording is kept.",
+  "What you hear is sent over the internet to write the notes and check for scams. The notes are saved on your device, and I don't keep a recording.",
   "Text up to twice as big, and a high-contrast mode.",
   "Try a sample call first",
   "Three small steps",
@@ -23,8 +24,9 @@ const OLD_WORDS = [
   "Put the phone next to this screen and press Start listening.",
   "I'll write notes as you talk and warn you if it sounds like a scam.",
   "What happens to what you say",
-  "Nothing is recorded. What I hear is sent over the internet so I can write notes. I don't keep the recording.",
-  "Your notes are saved on this computer, tablet or phone only. If you clear your browser's history, they're deleted.",
+  "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+  "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
+  "Your notes are saved on this computer, tablet, or phone. If you clear your browser's history, they're deleted. If you've added a person, my emails to them can quote the call.",
   "I can make mistakes. If you're not sure about a call, hang up and call back on a number you trust, like the one on your bill or bank card.",
   "If you've lost money",
   "We give general information, not legal or financial advice. If you've lost money, contact your bank, then report it:",
@@ -68,6 +70,7 @@ test.describe("front page overview", () => {
       await expect(link).toHaveAttribute("href", /^https:\/\/(www\.aarp\.org|www\.ftc\.gov|antifraudcentre-centreantifraude\.ca)\//);
       await expect(stats.nth(i)).toContainText("Source:");
     }
+    await expect(stats.nth(3)).toContainText("704 million Canadian dollars");
   });
 
   test("the buttons go into the app", async ({ page }) => {

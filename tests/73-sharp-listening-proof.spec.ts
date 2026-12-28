@@ -24,7 +24,7 @@ const STEPS = [
 ] as const;
 const CONTRASTS = ["normal", "high"] as const;
 
-// Calm with three notes, so the newest-note bar shows against older notes.
+// Calm with three notes, so the newest-note tint shows against older notes.
 const reply: ReplyFor = (text) => {
   const r = sampleReply(text);
   return r.level === "ok" ? { level: "ok", notes: SAMPLE_NOTES.slice(0, 3) } : r;
@@ -45,7 +45,7 @@ const STATES: State[] = [
     async run(page) {
       for (const l of CALM_LINES) await say(page, l);
       await page.getByRole("button", { name: "I said it" }).click();
-      await expect(page.getByTestId("status-ok")).toBeVisible();
+      await expect(page.getByTestId("tip-card")).toBeVisible();
     },
   },
   {
@@ -54,9 +54,8 @@ const STATES: State[] = [
     async run(page) {
       for (const l of CALM_LINES) await say(page, l);
       await page.getByRole("button", { name: "I said it" }).click();
-      await expect(page.getByTestId("status-ok")).toBeVisible();
+      await expect(page.getByTestId("tip-card")).toBeVisible();
       await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"));
-      await expect(page.getByTestId("hearing-line")).toHaveAttribute("data-state", "quiet");
       await expect(page.getByTestId("status-quiet")).toBeVisible();
     },
   },
@@ -84,6 +83,130 @@ const STATES: State[] = [
   },
 ];
 
+// The V4 look replaced this file's; these three follow the designer's ruling on issue 16 (issue 466).
+const REMINDER_STATES = ["say-this", "calm", "calm-quiet"];
+
+async function checkReminderState(page: Page, name: string, id: string, high: boolean) {
+  const card = page.getByTestId(name === "say-this" ? "recording-reminder" : name === "calm" ? "tip-card" : "status-quiet");
+  for (const other of ["recording-reminder", "tip-card", "status-quiet"].filter((t) => t !== (name === "say-this" ? "recording-reminder" : name === "calm" ? "tip-card" : "status-quiet")))
+    await expect(page.getByTestId(other), `${id}: one card at a time`).toHaveCount(0);
+  const m = await card.evaluate((el) => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let end = 0;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent?.trim()) continue;
+      range.selectNodeContents(n);
+      for (const box of range.getClientRects()) if (box.width > 2) end = Math.max(end, box.bottom);
+    }
+    const probe = (v: string) => {
+      const p = document.createElement("span");
+      p.style.color = `var(${v})`;
+      document.body.append(p);
+      const c = getComputedStyle(p).color;
+      p.remove();
+      return c;
+    };
+    const cs = getComputedStyle(el);
+    const bar = document.querySelector('[data-testid="listen-bar"]')?.getBoundingClientRect().top ?? window.innerHeight;
+    return {
+      hidden: end - Math.min(bar, window.innerHeight),
+      pill: !!document.querySelector('[data-testid="more-below"][data-shown="true"]:not([data-kind="notes"])'),
+      sideways: document.documentElement.scrollWidth - window.innerWidth,
+      bg: cs.backgroundColor,
+      color: cs.color,
+      edge: cs.borderTopColor,
+      edgeWidth: parseFloat(cs.borderTopWidth),
+      marks: el.querySelectorAll("svg").length,
+      white: probe("--color-surface"),
+      control: probe("--color-control-border"),
+      warnings: ["--color-careful-bg", "--color-careful-text", "--color-ok-strong", "--color-ok", "--color-ok-strong-text"].map(probe),
+    };
+  });
+  // Every word shows above the bar, or "More below" does.
+  if (m.hidden > 1) expect(m.pill, `${id}: ${Math.round(m.hidden)}px of words hidden without More below`).toBe(true);
+  expect(m.sideways, `${id} is not clipped sideways`).toBeLessThanOrEqual(0);
+  if (name === "say-this") {
+    expect({ bg: m.bg, edge: m.edge }).toEqual({ bg: m.white, edge: m.control });
+    expect(m.edgeWidth).toBeGreaterThanOrEqual(high ? 3 : 1);
+    await expect(card).toContainText("Just so you know, this call is being recorded.");
+    await expect(page.getByTestId("said-it")).toBeEnabled();
+  }
+  if (name === "calm") await expect(card).toContainText("Hang up if they ask for a code");
+  if (name === "calm-quiet") {
+    await expect(card.locator("h2")).toHaveText(QUIET_CARD.title);
+    // Every sentence shows at every text size (issue 444).
+    await expect(card.locator(".status-quiet-fix")).toBeVisible();
+    await expect(card.locator(".status-quiet-fix")).toHaveText(QUIET_CARD.fix);
+    await expect(card.locator(".status-quiet-why")).toBeVisible();
+    await expect(card.locator(".status-quiet-why")).toHaveText(QUIET_CARD.why);
+    expect(m.marks).toBe(0);
+    expect(m.bg).toBe(m.white);
+    for (const c of m.warnings) expect([m.bg, m.color, m.edge], "no amber or green").not.toContain(c);
+    // Sound returns: straight back to the calm card, not to the reminder.
+    await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("hearing"));
+    await expect(page.getByTestId("status-quiet")).toHaveCount(0);
+    await expect(page.getByTestId("tip-card")).toBeVisible();
+    await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  }
+}
+
+/** Issues #413, #444 and #465: the card's words stay reachable. Its visible edge is
+ * the scroll viewport (or the page edge when the bar follows the card); the live strip
+ * takes space above the bar. A clipped card has More below, even when the pill waits
+ * clear of a control under the designer's #461 rule. */
+async function checkCardFit(page: Page, name: string, id: string) {
+  const card = page.getByTestId(name === "careful" ? "status-careful" : name === "stop" ? "status-stop" : "problem-d");
+  await expect(card).toBeVisible();
+  const measure = () => card.evaluate((el) => {
+    const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
+    const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
+    const strip = document.querySelector('[data-testid="live-strip"]');
+    const bar = document.querySelector('[data-testid="listen-bar"]');
+    const unpinned = root.dataset.barFit === "unpinned";
+    const floor = unpinned ? innerHeight : Math.min(
+      body.getBoundingClientRect().bottom,
+      strip?.getClientRects().length ? strip.getBoundingClientRect().top : bar?.getBoundingClientRect().top ?? innerHeight,
+      innerHeight,
+    );
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const rects: DOMRect[] = [];
+    const hidden: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim() || node.parentElement?.closest(".visually-hidden, svg")) continue;
+      range.selectNodeContents(node);
+      const lines = Array.from(range.getClientRects()).filter((r) => r.width > 1);
+      if (!lines.length) hidden.push(node.textContent.trim());
+      rects.push(...lines);
+    }
+    const end = Math.max(...rects.map((r) => r.bottom));
+    return {
+      end,
+      floor,
+      lines: rects.length,
+      hidden,
+      sideways: Math.max(document.documentElement.scrollWidth - innerWidth, ...rects.map((r) => Math.max(-r.left, r.right - innerWidth))),
+    };
+  });
+  const before = await measure();
+  expect(before.lines, `${id}: card words exist`).toBeGreaterThan(0);
+  expect(before.hidden, `${id}: no card words removed from layout`).toEqual([]);
+  expect(before.sideways, `${id}: no sideways clipping`).toBeLessThanOrEqual(1);
+  if (before.end > before.floor + 1) {
+    const pill = page.locator('[data-testid="more-below"][data-shown="true"]:not([data-kind="notes"])');
+    await expect(pill, `${id}: card words below the edge have More below`).toHaveCount(1);
+    await expect(pill.locator("button")).toHaveText("More below ↓");
+    // Scrolling, including where the pill waits clear of controls, reaches the final line.
+    const end = card.getByText(/./).last();
+    await end.scrollIntoViewIfNeeded();
+    await expect.poll(async () => {
+      const m = await measure();
+      return m.end - m.floor;
+    }, { message: `${id}: last card words reachable` }).toBeLessThanOrEqual(1);
+  }
+}
+
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-testid="listening"]')?.dataset.fits !== undefined);
@@ -101,7 +224,8 @@ for (const size of SIZES)
           await page.setViewportSize({ width: size.width, height: size.height });
           await seedSettings(page, { textStep: step.textStep, contrast });
           await routeChecks(page, reply);
-          await openScripted(page, { helper: SARAH });
+          // These start with "Say this first" up; the others start from the calm card (issue 466).
+          await openScripted(page, { helper: SARAH, reminder: REMINDER_STATES.includes(state.name) });
           await state.run(page);
           await settle(page);
           // Slice 57 captures go in their own folder for the designer.
@@ -123,116 +247,72 @@ for (const size of SIZES)
               return c;
             };
             const notes = [...document.querySelectorAll<HTMLElement>('[data-testid="note"]')].filter((n) => n.getBoundingClientRect().height > 0);
-            const newest = notes.length ? getComputedStyle(notes[notes.length - 1]) : null;
-            const older = notes.length > 1 ? getComputedStyle(notes[0]) : null;
-            const okCard = cs('[data-testid="status-ok"]');
+            const noteStyle = (note: HTMLElement) => {
+              const css = getComputedStyle(note);
+              return {
+                color: css.color, weight: css.fontWeight, bar: css.borderLeftWidth,
+                edge: css.borderLeftColor, pad: css.paddingLeft, bg: css.backgroundColor,
+                tagged: !!note.querySelector('[data-testid="note-tag-careful"], [data-testid="note-tag-stop"]'),
+                highlighted: note.classList.contains("note-newest"),
+              };
+            };
             const pill = cs('[data-testid="listening-pill"]');
             const tabActive = cs(".tab-pill-active");
             const tabOther = cs(".tab-pill:not(.tab-pill-active)");
-            const reminder = cs('[data-testid="recording-reminder"]');
             return {
               drops: root.dataset.drops ?? "",
               fits: root.dataset.fits ?? "",
               scroll: { sh: root.scrollHeight, ch: root.clientHeight, sw: root.scrollWidth, cw: root.clientWidth },
-              ink: probe("--color-text"),
+              ink: probe("--color-v4-ink"),
+              controlInk: probe("--color-ink"),
+              edge: probe("--color-v4-line"),
               surface: probe("--color-surface"),
-              onBrand: probe("--color-on-brand"),
-              older: probe("--color-note-older"),
-              okStrong: probe("--color-ok-strong"),
-              newest: newest && { color: newest.color, weight: newest.fontWeight, bar: `${newest.borderLeftWidth} ${newest.borderLeftColor}`, pad: newest.paddingLeft },
-              olderNote: older && { color: older.color, weight: older.fontWeight, pad: older.paddingLeft, barW: older.borderLeftWidth },
-              okCard: okCard && { bg: okCard.backgroundColor, top: `${okCard.borderTopWidth} ${okCard.borderTopColor}`, left: okCard.borderLeftWidth },
-              pill: pill && { bg: pill.backgroundColor, color: pill.color, border: `${pill.borderTopWidth} ${pill.borderTopColor}`, problem: document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!.dataset.problem ?? "" },
+              tint: probe("--color-v4-tint"),
+              pillWash: probe("--color-v4-olive-wash"),
+              pillInk: probe("--color-v4-olive-ink"),
+              notes: notes.map(noteStyle),
+              pill: pill && { bg: pill.backgroundColor, color: pill.color, border: `${pill.borderTopWidth} ${pill.borderTopColor}`, problem: document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!.dataset.problem ?? "", notHearing: document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!.dataset.notHearing === "true" },
               tabActive: tabActive && { bg: tabActive.backgroundColor, color: tabActive.color },
               tabOther: tabOther && { bg: tabOther.backgroundColor, color: tabOther.color, border: `${tabOther.borderTopWidth} ${tabOther.borderTopColor}` },
-              reminder: reminder && { border: `${reminder.borderTopWidth} ${reminder.borderTopColor}`, bg: reminder.backgroundColor },
             };
           });
           fs.writeFileSync(path.join(shotDir, `${id}.json`), JSON.stringify(m, null, 1));
           if (!AFTER) return;
+          if (REMINDER_STATES.includes(state.name)) return checkReminderState(page, state.name, id, contrast === "high");
 
-          // The fit: every screen still fits at every text step (report the cell, never shrink).
-          expect(m.fits, `${id} fits after its drop steps (${m.drops})`).toBe("true");
-          expect(m.scroll.sh, `${id} is not clipped vertically`).toBeLessThanOrEqual(m.scroll.ch + 1);
+          await checkCardFit(page, state.name, id);
           expect(m.scroll.sw, `${id} is not clipped sideways`).toBeLessThanOrEqual(m.scroll.cw + 1);
 
-          // SPEC values.
-          const rule = contrast === "high" ? "3px" : "2px";
-          if (m.newest) {
-            expect(m.newest.color).toBe(m.ink);
-            expect(m.newest.weight).toBe("700");
-            expect(m.newest.bar).toBe(`6px ${m.ink}`);
-            expect(m.newest.pad).toBe("12px");
+          // V4-1/2/4 (PRs #323, #324, #346): note rows use 10px side padding,
+          // ink, the newest-note tint and warning tags instead of a 6px bar.
+          expect(m.notes.length).toBeGreaterThan(0);
+          for (const [i, note] of m.notes.entries()) {
+            const newest = i === m.notes.length - 1;
+            expect(note.color).toBe(m.ink);
+            expect(note.weight).toBe(newest || note.tagged ? "700" : "400");
+            expect(note.pad).toBe("10px");
+            const outlined = contrast === "high" && (note.tagged || note.highlighted);
+            expect(note.bar).toBe(outlined ? "3px" : "0px");
+            if (outlined) expect(note.edge).toBe(m.edge);
+            if (newest) expect(note.bg).toBe(m.tint);
           }
-          if (m.olderNote && state.name !== "careful") {
-            expect(m.olderNote.color).toBe(m.older);
-            expect(m.olderNote.weight).toBe("400");
-            expect(m.olderNote.pad).toBe("12px");
-            expect(m.olderNote.barW).toBe("6px");
+          if (state.name !== "problem") await expect(page.getByTestId(state.name === "careful" ? "note-tag-careful" : "note-tag-stop")).toHaveCount(1);
+          // Issue #435: the pill uses the not-hearing signal, not a check problem alone.
+          expect(m.pill).not.toBeNull();
+          if (m.pill!.notHearing) {
+            await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
+            expect({ bg: m.pill!.bg, color: m.pill!.color, border: m.pill!.border }).toEqual({ bg: m.surface, color: m.controlInk, border: `${contrast === "high" ? "3px" : "1px"} ${m.controlInk}` });
+          } else {
+            await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
+            expect({ bg: m.pill!.bg, color: m.pill!.color }).toEqual({ bg: m.pillWash, color: m.pillInk });
+            if (contrast === "high") expect(m.pill!.border).toBe(`2px ${m.edge}`);
           }
-          if (state.name === "calm-quiet") {
-            const card = page.getByTestId("status-quiet");
-            await expect(card.locator("h2")).toHaveText(QUIET_CARD.title);
-            // PM ruling on PR 176: the heading and "Turn up..." always show; on phones at 175-200%
-            // the second sentence may go as a fit step (after the "Hang up if..." card and the
-            // Notes), never the whole text. At 100% the full line shows and no quiet step applies.
-            await expect(card.locator(".status-quiet-fix")).toBeVisible();
-            await expect(card.locator(".status-quiet-fix")).toHaveText(QUIET_CARD.fix);
-            await expect(card.locator(".status-quiet-why")).toHaveText(QUIET_CARD.why);
-            expect(m.drops, `${id}: never the quiet text whole`).not.toContain("drop-quiet-text");
-            if (step.textStep === 0) {
-              await expect(card.locator(".status-quiet-why")).toBeVisible();
-              expect(m.drops, `${id}: the full line at 100%`).not.toContain("short-quiet");
-            } else if (m.drops.includes("short-quiet")) {
-              await expect(card.locator(".status-quiet-why")).toBeHidden();
-            }
-            const look = await card.evaluate((el) => {
-              const cs = getComputedStyle(el);
-              const probe = (v: string) => {
-                const p = document.createElement("span");
-                p.style.color = `var(${v})`;
-                document.body.append(p);
-                const c = getComputedStyle(p).color;
-                p.remove();
-                return c;
-              };
-              return {
-                bg: cs.backgroundColor,
-                color: cs.color,
-                edges: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].join(" "),
-                edgeColor: cs.borderTopColor,
-                radius: cs.borderTopLeftRadius,
-                marks: el.querySelectorAll("svg").length,
-                amber: [probe("--color-careful-bg"), probe("--color-careful-text")],
-                green: [probe("--color-ok-strong"), probe("--color-ok"), probe("--color-ok-strong-text")],
-              };
-            });
-            expect(look).toMatchObject({ bg: m.surface, color: m.ink, edges: `${rule} ${rule} ${rule} ${rule}`, edgeColor: m.ink, radius: "0px", marks: 0 });
-            for (const c of [...look.amber, ...look.green]) expect([look.bg, look.color, look.edgeColor], "no amber or green").not.toContain(c);
-            await expect(page.getByTestId("status-ok")).toHaveCount(0);
-            await expect(page.locator(".status-check")).toHaveCount(0);
-            await expect(page.getByTestId("hearing-line"), "the same words do not repeat at the top").toBeHidden();
-            // Sound returns: straight back to "No warning signs so far".
-            await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("hearing"));
-            await expect(page.getByTestId("status-quiet")).toHaveCount(0);
-            await expect(page.getByTestId("status-ok")).toBeVisible();
-            await expect(page.getByTestId("status-ok")).toContainText("No warning signs");
-          }
-          if (state.name === "calm") {
-            // Designer (PR 176): no visible "Notes" title; the heading stays for screen readers.
-            await expect(page.getByRole("heading", { name: "Notes", exact: true })).toHaveClass(/visually-hidden/);
-            expect(m.okCard).toEqual({ bg: m.surface, top: `3px ${m.okStrong}`, left: "12px" });
-          }
-          if (m.pill) {
-            // The problem pill is PR 177's; its large-print look is keyed on its data-problem.
-            if (m.pill.problem) expect({ bg: m.pill.bg, color: m.pill.color, border: m.pill.border }).toEqual({ bg: m.surface, color: m.ink, border: `${rule} ${m.ink}` });
-            else expect(m.pill.color).toBe(m.onBrand);
-          }
-          if (m.tabActive) expect(m.tabActive).toEqual({ bg: m.ink, color: m.onBrand });
-          if (m.tabOther) expect(m.tabOther).toEqual({ bg: m.surface, color: m.ink, border: `${rule} ${m.ink}` });
-          if (m.reminder) expect(m.reminder).toEqual({ border: `${rule} ${m.ink}`, bg: m.surface });
+          expect(m.tabActive).toBeNull();
+          expect(m.tabOther).toBeNull();
 
-          // Design review F7: inside the STOP panel the focus ring stays white.
+          // Design review F7: the red-card link keeps its white focus ring. V4-4
+          // (PR #346) moves I hung up onto the white action bar, using the
+          // ordinary focus ring (olive / black in high contrast).
           if (state.name === "stop") {
             for (const testId of ["i-hung-up", "false-alarm"]) {
               const b = page.getByTestId(testId);
@@ -244,7 +324,8 @@ for (const size of SIZES)
                 (el as HTMLElement).blur();
                 return r;
               });
-              if (ring.visible) expect(ring, `${testId} ring on STOP red`).toEqual({ color: "rgb(255, 255, 255)", style: "solid", width: "3px", visible: true });
+              const color = testId === "false-alarm" ? "rgb(255, 255, 255)" : contrast === "high" ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)";
+              if (ring.visible) expect(ring, `${testId} ring in STOP`).toEqual({ color, style: "solid", width: "3px", visible: true });
             }
           }
         });
@@ -281,6 +362,6 @@ for (const c of PROBLEM_DURING) {
       return { drops: root.dataset.drops ?? "", fits: root.dataset.fits ?? "" };
     });
     fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(fit, null, 1));
-    if (AFTER) expect(fit.fits, `${id} fits (${fit.drops})`).toBe("true");
+    if (AFTER) await checkCardFit(page, c.level, id);
   });
 }

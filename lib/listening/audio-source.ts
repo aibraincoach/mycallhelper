@@ -27,6 +27,8 @@ export type AudioSource = {
   resume?(): void;
   /** Fixture only: performance.now() at the audio clock's start, for timed proofs. */
   anchor?: number;
+  /** Sample only: resolves once, when the recording has played to its end. Never on stop(). */
+  ended?: Promise<void>;
 };
 
 /** Packet §4.8 e: this browser can't listen at all. */

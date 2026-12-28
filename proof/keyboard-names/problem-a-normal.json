@@ -5,7 +5,7 @@
  "lang": "en",
  "headings": [
   "h1 When something goes wrong",
-  "h2 I can't use the microphone"
+  "h2 I'm sorry — I can't use the microphone."
  ],
  "stops": [
   {
@@ -14,28 +14,48 @@
    "name": "My calls",
    "tag": "a",
    "testid": "top-bar-my-calls",
-   "top": 7,
-   "left": 16,
+   "top": 8,
+   "left": 208,
    "ring": "outline 3px solid"
   },
   {
    "i": 1,
-   "role": "button",
-   "name": "Text size and contrast",
-   "tag": "button",
-   "testid": "text-size-trigger",
-   "top": 7,
-   "left": 330,
+   "role": "link",
+   "name": "Help",
+   "tag": "a",
+   "testid": "top-bar-help",
+   "top": 8,
+   "left": 290,
    "ring": "outline 3px solid"
   },
   {
    "i": 2,
    "role": "button",
+   "name": "Text size, contrast, and language",
+   "tag": "button",
+   "testid": "text-size-trigger",
+   "top": 8,
+   "left": 338,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 3,
+   "role": "button",
    "name": "Try again",
    "tag": "button",
-   "testid": "2",
-   "top": 502,
-   "left": 59,
+   "testid": "problem-try-again",
+   "top": 372,
+   "left": 16,
+   "ring": "outline 3px solid"
+  },
+  {
+   "i": 4,
+   "role": "link",
+   "name": "Go to My calls",
+   "tag": "a",
+   "testid": "problem-go-to-my-calls",
+   "top": 444,
+   "left": 16,
    "ring": "outline 3px solid"
   }
  ],

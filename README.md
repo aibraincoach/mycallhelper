@@ -8,7 +8,7 @@ Put a phone call on speakerphone and My Call Helper:
 - **Warns about scams** as they happen — a pinned **STOP** when the conversation hits a known scam pattern, plus **what to do now**.
 - **Keeps call history**, so past calls and their notes can be reviewed later.
 
-Part of Anti-Scam Tools.
+Made by Hold On, Check First. Part of the AI Braintrust Foundation.
 
 The product spec (screens, copy, behavior, and data) is in [docs/build-packet.md](docs/build-packet.md). Work is tracked as GitHub issues.
 
@@ -57,6 +57,10 @@ AI disclosure: built with AI coding agents (Claude Code via Fireworks Nexus).
    ```
 
    Playwright starts its own dev server with a test `SESSION_SECRET` when one is not set. Keep the provider keys unset for Playwright runs (`OPENAI_API_KEY`, `NEXUS_API_KEY`, `RESEND_API_KEY`): the test server blanks them so no test makes a paid call, and the paid routes are stubbed.
+
+## Checks
+
+Every pull request runs the `build` and `smoke` checks on GitHub's free runners: a type check, a production build, and the specs in `.github/smoke-specs.txt`. The full suite runs in shards on ready pull requests that touch product or test code, nightly on main, and on demand. `tests/ci-baseline-failures.txt` lists failures already on main; a pull request may only make that file shorter. If this repository is ever made private, change the full suite to nightly only, because private repositories meter Actions minutes.
 
 ## Demo
 

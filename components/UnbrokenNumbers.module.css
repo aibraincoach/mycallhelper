@@ -1,0 +1,8 @@
+/* Issues 430, 446: a number span moves whole to the next line when it fits;
+   only wider than a whole line does it break, at a hyphen first, then anywhere. */
+.num {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

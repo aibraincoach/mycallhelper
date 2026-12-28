@@ -68,6 +68,7 @@ export function seededCalls(lang: "en" | "fr" | "es") {
       verdict: "ok" as const,
       reasons: [],
       todoStates: {},
+      summaryFailed: false,
     },
     falseAlarm: {
       ...base,
@@ -92,6 +93,8 @@ export function seededCalls(lang: "en" | "fr" | "es") {
       title: "",
       about: [],
       fullText: "Hello, is this the right number for the dentist?",
+      checked: true,
+      checkedUpTo: "Hello, is this the right number for the dentist?".length,
       verdict: "ok" as const,
       reasons: [],
       todoStates: {},
@@ -156,19 +159,51 @@ export async function midWordBreaksIntl(page: Page): Promise<string[]> {
   });
 }
 
-/** Elements whose text is cut off sideways (clipped overflow), skipping 1px screen-reader-only text. */
+/** Words cut off sideways: each word's own box against the visible edge of a clipping box. */
 export async function clippedText(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("body *")]
-      .filter((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.width <= 2 || r.height <= 2) return false;
-        const cs = getComputedStyle(el);
-        if (cs.display === "none" || cs.visibility === "hidden") return false;
-        if (!/hidden|clip/.test(cs.overflowX)) return false;
-        if (!(el.textContent ?? "").trim()) return false;
-        return el.scrollWidth > el.clientWidth + 1;
-      })
-      .map((el) => `${el.dataset.testid ?? el.className ?? el.tagName} ${el.scrollWidth}/${el.clientWidth}`),
-  );
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const box = el.getBoundingClientRect();
+      if (box.width <= 2 || box.height <= 2) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") continue;
+      if (!/hidden|clip/.test(cs.overflowX)) continue;
+      const left = box.left + el.clientLeft;
+      const right = left + el.clientWidth;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        if (!text.trim()) continue;
+        // Screen-reader text sits in a 1px clipped box. Its layout rect is still
+        // the full word, and an outer overflow:hidden ancestor would call that a cut.
+        let hidden = false;
+        for (let parent = node.parentElement; parent && parent !== el; parent = parent.parentElement) {
+          const parentBox = parent.getBoundingClientRect();
+          if (parentBox.width <= 2 || parentBox.height <= 2) {
+            hidden = true;
+            break;
+          }
+          const parentStyle = getComputedStyle(parent);
+          if (parentStyle.display === "none" || parentStyle.visibility === "hidden") {
+            hidden = true;
+            break;
+          }
+        }
+        if (hidden) continue;
+        const range = document.createRange();
+        const word = /\S+/g;
+        for (let match = word.exec(text); match; match = word.exec(text)) {
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          for (const rect of range.getClientRects()) {
+            if (rect.width < 1 || rect.height < 1) continue;
+            const over = Math.max(rect.right - right, left - rect.left);
+            if (over > 1) found.push(`"${match[0]}" by ${Math.ceil(over)}px`);
+          }
+        }
+      }
+    }
+    return found;
+  });
 }

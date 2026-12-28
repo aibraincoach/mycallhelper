@@ -67,8 +67,8 @@ async function watchStatus(page: Page) {
 }
 const statusSets = (page: Page) => page.evaluate(() => (window as unknown as { __statusSets: string[] }).__statusSets);
 
-/** Calm with one note, then f on its card; returns the call id. */
-async function toCalmF(page: Page, v: (typeof VIEWPORTS)[number], contrast: "normal" | "high" = "normal"): Promise<string> {
+/** Calm with one note, then f on its card; returns the call id. `saidIt` presses "I said it" first (issue 466). */
+async function toCalmF(page: Page, v: (typeof VIEWPORTS)[number], contrast: "normal" | "high" = "normal", saidIt = false): Promise<string> {
   await page.setViewportSize({ width: v.width, height: v.height });
   await seedSettings(page, { textStep: v.textStep, contrast });
   await installFakeCall(page);
@@ -78,6 +78,10 @@ async function toCalmF(page: Page, v: (typeof VIEWPORTS)[number], contrast: "nor
   await expect(page.getByTestId("listening")).toHaveAttribute("data-level", "ok");
   await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-testid="note"]').length), { timeout: 10_000 }).toBe(1);
   const id = (await activeCallId(page))!;
+  if (saidIt) {
+    await page.getByTestId("said-it").evaluate((b: HTMLElement) => b.click());
+    await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+  }
   await phoneStopsMic(page);
   await expect(page.getByTestId("problem-f")).toBeAttached({ timeout: 10_000 });
   await frames(page);
@@ -88,14 +92,19 @@ test.describe("f at calm: the card", () => {
   for (const v of VIEWPORTS)
     for (const contrast of ["normal", "high"] as const) {
       test(`${v.name} ${contrast}: the packet's row f words, Try again on screen, the pill says Problem`, async ({ page }) => {
-        const id = await toCalmF(page, v, contrast);
+        const id = await toCalmF(page, v, contrast, true);
         const card = page.getByTestId("problem-f");
         await expect(card.getByRole("heading", { level: 2 })).toHaveText(F.title);
-        await expect(card.getByRole("button", { name: "Try again" })).toBeInViewport({ ratio: 1 });
+        // Issues 413 and 432: the whole card shows, or "More below" does and leads to Try again.
+        const again = card.getByRole("button", { name: "Try again" });
+        const more = page.getByTestId("more-below").locator("button");
+        const inView = () => again.evaluate((b) => b.getBoundingClientRect().bottom <= window.innerHeight);
+        await expect.poll(async () => (await inView()) !== (await more.isVisible())).toBe(true);
+        const scrolls = await more.isVisible();
         await expect(pill(page)).toHaveAttribute("data-problem", "f");
         await expect(anyCard(page)).toHaveCount(1);
-        // While f shows there is no "No warning signs" status chip.
-        await expect(page.getByTestId("bar-status")).toHaveCount(0);
+        // While f shows the bottom bar never says "No warning signs".
+        await expect(page.getByText("No warning signs")).toHaveCount(0);
         const m = await page.evaluate(() => {
           const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
           const text = root.querySelector<HTMLElement>('[data-testid="problem-f"] .problem-text')!;
@@ -117,20 +126,108 @@ test.describe("f at calm: the card", () => {
         });
         await page.screenshot({ path: path.join(PROOF, `card-f-${v.name}-${contrast}.png`) });
         console.log(`card f ${v.name} ${contrast} | drops: ${m.drops || "none"} | fits ${m.fits} | text shown ${m.textShown}`);
-        // The words are the packet's, whole: f has no short form, so the text is all or (the PM's
-        // last resort for any problem card, review of PR 138) none, never cut.
+        // The words are the packet's, whole, at every size.
+        expect(m.textShown).toBe(true);
         expect(m.textContent).toBe(F.text);
         expect(m.drops.split(" "), "f never takes c and d's short text").not.toContain("short-problem");
-        if (m.textShown) expect(m.textIn, "the text is inside the screen").toBe(true);
+        if (!scrolls) expect(m.textIn, "the text is inside the screen").toBe(true);
         expect(m.titleIn, "the title is inside the screen").toBe(true);
-        expect(m.fits).toBe("true");
+        if (!scrolls) expect(m.fits).toBe("true");
         expect(m.pageScroll, "the page does not scroll").toBeLessThanOrEqual(1);
         expect(m.overflowX).toBeLessThanOrEqual(0);
         // Notes kept, same call.
         expect(await activeCallId(page)).toBe(id);
-        if (v.textStep === 0) expect(m.textShown, "at 100% the whole text shows").toBe(true);
+        for (let i = 0; i < 6 && (await more.isVisible()); i += 1) {
+          await more.click();
+          await page.waitForTimeout(300);
+        }
+        await expect(again).toBeInViewport({ ratio: 0.99 });
       });
     }
+});
+
+/**
+ * The lines of `sel` that can be read now, by index, and how many there are. A line counts when the
+ * top and bottom of its letters are on screen with nothing over them (the bar, the pill, the end of the scroll box).
+ */
+const linesSeen = (page: Page, sel: string) =>
+  page.evaluate((sel) => {
+    const el = document.querySelector<HTMLElement>(sel)!;
+    const lines: { left: number; right: number; top: number; bottom: number }[] = [];
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(texts.currentNode);
+      for (const r of range.getClientRects()) {
+        if (r.width < 1) continue;
+        const same = lines.find((l) => Math.abs(l.top - r.top) < 4);
+        if (same) {
+          same.left = Math.min(same.left, r.left);
+          same.right = Math.max(same.right, r.right);
+        } else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      }
+    }
+    const on = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y);
+      return !!hit && (el.contains(hit) || hit.contains(el));
+    };
+    const seen = lines.flatMap((l, i) =>
+      [l.left + 3, (l.left + l.right) / 2, l.right - 3].every((x) => [0.2, 0.8].every((y) => on(x, l.top + y * (l.bottom - l.top)))) ? [i] : [],
+    );
+    return { seen, of: lines.length };
+  }, sel);
+
+// Issue 466: a stopped microphone while "Say this first" is still up. The card goes under it.
+test.describe("f at calm with the reminder still up", () => {
+  for (const v of VIEWPORTS)
+    test(`${v.name}: the title, every line and Try again come into view, by More below, and so does the note`, async ({ page }) => {
+      const id = await toCalmF(page, v);
+      await expect(page.getByTestId("recording-reminder")).toBeVisible();
+      await expect(page.getByTestId("problem-f").getByRole("heading", { level: 2 })).toHaveText(F.title);
+      await expect(page.locator('[data-testid="problem-f"] .problem-text')).toHaveText(F.text);
+      await page.waitForTimeout(400);
+      const more = page.getByTestId("more-below").locator("button");
+      const parts = {
+        title: '[data-testid="problem-f"] .problem-title',
+        text: '[data-testid="problem-f"] .problem-text',
+        again: '[data-testid="listening-try-again"]',
+      };
+      const read = { title: new Set<number>(), text: new Set<number>(), again: new Set<number>() };
+      const missing = async () => {
+        const left: string[] = [];
+        for (const k of ["title", "text", "again"] as const) {
+          const now = await linesSeen(page, parts[k]);
+          expect(now.of, `${k} has lines`).toBeGreaterThan(0);
+          now.seen.forEach((i) => read[k].add(i));
+          if (read[k].size < now.of) left.push(`${k} ${read[k].size}/${now.of}`);
+        }
+        return left;
+      };
+      let left = await missing();
+      let presses = 0;
+      for (let i = 0; i < 40 && left.length; i += 1) {
+        if (await more.isVisible()) {
+          await more.click();
+          presses += 1;
+          await page.waitForTimeout(400);
+        } else {
+          // Hidden words always have the pill, except where it waits for a button to pass (issue 461).
+          await expect(page.getByTestId("more-below"), `${left.join(", ")} hidden without More below`).toHaveAttribute("data-place", "wait");
+          await page.evaluate(() => [document.querySelector("[data-listening-body]")!, document.scrollingElement!].forEach((el) => (el.scrollTop += 40)));
+          await page.waitForTimeout(80);
+        }
+        left = await missing();
+      }
+      console.log(`f under the reminder ${v.name} | presses ${presses}`);
+      expect(left, "never came into view").toEqual([]);
+      await expect(page.getByTestId("listening-try-again")).toBeEnabled();
+      await page.getByTestId("note").last().evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(200);
+      expect((await linesSeen(page, '[data-testid="note"]')).seen.length, "the note can be read").toBeGreaterThan(0);
+      await expect(page.getByTestId("recording-reminder")).toBeAttached();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(await activeCallId(page)).toBe(id);
+    });
 });
 
 test.describe("f during Be careful and STOP: the pill, no card", () => {
@@ -149,12 +246,15 @@ test.describe("f during Be careful and STOP: the pill, no card", () => {
         await watchStatus(page);
         await phoneStopsMic(page);
         await expect(pill(page)).toHaveAttribute("data-problem", "f", { timeout: 10_000 });
-        await expect(pill(page)).toContainText("Problem");
+        await expect(pill(page)).toHaveText("Not listening");
         await frames(page);
         await expect(anyCard(page)).toHaveCount(0);
         await expect(page.getByTestId(`status-${level}`)).toBeAttached();
         await expect(page.getByTestId("listening")).toHaveAttribute("data-level", level);
-        await expect(page.getByTestId("bar-status")).toHaveCount(0);
+        await expect(page.getByText("No warning signs")).toHaveCount(0);
+        const row = page.getByTestId("not-hearing");
+        await expect(row).toContainText("I can't hear the call right now.");
+        await expect(row.getByRole("button", { name: "Try again" })).toBeEnabled();
         await expect.poll(() => statusSets(page)).toEqual([F.title]);
         expect(await activeCallId(page)).toBe(id);
         await page.screenshot({ path: path.join(PROOF, `pill-f-${level}-${v.name}.png`) });
@@ -312,7 +412,7 @@ test.describe("f's Try again", () => {
             .evaluate((el) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0);
           console.log(`failed text visible ${v.name}: ${failedTextVisible}`);
           expect(failedTextVisible, "the failed text shows where it fits").toBe(true);
-          await expect(page.getByTestId("bar-status")).toHaveCount(0);
+          await expect(page.getByText("No warning signs")).toHaveCount(0);
           expect(await statusSets(page), "the title is said again once").toEqual([F.title]);
           await page.screenshot({ path: path.join(PROOF, `try-again-f-failed-${v.name}.png`) });
         }

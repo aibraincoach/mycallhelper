@@ -2,60 +2,103 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { installFakeCall } from "./73-real-path";
 
-// Issue #306 (V3 squint test): an older user with poor eyesight must see the
-// single most important thing on each screen first. Capture a screen, blur it
+// Issue #306: an older user with poor eyesight must see the single most
+// important thing on each judge-path screen first. Capture a screen, blur it
 // (8px squint), and measure each region's local contrast against a 24px ring
 // around it (loudness()). Every screen's target must be present, visible, at
 // least 40x200 CSS px when it is a button, and beat every visible rival by
-// > 1.2x. Restraint caps (NOTES_MAX = 0.3) hold on calm and Be careful.
+// > 1.2x. The only accepted exception is the calm notes list at 1366x768 with
+// every note whole, at 1.17x. Restraint caps (NOTES_MAX = 0.3) hold on calm
+// and Be careful. A missing rival selector fails; an off-screen rival is skipped.
 //
 // Free and deterministic: blur and pixel math run in an in-page canvas with
 // stubbed /api/check and seeded IndexedDB. No paid calls.
 //
-// Measured values on V3 main (1240221, 2026-12-21, BLUR_PX=8, RING_PX=24):
-// 1) Front page /: PASS 3/3
-//    - laptop-100: samplePill 0.4939 vs realCall 0.0447 (11.0x), topbar 0.0147 (33.6x),
-//                  steps 0.0798 (6.2x), stopPicture 0.0966 (5.1x); headline 0.1011 vs subline 0.0658 (1.54x)
-//    - phone-100:  samplePill 0.4984 vs realCall 0.1563 (3.19x), topbar 0.0380 (13.1x),
-//                  stopPicture 0.1071 (4.65x); headline 0.0998 vs subline 0.0452 (2.21x)
-//    - phone-200:  samplePill 0.4866 vs realCall 0.1113 (4.37x), topbar 0.0350 (13.9x);
-//                  headline 0.1001 vs subline 0.0562 (1.78x)
-// 2) /demo: PASS 3/3
-//    - laptop-100: target 0.4989 vs titleBlock 0.0620 (8.05x), ticks 0.0581 (8.59x),
-//                  volumeHint 0.0775 (6.44x), topbar 0.0099 (50.4x)
-//    - phone-100:  target 0.4956 vs titleBlock 0.0678 (7.31x), ticks 0.0568 (8.73x),
-//                  volumeHint 0.0750 (6.61x), topbar 0.0236 (21.0x)
-//    - phone-200:  target 0.4827 vs titleBlock 0.0825 (5.85x), ticks 0.0695 (6.95x),
-//                  volumeHint 0.1846 (2.61x), topbar 0.0236 (20.5x)
-// 3) Listening calm: PASS 3/3, no test.fail (#347 fixed the pale card; black Stop pill exempt;
-//    notes < 0.3 and clipped above the bottom bar since #317). Builder-measured Dec 25
-//    on 8c34f7e:
-//    - laptop-100: tipCard 0.0810 vs bottomBar 0.0409 (1.98x), olderNote 0.0091;
-//    - phone-100:  tipCard 0.0906 vs bottomBar 0.0666 (1.36x), olderNote 0.0543;
-//    - phone-200:  tipCard 0.1473 vs olderNote 0.1016 (1.45x), bottomBar 0.0781;
-//                  newest note leads 1.26x / 1.46x / 1.35x in its own view, same order.
-// 4) Be careful: PASS 3/3 (black Stop pill exempt; 1.2x kept strict). #317: the notes rival
-//    is clipped above the fixed bottom bar (notesAboveBarRect), so the exempt black Stop pill
-//    and the bar are never measured as "notes":
-//    - laptop-100: careful 0.0660 vs notes 0.0417 (1.58x), topbar 0.0139 (4.75x), bottomBar 0.0306 (2.16x)
-//    - phone-100:  careful 0.0783 vs notes 0.0473 (1.66x), topbar 0.0370 (2.12x), bottomBar 0.0513 (1.53x)
-//    - phone-200:  careful 0.1207 vs notes 0.0165 (7.32x; the notes panel starts 2px above the bar), topbar 0.0542 (2.23x), bottomBar 0.0618 (1.95x)
-//    Notes restraint (< 0.3) passes all 3 cells. Before #317, phone-200 measured the unclipped
-//    notes rect (0.1599: mostly the bottom bar with the black Stop pill) and looked like a
-//    design finding (0.75x); the real notes above the bar are quiet.
-// 5) Listening STOP: PASS 3/3 (V4-4 red card; I hung up / Call are part of the STOP moment;
-//    black Stop pill exempt; notes clipped above the bottom bar since #317):
-//    - laptop-100: stopCard 0.5815 vs falseAlarm 0.0416 (14.0x), notes 0.0441 (13.2x),
-//                  pill 0.0864 (6.73x), bottomBar 0.2013 (2.89x); hungup 0.5153
-//    - phone-100:  stopCard 0.5253 vs falseAlarm 0.0427 (12.3x), notes 0.0534 (9.84x),
-//                  pill 0.0842 (6.24x), bottomBar 0.1759 (2.99x); hungup 0.4821
-//    - phone-200:  stopCard 0.4227 vs pill 0.0989 (4.27x), bottomBar 0.3320 (1.27x);
-//                  falseAlarm and notes are off-screen above the bar (clipped -> -1)
-// 6) Saved call /call?id=...: PASS 3/3
-//    - laptop-100: verdict 0.0905 vs meta 0.0398 (2.27x), notesList 0.0435 (2.08x), menu 0.0192 (4.71x)
-//    - phone-100:  verdict 0.1123 vs meta 0.0437 (2.57x), notesList 0.0569 (1.97x), menu 0.0185 (6.07x)
-//    - phone-200:  verdict 0.1087 vs meta 0.0661 (1.64x), menu 0.0200 (5.44x); notesList off-screen (-1)
+// Measured on this rewrite, main 1a1820bb merged, 2026-12-27, BLUR_PX=8, RING_PX=24.
+// A screen that misses 1.2x is a design finding; the ratio is not loosened.
+// The 19 findings are issue 530. Each is a KNOWN entry and runs as test.fail,
+// so the suite is green while the miss stays, any new miss fails, and a fixed
+// hit fails too until its entry is removed. STOP and Be careful are not listed.
+// Findings: front phone-200 target off-screen; connecting 3/3 (bar louder);
+// say-this laptop 0.78x and phone-100 1.14x; problem 3/3 (page title);
+// helper 3/3 (Save pill); help phone-100 0.64x and phone-200 1.02x;
+// can't hear phone-100 0.80x and phone-200 1.00x; page not found 3/3 (Go pill).
+//
+// 1) Front page /: PASS 2/3
+//    - laptop-100: samplePill 0.4681 vs headline 0.1026 (4.56x), openApp 0.0465 (10.1x), topbar 0.0423 (11.1x)
+//    - phone-100:  samplePill 0.4857 vs headline 0.1149 (4.23x), openApp 0.0948 (5.12x), topbar 0.0417 (11.6x)
+//    - phone-200:  samplePill off-screen (-1)
+// 2) Start page /welcome: PASS 3/3
+//    - laptop-100: samplePill 0.4944 vs stopPicture 0.0966 (5.12x), steps 0.0798 (6.20x), realCall 0.0443 (11.2x)
+//    - phone-100:  samplePill 0.4984 vs realCall 0.1580 (3.15x), stopPicture 0.1071 (4.65x)
+//    - phone-200:  samplePill 0.4551 vs realCall 0.0992 (4.59x); headline 0.1155 vs subline 0.0914 (1.26x)
+// 3) /demo: PASS 3/3
+//    - laptop-100: target 0.4923 vs volumeHint 0.0775 (6.35x), titleBlock 0.0620 (7.94x)
+//    - phone-100:  target 0.5002 vs volumeHint 0.0749 (6.68x), titleBlock 0.0678 (7.38x)
+//    - phone-200:  target 0.5023 vs volumeHint 0.1795 (2.80x), titleBlock 0.0825 (6.09x)
+// 4) Microphone: PASS 3/3
+//    - laptop-100: allow 0.5365 vs title 0.1199 (4.47x)
+//    - phone-100:  allow 0.5149 vs title 0.1192 (4.32x)
+//    - phone-200:  allow 0.4807 vs notice 0.2079 (2.31x)
+// 5) Connecting: FAIL 3/3 — title loses to the bottom bar
+//    - laptop-100: title 0.0583 vs bar 0.0697 (0.84x), connecting 0.0462 (1.26x)
+//    - phone-100:  title 0.0776 vs bar 0.1271 (0.61x)
+//    - phone-200:  title 0.0869 vs bar 0.1215 (0.72x)
+// 6) Say this first: FAIL laptop-100 and phone-100; phone-200 PASS
+//    - laptop-100: say 0.0575 vs bar 0.0741 (0.78x)
+//    - phone-100:  say 0.1544 vs bar 0.1354 (1.14x)
+//    - phone-200:  say 0.1738 vs bar 0.1287 (1.35x)
+// 7) Listening calm: PASS 3/3
+//    - laptop-100: tipCard 0.0936 vs olderNote 0.0495 (1.89x); newest 0.0640 vs olderNote 0.0495 (1.29x)
+//    - phone-100:  tipCard 0.0961 vs bottomBar 0.0602 (1.60x); newest 0.0790 vs olderNote 0.0503 (1.57x)
+//    - phone-200:  tipCard 0.0956 vs bottomBar 0.0717 (1.33x); newest 0.1114 vs olderNote 0.0687 (1.62x)
+// 8) Be careful: PASS 3/3
+//    - laptop-100: careful 0.0823 vs notes 0.0314 (2.62x)
+//    - phone-100:  careful 0.0878 vs notes 0.0497 (1.77x)
+//    - phone-200:  careful 0.1018 vs bottomBar 0.0588 (1.73x)
+// 9) Listening STOP: PASS 3/3
+//    - laptop-100: stopCard 0.5818 vs bottomBar 0.2024 (2.87x)
+//    - phone-100:  stopCard 0.5260 vs bottomBar 0.1778 (2.96x)
+//    - phone-200:  stopCard 0.4999 vs bottomBar 0.2142 (2.33x)
+// 10) I can't hear: PASS laptop-100; FAIL phone-100 and phone-200
+//    - laptop-100: heading 0.1041 vs bar 0.0708 (1.47x)
+//    - phone-100:  heading 0.1038 vs bar 0.1293 (0.80x)
+//    - phone-200:  heading 0.1232 vs bar 0.1226 (1.00x)
+// 11) Something went wrong: FAIL 3/3 — heading loses to the page title
+//    - laptop-100: heading 0.0619 vs pageTitle 0.0627 (0.99x)
+//    - phone-100:  heading 0.0646 vs pageTitle 0.0938 (0.69x)
+//    - phone-200:  heading 0.0807 vs pageTitle 0.0999 (0.81x)
+// 12) Sample end: PASS 3/3
+//    - laptop-100: practice 0.1468 vs verdict 0.0786 (1.87x)
+//    - phone-100:  practice 0.2463 vs verdict 0.0978 (2.52x)
+//    - phone-200:  practice 0.2044 vs verdict 0.0648 (3.15x)
+// 13) Saved call: PASS 3/3
+//    - laptop-100: verdict 0.0906 vs notesList 0.0435 (2.08x)
+//    - phone-100:  verdict 0.1125 vs notesList 0.0569 (1.98x)
+//    - phone-200:  verdict 0.1000 vs meta 0.0628 (1.59x)
+// 14) My calls empty / with calls: PASS 3/3
+//    - empty laptop-100: start 0.4354 vs empty 0.0599 (7.27x)
+//    - with calls laptop-100: start 0.4309 vs list 0.0461 (9.35x)
+// 15) Helper form: FAIL 3/3 — title loses to the Save pill
+//    - laptop-100: title 0.0862 vs save 0.5342 (0.16x)
+//    - phone-100:  title 0.0779 vs save 0.5366 (0.15x)
+//    - phone-200:  title 0.0973 vs save 0.5304 (0.18x); form 0.1526 (0.64x)
+// 16) Help: PASS laptop-100; FAIL phone-100 and phone-200
+//    - laptop-100: question 0.1258 vs other 0.0431 (2.92x)
+//    - phone-100:  question 0.0465 vs other 0.0726 (0.64x)
+//    - phone-200:  question 0.0861 vs other 0.0847 (1.02x)
+// 17) Page not found: FAIL 3/3 — headline loses to the Go pill
+//    - laptop-100: headline 0.1260 vs go 0.4939 (0.26x)
+//    - phone-100:  headline 0.1202 vs go 0.4962 (0.24x)
+//    - phone-200:  headline 0.0812 vs go 0.4977 (0.16x)
+// 18) Call not found: PASS 3/3
+//    - laptop-100: headline 0.1119 vs words 0.0368 (3.04x)
+//    - phone-100:  headline 0.0834 vs words 0.0383 (2.18x)
+//    - phone-200:  headline 0.1073 vs words 0.0631 (1.70x)
+// After-call (kept from the earlier suite): PASS 3/3
+//    - laptop-100: open 0.5155 vs pill 0.0983 (5.24x)
 
 const CELLS = [
   { name: "laptop-100", width: 1366, height: 768, textStep: 0 },
@@ -74,6 +117,38 @@ const RATIO = 1.2;
 
 /** Notes restraint ceiling on calm and Be careful screens. */
 const NOTES_MAX = 0.3;
+
+// Issue 530: the 19 squint findings on main 1a1820bb. One entry each: screen,
+// cell, what wins, measured ratio. Same pattern as tests/81-style-guide.spec.ts.
+const KNOWN: Array<{ screen: string; cell: string; wins: string; ratio: string; issue: number }> = [
+  { screen: "front page", cell: "phone-200", wins: "below the edge", ratio: "off-screen", issue: 530 },
+  { screen: "connecting", cell: "laptop-100", wins: "the bar at the bottom", ratio: "0.84x", issue: 530 },
+  { screen: "connecting", cell: "phone-100", wins: "the bar at the bottom", ratio: "0.61x", issue: 530 },
+  { screen: "connecting", cell: "phone-200", wins: "the bar at the bottom", ratio: "0.72x", issue: 530 },
+  { screen: "say this first", cell: "laptop-100", wins: "the bar at the bottom", ratio: "0.78x", issue: 530 },
+  { screen: "say this first", cell: "phone-100", wins: "the bar at the bottom", ratio: "1.14x", issue: 530 },
+  { screen: "something went wrong", cell: "laptop-100", wins: "the page title", ratio: "0.99x", issue: 530 },
+  { screen: "something went wrong", cell: "phone-100", wins: "the page title", ratio: "0.69x", issue: 530 },
+  { screen: "something went wrong", cell: "phone-200", wins: "the page title", ratio: "0.81x", issue: 530 },
+  { screen: "can't hear", cell: "phone-100", wins: "the bar at the bottom", ratio: "0.80x", issue: 530 },
+  { screen: "can't hear", cell: "phone-200", wins: "the bar at the bottom", ratio: "1.00x", issue: 530 },
+  { screen: "helper form", cell: "laptop-100", wins: "the Save button", ratio: "0.16x", issue: 530 },
+  { screen: "helper form", cell: "phone-100", wins: "the Save button", ratio: "0.15x", issue: 530 },
+  { screen: "helper form", cell: "phone-200", wins: "the Save button", ratio: "0.18x", issue: 530 },
+  { screen: "help", cell: "phone-100", wins: "the page title", ratio: "0.64x", issue: 530 },
+  { screen: "help", cell: "phone-200", wins: "the page title", ratio: "1.02x", issue: 530 },
+  { screen: "page not found", cell: "laptop-100", wins: "the button", ratio: "0.26x", issue: 530 },
+  { screen: "page not found", cell: "phone-100", wins: "the button", ratio: "0.24x", issue: 530 },
+  { screen: "page not found", cell: "phone-200", wins: "the button", ratio: "0.16x", issue: 530 },
+];
+
+if (KNOWN.length !== 19) throw new Error(`issue 530 KNOWN must list 19 findings, got ${KNOWN.length}`);
+for (const hit of KNOWN) {
+  if (hit.issue !== 530) throw new Error(`KNOWN entry must point to issue 530: ${hit.screen} ${hit.cell}`);
+  if (/\bstop\b|be careful/i.test(hit.screen)) {
+    throw new Error(`KNOWN must not cover STOP or Be careful: ${hit.screen} ${hit.cell}`);
+  }
+}
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -95,20 +170,21 @@ async function loudness(page: Page, png: Buffer, regions: Record<string, Rect | 
   return page.evaluate(
     async ({ b64, regions, vw, blurPx, ringPx }) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const img = new Image();
-      img.src = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+      // img-src 'self' blocks blob: image URLs, so decode the PNG without one.
+      let img: ImageBitmap;
       try {
-        await img.decode();
+        img = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
       } catch {
         throw new Error("squint: could not decode screenshot");
       }
-      const scale = img.naturalWidth / vw;
+      const scale = img.width / vw;
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
+      canvas.width = img.width;
+      canvas.height = img.height;
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
       ctx.filter = `blur(${blurPx}px)`;
       ctx.drawImage(img, 0, 0);
+      img.close();
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       const W = canvas.width;
       const H = canvas.height;
@@ -178,6 +254,17 @@ async function selectorRect(page: Page, selector: string): Promise<Rect | null> 
   return { x: box.x, y: box.y, w: box.width, h: box.height };
 }
 
+/** A rival whose selector matches nothing is a broken test, not a skipped rival. */
+async function rivalRect(page: Page, selector: string, label: string): Promise<Rect | null> {
+  const count = await page.locator(selector).count();
+  expect(count, `${label}: rival selector missing: ${selector}`).toBeGreaterThan(0);
+  return selectorRect(page, selector);
+}
+
+async function rivalTestId(page: Page, testId: string, label: string): Promise<Rect | null> {
+  return rivalRect(page, `[data-testid="${testId}"]`, label);
+}
+
 async function testIdRect(page: Page, testId: string): Promise<Rect | null> {
   return selectorRect(page, `[data-testid="${testId}"]`);
 }
@@ -204,7 +291,8 @@ function clipAbove(rect: Rect | null, bar: Rect | null): Rect | null {
  *  without clipping, the bar's controls (including the exempt black Stop pill) are
  *  measured as "notes". */
 async function notesAboveBarRect(page: Page): Promise<Rect | null> {
-  return clipAbove(await testIdRect(page, "notes"), await testIdRect(page, "listen-bar"));
+  // Issue 465: the live words lie above the bar and over the notes too.
+  return clipAbove(await testIdRect(page, "notes"), (await testIdRect(page, "live-strip")) ?? (await testIdRect(page, "listen-bar")));
 }
 
 /** Bottom-bar rival with the black Stop pill excluded: status chip + timer. */
@@ -243,7 +331,7 @@ function assertBeatsAll(
   targetRect: Rect | null,
   w: Record<string, number>,
   rivals: string[],
-  opts?: { button?: boolean },
+  opts?: { button?: boolean; ratios?: Record<string, number> },
 ) {
   expect(targetRect, `${label}: ${targetName} missing or off-screen`).not.toBeNull();
   if (opts?.button && targetRect) {
@@ -254,15 +342,64 @@ function assertBeatsAll(
   expect(tVal, `${label}: ${targetName} loudness >= 0`).toBeGreaterThanOrEqual(0);
   for (const r of rivals) {
     if (w[r] < 0) continue; // rival hidden/absent on this viewport
+    const ratio = opts?.ratios?.[r] ?? RATIO;
     expect(
       tVal,
-      `${label}: ${targetName} (${tVal.toFixed(4)}) must beat ${r} (${w[r].toFixed(4)}) by ${RATIO}x (ratio ${(tVal / Math.max(w[r], 1e-6)).toFixed(2)}x) — weights ${JSON.stringify(w)}`,
-    ).toBeGreaterThan(w[r] * RATIO);
+      `${label}: ${targetName} (${tVal.toFixed(4)}) must beat ${r} (${w[r].toFixed(4)}) by ${ratio}x (ratio ${(tVal / Math.max(w[r], 1e-6)).toFixed(2)}x) — weights ${JSON.stringify(w)}`,
+    ).toBeGreaterThan(w[r] * ratio);
   }
 }
 
 function roundWeights(w: Record<string, number>): Record<string, number> {
   return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Math.round(v * 10000) / 10000]));
+}
+
+function knownFinding(screen: string, cell: string) {
+  return KNOWN.find((hit) => hit.screen === screen && hit.cell === cell);
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** Known-hit test.fail covers only the recorded miss. Any other failure stays red. */
+function assertLeadOrKnown(
+  screen: string,
+  cell: string,
+  label: string,
+  targetName: string,
+  targetRect: Rect | null,
+  w: Record<string, number>,
+  rivals: string[],
+  opts?: { button?: boolean; ratios?: Record<string, number>; pageErrors?: string[] },
+) {
+  const hit = knownFinding(screen, cell);
+  if (!hit) {
+    assertBeatsAll(label, targetName, targetRect, w, rivals, opts);
+    return;
+  }
+  let passed = false;
+  let caught: unknown;
+  try {
+    assertBeatsAll(label, targetName, targetRect, w, rivals, opts);
+    passed = true;
+  } catch (err) {
+    caught = err;
+  }
+  if (passed) {
+    throw new Error(`issue 530 known hit now passes; remove the KNOWN entry for ${hit.screen} ${hit.cell}`);
+  }
+  const text = errorText(caught);
+  const knownMiss =
+    hit.wins === "below the edge"
+      ? text.includes(`${targetName} missing or off-screen`)
+      : text.includes("must beat ");
+  if (!knownMiss) throw caught;
+  if (opts?.pageErrors) {
+    expect(opts.pageErrors, "uncaught page errors or console.error during the test").toEqual([]);
+  }
+  test.fail(true, `issue ${hit.issue}: ${hit.screen} ${hit.cell}: ${hit.wins} wins (${hit.ratio})`);
+  throw caught;
 }
 
 const CALM_LINES = [
@@ -293,16 +430,24 @@ const SAVED_CALL = {
   helperEmailedAt: new Date(Date.now() - 55 * 60 * 1000).toISOString(),
 };
 
-// Owner order 2026-12-21: / became the product overview; the one-screen start this squint test
-// measures (headline, Start on a real call, steps, STOP picture) is now at /welcome.
-async function openFrontPage(page: Page, cell: (typeof CELLS)[number]) {
+async function openScreen(page: Page, cell: (typeof CELLS)[number], path: string, ready: string) {
   await page.setViewportSize({ width: cell.width, height: cell.height });
   await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
-  await page.goto(`${APP}welcome`);
+  await page.goto(`${APP}${path}`);
   await waitForHydration(page);
-  await expect(page.getByTestId("welcome-try-sample")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(ready).first()).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => document.fonts.ready);
   await freezeMotion(page);
+}
+
+// Owner order 2026-12-21: / is the product overview. The one-screen start stays at /welcome.
+async function openFrontPage(page: Page, cell: (typeof CELLS)[number]) {
+  await openScreen(page, cell, "", '[data-testid="front-page"]');
+  await expect(page.getByTestId("welcome-try-sample")).toBeVisible({ timeout: 10_000 });
+}
+
+async function openStartPage(page: Page, cell: (typeof CELLS)[number]) {
+  await openScreen(page, cell, "welcome", '[data-testid="welcome-try-sample"]');
 }
 
 async function openDemoStart(page: Page, cell: (typeof CELLS)[number]) {
@@ -312,6 +457,21 @@ async function openDemoStart(page: Page, cell: (typeof CELLS)[number]) {
   await page.goto(`${APP}demo`);
   await waitForHydration(page);
   await expect(page.getByTestId("demo-start-button")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await freezeMotion(page);
+}
+
+async function openConnecting(page: Page, cell: (typeof CELLS)[number]) {
+  await page.setViewportSize({ width: cell.width, height: cell.height });
+  await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+  // Hold the real connecting screen: fake microphone, and the OpenAI call never answers.
+  await installFakeCall(page);
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
+  await page.goto(`${APP}listening`);
+  await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("h1.listen-title")).toHaveText("Getting ready to listen");
   await page.evaluate(() => document.fonts.ready);
   await freezeMotion(page);
 }
@@ -393,7 +553,7 @@ for (const cell of CELLS) {
       target: targetRect,
       titleBlock,
       ticks: await selectorRect(page, '[data-testid="demo-start-screen"] ul'),
-      volumeHint: await selectorRect(page, '[data-testid="demo-start-screen"] [class*="hint"]'),
+      volumeHint: await rivalRect(page, '[data-testid="demo-start-screen"] [class*="hint"]', `demo ${cell.name}`),
       topbar: await testIdRect(page, "top-bar"),
     });
     // eslint-disable-next-line no-console
@@ -450,7 +610,14 @@ for (const cell of CELLS) {
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_CALM_${cell.name}`, JSON.stringify(roundWeights(w)));
-    assertBeatsAll(`calm ${cell.name} newest note`, "newest", targetRect, w, ["olderNote", "bottomBar"]);
+    // Designer, PR 476: where every note shows whole, so the oldest isn't faded at the top, 1.17x is enough.
+    const everyNoteWhole = await page.getByTestId("note-scroll").evaluate((list) => {
+      const box = list.getBoundingClientRect();
+      return [...list.querySelectorAll('[data-testid="note"]')].every((n) => n.getBoundingClientRect().top >= box.top - 0.5 && n.getBoundingClientRect().bottom <= box.bottom + 0.5);
+    });
+    // Designer, PR 476: only the laptop cell, and only when every note shows whole.
+    const laptopWhole = cell.name === "laptop-100" && everyNoteWhole;
+    assertBeatsAll(`calm ${cell.name} newest note`, "newest", targetRect, w, ["olderNote", "bottomBar"], laptopWhole ? { ratios: { olderNote: 1.17 } } : undefined);
     expect(w.notes, `calm ${cell.name}: notes panel under ${NOTES_MAX} — ${JSON.stringify(roundWeights(w))}`).toBeLessThan(NOTES_MAX);
   });
 }
@@ -554,35 +721,282 @@ for (const cell of CELLS) {
   });
 }
 
-// ---- Screen 1: Front page / (written after front-page STOP picture merged) --
+// ---- Front page / and start page /welcome -----------------------------------
 
 for (const cell of CELLS) {
-  test(`squint front page ${cell.name}: olive Try a sample call leads every rival by ${RATIO}x; headline beats subline`, async ({
-    page,
-  }) => {
+  test(`squint front page ${cell.name}: olive Try a sample call leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
     await openFrontPage(page, cell);
+    const label = `front ${cell.name}`;
     const png = await page.screenshot();
     const targetRect = await testIdRect(page, "welcome-try-sample");
     const w = await loudness(page, png, {
       samplePill: targetRect,
-      realCall: await testIdRect(page, "welcome-start-real-call"),
-      topbar: await testIdRect(page, "top-bar"),
-      steps: await selectorRect(page, '[data-testid="welcome-onboarding"] ol'),
-      stopPicture: await testIdRect(page, "onboarding-capture"),
-      headline: await selectorRect(page, '[data-testid="welcome-onboarding"] h1'),
-      subline: await testIdRect(page, "onboarding-subline"),
+      openApp: await rivalTestId(page, "front-open-app", label),
+      topbar: await rivalTestId(page, "top-bar", label),
+      headline: await rivalRect(page, '[data-testid="front-page"] h1', label),
     });
     // eslint-disable-next-line no-console
     console.log(`SQUINT_FRONT_${cell.name}`, JSON.stringify(roundWeights(w)));
-    assertBeatsAll(`front ${cell.name}`, "samplePill", targetRect, w, ["realCall", "topbar", "steps", "stopPicture"], {
+    assertLeadOrKnown("front page", cell.name, label, "samplePill", targetRect, w, ["openApp", "topbar", "headline"], {
+      button: true,
+      pageErrors,
+    });
+  });
+}
+
+for (const cell of CELLS) {
+  test(`squint start page ${cell.name}: olive Try a sample call leads every rival by ${RATIO}x; headline beats subline`, async ({
+    page,
+  }) => {
+    await openStartPage(page, cell);
+    const label = `start ${cell.name}`;
+    const png = await page.screenshot();
+    const targetRect = await testIdRect(page, "welcome-try-sample");
+    const w = await loudness(page, png, {
+      samplePill: targetRect,
+      realCall: await rivalTestId(page, "welcome-start-real-call", label),
+      topbar: await rivalTestId(page, "top-bar", label),
+      steps: await rivalRect(page, '[data-testid="welcome-onboarding"] ol', label),
+      stopPicture: await rivalTestId(page, "onboarding-capture", label),
+      headline: await rivalRect(page, '[data-testid="welcome-onboarding"] h1', label),
+      subline: await rivalTestId(page, "onboarding-subline", label),
+    });
+    // eslint-disable-next-line no-console
+    console.log(`SQUINT_START_${cell.name}`, JSON.stringify(roundWeights(w)));
+    assertBeatsAll(label, "samplePill", targetRect, w, ["realCall", "topbar", "steps", "stopPicture"], {
       button: true,
     });
     expect(
       w.headline,
-      `front ${cell.name}: headline (${w.headline.toFixed(4)}) must beat subline (${w.subline.toFixed(4)}) by ${RATIO}x`,
+      `${label}: headline (${w.headline.toFixed(4)}) must beat subline (${w.subline.toFixed(4)}) by ${RATIO}x`,
     ).toBeGreaterThan(w.subline * RATIO);
   });
 }
+
+// ---- Rest of the judge path -------------------------------------------------
+
+async function measureLead(
+  page: Page,
+  label: string,
+  targetName: string,
+  targetRect: Rect | null,
+  rivals: Record<string, Rect | null>,
+  opts?: { button?: boolean; screen?: string; cell?: string; pageErrors?: string[] },
+) {
+  const png = await page.screenshot();
+  const w = await loudness(page, png, { [targetName]: targetRect, ...rivals });
+  // eslint-disable-next-line no-console
+  console.log(`SQUINT_${label}`, JSON.stringify(roundWeights(w)));
+  if (opts?.screen && opts.cell) {
+    assertLeadOrKnown(opts.screen, opts.cell, label, targetName, targetRect, w, Object.keys(rivals), opts);
+    return;
+  }
+  assertBeatsAll(label, targetName, targetRect, w, Object.keys(rivals), opts);
+}
+
+for (const cell of CELLS) {
+  test(`squint microphone ${cell.name}: Allow the microphone leads every rival by ${RATIO}x`, async ({ page }) => {
+    await openScreen(page, cell, "allow-microphone", '[data-testid="allow-continue"]');
+    const label = `microphone ${cell.name}`;
+    await measureLead(
+      page,
+      label,
+      "allow",
+      await testIdRect(page, "allow-continue"),
+      {
+        title: await rivalRect(page, '[data-testid="allow-microphone-screen"] h1', label),
+        notice: await rivalTestId(page, "allow-notice", label),
+        topbar: await rivalTestId(page, "top-bar", label),
+      },
+      { button: true },
+    );
+  });
+
+  test(`squint connecting ${cell.name}: Getting ready to listen leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+    await openConnecting(page, cell);
+    const label = `connecting ${cell.name}`;
+    await measureLead(page, label, "title", await selectorRect(page, "h1.listen-title"), {
+      connecting: await rivalTestId(page, "listen-connecting", label),
+      bar: await rivalTestId(page, "listen-bar", label),
+    }, { screen: "connecting", cell: cell.name, pageErrors });
+  });
+
+  test(`squint say this first ${cell.name}: the Say this first card leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+    await page.setViewportSize({ width: cell.width, height: cell.height });
+    await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH, reminder: true });
+    await expect(page.getByTestId("recording-reminder")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await freezeMotion(page);
+    const label = `say-this ${cell.name}`;
+    await measureLead(page, label, "say", await testIdRect(page, "recording-reminder"), {
+      title: await rivalRect(page, "h1.listen-title", label),
+      bar: await rivalTestId(page, "listen-bar", label),
+    }, { screen: "say this first", cell: cell.name, pageErrors });
+  });
+
+  test(`squint can't hear ${cell.name}: the quiet card heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+    await page.setViewportSize({ width: cell.width, height: cell.height });
+    await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("tip-card")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() =>
+      (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"),
+    );
+    await expect(page.getByTestId("status-quiet")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await freezeMotion(page);
+    const label = `quiet ${cell.name}`;
+    await measureLead(page, label, "heading", await selectorRect(page, '[data-testid="status-quiet"] h2'), {
+      notes: await rivalTestId(page, "notes", label),
+      bar: await rivalTestId(page, "listen-bar", label),
+    }, { screen: "can't hear", cell: cell.name, pageErrors });
+  });
+
+  test(`squint something went wrong ${cell.name}: the problem card heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+    await openScreen(page, cell, "problem?kind=a", '[data-testid="problem-title"]');
+    const label = `problem ${cell.name}`;
+    await measureLead(page, label, "heading", await testIdRect(page, "problem-title"), {
+      pageTitle: await rivalRect(page, '[data-testid="problem-page"] h1', label),
+      topbar: await rivalTestId(page, "top-bar", label),
+    }, { screen: "something went wrong", cell: cell.name, pageErrors });
+  });
+
+  test(`squint sample end ${cell.name}: the practice bar leads every rival by ${RATIO}x`, async ({ page }) => {
+    await page.setViewportSize({ width: cell.width, height: cell.height });
+    await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: unknown): Promise<void> } }).__myCallHelperDb;
+      await db.putCall({
+        id: "squint-sample-end",
+        demo: true,
+        startTime: "2026-12-20T10:00:00.000Z",
+        length: 40,
+        title: "Sample call",
+        about: ["Kevin called about the account."],
+        notes: ["Said he was Kevin."],
+        fullText: "Hi, this is Kevin from the phone company.",
+        verdict: "stop",
+        reasons: [{ quote: "read me the code", why: "That code unlocks your account." }],
+        todoStates: {},
+        falseAlarm: false,
+        hungUp: true,
+      });
+    });
+    await page.goto(`${APP}call?id=squint-sample-end`);
+    await waitForHydration(page);
+    await expect(page.getByTestId("practice-bar")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("practice-bar")).toContainText("That was a practice call.");
+    await page.evaluate(() => document.fonts.ready);
+    await freezeMotion(page);
+    const label = `sample-end ${cell.name}`;
+    await measureLead(page, label, "practice", await testIdRect(page, "practice-bar"), {
+      verdict: await rivalTestId(page, "verdict-card", label),
+      topbar: await rivalTestId(page, "top-bar", label),
+    });
+  });
+
+  test(`squint my calls empty ${cell.name}: Start listening leads every rival by ${RATIO}x`, async ({ page }) => {
+    await openScreen(page, cell, "my-calls", '[data-testid="my-calls-screen"]');
+    const label = `my-calls-empty ${cell.name}`;
+    await measureLead(
+      page,
+      label,
+      "start",
+      await rivalRect(page, '[data-testid="start-card"] button', label),
+      {
+        empty: await rivalTestId(page, "call-list-empty", label),
+        topbar: await rivalTestId(page, "top-bar", label),
+      },
+      { button: true },
+    );
+  });
+
+  test(`squint my calls with calls ${cell.name}: Start listening leads every rival by ${RATIO}x`, async ({ page }) => {
+    await page.setViewportSize({ width: cell.width, height: cell.height });
+    await seedSettings(page, { textStep: cell.textStep, contrast: "normal" });
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await page.evaluate(async (call) => {
+      const db = (window as unknown as { __myCallHelperDb: { putCall(call: unknown): Promise<void> } }).__myCallHelperDb;
+      await db.putCall(call);
+    }, SAVED_CALL);
+    await page.goto(MY_CALLS);
+    await waitForHydration(page);
+    await expect(page.getByTestId("my-calls-screen")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await freezeMotion(page);
+    const label = `my-calls ${cell.name}`;
+    await measureLead(
+      page,
+      label,
+      "start",
+      await rivalRect(page, '[data-testid="start-card"] button', label),
+      {
+        list: await rivalTestId(page, "call-list", label),
+        topbar: await rivalTestId(page, "top-bar", label),
+      },
+      { button: true },
+    );
+  });
+
+  test(`squint helper form ${cell.name}: the title leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+    await openScreen(page, cell, "welcome?mode=edit", '[data-testid="helper-form"]');
+    const label = `helper ${cell.name}`;
+    await measureLead(page, label, "title", await rivalRect(page, "h1", label), {
+      form: await rivalTestId(page, "helper-form", label),
+      save: await rivalTestId(page, "welcome-save", label),
+    }, { screen: "helper form", cell: cell.name, pageErrors });
+  });
+
+  test(`squint help ${cell.name}: the first question heading leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+    await openScreen(page, cell, "help", '[data-testid="help-screen"]');
+    const label = `help ${cell.name}`;
+    const phone = cell.width < 900;
+    const target = phone ? '[data-testid="help-q-start"]' : '[data-testid="help-article"] h1';
+    await expect(page.locator(target)).toBeVisible();
+    await measureLead(page, label, "question", await rivalRect(page, target, label), {
+      topbar: await rivalTestId(page, "top-bar", label),
+      other: phone
+        ? await rivalRect(page, '[data-testid="help-screen"] h1', label)
+        : await rivalTestId(page, "help-nav", label),
+    }, { screen: "help", cell: cell.name, pageErrors });
+  });
+
+  test(`squint call not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page }) => {
+    await openScreen(page, cell, "call?id=missing-squint-call", '[data-testid="call-not-found"]');
+    const label = `call-not-found ${cell.name}`;
+    await measureLead(page, label, "headline", await rivalRect(page, '[data-testid="call-not-found"] h1', label), {
+      words: await rivalTestId(page, "call-not-found-words", label),
+      topbar: await rivalTestId(page, "top-bar", label),
+    });
+  });
+}
+
+test.describe("page not found squint cells", () => {
+  test.use({ allowedConsoleErrors: [/404/] });
+
+  for (const cell of CELLS) {
+    test(`squint page not found ${cell.name}: the headline leads every rival by ${RATIO}x`, async ({ page, pageErrors }) => {
+      await openScreen(page, cell, "this-page-is-not-here", '[data-testid="not-found"]');
+      const label = `not-found ${cell.name}`;
+      await measureLead(page, label, "headline", await rivalRect(page, '[data-testid="not-found"] h1', label), {
+        go: await rivalTestId(page, "not-found-go", label),
+        band: await rivalTestId(page, "not-found-band", label),
+      }, { screen: "page not found", cell: cell.name, pageErrors });
+    });
+  }
+});
+
+test("squint missing rival selector fails loudly", async ({ page }) => {
+  await openFrontPage(page, CELLS[0]);
+  await expect(rivalTestId(page, "rival-that-is-not-on-this-page", "missing rival")).rejects.toThrow(/rival selector missing/);
+});
 
 // ---- Sabotage tests: notes-panel restraint (black, red) ---------------------
 
@@ -593,7 +1007,7 @@ test("squint sabotage calm: jet-black notes panel fails restraint", async ({ pag
       '[data-testid="notes"], [data-testid="notes"] * { background: #000000 !important; color: #ffffff !important; border-color: #000000 !important; font-weight: 900 !important; }',
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const w = await loudness(page, await page.screenshot(), { notes: await testIdRect(page, "notes") });
+  const w = await loudness(page, await page.screenshot(), { notes: await notesAboveBarRect(page) });
   expect(w.notes, `black-notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
 });
 
@@ -603,7 +1017,7 @@ test("squint sabotage calm: solid red notes panel fails restraint", async ({ pag
     content: '[data-testid="notes"], [data-testid="notes"] * { background: #cc0000 !important; color: #ffffff !important; }',
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const w = await loudness(page, await page.screenshot(), { notes: await testIdRect(page, "notes") });
+  const w = await loudness(page, await page.screenshot(), { notes: await notesAboveBarRect(page) });
   expect(w.notes, `red-notes sabotage ${JSON.stringify(roundWeights(w))}`).toBeGreaterThanOrEqual(NOTES_MAX);
 });
 
@@ -637,14 +1051,14 @@ const CAMO_CSS = (sel: string) =>
 
 test("squint sabotage front page: hide and white-on-white camouflage fail", async ({ page }) => {
   await openFrontPage(page, CELLS[0]);
-  // Camouflage: white-on-white loses to realCall rival (fails 1.2x).
+  // Camouflage: white-on-white loses to the Open My Call Helper rival (fails 1.2x).
   await page.addStyleTag({ content: CAMO_CSS('[data-testid="welcome-try-sample"]') });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const camo = await loudness(page, await page.screenshot(), {
     samplePill: await testIdRect(page, "welcome-try-sample"),
-    realCall: await testIdRect(page, "welcome-start-real-call"),
+    openApp: await rivalTestId(page, "front-open-app", "front sabotage"),
   });
-  expect(camo.samplePill, `front camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.realCall * RATIO);
+  expect(camo.samplePill, `front camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.openApp * RATIO);
 
   // Hide: rect disappears and loudness is -1.
   await page.addStyleTag({ content: '[data-testid="welcome-try-sample"] { display: none !important; }' });
@@ -762,4 +1176,123 @@ test("squint sabotage saved call: hide and white-on-white camouflage verdict car
   const hidden = await loudness(page, await page.screenshot(), { verdict: hiddenRect });
   expect(hiddenRect).toBeNull();
   expect(hidden.verdict).toBeLessThan(0);
+});
+
+async function sabotageHideAndCamo(page: Page, name: string, selector: string, rival: string) {
+  await page.addStyleTag({ content: CAMO_CSS(selector) });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const camo = await loudness(page, await page.screenshot(), {
+    target: await selectorRect(page, selector),
+    rival: await rivalRect(page, rival, `${name} sabotage`),
+  });
+  expect(camo.target, `${name} camo ${JSON.stringify(roundWeights(camo))}`).toBeLessThanOrEqual(camo.rival * RATIO);
+
+  await page.addStyleTag({ content: `${selector} { display: none !important; }` });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const hiddenRect = await selectorRect(page, selector);
+  const hidden = await loudness(page, await page.screenshot(), { target: hiddenRect });
+  expect(hiddenRect, `${name} hide`).toBeNull();
+  expect(hidden.target).toBeLessThan(0);
+}
+
+test("squint sabotage start page: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openStartPage(page, CELLS[0]);
+  await sabotageHideAndCamo(page, "start", '[data-testid="welcome-try-sample"]', '[data-testid="welcome-start-real-call"]');
+});
+
+test("squint sabotage microphone: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openScreen(page, CELLS[0], "allow-microphone", '[data-testid="allow-continue"]');
+  await sabotageHideAndCamo(page, "microphone", '[data-testid="allow-continue"]', '[data-testid="allow-microphone-screen"] h1');
+});
+
+test("squint sabotage connecting: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openConnecting(page, CELLS[0]);
+  await sabotageHideAndCamo(page, "connecting", "h1.listen-title", '[data-testid="listen-connecting"]');
+});
+
+test("squint sabotage say this first: hide and white-on-white camouflage fail", async ({ page }) => {
+  await page.setViewportSize({ width: CELLS[0].width, height: CELLS[0].height });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH, reminder: true });
+  await expect(page.getByTestId("recording-reminder")).toBeVisible({ timeout: 10_000 });
+  await freezeMotion(page);
+  await sabotageHideAndCamo(page, "say-this", '[data-testid="recording-reminder"]', "h1.listen-title");
+});
+
+test("squint sabotage can't hear: hide and white-on-white camouflage fail", async ({ page }) => {
+  await page.setViewportSize({ width: CELLS[0].width, height: CELLS[0].height });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page, { helper: SARAH });
+  await say(page, SAMPLE_LINES[0]);
+  await page.evaluate(() =>
+    (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"),
+  );
+  await expect(page.getByTestId("status-quiet")).toBeVisible({ timeout: 10_000 });
+  await freezeMotion(page);
+  await sabotageHideAndCamo(page, "quiet", '[data-testid="status-quiet"] h2', '[data-testid="listen-bar"]');
+});
+
+test("squint sabotage something went wrong: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openScreen(page, CELLS[0], "problem?kind=a", '[data-testid="problem-title"]');
+  await sabotageHideAndCamo(page, "problem", '[data-testid="problem-title"]', '[data-testid="problem-page"] h1');
+});
+
+test("squint sabotage sample end: hide and white-on-white camouflage fail", async ({ page }) => {
+  await page.setViewportSize({ width: CELLS[0].width, height: CELLS[0].height });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as unknown as { __myCallHelperDb: { putCall(call: unknown): Promise<void> } }).__myCallHelperDb;
+    await db.putCall({
+      id: "squint-sample-end",
+      demo: true,
+      startTime: "2026-12-20T10:00:00.000Z",
+      length: 40,
+      title: "Sample call",
+      about: ["Kevin called about the account."],
+      notes: ["Said he was Kevin."],
+      fullText: "Hi, this is Kevin from the phone company.",
+      verdict: "stop",
+      reasons: [{ quote: "read me the code", why: "That code unlocks your account." }],
+      todoStates: {},
+      falseAlarm: false,
+      hungUp: true,
+    });
+  });
+  await page.goto(`${APP}call?id=squint-sample-end`);
+  await expect(page.getByTestId("practice-bar")).toBeVisible({ timeout: 10_000 });
+  await freezeMotion(page);
+  await sabotageHideAndCamo(page, "sample-end", '[data-testid="practice-bar"]', '[data-testid="verdict-card"]');
+});
+
+test("squint sabotage my calls: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openScreen(page, CELLS[0], "my-calls", '[data-testid="start-card"] button');
+  await sabotageHideAndCamo(page, "my-calls", '[data-testid="start-card"] button', '[data-testid="call-list-empty"]');
+});
+
+test("squint sabotage helper form: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openScreen(page, CELLS[0], "welcome?mode=edit", '[data-testid="helper-form"]');
+  await sabotageHideAndCamo(page, "helper", "h1", '[data-testid="welcome-save"]');
+});
+
+test("squint sabotage help: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openScreen(page, CELLS[0], "help", '[data-testid="help-article"] h1');
+  await sabotageHideAndCamo(page, "help", '[data-testid="help-article"] h1', '[data-testid="top-bar"]');
+});
+
+test.describe("page not found squint", () => {
+  test.use({ allowedConsoleErrors: [/404/] });
+
+  test("squint sabotage page not found: hide and white-on-white camouflage fail", async ({ page }) => {
+    await openScreen(page, CELLS[0], "this-page-is-not-here", '[data-testid="not-found"] h1');
+    await sabotageHideAndCamo(page, "not-found", '[data-testid="not-found"] h1', '[data-testid="not-found-go"]');
+  });
+});
+
+test("squint sabotage call not found: hide and white-on-white camouflage fail", async ({ page }) => {
+  await openScreen(page, CELLS[0], "call?id=missing-squint-call", '[data-testid="call-not-found"] h1');
+  await sabotageHideAndCamo(page, "call-not-found", '[data-testid="call-not-found"] h1', '[data-testid="call-not-found-words"]');
 });

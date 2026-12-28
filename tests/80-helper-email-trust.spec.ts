@@ -15,10 +15,12 @@ import type { Verdict } from "../lib/db";
 // (call them; how to know it's real; how to stop). No links, domains, @ or phone numbers in the
 // body. Resend is never called: the route tests pass a fake fetch.
 
-const WINTER = "2026-12-17T22:42:00.000Z"; // 3:42 PM in Edmonton (MST)
-const SUMMER = "2026-07-17T21:42:00.000Z"; // 3:42 PM in Edmonton (MDT)
+const WINTER = "2026-12-17T22:42:00.000Z"; // 3:42 PM in Phoenix (MST, no clock change)
+const SUMMER = "2026-07-17T21:42:00.000Z"; // 2:42 PM in Phoenix; 3:42 PM in Edmonton (MDT)
 const NOW = new Date("2026-12-18T01:00:00.000Z");
-const ZONE = "America/Edmonton";
+// Phoenix does not change clocks, so the words stay the same across time-zone tables.
+const ZONE = "America/Phoenix";
+const EDMONTON = "America/Edmonton";
 const NAME = "Margaret";
 const TITLE = 'Call from "the phone company"';
 // The sample call's warning signs (tests/listening-script.ts sampleReply), plus a third.
@@ -38,10 +40,10 @@ test.describe("compose: words", () => {
     expect(e.subject).toBe("Margaret got a warning on a phone call");
     expect(e.text).toBe(
       [
-        "Margaret added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "Margaret added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
         "",
         "What happened",
-        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time), My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
+        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Standard Time (Margaret's time), My Call Helper told them to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
         "",
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
@@ -68,10 +70,10 @@ test.describe("compose: words", () => {
     expect(e.subject).toBe("A My Call Helper warning about a phone call");
     expect(e.text).toBe(
       [
-        "Someone added you as their helper in My Call Helper, a free tool from AI Braintrust that writes notes during phone calls and warns about scams. That's why you're getting this email.",
+        "Someone added you as their helper in My Call Helper, a free tool from the AI Braintrust Foundation that writes notes during phone calls and warns about scams. That's why you're getting this email.",
         "",
         "What happened",
-        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (their time), My Call Helper told the person who added you to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
+        "During a phone call on Thursday, December 17 at 3:42 PM Mountain Standard Time (their time), My Call Helper told the person who added you to stop and hang up. My Call Helper sent this email as soon as the warning appeared.",
         "",
         "Why it warned them",
         "Scam warning. This call sounded like a scam.",
@@ -95,7 +97,7 @@ test.describe("compose: words", () => {
     const careful = composeHelperEmail({ trigger: "summary", startTime: WINTER, verdict: "careful", reasons: [R_RUSH], timeZone: ZONE, personFirstName: NAME, now: NOW });
     expect(careful.subject).toBe("A summary of Margaret's phone call");
     expect(careful.text).not.toContain(HELPER_EMAIL_WORDS.sentTheMoment);
-    expect(careful.text).toContain("During a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time), My Call Helper told them to be careful.");
+    expect(careful.text).toContain("During a phone call on Thursday, December 17 at 3:42 PM Mountain Standard Time (Margaret's time), My Call Helper told them to be careful.");
     expect(careful.text).toContain("Be careful. Some things in this call were warning signs.");
 
     const summary = composeHelperEmail({ trigger: "summary", startTime: WINTER, verdict: "stop", reasons: [R_CODE], timeZone: ZONE, personFirstName: NAME, summaryTitle: TITLE, now: NOW });
@@ -104,7 +106,7 @@ test.describe("compose: words", () => {
 
     const ok = composeHelperEmail({ trigger: "summary", startTime: WINTER, verdict: "ok", reasons: [], timeZone: ZONE, personFirstName: NAME, summaryTitle: TITLE, now: NOW });
     expect(ok.subject).toBe("A summary of Margaret's phone call");
-    expect(ok.text).toContain("Margaret sent you a summary of a phone call on Thursday, December 17 at 3:42 PM Mountain Time (Margaret's time). My Call Helper didn't find any warning signs.");
+    expect(ok.text).toContain("Margaret sent you a summary of a phone call on Thursday, December 17 at 3:42 PM Mountain Standard Time (Margaret's time). My Call Helper didn't find any warning signs.");
     expect(ok.text).not.toContain("What you can do");
     expect(ok.text).not.toContain("Why it warned them");
     expect(ok.text).toContain("How to know this email is real");
@@ -143,7 +145,7 @@ test.describe("compose: matrix", () => {
             expect(e.subject.includes(NAME), tag).toBe(n.shown);
             expect(e.text.includes(NAME), tag).toBe(n.shown);
             expect(all, tag).not.toContain("PayPal");
-            expect(e.text, tag).toContain("Mountain Time");
+            expect(e.text, tag).toContain("Mountain Standard Time");
             const shownReasons = cell.verdict === "ok" ? 0 : Math.min(reasons.length, 2);
             expect(e.text.split("The caller said:").length - 1, tag).toBe(shownReasons);
             expect(e.text.includes(HELPER_EMAIL_WORDS.sentTheMoment), tag).toBe(cell.trigger === "stop");
@@ -173,14 +175,27 @@ test.describe("compose: matrix", () => {
 });
 
 test.describe("compose: when", () => {
-  test("Edmonton is Mountain Time in winter and in summer", () => {
-    expect(formatEmailTime(WINTER, ZONE, NOW)).toBe("Thursday, December 17 at 3:42 PM Mountain Time");
-    expect(formatEmailTime(SUMMER, ZONE, NOW)).toBe("Friday, July 17 at 3:42 PM Mountain Time");
+  test("Phoenix is Mountain Standard Time in winter and in summer", () => {
+    expect(formatEmailTime(WINTER, ZONE, NOW)).toBe("Thursday, December 17 at 3:42 PM Mountain Standard Time");
+    expect(formatEmailTime(SUMMER, ZONE, NOW)).toBe("Friday, July 17 at 2:42 PM Mountain Standard Time");
+  });
+
+  test("Edmonton in summer is Mountain Time", () => {
+    expect(formatEmailTime(SUMMER, EDMONTON, NOW)).toBe("Friday, July 17 at 3:42 PM Mountain Time");
+  });
+
+  test("Edmonton in December matches the time-zone table in use", () => {
+    // Node 24.18 has tables 2026b and still switches Edmonton's clocks: 3:42 PM Mountain Time.
+    // GitHub's Node 24.24 has newer tables, keeps Edmonton on daylight time, and names it Mountain Time (Canada).
+    expect([
+      "Thursday, December 17 at 3:42 PM Mountain Time",
+      "Thursday, December 17 at 4:42 PM Mountain Time (Canada)",
+    ]).toContain(formatEmailTime(WINTER, EDMONTON, NOW));
   });
 
   test("Kuala Lumpur is Malaysia Time; the year shows only when it isn't this year", () => {
     expect(formatEmailTime(WINTER, "Asia/Kuala_Lumpur", NOW)).toBe("Friday, December 18 at 6:42 AM Malaysia Time");
-    expect(formatEmailTime(WINTER, ZONE, new Date("2027-01-03T00:00:00.000Z"))).toBe("Thursday, December 17, 2026 at 3:42 PM Mountain Time");
+    expect(formatEmailTime(WINTER, ZONE, new Date("2027-01-03T00:00:00.000Z"))).toBe("Thursday, December 17, 2026 at 3:42 PM Mountain Standard Time");
   });
 
   test("a missing or unknown zone is UTC (world time)", () => {
@@ -364,7 +379,8 @@ test.describe("Welcome: the person's first name", () => {
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByLabel("Your first name (optional)").fill("  Margaret ");
     await page.getByRole("button", { name: "Save" }).click();
-    await page.waitForURL(/\/$/);
+    // Saving the form lands on My calls (comment in WelcomeScreen.finish).
+    await page.waitForURL(/\/my-calls$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
 
@@ -394,7 +410,7 @@ test.describe("Welcome: the person's first name", () => {
     await firstName.fill("Margaret");
     await page.getByRole("button", { name: "Save" }).click();
     const error = page.getByTestId("person-first-name-error");
-    await expect(error).toHaveText("Add their name and email first. Your first name goes only in the email to them.");
+    await expect(error).toHaveText("Please add their name and email first. Your first name goes only in the email to them.");
     await expect(error).toHaveAttribute("role", "alert");
     await expect(firstName).toHaveAttribute("aria-invalid", "true");
     expect(await firstName.getAttribute("aria-describedby")).toContain(await error.getAttribute("id"));
@@ -409,7 +425,8 @@ test.describe("Welcome: the person's first name", () => {
     await page.getByLabel("Their name").fill("Sarah");
     await page.getByLabel("Their email").fill("sarah@example.com");
     await page.getByRole("button", { name: "Save" }).click();
-    await page.waitForURL(/\/$/);
+    // Saving the form lands on My calls (comment in WelcomeScreen.finish).
+    await page.waitForURL(/\/my-calls$/);
     const saved = await page.evaluate(async () => (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb.getHelper());
     expect(saved).toEqual({ name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret" });
   });
@@ -456,6 +473,8 @@ test.describe("Welcome: the person's first name", () => {
     }, call);
     await page.goto(`${APP}call?id=${call.id}`);
     await waitForHydration(page);
+    // The email button lives in the '...' menu (issue 282).
+    await page.getByTestId("call-more").click();
     await page.getByTestId("email-helper").click();
     await expect.poll(() => posted.length).toBe(1);
     expect(posted[0].trigger).toBe("summary");

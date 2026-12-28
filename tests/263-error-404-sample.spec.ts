@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 263 remaining screens: problem/error states, 404, demo start and sample-call end.
 // Designer 18:51Z–02:55Z values and the one-screen rule (2:56Z).
@@ -80,16 +80,38 @@ test.describe("problem / error states", () => {
         await page.goto(`${APP}problem?kind=${kind}`);
         await waitForHydration(page);
         await expect(page.getByTestId(`problem-${kind}`)).toBeVisible();
-        expect(await overflow(page), "no vertical scroll").toBeLessThanOrEqual(0);
-        const inView = await page.evaluate(() => {
-          const card = document.querySelector('[data-testid^="problem-"]')!;
-          const cr = card.getBoundingClientRect();
-          const btn = card.querySelector("button");
-          if (!btn) return cr.top >= 0 && cr.bottom <= window.innerHeight + 0.5;
-          const r = btn.getBoundingClientRect();
-          return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
-        });
-        expect(inView, "card (and Try again when shown) on screen").toBe(true);
+        await page.waitForTimeout(150);
+        // Issue 375: at 200% the bar un-pins and the page scrolls, with the pill
+        // until Try again is on screen.
+        const fit = await page.evaluate(
+          () => document.querySelector<HTMLElement>('[data-testid="problem-page"]')!.dataset.barFit!,
+        );
+        if (fit === "unpinned") {
+          expect(
+            await page.evaluate(() => !!document.querySelector('[data-testid="more-below"]')),
+            "the pill while Try again is below the fold",
+          ).toBe(true);
+          const inView = await page.evaluate(() => {
+            scrollTo(0, document.documentElement.scrollHeight);
+            const btn = document.querySelector<HTMLElement>('[data-testid="problem-try-again"], [data-testid="problem-go-to-my-calls"]')!;
+            const r = btn.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+          });
+          expect(inView, "Try again reached at the bottom").toBe(true);
+        } else {
+          expect(await overflow(page), "no vertical scroll").toBeLessThanOrEqual(0);
+          const inView = await page.evaluate(() => {
+            const card = document.querySelector('[data-testid^="problem-"]')!;
+            const cr = card.getBoundingClientRect();
+            const btn = document.querySelector<HTMLElement>('[data-testid="problem-try-again"], [data-testid="problem-go-to-my-calls"]')!;
+            const r = btn.getBoundingClientRect();
+            const cardIn = cr.top >= 0 && cr.bottom <= window.innerHeight + 0.5;
+            const btnIn =
+              r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+            return cardIn && btnIn;
+          });
+          expect(inView, "card and its buttons on screen").toBe(true);
+        }
       });
     }
   }
@@ -98,7 +120,7 @@ test.describe("problem / error states", () => {
 test.describe("404 / not found", () => {
   test.use({ allowedConsoleErrors: [/404/] });
 
-  test("Granola 404: full top bar, serif 36 'I can't find this page.', olive pill, olive band below the fold", async ({ page }) => {
+  test("Granola 404: full top bar, serif 36 'I can't find this page.', olive pill, olive band 48px under the pill", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const res = await page.goto(`${APP}this-page-does-not-exist`);
     expect(res?.status()).toBe(404);
@@ -116,6 +138,7 @@ test.describe("404 / not found", () => {
       const cs = getComputedStyle(title);
       const btn = wrap.querySelector("a")!;
       const bcs = getComputedStyle(btn);
+      const br0 = btn.getBoundingClientRect();
       const band = document.querySelector('[data-testid="not-found-band"]')!;
       const bandCs = getComputedStyle(band);
       const card = band.firstElementChild as HTMLElement;
@@ -124,6 +147,7 @@ test.describe("404 / not found", () => {
       const bandBtn = card.querySelector("a")!;
       const r = wrap.getBoundingClientRect();
       const tr = title.getBoundingClientRect();
+      const lr = wrap.querySelector("p")!.getBoundingClientRect();
       const br = btn.getBoundingClientRect();
       return {
         align: getComputedStyle(wrap.firstElementChild!).alignItems,
@@ -131,7 +155,8 @@ test.describe("404 / not found", () => {
         weight: cs.fontWeight,
         size: parseFloat(cs.fontSize),
         titleTop: tr.top,
-        pillGap: br.top - tr.bottom,
+        lineGap: lr.top - tr.bottom,
+        pillGap: br.top - lr.bottom,
         bg: bcs.backgroundColor,
         color: bcs.color,
         radius: bcs.borderTopLeftRadius,
@@ -142,7 +167,7 @@ test.describe("404 / not found", () => {
           radius: bandCs.borderTopLeftRadius,
           margin: bandCs.margin,
           top: band.getBoundingClientRect().top,
-          belowFold: band.getBoundingClientRect().top > window.innerHeight,
+          gap: band.getBoundingClientRect().top - br0.bottom,
         },
         card: {
           bg: cardCs.backgroundColor,
@@ -170,6 +195,7 @@ test.describe("404 / not found", () => {
     expect(m.weight).toBe("400");
     expect(m.size).toBeCloseTo(36, 0);
     expect(m.titleTop).toBeCloseTo(120, 0);
+    expect(m.lineGap).toBeCloseTo(12, 0);
     expect(m.pillGap).toBeCloseTo(24, 0);
     // V3 olive primaries: the Go to My calls pill is the brand olive with white text.
     expect(m.bg).toBe("rgb(70, 82, 26)");
@@ -179,12 +205,12 @@ test.describe("404 / not found", () => {
     expect(m.centered).toBe(true);
     expect(m.band.bg).toBe("rgb(201, 214, 91)");
     expect(m.band.radius).toBe("24px");
-    expect(m.band.margin).toBe("64px 40px");
-    expect(m.band.belowFold, "band starts below the fold on 390x844").toBe(true);
-    expect(m.scrollH, "404 is the one page allowed to scroll").toBeGreaterThan(m.innerH);
+    expect(m.band.margin).toBe("0px 16px 64px");
+    expect(m.band.gap, "band 48px under the pill on 390x844").toBeCloseTo(48, 0);
+    expect(m.scrollH, "hero plus band fit at 390x844 100%").toBeLessThanOrEqual(m.innerH);
     expect(m.card.bg).toBe("rgb(255, 255, 255)");
     expect(m.card.radius).toBe("16px");
-    expect(m.card.padding).toBe("40px");
+    expect(m.card.padding).toBe("24px");
     expect(m.bandTitle.family).toContain("literata");
     expect(m.bandTitle.size).toBeCloseTo(40, 0);
     expect(m.bandTitle.text).toBe("Hear how it works in one minute.");
@@ -197,7 +223,7 @@ test.describe("404 / not found", () => {
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
-  test("laptop 404: Literata 56 title and the band below the fold", async ({ page }) => {
+  test("laptop 404: Literata 56 title and the band 48px under the pill", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${APP}no-such-page-here`);
     await waitForHydration(page);
@@ -216,13 +242,13 @@ test.describe("404 / not found", () => {
     });
     expect(m.size).toBeCloseTo(56, 0);
     expect(m.top).toBeCloseTo(120, 0);
-    expect(m.bandTop).toBeGreaterThan(m.innerH);
+    expect(m.bandTop, "band on the first screen at 1280x800").toBeLessThan(m.innerH);
     expect(m.bandW).toBeCloseTo(m.innerW - 80, 0);
     expect(m.scrollX).toBe(0);
   });
 
   for (const step of [0, 4] as const) {
-    test(`404 390x844 ${step === 0 ? "100" : "200"}%: band below the fold, the page scrolls`, async ({ page }) => {
+    test(`404 390x844 ${step === 0 ? "100" : "200"}%: band 48px under the pill`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await page.goto(`${APP}no-such-page-here`);
@@ -230,15 +256,13 @@ test.describe("404 / not found", () => {
       await expect(page.getByTestId("not-found")).toBeVisible();
       const m = await page.evaluate(() => {
         const band = document.querySelector('[data-testid="not-found-band"]')!;
+        const pill = document.querySelector('[data-testid="not-found-go"]')!.getBoundingClientRect();
         return {
-          overflow: document.documentElement.scrollHeight - window.innerHeight,
-          bandTop: band.getBoundingClientRect().top,
-          innerH: window.innerHeight,
+          gap: band.getBoundingClientRect().top - pill.bottom,
           scrollX: document.documentElement.scrollWidth - window.innerWidth,
         };
       });
-      expect(m.overflow, "404 scrolls").toBeGreaterThan(0);
-      expect(m.bandTop, "band starts below the fold").toBeGreaterThan(m.innerH);
+      expect(m.gap, "band 48px under the pill").toBeCloseTo(48, 0);
       expect(m.scrollX, "no sideways scroll").toBe(0);
     });
   }
@@ -277,7 +301,8 @@ test.describe("demo start screen", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try a practice call first.");
       await expect(page.getByText("About one minute")).toBeVisible();
       await expect(page.getByText("It doesn't use your microphone")).toBeVisible();
-      await expect(page.getByText("Nothing is saved")).toBeVisible();
+      await expect(page.getByText("It's saved in My calls as a sample", { exact: true })).toBeVisible();
+      await expect(page.getByText("Nothing is saved", { exact: true })).toHaveCount(0);
       await expect(page.getByText("Turn your volume up so you can hear it.")).toBeVisible();
       await expect(page.getByTestId("top-bar-demo-title")).toHaveText("Sample call");
       const m = await page.evaluate(() => {
@@ -295,7 +320,7 @@ test.describe("demo start screen", () => {
           family: cs.fontFamily.toLowerCase(), weight: cs.fontWeight, size: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight),
           bg: bcs.backgroundColor, color: bcs.color, radius: bcs.borderTopLeftRadius, h: r.height,
           buttonIn: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth,
-          overflow: document.documentElement.scrollHeight - window.innerHeight, whiteSpace: bcs.whiteSpace,
+          overflow: document.documentElement.scrollHeight - window.innerHeight,
           lines, label: label.textContent?.trim(), fits: btn.scrollWidth <= btn.clientWidth + 1,
           hintSize: parseFloat(getComputedStyle(hint).fontSize),
         };
@@ -309,13 +334,57 @@ test.describe("demo start screen", () => {
       expect(m.radius).toBe("999px");
       expect(m.h).toBeGreaterThanOrEqual(64);
       expect(m.label).toBe("Start the practice call");
-      expect(m.hintSize).toBeCloseTo(17, 0);
+      // Designer (PR 478): it grows with the text, 17px to 22px.
+      expect(m.hintSize).toBeCloseTo(step === 4 ? 22 : 17, 0);
       expect(m.buttonIn, `step ${step}: Start button on screen`).toBe(true);
       expect(m.overflow, `step ${step}: no vertical scroll`).toBeLessThanOrEqual(0);
-      expect(m.lines, `step ${step}: Start the practice call stays on one line`).toBe(1);
+      // Issue 475: the label holds its size from 150% on (issue 472's rule), so at 200% it takes two lines.
+      expect(m.lines, `step ${step}: Start the practice call's lines`).toBe(step === 4 ? 2 : 1);
       expect(m.fits, `step ${step}: label fits inside the pill`).toBe(true);
-      if (step === 4) expect(m.whiteSpace).toBe("nowrap");
+      if (step === 0) await page.screenshot({ path: proofPath("401-demo-390x844-100.png") });
     }
+  });
+
+  test("401 the sample's truthful third tick wraps fully under its mark at 320x568 200%", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await holdAudioUntilPress(page);
+    await page.goto(`${APP}demo`);
+    const screen = page.getByTestId("demo-start-screen");
+    const third = screen.locator("ul > li").nth(2);
+    await expect(third).toHaveText("It's saved in My calls as a sample");
+    await expect(screen.getByText("Nothing is saved", { exact: true })).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const metrics = await third.evaluate((row) => {
+      const text = row.querySelector("span")!;
+      const mark = row.querySelector("svg")!.getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+      const pin = document.querySelector('[data-testid="demo-start-button"]')!.parentElement!.getBoundingClientRect();
+      return {
+        lineCount: lines.length,
+        textFits: text.scrollWidth <= text.clientWidth + 1 && text.scrollHeight <= text.clientHeight + 1,
+        aligned: lines.every((r) => r.left >= mark.right - 0.5 && r.right <= box.right + 0.5),
+        font: getComputedStyle(text).fontSize,
+        firstFont: getComputedStyle(row.parentElement!.querySelector("li span")!).fontSize,
+        abovePin: Math.max(...lines.map((r) => r.bottom)) <= pin.top + 1,
+        belowTop: Math.min(...lines.map((r) => r.top)) >= 0,
+        overflowX: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    console.log("401 tick geometry", JSON.stringify(metrics));
+    expect(metrics.lineCount).toBeGreaterThan(1);
+    expect(metrics.aligned).toBe(true);
+    expect(metrics.font).toBe(metrics.firstFont);
+    expect(metrics.font).toBe("28px");
+    expect(metrics.textFits).toBe(true);
+    expect(metrics.abovePin).toBe(true);
+    expect(metrics.belowTop).toBe(true);
+    expect(metrics.overflowX).toBe(0);
+    await expect(page.getByTestId("demo-start-button")).toBeInViewport();
+    await page.screenshot({ path: proofPath("401-demo-320x568-200.png") });
   });
 });
 
@@ -347,7 +416,7 @@ test.describe("sample call end", () => {
     const m = await page.evaluate(() => {
       const bar = document.querySelector('[data-testid="practice-bar"]')!;
       const line1 = bar.querySelector("p")!;
-      const line2 = bar.querySelectorAll("p")[1]!;
+      const line2 = bar.querySelector('[class*="practiceLine2"]')!;
       const start = bar.querySelector("button")!;
       const l1 = getComputedStyle(line1), l2 = getComputedStyle(line2), sc = getComputedStyle(start);
       const br = bar.getBoundingClientRect(), sr = start.getBoundingClientRect();

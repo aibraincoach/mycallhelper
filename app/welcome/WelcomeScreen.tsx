@@ -6,9 +6,10 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { clearHelper, getHelper, setHelper } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
-import { decideHelperSave, type HelperFields } from "@/lib/helper";
+import { clampHelperName, decideHelperSave, type HelperFields } from "@/lib/helper";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
+import { MoreBelow } from "@/components/MoreBelow";
 import { Onboarding } from "./Onboarding";
 import styles from "./welcome.module.css";
 
@@ -16,6 +17,10 @@ import styles from "./welcome.module.css";
 // with no name says so on the name box (welcome.nameError).
 /** aria-describedby from the ids that apply (hint first, then the error). */
 const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Boolean).join(" ") || undefined;
+
+/** The "More below" pill at its largest, with its gap; one line of the opening text at 100%. */
+const PILL_ROOM_PX = 56;
+const WHY_LINE_PX = 18 * 1.35;
 
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
@@ -29,6 +34,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
 
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [loaded, setLoaded] = useState(!editMode);
+  /** Issue 390: the saved helper could not be read. Empty Save must not delete it. */
+  const [unreadable, setUnreadable] = useState(false);
   /** Which boxes the last save flagged; null when none. */
   const [error, setError] = useState<{ name: boolean; email: boolean; firstNameOnly?: boolean } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -53,20 +60,38 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
+  const formEndRef = useRef<HTMLSpanElement>(null);
+  /** Height of the pinned bar; 0 where it follows the form instead. */
+  const [dockH, setDockH] = useState<number | null>(null);
 
   useEffect(() => {
     const dock = actionsRef.current;
     if (!dock) return;
     const root = document.documentElement;
     const publish = () => {
-      root.style.setProperty("--welcome-dock-h", `${dock.getBoundingClientRect().height}px`);
-      root.classList.add("welcome-dock-active");
+      // Issue 375, the designer's rule: pinned, unless fewer than three lines would show above the
+      // pill. clientHeight, not innerHeight: a phone's own bars sliding away is not a new screen.
+      delete dock.dataset.dock;
+      const height = dock.getBoundingClientRect().height;
+      const css = getComputedStyle(root);
+      const scale = parseFloat(css.getPropertyValue("--text-scale")) || 1;
+      const room = root.clientHeight - (parseFloat(css.scrollPaddingTop) || 0) - height - PILL_ROOM_PX;
+      const pinned = room >= 3 * WHY_LINE_PX * scale;
+      if (!pinned) dock.dataset.dock = "flow";
+      root.style.setProperty("--welcome-dock-h", pinned ? `${height}px` : "0px");
+      root.classList.toggle("welcome-dock-active", pinned);
+      setDockH(pinned ? height : 0);
     };
     publish();
     const observer = new ResizeObserver(publish);
     observer.observe(dock);
+    window.addEventListener("resize", publish);
+    const settings = new MutationObserver(publish);
+    settings.observe(root, { attributes: true, attributeFilter: ["data-text-step"] });
     return () => {
       observer.disconnect();
+      settings.disconnect();
+      window.removeEventListener("resize", publish);
       root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
     };
@@ -77,6 +102,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
     const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
     field.current?.scrollIntoView({ block: "nearest" });
+    // At large text the field can be taller than the room above the bar: what went wrong comes first.
+    field.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
     input.current?.focus({ preventScroll: true });
   }, [error]);
 
@@ -105,7 +132,10 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
         setLoaded(true);
       })
       .catch(() => {
-        if (!cancelled) setLoaded(true);
+        if (cancelled) return;
+        // Keep the stored helper. Enable the boxes so they can be added again.
+        setUnreadable(true);
+        setLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -113,7 +143,9 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   }, [editMode]);
 
   const update = (key: keyof Fields) => (value: string) => {
-    setFields((current) => ({ ...current, [key]: value }));
+    // Issue 233 / 479: preserve whole code points at the helper-email name limit.
+    const next = key === "name" ? clampHelperName(value) : value;
+    setFields((current) => ({ ...current, [key]: next }));
     if (error) setError(null);
     if (saveFailed) setSaveFailed(false);
   };
@@ -134,11 +166,15 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       setError({ name: outcome.nameMissing, email: outcome.emailBad, firstNameOnly: outcome.firstNameOnly });
       return;
     }
+    // Issue 390: while the saved helper could not be read, Save stays off until
+    // both name and email are filled, and an empty Save never deletes.
+    if (unreadable && outcome.kind !== "save") return;
+    if (unreadable && (!fields.name.trim() || !fields.email.trim())) return;
     setBusy(true);
     try {
       if (outcome.kind === "save") {
         await setHelper(outcome.helper);
-      } else if (editMode) {
+      } else if (editMode && !unreadable) {
         await clearHelper();
       }
     } catch {
@@ -164,6 +200,11 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               className={styles.editForm}
             >
               <section className={styles.editFields}>
+              {unreadable ? (
+                <p className={styles.unreadableCard} data-testid="helper-unreadable">
+                  {w.unreadable}
+                </p>
+              ) : null}
               <div className={styles.field} ref={nameFieldRef}>
                 <label htmlFor={nameId}>{w.nameLabel}</label>
                 <p id={nameHintId} className={styles.hint} data-hint>
@@ -263,7 +304,14 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   {w.saveError}
                 </p>
               ) : null}
+              <span ref={formEndRef} className={styles.formEnd} aria-hidden="true" />
               </section>
+
+              {dockH === null ? null : dockH > 0 ? (
+                <MoreBelow key="pinned" target={formEndRef} dock={dockH} />
+              ) : (
+                <MoreBelow key="flow" target={saveRef} />
+              )}
 
               <div
                 className={styles.welcomeActions}
@@ -276,7 +324,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   ref={saveRef}
                   type="submit"
                   className={styles.primaryBtn}
-                  disabled={!loaded || busy}
+                  disabled={!loaded || busy || (unreadable && (!fields.name.trim() || !fields.email.trim()))}
                   aria-busy={busy}
                   data-testid="welcome-save"
                 >

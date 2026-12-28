@@ -97,6 +97,48 @@ test("P2: the front-page copy is exact", async ({ page }) => {
   await page.screenshot({ path: proofPath("p2-welcome-copy.png"), fullPage: true });
 });
 
+test("P2: the edit form keeps all four input types and their accessible hint lines", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto(EDIT);
+  await waitForHydration(page);
+  const form = page.getByTestId("helper-form");
+  await expect(form.locator("input")).toHaveCount(4);
+  for (const [label, type, hint] of [
+    ["Their name", "text", "For example, Sarah"],
+    ["Their email", "email", "For example, name@example.com"],
+    ["Their phone number (optional)", "tel", "So you can call them"],
+    ["Your first name (optional)", "text", "So they know the email is about you"],
+  ] as const) {
+    const box = form.getByLabel(label);
+    await expect(box).toHaveAttribute("type", type);
+    await expect(box).not.toHaveAttribute("placeholder", /.*/);
+    await expect(box).toHaveAccessibleDescription(hint);
+    const id = await box.getAttribute("aria-describedby");
+    expect(id).toBeTruthy();
+    const hintLine = form.locator(`[id="${id}"]`);
+    await expect(hintLine).toHaveAttribute("data-hint");
+    await expect(hintLine).toHaveText(hint);
+    const sitsAbove = await box.evaluate((el) => {
+      const hint = document.getElementById(el.getAttribute("aria-describedby")!)!;
+      return hint.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + 0.5;
+    });
+    expect(sitsAbove, `${label}: its hint sits above the field`).toBe(true);
+  }
+});
+
+test("P4: typing in edit mode then Not now stores no helper", async ({ page }) => {
+  await page.goto(EDIT);
+  await waitForHydration(page);
+  await page.getByLabel("Their name").fill("Sarah");
+  await page.getByLabel("Their email").fill("sarah@example.com");
+  await page.getByLabel("Their phone number (optional)").fill("416-555-0123");
+  await page.getByLabel("Your first name (optional)").fill("Zoë");
+  await page.getByTestId("welcome-not-now").click();
+  await expect(page).toHaveURL(/\/my-calls$/);
+  await waitForHydration(page);
+  expect(await getHelper(page)).toBeUndefined();
+});
+
 test("P3: a valid helper is stored and shown; an invalid email shows the error and stores nothing", async ({
   page,
 }) => {
@@ -122,7 +164,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     await name.fill(n);
     await email.fill(e);
     await save.click();
-    await expect(error).toHaveText("Check the email address.");
+    await expect(error).toHaveText("Please check the email address.");
     await expect(error).toHaveAttribute("role", "alert");
     await expect(email).toHaveAttribute("aria-invalid", "true");
     const describedBy = await email.getAttribute("aria-describedby");
@@ -131,7 +173,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     expect(describedBy!.split(/\s+/)).toHaveLength(2);
     const [hintId, errorId] = describedBy!.split(/\s+/);
     await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint");
-    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Check the email address.");
+    await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Please check the email address.");
     await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
     expect(await getHelper(page)).toBeUndefined();
   }
@@ -139,7 +181,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await name.fill("");
   await email.fill("sarah@example.com");
   await save.click();
-  await expect(page.getByTestId("name-error")).toHaveText("Add their name.");
+  await expect(page.getByTestId("name-error")).toHaveText("Please add their name.");
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(name).toBeFocused();
   await expect(error).toHaveCount(0);
@@ -164,8 +206,8 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await save.click();
 
   await expect(page).toHaveURL(/\/my-calls$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
   expect(await getHelper(page)).toEqual({
     name: "Sarah",
     email: "sarah@example.com",
@@ -196,7 +238,7 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
   // Not getByRole("alert"): Next.js renders its own empty role="alert" route
   // announcer on every page. Target the error, then check its role.
   const saveError = page.getByTestId("save-error");
-  await expect(saveError).toHaveText("Couldn't save. Try again.");
+  await expect(saveError).toHaveText("I couldn't save that. Please try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
   await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
@@ -322,8 +364,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their name").fill("Sarah Lee");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/my-calls$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   // 2. Issue 282 item 6: the how-to link moved to Help; the top-bar "?" opens Help, and the
   //    top-bar "My calls" button returns.
@@ -334,8 +376,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await expect(page.getByTestId("top-bar-my-calls")).toBeVisible();
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page).toHaveURL(/\/my-calls$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   // 3. Clearing every field and saving removes the helper (clearHelper).
   await openFrom("helper-line");
@@ -343,7 +385,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their email").fill("");
   await page.getByLabel("Their phone number (optional)").fill("");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call for help");
+  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call");
+  await expect(page.getByTestId("helper-line")).toContainText("If a call sounds like a scam, I'll email them.");
   expect(await getHelper(page)).toBeUndefined();
 
   // 4. "Add a helper": edit mode with empty fields; saving stores the helper.
@@ -355,8 +398,8 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their name").fill("Sarah");
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   // Edit mode never touches the first-visit flag.
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
@@ -527,10 +570,10 @@ test.describe("P8: every rendered button and link does what its label says", () 
   await page.goto(MY_CALLS);
   exercised.push("My calls reload after sample demo entry");
 
-  // Once the first call exists, "Your person" appears and opens Welcome edit mode.
-  await expect(page.getByTestId("helper-line")).toContainText("Your person");
+  // Once the first call exists, the "Add someone to call" row appears and opens Welcome edit mode.
+  await expect(page.getByTestId("helper-line")).toContainText("Add someone to call");
   await page.getByTestId("helper-line").click();
-  exercised.push("Add someone to call for help -> Welcome edit mode");
+  exercised.push("Add someone to call -> Welcome edit mode");
   await expect(page).toHaveURL(/mode=edit$/);
   await page.getByTestId("top-bar-my-calls").click();
   exercised.push("Top bar My calls -> My calls");
@@ -551,8 +594,8 @@ test.describe("P8: every rendered button and link does what its label says", () 
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save" }).click();
   exercised.push("Save changes -> stores helper, My calls");
-  await expect(page.getByTestId("helper-line")).toContainText("Someone to call for help");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
 
   await page.getByTestId("helper-line").click();
   exercised.push("Change -> Welcome edit mode, prefilled");

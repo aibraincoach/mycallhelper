@@ -26,11 +26,12 @@ async function seedCalls(page: Page, count = 3) {
           verdict: verdicts[i % 3],
           about: ["A call."],
           notes: [],
-          fullText: "",
+          fullText: i % 3 === 0 ? "Hello, this is Dr. Patel's office calling about your appointment." : "",
           reasons: [],
           todoStates: {},
           falseAlarm: false,
           hungUp: false,
+          ...(i % 3 === 0 ? { summaryFailed: false } : {}),
         });
       }
     },
@@ -101,8 +102,10 @@ test.describe("My calls phone (item 5)", () => {
     expect(m.status.weight).toBe("700");
     expect(m.status.border).toBe("0px");
     expect(m.status.radius).toBe("0px");
-    expect(m.dot.w).toBe("8px");
-    expect(m.dot.h).toBe("8px");
+    expect(parseFloat(m.dot.w), "dot is 0.55em of the label").toBeGreaterThan(m.status.size * 0.55 - 0.7);
+    expect(parseFloat(m.dot.w), "dot is 0.55em of the label").toBeLessThan(m.status.size * 0.55 + 0.7);
+    expect(parseFloat(m.dot.h), "dot is 0.55em of the label").toBeGreaterThan(m.status.size * 0.55 - 0.7);
+    expect(parseFloat(m.dot.h), "dot is 0.55em of the label").toBeLessThan(m.status.size * 0.55 + 0.7);
     expect(m.dot.radius).toBe("50%");
     expect(m.heading.size).toBeCloseTo(15, 0);
     expect(m.heading.weight).toBe("700");
@@ -144,7 +147,7 @@ test.describe("My calls laptop (item 6)", () => {
         shell: { w: sr.width, left: sr.left, right: sr.right },
         title: { family: tcs.fontFamily.toLowerCase(), size: parseFloat(tcs.fontSize) },
         search: { w: face.width, h: face.height, radius: getComputedStyle(searchBtn).borderTopLeftRadius, inTop: title.parentElement!.contains(searchBtn) },
-        person: { inTop: title.parentElement!.contains(person), text: person.querySelector('[aria-hidden="true"]')?.textContent },
+        person: { firstInList: list.firstElementChild === person, line1: person.querySelector('[class*="personLine1"]')?.textContent?.trim() },
         brand,
         start: {
           inTop: title.parentElement!.contains(start),
@@ -168,14 +171,19 @@ test.describe("My calls laptop (item 6)", () => {
     expect(m.search.w).toBeCloseTo(44, 0);
     expect(m.search.radius).toBe("50%");
     expect(m.search.inTop).toBe(true);
-    expect(m.person.inTop).toBe(true);
-    expect(m.person.text).toBe("Your person");
+    expect(m.person.firstInList, "the person row is the first item of the scrolling list").toBe(true);
+    expect(m.person.line1).toBe("Sarah");
     expect(m.start.inTop).toBe(true);
     // Missing-C frame 7: Start listening is the olive brand pill (compared to the token).
     expect(m.start.bg).toBe(m.brand);
     expect(m.start.radius).toBe("999px");
     expect(m.start.text).toBe("Start listening");
-    expect(m.listGap).toBeCloseTo(24, 0);
+    // The person row is the first item of the scrolling list. Title row bottom to
+    // first group top at 1280px: 8 (24px laptop shell gap minus the list's 16px
+    // top pull) + 16 list padding + 8 row margin + 72 row (22.5 + 4 + 21.6 words
+    // + 24 padding) + 4 row margin + 16 list gap + 0 (first heading margin-top
+    // 0) = 124. Nothing to do with the call count: the row is ~72px either way.
+    expect(m.listGap).toBeCloseTo(124, 0);
     expect(m.howCount).toBe(0);
     expect(m.scrollArea.overflowY).toBe("auto");
     expect(m.scrollArea.mask).toContain("linear-gradient");

@@ -7,10 +7,13 @@
 //
 // No dependency: a small promise wrapper around IndexedDB is enough.
 
+import { clampHelperName } from "@/lib/helper";
 import type { ContrastMode } from "./settings";
 import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
-import { isVerbatimQuote } from "./server/scam-check/rules";
+import { isQuoteInText } from "./server/scam-check/rules";
+import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
+import { canResumeCall } from "./listening/active-call";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -43,6 +46,8 @@ export type CallRecord = {
   segments?: CallSegment[];
   verdict: Verdict;
   reasons: CallReason[];
+  /** How many more warning signs there were than `reasons` keeps (designer, PR 484). */
+  moreReasons?: number;
   /** Checkbox state for each "what to do next" item, keyed by item text. */
   todoStates: Record<string, boolean>;
   falseAlarm: boolean;
@@ -50,6 +55,10 @@ export type CallRecord = {
   hungUp: boolean;
   /** Set when the summary route failed after listening ended. */
   summaryFailed?: boolean;
+  /** Issue 378: a check answered during the call. Missing: no check answered (never checked). */
+  checked?: boolean;
+  /** Length of the finished text when the last answered check was sent. Missing on older records. */
+  checkedUpTo?: number;
   /** Slice 11: sample demo calls must not trigger helper email. */
   demo?: boolean;
   /** ISO timestamp when the helper was emailed successfully (STOP or summary). */
@@ -66,6 +75,8 @@ function normalizeCall(record: CallRecord): CallRecord {
   return {
     ...record,
     about: record.about ?? [],
+    /** Issue 442: old saved calls may have no fullText field at all. */
+    fullText: record.fullText ?? "",
     hungUp: record.hungUp ?? false,
     notes: record.notes ?? [],
     reasons: record.reasons ?? [],
@@ -101,8 +112,9 @@ function openDb(): Promise<IDBDatabase> {
     return Promise.reject(new Error("IndexedDB is not available in this browser."));
   }
   if (!dbPromise) {
-    dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
+      let blocked = false;
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(CALLS)) {
@@ -115,8 +127,21 @@ function openDb(): Promise<IDBDatabase> {
           db.createObjectStore(SETTINGS);
         }
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onblocked = () => {
+        blocked = true;
+        reject(new Error("The database open is blocked."));
+      };
+      request.onsuccess = () => {
+        // A blocked request cannot be canceled. If it later opens, close its
+        // unused connection rather than keeping a second database open.
+        if (blocked) request.result.close();
+        else resolve(request.result);
+      };
       request.onerror = () => reject(request.error ?? new Error("Could not open the database."));
+    });
+    dbPromise = opening;
+    void opening.catch(() => {
+      if (dbPromise === opening) dbPromise = null;
     });
   }
   return dbPromise;
@@ -200,6 +225,25 @@ export async function deleteCall(id: string): Promise<void> {
   await txDone(tx);
 }
 
+/** Issue 394: a call still going in another tab is left alone. */
+export function callIsStillRunning(call: CallRecord, now: number): boolean {
+  return call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
+}
+
+/** Issue 394: delete every saved call that is not still running. Helper and settings stay. */
+export async function deleteAllCalls(now = Date.now()): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(CALLS, "readwrite");
+  const store = tx.objectStore(CALLS);
+  const raw = await requestResult(store.getAll() as IDBRequest<CallRecord[]>);
+  for (const item of raw) {
+    const call = normalizeCall(item);
+    if (callIsStillRunning(call, now)) continue;
+    store.delete(call.id);
+  }
+  await txDone(tx);
+}
+
 /**
  * Append one note to a call, read-modify-write inside a single transaction.
  *
@@ -210,21 +254,24 @@ export async function appendNote(callId: string, note: string, atSeconds?: numbe
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
-  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) {
-    // Issue 242: the note's elapsed time, aligned with its index in `notes`.
-    let noteTimes = existing.noteTimes;
-    if (atSeconds !== undefined) {
-      noteTimes = [...(existing.noteTimes ?? [])];
-      noteTimes[existing.notes.length] = Math.max(0, Math.round(atSeconds));
-    }
-    store.put({
-      ...existing,
-      notes: [...existing.notes, note],
-      ...(noteTimes ? { noteTimes } : {}),
-      lastActiveAt: new Date().toISOString(),
-    });
+  const record = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!record) {
+    await txDone(tx);
+    throw new Error("Call record is missing.");
   }
+  const existing = normalizeCall(record);
+  // Issue 242: the note's elapsed time, aligned with its index in `notes`.
+  let noteTimes = existing.noteTimes;
+  if (atSeconds !== undefined) {
+    noteTimes = [...(existing.noteTimes ?? [])];
+    noteTimes[existing.notes.length] = Math.max(0, Math.round(atSeconds));
+  }
+  store.put({
+    ...existing,
+    notes: [...existing.notes, note],
+    ...(noteTimes ? { noteTimes } : {}),
+    lastActiveAt: new Date().toISOString(),
+  });
   await txDone(tx);
 }
 
@@ -241,18 +288,21 @@ export async function appendFullText(callId: string, text: string, atSeconds = 0
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
-  const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) {
-    // An old-shape call has words but no segments yet: keep them as the first row.
-    const prior: CallSegment[] = existing.segments ?? (existing.fullText.trim() ? [{ at: 0, text: existing.fullText.trim() }] : []);
-    const at = Math.max(0, Math.round(atSeconds));
-    store.put({
-      ...existing,
-      fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece,
-      segments: [...prior, { at, text: piece }],
-      lastActiveAt: new Date().toISOString(),
-    });
+  const record = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
+  if (!record) {
+    await txDone(tx);
+    throw new Error("Call record is missing.");
   }
+  const existing = normalizeCall(record);
+  // An old-shape call has words but no segments yet: keep them as the first row.
+  const prior: CallSegment[] = existing.segments ?? (existing.fullText.trim() ? [{ at: 0, text: existing.fullText.trim() }] : []);
+  const at = Math.max(0, Math.round(atSeconds));
+  store.put({
+    ...existing,
+    fullText: existing.fullText ? `${existing.fullText} ${piece}` : piece,
+    segments: [...prior, { at, text: piece }],
+    lastActiveAt: new Date().toISOString(),
+  });
   await txDone(tx);
 }
 
@@ -276,16 +326,27 @@ export async function setCallLength(callId: string, lengthSeconds: number): Prom
   await txDone(tx);
 }
 
+/** The call with this many more warning signs than its list holds; with none, the key isn't there, nor an old one. */
+function withMore({ moreReasons: _old, ...call }: CallRecord, more: number | undefined): CallRecord {
+  return more ? { ...call, moreReasons: more } : call;
+}
+
 /** Persist in-call verdict before navigating to summary (slice 07 wave C). */
 export async function setCallOutcome(
   callId: string,
-  outcome: { verdict: Verdict; reasons: CallReason[]; falseAlarm: boolean },
+  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number },
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
-  if (existing) store.put({ ...normalizeCall(existing), ...outcome });
+  if (existing) {
+    const base = normalizeCall(existing);
+    // Issue 384: the live check already kept only quotes that were in the words it heard,
+    // including a line still being spoken. fullText holds completed lines only, so checking
+    // it here would blank a real quote. A finished call is checked again when it is read.
+    store.put(withMore({ ...base, ...outcome }, outcome.moreReasons));
+  }
   await txDone(tx);
 }
 
@@ -306,43 +367,34 @@ export type SummaryFields = {
   todo: string[];
 };
 
-const VERDICT_RANK: Record<Verdict, number> = { ok: 0, careful: 1, stop: 2 };
-
 /** At most this many warning signs are kept when in-call and summary reasons are combined (#97). */
 export const MAX_KEPT_REASONS = 5;
-
-const quoteKey = (quote: string) => quote.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /**
  * The warning signs to keep after a summary.
  * - A summary reason whose quote is not in the call text is dropped (#78; the
  *   in-call check's own rule).
- * - When the in-call verdict is higher than the summary's (#97), the stored
- *   verdict is the in-call one, so its reasons are kept and listed first,
- *   followed by genuine summary reasons that repeat no quote, at most 5 in all.
- * - Otherwise: the genuine summary reasons; if none remain and the call is
- *   still Be careful or Scam warning, the in-call reasons (#78).
+ * - Every reason heard during the call stays (#97, issue 477), then the summary's
+ *   own that quote other words, at most 5: the reason STOP showed, checked facts, the others. `more` counts the rest.
+ * - A call that is calm in the end has only the genuine summary reasons.
  */
-export function keptReasons(
+export function reasonsAfterSummary(
   call: CallRecord,
   summaryReasons: CallReason[],
   inCallVerdict: Verdict,
   summaryVerdict: Verdict,
-): CallReason[] {
-  const verified = summaryReasons.filter((r) => isVerbatimQuote(r.quote, call.fullText));
-  if (VERDICT_RANK[inCallVerdict] > VERDICT_RANK[summaryVerdict] && call.reasons.length) {
-    const seen = new Set(call.reasons.map((r) => quoteKey(r.quote)));
-    const extra = verified.filter((r) => {
-      const key = quoteKey(r.quote);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    return [...call.reasons, ...extra].slice(0, MAX_KEPT_REASONS);
-  }
-  if (verified.length || mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return verified;
-  return call.reasons;
+): { reasons: CallReason[]; more: number } {
+  const verified = summaryReasons.filter((r) => isQuoteInText(r.quote, call.fullText));
+  if (mergeVerdict(inCallVerdict, summaryVerdict) === "ok") return { reasons: verified, more: 0 };
+  const { signs } = addReasons(NO_SIGNS, { reasons: [...call.reasons, ...verified], notes: [], highlight: null }, call.fullText);
+  const all = everyReason(call.reasons, signs, inCallVerdict === "stop");
+  return {
+    reasons: all.slice(0, MAX_KEPT_REASONS),
+    more: Math.max(0, all.length - MAX_KEPT_REASONS) + (call.moreReasons ?? 0),
+  };
 }
+
+export const keptReasons = (...args: Parameters<typeof reasonsAfterSummary>): CallReason[] => reasonsAfterSummary(...args).reasons;
 
 /** Merge a successful summary into the call (packet §4.7 / slice 08). */
 export async function applySummary(callId: string, summary: SummaryFields, inCallVerdict: Verdict): Promise<void> {
@@ -354,15 +406,19 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   const base = normalizeCall(existing);
   const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
   const verdict = mergeVerdict(inCallVerdict, summary.verdict);
-  store.put({
+  const kept = reasonsAfterSummary(base, summary.reasons, inCallVerdict, summary.verdict);
+  const summed: CallRecord = {
     ...base,
     title: summary.title,
     about: summary.about,
     verdict,
-    reasons: keptReasons(base, summary.reasons, inCallVerdict, summary.verdict),
+    reasons: kept.reasons.map((r) =>
+      r.quote && isQuoteInText(r.quote, base.fullText) ? r : { ...r, quote: "" },
+    ),
     todoStates,
     summaryFailed: false,
-  });
+  };
+  store.put(withMore(summed, kept.more));
   await txDone(tx);
 }
 
@@ -425,9 +481,11 @@ export async function markHelperEmailFailed(callId: string): Promise<void> {
 export async function getHelper(): Promise<HelperRecord | undefined> {
   const db = await openDb();
   const tx = db.transaction(HELPER, "readonly");
-  return requestResult(
+  const helper = await requestResult(
     tx.objectStore(HELPER).get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>,
   );
+  // Issue 479: a name saved while the form had no limit is cut on every screen.
+  return helper && { ...helper, name: clampHelperName(helper.name ?? "") };
 }
 
 export async function setHelper(helper: HelperRecord): Promise<void> {
@@ -472,6 +530,7 @@ const testBridge = {
   getCall,
   putCall,
   deleteCall,
+  deleteAllCalls,
   appendNote,
   appendFullText,
   setCallLength,

@@ -67,6 +67,9 @@
 }
 
 .titleRow {
+  /* Issue 428: the title is full width and the more button sits at the top
+     right over it. The button stays after the title in the DOM and Tab order. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -75,9 +78,13 @@
 
 /* Issue 282: the round "⋯" More button and its menu (Rename, Read aloud, Email, Delete). */
 .moreWrap {
-  position: relative;
-  flex: none;
-  margin-left: auto;
+  /* Issue 428: pinned at the top right of the title row, over the reserve.
+     Flex, so the button centers in the wrap instead of sitting on a text
+     baseline that grows with the text. The menu stays absolute inside it. */
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
 }
 
 .moreButton {
@@ -166,12 +173,14 @@
 /* Serif title (issue 282): Literata 400, 40px on laptop and 30px on phones. */
 .title {
   flex: 1 1 auto;
+  /* Level with the 44px button where the line is shorter than it. */
+  padding-top: max(0px, calc((44px - 1lh) / 2));
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.01em;
   text-align: left;
   margin: 0;
-  font-size: calc(40px * var(--text-scale));
+  font-size: min(calc(40px * var(--text-scale)), var(--heading-cap));
   line-height: 1.15;
   min-width: 0;
   color: var(--color-sc-ink);
@@ -180,9 +189,18 @@
   overflow-wrap: break-word;
 }
 
+/* Issue 428: the more button reserves its 56px on the title's first line only;
+   lines below use the full width. */
+.title::before {
+  content: "";
+  float: right;
+  width: 56px;
+  height: max(1lh, calc(22px + 0.5lh));
+}
+
 @media (max-width: 499.98px) {
   .title {
-    font-size: calc(30px * var(--text-scale));
+    font-size: min(calc(30px * var(--text-scale)), var(--heading-cap));
   }
 }
 
@@ -190,7 +208,7 @@
    320px and 200%. Words that fit are never broken or hyphenated. */
 @media (max-width: 399.98px) {
   .title {
-    font-size: min(calc(30px * var(--text-scale)), 40px);
+    font-size: min(calc(30px * var(--text-scale)), var(--heading-cap));
     hyphens: none;
   }
 }
@@ -199,7 +217,7 @@
   font: inherit;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: calc(40px * var(--text-scale));
+  font-size: min(calc(40px * var(--text-scale)), var(--heading-cap));
   width: min(100%, 28rem);
   padding: var(--space-2) var(--space-3);
   border: var(--sc-control-width) solid var(--color-control-border);
@@ -236,7 +254,7 @@
 .titleEdit .titleTextarea {
   display: block;
   width: 100%;
-  font-size: calc(40px * var(--text-scale));
+  font-size: min(calc(40px * var(--text-scale)), var(--heading-cap));
   line-height: 1.2;
   resize: none;
   overflow: hidden;
@@ -247,14 +265,14 @@
 @media (max-width: 499.98px) {
   .titleInput,
   .titleEdit .titleTextarea {
-    font-size: calc(30px * var(--text-scale));
+    font-size: min(calc(30px * var(--text-scale)), var(--heading-cap));
   }
 }
 
 @media (max-width: 399.98px) {
   .titleInput,
   .titleEdit .titleTextarea {
-    font-size: min(calc(30px * var(--text-scale)), 40px);
+    font-size: min(calc(30px * var(--text-scale)), var(--heading-cap));
   }
 }
 
@@ -434,6 +452,81 @@
   color: var(--color-sc-ink);
 }
 
+/* Issue 420: the neutral card for a call the app heard nothing of. White, no
+   wash, no icon — it must never look safe or dangerous. */
+.silentCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 1.5px solid var(--color-control-border);
+  border-radius: 16px;
+  background: var(--color-sheet);
+  box-sizing: border-box;
+}
+.silentHeading {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: calc(24px * var(--text-scale));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-sc-ink);
+  overflow-wrap: break-word;
+}
+.silentBody {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-sc-ink);
+}
+:global([data-contrast="high"]) .silentCard {
+  border-color: var(--color-ink);
+}
+/* Issue 378 (designer, 2026-12-26): words heard, never checked. Literata on the heading ladder. */
+.uncheckedHeading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(calc(24px * var(--text-scale)), var(--heading-cap));
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-sc-ink);
+  overflow-wrap: break-word;
+}
+
+/* PR 500 and issue 501 (designer): the unchecked call's own button, 16px below its line. */
+.uncheckedShow {
+  margin-top: var(--space-2);
+  min-height: 56px;
+  padding: 12px 24px;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.uncheckedShow span {
+  display: block;
+  min-width: 0;
+}
+
+.uncheckedShow[data-lines="2"] {
+  border-radius: 24px;
+}
+
+@media (max-width: 399.98px) {
+  .uncheckedShow {
+    width: 100%;
+    padding-inline: 16px;
+  }
+}
+
 /* ---- Tabs: segmented control (issue 281): tinted track, active white pill ---- */
 
 /* Issue 282: a segmented control: soft track, padding 4, radius 999; active white pill. */
@@ -477,6 +570,24 @@
   font-weight: 700;
 }
 
+/* Designer (issue 451): when the two tabs don't fit one row, they become two
+   full-width rows in a 16px group. Measured in components/SavedTabs.tsx,
+   so it follows the real width of the words. The track keeps its own colour token. */
+.tabs[data-stacked="true"] {
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 16px;
+}
+
+.tabs[data-stacked="true"] .tab {
+  min-height: 48px;
+  max-width: none;
+  border-radius: 12px;
+  white-space: normal;
+}
+
 /* ---- The document sections (issue 282): Literata 500 22px headings, 17px/1.5 bullets -- */
 
 .section {
@@ -511,6 +622,12 @@
 
 .warningsList li {
   list-style: disc;
+}
+
+/* Designer (PR 484): how many didn't fit in the list. */
+.warningsList .moreWarnings {
+  list-style: none;
+  color: var(--color-sc-muted);
 }
 
 .reasonQuote {
@@ -757,6 +874,34 @@
   color: var(--color-ink-muted);
 }
 
+/* Issue 311: designer line and underlined olive link, under the practice title. */
+.practiceAddLine {
+  margin: calc(8px * var(--text-scale)) 0 0;
+  font-family: var(--font-family);
+  font-weight: 400;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+.practiceAddLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-size);
+  margin-top: calc(4px * var(--text-scale));
+  font-family: var(--font-family);
+  font-weight: 400;
+  font-size: calc(18px * var(--text-scale));
+  line-height: 1.35;
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.practiceAddLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .practiceStart {
   margin-top: calc(12px * var(--text-scale));
   width: 100%;
@@ -787,7 +932,9 @@
 }
 
 :global([data-contrast="high"]) .practiceLine1,
-:global([data-contrast="high"]) .practiceLine2 {
+:global([data-contrast="high"]) .practiceLine2,
+:global([data-contrast="high"]) .practiceAddLine,
+:global([data-contrast="high"]) .practiceAddLink {
   color: var(--color-sc-ink);
 }
 

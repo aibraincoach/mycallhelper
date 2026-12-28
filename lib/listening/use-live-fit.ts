@@ -71,9 +71,16 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
     const root = rootRef.current;
     if (!root) return;
     let frame = 0;
+    /** What the live words left: their lines, and the height kept for the card. */
+    const left = () => `${root.dataset.strip}|${root.style.getPropertyValue("--warn-room")}`;
+    let measured = "";
 
     const refit = () => {
       frame = 0;
+      measured = left();
+      // Measured afresh: "false" lays a problem card and the notes out in one scroll, which always
+      // overflows, so it would never turn back to "true" (issue 465).
+      delete root.dataset.fits;
       const reminderShowing = root.dataset.reminder === "on";
       const problemShowing = root.dataset.problem === "on";
       const quietShowing = root.dataset.quietCard === "on";
@@ -81,12 +88,12 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       // Slice 26 review: on a phone in calm the advice comes before old notes, but the
       // newest note keeps two lines (or all of it if shorter); one last line is cut off.
       const noteLines = level === "ok" && surface === "phone" ? 2 : 1;
-      // Slice 48 (issue 144): f's text has no short form (PROBLEM_TEXT_SHORT isn't true for f),
-      // so its card skips that step and goes on to the next ones.
-      const problemF = !!root.querySelector('[data-testid="problem-f"]');
-      const steps = stepsFor(level, surface, reminderShowing, problemShowing, quietShowing).filter(
-        (s) => !(problemF && s.cls === "short-problem"),
-      );
+      const steps = stepsFor(level, surface, reminderShowing, problemShowing, quietShowing);
+      // Issue 435: the "I can't hear the call right now" row is measured as if it weren't there. A
+      // warning never gives up its own words ("Ask who they are…") to make room for it.
+      const extra = root.querySelector<HTMLElement>("[data-fit-skip]");
+      // Out of the flow with no height, never display: none, so "Try again" keeps the focus.
+      if (extra) extra.style.cssText = "position: absolute; height: 0; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden";
       const result = chooseDrops(steps, (applied) => {
         root.classList.remove(...ALL_DROP_CLASSES, "shrink-notes");
         if (applied.length) root.classList.add(...applied);
@@ -114,6 +121,7 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
           root.classList.remove("shrink-notes");
         }
       }
+      if (extra) extra.style.cssText = "";
       root.dataset.drops = applied.join(" ");
       root.dataset.fits = String(fits);
       if (!fits) root.classList.remove("shrink-notes");
@@ -141,6 +149,12 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
     // Drop steps use classes, not `hidden`, so a refit never triggers itself.
     const shown = new MutationObserver(schedule);
     shown.observe(root, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    // The live words settle their lines, and the card its height, after this ran (components/useBarFit.ts,
+    // lib/listening/use-warning-room.ts, issue 465).
+    const words = new MutationObserver(() => {
+      if (left() !== measured) schedule();
+    });
+    words.observe(root, { attributes: true, attributeFilter: ["data-strip", "style"] });
     const queries = [window.matchMedia(PHONE_QUERY), window.matchMedia(WIDE_QUERY)];
     for (const q of queries) q.addEventListener("change", schedule);
     return () => {
@@ -148,6 +162,7 @@ export function useLiveFit(rootRef: RefObject<HTMLElement | null>, level: Level,
       resize.disconnect();
       attrs.disconnect();
       shown.disconnect();
+      words.disconnect();
       for (const q of queries) q.removeEventListener("change", schedule);
     };
   }, [rootRef, level, contentKey]);

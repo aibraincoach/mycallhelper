@@ -289,7 +289,7 @@ test.describe("F12: failed writes on the Summary", () => {
     await page.getByTestId("delete-call").click();
     await failWrites(page);
     await page.getByTestId("delete-confirm").click();
-    await expect(page.getByTestId("delete-error")).toHaveText("Couldn't save. Try again.");
+    await expect(page.getByTestId("delete-error")).toHaveText("I couldn't save that. Please try again.");
     await expect(page.getByTestId("delete-dialog")).toBeVisible();
     await expect(page).toHaveURL(/call\?id=summary-review/);
   });
@@ -301,7 +301,7 @@ test.describe("F12: failed writes on the Summary", () => {
     await expect(box).not.toBeChecked();
     await failWrites(page);
     await box.click();
-    await expect(page.getByTestId("todo-error")).toHaveText("Couldn't save. Try again.");
+    await expect(page.getByTestId("todo-error")).toHaveText("I couldn't save that. Please try again.");
     await expect(box).not.toBeChecked();
   });
 
@@ -346,7 +346,7 @@ test.describe("F13: Writing your summary", () => {
       await page.route("**/api/summary", async (route) => {
         await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) });
       });
-      await seed(page, { ...CALL, id: "summary-review-failed", title: "", about: [], reasons: [], verdict: "ok", todoStates: {} });
+      await seed(page, { ...CALL, id: "summary-review-failed", title: "", about: [], reasons: [], verdict: "ok", todoStates: {}, checked: true, checkedUpTo: CALL.fullText.length });
       await page.goto(`${APP}call?id=summary-review-failed&writing=1`);
       const card = page.getByTestId("summary-failed-card");
       await expect(card).toBeVisible({ timeout: 15_000 });

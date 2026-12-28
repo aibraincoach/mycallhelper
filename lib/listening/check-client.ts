@@ -7,7 +7,9 @@
 //
 // Rules (PM option C): at most one check every 2.5 s while new speech arrives,
 // immediately on each completed line, nothing when there is no new text,
-// nothing once the level is STOP, at most one request in flight; if new text
+// nothing once the level is STOP unless the shown STOP reason has no quote
+// (then at most 3 extra checks, only on finished lines, and a failed or slow
+// one stays silent), at most one request in flight; if new text
 // arrives during a request, the next request after the reply carries the
 // latest text (never a queue of requests). A failed check shows §4.8 d but
 // never pauses checking: the next tick retries, and a success clears it.
@@ -29,6 +31,7 @@ import { sessionFetch } from "@/lib/session/client";
 import { decideCheck, MIN_CHECK_INTERVAL_MS } from "./check-trigger";
 import { startAfterReply, startForSend } from "./check-segment";
 import { applyReply, falseAlarm, INITIAL_LEVEL_STATE, type CheckReply, type LevelState } from "./level";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 
 export const CHECK_ROUTE = "/api/check";
 /** How often the trigger is evaluated while idle (the interval itself is 2.5 s). */
@@ -50,13 +53,21 @@ export type CheckClientCallbacks = {
 };
 
 export type CheckClient = {
-  /** Feed the current running text (completed turns plus the in-progress turn). */
-  updateText(text: string, completedLine: boolean): void;
+  /** Feed the current running text (completed turns plus the in-progress turn).
+   *  `finishedLength` is the finished text's length now; the reach of a check uses that, not the partial. */
+  updateText(text: string, completedLine: boolean, finishedLength?: number): void;
   /** "Try again" on §4.8 d: send the current text now. */
   resume(): void;
   stop(): void;
   /** "This is a false alarm" (packet §4.6; PM decision C). */
   falseAlarm(note?: string): void;
+  /**
+   * Issue 380: after hang-up, await a check that already covers `text`, or send
+   * one new check if the final text differs from the last one sent. Bound by
+   * `boundMs`. Already at STOP, or no words: no check. A late reply after the
+   * bound is not applied.
+   */
+  finishLast(text: string, finishedLength: number, boundMs: number): Promise<void>;
   readonly state: LevelState;
 };
 
@@ -86,6 +97,8 @@ export function createCheckClient(
 
   let state: LevelState = options.initialState ?? INITIAL_LEVEL_STATE;
   let text = "";
+  /** Length of the finished text last fed in. A check records this at send, never the live partial. */
+  let finished = 0;
   let completedPending = false;
   let inFlight = 0;
   const controllers = new Set<AbortController>();
@@ -96,10 +109,25 @@ export function createCheckClient(
   // Slice 47: "Try again" was pressed; the next decided check reports either way.
   let retrying = false;
   let stopped = false;
+  // Issue 380: hang-up is waiting on the last words; ticks send nothing extra.
+  let ending = false;
+  const idleWaiters: Array<() => void> = [];
+  const slotWaiters: Array<() => void> = [];
+  const notifyIdle = () => {
+    // Drain a snapshot so a waiter that re-queues itself cannot spin this loop.
+    for (const w of slotWaiters.splice(0)) w();
+    if (inFlight !== 0 && !stopped) return;
+    for (const w of idleWaiters.splice(0)) w();
+  };
   // Issue 195: "Try again" sends now, even past a check still in flight (one send only).
   let forceNext = false;
   // PR 152 review: when the oldest text still without a good reply was sent (null: none waiting).
   let unansweredSince: number | null = null;
+  // Quote-fill: extra checks sent after this STOP. Reset on a new client or a false alarm.
+  let quoteChecks = 0;
+  const extraSeqs = new Set<number>();
+  const needsQuote = () =>
+    state.level === "stop" && !!state.reasons[0] && !state.reasons[0].quote && quoteChecks < 3;
   const sentAt = new Map<number, number>();
   const showUnavailable = () => {
     if (failing) return;
@@ -118,7 +146,7 @@ export function createCheckClient(
   let segmentNotes: string[] = [];
 
   const attempt = (completedLine: boolean) => {
-    if (stopped) return;
+    if (stopped || ending) return;
     if (inFlight > 0) {
       // Issue 147: a new completed line does not wait behind a slow check.
       const slow = forceNext || (lastSentAt !== null && now() - lastSentAt >= SUPERSEDE_AFTER_MS);
@@ -142,6 +170,7 @@ export function createCheckClient(
       level: state.level,
       completedLine,
       now: now(),
+      needsQuote: needsQuote(),
     });
     if (decision === "send") void send();
   };
@@ -155,8 +184,15 @@ export function createCheckClient(
     seq += 1;
     const sentSeq = seq;
     const sentText = text;
+    const extra = state.level === "stop";
+    if (extra) {
+      quoteChecks += 1;
+      extraSeqs.add(sentSeq);
+    }
+    const sentFinished = finished;
     sentAt.set(sentSeq, lastSentAt);
-    if (unansweredSince === null) unansweredSince = lastSentAt;
+    // An extra check after STOP is silent: its wait must not raise the problem card.
+    if (!extra && unansweredSince === null) unansweredSince = lastSentAt;
     const lastLevel = state.level;
     const start = startForSend(sentText, segmentStart);
     if (start !== segmentStart) {
@@ -192,9 +228,17 @@ export function createCheckClient(
             state,
             { seq: -1, level: reply.level, notes: [], reasons: reply.reasons ?? [], highlight: null },
             sentText,
+            now(),
+            sentFinished,
           );
           if (raised.level !== state.level) {
-            state = { ...raised, reasons: reply.reasons?.length ? reply.reasons : state.reasons };
+            // Issue 384: a late reply may raise the level, but a quote that is not in the
+            // text this check was given stays blank. Putting the raw reply reasons back
+            // would show the model's words as a quote.
+            const lateReasons = (reply.reasons ?? []).map((r) =>
+              r.quote && isQuoteInText(r.quote, sentText) ? r : { ...r, quote: "" },
+            );
+            state = { ...raised, reasons: lateReasons.length ? lateReasons : state.reasons };
             callbacks.onLevel(state);
           }
           ok = true;
@@ -214,6 +258,8 @@ export function createCheckClient(
               highlight: highlight === null ? null : highlight + pinned.length,
             },
             sentText,
+            now(),
+            sentFinished,
           );
           // After a cut the model no longer sees the quote that raised the level, so a
           // reply on a cut segment brings no reasons. Keep the warning signs on screen (and
@@ -242,6 +288,7 @@ export function createCheckClient(
     }
     inFlight -= 1;
     sentAt.delete(sentSeq);
+    const extraDone = extraSeqs.delete(sentSeq);
     if (ok) {
       // A good reply covers the text of every older check, so those no longer wait (PR 152
       // review: a stale hung check made d flash at 25 s while checking worked). The wait now
@@ -249,6 +296,7 @@ export function createCheckClient(
       for (const older of [...sentAt.keys()]) if (older < sentSeq) sentAt.delete(older);
       unansweredSince = sentAt.size ? Math.min(...sentAt.values()) : null;
     }
+    notifyIdle();
     if (stopped) return;
     if (sentSeq < seq) {
       // Superseded: the newer check decides what the screen says about failures.
@@ -256,6 +304,11 @@ export function createCheckClient(
       return;
     }
     if (!ok) {
+      // A failed or slow extra check after STOP changes nothing on screen.
+      if (extraDone) {
+        if (inFlight === 0) attempt(completedPending);
+        return;
+      }
       // Both providers failed, or the network failed: §4.8 d stays on screen,
       // but checking does NOT pause (PM 02:14Z): one bad tick must not end
       // scam checking for the call. Forget what was sent so the same text is
@@ -265,7 +318,7 @@ export function createCheckClient(
       showUnavailable();
       return;
     }
-    if (failing || retrying) {
+    if (!extraDone && (failing || retrying)) {
       failing = false;
       retrying = false;
       callbacks.onRecovered?.();
@@ -276,13 +329,17 @@ export function createCheckClient(
   };
 
   const timer = setInterval(() => {
+    if (ending) return;
     watchdog();
     attempt(false);
   }, TICK_MS);
 
   return {
-    updateText(next: string, completedLine: boolean) {
+    updateText(next: string, completedLine: boolean, finishedLength?: number) {
       text = next;
+      if (finishedLength !== undefined) finished = finishedLength;
+      else if (completedLine) finished = next.length;
+      if (ending) return;
       if (completedLine) completedPending = true;
       watchdog();
       attempt(completedLine);
@@ -312,12 +369,69 @@ export function createCheckClient(
     },
     stop() {
       stopped = true;
+      ending = true;
       clearInterval(timer);
       for (const controller of controllers) controller.abort();
+      notifyIdle();
+    },
+    async finishLast(next: string, finishedLength: number, boundMs: number) {
+      if (stopped) return;
+      ending = true;
+      text = next;
+      finished = finishedLength;
+      const deadline = now() + Math.max(0, boundMs);
+      const waitIdle = async () => {
+        if (inFlight === 0) return;
+        const left = deadline - now();
+        if (left <= 0) return;
+        await new Promise<void>((resolve) => {
+          const timerId = setTimeout(resolve, left);
+          idleWaiters.push(() => {
+            clearTimeout(timerId);
+            resolve();
+          });
+        });
+      };
+      const waitSlot = async () => {
+        if (inFlight < MAX_IN_FLIGHT) return;
+        const left = deadline - now();
+        if (left <= 0) return;
+        await new Promise<void>((resolve) => {
+          const timerId = setTimeout(resolve, left);
+          const wake = () => {
+            if (stopped || inFlight < MAX_IN_FLIGHT || now() >= deadline) {
+              clearTimeout(timerId);
+              resolve();
+            } else {
+              slotWaiters.push(wake);
+            }
+          };
+          slotWaiters.push(wake);
+        });
+      };
+      if (!text.trim() || state.level === "stop") {
+        await waitIdle();
+        return;
+      }
+      if (lastSentText === text) {
+        await waitIdle();
+      } else {
+        // Wait for a free slot (wake on every decrement), then send once if the
+        // final text still differs. Past the deadline, do not send at all.
+        await waitSlot();
+        if (stopped) return;
+        if (now() < deadline && text !== lastSentText && inFlight < MAX_IN_FLIGHT) void send();
+        await waitIdle();
+      }
+      if (inFlight > 0 && now() >= deadline) {
+        // Late: abort so a reply after the bound cannot raise the saved level.
+        for (const controller of controllers) controller.abort();
+      }
     },
     falseAlarm(note?: string) {
       // Back to calm; checking resumes (it stopped at STOP), judging only new words for a raise.
       state = falseAlarm(state, text.length, note);
+      quoteChecks = 0;
       callbacks.onLevel(state);
       attempt(false);
     },

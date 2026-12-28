@@ -1,11 +1,29 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
+import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import styles from "./front.module.css";
+/** Issue 430 (designer ruling): numbers never break inside. Words with a digit
+    ride in a nowrap span; two numeric-ish words in a row join with a no-break
+    space ("2 210" stays one number). Words around them wrap as usual. */
+/** Issue 430 (designer ruling): a visible web address may break after a dot or
+    slash. The <wbr> marks the spot; overflow-wrap keeps working as fallback. */
+function breakableAddress(text: string) {
+  const out: ReactNode[] = [];
+  text.split(/([./]+)/).forEach((part, i) => {
+    if (!part) return;
+    out.push(<span key={i}>{part}</span>);
+    if (/^[./]+$/.test(part)) out.push(<wbr key={`w${i}`} />);
+  });
+  return out;
+}
+
+/* Issue 446: one shared numbers rule (components/UnbrokenNumbers). */
 
 /**
  * The front page at /. The product overview that lived on antiscamtools.tech until it was taken
@@ -19,6 +37,7 @@ import styles from "./front.module.css";
 export function FrontPage() {
   const t = useT();
   const f = t.welcome.front;
+  const n = t.privacyNotice;
   const m = f.mock;
   const stats = [f.stats.fbi, f.stats.ftcTotal, f.stats.ftcPhone, f.stats.cafc];
 
@@ -107,7 +126,7 @@ export function FrontPage() {
         <p className={styles.sectionLede}>
           <b>{f.toolLedeBold}</b> {f.toolLede}
         </p>
-        <ul className={styles.points}>
+        <ul role="list" className={styles.points}>
           <li>{f.points.free}</li>
           <li>{f.points.sent}</li>
           <li>{f.points.big}</li>
@@ -127,15 +146,15 @@ export function FrontPage() {
         <h2 id="why-title" className={styles.h2}>
           {f.whyTitle}
         </h2>
-        <ul className={styles.stats}>
+        <ul role="list" className={styles.stats}>
           {stats.map((stat) => (
             <li key={stat.href + stat.value} className={styles.stat} data-testid="front-stat">
-              <p className={styles.statValue}>{stat.value}</p>
-              <p className={styles.statLabel}>{stat.label}</p>
+              <p className={styles.statValue}>{unbrokenNumbers(stat.value)}</p>
+              <p className={styles.statLabel}>{unbrokenNumbers(stat.label)}</p>
               <p className={styles.statSource}>
                 {f.sourceLabel}{" "}
                 <a href={stat.href} target="_blank" rel="noopener noreferrer">
-                  {stat.source}
+                  {breakableAddress(stat.source)}
                 </a>
               </p>
             </li>
@@ -148,7 +167,7 @@ export function FrontPage() {
         <h2 id="how-title" className={styles.h2}>
           {f.howTitle}
         </h2>
-        <ol className={styles.steps}>
+        <ol role="list" className={styles.steps}>
           <li>
             <span>{f.steps.speaker}</span>
           </li>
@@ -170,8 +189,9 @@ export function FrontPage() {
         <h2 id="privacy-title" className={styles.h2}>
           {f.privacyTitle}
         </h2>
-        <ul className={styles.points}>
-          <li>{f.privacy.recorded}</li>
+        <ul role="list" className={styles.points}>
+          <li>{n.sent}</li>
+          <li>{n.why}</li>
           <li>{f.privacy.saved}</li>
           <li>{f.privacy.mistakes}</li>
         </ul>
@@ -181,10 +201,10 @@ export function FrontPage() {
         <div className={styles.wrap}>
           <h2 className={styles.footerH2}>{f.lostTitle}</h2>
           <p>{f.lostBody}</p>
-          <ul className={styles.reportList}>
+          <ul role="list" className={styles.reportList}>
             <li>
               <strong>{f.us.label}</strong> {f.us.before}{" "}
-              <a href="https://reportfraud.ftc.gov">{f.us.link}</a> {f.us.middle}{" "}
+              <a href="https://reportfraud.ftc.gov">{breakableAddress(f.us.link)}</a> {f.us.middle}{" "}
               <a href="tel:+18779083360" className={styles.nw}>
                 {f.us.phone}
               </a>

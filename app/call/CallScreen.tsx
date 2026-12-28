@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
+import { SavedTabs } from "@/components/SavedTabs";
+import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import { CallNotFound } from "./CallNotFound";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
@@ -44,13 +47,48 @@ import {
   WRITING_SUMMARY,
   shownVerdict,
   todoItems,
+  partlyChecked,
+  uncheckedCall,
   verdictCopy,
 } from "@/lib/summary/display";
+import { heardNothing } from "@/lib/calls/heard-nothing";
+import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { useT } from "@/lib/i18n/react";
 import { resolveClientLang } from "@/lib/i18n/client";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
+
+/** PR 500: only the button in the unchecked-call card changes its shape when its label wraps. */
+function UncheckedWordsButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const text = labelRef.current;
+    if (!button || !text) return;
+    const measure = () => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+      button.dataset.lines = lines.size > 1 ? "2" : "1";
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(button);
+    sizes.observe(text);
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      sizes.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+    };
+  }, [label]);
+  return (
+    <button type="button" ref={buttonRef} className={`${styles.failedShow} ${styles.uncheckedShow}`} data-testid="show-everything-said" onClick={onClick}>
+      <span ref={labelRef}>{label}</span>
+    </button>
+  );
+}
 
 /** The verdict card's line icon, drawn in currentColor (the verdict's heading colour). */
 function VerdictIcon({ verdict }: { verdict: Verdict }) {
@@ -147,6 +185,7 @@ export function CallScreen() {
   const emailSentRef = useRef<HTMLSpanElement>(null);
   // Issue 204: when the summary fails, focus goes to the failure card (its button comes next).
   const failedCardRef = useRef<HTMLDivElement>(null);
+  const uncheckedCardRef = useRef<HTMLElement>(null);
   // Slice 52 F12: a to-do tick that could not be saved (it is reverted and this says so).
   const [todoError, setTodoError] = useState(false);
   // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done),
@@ -424,7 +463,7 @@ export function CallScreen() {
     if (shownWritingRef.current && call) {
       shownWritingRef.current = false;
       // Issue 204: a failed summary puts focus on its failure card, which comes before the title.
-      (failedCardRef.current ?? titleRef.current)?.focus();
+      (failedCardRef.current ?? uncheckedCardRef.current ?? titleRef.current)?.focus();
     }
   }, [showWriting, call]);
 
@@ -449,6 +488,21 @@ export function CallScreen() {
   const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
   const shown = shownVerdict(call);
+  // Issue 420: the app heard no words, so the call never looks safe — but only
+  // when the stored verdict is "ok"; a saved warning always shows.
+  const silent = shown === "ok" && heardNothing(call);
+  // Issue 378: words heard, but neither a check nor the summary answered: the white
+  // "I couldn't check this call" card, never the green "No warning signs". While the summary
+  // is being written (showWriting returns above), no verdict card shows at all.
+  const unchecked = uncheckedCall(call, showWriting);
+  // A check answered, then later words were not checked, and the summary failed.
+  const partly = partlyChecked(call, showWriting);
+  const openEverythingSaid = () => {
+    setTab("full");
+    window.scrollTo(0, 0);
+    // The button goes away with the tab change: put keyboard focus on the tab it opened.
+    fullTabRef.current?.focus({ preventScroll: true });
+  };
   const verdict = verdictCopy(call, t);
   const showWarnings = shown !== "ok" && call.reasons.length > 0;
   const todos = todoItems(call, t);
@@ -464,7 +518,9 @@ export function CallScreen() {
       data-testid="call-summary"
       data-demo={call.demo ? "true" : undefined}
     >
-      {showFailureBanner ? (
+      {/* Issue 420: the old "I didn't hear anything" banner is gone for these
+          calls, or the heading below would say it twice. */}
+      {showFailureBanner && !silent && !unchecked && !partly ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
             {nothingHeard ? s.nothingHeard : s.failed}
@@ -475,12 +531,7 @@ export function CallScreen() {
               type="button"
               className={styles.failedShow}
               data-testid="show-everything-said"
-              onClick={() => {
-                setTab("full");
-                window.scrollTo(0, 0);
-                // The button goes away with the tab change: put keyboard focus on the tab it opened.
-                fullTabRef.current?.focus({ preventScroll: true });
-              }}
+              onClick={openEverythingSaid}
             >
               {s.showEverythingSaid}
             </button>
@@ -558,7 +609,7 @@ export function CallScreen() {
           </div>
         ) : (
           <h1 className={styles.title} data-testid="call-title" ref={titleRef} tabIndex={-1}>
-            {call.title || t.myCalls.untitled}
+            {unbrokenNumbers(call.title || t.myCalls.untitled)}
           </h1>
         )}
           {!editingTitle ? (
@@ -602,7 +653,9 @@ export function CallScreen() {
                   >
                     {reading ? s.stopReading : s.readAloud}
                   </button>
-                  {helperCanEmail && !summaryEmailSent && emailLive ? (
+                  {/* Issue 402: practice calls never send an email. Issue 420: no email for a call with no heard words.
+                      Issue 378: none for an unchecked call either (the email would say no warning signs). */}
+                  {!call.demo && helperCanEmail && !summaryEmailSent && emailLive && !silent && !unchecked && !partly ? (
                     <button
                       type="button"
                       role="menuitem"
@@ -645,6 +698,11 @@ export function CallScreen() {
 
       {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
       <p className={styles.metaLine} data-testid="call-facts">
+        {/* Issue 423: a sample titled from the call says so first; a title that
+            already is "Sample call" is not repeated. */}
+        {call.demo && call.title !== t.myCalls.sampleTitle ? (
+          <span data-testid="sample-label">{`${t.myCalls.sampleTitle} · `}</span>
+        ) : null}
         <span>{formatCallFacts(call.startTime, call.length, t)}</span>
         {/* Issue 345: on a sample the title already says what it is, so the meta
             line drops "Sample call" (and, as ever, who it was emailed to). */}
@@ -671,6 +729,21 @@ export function CallScreen() {
       {call.demo ? (
         <div className={styles.practiceBar} data-testid="practice-bar">
           <p className={styles.practiceLine1}>{t.sampleEnd.practice}</p>
+          {/* Issue 311: shown only when it is known that no helper is saved. */}
+          {helper === null ? (
+            <>
+              <p className={styles.practiceAddLine} data-testid="sample-add-person-line">
+                {t.sampleEnd.addPersonLine}
+              </p>
+              <Link
+                href="/welcome?mode=edit"
+                className={styles.practiceAddLink}
+                data-testid="sample-add-person"
+              >
+                {t.sampleEnd.addPersonLink}
+              </Link>
+            </>
+          ) : null}
           <p className={styles.practiceLine2}>{t.sampleEnd.realLine}</p>
           <button
             type="button"
@@ -682,48 +755,51 @@ export function CallScreen() {
         </div>
       ) : null}
 
-      <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-        <div className={styles.verdictHead}>
-          <span className={styles.verdictIcon} aria-hidden="true">
-            <VerdictIcon verdict={shown} />
-          </span>
-          <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
-        </div>
-        <p className={styles.verdictBody}>
-          {shown === "stop" && call.hungUp && verdict.hungUpExtra
-            ? `${verdict.body} ${verdict.hungUpExtra}`
-            : verdict.body}
-        </p>
-      </section>
+      {silent ? (
+        <section className={styles.silentCard} data-verdict="none" data-testid="verdict-card">
+          <h2 className={styles.silentHeading}>{t.summary.noWords.heading}</h2>
+          <p className={styles.silentBody}>{t.summary.noWords.line}</p>
+          <p className={styles.silentBody} data-testid="silent-tip">{t.summary.noWords.tip}</p>
+        </section>
+      ) : unchecked || partly ? (
+        <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
+          <h2 className={styles.uncheckedHeading}>{partly ? t.summary.uncheckedPartly.heading : t.summary.unchecked.heading}</h2>
+          <p className={styles.silentBody}>{t.summary.unchecked.line}</p>
+          {tab === "summary" ? <UncheckedWordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} /> : null}
+        </section>
+      ) : (
+        <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
+          <div className={styles.verdictHead}>
+            <span className={styles.verdictIcon} aria-hidden="true">
+              <VerdictIcon verdict={shown} />
+            </span>
+            <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
+          </div>
+          <p className={styles.verdictBody}>
+            {shown === "stop" && call.hungUp && verdict.hungUpExtra
+              ? `${verdict.body} ${verdict.hungUpExtra}`
+              : verdict.body}
+          </p>
+        </section>
+      )}
 
-      <div role="tablist" aria-label={s.tabsLabel} className={styles.tabs}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "summary"}
-          className={tab === "summary" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("summary")}
-        >
-          {s.tabSummary}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "full"}
-          ref={fullTabRef}
-          className={tab === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-          onClick={() => setTab("full")}
-        >
-          {s.tabEverything}
-        </button>
-      </div>
+      {!silent ? (
+      <SavedTabs
+        label={s.tabsLabel}
+        summaryLabel={s.tabSummary}
+        everythingLabel={s.tabEverything}
+        active={tab}
+        onSelect={setTab}
+        everythingRef={fullTabRef}
+      />
+      ) : null}
 
-      {tab === "full" ? (
+      {silent ? null : tab === "full" ? (
         <TranscriptRows
           className={styles.fullText}
           testId="saved-full-text"
           segments={callSegments(call)}
-          quotes={shown !== "ok" ? call.reasons.map((r) => r.quote) : []}
+          quotes={shown !== "ok" ? call.reasons.filter((r) => r.quote && isQuoteInText(r.quote, call.fullText)).map((r) => r.quote) : []}
           voicesNote={t.listening.notes.voicesNote}
         />
       ) : (
@@ -731,7 +807,7 @@ export function CallScreen() {
           {todos.length ? (
             <section className={styles.section}>
               <h2>{s.todoTitle}</h2>
-              <ul className={styles.todoList}>
+              <ul role="list" className={styles.todoList}>
                 {todos.map((item) => (
                   <li key={item}>
                     <label>
@@ -766,12 +842,22 @@ export function CallScreen() {
             <section className={styles.section}>
               <h2>{s.warningsTitle}</h2>
               <ul className={styles.warningsList}>
-                {call.reasons.map((r) => (
-                  <li key={`${r.quote}-${r.why}`}>
-                    <span className={styles.reasonQuote}>{t.format.quote(r.quote)}</span>
-                    {t.format.colon} {r.why}
-                  </li>
-                ))}
+                {call.reasons.map((r) => {
+                  // Issue 384: a quote not in the call's words is never shown (the reason stays).
+                  const quote = r.quote && isQuoteInText(r.quote, call.fullText) ? r.quote : "";
+                  return (
+                    <li key={`${r.quote}-${r.why}`}>
+                      {quote ? (
+                        <>
+                          <span className={styles.reasonQuote}>{t.format.quote(quote)}</span>
+                          {t.format.colon}{" "}
+                        </>
+                      ) : null}
+                      {r.why}
+                    </li>
+                  );
+                })}
+                {call.moreReasons ? <li className={styles.moreWarnings} data-testid="more-warnings">{s.moreWarnings(call.moreReasons)}</li> : null}
               </ul>
               {/* 326: one line for each different source page, in list order. */}
               {factSources(call.reasons).map((f) => (

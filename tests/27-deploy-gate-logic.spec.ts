@@ -38,7 +38,7 @@ test.describe("deploy gate helpers", () => {
   });
 
   test("sameOrigin without Origin header still allows non-cross-site fetches", () => {
-    const req = new Request("x", {
+    const req = new Request("http://127.0.0.1:3100/api/transcription/secret", {
       method: "POST",
       headers: { host: "127.0.0.1:3100", "sec-fetch-site": "same-origin" },
     });

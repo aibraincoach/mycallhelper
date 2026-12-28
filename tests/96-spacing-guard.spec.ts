@@ -44,20 +44,58 @@ function walk(dir: string, out: string[] = []): string[] {
  */
 const EXEMPT = new Set(["app/welcome/front.module.css"]);
 
+// Issue 463, designer (Dec 26): the two-line labels must fit at large text.
+// These named exceptions are limited to their exact selectors and declarations.
+const NAMED_EXCEPTIONS = [
+  {
+    file: "app/listening/listening-artboard.css",
+    selector: ".v4-pill {",
+    declarations: ["padding-top: 2px", "padding-bottom: 2px"],
+    // The small vertical insets leave room for the Listening pill's two-line label.
+  },
+  {
+    file: "components/TopBar.module.css",
+    selector: ".barListening .stop {",
+    declarations: ["padding-top: 2px", "padding-bottom: 2px"],
+    // The small vertical insets leave room for the Stop button's two-line label.
+  },
+  {
+    file: "app/listening/listening-artboard.css",
+    selector: ".v4-pill {",
+    media: "@media (max-width: 380px) {",
+    declarations: ["gap: 6px", "padding-left: 10px", "padding-right: 10px"],
+    // On narrow phones, the compact gap and side insets leave room for the full label.
+  },
+];
+
+function namedException(file: string, lines: string[], at: number, prop: string, value: string): boolean {
+  const start = lines.slice(0, at).findLastIndex((line) => line.trimEnd().endsWith("{"));
+  const selector = lines[start]?.trim();
+  const media = lines.slice(0, start).findLast((line) => line.trim().length > 0)?.trim();
+  const declaration = `${prop}: ${value.trim()}`;
+  return NAMED_EXCEPTIONS.some((exception) =>
+    exception.file === file &&
+    exception.selector === selector &&
+    (exception.media === undefined || exception.media === media) &&
+    exception.declarations.includes(declaration),
+  );
+}
+
 function findOffScale(): string[] {
   const hits: string[] = [];
   for (const dir of DIRS)
     for (const file of walk(path.join(ROOT, dir))) {
       const rel = path.relative(ROOT, file).split(path.sep).join("/");
       if (EXEMPT.has(rel)) continue;
-      fs.readFileSync(file, "utf8")
-        .split("\n")
-        .forEach((line, i) => {
-          const m = line.match(SPACING);
-          if (!m) return;
-          const bad = offScaleSpacing(m[1], m[2]);
-          if (bad.length) hits.push(`${rel}:${i + 1}: ${bad.join(" ")}  ${line.trim()}`);
-        });
+      const lines = fs.readFileSync(file, "utf8").split("\n");
+      lines.forEach((line, i) => {
+        const m = line.match(SPACING);
+        if (!m) return;
+        const bad = offScaleSpacing(m[1], m[2]);
+        if (bad.length && !namedException(rel, lines, i, m[1], m[2])) {
+          hits.push(`${rel}:${i + 1}: ${bad.join(" ")}  ${line.trim()}`);
+        }
+      });
     }
   return hits;
 }
@@ -89,4 +127,17 @@ test("the guard catches off-scale spacing and allows the scale, hairlines and fu
     ["border-radius", "10px"],
   ])
     expect(offScaleSpacing(prop, value), `${prop}: ${value}`).toEqual([]);
+});
+
+
+test("named two-line-label exceptions are restricted to the authorized rules", () => {
+  const file = "app/listening/listening-artboard.css";
+  const narrow = ["@media (max-width: 380px) {", ".v4-pill {", "gap: 6px;"];
+  expect(namedException(file, narrow, 2, "gap", "6px")).toBe(true);
+  expect(namedException(file, narrow, 2, "gap", "10px")).toBe(false);
+  expect(namedException(file, [".v4-pill {", "gap: 6px;"], 1, "gap", "6px")).toBe(false);
+  expect(namedException(file, ["@media (max-width: 381px) {", ".v4-pill {", "gap: 6px;"], 2, "gap", "6px")).toBe(false);
+  expect(namedException(file, [".bar-status-off {", "gap: 6px;"], 1, "gap", "6px")).toBe(false);
+  expect(namedException("components/TopBar.module.css", [".barListening .stop {", "padding-top: 2px;"], 1, "padding-top", "2px")).toBe(true);
+  expect(namedException("components/TopBar.module.css", [".other {", "padding-top: 2px;"], 1, "padding-top", "2px")).toBe(false);
 });

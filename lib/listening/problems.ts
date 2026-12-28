@@ -28,10 +28,3 @@ export const PROBLEMS: Record<ProblemKind | "f", ProblemCopy> = problemsCopy(en)
 export function isProblemKind(value: string | null): value is ProblemKind {
   return value === "a" || value === "b" || value === "c" || value === "d" || value === "e";
 }
-
-/**
- * Slice 31 (#91, boards *ProblemXL): the last fit step for c and d during listening keeps
- * only the second sentence of their text, verbatim. Not for f: it isn't true there, so f's
- * text has no short form (slice 48 plan) and that step is skipped for it.
- */
-export const PROBLEM_TEXT_SHORT = en.problems.textShort;

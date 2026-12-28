@@ -59,6 +59,7 @@ const BOARDS: [string, number, number, number, "normal" | "high"][] = [
   ["missing-laptop-200", 1366, 768, 4, "normal"],
   ["missing-phone-100", 360, 780, 0, "normal"],
   ["missing-phone-200", 360, 780, 4, "normal"],
+  ["missing-phone-360x640-200", 360, 640, 4, "normal"],
 ];
 test.describe("boards", () => {
   test.use({ deviceScaleFactor: 2 });

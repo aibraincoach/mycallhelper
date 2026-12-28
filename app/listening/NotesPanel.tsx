@@ -7,8 +7,8 @@ import { formatNoteTime } from "@/lib/listening/top-bar-store";
 import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
-// if the person scrolls up, the panel stops following and "Jump to newest"
-// appears until they tap it. Older lines fade at the top edge. The tab switch
+// if the person scrolls up, the panel stops following and "Notes below"
+// (components/MoreBelow.tsx) shows; at the end of the notes it follows again. Older lines fade at the top edge. The tab switch
 // shows the word-for-word text; on phones at 175%+ during a warning the
 // switch is hidden (CSS) and the Notes view is forced.
 
@@ -24,17 +24,28 @@ type Props = {
   times?: number[];
   /** Designer 18:51Z: the Notes chip in the header switches to Everything said. */
   view: "notes" | "all";
+  saveFailed?: boolean;
+  /** ISO time the call started, for the time of a reason's own line (issue 477). */
+  startedAt?: string;
 };
 
-export function NotesPanel({ state, segments, quotes, voicesNote, times, view }: Props) {
+export function NotesPanel({ state, segments, quotes, voicesNote, times, view, startedAt, saveFailed }: Props) {
   const words = useT().listening.notes;
-  const carefulLabel = useT().listening.advice.careful.title;
+  const { title: carefulLabel, theySaid } = useT().listening.advice.careful;
+  const f = useT().format;
   const stopLabel = useT().listening.v4.stop.word;
   const listRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
-  const [following, setFollowing] = useState(true);
+  /** The scrollTop the last onScroll saw (after any snap or follow), to tell up from down. */
+  const lastTopRef = useRef(0);
   const [scrolled, setScrolled] = useState(false);
   const notes = shownNotes(state);
+
+  // Start each view at its own resting position, so the first scroll event is never
+  // misread as a move up from an earlier view.
+  useLayoutEffect(() => {
+    lastTopRef.current = listRef.current?.scrollTop ?? 0;
+  }, [view]);
 
   // Issue 261 / 282 audit: the newest note is never faded. The top fade (at most 64px)
   // covers only the older notes above it: its height stops where the newest note starts.
@@ -65,62 +76,99 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
     } else {
       el.scrollTop = el.scrollHeight;
     }
+    // Record what the app's own move did: its scroll event arrives with no change.
+    lastTopRef.current = el.scrollTop;
     syncFade();
+  };
+
+  // Only the person can stop the following: layout changes (new notes, a
+  // drop step, a text step) also fire scroll events, and those must never
+  // count as "scrolled up to read". Wheel, touch (move too, so a pan that
+  // starts just as content arrives is still marked) and keys mark the person.
+  const userRef = useRef(false);
+  const userAtRef = useRef(-Infinity);
+  const markUser = () => {
+    userRef.current = true;
+    userAtRef.current = performance.now();
   };
 
   const transcriptKey = segments.map((s) => `${s.at}:${s.text}`).join("|");
 
-  // New content: keep the newest line in view while following.
+  // New content: keep the newest line in view while following. Drop an old mark,
+  // but keep one from an input event whose scroll event may still be on its way.
   useLayoutEffect(() => {
+    if (performance.now() - userAtRef.current > 150) userRef.current = false;
     if (followRef.current) follow();
   }, [notes.length, transcriptKey, view]);
+
 
   // A resize or text step can move the bottom; keep following.
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
+      // Layout can clamp scrollTop. Keep a fresh input mark until its scroll events arrive.
+      if (performance.now() - userAtRef.current > 150) userRef.current = false;
       if (followRef.current) follow();
+      lastTopRef.current = listRef.current?.scrollTop ?? 0;
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, [view]);
 
-  // Only the person can stop the following: layout changes (new notes, a
-  // drop step, a text step) also fire scroll events, and those must never
-  // count as "scrolled up to read".
-  const userRef = useRef(false);
-  const markUser = () => {
-    userRef.current = true;
-  };
-
   const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
+    const top = el.scrollTop;
+    const previous = lastTopRef.current;
+    const up = top < previous;
+    const down = top > previous;
+    lastTopRef.current = top;
     syncFade();
-    setScrolled(el.scrollTop > 0);
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    setScrolled(top > 0);
+    // A box that cannot scroll (the notes flow with the body): a clamp to 0 is never read as
+    // the person scrolling up, and following is left as it is.
+    if (el.scrollHeight <= el.clientHeight + 1) return;
+    // With the person's mark set, a scroll with no change is the app's own move (follow()
+    // records what it did): it changes nothing, at the bottom or above it.
+    if (userRef.current && top === previous) return;
+    // The person moving UP from the newest note: never snap, never clear the mark and
+    // never re-follow, even inside the 4px "at the end" band. Without this the first 1-3px
+    // step of a slow scroll up was undone (live fault from PR 487).
+    const personUp = userRef.current && up;
+    const atBottom = top + el.clientHeight >= el.scrollHeight - 4;
     if (atBottom) {
+      // Snap and re-follow only on a down move by the person, or when the move was not the
+      // person's at all (a layout change, a press on the pill).
+      if (personUp) {
+        followRef.current = false;
+        return;
+      }
+      if (userRef.current && !down) return;
       followRef.current = true;
-      setFollowing(true);
+      userRef.current = false;
+      // A scroll can stop 2-4px short of the end and still count as "at the end" here; the
+      // pill needs the end within 1px, so finish the move to the real end while following.
+      // A newest note taller than the box keeps follow()'s rule (its first line shows).
+      const all = el.querySelectorAll<HTMLElement>('[data-testid="note"]');
+      const last = all[all.length - 1];
+      if ((!last || last.offsetHeight <= el.clientHeight) && top + el.clientHeight < el.scrollHeight - 0.5) {
+        el.scrollTop = el.scrollHeight;
+      }
     } else if (userRef.current) {
       followRef.current = false;
-      setFollowing(false);
     } else if (followRef.current) {
       follow();
     }
-  };
-
-  const jump = () => {
-    userRef.current = false;
-    followRef.current = true;
-    setFollowing(true);
-    follow();
+    lastTopRef.current = el.scrollTop;
   };
 
   return (
     <section className="notes" data-notes aria-label={words.label} data-testid="notes">
       <h2 className="visually-hidden">{words.title}</h2>
+      {saveFailed ? (
+        <p className="note-save-error" role="status" data-testid="note-save-error">{words.saveFailed}</p>
+      ) : null}
       <div
         ref={listRef}
         className="note-scroll"
@@ -128,6 +176,7 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
         onScroll={onScroll}
         onWheel={markUser}
         onTouchStart={markUser}
+        onTouchMove={markUser}
         onPointerDown={markUser}
         onKeyDown={markUser}
         tabIndex={0}
@@ -137,13 +186,13 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
       >
         {view === "notes" ? (
           notes.length ? (
-            <ul className="note-list" data-testid="note-list">
+            <ul role="list" className="note-list" data-testid="note-list">
               {notes.map((n, i) => {
-                const hotNote = state.level === "careful" && n.modelIndex !== null && n.modelIndex === state.highlight;
+                const hotNote = !!n.careful;
                 const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;
                 const newest = !hotNote && state.level === "ok" && i === notes.length - 1;
                 const cls = ["note", "v4-in", hotNote ? "note-hot" : "", stopNote ? "note-stop-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
-                const at = n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
+                const at = n.said ? (n.said.seen === null || !startedAt ? undefined : Math.max(0, Math.round((n.said.seen - Date.parse(startedAt)) / 1000))) : n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
                 return (
                 <li
                   key={i}
@@ -157,7 +206,15 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
                     </span>
                   ) : null}
                   <span className="note-body">
-                    {n.text}
+                    {n.said ? (
+                      <span data-testid="note-said">
+                        {theySaid}
+                        {f.quote(n.text)}
+                        <span className="v4-note-why">{n.said.reason.why}</span>
+                      </span>
+                    ) : (
+                      n.text
+                    )}
                     {hotNote ? (
                       <span className="v4-note-tag v4-note-tag-careful" data-testid="note-tag-careful">
                         {carefulLabel}
@@ -209,11 +266,6 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view }:
           hidden={view !== "all"}
         />
       </div>
-      {!following ? (
-        <button type="button" className="button jump-newest" onClick={jump} data-testid="jump-newest">
-          {words.jumpToNewest}
-        </button>
-      ) : null}
     </section>
   );
 }

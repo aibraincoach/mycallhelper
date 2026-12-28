@@ -25,6 +25,7 @@
   --color-v4-amber-wash: #fbf1dd;
   --color-v4-amber: #a66a00;
   --color-v4-amber-ink: #6e4400;
+  --color-v4-careful-head: #6b4a00;
   --color-v4-red: #b3261e;
   --color-v4-red-light: #c9473f;
   --color-v4-after-heading: #2f3810;
@@ -55,7 +56,7 @@
   --v4-box-gap: 10px;
   --v4-after-box-pad: 14px 16px;
   --v4-careful-pad: 18px 20px;
-  --v4-careful-head-gap: 10px;
+  --v4-careful-head-gap: 8px;
   --v4-tag-pad: 2px 10px;
   /* Spacing scale — exactly 4, 8, 12, 16, 24, 32 */
   --space-1: 4px;
@@ -241,6 +242,7 @@
   /* Granola remaining screens (designer 18:51Z–02:55Z): sheet, grab handle, field edge,
      window shadow. Page/list/card/ink tokens above are the shared Granola home tokens. */
   --color-sheet: #ffffff;
+  --sheet-scrim: color-mix(in srgb, var(--color-ink) 40%, transparent);
   --color-grab: #d9dad4;
   --color-field-border: #c9cac4;
   --radius-g: 16px;
@@ -342,6 +344,7 @@
   --color-v4-amber-wash: #ffffff;
   --color-v4-amber: #000000;
   --color-v4-amber-ink: #000000;
+  --color-v4-careful-head: #000000;
   --color-v4-red: #a00000;
   --color-v4-red-light: #a00000;
   --color-v4-after-heading: #000000;
@@ -442,6 +445,7 @@
   --sc-control-width: 3px;
   /* Granola remaining screens in high contrast: black on white, no shadow. */
   --color-sheet: #ffffff;
+  --sheet-scrim: rgb(0 0 0 / 60%);
   --color-grab: #000000;
   --color-field-border: #000000;
   --rule-field: 2px;
@@ -560,6 +564,21 @@ body {
   /* Long words (emails, numbers) wrap instead of forcing a horizontal scroll */
   overflow-wrap: anywhere;
 }
+
+/* Designer: no button splits a word in the middle, and capped headings follow one
+   ladder: 40px under 400px wide, 48px from 400 to 499px, 56px from 500px up.
+   A heading already above its band keeps its 100% size. */
+button { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+/* Designer (PR 478): a button's label that takes two lines breaks into even ones. Links that look like
+   buttons too; not rows, tabs of text or plain links. */
+button,
+a:is([class*="utton"], [class*="primary"], [class*="secondary"], [class*="pill"], [class*="goToMyCalls"], [class*="notNow"], .v4-bar-outline) {
+  text-wrap: balance;
+}
+
+:root { --heading-cap: 56px; }
+@media (max-width: 499.98px) { :root { --heading-cap: 48px; } }
+@media (max-width: 399.98px) { :root { --heading-cap: 40px; } }
 
 /* Granola home (issue 263): My calls sits on the soft grey-green list background and fits
    the viewport (the call list scrolls inside). */
@@ -1317,10 +1336,6 @@ main.page:has(.listening) {
   line-height: 1.35;
 }
 
-.todo-short {
-  display: none;
-}
-
 /* STOP: the whole Advice panel turns red. */
 .advice-stop {
   background: var(--color-stop);
@@ -1422,21 +1437,6 @@ main.page:has(.listening) {
 .stop-false:focus-visible {
   outline: var(--focus-ring-width) solid #ffffff;
   outline-offset: var(--focus-ring-offset);
-}
-
-/* §0 rule 6: short wording at 175% and 200%. */
-.wording-short {
-  display: none;
-}
-
-[data-text-step="3"] .wording-long,
-[data-text-step="4"] .wording-long {
-  display: none;
-}
-
-[data-text-step="3"] .wording-short,
-[data-text-step="4"] .wording-short {
-  display: inline;
 }
 
 /* ---- Notes ---- */
@@ -1665,34 +1665,15 @@ main.page:has(.listening) {
   margin: auto 0 0;
 }
 
-.jump-newest {
-  position: absolute;
-  right: var(--space-4);
-  bottom: var(--space-4);
-  color: var(--color-surface);
-  background: var(--color-text);
-  border: max(2px, var(--color-border-width)) solid var(--color-text);
-  padding: var(--space-2) var(--space-4);
-}
-
 /* §0 drop steps, applied live (PM decisions 1 and 5; lib/listening/fit.ts). */
 .listening.drop-hearing .hearing-line,
-.listening.drop-notes-saved .notes-placeholder,
-.listening.drop-why .stop-why,
 .listening.drop-calm-line .calm-line,
 .listening.short-reminder .reminder-long,
-.listening.drop-codes .stop-codes,
-.listening.drop-email [data-testid="stop-email-status"],
 .listening.drop-reference .reference-card,
-.listening.drop-reference .hangup-rule,
-.listening.call-first-name .call-name-rest,
-.listening.drop-reason .reason,
-.listening.drop-careful-line .careful-line,
-.listening.short-todo .todo-long {
+.listening.drop-reference .hangup-rule {
   display: none;
 }
 
-.listening.short-todo .todo-short,
 .listening.short-reminder .reminder-short {
   display: inline;
 }
@@ -1725,51 +1706,6 @@ main.page:has(.listening) {
 .advice-stop span[data-testid="stop-email-status"] svg {
   flex: none;
   margin-top: var(--space-1);
-}
-
-/* Slice 26 review: the last STOP steps keep the five on screen with a long helper name. */
-.listening.small-call .stop-call {
-  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5));
-}
-
-.listening.cap-stop-word .stop-word {
-  font-size: calc(var(--font-body) * min(var(--text-scale), 1.5) * 1.6);
-}
-
-/* Slice 63 (issue 119; PM ruling for PR 159, spacing first): on phones 360px wide or less at
-   150-200%, STOP's padding and gaps go one large-print token step tighter before any STOP
-   line goes (spacing only: fonts, the targets, the white focus ring and the red panel are
-   unchanged); the designer's short wordings start at 150% instead of 175% after the
-   call-line steps. lib/listening/fit.ts. */
-@media (max-width: 360px) {
-  [data-text-step="2"] .listening.tight-stop .advice-stop,
-  [data-text-step="3"] .listening.tight-stop .advice-stop,
-  [data-text-step="4"] .listening.tight-stop .advice-stop {
-    padding-block: var(--space-2);
-    gap: var(--space-2);
-  }
-  [data-text-step="2"] .listening.tight-stop .stop-block,
-  [data-text-step="3"] .listening.tight-stop .stop-block,
-  [data-text-step="4"] .listening.tight-stop .stop-block {
-    gap: var(--space-2);
-  }
-  [data-text-step="2"] .listening.short-stop-wording .stop-block .wording-long {
-    display: none;
-  }
-  [data-text-step="2"] .listening.short-stop-wording .stop-block .wording-short {
-    display: inline;
-  }
-}
-
-/* Slice 63 (issue 119): the last STOP step, the designer's short form "False alarm"; the
-   button's accessible name stays "This is a false alarm". */
-.false-alarm-short,
-.listening.short-false-alarm .false-alarm-long {
-  display: none;
-}
-
-.listening.short-false-alarm .false-alarm-short {
-  display: inline;
 }
 
 /* Slice 63 (issue 119): where STOP still does not fit after every step, it scrolls, so
@@ -1860,23 +1796,6 @@ main.page:has(.listening) {
   border-style: dashed;
   border-color: var(--color-control-disabled);
   cursor: progress;
-}
-
-.problem-text-short {
-  display: none;
-}
-
-.listening.short-problem .problem-text-long {
-  display: none;
-}
-
-.listening.short-problem .problem-text-short {
-  display: inline;
-}
-
-/* Review of PR 138 (PM decision): the last resort; the text goes whole, never "Try again". */
-.listening.drop-problem-text .problem-text {
-  display: none;
 }
 
 /* Stacked layouts (boards PadPProblem*): with the problem card, the "Hang up if..." sentence

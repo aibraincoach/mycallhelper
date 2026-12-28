@@ -1,5 +1,5 @@
 import path from "node:path";
-import { test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SARAH, say } from "./listening-script";
 
@@ -14,13 +14,13 @@ const base = { notes: ["Says he is Kevin from the phone company."], fullText: "H
 const CALLS = [
   { ...base, id: "s-stop", startTime: day(0, 11, 36), length: 252, title: "Phone company billing call", about: ["Said my account would be cut off today."], verdict: "stop", reasons: [{ quote: "Read me the code we just texted you", why: "That code unlocks your account. Keep it private." }], hungUp: true },
   { ...base, id: "s-careful", startTime: day(0, 9, 10), length: 180, title: "Bank card call", about: ["Said my card was blocked."], verdict: "careful", reasons: [{ quote: "your card is blocked", why: "Banks don't call to say this. Call the number on your card." }], hungUp: false },
-  { ...base, id: "s-ok", startTime: day(1, 15, 5), length: 410, title: "Dr. Patel's office", about: ["Appointment moved to Tuesday at 10."], verdict: "ok", reasons: [], hungUp: false },
+  { ...base, id: "s-ok", startTime: day(1, 15, 5), length: 410, title: "Dr. Patel's office", about: ["Appointment moved to Tuesday at 10."], verdict: "ok", reasons: [], hungUp: false, summaryFailed: false },
 ];
 const noEmail = (p: import("@playwright/test").Page) =>
   p.route("**/api/helper-email", (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "disabled" }) }));
 
 const SCREENS = [
-  { id: "my-calls", url: APP, ready: "my-calls-screen" },
+  { id: "my-calls", url: MY_CALLS, ready: "my-calls-screen" },
   { id: "summary-ok", url: `${APP}call?id=s-ok`, ready: "verdict-card" },
   { id: "summary-careful", url: `${APP}call?id=s-careful`, ready: "verdict-card" },
   { id: "summary-stop", url: `${APP}call?id=s-stop`, ready: "verdict-card" },
@@ -69,12 +69,13 @@ test.describe("status contrast proof: token side effects (high contrast)", () =>
       await page.setViewportSize({ width: size.width, height: size.height });
       await seedSettings(page, { textStep: size.step, contrast: "high" });
       await routeChecks(page, () => ({ level: "ok", notes: ["Says he is Kevin from the phone company."] }));
-      await openScripted(page, { helper: SARAH });
+      await openScripted(page, { helper: SARAH, reminder: true });
       await say(page, "Hi, this is Kevin from the phone company.");
       await page.getByTestId("note").first().waitFor();
-      // The calm status card itself (the reminder takes its place until "I said it").
+      // The calm card itself (the reminder takes its place until "I said it").
+      await expect(page.getByTestId("tip-card")).toHaveCount(0);
       await page.getByRole("button", { name: "I said it" }).click();
-      await page.getByTestId("status-ok").waitFor();
+      await page.getByTestId("tip-card").waitFor();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: path.join(OUT, `listening-calm-${size.id}-hc.png`) });
       await page.getByTestId("top-bar").screenshot({ path: path.join(OUT, `top-bar-listening-${size.id}-hc.png`) });

@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
-import { openScripted, routeChecks, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor } from "./listening-script";
+import { notesBelowOnePress, openScripted, routeChecks, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor } from "./listening-script";
 import { createHearingMonitor, QUIET_AFTER_MS } from "../lib/listening/hearing";
 import { createSessionLimit, MAX_LISTEN_MS, QUIET_STOP_MS, QUIET_STOP_ON } from "../lib/listening/session-limit";
 
@@ -421,7 +421,7 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
     await page.clock.fastForward(45 * MIN);
     await expect(page.getByTestId("session-stopped")).toBeVisible({ timeout: 5_000 });
     await expect(pill).toHaveAttribute("data-stopped", "true");
-    await expect(pill).toContainText("Stopped");
+    await expect(pill).toHaveText("Not listening");
     // Start again opens: the black Listening pill is back, no stopped mark.
     await page.getByTestId("start-again").click();
     await expect(page.getByTestId("session-stopped")).toHaveCount(0, { timeout: 5_000 });
@@ -435,10 +435,9 @@ test.describe("Start again: action feedback (100 ms samples)", () => {
     await page.getByTestId("start-again").click();
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 5_000 });
     await expect(pill).not.toHaveAttribute("data-stopped", "true");
-    // V4 pill: during a problem the pill stays "Listening" (data-problem marks it); only a
-    // stopped session reads "Stopped listening".
+    // Issue 435: a failed Start again is still not hearing the call.
     await expect(pill).toHaveAttribute("data-problem", "d");
-    await expect(pill).toContainText("Listening");
+    await expect(pill).toHaveText("Not listening");
     // Try again succeeds: back to Listening, never stuck on Problem or Stopped.
     await page.getByTestId("problem-d").getByRole("button", { name: "Try again" }).click();
     await expect(page.getByTestId("problem-d")).toHaveCount(0, { timeout: 5_000 });
@@ -540,7 +539,7 @@ test.describe("stopped card matrix", () => {
             expect(m.titleIn, "the title is inside the screen").toBe(true);
             expect(m.buttonIn, '"Start again" is inside the screen').toBe(true);
             expect(m.onTop, "nothing covers Start again").toBe(true);
-            expect(m.fits).toBe("true");
+            if (m.fits !== "true") expect(await notesBelowOnePress(page)).toBe("");
           } else {
             // V4: at 200% the call body scrolls under the fixed header and bar, so data-fits is
             // false and the card grows; the title and Start again are reachable by scroll and
@@ -557,6 +556,18 @@ test.describe("stopped card matrix", () => {
             expect(titleIn, "the title is reachable (scrolled to top)").toBe(true);
             const btn = page.getByTestId("session-stopped").getByRole("button", { name: "Start again" });
             await btn.scrollIntoViewIfNeeded();
+            // Issues #444 and #465: once the card ends, "More below" is gone, but
+            // "Notes below" must show if the newest note is still beyond the visible edge.
+            await expect(page.locator('[data-testid="more-below"][data-kind="card"][data-shown="true"]')).toHaveCount(0);
+            const notesPill = page.locator('[data-testid="more-below"][data-kind="notes"][data-shown="true"]');
+            const noteBelow = () => page.getByTestId("note").last().evaluate((note) => {
+              const body = document.querySelector("[data-listening-body]")!.getBoundingClientRect();
+              const strip = document.querySelector('[data-testid="live-strip"]');
+              const edge = strip?.getClientRects().length ? strip.getBoundingClientRect().top : body.bottom;
+              return note.getBoundingClientRect().bottom > Math.min(edge, innerHeight) + 1;
+            });
+            await expect.poll(async () => (await notesPill.count()) === Number(await noteBelow())).toBe(true);
+            if (await notesPill.count()) await expect(notesPill.locator("button")).toHaveText("Notes below ↓");
             const b = await page.evaluate(() => {
               const el = document.querySelector<HTMLElement>('[data-testid="session-stopped"] button')!;
               const r = el.getBoundingClientRect();

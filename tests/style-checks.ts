@@ -30,7 +30,8 @@ const NOT_A_LIST = [/, (?:please )?hang up and call back/, /, say you'll call/, 
 
 function stripAllowed(text: string): string {
   let t = text;
-  for (const phrase of CAPITALS_ALLOWED) t = t.split(phrase).join("x");
+  // Whole words only: the "I" in "SAY THIS FIRST" is not the word "I".
+  for (const phrase of CAPITALS_ALLOWED) t = t.replace(new RegExp(`(?<![A-Za-z])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z])`, "g"), "x");
   return t;
 }
 
@@ -74,8 +75,8 @@ export const STYLE_CHECKS: StyleCheck[] = [
   {
     rule: "banned-words",
     section: "House rule 3",
-    // "AI Braintrust" is the maker's name (helper email), not the banned word.
-    hit: (r) => /\bAI\b/.test(r.text.split("AI Braintrust").join("x")) || /\b(transcripts?|sessions?|analysis|sync)\b/i.test(r.text),
+    // "AI Braintrust Foundation" is the maker's name (helper email), not the banned word.
+    hit: (r) => /\bAI\b/.test(r.text.split("AI Braintrust Foundation").join("x")) || /\b(transcripts?|sessions?|analysis|sync)\b/i.test(r.text),
   },
   { rule: "never-certain", section: "House rule 2", hit: (r) => /\bthis is a scam\b/i.test(r.text) },
 ];

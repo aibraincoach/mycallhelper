@@ -20,7 +20,7 @@ test.describe("person form (Welcome edit mode)", () => {
   test.use({ returningVisitor: true });
 
   // Missing-C frame 16 (Your person): Save is the olive pill, full width, with Not now under it.
-  test("Granola values: serif 32 title, muted 18 why, 16 bold labels, 56px white boxes radius 12, olive pill Save, Not now link", async ({
+  test("Granola values: serif 32 title, muted 18 why, 17 bold labels, one-line white boxes radius 12, olive pill Save, Not now link", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -72,9 +72,11 @@ test.describe("person form (Welcome edit mode)", () => {
     expect(m.title.size).toBeCloseTo(32, 0);
     expect(m.why.size).toBeCloseTo(18, 0);
     expect(m.why.color).toBe("rgb(74, 75, 70)");
-    expect(m.label.size).toBeCloseTo(16, 0);
+    expect(m.label.size).toBeCloseTo(17, 0);
     expect(m.label.weight).toBe("700");
-    expect(m.input.h).toBeGreaterThanOrEqual(56);
+    // Designer (PR 458): one line of 19px text and 12px above and below.
+    expect(m.input.h).toBeGreaterThanOrEqual(50);
+    expect(m.input.h).toBeLessThanOrEqual(56);
     expect(m.input.radius).toBe("12px");
     expect(m.input.border).toBe("1px solid rgb(110, 104, 92)");
     expect(m.input.bg).toBe("rgb(255, 255, 255)");
@@ -88,9 +90,10 @@ test.describe("person form (Welcome edit mode)", () => {
     expect(m.notNow.belowSave).toBe(true);
   });
 
+  // At 100% only: larger text scrolls, with "More below" (issue 375, tests/375-helper-form.spec.ts).
   for (const size of SIZES) {
-    for (const step of [0, 4] as const) {
-      test(`one screen: ${size.tag} ${step === 0 ? "100" : "200"}%`, async ({ page }) => {
+    for (const step of [0] as const) {
+      test(`one screen: ${size.tag} 100%`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         await page.goto(`${APP}welcome?mode=edit`);
@@ -123,7 +126,8 @@ test.describe("allow microphone (Granola follow-up)", () => {
   test.use({ returningVisitor: true });
 
   test("mic step (Missing-C frame 10): grey prompt sample, muted privacy line, olive button, Block link", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    // The drawing hides on phones under 860px tall (#406), so this runs tall enough to show it.
+    await page.setViewportSize({ width: 390, height: 900 });
     await page.goto(`${APP}allow-microphone`);
     await waitForHydration(page);
     const sample = page.getByTestId("allow-prompt-sample");
@@ -136,7 +140,12 @@ test.describe("allow microphone (Granola follow-up)", () => {
     expect(m.bg, "grey sample box").toBe("rgb(241, 242, 237)");
     expect(m.cardBg, "white inner prompt card").toBe("rgb(255, 255, 255)");
     const note = page.getByTestId("allow-quiet-note");
-    await expect(note).toHaveText("Nothing is recorded. The words are written down, and the notes stay on this device.");
+    await expect(note).toHaveText(
+      "The sound and words of your call are sent over the internet to OpenAI and Fireworks, so I can write notes and check for scams. I don't keep a recording.",
+    );
+    await expect(page.getByTestId("allow-notice-why")).toHaveText(
+      "We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.",
+    );
     expect(await note.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(74, 75, 70)");
     await expect(page.getByTestId("allow-blocked-link")).toHaveText("I pressed Block by mistake");
   });
@@ -145,7 +154,7 @@ test.describe("allow microphone (Granola follow-up)", () => {
 test.describe("Display sheet (Aa)", () => {
   test.use({ returningVisitor: true });
 
-  test("phone: bottom sheet, white, top radius 20, grab handle, serif 24 Display, 56px rows with hairlines, round 44px − / + and a switch", async ({
+  test("phone: bottom sheet, white, top radius 16, grab handle, serif 24 Display, 56px rows with hairlines, round 44px − / + and a switch", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -158,7 +167,8 @@ test.describe("Display sheet (Aa)", () => {
       const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
       const cs = getComputedStyle(el);
       const title = el.querySelector("p")!;
-      const rows = (Array.from(el.children) as HTMLElement[]).filter(
+      const body = (el.querySelector('[data-testid="display-scroll"]')?.firstElementChild ?? el) as HTMLElement;
+      const rows = (Array.from(body.children) as HTMLElement[]).filter(
         (c) => (c.tagName === "DIV" || c.tagName === "LABEL") && !(c.className || "").includes("sheetHead"),
       );
       const round = Array.from(el.querySelectorAll<HTMLElement>("[class*='round']"));
@@ -184,7 +194,7 @@ test.describe("Display sheet (Aa)", () => {
       };
     });
     expect(m.bg).toBe("rgb(255, 255, 255)");
-    expect(m.radiusTop).toBe("20px");
+    expect(m.radiusTop).toBe("16px");
     expect(m.fixedBottom).toBe(0);
     expect(m.width).toBe(390);
     expect(m.grab.w).toBe(36);

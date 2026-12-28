@@ -7,9 +7,9 @@ import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
 import styles from "./help.module.css";
 
-type HelpId = "start" | "stop" | "recorded" | "person" | "cost" | "cant-hear";
+type HelpId = "start" | "stop" | "recorded" | "person" | "cost" | "cant-hear" | "who";
 
-const IDS: readonly HelpId[] = ["start", "stop", "recorded", "person", "cost", "cant-hear"];
+const IDS: readonly HelpId[] = ["start", "stop", "recorded", "person", "cost", "cant-hear", "who"];
 
 function parseHash(): HelpId | null {
   if (typeof window === "undefined") return null;
@@ -41,6 +41,7 @@ export function HelpScreen() {
   const t = useT();
   const h = t.help;
   const q = h.items;
+  const n = t.privacyNotice;
 
   // Phone: one answer open at a time (or null when toggled shut). Laptop/iPad: active question.
   const [openPhone, setOpenPhone] = useState<HelpId | null>("start");
@@ -100,7 +101,10 @@ export function HelpScreen() {
     {
       id: "recorded",
       question: q.recorded.q,
-      paragraphs: [q.recorded.p1, q.recorded.p2, q.recorded.p3],
+      paragraphs: [
+        q.recorded.p1, n.who, n.why, n.improve, q.recorded.p3,
+        `${q.recorded.sayThisIntro}${t.format.quote(t.listening.advice.recordingLine)} ${t.welcome.sayThisNote}`,
+      ],
       image: { src: "/brand/scene.svg" },
     },
     {
@@ -134,6 +138,12 @@ export function HelpScreen() {
       id: "cant-hear",
       question: q.cantHear.q,
       paragraphs: [q.cantHear.p1, q.cantHear.p2],
+      image: { src: "/brand/scene.svg" },
+    },
+    {
+      id: "who",
+      question: q.whoMade.q,
+      paragraphs: [q.whoMade.p1, q.whoMade.p2],
       image: { src: "/brand/scene.svg" },
     },
   ];
@@ -190,7 +200,7 @@ export function HelpScreen() {
       <div className={styles.wideOnly}>
         <nav className={styles.rail} aria-label={h.label} data-testid="help-nav">
           <p className={styles.railHeading}>{h.heading}</p>
-          <ul className={styles.railList}>
+          <ul role="list" className={styles.railList}>
             {items.map((item) => {
               const active = item.id === current.id;
               return (

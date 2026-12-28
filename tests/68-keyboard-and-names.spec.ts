@@ -326,7 +326,8 @@ test("L2 Listening headings: h1, the warning, Notes", async ({ page }) => {
   expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 Notes"]);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: "c" | "d"): void } }).__myCallHelperScript.problem("d"));
   await expect(page.getByTestId("listening-problem-status")).not.toBeEmpty();
-  expect(await headings()).toEqual(["h1 Listening", "h2 Be careful", "h2 Notes"]);
+  // Since #435 a dropped session reads "Not listening", not "Listening".
+  expect(await headings()).toEqual(["h1 Not listening", "h2 Be careful", "h2 Notes"]);
 });
 
 // Retired: the V3 "warning titles as h2" before/after snapshot (its selectors .careful-title,
@@ -344,12 +345,12 @@ test("record: what the live regions say on Listening", async ({ browser }) => {
       ),
     );
   const advice = (page: Page) => page.getByTestId("advice").evaluate((el) => (el as HTMLElement).innerText.replace(/\n+/g, " / ").trim());
-  async function fresh(width: number, height: number, textStep = 0) {
+  async function fresh(width: number, height: number, textStep = 0, reminder = false) {
     const context = await browser.newContext({ viewport: { width, height } });
     const page = await context.newPage();
     await seedSettings(page, { textStep, contrast: "normal" });
     await routeChecks(page, sampleReply);
-    await openScripted(page, { helper: SARAH });
+    await openScripted(page, { helper: SARAH, reminder });
     return { page, context };
   }
   {
@@ -383,17 +384,18 @@ test("record: what the live regions say on Listening", async ({ browser }) => {
   }
   for (const size of [{ name: "laptop 1366x768", w: 1366, h: 768 }, { name: "iPad landscape 1180x820", w: 1180, h: 820 }, { name: "iPad portrait 820x1180", w: 820, h: 1180 }])
     for (const textStep of [0, 2]) {
-      const { page, context } = await fresh(size.w, size.h, textStep);
+      const { page, context } = await fresh(size.w, size.h, textStep, true);
       await say(page, SAMPLE_LINES[0]);
       await page.waitForTimeout(500);
       const before = await advice(page);
+      expect(before).toContain("Just so you know, this call is being recorded.");
       const said = page.getByRole("button", { name: "I said it" });
-      let after = "(no reminder)";
-      if (await said.isVisible()) {
-        await said.click();
-        await page.waitForTimeout(400);
-        after = await advice(page);
-      }
+      await expect(said).toBeVisible();
+      await said.click();
+      await page.waitForTimeout(400);
+      const after = await advice(page);
+      expect(after).toContain("Hang up if they ask for a code");
+      expect(after).not.toContain("this call is being recorded");
       const drops = await page.getByTestId("listening").getAttribute("data-drops");
       lines.push(`## "I said it", ${size.name}, ${textStep === 0 ? 100 : 150}%`, "", `Before: > ${before}`, "", `After: > ${after}`, "", `Drop steps applied (they swap text inside the region): ${drops || "none"}`, "");
       await context.close();

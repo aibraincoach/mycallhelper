@@ -47,7 +47,7 @@ export const es: Messages = {
     sampleShort: "Ejemplo · ",
     spokenListening: "Escuchando",
     spokenSample: "Llamada de ejemplo",
-    stopListening: "Dejar de escuchar",
+    stopListening: "Dejar\u00a0de escuchar",
     saving: "Guardando…",
     problemWord: "Problema · ",
     spokenProblem: "Problema",
@@ -118,6 +118,7 @@ export const es: Messages = {
     nameError: "Escriba el nombre.",
     emailError: "Revise el correo electrónico.",
     saveError: "No se pudo guardar. Inténtelo de nuevo.",
+    unreadable: "No pude leer la persona que guardó. No se ha eliminado. Por favor, inténtelo más tarde o agréguela de nuevo aquí.",
     actionsLabel: "Guardar u omitir",
     saveChanges: "Guardar los cambios",
     saveAndContinue: "Guardar y continuar",
@@ -132,7 +133,7 @@ export const es: Messages = {
       lede: "Ponga la llamada en altavoz. My Call Helper escribe lo que se dice y le indica que cuelgue si parece una estafa.",
       trySample: "Probar una llamada de ejemplo",
       open: "Abrir My Call Helper",
-      privacyLine: "No se graba nada. Sus notas se quedan en su dispositivo.",
+      privacyLine: "No guardo ninguna grabación. Sus notas se guardan en su dispositivo.",
       sceneAlt: "Una mesa de cocina: una tableta con notas, un teléfono en altavoz, una taza, unos anteojos y una foto familiar junto a una ventana.",
       mock: {
         listening: "Escuchando · 04:12",
@@ -154,7 +155,7 @@ export const es: Messages = {
       toolLede: "Ponga la llamada en altavoz junto a un iPad o una computadora y presione Empezar a escuchar. Las notas aparecen en palabras sencillas mientras habla. Si quien llama pide un código, tarjetas de regalo o el control de su pantalla, un ALTO rojo le indica que cuelgue.",
       points: {
         free: "Gratis. Sin cuenta y sin iniciar sesión.",
-        sent: "Lo que usted escucha se envía para escribir las notas. Las notas se quedan en su dispositivo y no se guarda ninguna grabación.",
+        sent: "Lo que usted escucha se envía por internet para escribir las notas y detectar estafas. Las notas se guardan en su dispositivo y no guardo ninguna grabación.",
         big: "Texto hasta el doble de grande y un modo de alto contraste.",
       },
       trySampleFirst: "Probar primero una llamada de ejemplo",
@@ -199,8 +200,7 @@ export const es: Messages = {
       privacyLabel: "Privacidad",
       privacyTitle: "Qué pasa con lo que usted dice",
       privacy: {
-        recorded: "No se graba nada. Lo que escucho se envía por internet para poder escribir notas. No guardo la grabación.",
-        saved: "Sus notas se guardan solo en esta computadora, tableta o teléfono. Si borra el historial del navegador, se eliminan.",
+        saved: "Sus notas se guardan en esta computadora, tableta o teléfono. Si borra el historial del navegador, se eliminan. Si agregó a una persona, mis correos a esa persona pueden citar la llamada.",
         mistakes: "Puedo equivocarme. Si no está seguro de una llamada, cuelgue y vuelva a llamar a un número de confianza, como el de su factura o su tarjeta bancaria.",
       },
       lostTitle: "Si perdió dinero",
@@ -223,7 +223,7 @@ export const es: Messages = {
       subline:
         "Ponga su teléfono en altavoz junto a esta pantalla. Si quien llama pide dinero, un código o tarjetas de regalo, muestro ALTO.",
       realCall: "Empezar en una llamada real",
-      privacy: "Gratis. No se graba nada.",
+      privacy: "Gratis. No guardo ninguna grabación.",
       howTitle: "Cómo funciona",
       rows: {
         speaker: {
@@ -248,11 +248,11 @@ export const es: Messages = {
       "¿Está en una llamada? Por favor active el altavoz de su teléfono, póngalo junto a esta pantalla y presione Empezar a escuchar.",
     yourHelper: "Su persona de confianza:",
     /** Warm boards (issue 236): builder's Spanish; flagged false until the reviewer passes it. */
-    yourPerson: "Alguien a quien llamar si necesita ayuda",
-    personButton: "Su persona",
-    addPerson: "Agregar a alguien a quien llamar",
-    addPersonWhy: "Puedo enviarle un correo si una llamada parece una estafa.",
-    addPersonWhyNoEmail: "Mostraré su nombre en la pantalla roja para que puedas llamarle.",
+    personAdd: "Agregar a alguien a quien llamar",
+    personAddCall: "Si una llamada parece una estafa, le diré que llame a esa persona.",
+    personAddEmail: "Si una llamada parece una estafa, le enviaré un correo a esa persona.",
+    personSavedCall: "La persona a quien llamar si una llamada parece una estafa.",
+    personSavedEmail: "La persona a quien escribir si una llamada parece una estafa.",
     change: "Cambiar",
     noHelper: "No ha agregado ninguna persona de confianza.",
     addHelper: "Agregar una persona de confianza",
@@ -267,10 +267,24 @@ export const es: Messages = {
     trySample: "Probar una llamada de ejemplo",
     sampleTitle: "Llamada de ejemplo",
     untitled: "Llamada",
+    /** Issue 394: builder draft Spanish (usted); flagged false until reviewed. */
+    deleteAllCalls: "Eliminar todas las llamadas",
+    deleteAllTitle: "¿Eliminar todas sus llamadas?",
+    deleteAllLine: (n: number) =>
+      `Esto elimina las ${plural(n, "llamada", "llamadas")} y sus notas de este dispositivo. No se puede deshacer.`,
+    /** Issue 394: one saved call. Builder draft; flags false. */
+    deleteAllTitleOne: "¿Eliminar su llamada guardada?",
+    deleteAllLineOne: "Esto elimina su llamada guardada y sus notas de este dispositivo. No se puede deshacer.",
+    deleteAllKeep: "Conservar mis llamadas",
+    deleteAllKeepOne: "Conservar mi llamada",
+    deleteAllConfirm: "Eliminar todas",
+    deleteAllConfirmOne: "Eliminar",
     verdict: {
       ok: "Sin señales de alerta",
       careful: "Tenga cuidado",
       stop: "Alerta de estafa",
+      none: "No se oyó nada",
+      notChecked: "Sin verificar",
     },
   },
 
@@ -297,8 +311,12 @@ export const es: Messages = {
       internet: "Lo que oigo se envía por Internet para poder escribir las notas.",
     },
     morePrivacy: "Más información sobre la privacidad",
-    quietNote: "No se graba nada. Las palabras se escriben y las notas se quedan en este dispositivo.",
     blockedLink: "Pulsé Bloquear por error",
+  },
+
+  pageScroll: {
+    moreBelow: "Más abajo",
+    notesBelow: "Notas abajo",
   },
 
   problems: {
@@ -335,7 +353,6 @@ export const es: Messages = {
       title: "El micrófono se detuvo",
       text: "Se detuvo cuando se bloqueó la pantalla o pasó a otra aplicación. Por favor presione Intentar de nuevo para seguir escuchando.",
     },
-    textShort: "Si tiene dudas, por favor cuelgue y vuelva a llamar a un número de confianza.",
     goToMyCalls: "Ir a Mis llamadas",
   },
 
@@ -347,6 +364,7 @@ export const es: Messages = {
 
   notFound: {
     title: "No encuentro esta página.",
+    line: "Esta página no está aquí. Es posible que el enlace sea antiguo o esté mal escrito.",
     bandTitle: "Vea cómo funciona en un minuto.",
   },
 
@@ -354,6 +372,8 @@ export const es: Messages = {
     practice: "Era una llamada de práctica.",
     realLine: "En una llamada real, guardo notas como estas para usted.",
     startReal: "Empezar una llamada real",
+    addPersonLine: "Antes de una llamada real, por favor agregue a una persona para que yo pueda decirle a quién llamar.",
+    addPersonLink: "Agregar a alguien a quien llamar",
   },
 
   /** #326: draft, not reviewer-passed. */
@@ -367,6 +387,18 @@ export const es: Messages = {
     failed: "No pude escribir un resumen de esta llamada — lo siento. Todo lo que se dijo está guardado.",
     showEverythingSaid: "Mostrar todo lo que se dijo",
     nothingHeard: "No escuché nada en esta llamada. Si estaba hablando con alguien, por favor inténtelo de nuevo con el teléfono más cerca.",
+    noWords: {
+      heading: "No escuché nada",
+      line: "No pude oír ninguna palabra en esta llamada, así que no puedo decirle si era segura. Si tiene dudas, por favor llame a la empresa al número que aparece en su sitio web o en su factura.",
+      tip: "La próxima vez, por favor ponga su teléfono en altavoz, junto a esta pantalla.",
+    },
+    unchecked: {
+      heading: "No pude verificar esta llamada",
+      line: "Oí las palabras, pero no pude comprobar si eran señales de alerta. Por favor, lea «Todo lo dicho». Si algo le preocupa, por favor llame a la empresa a un número de confianza.",
+    },
+    uncheckedPartly: {
+      heading: "No pude verificar toda esta llamada",
+    },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
       careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
@@ -385,6 +417,7 @@ export const es: Messages = {
     tabEverything: "Todo lo dicho",
     aboutTitle: "De qué se trató la llamada",
     warningsTitle: "Señales de alerta que escuché",
+    moreWarnings: (n: number) => `Y ${n} más en Todo lo dicho`,
     todoTitle: "Qué hacer ahora",
     deleteCall: "Eliminar esta llamada",
     deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer, así que por favor asegúrese.",
@@ -413,7 +446,7 @@ export const es: Messages = {
     barTitle: "Llamada de ejemplo",
     title: "Pruebe primero una llamada de práctica.",
     lede: "Escuchará una llamada de estafa inventada. Vea cómo escribo notas y luego muestro ALTO.",
-    ticks: ["Aproximadamente un minuto", "No usa su micrófono", "No se guarda nada"],
+    ticks: ["Aproximadamente un minuto", "No usa su micrófono", "Se guarda en Mis llamadas como ejemplo"],
     start: "Empezar la llamada de práctica",
     hint: "Suba el volumen para poder oírla.",
   },
@@ -426,6 +459,7 @@ export const es: Messages = {
       title: "Preparándose para escuchar",
       line: "Conectando…",
       hint: "Esto tarda unos segundos.",
+      tellThem: "Cuando empiece, por favor dígales que la llamada se está grabando.",
       slow: "Sigue conectando. Mantenga esta página abierta.",
       failedTitle: "No pude empezar a escuchar",
       failedText: "Revise su conexión a Internet y luego presione Reintentar.",
@@ -433,20 +467,29 @@ export const es: Messages = {
       tryingAgain: "Reintentando…",
       goBack: "Volver",
       cancel: "Cancelar",
+      close: "Cerrar",
     },
     stopButton: "Parar",
     hangUpRule: "Cuelgue si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o su pantalla.",
     /** V4 call screen (issue 318): fixed warning space, its calm tip card and the meta line. */
     v4: {
       watchFor: "QUÉ VIGILAR",
-      watchCalm: "Si escucho algo, se lo diré aquí mismo. Nada más en la pantalla se moverá.",
+      sayThisFirst: "DIGA PRIMERO",
+      watchCalm: "Si escucho algo, se lo diré aquí mismo.",
       theySaid: "LO QUE DIJERON",
       metaSample: (date: string) => `Llamada de ejemplo · ${date}`,
       metaCall: (date: string) => date,
       stopped: "Escucha detenida",
+      /** Issue 435: the app isn't hearing the call. The label and, in calm, the bottom bar. */
+      notListening: "Sin escuchar",
+      /** Issue 435: still hearing, but the advice is down. In calm, the bottom bar. */
+      notChecking: "Sin verificar",
+      checking: "Verificando…",
+      /** Issue 435: the row under Be careful and STOP. */
+      cantHearNow: "No puedo escuchar la llamada en este momento.",
       stop: {
         word: "ALTO",
-        buzz: "1 vibración suave",
+        buzz: "1\u00a0vibración suave",
         notesBelow: "Sus notas siguen abajo.",
       },
       after: {
@@ -469,6 +512,17 @@ export const es: Messages = {
       title: "No puedo oír la llamada",
       fix: "Suba el volumen del altavoz o acerque el teléfono.",
       why: "No puedo buscar señales de alerta hasta poder oírla.",
+    },
+    helpSheet: {
+      title: "Si no puedo oír la llamada",
+      steps: [
+        "Ponga su teléfono en altavoz.",
+        "Suba el volumen de su teléfono.",
+        "Ponga el teléfono junto a esta pantalla.",
+        "Asegúrese de que esta página pueda usar el micrófono.",
+      ],
+      back: "Volver a la llamada",
+      readAll: "Leer toda la ayuda",
     },
     sessionStopped: {
       title: "Dejé de escuchar por ahora",
@@ -524,6 +578,7 @@ export const es: Messages = {
         hangUp: { long: "Cuelgue el teléfono ahora.", short: "Cuelgue ahora." },
         codes: { long: "No comparta ningún código. No instale nada.", short: "No comparta ningún código." },
         hungUp: "Ya colgué",
+        noCallBack: "No les devuelva la llamada.",
         saving: "Guardando…",
         call: { long: "Luego llame a ", short: "Llame a " },
         callSomeone: "Llame a alguien de confianza.",
@@ -540,12 +595,13 @@ export const es: Messages = {
       chipNotes: "Notas ▾",
       chipEverything: "Todo lo dicho ▾",
       saidJustNow: "DICHO AHORA",
+      saidNothingYet: "Verá las palabras aquí.",
       tabNotes: "Notas",
       tabEverything: "Todo lo dicho",
       everythingLabel: "Todo lo que se dijo",
       voicesNote: "No puedo distinguir las voces en un altavoz, así que no digo quién dijo qué.",
       empty: "Las notas aparecerán aquí mientras hablan.",
-      jumpToNewest: "Ir a la más reciente",
+      saveFailed: "Ahora mismo no puedo guardar notas en este dispositivo. Sigo escuchando y le seguiré avisando.",
     },
   },
 
@@ -554,7 +610,7 @@ export const es: Messages = {
       subjectStop: "{personName} recibió una advertencia durante una llamada telefónica",
       subjectSummary: "Un resumen de la llamada telefónica de {personName}",
       opening:
-        "{personName} agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
+        "{personName} agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust Foundation que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
       happenedStop: "Durante una llamada telefónica el {time} (hora de {personName}), My Call Helper le indicó que colgara de inmediato.",
       happenedCareful: "Durante una llamada telefónica el {time} (hora de {personName}), My Call Helper le indicó que tuviera cuidado.",
       happenedOk:
@@ -568,7 +624,7 @@ export const es: Messages = {
       subjectStop: "Una advertencia de My Call Helper sobre una llamada telefónica",
       subjectSummary: "Un resumen de My Call Helper sobre una llamada telefónica",
       opening:
-        "Una persona agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
+        "Una persona agregó su correo como persona de confianza en My Call Helper, una herramienta gratuita de AI Braintrust Foundation que toma notas durante las llamadas telefónicas y advierte sobre estafas. Por eso recibe este correo.",
       happenedStop: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que agregó su correo que colgara de inmediato.",
       happenedCareful: "Durante una llamada telefónica el {time} (hora de esa persona), My Call Helper le indicó a la persona que agregó su correo que tuviera cuidado.",
       happenedOk:
@@ -594,6 +650,14 @@ export const es: Messages = {
     removedWebAddress: "[dirección web eliminada]",
     removedEmailAddress: "[dirección de correo eliminada]",
     removedNumber: "[número eliminado]",
+  },
+
+  /** Issue 344: builder draft Spanish (usted); flagged false until reviewed. */
+  privacyNotice: {
+    sent: "El sonido y las palabras de su llamada se envían por internet a OpenAI y a Fireworks, para que yo pueda escribir notas y detectar estafas. No guardo ninguna grabación.",
+    why: "Necesitamos esta información para protegerle. Usamos estos datos para mejorar, y los usamos solo con fines éticos.",
+    who: "El sonido va a OpenAI, que lo convierte en palabras. Las palabras van a Fireworks, o a OpenAI si Fireworks no responde. Cada empresa tiene sus propias reglas sobre lo que guarda.",
+    improve: "Lo que guardo para mejorar es cuánto tardó cada revisión y si funcionó, nunca sus palabras.",
   },
 
   /** Issue 283 / 279: builder draft Spanish (usted); flagged false until reviewed. */
@@ -622,13 +686,13 @@ export const es: Messages = {
       },
       recorded: {
         q: "¿Se graba la llamada?",
-        p1: "No. No guardo la grabación.",
-        p2: "Solo escucho mientras esta página está abierta.",
-        p3: "Lo que escucho se envía por internet para escribir notas. Las notas se quedan en este dispositivo.",
+        p1: "No guardo ninguna grabación. Solo escucho mientras esta página está abierta.",
+        p3: "Sus notas se guardan en este dispositivo, en este navegador y en ningún otro lugar. El navegador aún puede borrarlas, por ejemplo si borra el historial de navegación o si el dispositivo se queda sin espacio. Si agregó a una persona, mis correos a esa persona pueden citar la llamada. Esos correos pasan por una empresa llamada Resend.",
+        sayThisIntro: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
       },
       person: {
         q: "¿Cómo agrego a mi persona?",
-        p1: { before: "Vaya a ", bold1: "Mis llamadas", mid: " y presione ", bold2: "Su persona", after: " arriba." },
+        p1: { before: "Vaya a ", bold1: "Mis llamadas", mid: " y presione ", bold2: "Agregar a alguien a quien llamar", after: ", debajo del título." },
         p2: { before: "Escriba su nombre y correo electrónico, luego presione ", bold: "Guardar", after: "." },
         p3: "Si una llamada parece una estafa, le envío un correo para que se comunique con usted.",
       },
@@ -640,6 +704,11 @@ export const es: Messages = {
         q: "¿Y si no escucha la llamada?",
         p1: "Suba el volumen del altavoz de su teléfono o acérquelo más a esta pantalla.",
         p2: "No puedo buscar señales de alerta hasta que pueda escuchar la llamada.",
+      },
+      whoMade: {
+        q: "¿Quién creó esta herramienta?",
+        p1: "La creó Hold On, Check First, y forma parte de AI Braintrust Foundation.",
+        p2: "La fundación es canadiense. Puede leer sobre Hold On, Check First en holdoncheckfirst.org.",
       },
     },
   },

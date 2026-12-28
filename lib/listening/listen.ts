@@ -233,6 +233,8 @@ export async function startListening(
       clearTimeout(muteTimer);
     }
   };
+  // The end listener is attached only once the session starts. A track that ended before that is already stopped.
+  if (stream.getAudioTracks()[0]?.readyState === "ended") micStop();
 
   let session: TranscriptionSession;
   // Slice 37 Part B: one report per session when the session closes by itself (not by our close()).

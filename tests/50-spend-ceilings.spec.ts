@@ -346,7 +346,7 @@ test.describe("what a visitor sees", () => {
     const failed = page.getByTestId("listen-connect-failed");
     await expect(failed).toBeVisible({ timeout: 15_000 });
     await expect(failed.getByRole("heading")).toHaveText("I couldn't start listening");
-    await expect(failed.getByTestId("connect-try-again")).toBeVisible();
+    await expect(page.getByTestId("connect-try-again")).toBeVisible();
   });
 
   test("session ceiling, the sample call: the existing problem page", async ({ page }) => {
@@ -408,7 +408,7 @@ test.describe("what a visitor sees", () => {
     await expect(stop.locator(".stop-word")).toBeVisible();
     await expect(stop.locator(".stop-line").first()).toHaveText(/Hang up/);
     await expect(page.getByTestId("i-hung-up")).toBeVisible();
-    await expect(stop.locator(".stop-call")).toContainText(SARAH.phone);
+    await expect(page.getByTestId("stop-call")).toHaveAttribute("href", `tel:${SARAH.phone.replace(/[^+\d]/g, "")}`);
     await expect(page.getByTestId("false-alarm")).toBeVisible();
     await expect(page.getByTestId("problem-d")).toHaveCount(0);
     await expect(page.getByTestId("note")).toHaveCount(5);

@@ -27,7 +27,7 @@ type Measure = {
   pill: Rect;
   pillText: string;
   dataProblem: string | null;
-  hasSvg: boolean;
+  hasMark: boolean;
   warning: Rect[];
   fits: string;
   overflowX: number;
@@ -54,38 +54,110 @@ async function applyLook(page: Page, step: number, contrast: string) {
   await frames(page);
 }
 
-async function measure(page: Page, level: "careful" | "stop"): Promise<Measure> {
-  return page.evaluate((lvl) => {
-    const rect = (el: Element): { x: number; y: number; w: number; h: number } => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height };
-    };
-    const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]')!;
-    const status = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`)!;
-    const warning = [status, ...status.querySelectorAll("button"), ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]')].map(rect);
-    const cs = getComputedStyle(pill);
-    const bar = document.querySelector<HTMLElement>('[data-testid="top-bar"]')!;
-    const icon = pill.querySelector("svg");
-    return {
-      pill: rect(pill),
-      pillText: pill.innerText.replace(/\s+/g, " ").trim(),
-      dataProblem: pill.getAttribute("data-problem"),
-      hasSvg: !!icon,
-      warning,
-      fits: document.querySelector<HTMLElement>('[data-testid="listening"]')!.dataset.fits ?? "",
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
-      cards: document.querySelectorAll('[data-testid="problem-c"], [data-testid="problem-d"]').length,
-      style: {
-        bg: cs.backgroundColor,
-        color: cs.color,
-        border: cs.borderTopColor,
-        borderW: cs.borderTopWidth,
-        radius: cs.borderTopLeftRadius,
-        barBg: getComputedStyle(bar).backgroundColor,
-      },
-      iconAnimations: pill.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
-    };
-  }, level);
+/** Settle and read in one page call, so nothing can change between the check and the reading. */
+async function settledMeasure(page: Page, level: "careful" | "stop"): Promise<Measure> {
+  return page.evaluate(
+    (lvl) =>
+      new Promise<Measure>((resolve, reject) => {
+        const rect = (el: Element): { x: number; y: number; w: number; h: number } => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        };
+        const sig = (el: Element | null) => {
+          if (!el) return "";
+          const b = el.getBoundingClientRect();
+          return [b.x, b.y, b.width, b.height].map((n) => Math.round(n * 10) / 10).join(",");
+        };
+        const signature = () => {
+          const root = document.querySelector<HTMLElement>('[data-testid="listening"]');
+          const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]');
+          const card = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`);
+          const notes = document.querySelector<HTMLElement>('[data-testid="notes"]');
+          if (!root?.dataset.fits || !pill || !card || !notes) return null;
+          const buttons = [
+            ...card.querySelectorAll("button"),
+            ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]'),
+          ];
+          return [
+            root.dataset.fits,
+            pill.getAttribute("data-problem") ?? "",
+            sig(pill),
+            sig(card),
+            ...buttons.map((b) => sig(b)),
+            sig(notes),
+          ].join("|");
+        };
+        const read = (): Measure | null => {
+          const pill = document.querySelector<HTMLElement>('[data-testid="listening-pill"]');
+          const status = document.querySelector<HTMLElement>(`[data-testid="status-${lvl}"]`);
+          const bar = document.querySelector<HTMLElement>('[data-testid="top-bar"]');
+          const root = document.querySelector<HTMLElement>('[data-testid="listening"]');
+          if (!pill || !status || !bar || !root) return null;
+          const warning = [
+            status,
+            ...status.querySelectorAll("button"),
+            ...document.querySelectorAll('[data-testid="i-hung-up"], [data-testid="false-alarm"]'),
+          ].map(rect);
+          const cs = getComputedStyle(pill);
+          const marks = pill.querySelectorAll(".v4-pill-mark");
+          const mark = marks.length === 1 ? marks[0] : null;
+          const markBox = mark?.getBoundingClientRect();
+          const pillBox = pill.getBoundingClientRect();
+          const markStyle = mark ? getComputedStyle(mark) : null;
+          const hasMark = !!(
+            mark &&
+            markBox &&
+            markStyle &&
+            markStyle.display !== "none" &&
+            markStyle.visibility !== "hidden" &&
+            markBox.width >= 15 &&
+            markBox.height >= 15 &&
+            markBox.left >= pillBox.left &&
+            markBox.right <= pillBox.right &&
+            markBox.top >= pillBox.top &&
+            markBox.bottom <= pillBox.bottom
+          );
+          return {
+            pill: rect(pill),
+            pillText: pill.innerText.replace(/\s+/g, " ").trim(),
+            dataProblem: pill.getAttribute("data-problem"),
+            hasMark,
+            warning,
+            fits: root.dataset.fits ?? "",
+            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+            cards: document.querySelectorAll('[data-testid="problem-c"], [data-testid="problem-d"]').length,
+            style: {
+              bg: cs.backgroundColor,
+              color: cs.color,
+              border: cs.borderTopColor,
+              borderW: cs.borderTopWidth,
+              radius: cs.borderTopLeftRadius,
+              barBg: getComputedStyle(bar).backgroundColor,
+            },
+            iconAnimations: pill.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+          };
+        };
+        let last: string | null = null;
+        const start = performance.now();
+        let sameSince = start;
+        const tick = () => {
+          const now = performance.now();
+          const value = signature();
+          if (value !== last) {
+            last = value;
+            sameSince = now;
+          }
+          if (value !== null && now - sameSince >= 250) {
+            const m = read();
+            if (m) resolve(m);
+            else reject(new Error(`72: fit and boxes did not settle: ${value}`));
+          } else if (now - start > 5000) reject(new Error(`72: fit and boxes did not settle: ${value}`));
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    level,
+  );
 }
 
 function rgb(css: string): [number, number, number] {
@@ -126,7 +198,12 @@ async function toLevel(page: Page, level: "careful" | "stop") {
   const lines = level === "careful" ? 2 : 5;
   for (const line of SAMPLE_LINES.slice(0, lines)) await say(page, line);
   await expect(page.getByTestId(`status-${level}`)).toBeVisible({ timeout: 10_000 });
-  if (level === "stop") await expect(page.getByTestId("note")).toHaveCount(5, { timeout: 10_000 });
+  // Careful arrives on the second line: wait for both notes, as 444 does, so the "before"
+  // measurement includes the second note.
+  await expect(page.getByTestId("note")).toHaveCount(level === "careful" ? 2 : 5, { timeout: 10_000 });
+  // Line 4 can raise STOP before line 5 says the code. Issue 384 leaves that quote blank
+  // until a later check, and the card then grows by the quote box. Measure only after it is on the card.
+  if (level === "stop") await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
 }
 
 async function scriptProblem(page: Page, kind: "c" | "d") {
@@ -153,7 +230,9 @@ test.describe("the pill during a warning", () => {
             for (const c of CONTRASTS) {
               await page.setViewportSize({ width: v.width, height: v.height });
               await applyLook(page, step, c);
-              before.set(`${v.name}-${step}-${c}`, await measure(page, level));
+              // The fitter runs after a resize: read "before" only once the fit value and the
+              // card and notes boxes have held still for at least 250ms.
+              before.set(`${v.name}-${step}-${c}`, await settledMeasure(page, level));
             }
 
         // The problem starts. The status line says its title once, and nothing more over 5 s.
@@ -162,6 +241,7 @@ test.describe("the pill during a warning", () => {
         await watchStatus(page);
         await scriptProblem(page, kind);
         await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", kind);
+        await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
         await page.waitForTimeout(5_000);
         expect(await statusSets(page)).toEqual([PROBLEMS[kind].title]);
         await expect(page.getByTestId("listening-problem-status")).toHaveText(PROBLEMS[kind].title);
@@ -173,43 +253,42 @@ test.describe("the pill during a warning", () => {
               await page.setViewportSize({ width: v.width, height: v.height });
               await applyLook(page, step, c);
               const b = before.get(id)!;
-              // The fit re-runs when the problem (or the look) changes; let it settle first.
-              await expect
-                .poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[data-testid="listening"]')!.dataset.fits), { timeout: 3_000 })
-                .toBe(b.fits)
-                .catch((e: Error) => {
-                  throw new Error(`${id}: fit changed with the problem. Fit warnings: ${fitWarnings.slice(-3).join(" || ")}. ${e.message}`);
-                });
-              const m = await measure(page, level);
+              // Read the after-state only once the fit and both boxes have settled too.
+              const m = await settledMeasure(page, level);
+              // Only STOP uses data-fits here: the careful warning has no CSS keyed to
+              // that flag (a problem or quiet card has its own rule). Its actual warning
+              // boxes are still compared below to 0.5px.
+              if (level === "stop") {
+                expect(m.fits, `${id}: fit changed with the problem. Fit warnings: ${fitWarnings.slice(-3).join(" || ")}`).toBe(b.fits);
+              }
               if (kind === "d" && v.name !== "phone390") await page.screenshot({ path: path.join(PROOF, `${level}-${id}.png`) });
               console.log(`${level}+${kind} ${id} | pill ${m.pill.w.toFixed(1)}x${m.pill.h.toFixed(1)} (was ${b.pill.w.toFixed(1)}x${b.pill.h.toFixed(1)}) | "${m.pillText}" | fits ${m.fits}`);
 
               expect(m.cards, `${id}: no problem card during ${level}`).toBe(0);
               expect(m.dataProblem, id).toBe(kind);
-              // V4 pill: still dot + the word "Listening" during a problem; no svg, no animation.
-              expect(m.pillText, `${id}: V4 pill word`).toBe("Listening");
-              expect(m.hasSvg, `${id}: V4 pill has no svg waveform`).toBe(false);
+              // Issue 435: "Not listening" with a still "!" mark, ink on white, no colour.
+              expect(m.pillText, `${id}: pill words`).toBe("Not listening");
+              expect(m.hasMark, `${id}: the mark`).toBe(true);
               expect(m.iconAnimations, `${id}: nothing moves in the pill`).toBe(0);
-              // Look: olive-wash pill (white with a 2px black edge in high contrast), pill radius.
-              expect(rgb(m.style.bg), id).toEqual(c === "high" ? [255, 255, 255] : [238, 241, 228]);
-              expect(m.style.borderW, id).toBe(c === "high" ? "2px" : "0px");
+              // The 1.5px edge is drawn as 1px on a 1x screen.
+              expect(rgb(m.style.bg), id).toEqual([255, 255, 255]);
+              expect(m.style.borderW, id).toBe(c === "high" ? "3px" : "1px");
               expect(m.style.radius, id).toBe("999px");
               if (c === "high") {
                 expect(rgb(m.style.color), id).toEqual([0, 0, 0]);
                 expect(m.style.border, id).toBe(m.style.color);
                 expect(contrast(m.style.border, m.style.barBg), `${id}: edge against the bar`).toBeGreaterThanOrEqual(3);
               } else {
-                expect(rgb(m.style.color), id).toEqual([59, 69, 18]);
+                expect(rgb(m.style.color), id).toEqual([19, 20, 15]);
               }
               expect(contrast(m.style.color, m.style.bg), `${id}: text`).toBeGreaterThanOrEqual(7);
-              // Size: the pill does not move when the problem starts.
-              expect(Math.abs(m.pill.h - b.pill.h), `${id}: pill height`).toBeLessThanOrEqual(1);
-              expect(Math.abs(m.pill.y - b.pill.y), `${id}: pill top`).toBeLessThanOrEqual(1);
-              expect(Math.abs(m.pill.w - b.pill.w), `${id}: pill width`).toBeLessThanOrEqual(1);
+              // Place: it starts where it did and stays inside the 60px bar, on one line or two.
+              expect(Math.abs(m.pill.x - b.pill.x), `${id}: pill left`).toBeLessThanOrEqual(1);
+              expect(m.pill.y, `${id}: pill top`).toBeGreaterThanOrEqual(0);
+              expect(m.pill.y + m.pill.h, `${id}: pill bottom`).toBeLessThanOrEqual(60);
               expect(m.pill.h, `${id}: target`).toBeGreaterThanOrEqual(44);
               // The warning is untouched.
               expect(m.overflowX, `${id}: no sideways scroll`).toBe(0);
-              expect(m.fits, `${id}: fit unchanged`).toBe(b.fits);
               expect(m.warning.length, id).toBe(b.warning.length);
               m.warning.forEach((r, i) => {
                 const o = b.warning[i];
@@ -231,7 +310,7 @@ test("calm + d (control): the card shows, the pill shows the problem, the bar sa
   await expect(page.getByTestId("problem-d")).toBeVisible();
   await expect(page.getByTestId("problem-d").getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByTestId("listening-pill")).toHaveAttribute("data-problem", "d");
-  await expect(page.getByTestId("listening-pill")).toHaveText("Listening");
+  await expect(page.getByTestId("listening-pill")).toHaveText("Not listening");
   await page.waitForTimeout(1_500);
   expect(await statusSets(page), "the card shows the title at calm; the bar does not announce").toEqual([]);
   // Try again on a session problem: the session opens again (the scripted one at once), then it clears.
