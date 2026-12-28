@@ -1,6 +1,6 @@
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
 import { CHECK_MAX_BODY_BYTES, handleCheckRequest } from "@/lib/server/scam-check/check-route";
-import { scheduleAlarmMail } from "@/lib/server/scam-check/schedule-alarm-mail";
+import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
 
 // POST /api/check — the in-call check (#21, slice 07 wave B).
 // Deploy gate (#2): session token, rate limits, same-origin (slice 10 / #45).
@@ -11,7 +11,7 @@ export const maxDuration = 30;
 
 export async function POST(request: Request): Promise<Response> {
   // An alarm email started by this request finishes after the answer.
-  scheduleAlarmMail();
+  finishAlarmsAfterAnswer();
   const gate = guardPaidRoute(request, "check", {
     maxBodyBytes: CHECK_MAX_BODY_BYTES,
   });

@@ -1,5 +1,5 @@
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
-import { scheduleAlarmMail } from "@/lib/server/scam-check/schedule-alarm-mail";
+import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
 import { handleSummaryRequest, SUMMARY_MAX_BODY_BYTES } from "@/lib/server/scam-check/summary-route";
 
 // POST /api/summary — after-call summary (#22, slice 08).
@@ -11,7 +11,7 @@ export const maxDuration = 60;
 
 export async function POST(request: Request): Promise<Response> {
   // An alarm email started by this request finishes after the answer.
-  scheduleAlarmMail();
+  finishAlarmsAfterAnswer();
   const gate = guardPaidRoute(request, "summary", {
     maxBodyBytes: SUMMARY_MAX_BODY_BYTES,
   });

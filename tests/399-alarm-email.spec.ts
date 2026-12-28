@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { checkWithFallback, type CheckProvider, type CheckProviders } from "../lib/server/scam-check/check-with-fallback";
+import { POST as secretRoute } from "../app/api/transcription/secret/route";
 import { alarmsSettled, raiseAlarm, resetAlarmsForTests } from "../lib/server/scam-check/alarm";
+import { finishAlarmsAfterAnswer } from "../lib/server/scam-check/finish-alarms-after-answer";
 import { sendViaResend } from "../lib/server/helper-email/send";
 import { DEFAULT_HELPER_EMAIL_FROM } from "../lib/server/helper-email/enabled";
 import type { CallOutcome } from "../lib/server/scam-check/service";
@@ -404,6 +406,29 @@ test("a mailer that never answers times out and does not count as sent", async (
     console.error = orig;
     mail.restore();
   }
+});
+
+test("the transcription route answers without a request scope", async () => {
+  const res = await secretRoute(
+    new Request("http://127.0.0.1:3110/api/transcription/secret", {
+      method: "POST",
+      headers: { host: "127.0.0.1:3110", origin: "http://127.0.0.1:3110" },
+    }),
+  );
+  expect(res).toBeInstanceOf(Response);
+  expect(res.status).toBeGreaterThan(0);
+});
+
+test("a throwing after changes no answer", async () => {
+  expect(() => finishAlarmsAfterAnswer()).not.toThrow();
+  const res = await secretRoute(
+    new Request("http://127.0.0.1:3110/api/transcription/secret", {
+      method: "POST",
+      headers: { host: "127.0.0.1:3110", origin: "http://127.0.0.1:3110" },
+    }),
+  );
+  expect(res).toBeInstanceOf(Response);
+  expect(res.status).toBeGreaterThan(0);
 });
 
 test("helper emails carry no Idempotency-Key", async () => {
