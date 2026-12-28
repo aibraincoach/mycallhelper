@@ -55,7 +55,6 @@ import {
 import { heardNothing } from "@/lib/calls/heard-nothing";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { useT } from "@/lib/i18n/react";
-import { resolveClientLang } from "@/lib/i18n/client";
 import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
@@ -303,7 +302,7 @@ export function CallScreen() {
         return;
       }
       const inCallVerdict = record.verdict;
-      const result = await requestSummary(record.fullText, resolveClientLang());
+      const result = await requestSummary(record.fullText, record.lang ?? "en");
       if (result.ok) {
         await applySummary(
           id,
