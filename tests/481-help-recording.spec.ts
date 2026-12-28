@@ -30,6 +30,7 @@ for (const lang of ["en", "fr", "es"] as const) {
         ? page.getByTestId("help-a-recorded")
         : page.getByTestId("help-article");
       await expect(answer).toBeVisible();
+      await expect(answer).toContainText(t.help.items.recorded.p4);
       if (width >= 900) await expect(answer).toHaveAttribute("data-active", "recorded");
       const last = width < 900
         ? answer.locator("p").last()

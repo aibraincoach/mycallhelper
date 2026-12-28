@@ -715,8 +715,8 @@ export const fr: Messages = {
         q: "Est-ce enregistré?",
         p1: "Je ne garde pas d'enregistrement. J'écoute seulement pendant que cette page est ouverte.",
         p3: "Vos notes sont gardées sur cet appareil, dans ce navigateur, et nulle part ailleurs. Le navigateur peut quand même les effacer, par exemple si vous effacez l'historique de navigation ou si l'appareil n'a plus d'espace. Si vous avez ajouté une personne, mes courriels à cette personne peuvent citer l'appel.",
-        // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
-        p4: "Pour envoyer ces courriels, j'utilise un service appelé Resend. Il garde leur adresse pour qu'ils puissent dire oui ou arrêter les courriels à tout moment.",
+        // Issue 328, PM reviewed 2026-12-28.
+        p4: "Pour envoyer ces courriels, j'utilise un service appelé Resend. Il garde l'adresse courriel de cette personne pour qu'elle puisse dire oui, ou arrêter les courriels à tout moment.",
         sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
       },
       person: {
