@@ -56,7 +56,7 @@ for (const size of SIZES) {
       await page.screenshot({ path: testInfo.outputPath(`${name}-${tag}.png`) });
       const bounds = await target?.boundingBox();
       if (bounds && bounds.y + bounds.height > size.height) {
-        await target?.scrollIntoViewIfNeeded();
+        await target?.evaluate((el) => el.scrollIntoView({ block: "end" }));
         await page.waitForTimeout(700);
         await page.screenshot({ path: testInfo.outputPath(`${name}-scrolled-${tag}.png`) });
       }
@@ -95,7 +95,7 @@ for (const size of SIZES) {
     await show(`#t=${encodeURIComponent(token("Margaret"))}&a=stop`);
     await page.getByTestId("helper-confirm-stop").click();
     await expect(page.getByTestId("helper-confirm-done")).toHaveText("You won't get any more emails");
-    await shot("page-stopped");
+    await shot("page-stopped", page.getByTestId("helper-confirm").locator("p").last());
     await page.unroute("**/api/helper-email/confirm");
 
     // Failed (no contact key here, so the press answers 503) and expired.
@@ -106,7 +106,7 @@ for (const size of SIZES) {
     // The real server answers 410 for an expired agree; stub it here.
     await show(`#t=${encodeURIComponent(token("Margaret", 31 * 24 * 60 * 60 * 1000))}&a=agree`);
     await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
-    await shot("page-expired");
+    await shot("page-expired", page.getByTestId("helper-confirm").locator("p").last());
 
     // The row: waiting and no.
     await page.goto(MY_CALLS);
@@ -128,6 +128,7 @@ for (const size of SIZES) {
     await page.reload();
     await waitForHydration(page);
     await expect(page.getByTestId("helper-line")).toContainText("Waiting for Sarah's yes.");
+    await page.getByTestId("helper-line").evaluate((el) => el.scrollIntoView({ block: "center" }));
     await shot("row-waiting");
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
@@ -137,6 +138,7 @@ for (const size of SIZES) {
     await page.reload();
     await waitForHydration(page);
     await expect(page.getByTestId("helper-line")).toContainText("Sarah asked not to get emails.");
+    await page.getByTestId("helper-line").evaluate((el) => el.scrollIntoView({ block: "center" }));
     await shot("row-no");
 
     // The saved call: the blocked sentence where the emailed line stands.
@@ -163,10 +165,10 @@ for (const size of SIZES) {
       const h = await db.getHelper();
       await db.setHelper({ ...h, helperConsentSwitchOn: true });
     });
-    await page.goto("/help");
+    await page.goto("/help#recorded");
     await waitForHydration(page);
     if (size.width < 900) {
-      await page.getByTestId("help-q-recorded").click();
+      await expect(page.getByTestId("help-a-recorded")).toBeVisible();
       await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
       await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-with");
@@ -177,12 +179,12 @@ for (const size of SIZES) {
       });
       await page.reload();
       await waitForHydration(page);
-      await page.getByTestId("help-q-recorded").click();
+      await expect(page.getByTestId("help-a-recorded")).toBeVisible();
       await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
       await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     } else {
-      await page.getByTestId("help-nav-recorded").click();
+      await expect(page.getByTestId("help-article")).toHaveAttribute("data-active", "recorded");
       await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
       await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-with");
@@ -193,7 +195,7 @@ for (const size of SIZES) {
       });
       await page.reload();
       await waitForHydration(page);
-      await page.getByTestId("help-nav-recorded").click();
+      await expect(page.getByTestId("help-article")).toHaveAttribute("data-active", "recorded");
       await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
       await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
@@ -231,6 +233,9 @@ for (const size of SIZES) {
     await expect(page.locator("html")).toHaveAttribute("data-text-step", size.width === 320 ? "4" : "0");
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(700);
+    if (size.width === 320) {
+      await page.screenshot({ path: testInfo.outputPath(`stop-refused-top-${tag}.png`) });
+    }
     await page.getByTestId("stop-email-status").scrollIntoViewIfNeeded();
     await page.waitForTimeout(700);
     await page.screenshot({ path: testInfo.outputPath(`stop-refused-${tag}.png`) });

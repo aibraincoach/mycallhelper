@@ -320,5 +320,3 @@ export async function noteConsentAnswer(email: string, answer: "no" | "waiting")
     // A refusal note never breaks the screen.
   }
 }
-
-
