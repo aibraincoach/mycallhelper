@@ -189,17 +189,24 @@ async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string,
     }
     return;
   }
-  // The attempt counts for today whatever the answer, so one address is never
-  // asked twice in a day.
+  if (answer.error === "disabled") {
+    // A fresh helper stays exactly as saved. The next opening can invite as
+    // soon as the switch is on. Previous consent for this address is kept.
+    if (sameAddress && helper.helperConsentSwitchOn !== false) {
+      try {
+        await store.update(match, { helperConsentSwitchOn: false });
+      } catch {
+        // Saving never fails because of the invite.
+      }
+    }
+    return;
+  }
+  // An attempt while enabled or unknown counts for today.
   const patch: Partial<HelperConsentFields> = {
     helperConsentEmail: email,
     helperConsentAskedAt: new Date(now).toISOString(),
   };
-  if (answer.error === "disabled") {
-    // The switch is off: no ticket and no state, so every screen keeps
-    // today's words. The next day's opening may try again.
-    patch.helperConsentSwitchOn = false;
-  } else if (status === 200) {
+  if (status === 200) {
     patch.helperConsentSwitchOn = true;
     patch.helperConsentStatusUnknown = false;
     if (typeof answer.ticket === "string" && answer.ticket) patch.helperConsentTicket = answer.ticket;

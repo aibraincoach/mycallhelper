@@ -378,7 +378,6 @@ test.describe("Welcome: the person's first name", () => {
     });
     const savedMargaret = {
       name: "Sarah", email: "sarah@example.com", phone: "", personFirstName: "Margaret",
-      helperConsentEmail: "sarah@example.com", helperConsentAskedAt: expect.any(String), helperConsentSwitchOn: false,
     };
 
     test("saves, reloads in edit mode, and is sent with the STOP email", async ({ page }) => {

@@ -71,26 +71,65 @@ test.describe("328 person side", () => {
     expect(replies).toEqual(Array.from({ length: 16 }, () => ({ status: 200, body: { ok: false, error: "disabled" } })));
   });
 
-  test("switch off does not mint extra sessions on My calls or Save", async ({ page }) => {
+  test("switch off leaves exact helper records and mints no extra sessions on My calls or Save", async ({ page }) => {
     let sessionRequests = 0;
     page.on("request", (request) => {
       if (new URL(request.url()).pathname === "/api/session") sessionRequests += 1;
     });
+    // After consuming the disabled JSON, My calls reads the helper for status
+    // and reads it again to refresh the row. Wait for those reads, so an exact
+    // record check cannot win a race against a later consent write.
+    await page.addInitScript(() => {
+      const probe = { disabled: 0, reads: 0, puts: 0 };
+      (window as unknown as { __disabledInviteProbe: typeof probe }).__disabledInviteProbe = probe;
+      const json = Response.prototype.json;
+      Response.prototype.json = async function () {
+        const body = await json.call(this);
+        if (this.url.endsWith("/api/helper-email/invite") && body?.error === "disabled") {
+          probe.disabled += 1;
+          probe.reads = 0;
+        }
+        return body;
+      };
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (this.name === "helper") probe.puts += 1;
+        return put.call(this, value, key);
+      };
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        const request = get.call(this, key);
+        if (this.name === "helper" && this.transaction.mode === "readonly" && probe.disabled) {
+          request.addEventListener("success", () => { probe.reads += 1; });
+        }
+        return request;
+      };
+    });
+    const waitForDisabled = async () => {
+      await page.waitForFunction(() => {
+        const probe = (window as unknown as { __disabledInviteProbe: { disabled: number; reads: number } }).__disabledInviteProbe;
+        return probe.disabled > 0 && probe.reads >= 2;
+      });
+    };
+    const helperWrites = () => page.evaluate(() => (window as unknown as { __disabledInviteProbe: { puts: number } }).__disabledInviteProbe.puts);
+    const readHelper = () => page.evaluate(async () => {
+      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
+      return db.getHelper();
+    });
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await expect.poll(() => sessionRequests).toBe(1);
-    await page.evaluate(async (email) => {
+    const saved = { name: "Sarah", email: CONSENT_MAIL, phone: "" };
+    await page.evaluate(async (helper) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
-      await db.setHelper({ name: "Sarah", email, phone: "" });
-    }, CONSENT_MAIL);
-    // A fresh opening with an existing helper: exactly the same shell mint as without one.
+      await db.setHelper(helper);
+    }, saved);
     sessionRequests = 0;
     await page.reload();
     await waitForHydration(page);
-    await expect.poll(() => page.evaluate(async () => {
-      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
-      return (await db.getHelper()).helperConsentSwitchOn;
-    })).toBe(false);
+    await waitForDisabled();
+    expect(await readHelper()).toStrictEqual(saved);
+    expect(await helperWrites()).toBe(0);
     expect(sessionRequests).toBe(1);
 
     sessionRequests = 0;
@@ -99,10 +138,9 @@ test.describe("328 person side", () => {
     await page.getByLabel("Their email").fill("tom@example.test");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/my-calls$/);
-    await expect.poll(() => page.evaluate(async () => {
-      const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
-      return (await db.getHelper()).helperConsentSwitchOn;
-    })).toBe(false);
+    await waitForDisabled();
+    expect(await readHelper()).toStrictEqual({ ...saved, email: "tom@example.test" });
+    expect(await helperWrites()).toBe(1);
     expect(sessionRequests).toBe(1);
   });
 

@@ -578,6 +578,8 @@ export async function clearHelperConsent(email: string): Promise<boolean> {
   const current = await requestResult(store.get(SINGLE_KEY) as IDBRequest<HelperRecord | undefined>);
   if (!current || current.email.trim().toLowerCase() !== email.trim().toLowerCase()) return false;
   if (current.helperConsentEmail?.trim().toLowerCase() === email.trim().toLowerCase()) return false;
+  // A helper saved before consent was enabled has nothing to clear.
+  if (!CONSENT_KEYS.some((key) => key in current)) return true;
   const next = { ...current };
   for (const key of CONSENT_KEYS) delete next[key];
   store.put(next, SINGLE_KEY);

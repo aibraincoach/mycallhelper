@@ -109,7 +109,7 @@ test("an invite answered yes or no stores the answer and sends nothing more", as
 });
 
 for (const status of [200, 503, 401]) {
-  test(`a disabled invite or status (${status}) keeps the switch off and throttles the next opening`, async () => {
+  test(`a disabled invite (${status}) leaves a new record untouched; prior state and status throttling remain`, async () => {
     const newHelper = memoryStore({ ...HELPER });
     const invited: string[] = [];
     const disabled: Post = async (url) => {
@@ -117,11 +117,24 @@ for (const status of [200, 503, 401]) {
       return { status, body: { ok: false, error: "disabled" } };
     };
     await ensureHelperInvite(newHelper, disabled);
-    expect(newHelper.get()).toMatchObject({ helperConsentSwitchOn: false, helperConsentEmail: HELPER.email });
-    expect(newHelper.get()?.helperConsentState).toBeUndefined();
+    expect(newHelper.get()).toStrictEqual(HELPER);
     expect(consentStateFor(newHelper.get())).toBeUndefined();
     await ensureHelperInvite(newHelper, disabled);
-    expect(invited).toEqual(["/api/helper-email/invite"]);
+    expect(invited).toEqual(["/api/helper-email/invite", "/api/helper-email/invite"]);
+    expect(newHelper.get()).toStrictEqual(HELPER);
+    // As soon as the switch becomes available, the next opening can invite.
+    await ensureHelperInvite(newHelper, okInvite());
+    expect(newHelper.get()?.helperConsentTicket).toBe("ticket-1");
+
+    const previous = {
+      ...HELPER,
+      helperConsentEmail: HELPER.email,
+      helperConsentAskedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      helperConsentSwitchOn: true,
+    };
+    const prior = memoryStore(previous);
+    await ensureHelperInvite(prior, disabled);
+    expect(prior.get()).toStrictEqual({ ...previous, helperConsentSwitchOn: false });
 
     const stored = memoryStore({ ...HELPER, helperConsentEmail: HELPER.email, helperConsentTicket: "existing-ticket", helperConsentState: "no" });
     const checked: string[] = [];
@@ -140,7 +153,7 @@ for (const status of [200, 503, 401]) {
 test("a failed invite is tried again at the next opening, at most once a day", async () => {
   const store = memoryStore({ ...HELPER });
   let posts = 0;
-  const fail: Post = async () => ({ status: 503, body: { ok: false, error: "disabled" } });
+  const fail: Post = async () => ({ status: 503, body: { ok: false, error: "unknown" } });
   await ensureHelperInvite(store, async (...args) => {
     posts += 1;
     return fail(...args);
