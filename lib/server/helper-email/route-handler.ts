@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { CallReason, Verdict } from "@/lib/db";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { checkSlidingWindow, pruneWindows, type RateLimitWindow } from "@/lib/server/deploy-gate/rate-limit";
+import { acceptedEmailWhen } from "@/lib/helper-email/format-time";
 import { composeHelperEmail, validTimeZone } from "./compose";
 import { emailLang, isLang, messages, type Lang } from "@/lib/i18n";
 import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
@@ -35,6 +36,8 @@ export type HelperEmailRequestBody = {
   person?: { firstName?: string };
   /** The person's IANA time zone; UTC when missing or unknown (#74). */
   timeZone: string;
+  /** Issue 538: the device's formatted time, kept only when it looks like a time. */
+  when?: string;
   /**
    * Slice 49 (issue 14): the call's language. The email is written in it once its email.*
    * strings are reviewed (emailLang); until then, and when missing or unknown, in English.
@@ -102,6 +105,7 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
   const person = o.person && typeof o.person === "object" ? (o.person as Record<string, unknown>) : null;
   const firstName =
     typeof person?.firstName === "string" && person.firstName.length <= L.personNameChars ? person.firstName : undefined;
+  const when = acceptedEmailWhen(o.when);
   return {
     callId: o.callId.trim(),
     trigger,
@@ -116,6 +120,7 @@ function validateBody(raw: unknown, now: number): HelperEmailRequestBody | null 
     ...(firstName !== undefined ? { person: { firstName } } : {}),
     timeZone: validTimeZone(o.timeZone) ? o.timeZone : "UTC",
     lang: isLang(o.lang) ? o.lang : "en",
+    ...(when ? { when } : {}),
   };
 }
 
@@ -230,6 +235,7 @@ export async function handleHelperEmailRequest(
     verdict: body.call.verdict,
     reasons: body.call.reasons,
     timeZone: body.timeZone,
+    when: body.when,
     personFirstName: body.person?.firstName,
     summaryTitle: body.call.title,
   }, messages(emailLang(body.lang)));

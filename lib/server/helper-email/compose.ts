@@ -1,6 +1,9 @@
 import type { CallReason, Verdict } from "@/lib/db";
+import { acceptedEmailWhen, formatEmailTime, validTimeZone } from "@/lib/helper-email/format-time";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
-import { en, localeOf, type Messages } from "@/lib/i18n";
+import { en, type Messages } from "@/lib/i18n";
+
+export { acceptedEmailWhen, formatEmailTime, validTimeZone };
 
 // Slice 53 (issue 171): the helper email reads as real, not as a scam.
 // Who (the person's own first name, when they gave one), who sent it (in words,
@@ -21,6 +24,8 @@ export type HelperEmailComposeInput = {
   reasons: CallReason[];
   /** The person's IANA time zone, already validated; anything else is shown in UTC. */
   timeZone?: string;
+  /** Issue 538: the time as the person's own device wrote it; used only when it looks like a time. */
+  when?: string;
   /** The person's own first name as typed; sanitized here, dropped when it isn't a plain name. */
   personFirstName?: string | null;
   /** The summary's title; used for the summary trigger only. */
@@ -44,43 +49,6 @@ const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, 
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match));
-}
-
-/** True when the runtime knows this IANA zone. */
-export function validTimeZone(zone: unknown): zone is string {
-  if (typeof zone !== "string" || !zone || zone.length > 64) return false;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * "Thursday, December 17 at 3:42 PM Mountain Time" in the person's zone; the year only when
- * it isn't this year (in that zone). The long generic zone name holds in winter and summer.
- * A missing or unknown zone is shown in UTC as "... UTC (world time)".
- * Slice 49: French and Spanish use their own locale; English keeps the en-US format.
- */
-export function formatEmailTime(startTime: string, timeZone?: string, now: Date = new Date(), t: Messages = en): string {
-  const utc = !validTimeZone(timeZone) || timeZone === "UTC" || timeZone === "Etc/UTC";
-  const zone = utc ? "UTC" : (timeZone as string);
-  const locale = localeOf(t) || "en-US";
-  const when = new Date(startTime);
-  const yearOf = (d: Date) => new Intl.DateTimeFormat(locale, { timeZone: zone, year: "numeric" }).format(d);
-  const options: Intl.DateTimeFormatOptions = {
-    timeZone: zone,
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    ...(yearOf(when) !== yearOf(now) ? { year: "numeric" } : {}),
-    ...(utc ? {} : { timeZoneName: "longGeneric" }),
-  };
-  const text = new Intl.DateTimeFormat(locale, options).format(when).replace(/\u202f/g, " ");
-  return utc ? `${text} ${t.email.utcZone}` : text;
 }
 
 const URLISH = /\b(?:https?:\/\/|www\.)(?:\S*[^\s.,;:!?)"'>\]])?/gi;
@@ -167,7 +135,7 @@ export function composeHelperEmail(input: HelperEmailComposeInput, t: Messages =
   const W = t.email;
   const name = sanitizePersonFirstName(input.personFirstName);
   const words = name ? W.named : W.noName;
-  const values = { personName: name ?? "", time: formatEmailTime(input.startTime, input.timeZone, input.now, t) };
+  const values = { personName: name ?? "", time: acceptedEmailWhen(input.when) ?? formatEmailTime(input.startTime, input.timeZone, input.now, t) };
   const say = (template: string, extra: Record<string, string> = {}) => fill(template, { ...values, ...extra });
 
   const summary = input.trigger === "summary";
