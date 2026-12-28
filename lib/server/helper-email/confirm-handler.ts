@@ -1,6 +1,12 @@
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
-import { CONSENT_LOOKUP_TIMEOUT_MS, consentSwitchState, verifyInviteToken, writeHelperConsent } from "./consent";
+import {
+  CONSENT_LOOKUP_TIMEOUT_MS,
+  CONSENT_WRITE_TIMEOUT_MS,
+  consentSwitchState,
+  verifyInviteToken,
+  writeHelperConsent,
+} from "./consent";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/helper-email/confirm-handler.ts is server-only.");
@@ -68,10 +74,12 @@ export async function handleHelperConfirmRequest(
   if (!takeProviderCall("helper_confirm")) return breakerResponse();
 
   const answer = action === "agree" ? "yes" : "no";
+  // The answer needs up to three Resend requests behind one user press, so the
+  // write gets its own limit; the 2 seconds stay for the STOP path.
   const wrote = await writeHelperConsent(verified.claims.email, answer, {
     fetchImpl: deps.fetchImpl,
     contactsKey: deps.contactsKey,
-    signal: lookupSignal,
+    signal: AbortSignal.timeout(CONSENT_WRITE_TIMEOUT_MS),
   });
   log({
     t: new Date().toISOString(),

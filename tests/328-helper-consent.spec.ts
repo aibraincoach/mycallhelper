@@ -75,7 +75,15 @@ function stopBody(callId: string, trigger: "stop" | "summary" = "stop") {
 }
 
 function makeStandIn(
-  opts: { property?: boolean; lookup?: "ok" | "fail"; hangContacts?: boolean; listFail?: boolean } = {},
+  opts: {
+    property?: boolean;
+    lookup?: "ok" | "fail";
+    hangContacts?: boolean;
+    listFail?: boolean;
+    badList?: "unreadable" | "odd";
+    badContact?: "unreadable" | "odd";
+    slowWriteMs?: number;
+  } = {},
 ) {
   const contacts = new Map<string, Contact>();
   const mail: SentMail[] = [];
@@ -83,7 +91,13 @@ function makeStandIn(
   const property = opts.property !== false;
   const lookup = opts.lookup ?? "ok";
   // Mutable mid-test: flip net.listFail after a success to prove the cached switch.
-  const net = { hang: opts.hangContacts === true, listFail: opts.listFail === true };
+  const net = {
+    hang: opts.hangContacts === true,
+    listFail: opts.listFail === true,
+    badList: opts.badList,
+    badContact: opts.badContact,
+    slowWriteMs: opts.slowWriteMs ?? 0,
+  };
   // Resend's idempotency table: same key + same body replays, same key +
   // different body is 409 invalid_idempotent_request (docs, read 2026-12-28).
   const idem = new Map<string, { body: string; id: string }>();
@@ -137,6 +151,8 @@ function makeStandIn(
     }
     if (url === "https://api.resend.com/contact-properties" && method === "GET") {
       if (net.listFail) return new Response(JSON.stringify({ message: "down" }), { status: 500 });
+      if (net.badList === "unreadable") return new Response("cut off {{", { status: 200 });
+      if (net.badList === "odd") return new Response(JSON.stringify({ data: "yes" }), { status: 200 });
       const data = property
         ? [{ key: "helper_consent", type: "string", fallback_value: "" }]
         : [];
@@ -146,11 +162,14 @@ function makeStandIn(
     if (contactMatch) {
       const email = decodeURIComponent(contactMatch[1]).toLowerCase();
       if (method === "GET") {
+        if (net.badContact === "unreadable") return new Response("cut off {{", { status: 200 });
+        if (net.badContact === "odd") return new Response(JSON.stringify(["contact"]), { status: 200 });
         const found = contacts.get(email);
         if (!found) return new Response(JSON.stringify({ message: "not found" }), { status: 404 });
         return new Response(JSON.stringify({ object: "contact", ...found }), { status: 200 });
       }
       if (method === "PATCH" || method === "POST") {
+        if (net.slowWriteMs > 0) await new Promise((r) => setTimeout(r, net.slowWriteMs));
         const body = JSON.parse(String(init?.body ?? "{}")) as {
           unsubscribed?: boolean;
           properties?: Record<string, string>;
@@ -524,15 +543,73 @@ test("one invitation per address per day", async () => {
   expect(standIn.mail).toHaveLength(1);
 });
 
-test("a web address as the helper name is refused", async () => {
+test("an unreadable or odd Resend body is can't-tell, not off or unanswered", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const modes = [{ badList: "unreadable" }, { badList: "odd" }, { badContact: "unreadable" }, { badContact: "odd" }] as const;
+  for (const mode of modes) {
+    resetPaidRouteBucketsForTests();
+    resetHelperEmailCapsForTests();
+    const standIn = makeStandIn(mode);
+    const stop = await sendCall(stopBody(`call-${Date.now()}-badbody`), standIn.fetchImpl);
+    expect(stop.status).toBe(200);
+    expect(standIn.mail).toHaveLength(1);
+    expect(standIn.mail[0].text).toContain(NO_LINKS);
+    expect(standIn.mail[0].text).not.toContain(ASK);
+    const summary = await sendCall(stopBody(`call-${Date.now()}-badbodysum`, "summary"), standIn.fetchImpl);
+    expect(summary.status).toBe(403);
+    expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
+  }
+});
+
+test("a slow yes write still lands within its own limit", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn({ slowWriteMs: 3000 });
+  const invited = await sendInvite(standIn, { name: "Sarah", email: HELPER });
+  expect(invited.status).toBe(200);
+  const token = tokenFromMail(standIn.mail[0].text);
+
+  const confirm = await import("../lib/server/helper-email/confirm-handler");
+  const gate = guardPaidRoute(
+    authedRequest("/api/helper-email/confirm", { token, action: "agree" }),
+    "helper_confirm" as "helper_email",
+  );
+  if (!gate.ok) throw new Error("gate");
+  const yes = await confirm.handleHelperConfirmRequest(
+    authedRequest("/api/helper-email/confirm", { token, action: "agree" }),
+    gate.clientKey,
+    { fetchImpl: standIn.fetchImpl, log: () => {} },
+  );
+  expect(yes.status).toBe(200);
+  expect(standIn.contacts.get(HELPER)?.properties.helper_consent?.value).toBe("yes");
+});
+
+test("real-looking names get invitations, web addresses arrive defanged", async () => {
   process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
   const standIn = makeStandIn();
-  for (const name of ["www.example.com", "https://evil.test/x"]) {
-    const res = await sendInvite(standIn, { name, email: HELPER });
-    expect(res.status).toBe(400);
-    expect(res.body).toEqual({ ok: false, error: "invalid_body" });
+  const plain = await sendInvite(standIn, { name: "J.Smith", email: "jsmith@example.test" });
+  expect(plain.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  expect(standIn.mail[0].text).toContain("Hello J.Smith,");
+  expect(standIn.mail[0].html).toContain("Hello J.Smith,");
+
+  for (const [name, email] of [
+    ["www.example.com", "weblink1@example.test"],
+    ["https://evil.test/x", "weblink2@example.test"],
+  ]) {
+    const res = await sendInvite(standIn, { name, email });
+    expect(res.status).toBe(200);
   }
-  expect(standIn.mail).toHaveLength(0);
+  expect(standIn.mail).toHaveLength(3);
+  for (const sent of standIn.mail.slice(1)) {
+    expect(sent.text).not.toContain("www.example.com");
+    expect(sent.text).not.toContain("evil.test");
+    expect(sent.text).not.toContain("https://");
+    expect(sent.text).toContain("[web address removed]");
+    expect(sent.html).not.toContain("www.example.com");
+    expect(sent.html).not.toContain("evil.test");
+    expect(sent.subject).not.toContain("http");
+    expect(sent.subject).not.toContain("www.");
+  }
 });
 
 test("the confirm link carries the token after #", async () => {

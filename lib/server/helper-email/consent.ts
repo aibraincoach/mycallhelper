@@ -27,6 +27,9 @@ export type ConsentSwitch = "on" | "off" | "unknown";
 /** Both lookups together get at most this long; a hanging Resend must never hold up a STOP email. */
 export const CONSENT_LOOKUP_TIMEOUT_MS = 2000;
 
+/** The yes/no write gets its own limit: nothing urgent waits on it. */
+export const CONSENT_WRITE_TIMEOUT_MS = 8000;
+
 export type InviteClaims = {
   email: string;
   helperName: string;
@@ -83,8 +86,20 @@ export async function consentSwitchState(deps: ConsentDeps = {}): Promise<Consen
       ...(deps.signal ? { signal: deps.signal } : {}),
     });
     if (!response.ok) return "unknown";
-    const body = (await response.json().catch(() => ({}))) as { data?: { key?: string }[] };
-    const present = Array.isArray(body.data) && body.data.some((row) => row?.key === CONSENT_KEY);
+    // An unreadable or oddly shaped body is "can't tell", never "off": the
+    // first would send a summary nobody agreed to.
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return "unknown";
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return "unknown";
+    const data = (body as { data?: unknown }).data;
+    if (!Array.isArray(data)) return "unknown";
+    const present = data.some(
+      (row) => typeof row === "object" && row !== null && (row as { key?: unknown }).key === CONSENT_KEY,
+    );
     if (present) propertySeen = true;
     return present ? "on" : "off";
   } catch {
@@ -104,10 +119,20 @@ export async function readHelperConsent(email: string, deps: ConsentDeps = {}): 
     });
     if (response.status === 404) return "unanswered";
     if (!response.ok) return "lookup_failed";
-    const body = (await response.json().catch(() => ({}))) as {
-      properties?: Record<string, unknown>;
-    };
-    const value = propertyValue(body.properties?.[CONSENT_KEY]);
+    // An unreadable or oddly shaped body is "can't tell": the old fallback
+    // forgot a no and treated it as unanswered.
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return "lookup_failed";
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return "lookup_failed";
+    const props = (body as { properties?: unknown }).properties;
+    if (props !== undefined && (typeof props !== "object" || props === null || Array.isArray(props))) {
+      return "lookup_failed";
+    }
+    const value = propertyValue((props as Record<string, unknown> | undefined)?.[CONSENT_KEY]);
     if (value === "yes" || value === "no") return value;
     return "unanswered";
   } catch {

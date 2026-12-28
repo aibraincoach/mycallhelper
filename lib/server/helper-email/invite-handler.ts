@@ -14,8 +14,6 @@ if (typeof window !== "undefined") {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** No web address may come through the helper's name, in the subject either. */
-const URL_LIKE = /https?:\/\/|www\.|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\b/i;
 export const HELPER_INVITE_MAX_BODY_BYTES = 8_192;
 
 export type HelperInviteDeps = {
@@ -79,11 +77,12 @@ export async function handleHelperInviteRequest(
   const helperName = typeof helper?.name === "string" ? helper.name.trim() : "";
   const email = typeof helper?.email === "string" ? helper.email.trim() : "";
   const personFirstName = sanitizePersonFirstName(person?.firstName);
+  // No URL refusal here: the name is defanged at composition, so J.Smith gets
+  // an invitation while a web address arrives unlinked.
   if (
     !helperName ||
     [...helperName].length > HELPER_EMAIL_LIMITS.nameChars ||
     new RegExp(NAME_CONTROL_CHARS.source).test(helperName) ||
-    URL_LIKE.test(helperName) ||
     !email ||
     email.length > HELPER_EMAIL_LIMITS.emailChars ||
     !EMAIL_RE.test(email) ||
