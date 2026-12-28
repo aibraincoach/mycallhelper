@@ -10,7 +10,17 @@ const NOTES = ["Asks how you are.", "Says it will be cut off today."];
 /** The fact in the middle of the list by length, as a usual one. */
 const USUAL = [...FACTS].sort((a, b) => a.says.length - b.says.length)[Math.floor(FACTS.length / 2)];
 
-for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [820, 1180, 2], [820, 1180, 3], [820, 1180, 4], [1920, 1080, 4], [600, 960, 2], [390, 844, 0], [430, 932, 0]] as const)
+// Designer answer 8135621854: how far the notes may move down when a usual fact comes, measured on edef87f5.
+const NOTE_MOVE: Record<string, number> = {
+  "600x960:2": 34, "600x960:3": 123, "600x960:4": 163,
+  "768x1024:2": 0, "768x1024:3": 49, "768x1024:4": 96,
+  "820x1180:2": 0, "820x1180:3": 0, "820x1180:4": 34,
+  "1366x768:2": 82, "1366x768:3": 154, "1366x768:4": 166,
+  "1920x1080:2": 0, "1920x1080:3": 49, "1920x1080:4": 73,
+};
+const HIGHER_THAN_344 = new Set(["600x960:2", "600x960:3", "600x960:4", "768x1024:3", "768x1024:4", "820x1180:3", "820x1180:4", "1920x1080:3", "1920x1080:4"]);
+
+for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768, 0], [1440, 900, 0], [768, 1024, 2], [768, 1024, 3], [768, 1024, 4], [820, 1180, 2], [820, 1180, 3], [820, 1180, 4], [1366, 768, 2], [1366, 768, 3], [1366, 768, 4], [1920, 1080, 2], [1920, 1080, 3], [1920, 1080, 4], [600, 960, 2], [600, 960, 3], [600, 960, 4], [390, 844, 0], [430, 932, 0]] as const)
   test(`the cards keep room for our facts and no more, ${width}x${height}, ${100 + step * 25}%`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await seedSettings(page, { textStep: step, contrast: "normal" });
@@ -70,15 +80,16 @@ for (const [width, height, step] of [[768, 1024, 0], [820, 1180, 0], [1366, 768,
       return;
     }
     // The room for the newest note comes first. Designer answer 8135621854, question-539e.
-    const noteFirst = (width === 820 && height === 1180 && step === 4) || (width === 1920 && height === 1080 && step === 4) || (width === 600 && height === 960 && step === 2);
-    if (noteFirst) {
-      const limit = width === 1920 ? 73 : 34;
-      expect(calm.room, "the calm card is higher than 344px").toBeGreaterThan(344);
+    const cell = `${width}x${height}:${step}`;
+    const move = NOTE_MOVE[cell];
+    if (move !== undefined && move !== 0) {
+      if (HIGHER_THAN_344.has(cell)) expect(calm.room, "the calm card is higher than 344px").toBeGreaterThan(344);
       expect(careful.notes, "the notes never move up").toBeGreaterThanOrEqual(calm.notes);
-      expect(careful.notes - calm.notes, "the notes move down by at most the recorded limit").toBeLessThanOrEqual(limit + 1);
+      expect(careful.notes - calm.notes, "the notes move down by at most the recorded limit").toBeLessThanOrEqual(move + 1);
       expect(calmNote, "the newest note is whole above the live words when calm").toBeGreaterThanOrEqual(0);
       return;
     }
+    if (HIGHER_THAN_344.has(cell)) expect(calm.room, "the calm card is higher than 344px").toBeGreaterThan(344);
     expect(careful.room, "one height for both cards").toBe(calm.room);
     expect(careful.room, "no more room than the longest fact or the calm words need").toBeLessThanOrEqual(Math.max(careful.most, calm.most) + 2);
     // Designer answer 8134052958: 49px of empty room in the calm card at 100% is accepted.
