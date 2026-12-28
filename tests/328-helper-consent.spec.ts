@@ -34,12 +34,25 @@ type SentMail = {
   idempotencyKey: string;
 };
 
-/** Parse the confirm token from the /helper/confirm#t=... link in an email. */
+/** Parse the confirm token from the /helper/confirm#t=...&a=... link in an email. */
 function tokenFromMail(text: string): string {
   const link = text.match(/https?:\/\/\S+/)?.[0] ?? "";
   expect(link).toContain("/helper/confirm#t=");
   expect(link).not.toContain("?t=");
-  return link.split("#t=")[1] ?? "";
+  return (link.split("#t=")[1] ?? "").split("&")[0] ?? "";
+}
+
+/** The agree/stop action carried by a confirm link in an email. */
+function actionFromMail(text: string): string {
+  const link = text.match(/https?:\/\/\S+/)?.[0] ?? "";
+  return new URLSearchParams(link.split("#")[1] ?? "").get("a") ?? "";
+}
+
+/** HTML escapes & in hrefs; mail clients decode it back before following the link. */
+function hrefAction(html: string, linkText: string): string {
+  const href = html.match(new RegExp(`<a[^>]*href="([^"]+)"[^>]*>${linkText}<\\/a>`))?.[1] ?? "";
+  expect(href).toContain("/helper/confirm#t=");
+  return new URLSearchParams((href.replaceAll("&amp;", "&").split("#")[1] ?? "")).get("a") ?? "";
 }
 
 function authedRequest(path: string, body: object, method = "POST") {
@@ -80,9 +93,10 @@ function makeStandIn(
     lookup?: "ok" | "fail";
     hangContacts?: boolean;
     listFail?: boolean;
-    badList?: "unreadable" | "odd";
-    badContact?: "unreadable" | "odd";
+    badList?: "unreadable" | "odd" | "empty" | "more";
+    badContact?: "unreadable" | "odd" | "wrong";
     slowWriteMs?: number;
+    conflictEmails?: "in_progress";
   } = {},
 ) {
   const contacts = new Map<string, Contact>();
@@ -97,6 +111,7 @@ function makeStandIn(
     badList: opts.badList,
     badContact: opts.badContact,
     slowWriteMs: opts.slowWriteMs ?? 0,
+    conflictEmails: opts.conflictEmails,
   };
   // Resend's idempotency table: same key + same body replays, same key +
   // different body is 409 invalid_idempotent_request (docs, read 2026-12-28).
@@ -108,6 +123,9 @@ function makeStandIn(
     const headers = new Headers(init?.headers);
     const authorization = headers.get("authorization") ?? "";
     if (url.startsWith("https://api.resend.com/emails")) {
+      if (net.conflictEmails === "in_progress") {
+        return new Response(JSON.stringify({ name: "concurrent_idempotent_requests" }), { status: 409 });
+      }
       const raw = String(init?.body ?? "{}");
       const body = JSON.parse(raw) as {
         to?: string[];
@@ -149,14 +167,16 @@ function makeStandIn(
     if (lookup === "fail" && url.includes("/contacts")) {
       return new Response(JSON.stringify({ message: "down" }), { status: 500 });
     }
-    if (url === "https://api.resend.com/contact-properties" && method === "GET") {
+    if (url.startsWith("https://api.resend.com/contact-properties") && method === "GET") {
       if (net.listFail) return new Response(JSON.stringify({ message: "down" }), { status: 500 });
       if (net.badList === "unreadable") return new Response("cut off {{", { status: 200 });
-      if (net.badList === "odd") return new Response(JSON.stringify({ data: "yes" }), { status: 200 });
+      if (net.badList === "odd") return new Response(JSON.stringify({ data: [{}] }), { status: 200 });
+      if (net.badList === "empty") return new Response(JSON.stringify({}), { status: 200 });
+      if (net.badList === "more") return new Response(JSON.stringify({ data: [], has_more: true }), { status: 200 });
       const data = property
         ? [{ key: "helper_consent", type: "string", fallback_value: "" }]
         : [];
-      return new Response(JSON.stringify({ data }), { status: 200 });
+      return new Response(JSON.stringify({ data, has_more: false }), { status: 200 });
     }
     const contactMatch = url.match(/^https:\/\/api\.resend\.com\/contacts\/([^/?]+)$/);
     if (contactMatch) {
@@ -164,6 +184,12 @@ function makeStandIn(
       if (method === "GET") {
         if (net.badContact === "unreadable") return new Response("cut off {{", { status: 200 });
         if (net.badContact === "odd") return new Response(JSON.stringify(["contact"]), { status: 200 });
+        if (net.badContact === "wrong") {
+          return new Response(
+            JSON.stringify({ object: "contact", id: "c9", email: "someone@else.test", unsubscribed: false, properties: {} }),
+            { status: 200 },
+          );
+        }
         const found = contacts.get(email);
         if (!found) return new Response(JSON.stringify({ message: "not found" }), { status: 404 });
         return new Response(JSON.stringify({ object: "contact", ...found }), { status: 200 });
@@ -265,6 +291,13 @@ test("unanswered STOP sends once with the ask and Stop these emails; the no-link
   expect(standIn.mail[0].text).toContain("Stop these emails");
   expect(standIn.mail[0].html).toContain("Yes, email me");
   expect(standIn.mail[0].html).toContain("Stop these emails");
+  // Designer buttons: an olive button for yes, an underlined link for stop.
+  expect(standIn.mail[0].html).toContain("background:#46521a");
+  expect(standIn.mail[0].html).toContain("text-decoration:underline");
+  expect(hrefAction(standIn.mail[0].html, "Yes, email me")).toBe("agree");
+  expect(hrefAction(standIn.mail[0].html, "Stop these emails")).toBe("stop");
+  expect(actionFromMail(standIn.mail[0].text)).toBe("agree");
+  expect(standIn.mail[0].text).toContain("a=stop");
   expect(standIn.mail[0].text).not.toContain(NO_LINKS);
   expect(standIn.mail[0].authorization).toBe(`Bearer ${SEND_KEY}`);
   expect(standIn.contactCalls.length).toBeGreaterThan(0);
@@ -355,6 +388,9 @@ test("the invitation uses the designer words and a signed link, and a yes is a P
   expect(standIn.mail[0].text).toContain(
     "If you don't know Margaret, please ignore this email. You won't get anything else from us.",
   );
+  // Invitation: the same olive button, last line muted; the button is the agree link.
+  expect(standIn.mail[0].html).toContain("background:#46521a");
+  expect(hrefAction(standIn.mail[0].html, "Yes, email me")).toBe("agree");
   const token = tokenFromMail(standIn.mail[0].text);
   expect(token.length).toBeGreaterThan(20);
   expect(token).not.toContain(HELPER);
@@ -545,7 +581,15 @@ test("one invitation per address per day", async () => {
 
 test("an unreadable or odd Resend body is can't-tell, not off or unanswered", async () => {
   process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
-  const modes = [{ badList: "unreadable" }, { badList: "odd" }, { badContact: "unreadable" }, { badContact: "odd" }] as const;
+  const modes = [
+    { badList: "unreadable" },
+    { badList: "odd" },
+    { badList: "empty" },
+    { badList: "more" },
+    { badContact: "unreadable" },
+    { badContact: "odd" },
+    { badContact: "wrong" },
+  ] as const;
   for (const mode of modes) {
     resetPaidRouteBucketsForTests();
     resetHelperEmailCapsForTests();
@@ -559,6 +603,22 @@ test("an unreadable or odd Resend body is can't-tell, not off or unanswered", as
     expect(summary.status).toBe(403);
     expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
   }
+});
+
+test("an unexpected consent value is lookup-failed", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  standIn.contacts.set(HELPER, {
+    email: HELPER,
+    unsubscribed: false,
+    properties: { helper_consent: { value: "maybe", type: "string" } },
+  });
+  const stop = await sendCall(stopBody(`call-${Date.now()}-unexp1`), standIn.fetchImpl);
+  expect(stop.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  expect(standIn.mail[0].text).not.toContain(ASK);
+  const summary = await sendCall(stopBody(`call-${Date.now()}-unexpsum`, "summary"), standIn.fetchImpl);
+  expect(summary.status).toBe(403);
 });
 
 test("a slow yes write still lands within its own limit", async () => {
@@ -610,6 +670,38 @@ test("real-looking names get invitations, web addresses arrive defanged", async 
     expect(sent.subject).not.toContain("http");
     expect(sent.subject).not.toContain("www.");
   }
+});
+
+test("an invitation works without the person's first name", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  const invite = await import("../lib/server/helper-email/invite-handler");
+  const body = { helper: { name: "Sarah", email: HELPER }, lang: "en" };
+  const gate = guardPaidRoute(authedRequest("/api/helper-email/invite", body), "helper_invite" as "helper_email");
+  if (!gate.ok) throw new Error("gate");
+  const invited = await invite.handleHelperInviteRequest(
+    authedRequest("/api/helper-email/invite", body),
+    gate.clientKey,
+    { fetchImpl: standIn.fetchImpl, log: () => {} },
+  );
+  expect(invited.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  expect(standIn.mail[0].subject).toBe("Someone you know would like you to be their call helper");
+  expect(standIn.mail[0].text).toContain("someone you know");
+  expect(standIn.mail[0].text).toContain("their phone calls");
+  expect(standIn.mail[0].text).toContain("check on them");
+  expect(standIn.mail[0].text).toContain(
+    "If you don't know who this could be, please ignore this email. You won't get anything else from us.",
+  );
+});
+
+test("an in-progress invitation is never reported as sent", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn({ conflictEmails: "in_progress" });
+  const res = await sendInvite(standIn, { name: "Sarah", email: HELPER });
+  expect(res.status).toBe(503);
+  expect(res.body).toEqual({ ok: false, error: "send_failed" });
+  expect(standIn.mail).toHaveLength(0);
 });
 
 test("the confirm link carries the token after #", async () => {

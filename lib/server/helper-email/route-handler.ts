@@ -231,8 +231,10 @@ export async function handleHelperEmailRequest(
         helperName: body.helper.name,
         personFirstName,
       });
-      const url = helperConfirmUrl(request, token);
-      consentAsk = { yesUrl: url, stopUrl: url };
+      consentAsk = {
+        yesUrl: helperConfirmUrl(request, token, "agree"),
+        stopUrl: helperConfirmUrl(request, token, "stop"),
+      };
     }
   }
 

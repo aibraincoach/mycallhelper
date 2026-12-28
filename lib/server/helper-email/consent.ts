@@ -8,7 +8,7 @@ if (typeof window !== "undefined") {
 /** Contact reads and writes. Sending stays on RESEND_API_KEY. */
 export const RESEND_CONTACTS_API_KEY_ENV = "RESEND_CONTACTS_API_KEY";
 
-const PROPERTIES_URL = "https://api.resend.com/contact-properties";
+const PROPERTIES_URL = "https://api.resend.com/contact-properties?limit=100";
 const CONTACTS_URL = "https://api.resend.com/contacts";
 const CONSENT_KEY = "helper_consent";
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -95,13 +95,18 @@ export async function consentSwitchState(deps: ConsentDeps = {}): Promise<Consen
       return "unknown";
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return "unknown";
-    const data = (body as { data?: unknown }).data;
-    if (!Array.isArray(data)) return "unknown";
-    const present = data.some(
-      (row) => typeof row === "object" && row !== null && (row as { key?: unknown }).key === CONSENT_KEY,
+    const listed = body as { data?: unknown; has_more?: unknown };
+    // Off only for a well-formed complete list without the key. A partial
+    // page (has_more) can't prove the property is missing: can't tell.
+    if (!Array.isArray(listed.data)) return "unknown";
+    const wellFormed = listed.data.every(
+      (row) => typeof row === "object" && row !== null && typeof (row as { key?: unknown }).key === "string",
     );
+    const present = listed.data.some((row) => (row as { key?: unknown }).key === CONSENT_KEY);
     if (present) propertySeen = true;
-    return present ? "on" : "off";
+    if (present) return "on";
+    if (!wellFormed || listed.has_more === true) return "unknown";
+    return "off";
   } catch {
     return "unknown";
   }
@@ -128,13 +133,23 @@ export async function readHelperConsent(email: string, deps: ConsentDeps = {}): 
       return "lookup_failed";
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return "lookup_failed";
-    const props = (body as { properties?: unknown }).properties;
-    if (props !== undefined && (typeof props !== "object" || props === null || Array.isArray(props))) {
+    // The answer counts only if it's a contact object for the address asked
+    // about, with a properties object.
+    const contact = body as { email?: unknown; properties?: unknown };
+    if (
+      typeof contact.email !== "string" ||
+      contact.email.trim().toLowerCase() !== email.trim().toLowerCase()
+    ) {
       return "lookup_failed";
     }
-    const value = propertyValue((props as Record<string, unknown> | undefined)?.[CONSENT_KEY]);
+    const props = contact.properties;
+    if (props === undefined || props === null) return "unanswered";
+    if (typeof props !== "object" || Array.isArray(props)) return "lookup_failed";
+    const value = propertyValue((props as Record<string, unknown>)[CONSENT_KEY]);
     if (value === "yes" || value === "no") return value;
-    return "unanswered";
+    // Absent, null or empty: no answer yet. Anything else: can't tell.
+    if (value === undefined || value === "") return "unanswered";
+    return "lookup_failed";
   } catch {
     return "lookup_failed";
   }
@@ -234,8 +249,10 @@ export function verifyInviteToken(
   }
 }
 
-export function helperConfirmUrl(request: Request, token: string): string {
+export function helperConfirmUrl(request: Request, token: string, action: "agree" | "stop"): string {
   // The token rides after "#": the browser never sends that part to a server,
-  // so it stays out of server logs. The page in PR (2) reads it and POSTs it.
-  return `${new URL(request.url).origin}/helper/confirm#t=${encodeURIComponent(token)}`;
+  // so it stays out of server logs. The action only tells the page in
+  // PR (2) what to show; opening the link records nothing, the answer is
+  // always a press that sends a POST.
+  return `${new URL(request.url).origin}/helper/confirm#t=${encodeURIComponent(token)}&a=${action}`;
 }

@@ -76,6 +76,8 @@ export async function handleHelperInviteRequest(
   const person = o.person && typeof o.person === "object" ? (o.person as Record<string, unknown>) : null;
   const helperName = typeof helper?.name === "string" ? helper.name.trim() : "";
   const email = typeof helper?.email === "string" ? helper.email.trim() : "";
+  // The person's first name is optional: the invitation has provisional
+  // fallback words until the designer approves them.
   const personFirstName = sanitizePersonFirstName(person?.firstName);
   // No URL refusal here: the name is defanged at composition, so J.Smith gets
   // an invitation while a web address arrives unlinked.
@@ -85,16 +87,15 @@ export async function handleHelperInviteRequest(
     new RegExp(NAME_CONTROL_CHARS.source).test(helperName) ||
     !email ||
     email.length > HELPER_EMAIL_LIMITS.emailChars ||
-    !EMAIL_RE.test(email) ||
-    !personFirstName
+    !EMAIL_RE.test(email)
   ) {
     return json(400, { ok: false, error: "invalid_body" });
   }
 
   if (!takeProviderCall("helper_invite")) return breakerResponse();
 
-  const token = mintInviteToken({ email, helperName, personFirstName });
-  const confirmUrl = helperConfirmUrl(request, token);
+  const token = mintInviteToken({ email, helperName, personFirstName: personFirstName ?? "" });
+  const confirmUrl = helperConfirmUrl(request, token, "agree");
   const mail = composeHelperInvite({ helperName, personFirstName, confirmUrl });
   const result = await sendViaResend(
     {
