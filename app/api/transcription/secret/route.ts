@@ -1,3 +1,4 @@
+import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
 import { breakerResponse, guardPaidRoute, takeProviderCall } from "@/lib/server/deploy-gate/paid-route-guard";
 import { mintTranscriptionSecret, type TranscriptionLang } from "@/lib/server/realtime-secret";
 import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
@@ -31,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
   const lang = await requestedLang(request);
   if (!takeProviderCall("transcription_secret")) return breakerResponse();
   try {
-    const secret = await mintTranscriptionSecret(lang);
+    const secret = await mintTranscriptionSecret(lang, safetyIdentifier(request, gate.tokenId));
     return Response.json({ value: secret.value }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     // Log the reason on the server only; never send it (or anything about the

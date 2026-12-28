@@ -31,10 +31,11 @@ export type SummaryLogEntry = {
 };
 
 export type SummaryRouteDeps = {
+  safetyId?: string;
   /** Stub the providers inside the fallback (Nexus, then Astra). */
   providers?: SummaryProviders;
   /** Replace the whole summary (tests of the route alone). */
-  summarize?: (input: { text: string; lang?: SummaryLang }) => Promise<CallOutcome<SummaryResult> & Partial<Omit<SummaryFallbackResult, keyof CallOutcome<SummaryResult>>>>;
+  summarize?: (input: { text: string; lang?: SummaryLang; safetyId?: string }) => Promise<CallOutcome<SummaryResult> & Partial<Omit<SummaryFallbackResult, keyof CallOutcome<SummaryResult>>>>;
   log?: (entry: SummaryLogEntry) => void;
   now?: () => number;
 };
@@ -79,7 +80,7 @@ export async function handleSummaryRequest(request: Request, deps: SummaryRouteD
 
   if (!takeProviderCall("summary", now())) return breakerResponse();
   const reqLang = (lang as SummaryLang | undefined) ?? "en";
-  const outcome = await summarize({ text, lang: reqLang });
+  const outcome = await summarize({ text, lang: reqLang, ...(deps.safetyId ? { safetyId: deps.safetyId } : {}) });
   // #326: the summary's reasons replace the live ones, so facts attach here too.
   const reasons =
     outcome.ok && outcome.result && reqLang === "en"

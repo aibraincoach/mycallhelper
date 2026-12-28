@@ -1,3 +1,4 @@
+import { safetyIdentifier } from "@/lib/server/deploy-gate/safety-identifier";
 import { guardPaidRoute } from "@/lib/server/deploy-gate/paid-route-guard";
 import { finishAlarmsAfterAnswer } from "@/lib/server/scam-check/finish-alarms-after-answer";
 import { handleSummaryRequest, SUMMARY_MAX_BODY_BYTES } from "@/lib/server/scam-check/summary-route";
@@ -16,5 +17,5 @@ export async function POST(request: Request): Promise<Response> {
     maxBodyBytes: SUMMARY_MAX_BODY_BYTES,
   });
   if (!gate.ok) return gate.response;
-  return handleSummaryRequest(request);
+  return handleSummaryRequest(request, { safetyId: safetyIdentifier(request, gate.tokenId) });
 }

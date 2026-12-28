@@ -87,6 +87,9 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("help-article")).toContainText(
       "The sound goes to OpenAI, which turns it into words.",
     );
+    await expect(page.getByTestId("help-article")).toContainText(
+      "I also send OpenAI a random code for each time you open the app, so they can help stop misuse. The code doesn't say who you are.",
+    );
     await expect(page.getByTestId("help-article")).toContainText("We need this information in order to protect you.");
     await expect(page.getByTestId("help-article")).toContainText(
       "What I keep to improve is how long each check took and whether it worked, never your words.",
