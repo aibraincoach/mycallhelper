@@ -1,10 +1,12 @@
+import { createHmac } from "node:crypto";
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
 import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limits";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
+import { getSessionSecret } from "@/lib/server/deploy-gate/session-token";
 import { helperEmailFromAddress, isHelperEmailEnabled } from "./enabled";
 import { composeHelperInvite } from "./invite-compose";
-import { helperConfirmUrl, isHelperConsentSwitchOn, mintInviteToken } from "./consent";
+import { CONSENT_LOOKUP_TIMEOUT_MS, consentSwitchState, helperConfirmUrl, mintInviteToken } from "./consent";
 import { sendViaResend } from "./send";
 
 if (typeof window !== "undefined") {
@@ -12,6 +14,8 @@ if (typeof window !== "undefined") {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** No web address may come through the helper's name, in the subject either. */
+const URL_LIKE = /https?:\/\/|www\.|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\b/i;
 export const HELPER_INVITE_MAX_BODY_BYTES = 8_192;
 
 export type HelperInviteDeps = {
@@ -20,6 +24,18 @@ export type HelperInviteDeps = {
   contactsKey?: string;
   log?: (entry: Record<string, unknown>) => void;
 };
+
+/**
+ * At most one invitation per address per day, across servers: Resend's
+ * idempotency key from a keyed hash of the address plus the UTC day. The key
+ * never holds the address itself. A second invite the same day reuses the key;
+ * Resend answers a different body on that key with a 409, handled above.
+ */
+export function inviteIdempotencyKey(email: string, now: Date = new Date()): string {
+  const day = now.toISOString().slice(0, 10);
+  const hash = createHmac("sha256", getSessionSecret()).update(email.trim().toLowerCase()).digest("hex").slice(0, 32);
+  return `mch-invite-v1/${day}/${hash}`;
+}
 
 function json(status: number, body: object): Response {
   return new Response(JSON.stringify(body), {
@@ -40,10 +56,15 @@ export async function handleHelperInviteRequest(
     return json(503, { ok: false, error: "disabled" });
   }
 
-  const switchOn = await isHelperConsentSwitchOn({ fetchImpl: deps.fetchImpl, contactsKey: deps.contactsKey });
-  if (!switchOn) {
-    log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: "switch_off" });
-    return json(503, { ok: false, error: "disabled" });
+  const switchState = await consentSwitchState({
+    fetchImpl: deps.fetchImpl,
+    contactsKey: deps.contactsKey,
+    signal: AbortSignal.timeout(CONSENT_LOOKUP_TIMEOUT_MS),
+  });
+  if (switchState !== "on") {
+    const unknown = switchState === "unknown";
+    log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: unknown ? "switch_unknown" : "switch_off" });
+    return json(503, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
   }
 
   const read = await readJsonBody(request, HELPER_INVITE_MAX_BODY_BYTES);
@@ -62,6 +83,7 @@ export async function handleHelperInviteRequest(
     !helperName ||
     [...helperName].length > HELPER_EMAIL_LIMITS.nameChars ||
     new RegExp(NAME_CONTROL_CHARS.source).test(helperName) ||
+    URL_LIKE.test(helperName) ||
     !email ||
     email.length > HELPER_EMAIL_LIMITS.emailChars ||
     !EMAIL_RE.test(email) ||
@@ -82,15 +104,23 @@ export async function handleHelperInviteRequest(
       subject: mail.subject,
       text: mail.text,
       html: mail.html,
+      idempotencyKey: inviteIdempotencyKey(email),
     },
     { fetchImpl: deps.fetchImpl, apiKey: deps.apiKey },
   );
+
+  // A second invitation the same day sends nothing: Resend answers the same
+  // key with a different body as a 409, which counts as already sent.
+  if (!result.ok && result.conflict === "different_payload") {
+    log({ t: new Date().toISOString(), route: "helper_invite", clientKey, status: "already_sent" });
+    return json(200, { ok: true, alreadySent: true });
+  }
 
   log({
     t: new Date().toISOString(),
     route: "helper_invite",
     clientKey,
-    resendStatus: result.ok ? "ok" : result.error,
+    resendStatus: result.ok ? "ok" : result.conflict === "in_progress" ? "in_progress" : result.error,
   });
 
   if (!result.ok) return json(503, { ok: false, error: "send_failed" });

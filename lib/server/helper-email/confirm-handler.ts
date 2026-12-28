@@ -1,6 +1,6 @@
 import { readJsonBody } from "@/lib/server/deploy-gate/read-body";
 import { takeProviderCall, breakerResponse } from "@/lib/server/deploy-gate/paid-route-guard";
-import { isHelperConsentSwitchOn, verifyInviteToken, writeHelperConsent } from "./consent";
+import { CONSENT_LOOKUP_TIMEOUT_MS, consentSwitchState, verifyInviteToken, writeHelperConsent } from "./consent";
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/helper-email/confirm-handler.ts is server-only.");
@@ -34,10 +34,16 @@ export async function handleHelperConfirmRequest(
     return json(405, { ok: false, error: "method_not_allowed" });
   }
 
-  const switchOn = await isHelperConsentSwitchOn({ fetchImpl: deps.fetchImpl, contactsKey: deps.contactsKey });
-  if (!switchOn) {
-    log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "switch_off" });
-    return json(503, { ok: false, error: "disabled" });
+  const lookupSignal = AbortSignal.timeout(CONSENT_LOOKUP_TIMEOUT_MS);
+  const switchState = await consentSwitchState({
+    fetchImpl: deps.fetchImpl,
+    contactsKey: deps.contactsKey,
+    signal: lookupSignal,
+  });
+  if (switchState !== "on") {
+    const unknown = switchState === "unknown";
+    log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: unknown ? "switch_unknown" : "switch_off" });
+    return json(503, { ok: false, error: unknown ? "confirm_unavailable" : "disabled" });
   }
 
   const read = await readJsonBody(request, HELPER_CONFIRM_MAX_BODY_BYTES);
@@ -65,6 +71,7 @@ export async function handleHelperConfirmRequest(
   const wrote = await writeHelperConsent(verified.claims.email, answer, {
     fetchImpl: deps.fetchImpl,
     contactsKey: deps.contactsKey,
+    signal: lookupSignal,
   });
   log({
     t: new Date().toISOString(),

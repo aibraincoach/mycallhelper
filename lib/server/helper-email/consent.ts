@@ -16,6 +16,17 @@ const TOKEN_LABEL = "helper-invite-v1";
 
 export type ConsentAnswer = "yes" | "no" | "unanswered" | "lookup_failed";
 
+/**
+ * The consent switch has three positions. Off = no contact key, or Resend
+ * answered and helper_consent isn't in the list. On = the key is set and the
+ * property exists. Unknown = the key is set but the list call failed or timed
+ * out: "can't tell" is not "off", so summaries wait and invite/confirm refuse.
+ */
+export type ConsentSwitch = "on" | "off" | "unknown";
+
+/** Both lookups together get at most this long; a hanging Resend must never hold up a STOP email. */
+export const CONSENT_LOOKUP_TIMEOUT_MS = 2000;
+
 export type InviteClaims = {
   email: string;
   helperName: string;
@@ -25,7 +36,17 @@ export type InviteClaims = {
 type ConsentDeps = {
   fetchImpl?: typeof fetch;
   contactsKey?: string;
+  /** Shared deadline for the lookups; an abort counts as a failed lookup. */
+  signal?: AbortSignal;
 };
+
+/** A property once seen is remembered by the server instance, saving a request at STOP. */
+let propertySeen = false;
+
+/** Test-only: forget the remembered property. */
+export function resetConsentCacheForTests(): void {
+  propertySeen = false;
+}
 
 export function contactsApiKey(override?: string): string | undefined {
   const key = (override ?? process.env.RESEND_CONTACTS_API_KEY)?.trim();
@@ -45,21 +66,29 @@ function propertyValue(raw: unknown): string | undefined {
 }
 
 /**
- * The consent switch is on only when the contact key is set and Resend already
- * has the helper_consent property. A missing key, a failed property list, or a
- * missing property leaves the switch off, so STOP emails still go out as today.
+ * Read the consent switch. On only when the contact key is set and Resend
+ * already has the helper_consent property. Off when the key is missing, or
+ * Resend answers and the property isn't in the list. Unknown when the key is
+ * set but the list call fails or times out.
  */
-export async function isHelperConsentSwitchOn(deps: ConsentDeps = {}): Promise<boolean> {
+export async function consentSwitchState(deps: ConsentDeps = {}): Promise<ConsentSwitch> {
   const key = contactsApiKey(deps.contactsKey);
-  if (!key) return false;
+  if (!key) return "off";
+  if (propertySeen) return "on";
   const fetchImpl = deps.fetchImpl ?? fetch;
   try {
-    const response = await fetchImpl(PROPERTIES_URL, { method: "GET", headers: contactHeaders(key) });
-    if (!response.ok) return false;
+    const response = await fetchImpl(PROPERTIES_URL, {
+      method: "GET",
+      headers: contactHeaders(key),
+      ...(deps.signal ? { signal: deps.signal } : {}),
+    });
+    if (!response.ok) return "unknown";
     const body = (await response.json().catch(() => ({}))) as { data?: { key?: string }[] };
-    return Array.isArray(body.data) && body.data.some((row) => row?.key === CONSENT_KEY);
+    const present = Array.isArray(body.data) && body.data.some((row) => row?.key === CONSENT_KEY);
+    if (present) propertySeen = true;
+    return present ? "on" : "off";
   } catch {
-    return false;
+    return "unknown";
   }
 }
 
@@ -71,6 +100,7 @@ export async function readHelperConsent(email: string, deps: ConsentDeps = {}): 
     const response = await fetchImpl(`${CONTACTS_URL}/${encodeURIComponent(email.trim().toLowerCase())}`, {
       method: "GET",
       headers: contactHeaders(key),
+      ...(deps.signal ? { signal: deps.signal } : {}),
     });
     if (response.status === 404) return "unanswered";
     if (!response.ok) return "lookup_failed";
@@ -95,25 +125,26 @@ export async function writeHelperConsent(
   const fetchImpl = deps.fetchImpl ?? fetch;
   const address = email.trim().toLowerCase();
   const properties = { [CONSENT_KEY]: answer };
+  const withSignal = (init: RequestInit): RequestInit => (deps.signal ? { ...init, signal: deps.signal } : init);
   try {
-    const existing = await fetchImpl(`${CONTACTS_URL}/${encodeURIComponent(address)}`, {
-      method: "GET",
-      headers: contactHeaders(key),
-    });
+    const existing = await fetchImpl(
+      `${CONTACTS_URL}/${encodeURIComponent(address)}`,
+      withSignal({ method: "GET", headers: contactHeaders(key) }),
+    );
     if (existing.ok) {
-      const patched = await fetchImpl(`${CONTACTS_URL}/${encodeURIComponent(address)}`, {
-        method: "PATCH",
-        headers: contactHeaders(key),
-        body: JSON.stringify({ properties }),
-      });
+      const patched = await fetchImpl(
+        `${CONTACTS_URL}/${encodeURIComponent(address)}`,
+        withSignal({ method: "PATCH", headers: contactHeaders(key), body: JSON.stringify({ properties }) }),
+      );
+      if (patched.ok) propertySeen = true;
       return patched.ok;
     }
     if (existing.status !== 404) return false;
-    const created = await fetchImpl(CONTACTS_URL, {
-      method: "POST",
-      headers: contactHeaders(key),
-      body: JSON.stringify({ email: address, properties }),
-    });
+    const created = await fetchImpl(
+      CONTACTS_URL,
+      withSignal({ method: "POST", headers: contactHeaders(key), body: JSON.stringify({ email: address, properties }) }),
+    );
+    if (created.ok) propertySeen = true;
     return created.ok;
   } catch {
     return false;
@@ -179,5 +210,7 @@ export function verifyInviteToken(
 }
 
 export function helperConfirmUrl(request: Request, token: string): string {
-  return `${new URL(request.url).origin}/helper/confirm?t=${encodeURIComponent(token)}`;
+  // The token rides after "#": the browser never sends that part to a server,
+  // so it stays out of server logs. The page in PR (2) reads it and POSTs it.
+  return `${new URL(request.url).origin}/helper/confirm#t=${encodeURIComponent(token)}`;
 }

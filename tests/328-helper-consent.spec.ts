@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { guardPaidRoute, resetPaidRouteBucketsForTests } from "../lib/server/deploy-gate/paid-route-guard";
 import { mintSessionToken, SESSION_HEADER } from "../lib/server/deploy-gate/session-token";
+import { mintInviteToken, resetConsentCacheForTests } from "../lib/server/helper-email/consent";
 import {
   handleHelperEmailRequest,
   resetHelperEmailCapsForTests,
@@ -30,7 +31,16 @@ type SentMail = {
   text: string;
   html: string;
   authorization: string;
+  idempotencyKey: string;
 };
+
+/** Parse the confirm token from the /helper/confirm#t=... link in an email. */
+function tokenFromMail(text: string): string {
+  const link = text.match(/https?:\/\/\S+/)?.[0] ?? "";
+  expect(link).toContain("/helper/confirm#t=");
+  expect(link).not.toContain("?t=");
+  return link.split("#t=")[1] ?? "";
+}
 
 function authedRequest(path: string, body: object, method = "POST") {
   const token = mintSessionToken(Date.now(), SECRET).token;
@@ -64,12 +74,19 @@ function stopBody(callId: string, trigger: "stop" | "summary" = "stop") {
   };
 }
 
-function makeStandIn(opts: { property?: boolean; lookup?: "ok" | "fail" } = {}) {
+function makeStandIn(
+  opts: { property?: boolean; lookup?: "ok" | "fail"; hangContacts?: boolean; listFail?: boolean } = {},
+) {
   const contacts = new Map<string, Contact>();
   const mail: SentMail[] = [];
   const contactCalls: { method: string; url: string; authorization: string }[] = [];
   const property = opts.property !== false;
   const lookup = opts.lookup ?? "ok";
+  // Mutable mid-test: flip net.listFail after a success to prove the cached switch.
+  const net = { hang: opts.hangContacts === true, listFail: opts.listFail === true };
+  // Resend's idempotency table: same key + same body replays, same key +
+  // different body is 409 invalid_idempotent_request (docs, read 2026-12-28).
+  const idem = new Map<string, { body: string; id: string }>();
 
   const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -77,29 +94,49 @@ function makeStandIn(opts: { property?: boolean; lookup?: "ok" | "fail" } = {}) 
     const headers = new Headers(init?.headers);
     const authorization = headers.get("authorization") ?? "";
     if (url.startsWith("https://api.resend.com/emails")) {
-      const body = JSON.parse(String(init?.body ?? "{}")) as {
+      const raw = String(init?.body ?? "{}");
+      const body = JSON.parse(raw) as {
         to?: string[];
         subject?: string;
         text?: string;
         html?: string;
       };
+      const idemKey = headers.get("idempotency-key") ?? "";
+      if (idemKey) {
+        const prev = idem.get(idemKey);
+        if (prev) {
+          if (prev.body === raw) return new Response(JSON.stringify({ id: prev.id }), { status: 200 });
+          return new Response(JSON.stringify({ name: "invalid_idempotent_request" }), { status: 409 });
+        }
+      }
+      const id = `mail-${mail.length}`;
+      if (idemKey) idem.set(idemKey, { body: raw, id });
       mail.push({
         to: body.to?.[0] ?? "",
         subject: body.subject ?? "",
         text: body.text ?? "",
         html: body.html ?? "",
         authorization,
+        idempotencyKey: idemKey,
       });
-      return new Response(JSON.stringify({ id: `mail-${mail.length}` }), { status: 200 });
+      return new Response(JSON.stringify({ id }), { status: 200 });
     }
     contactCalls.push({ method, url, authorization });
     if (authorization !== `Bearer ${CONTACT_KEY}`) {
       return new Response(JSON.stringify({ name: "restricted_api_key" }), { status: 401 });
     }
+    if (net.hang && (url === "https://api.resend.com/contact-properties" || url.includes("/contacts"))) {
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal as AbortSignal | null | undefined;
+        if (signal?.aborted) return reject(new DOMException("aborted", "AbortError"));
+        signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      });
+    }
     if (lookup === "fail" && url.includes("/contacts")) {
       return new Response(JSON.stringify({ message: "down" }), { status: 500 });
     }
     if (url === "https://api.resend.com/contact-properties" && method === "GET") {
+      if (net.listFail) return new Response(JSON.stringify({ message: "down" }), { status: 500 });
       const data = property
         ? [{ key: "helper_consent", type: "string", fallback_value: "" }]
         : [];
@@ -150,7 +187,7 @@ function makeStandIn(opts: { property?: boolean; lookup?: "ok" | "fail" } = {}) 
     return new Response(JSON.stringify({ message: "unexpected" }), { status: 500 });
   }) as typeof fetch;
 
-  return { fetchImpl, contacts, mail, contactCalls };
+  return { fetchImpl, contacts, mail, contactCalls, net };
 }
 
 async function sendCall(
@@ -170,6 +207,7 @@ async function sendCall(
 test.beforeEach(() => {
   resetPaidRouteBucketsForTests();
   resetHelperEmailCapsForTests();
+  resetConsentCacheForTests();
   process.env.SESSION_SECRET = SECRET;
   process.env.HELPER_EMAIL_ENABLED = "on";
   process.env.RESEND_API_KEY = SEND_KEY;
@@ -298,9 +336,7 @@ test("the invitation uses the designer words and a signed link, and a yes is a P
   expect(standIn.mail[0].text).toContain(
     "If you don't know Margaret, please ignore this email. You won't get anything else from us.",
   );
-  const link = standIn.mail[0].text.match(/https?:\/\/\S+/)?.[0] ?? "";
-  expect(link).toContain("/helper/");
-  const token = new URL(link).searchParams.get("t") ?? "";
+  const token = tokenFromMail(standIn.mail[0].text);
   expect(token.length).toBeGreaterThan(20);
   expect(token).not.toContain(HELPER);
 
@@ -343,8 +379,7 @@ test("Stop these emails records no, and a bad link writes nothing", async () => 
     gate.clientKey,
     { fetchImpl: standIn.fetchImpl, log: () => {} },
   );
-  const link = standIn.mail[0].text.match(/https?:\/\/\S+/)?.[0] ?? "";
-  const token = new URL(link).searchParams.get("t") ?? "";
+  const token = tokenFromMail(standIn.mail[0].text);
 
   const bad = await confirm.handleHelperConfirmRequest(
     authedRequest("/api/helper-email/confirm", { token: `${token}x`, action: "stop" }),
@@ -388,9 +423,137 @@ test("handler logs do not contain the helper address or the invite token", async
     gate.clientKey,
     { fetchImpl: standIn.fetchImpl, log },
   );
-  const token = new URL(standIn.mail.at(-1)?.text.match(/https?:\/\/\S+/)?.[0] ?? "http://x").searchParams.get("t") ?? "";
+  const token = tokenFromMail(standIn.mail.at(-1)?.text ?? "");
   const joined = lines.join("\n");
   expect(joined).not.toContain(HELPER);
   expect(joined).not.toContain("@");
   if (token) expect(joined).not.toContain(token);
+});
+
+async function sendInvite(
+  standIn: ReturnType<typeof makeStandIn>,
+  helper: { name: string; email: string },
+  log: (entry: Record<string, unknown>) => void = () => {},
+) {
+  const invite = await import("../lib/server/helper-email/invite-handler");
+  const body = { helper, person: { firstName: "Margaret" }, lang: "en" };
+  const gate = guardPaidRoute(authedRequest("/api/helper-email/invite", body), "helper_invite" as "helper_email");
+  if (!gate.ok) throw new Error("gate");
+  const res = await invite.handleHelperInviteRequest(
+    authedRequest("/api/helper-email/invite", body),
+    gate.clientKey,
+    { fetchImpl: standIn.fetchImpl, log },
+  );
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+}
+
+test("a hanging contacts lookup never holds up a STOP email", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn({ hangContacts: true });
+  const start = Date.now();
+  const stop = await sendCall(stopBody(`call-${Date.now()}-hangstop`), standIn.fetchImpl);
+  expect(Date.now() - start).toBeLessThan(3000);
+  expect(stop.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  const summary = await sendCall(stopBody(`call-${Date.now()}-hangsum`, "summary"), standIn.fetchImpl);
+  expect(summary.status).toBe(403);
+  expect(standIn.mail).toHaveLength(1);
+});
+
+test("a failed property list is lookup-failed, not switch-off", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn({ listFail: true });
+  const stop = await sendCall(stopBody(`call-${Date.now()}-listfail`), standIn.fetchImpl);
+  expect(stop.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  expect(standIn.mail[0].text).toContain(NO_LINKS);
+  expect(standIn.mail[0].text).not.toContain(ASK);
+  const summary = await sendCall(stopBody(`call-${Date.now()}-listfailsum`, "summary"), standIn.fetchImpl);
+  expect(summary.status).toBe(403);
+  expect(await summary.json()).toEqual({ ok: false, error: "not_confirmed" });
+  expect(standIn.mail).toHaveLength(1);
+
+  const invited = await sendInvite(standIn, { name: "Sarah", email: HELPER });
+  expect(invited.status).toBe(503);
+  expect(standIn.mail).toHaveLength(1);
+
+  const confirm = await import("../lib/server/helper-email/confirm-handler");
+  const token = mintInviteToken({ email: HELPER, helperName: "Sarah", personFirstName: "Margaret" }, Date.now(), SECRET);
+  const gate = guardPaidRoute(
+    authedRequest("/api/helper-email/confirm", { token, action: "agree" }),
+    "helper_confirm" as "helper_email",
+  );
+  if (!gate.ok) throw new Error("gate");
+  const answered = await confirm.handleHelperConfirmRequest(
+    authedRequest("/api/helper-email/confirm", { token, action: "agree" }),
+    gate.clientKey,
+    { fetchImpl: standIn.fetchImpl, log: () => {} },
+  );
+  expect(answered.status).toBe(503);
+});
+
+test("a property once seen stays on when the list later fails", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  standIn.contacts.set(HELPER, {
+    email: HELPER,
+    unsubscribed: false,
+    properties: { helper_consent: { value: "yes", type: "string" } },
+  });
+  const first = await sendCall(stopBody(`call-${Date.now()}-cache1`, "summary"), standIn.fetchImpl);
+  expect(first.status).toBe(200);
+  standIn.net.listFail = true;
+  const second = await sendCall(stopBody(`call-${Date.now()}-cache2`, "summary"), standIn.fetchImpl);
+  expect(second.status).toBe(200);
+  expect(standIn.mail).toHaveLength(2);
+});
+
+test("one invitation per address per day", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  const first = await sendInvite(standIn, { name: "Sarah", email: HELPER });
+  expect(first.status).toBe(200);
+  expect(standIn.mail).toHaveLength(1);
+  const key = standIn.mail[0].idempotencyKey;
+  expect(key).toMatch(/^mch-invite-v1\/\d{4}-\d{2}-\d{2}\//);
+  expect(key).not.toContain(HELPER);
+
+  const second = await sendInvite(standIn, { name: "Sarah Smith", email: HELPER });
+  expect(second.status).toBe(200);
+  expect(second.body).toEqual({ ok: true, alreadySent: true });
+  expect(standIn.mail).toHaveLength(1);
+});
+
+test("a web address as the helper name is refused", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  for (const name of ["www.example.com", "https://evil.test/x"]) {
+    const res = await sendInvite(standIn, { name, email: HELPER });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ ok: false, error: "invalid_body" });
+  }
+  expect(standIn.mail).toHaveLength(0);
+});
+
+test("the confirm link carries the token after #", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  const invited = await sendInvite(standIn, { name: "Sarah", email: HELPER });
+  expect(invited.status).toBe(200);
+  const token = tokenFromMail(standIn.mail[0].text);
+  expect(token.length).toBeGreaterThan(20);
+
+  const confirm = await import("../lib/server/helper-email/confirm-handler");
+  const gate = guardPaidRoute(
+    authedRequest("/api/helper-email/confirm", { token, action: "agree" }),
+    "helper_confirm" as "helper_email",
+  );
+  if (!gate.ok) throw new Error("gate");
+  const yes = await confirm.handleHelperConfirmRequest(
+    authedRequest("/api/helper-email/confirm", { token, action: "agree" }),
+    gate.clientKey,
+    { fetchImpl: standIn.fetchImpl, log: () => {} },
+  );
+  expect(yes.status).toBe(200);
+  expect(standIn.contacts.get(HELPER)?.properties.helper_consent?.value).toBe("yes");
 });
