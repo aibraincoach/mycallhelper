@@ -4,9 +4,17 @@
 // open speaker anywhere on the machine makes the app's own open fast and hides the fault. The
 // app's browser is new each time, because its speaker is slow to open only once.
 //
-// The holder is judged on its own code: its output must keep at least 0.97 of each stretch
-// that reached its input. A gap the browser put in that input is not the holder's fault.
-// The far end is judged against the holder's output: more than 0.94 of each stretch, in order.
+// The chain, same limits as before where they still apply:
+// input against the recording: every stretch, in order, match more than 0.75.
+// The holder is judged on its own blocks: each output block that is not all zero must be the
+// next input block, sample for sample, or a later one. A skipped input block must itself be
+// quiet (RMS under 0.01) and lie more than 200 ms into a quiet stretch. Blocks still held at
+// the end of the recording do not count. An all-zero output that matches an all-zero input is
+// passed on, not skipped. An all-zero output while the next input is not zero is waiting
+// before the holder is opened, and a loss after it is opened with blocks held.
+// Samples are compared as they are, before any rounding or resampling.
+// The far end is judged against the holder output: whole more than 0.94 and match more than 0.75.
+// Far end against the recording is printed, not judged. Holder whole against input is printed.
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
@@ -15,6 +23,7 @@ import { APP, MY_CALLS } from "./helpers";
 const WAV = path.join(__dirname, "..", "public", "demo", "sample-call.wav");
 const WORKLET = path.join(__dirname, "..", "public", "early-audio-worklet.v1.js");
 const HOP = 240; // 10 ms at 24 kHz
+const RED_DUMP = "/home/ubuntu/.openrig/workspace/missions/my-call-helper-launch/slices/lost-first-words/measured5-red";
 
 /** Loudness per 10 ms. */
 function loudness(x: ArrayLike<number>): number[] {
@@ -43,6 +52,7 @@ for (let i = 0; i < ORIGINAL.length; i += 1) {
 }
 
 type Arrival = { said: number; length: number; arrived: number | null; match: number; whole: number };
+type HolderBlock = { input: number[] | null; output: number[]; open: boolean };
 
 /**
  * Looks for each stretch after the one before it, no later than its own pause plus 0.3 s.
@@ -127,6 +137,82 @@ function to24k(samples: number[], rate: number): number[] {
   return out;
 }
 
+function allZero(block: number[]): boolean {
+  for (let i = 0; i < block.length; i += 1) if (block[i] !== 0) return false;
+  return true;
+}
+
+function sameBlock(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function blockRms(block: number[]): number {
+  let s = 0;
+  for (let i = 0; i < block.length; i += 1) s += block[i] * block[i];
+  return Math.sqrt(s / block.length);
+}
+
+/**
+ * Exact holder check on the recorded blocks. No tolerance, no alignment.
+ * `openedAt` is the first process call where the holder was open, or -1 if it never opened.
+ */
+function holderExact(blocks: HolderBlock[], rate: number, openedAt: number): { ok: boolean; why: string } {
+  if (openedAt < 0) return { ok: false, why: "the holder was never opened" };
+  const queue: number[][] = [];
+  let quiet = 0;
+  const take = (skipped: boolean): string | null => {
+    const block = queue.shift();
+    if (!block) return "the holder output a block with nothing held";
+    if (blockRms(block) < 0.01) quiet += block.length / rate;
+    else quiet = 0;
+    if (!skipped) return null;
+    if (blockRms(block) >= 0.01) return `a skipped input block was not quiet (RMS ${blockRms(block)})`;
+    if (quiet <= 0.2) return `a skipped input block lay only ${quiet.toFixed(4)} s into a quiet stretch`;
+    return null;
+  };
+  for (let t = 0; t < blocks.length; t += 1) {
+    const step = blocks[t];
+    if (step.input) queue.push(step.input);
+    const opened = t >= openedAt;
+    if (!opened) {
+      if (!allZero(step.output)) return { ok: false, why: `output block ${t} was not silent before the holder opened` };
+      continue;
+    }
+    if (allZero(step.output)) {
+      // Passed-on silence: the next held input is itself all zero, and the samples match.
+      if (queue.length && allZero(queue[0]) && sameBlock(step.output, queue[0])) {
+        const err = take(false);
+        if (err) return { ok: false, why: `${err} at output block ${t}` };
+        continue;
+      }
+      if (queue.length && !allZero(queue[0])) {
+        return { ok: false, why: `silence while open at output block ${t}: the next held input is not zero` };
+      }
+      if (queue.length && allZero(queue[0])) {
+        return { ok: false, why: `all-zero output block ${t} did not match the next held all-zero input` };
+      }
+      continue;
+    }
+    let found = -1;
+    for (let k = 0; k < queue.length; k += 1) {
+      if (sameBlock(step.output, queue[k])) {
+        found = k;
+        break;
+      }
+    }
+    if (found < 0) return { ok: false, why: `output block ${t} matched no held input block, sample for sample` };
+    for (let k = 0; k < found; k += 1) {
+      const err = take(true);
+      if (err) return { ok: false, why: `${err} before output block ${t}` };
+    }
+    const err = take(false);
+    if (err) return { ok: false, why: `${err} at output block ${t}` };
+  }
+  return { ok: true, why: "every passed block matched, and every skipped block was quiet" };
+}
+
 /** The app's real worklet file, wrapped so each input block and each output block is copied. Never retyped. */
 function recordingWorkletSource(): string {
   const body = fs.readFileSync(WORKLET, "utf8");
@@ -137,28 +223,44 @@ ${body}
     const r = super.process(inputs, outputs, parameters);
     const inn = inputs[0] && inputs[0][0];
     const out = outputs[0] && outputs[0][0];
-    if (!this.inBuf) { this.inBuf = []; this.outBuf = []; this.blocks = 0; }
-    if (inn) for (let k = 0; k < inn.length; k += 1) this.inBuf.push(inn[k]);
-    else if (out) for (let k = 0; k < out.length; k += 1) this.inBuf.push(0);
-    if (out) for (let k = 0; k < out.length; k += 1) this.outBuf.push(out[k]);
-    this.blocks += 1;
-    if (this.blocks % 40 === 0 || this.done) {
-      this.port.postMessage({ kind: "holder-io", rate: sampleRate, input: this.inBuf, output: this.outBuf });
-      this.inBuf = []; this.outBuf = [];
-    }
+    const input = inn ? Array.from(inn) : null;
+    const output = out ? Array.from(out) : [];
+    this.port.postMessage({ kind: "holder-io", rate: sampleRate, blocks: [{ input, output, open: !!this.open }] });
     return r;
   }
 }));
 `;
 }
 
-function writeDump(dir: string, delay: number, repeat: number, rate: number, input: number[], output: number[], far: number[]): void {
+function flattenBlocks(blocks: HolderBlock[], side: "input" | "output"): number[] {
+  const out: number[] = [];
+  for (const b of blocks) {
+    const src = side === "input" ? b.input : b.output;
+    if (!src) {
+      const n = b.output.length || 128;
+      for (let k = 0; k < n; k += 1) out.push(0);
+    } else {
+      for (let k = 0; k < src.length; k += 1) out.push(Math.round(src[k] * 32767));
+    }
+  }
+  return out;
+}
+
+function writeDump(dir: string, delay: number, repeat: number, rate: number, blocks: HolderBlock[], far: number[], openedAt: number, why: string): void {
   fs.mkdirSync(dir, { recursive: true });
   const stem = path.join(dir, `arrived-${delay}-${repeat}`);
-  fs.writeFileSync(`${stem}-meta.json`, JSON.stringify({ delay, repeat, rate, input: input.length, output: output.length, far: far.length }));
+  const input: number[] = [];
+  const output: number[] = [];
+  for (const b of blocks) {
+    if (b.input) for (const v of b.input) input.push(v);
+    else for (let k = 0; k < (b.output.length || 128); k += 1) input.push(0);
+    for (const v of b.output) output.push(v);
+  }
+  fs.writeFileSync(`${stem}-meta.json`, JSON.stringify({ delay, repeat, rate, openedAt, why, blocks: blocks.length, input: input.length, output: output.length, far: far.length }));
   fs.writeFileSync(`${stem}-input.f32`, Buffer.from(Float32Array.from(input).buffer));
   fs.writeFileSync(`${stem}-output.f32`, Buffer.from(Float32Array.from(output).buffer));
   fs.writeFileSync(`${stem}-far.i16`, Buffer.from(Int16Array.from(far).buffer));
+  fs.writeFileSync(`${stem}-blocks.json`, JSON.stringify(blocks));
 }
 
 // Run this file alone, with no other browser open. NO_SINK=1 takes the no-speaker option away, as in
@@ -242,8 +344,7 @@ for (const delay of [1500, 6000]) {
       );
       await page.addInitScript((noOption) => {
         const w = window as any;
-        w.__holderIn = [];
-        w.__holderOut = [];
+        w.__holderBlocks = [];
         w.__holderRate = 0;
         w.__holderNode = false;
         const real = window.fetch.bind(window);
@@ -268,8 +369,7 @@ for (const delay of [1500, 6000]) {
               if (e.data === "started" || e.data === "caught-up") appHandler?.(e);
               else if (e.data && e.data.kind === "holder-io") {
                 w.__holderRate = e.data.rate;
-                for (const v of e.data.input) w.__holderIn.push(Math.round(v * 32767));
-                for (const v of e.data.output) w.__holderOut.push(Math.round(v * 32767));
+                for (const b of e.data.blocks) w.__holderBlocks.push(b);
               }
             });
             port.start();
@@ -287,33 +387,43 @@ for (const delay of [1500, 6000]) {
       expect(await end.evaluate(() => (window as any).failed ?? null), "the far end could unpack everything").toBeNull();
       const tap = await page.evaluate(() => {
         const w = window as any;
-        return { node: w.__holderNode as boolean, rate: w.__holderRate as number, input: w.__holderIn as number[], output: w.__holderOut as number[] };
+        return { node: w.__holderNode as boolean, rate: w.__holderRate as number, blocks: w.__holderBlocks as HolderBlock[] };
       });
       expect(tap.node, "the holder node was created").toBe(true);
-      expect(tap.input.length, "the holder input was recorded").toBeGreaterThan(24000);
-      expect(tap.output.length, "the holder output was recorded").toBeGreaterThan(24000);
-      const input = to24k(tap.input, tap.rate);
-      const output = to24k(tap.output, tap.rate);
+      expect(tap.blocks.length, "the holder blocks were recorded").toBeGreaterThan(100);
+      const openedAt = tap.blocks.findIndex((b) => b.open);
+      const inputRaw = flattenBlocks(tap.blocks, "input");
+      const outputRaw = flattenBlocks(tap.blocks, "output");
+      expect(inputRaw.length, "the holder input was recorded").toBeGreaterThan(24000);
+      expect(outputRaw.length, "the holder output was recorded").toBeGreaterThan(24000);
+      const input = to24k(inputRaw, tap.rate);
+      const output = to24k(outputRaw, tap.rate);
       const farGot = await end.evaluate(() => (window as any).got as number[]);
       const fromRecording = arrivals(input);
       const held = kept(input, output);
       const farHeld = kept(output, farGot);
       const found = arrivals(farGot);
-      const dump = process.env.ARRIVED_AUDIO_DUMP;
-      if (dump) writeDump(dump, delay, info.repeatEachIndex, tap.rate, tap.input, tap.output, farGot);
+      const exact = holderExact(tap.blocks, tap.rate, openedAt);
       const row = (items: Arrival[]) => JSON.stringify(items.map((f) => [f.said, f.length, f.arrived, f.match, f.whole]));
+      console.log(`ARRIVED ${delay} #${info.repeatEachIndex} openedAt ${openedAt} exact ${exact.ok} ${exact.why}`);
       console.log(`ARRIVED ${delay} #${info.repeatEachIndex} input-vs-recording ${row(fromRecording)}`);
       console.log(`ARRIVED ${delay} #${info.repeatEachIndex} output-vs-input ${row(held)}`);
       console.log(`ARRIVED ${delay} #${info.repeatEachIndex} far-vs-output ${row(farHeld)}`);
       console.log(`ARRIVED ${delay} #${info.repeatEachIndex} far ${row(found)}`);
-      for (const f of held) {
-        expect.soft(f.whole, `holder output keeps speech at ${f.said} s from its input`).toBeGreaterThanOrEqual(0.97);
+      const chainRed =
+        fromRecording.some((f) => !(f.match > 0.75)) ||
+        !exact.ok ||
+        farHeld.some((f) => !(f.whole > 0.94) || !(f.match > 0.75));
+      const dump = process.env.ARRIVED_AUDIO_DUMP;
+      if (dump) writeDump(dump, delay, info.repeatEachIndex, tap.rate, tap.blocks, farGot, openedAt, exact.why);
+      if (chainRed) writeDump(RED_DUMP, delay, info.repeatEachIndex, tap.rate, tap.blocks, farGot, openedAt, exact.why);
+      for (const f of fromRecording) {
+        expect.soft(f.match, `speech at ${f.said} s reaches the holder from the recording, in order`).toBeGreaterThan(0.75);
       }
+      expect(exact.ok, exact.why).toBe(true);
       for (const f of farHeld) {
         expect.soft(f.whole, `speech at ${f.said} s reaches the far end from the holder output`).toBeGreaterThan(0.94);
-      }
-      for (const f of found) {
-        expect.soft(f.match, `speech at ${f.said} s arrives, in order`).toBeGreaterThan(0.75);
+        expect.soft(f.match, `speech at ${f.said} s reaches the far end from the holder output, in order`).toBeGreaterThan(0.75);
       }
     } finally {
       await near.close();
