@@ -9,6 +9,8 @@ export type ResendSendInput = {
   html?: string;
   /** Alarm mail only. Helper emails leave this unset, so they send no Idempotency-Key. */
   idempotencyKey?: string;
+  /** Alarm mail only. Helper emails leave this unset, so they have no send time limit. */
+  signal?: AbortSignal;
 };
 
 export type ResendSendResult =
@@ -30,6 +32,7 @@ export async function sendViaResend(
         "Content-Type": "application/json",
         ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
       },
+      ...(input.signal ? { signal: input.signal } : {}),
       body: JSON.stringify({
         from: input.from,
         to: [input.to],

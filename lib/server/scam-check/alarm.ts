@@ -1,13 +1,15 @@
 // Server-side alarms the team can see.
 //
-// Every alarm writes one structured log line. In production, when ALARM_EMAIL
-// and RESEND_API_KEY are both set, the same alarm also sends one plain-text
-// email to that address. The subject and body are the same for one kind on one
-// UTC day, and the Resend idempotency key is alarm/<kind>/<UTC date>, so many
-// server instances still produce one email per kind per day. A process that
-// lives past midnight UTC may fire again on the new date. A failed send does
-// not count as sent: that kind may try again after 10 minutes. Outside
-// production, or when either value is missing, the log line is the only sink.
+// Every alarm writes one structured log line. On the live site
+// (VERCEL_ENV === "production"), when ALARM_EMAIL and RESEND_API_KEY are both
+// set, the same alarm also sends one plain-text email to that address. The
+// send has a 10 second limit. The subject and body are the same for one kind
+// on one UTC day, and the Resend idempotency key is alarm/<kind>/<UTC date>,
+// so many server instances still produce one email per kind per day. A process
+// that lives past midnight UTC may fire again on the new date. A failed send,
+// including a timeout, does not count as sent: that kind may try again after
+// 10 minutes. On a preview, a local server, or when either value is missing,
+// the log line is the only sink.
 
 if (typeof window !== "undefined") {
   throw new Error("lib/server/scam-check/alarm.ts is server-only.");
@@ -34,15 +36,18 @@ export type AlarmKind =
 /** After a failed send, the next try for that kind is no sooner than this. */
 export const ALARM_RETRY_MS = 10 * 60 * 1000;
 
+/** Alarm mail only. A hanging mail server must not keep the function open. */
+export const ALARM_SEND_MS = 10_000;
+
 const fired = new Map<AlarmKind, string>();
 const retryAfter = new Map<AlarmKind, number>();
 const pending = new Set<Promise<void>>();
 
 const TEXT: Record<AlarmKind, { subject: string; text: string }> = {
   nexus_429: {
-    subject: "My Call Helper: Nexus is refusing scam checks",
+    subject: "My Call Helper: Nexus is refusing requests",
     text: [
-      "Nexus refused a scam check because it is rate limiting requests.",
+      "Nexus refused a scam check or a call summary because it is rate limiting requests.",
       "The app is using its backup, OpenAI, which costs money.",
       "Look in the Vercel log for nexus_429, and at the Fireworks account rate limits.",
     ].join("\n"),
@@ -50,7 +55,7 @@ const TEXT: Record<AlarmKind, { subject: string; text: string }> = {
   nexus_402: {
     subject: "My Call Helper: Nexus hit its monthly limit",
     text: [
-      "Nexus refused a scam check because the monthly limit is used up. The app is using its backup, OpenAI, which costs money.",
+      "Nexus refused a scam check or a call summary because the monthly limit is used up. The app is using its backup, OpenAI, which costs money.",
       "Look in the Vercel log for nexus_402, and at the Fireworks account billing and plan.",
     ].join("\n"),
   },
@@ -64,7 +69,7 @@ const TEXT: Record<AlarmKind, { subject: string; text: string }> = {
   breaker_check_astra: {
     subject: "My Call Helper: backup scam checks hit the hourly ceiling",
     text: [
-      "The OpenAI backup for scam checks reached this server's hourly ceiling, so new checks are refused until the hour turns.",
+      "The OpenAI backup for scam checks reached this server's hourly ceiling. Checks that Nexus answers still work. When Nexus fails, the check fails until the hour turns.",
       "Look in the Vercel log for breaker_check_astra.",
     ].join("\n"),
   },
@@ -85,7 +90,7 @@ const TEXT: Record<AlarmKind, { subject: string; text: string }> = {
   breaker_summary_astra: {
     subject: "My Call Helper: backup summaries hit the hourly ceiling",
     text: [
-      "The OpenAI backup for call summaries reached this server's hourly ceiling, so new summaries are refused until the hour turns.",
+      "The OpenAI backup for call summaries reached this server's hourly ceiling. Summaries that Nexus answers still work. When Nexus fails, the summary fails until the hour turns. With SUMMARY_PROVIDER=astra every new summary fails until then.",
       "Look in the Vercel log for breaker_summary_astra.",
     ].join("\n"),
   },
@@ -108,7 +113,7 @@ function alarmRecipient(): string | null {
 }
 
 function canSendAlarmEmail(): boolean {
-  return process.env.NODE_ENV === "production" && !!alarmRecipient() && !!process.env.RESEND_API_KEY?.trim();
+  return process.env.VERCEL_ENV === "production" && !!alarmRecipient() && !!process.env.RESEND_API_KEY?.trim();
 }
 
 function logMail(kind: AlarmKind, result: string, http: number | null): void {
@@ -129,6 +134,7 @@ async function sendAlarmEmail(kind: AlarmKind, day: string, startedAt: number): 
       subject: copy.subject,
       text: copy.text,
       idempotencyKey: `alarm/${kind}/${day}`,
+      signal: AbortSignal.timeout(ALARM_SEND_MS),
     });
     if (sent.ok || sent.status === 409) {
       fired.set(kind, day);
