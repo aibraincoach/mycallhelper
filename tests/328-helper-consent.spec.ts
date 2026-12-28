@@ -637,7 +637,7 @@ test("one invitation per address per day", async () => {
 
   const second = await sendInvite(standIn, { name: "Sarah Smith", email: HELPER });
   expect(second.status).toBe(200);
-  expect(second.body).toEqual({ ok: true, alreadySent: true });
+  expect(second.body).toEqual({ ok: true, alreadySent: true, ticket: expect.any(String) });
   expect(standIn.mail).toHaveLength(1);
 });
 

@@ -70,6 +70,12 @@ export async function handleHelperConfirmRequest(
     log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "bad_link" });
     return json(403, { ok: false, error: "bad_link" });
   }
+  // An expired link with a good signature still stops, so a late Stop press
+  // is honoured; it no longer agrees, so an old Yes press can't opt anyone in.
+  if (verified.expired && action === "agree") {
+    log({ t: new Date().toISOString(), route: "helper_confirm", clientKey, status: "expired_link" });
+    return json(410, { ok: false, error: "gone" });
+  }
 
   if (!takeProviderCall("helper_confirm")) return breakerResponse();
 

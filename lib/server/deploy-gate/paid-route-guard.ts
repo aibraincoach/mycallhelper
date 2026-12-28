@@ -8,7 +8,7 @@ if (typeof window !== "undefined") {
   throw new Error("lib/server/deploy-gate/paid-route-guard.ts is server-only.");
 }
 
-export type PaidRouteKind = "transcription_secret" | "check" | "summary" | "helper_email" | "helper_invite" | "helper_confirm";
+export type PaidRouteKind = "transcription_secret" | "check" | "summary" | "helper_email" | "helper_invite" | "helper_confirm" | "helper_status";
 
 /**
  * What the hourly breakers count: each paid route, plus `check_astra` (slice
@@ -26,6 +26,7 @@ const ROUTE_LIMITS: Record<PaidRouteKind, RateLimitConfig> = {
   helper_email: { limit: 6, windowMs: 10 * 60 * 1000 },
   helper_invite: { limit: 6, windowMs: 10 * 60 * 1000 },
   helper_confirm: { limit: 6, windowMs: 10 * 60 * 1000 },
+  helper_status: { limit: 6, windowMs: 10 * 60 * 1000 },
 };
 
 /** The longest rate-limit window above; windows older than this are dropped. */
@@ -55,7 +56,7 @@ const MAX_WINDOW_MS = 10 * 60 * 1000;
  *   The ceiling counts 60 secret mints an hour.
  * - summary: the summary route's ceiling; summary_astra matches it.
  * - helper_email: not OpenAI; unchanged.
- * - helper_invite and helper_confirm: issue 328, same hourly ceiling as helper_email.
+ * - helper_invite, helper_confirm and helper_status: issue 328, same hourly ceiling as helper_email.
  */
 export const PAID_ROUTE_HOURLY_CEILING: Record<BreakerKind, number> = {
   check_astra: 400,
@@ -66,6 +67,7 @@ export const PAID_ROUTE_HOURLY_CEILING: Record<BreakerKind, number> = {
   helper_email: 60,
   helper_invite: 60,
   helper_confirm: 60,
+  helper_status: 60,
 };
 
 const HOUR_MS = 60 * 60 * 1000;

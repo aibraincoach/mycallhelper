@@ -196,62 +196,117 @@ export async function writeHelperConsent(
   }
 }
 
-function sign(payloadB64: string, secret: string): string {
-  return createHmac("sha256", secret).update(`${TOKEN_LABEL}.${payloadB64}`).digest("base64url");
+/**
+ * Invite links and status tickets share the shape but never each other's
+ * label: a status ticket is refused at /confirm and an invite token at
+ * /status, so a phone can never press its status check as an answer.
+ */
+const STATUS_TICKET_LABEL = "helper-status-v1";
+
+export type StatusTicketClaims = {
+  email: string;
+};
+
+function sign(label: string, payloadB64: string, secret: string): string {
+  return createHmac("sha256", secret).update(`${label}.${payloadB64}`).digest("base64url");
+}
+
+function mintToken(label: string, payload: Record<string, unknown>, now: number, secret: string): string {
+  const payloadB64 = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${payloadB64}.${sign(label, payloadB64, secret)}`;
 }
 
 export function mintInviteToken(claims: InviteClaims, now = Date.now(), secret = getSessionSecret()): string {
-  const payloadB64 = Buffer.from(
-    JSON.stringify({
+  return mintToken(
+    TOKEN_LABEL,
+    {
+      label: TOKEN_LABEL,
       email: claims.email.trim().toLowerCase(),
       helperName: claims.helperName,
       personFirstName: claims.personFirstName,
       exp: now + TOKEN_TTL_MS,
-    }),
-  ).toString("base64url");
-  return `${payloadB64}.${sign(payloadB64, secret)}`;
+    },
+    now,
+    secret,
+  );
 }
 
-export function verifyInviteToken(
+/** The /status ticket: holds the address, never the helper's link token. */
+export function mintStatusTicket(email: string, now = Date.now(), secret = getSessionSecret()): string {
+  return mintToken(
+    STATUS_TICKET_LABEL,
+    { label: STATUS_TICKET_LABEL, email: email.trim().toLowerCase(), exp: now + TOKEN_TTL_MS },
+    now,
+    secret,
+  );
+}
+
+type VerifiedInvite =
+  | { ok: true; claims: InviteClaims; expired: boolean }
+  | { ok: false };
+
+function verifyLabeledToken(
   token: string,
-  now = Date.now(),
-  secret = getSessionSecret(),
-): { ok: true; claims: InviteClaims } | { ok: false } {
+  label: string,
+  now: number,
+  secret: string,
+): { ok: true; payload: Record<string, unknown>; expired: boolean } | { ok: false } {
   const parts = token.split(".");
   if (parts.length !== 2) return { ok: false };
   const [payloadB64, sig] = parts;
   if (!payloadB64 || !sig) return { ok: false };
-  const expected = sign(payloadB64, secret);
+  const expected = sign(label, payloadB64, secret);
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false };
   try {
-    const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as {
-      email?: string;
-      helperName?: string;
-      personFirstName?: string;
-      exp?: number;
-    };
-    if (
-      typeof payload.email !== "string" ||
-      typeof payload.helperName !== "string" ||
-      typeof payload.personFirstName !== "string" ||
-      typeof payload.exp !== "number" ||
-      now >= payload.exp
-    ) {
-      return { ok: false };
-    }
-    return {
-      ok: true,
-      claims: {
-        email: payload.email,
-        helperName: payload.helperName,
-        personFirstName: payload.personFirstName,
-      },
-    };
+    const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as Record<string, unknown>;
+    if (payload.label !== label || typeof payload.exp !== "number") return { ok: false };
+    return { ok: true, payload, expired: now >= payload.exp };
   } catch {
     return { ok: false };
   }
+}
+
+/**
+ * A good signature still verifies past expiry; the handler decides: an
+ * expired link still stops, but no longer agrees.
+ */
+export function verifyInviteToken(
+  token: string,
+  now = Date.now(),
+  secret = getSessionSecret(),
+): VerifiedInvite {
+  const verified = verifyLabeledToken(token, TOKEN_LABEL, now, secret);
+  if (!verified.ok) return { ok: false };
+  const payload = verified.payload;
+  if (
+    typeof payload.email !== "string" ||
+    typeof payload.helperName !== "string" ||
+    typeof payload.personFirstName !== "string"
+  ) {
+    return { ok: false };
+  }
+  return {
+    ok: true,
+    expired: verified.expired,
+    claims: {
+      email: payload.email,
+      helperName: payload.helperName,
+      personFirstName: payload.personFirstName,
+    },
+  };
+}
+
+export function verifyStatusTicket(
+  ticket: string,
+  now = Date.now(),
+  secret = getSessionSecret(),
+): { ok: true; claims: StatusTicketClaims } | { ok: false } {
+  const verified = verifyLabeledToken(ticket, STATUS_TICKET_LABEL, now, secret);
+  if (!verified.ok || verified.expired) return { ok: false };
+  if (typeof verified.payload.email !== "string") return { ok: false };
+  return { ok: true, claims: { email: verified.payload.email } };
 }
 
 export function helperConfirmUrl(request: Request, token: string, action: "agree" | "stop"): string {

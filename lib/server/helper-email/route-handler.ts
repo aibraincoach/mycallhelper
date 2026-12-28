@@ -211,6 +211,7 @@ export async function handleHelperEmailRequest(
   // per-call slot: nothing may await between the in-progress check and
   // takeCallSlot, or two requests at once both pass.
   let consentAsk: { yesUrl: string; stopUrl: string } | undefined;
+  let consentStopUrl: string | undefined;
   const gateSignal = AbortSignal.timeout(CONSENT_LOOKUP_TIMEOUT_MS);
   const switchState = await consentSwitchState({ fetchImpl: deps.fetchImpl, signal: gateSignal });
   let consent: ConsentAnswer | "off";
@@ -235,6 +236,17 @@ export async function handleHelperEmailRequest(
         yesUrl: helperConfirmUrl(request, token, "agree"),
         stopUrl: helperConfirmUrl(request, token, "stop"),
       };
+    } else {
+      // Every other send while the switch is on (a yes helper, or a lookup
+      // that failed) ends with the muted stop link instead: the ask block
+      // above already carries its own.
+      const personFirstName = sanitizePersonFirstName(body.person?.firstName) ?? "";
+      const token = mintInviteToken({
+        email: body.helper.email,
+        helperName: body.helper.name,
+        personFirstName,
+      });
+      consentStopUrl = helperConfirmUrl(request, token, "stop");
     }
   }
 
@@ -279,6 +291,7 @@ export async function handleHelperEmailRequest(
     personFirstName: body.person?.firstName,
     summaryTitle: body.call.title,
     consentAsk,
+    consentStopUrl,
   }, messages(emailLang(body.lang)));
 
   const result = await sendViaResend(
