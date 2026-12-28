@@ -15,6 +15,8 @@ export type EarlyAudio = {
   stream: MediaStream;
   /** Has any sound reached the holder? If not, the microphone must be sent directly. */
   started(): boolean;
+  /** True once the holder failed and closed itself: its track has ended. */
+  closed(): boolean;
   /** Play what is held. `passing` is false when the engine stopped, so its stream is silent. */
   release(onDone: (passing: boolean) => void): void;
   close(): void;
@@ -50,6 +52,7 @@ export async function holdEarlyAudio(mic: MediaStream, signal?: AbortSignal): Pr
     const held: EarlyAudio = {
       stream: out.stream,
       started: () => started,
+      closed: () => closed,
       release(onDone) {
         if (!node || closed) {
           onDone(false);

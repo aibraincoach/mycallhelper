@@ -215,6 +215,12 @@ export async function startListening(
     early.close();
     early = null;
   }
+  if (early?.closed()) {
+    // The holder failed before the secret arrived and closed itself. Drop it,
+    // whatever the time, so the call starts exactly as on main: addTrack with
+    // the microphone, no replaceTrack.
+    early = null;
+  }
   if (options.signal?.aborted) {
     abortHold();
     early?.close();

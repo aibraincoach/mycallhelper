@@ -543,6 +543,61 @@ test("an early secret and late worklet keep sound until the later connection ope
   expect(audible, "sound held after the worklet starts reaches the sent track").toBe(true);
 });
 
+/**
+ * Reviewer blocker: a holder that failed before the secret must be dropped,
+ * so the microphone goes in directly as on main. The secret is held back so
+ * it arrives after the failure; the assertions look at what addTrack itself
+ * got, not at the track at the end.
+ */
+test("a refused worklet file before the secret drops the holder: addTrack gets the microphone, replaceTrack never runs", async ({
+  page,
+}) => {
+  await installFakeCall(page);
+  await watchHolders(page, false);
+  // The file refusal is deterministic: addModule rejects at once, exactly as
+  // on a network failure, instead of racing the dev server under load.
+  await page.addInitScript(() => {
+    AudioWorklet.prototype.addModule = () => Promise.reject(new Error("worklet file refused"));
+  });
+  await routeFakeCall(page, sampleReply);
+  await page.route("**/api/transcription/secret", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.fallback();
+  });
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  const sent = await sending(page);
+  expect(sent.mic, "addTrack itself got the microphone").toBe(true);
+  expect(sent.live).toBe(true);
+  expect(sent.tries, "replaceTrack never ran").toBe(0);
+});
+
+test("a throwing worklet constructor before the secret drops the holder: addTrack gets the microphone, replaceTrack never runs", async ({
+  page,
+}) => {
+  await installFakeCall(page);
+  await watchHolders(page, false);
+  await page.addInitScript(() => {
+    window.AudioWorkletNode = class extends AudioWorkletNode {
+      constructor(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+        super(ctx, name, options);
+        if (name === "early-audio") throw new Error("worklet constructor failed");
+      }
+    };
+  });
+  await routeFakeCall(page, sampleReply);
+  await page.route("**/api/transcription/secret", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.fallback();
+  });
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  const sent = await sending(page);
+  expect(sent.mic, "addTrack itself got the microphone").toBe(true);
+  expect(sent.live).toBe(true);
+  expect(sent.tries, "replaceTrack never ran").toBe(0);
+});
+
 test("a throwing worklet constructor closes the holder and sends the microphone", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
