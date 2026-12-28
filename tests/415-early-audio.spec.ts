@@ -61,12 +61,48 @@ async function pressStart(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Start listening" }).first().click();
 }
 
+/** Let the holder finish loading before a holder-dependent fake call opens. */
+async function watchModuleSettlement(page: Page): Promise<void> {
+  if (process.env.MCH_DELAY_WORKLET) await delayWorklet(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __pendingWorklets: number };
+    w.__pendingWorklets = 0;
+    const add = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = async function (...args) {
+      w.__pendingWorklets += 1;
+      try {
+        await add.apply(this, args);
+      } finally {
+        w.__pendingWorklets -= 1;
+      }
+    };
+  });
+}
+
+async function waitForModuleSettlement(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => (window as unknown as { __pendingWorklets: number }).__pendingWorklets === 0,
+    null,
+    { timeout: 8000 },
+  );
+}
+
+async function holdConnectionUntilModuleSettles(page: Page): Promise<void> {
+  await watchModuleSettlement(page);
+  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await waitForModuleSettlement(page);
+    await route.fallback();
+  });
+}
+
 test("a start that fails drops its hold; Try again connects and hears on a fresh hold", async ({ page }) => {
   await installFakeCall(page);
   await installStopSpy(page);
   const log = await routeFakeCall(page, sampleReply);
+  await watchModuleSettlement(page);
   let offers = 0;
   await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
+    await waitForModuleSettlement(page);
     offers += 1;
     if (offers === 1) return route.abort();
     return route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake-answer" });
@@ -104,7 +140,19 @@ test("without audio worklets the microphone goes straight to the connection", as
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
 
-test("an engine that runs but delivers nothing sends the microphone directly", async ({ page }) => {
+/** Delay the real worklet response at the browser fetch layer. */
+async function delayWorklet(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v2.js*", requestStage: "Request" }] });
+  cdp.on("Fetch.requestPaused", async (event) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await cdp.send("Fetch.continueRequest", { requestId: event.requestId }).catch(() => {});
+  });
+}
+
+test("an engine that runs but delivers nothing sends the microphone directly", async ({ page }, testInfo) => {
   await installFakeCall(page);
   await installStopSpy(page);
   await page.addInitScript(() => {
@@ -125,6 +173,7 @@ test("an engine that runs but delivers nothing sends the microphone directly", a
     };
   });
   await routeFakeCall(page, sampleReply);
+  await holdConnectionUntilModuleSettles(page);
 
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
@@ -133,13 +182,14 @@ test("an engine that runs but delivers nothing sends the microphone directly", a
     const track = w.__fake.pcs.at(-1)!.sender!.track!;
     return { holders: w.__holders, mic: w.__fake.tracks.includes(track), live: track.readyState };
   });
-  expect(sent.holders, "the holder was there and got nothing").toBeGreaterThanOrEqual(1);
   expect(sent.mic, "the microphone's own track is sent").toBe(true);
   expect(sent.live).toBe("live");
   expect(await heldStopped(page), "the empty holder is closed").toBeGreaterThanOrEqual(1);
   expect(await micStopped(page), "the direct microphone stays open").toBe(0);
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+  await page.screenshot({ path: testInfo.outputPath("listening.png") });
+  expect(sent.holders, "the holder was there and got nothing").toBeGreaterThanOrEqual(1);
 });
 
 /** Keep the holder's engines, and optionally let no sound reach them. Only the holder loads a worklet. */
@@ -213,6 +263,7 @@ test("the switch is refused and the holder is empty: the start fails, Try again 
   await watchHolders(page, true);
   await refuseSwitch(page, 2);
   await routeFakeCall(page, sampleReply);
+  await holdConnectionUntilModuleSettles(page);
 
   await gotoListeningWithPress(page);
   // Never "Listening" over a silent call.
@@ -238,6 +289,7 @@ test("one refused switch is tried again and nobody notices", async ({ page }) =>
   await watchHolders(page, true);
   await refuseSwitch(page, 1);
   await routeFakeCall(page, sampleReply);
+  await holdConnectionUntilModuleSettles(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
   expect(await sending(page)).toMatchObject({ mic: true, live: true, tries: 2 });
@@ -288,6 +340,7 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
   await installFakeCall(page);
   await installStopSpy(page);
   await routeFakeCall(page, sampleReply);
+  await holdConnectionUntilModuleSettles(page);
   let secrets = 0;
   let releaseFirst: () => void = () => {};
   const firstHeld = new Promise<void>((r) => (releaseFirst = r));
@@ -305,6 +358,7 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
   await pressStart(page);
   await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => secrets).toBe(1);
+  await waitForModuleSettlement(page);
   await page.getByTestId("cancel-connecting").click();
   await expect(page.getByTestId("my-calls-screen")).toBeVisible({ timeout: 10_000 });
   expect(
@@ -643,10 +697,7 @@ test("a throwing worklet constructor closes the holder and sends the microphone"
     };
   });
   await routeFakeCall(page, sampleReply);
-  await page.route("https://api.openai.com/v1/realtime/calls", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    await route.fallback();
-  });
+  await holdConnectionUntilModuleSettles(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("listening-pill")).toBeVisible();
   expect(await micSent(page)).toEqual({ mic: true, live: true });
@@ -666,6 +717,7 @@ test("a hung microphone switch with an empty holder fails promptly and Try again
     };
   });
   await routeFakeCall(page, sampleReply);
+  await holdConnectionUntilModuleSettles(page);
   await gotoListeningWithPress(page);
   await expect(page.getByTestId("connect-try-again")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("listening-pill")).toHaveCount(0);
