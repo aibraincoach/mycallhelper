@@ -3,21 +3,6 @@ name: full-suite
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - app/**
-      - components/**
-      - lib/**
-      - tests/**
-      - public/**
-      - fixtures/**
-      - middleware.ts
-      - instrumentation.ts
-      - next.config.ts
-      - playwright.config.ts
-      - package.json
-      - package-lock.json
-      - scripts/ci/**
-      - .github/workflows/full-suite.yml
   schedule:
     - cron: "0 18 * * *"
   workflow_dispatch:
@@ -66,6 +51,9 @@ jobs:
   gate:
     needs: shard
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    permissions:
+      contents: read
+      statuses: write
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
@@ -119,3 +107,24 @@ jobs:
             results.json
             current-failures.txt
           retention-days: 14
+      - name: Publish clean full-run status
+        if: ${{ success() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # The gate writes this exact list of unexpected tests, even for
+          # baseline-listed failures which do not make the comparison red.
+          test -f current-failures.txt
+          if [ -s current-failures.txt ]; then
+            echo "Full run contains failed tests; full-run-clean not set."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            --method POST \
+            --raw-field state=success \
+            --raw-field context=full-run-clean \
+            --raw-field description="Full suite: 0 failed" \
+            --raw-field target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --jq '{state,context}'
