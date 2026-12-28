@@ -60,8 +60,8 @@ import styles from "./call-summary.module.css";
 
 type Tab = "summary" | "full";
 
-/** PR 500: only the button in the unchecked-call card changes its shape when its label wraps. */
-function UncheckedWordsButton({ label, onClick }: { label: string; onClick: () => void }) {
+/** Issue 501: measure the label so the shared pill rule follows actual wrapping. */
+function WordsButton({ label, onClick, unchecked = false }: { label: string; onClick: () => void; unchecked?: boolean }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -78,14 +78,17 @@ function UncheckedWordsButton({ label, onClick }: { label: string; onClick: () =
     const sizes = new ResizeObserver(measure);
     sizes.observe(button);
     sizes.observe(text);
+    const settings = new MutationObserver(measure);
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     document.fonts.addEventListener("loadingdone", measure);
     return () => {
       sizes.disconnect();
+      settings.disconnect();
       document.fonts.removeEventListener("loadingdone", measure);
     };
   }, [label]);
   return (
-    <button type="button" ref={buttonRef} className={`${styles.failedShow} ${styles.uncheckedShow}`} data-testid="show-everything-said" onClick={onClick}>
+    <button type="button" ref={buttonRef} className={`wrapping-pill ${styles.failedShow}${unchecked ? ` ${styles.uncheckedShow}` : ""}`} data-testid="show-everything-said" onClick={onClick}>
       <span ref={labelRef}>{label}</span>
     </button>
   );
@@ -536,14 +539,7 @@ export function CallScreen() {
           </p>
           {!nothingHeard && tab === "summary" ? (
             // #77 R4 (design/failed-summary): the words stay on their own tab.
-            <button
-              type="button"
-              className={styles.failedShow}
-              data-testid="show-everything-said"
-              onClick={openEverythingSaid}
-            >
-              {s.showEverythingSaid}
-            </button>
+            <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />
           ) : null}
         </div>
       ) : null}
@@ -796,7 +792,7 @@ export function CallScreen() {
         <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
           <h2 className={styles.uncheckedHeading}>{partly ? t.summary.uncheckedPartly.heading : t.summary.unchecked.heading}</h2>
           <p className={styles.silentBody}>{t.summary.unchecked.line}</p>
-          {tab === "summary" ? <UncheckedWordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} /> : null}
+          {tab === "summary" ? <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} unchecked /> : null}
         </section>
       ) : (
         <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
