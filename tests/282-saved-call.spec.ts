@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, pinPageToTodayNoon, seedSettings, todayNoon, waitForHydration } from "./helpers";
 
 // V3 saved call (hit list item 5): round back + Aa top bar, 40/30px Literata title
 // with one round More menu (Rename, Read aloud, Email, Delete), one 15px meta line, the verdict
@@ -8,31 +8,35 @@ import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 // segmented tabs with a white active segment on #ECEDE7, Literata 500 22px section headings,
 // 17px/1.5 bullets.
 
-const CALL = {
-  id: "s282-saved",
-  startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-  length: 360,
-  title: 'Call from "the phone company"',
-  about: ["Said the account would be cut off today.", "Offered a credit."],
-  notes: [],
-  fullText: "Caller: hello.",
-  verdict: "stop" as const,
-  reasons: [{ quote: "cut off today", why: "Rushing you." }],
-  todoStates: {},
-  falseAlarm: false,
-  hungUp: true,
-  helperEmailedAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-};
+function savedCall(noon: Date) {
+  return {
+    id: "s282-saved",
+    startTime: new Date(noon.getTime() - 60 * 60 * 1000).toISOString(),
+    length: 360,
+    title: 'Call from "the phone company"',
+    about: ["Said the account would be cut off today.", "Offered a credit."],
+    notes: [],
+    fullText: "Caller: hello.",
+    verdict: "stop" as const,
+    reasons: [{ quote: "cut off today", why: "Rushing you." }],
+    todoStates: {},
+    falseAlarm: false,
+    hungUp: true,
+    helperEmailedAt: new Date(noon.getTime() - 30 * 60 * 1000).toISOString(),
+  };
+}
 
-async function seed(page: Page, call: Record<string, unknown> = CALL) {
+async function seed(page: Page, call?: Record<string, unknown>) {
+  const noon = await pinPageToTodayNoon(page);
+  const record = call ?? savedCall(noon);
   await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(async (record) => {
     const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
     await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
     await db.putCall(record);
-  }, call);
-  await page.goto(`${APP}call?id=${call.id}`);
+  }, record);
+  await page.goto(`${APP}call?id=${record.id}`);
   await waitForHydration(page);
   await expect(page.getByTestId("verdict-card")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -166,7 +170,7 @@ test.describe("saved call laptop", () => {
     });
     expect(m.chips).toBe(0);
     expect(m.readAloudChip).toBe(0);
-    expect(m.meta.text).toMatch(/^(Today|Yesterday), .+ · 6 minutes · Emailed to Sarah · You hung up$/);
+    expect(m.meta.text).toMatch(/^Today, .+ · 6 minutes · Emailed to Sarah · You hung up$/);
     expect(m.meta.size).toBeCloseTo(15, 0);
     expect(m.meta.color).toBe("rgb(74, 75, 70)");
     expect(m.meta.family).toContain("atkinson");
@@ -210,7 +214,7 @@ test.describe("saved call laptop", () => {
 
   test("Be careful is amber and No warning signs is green, same card pattern", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await seed(page, { ...CALL, id: "s282-careful", verdict: "careful", hungUp: false, helperEmailedAt: undefined });
+    await seed(page, { ...savedCall(todayNoon()), id: "s282-careful", verdict: "careful", hungUp: false, helperEmailedAt: undefined });
     const read = async () =>
       page.evaluate(() => {
         const card = document.querySelector('[data-testid="verdict-card"]') as HTMLElement;
@@ -243,9 +247,9 @@ test.describe("saved call laptop", () => {
       headingWeight: "800",
       body: "Some things in this call were warning signs. See below.",
       bodySize: 18,
-      meta: expect.stringMatching(/^(Today|Yesterday), .+ · 6 minutes$/),
+      meta: expect.stringMatching(/^Today, .+ · 6 minutes$/),
     });
-    await seed(page, { ...CALL, id: "s282-ok", verdict: "ok", reasons: [], hungUp: false, helperEmailedAt: undefined, summaryFailed: false });
+    await seed(page, { ...savedCall(todayNoon()), id: "s282-ok", verdict: "ok", reasons: [], hungUp: false, helperEmailedAt: undefined, summaryFailed: false });
     expect(await read()).toEqual({
       verdict: "ok",
       bg: "rgb(232, 242, 234)",
@@ -257,7 +261,7 @@ test.describe("saved call laptop", () => {
       headingWeight: "800",
       body: "Nothing in this call looked like a scam.",
       bodySize: 18,
-      meta: expect.stringMatching(/^(Today|Yesterday), .+ · 6 minutes$/),
+      meta: expect.stringMatching(/^Today, .+ · 6 minutes$/),
     });
   });
 
