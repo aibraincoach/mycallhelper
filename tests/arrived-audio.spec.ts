@@ -6,7 +6,7 @@
 //
 // The holder is judged on its own code: its output must keep at least 0.97 of each stretch
 // that reached its input. A gap the browser put in that input is not the holder's fault.
-// What arrives at the far end must still be every stretch, in order.
+// The far end is judged against the holder's output: more than 0.94 of each stretch, in order.
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
@@ -78,7 +78,7 @@ function arrivals(got: number[], wantLoud: number[] = ORIGINAL): Arrival[] {
   });
 }
 
-/** How much of each stretch in the holder's input is still in its output. */
+/** How much of each stretch in `input` is still in `output`. */
 function kept(input: number[], output: number[]): Arrival[] {
   const inn = loudness(input);
   const placed = arrivals(input);
@@ -127,50 +127,38 @@ function to24k(samples: number[], rate: number): number[] {
   return out;
 }
 
-/** The app worklet, unchanged, plus a copy of each input block and each output block. */
+/** The app's real worklet file, wrapped so each input block and each output block is copied. Never retyped. */
 function recordingWorkletSource(): string {
-  return `const CAP = 20;
-registerProcessor("early-audio", class extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.q = []; this.open = false; this.quiet = 0; this.done = false; this.heard = false;
-    this.inBuf = []; this.outBuf = []; this.blocks = 0;
-    this.port.onmessage = () => { this.open = true; };
-  }
-  process(inputs, outputs) {
-    const i = inputs[0][0], o = outputs[0][0];
-    if (this.done) { if (i) o.set(i); }
-    else {
-      if (i) { if (!this.heard) { this.heard = true; this.port.postMessage("started"); } this.q.push(i.slice()); }
-      if (this.q.length > CAP * sampleRate / 128) this.q.shift();
-      if (this.open) {
-        let b = this.q.shift();
-        while (b && this.q.length) {
-          let s = 0; for (const v of b) s += v * v;
-          this.quiet = Math.sqrt(s / b.length) < 0.01 ? this.quiet + 128 / sampleRate : 0;
-          if (this.quiet <= 0.2) break;
-          b = this.q.shift();
-        }
-        if (b) o.set(b);
-        if (!this.q.length) { this.done = true; this.port.postMessage("caught-up"); }
-      }
-    }
-    if (i) for (let k = 0; k < i.length; k += 1) this.inBuf.push(i[k]);
-    for (let k = 0; k < o.length; k += 1) this.outBuf.push(o[k]);
+  const body = fs.readFileSync(WORKLET, "utf8");
+  return `(function (registerProcessor) {
+${body}
+})((name, C) => registerProcessor(name, class extends C {
+  process(inputs, outputs, parameters) {
+    const r = super.process(inputs, outputs, parameters);
+    const inn = inputs[0] && inputs[0][0];
+    const out = outputs[0] && outputs[0][0];
+    if (!this.inBuf) { this.inBuf = []; this.outBuf = []; this.blocks = 0; }
+    if (inn) for (let k = 0; k < inn.length; k += 1) this.inBuf.push(inn[k]);
+    else if (out) for (let k = 0; k < out.length; k += 1) this.inBuf.push(0);
+    if (out) for (let k = 0; k < out.length; k += 1) this.outBuf.push(out[k]);
     this.blocks += 1;
     if (this.blocks % 40 === 0 || this.done) {
       this.port.postMessage({ kind: "holder-io", rate: sampleRate, input: this.inBuf, output: this.outBuf });
       this.inBuf = []; this.outBuf = [];
     }
-    return true;
+    return r;
   }
-});
+}));
 `;
 }
 
-const ORIGINAL_WORKLET = fs.readFileSync(WORKLET, "utf8");
-if (!ORIGINAL_WORKLET.includes("this.q.push(i.slice())") || !ORIGINAL_WORKLET.includes('this.port.postMessage("caught-up")') || !ORIGINAL_WORKLET.includes("if (this.quiet <= 0.2) break;")) {
-  throw new Error("public/early-audio-worklet.v1.js no longer matches the holder this test records");
+function writeDump(dir: string, delay: number, repeat: number, rate: number, input: number[], output: number[], far: number[]): void {
+  fs.mkdirSync(dir, { recursive: true });
+  const stem = path.join(dir, `arrived-${delay}-${repeat}`);
+  fs.writeFileSync(`${stem}-meta.json`, JSON.stringify({ delay, repeat, rate, input: input.length, output: output.length, far: far.length }));
+  fs.writeFileSync(`${stem}-input.f32`, Buffer.from(Float32Array.from(input).buffer));
+  fs.writeFileSync(`${stem}-output.f32`, Buffer.from(Float32Array.from(output).buffer));
+  fs.writeFileSync(`${stem}-far.i16`, Buffer.from(Int16Array.from(far).buffer));
 }
 
 // Run this file alone, with no other browser open. NO_SINK=1 takes the no-speaker option away, as in
@@ -189,8 +177,8 @@ for (const delay of [1500, 6000]) {
       const page = await (await near.newContext({ baseURL })).newPage();
       // Nothing leaves this machine.
       await page.route((u) => u.hostname !== "127.0.0.1" && u.hostname !== "localhost", (r) => r.abort());
-      // AudioWorklet.addModule is not visible to Playwright routing, so the recording
-      // copy is served at the browser fetch layer. The holder's own steps are unchanged.
+      // AudioWorklet.addModule is not visible to Playwright routing, so the wrapped
+      // real file is served at the browser fetch layer. The holder's own steps are unchanged.
       const cdp = await page.context().newCDPSession(page);
       const workletBody = Buffer.from(recordingWorkletSource(), "utf8").toString("base64");
       await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet.v1.js*", requestStage: "Request" }] });
@@ -306,13 +294,23 @@ for (const delay of [1500, 6000]) {
       expect(tap.output.length, "the holder output was recorded").toBeGreaterThan(24000);
       const input = to24k(tap.input, tap.rate);
       const output = to24k(tap.output, tap.rate);
+      const farGot = await end.evaluate(() => (window as any).got as number[]);
+      const fromRecording = arrivals(input);
       const held = kept(input, output);
-      const found = arrivals(await end.evaluate(() => (window as any).got));
+      const farHeld = kept(output, farGot);
+      const found = arrivals(farGot);
+      const dump = process.env.ARRIVED_AUDIO_DUMP;
+      if (dump) writeDump(dump, delay, info.repeatEachIndex, tap.rate, tap.input, tap.output, farGot);
       const row = (items: Arrival[]) => JSON.stringify(items.map((f) => [f.said, f.length, f.arrived, f.match, f.whole]));
+      console.log(`ARRIVED ${delay} #${info.repeatEachIndex} input-vs-recording ${row(fromRecording)}`);
+      console.log(`ARRIVED ${delay} #${info.repeatEachIndex} output-vs-input ${row(held)}`);
+      console.log(`ARRIVED ${delay} #${info.repeatEachIndex} far-vs-output ${row(farHeld)}`);
       console.log(`ARRIVED ${delay} #${info.repeatEachIndex} far ${row(found)}`);
-      console.log(`ARRIVED ${delay} #${info.repeatEachIndex} holder-kept ${row(held)}`);
       for (const f of held) {
         expect.soft(f.whole, `holder output keeps speech at ${f.said} s from its input`).toBeGreaterThanOrEqual(0.97);
+      }
+      for (const f of farHeld) {
+        expect.soft(f.whole, `speech at ${f.said} s reaches the far end from the holder output`).toBeGreaterThan(0.94);
       }
       for (const f of found) {
         expect.soft(f.match, `speech at ${f.said} s arrives, in order`).toBeGreaterThan(0.75);
