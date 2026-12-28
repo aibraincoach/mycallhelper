@@ -173,6 +173,51 @@ for (const withoutRandomUUID of [false, true]) {
   });
 }
 
+for (const failure of ["missing crypto", "missing methods", "throwing randomUUID", "throwing methods"] as const) {
+  test(`paid routes still answer with ${failure}`, async ({ page }) => {
+    await page.addInitScript(failure => {
+      const fail = () => { throw new Error("crypto unavailable"); };
+      if (failure === "missing crypto") {
+        Object.defineProperty(window, "crypto", { value: undefined });
+      } else {
+        Object.defineProperty(crypto, "randomUUID", {
+          value: failure === "missing methods" ? undefined : fail,
+        });
+        if (failure !== "throwing randomUUID") {
+          Object.defineProperty(crypto, "getRandomValues", {
+            value: failure === "missing methods" ? undefined : fail,
+          });
+        }
+      }
+    }, failure);
+    const seen: (string | undefined)[] = [];
+    await page.route("**/api/session", route => route.fulfill({
+      json: { token: "test-pass", expiresAt: Date.now() + 600000 },
+    }));
+    await page.route(/\/api\/(transcription\/secret|check|summary)$/, route => {
+      seen.push(route.request().headers()["x-mch-safety-session"]);
+      expect(route.request().headers()["x-mch-session"]).toBe("test-pass");
+      return route.fulfill({ json: { ok: true } });
+    });
+    await page.goto("/my-calls");
+    await waitForHydration(page);
+    for (const path of ["transcription/secret", "check", "summary"]) {
+      const result = await page.evaluate(async path => {
+        const sessionFetch = (window as unknown as { __myCallHelperSessionFetch: typeof fetch }).__myCallHelperSessionFetch;
+        const response = await sessionFetch("/api/" + path, { method: "POST", body: "{}" });
+        return { status: response.status, body: await response.json() };
+      }, path);
+      expect(result).toEqual({ status: 200, body: { ok: true } });
+    }
+    if (failure === "throwing randomUUID") {
+      expect(seen[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(seen).toEqual(Array(3).fill(seen[0]));
+    } else {
+      expect(seen).toEqual(Array(3).fill(undefined));
+    }
+  });
+}
+
 test("Astra-only calls redact echoed IDs and legacy direct calls omit them", async () => {
   const realFetch = globalThis.fetch;
   const realKey = process.env.OPENAI_API_KEY;

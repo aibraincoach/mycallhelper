@@ -452,7 +452,7 @@ export const frReviewed: ReviewedFlags = {
   "email.removedNumber": true,
   "privacyNotice.sent": true,
   "privacyNotice.why": true,
-  "privacyNotice.who": false,
+  "privacyNotice.who": true,
   "privacyNotice.improve": true,
 "help.label": true,
   "help.title": true,
