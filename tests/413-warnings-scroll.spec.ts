@@ -30,6 +30,7 @@ async function open(page: Page, width: number, height: number, textStep: 0 | 1 |
 async function upTo(page: Page, level: "careful" | "stop", from = 0): Promise<void> {
   for (let i = from; i < (level === "careful" ? 2 : 5); i += 1) await say(page, SAMPLE_LINES[i]);
   await expect(page.getByTestId(`status-${level}`)).toBeVisible();
+  if (level === "stop") await expect(page.getByTestId("stop-quote")).toBeVisible();
 }
 
 const px = (page: Page, sel: string): Promise<number> =>
@@ -315,6 +316,7 @@ test("a phone on its side: I hung up stays pinned on STOP at every text size", a
   let held: number[] = [];
   for (const step of [0, 1, 2, 3, 4]) {
     await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+    await expect(page.locator('[data-testid="more-below"][data-shown="true"] button')).toBeAttached();
     await page.waitForTimeout(250);
     const m = await page.evaluate(() => {
       const more = document.querySelector('[data-testid="more-below"][data-shown="true"] button')!.getBoundingClientRect();

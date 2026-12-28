@@ -46,6 +46,7 @@ for (const who of NAMES)
           await openScripted(page, { helper: { name: who.name, email: "helper@example.com", phone: PHONE } });
           for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
           await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+          await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
           // The emailed line arrives after STOP; wait for it so the fit runs with it.
           await expect(page.getByTestId("stop-email-status")).toHaveCount(1, { timeout: 10_000 });
           await page.waitForTimeout(700);
@@ -164,6 +165,7 @@ test("V4 STOP bar: Call shows the first name; STOP, Hang up now., I hung up and 
   await openScripted(page, { helper: { name: "Christopher Johnson", email: "helper@example.com", phone: PHONE } });
   for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("stop-email-status")).toHaveCount(1, { timeout: 10_000 });
   await page.waitForTimeout(700);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -193,6 +195,7 @@ test("V4 STOP on a tiny screen scrolls: This is a false alarm is reachable by ke
   await openScripted(page, { helper: { name: "Maximiliana-Bartholomea", email: "helper@example.com", phone: PHONE } });
   for (const line of SAMPLE_LINES.slice(0, 5)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(300);
   const button = page.getByTestId("false-alarm");
   await expect(button).toBeVisible();

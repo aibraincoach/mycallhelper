@@ -177,6 +177,7 @@ async function openCard(page: P, card: string, lang: Lang, contrast: "normal" | 
   for (let i = 0; i < lines; i += 1) await say(page, SAMPLE_LINES[i]);
   await expect(page.getByTestId("note").first()).toBeAttached({ timeout: 10_000 });
   if (lines === 5) await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+  if (lines === 5) await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   if (lines === 2) await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 10_000 });
   await page.evaluate((c) => {
     const script = (window as unknown as { __myCallHelperScript: { hearing(s: string): void; problem(k: string): void } }).__myCallHelperScript;
@@ -210,6 +211,7 @@ test("STOP arriving while a pill shows: STOP is whole at once, with nothing over
   for (let i = 2; i < 5; i += 1) await say(page, SAMPLE_LINES[i]);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator(".v4-stop-word")).toBeInViewport({ ratio: 0.99 });
+  await expect(page.getByTestId("stop-quote")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("more-below")).toHaveCount(1);
   const clear = await page.evaluate(() => {
     const pill = document.querySelector('[data-testid="more-below"] button')!.getBoundingClientRect();

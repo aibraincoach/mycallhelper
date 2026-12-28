@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { APP, MY_CALLS, pinPageToTodayNoon, seedSettings, waitForHydration } from "./helpers";
 
 // Issue 282 items 5 and 6: My calls phone day sheets with dot statuses, and the laptop centred
 // column with the title-row actions, in-place search, no Find-a-call/on-call blocks, and Help link.
@@ -8,14 +8,15 @@ import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 const base = { notes: [], reasons: [], todoStates: {}, falseAlarm: false, about: [] as string[], fullText: "" };
 
 async function seedCalls(page: Page, count = 3) {
+  const noon = await pinPageToTodayNoon(page);
   await page.goto(MY_CALLS);
   await waitForHydration(page);
   await page.evaluate(
-    async ({ count }) => {
+    async ({ count, noonMs }) => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       for (const call of await db.getAllCalls()) await db.deleteCall(call.id);
       await db.setHelper({ name: "Sarah", email: "sarah@example.com", phone: "416-555-0123" });
-      const now = Date.now();
+      const now = noonMs;
       const verdicts = ["ok", "careful", "stop"] as const;
       for (let i = 0; i < count; i += 1) {
         await db.putCall({
@@ -35,7 +36,7 @@ async function seedCalls(page: Page, count = 3) {
         });
       }
     },
-    { count },
+    { count, noonMs: noon.getTime() },
   );
   await page.reload();
   await waitForHydration(page);
