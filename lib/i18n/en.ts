@@ -397,6 +397,7 @@ export const en = {
    */
   helperConfirm: {
     agreeTitle: (person: string) => `Get emails for ${person}?`,
+    /** Not ruled: keep marked for the designer's look at the pictures. */
     agreeTitleNoName: "Get emails from My Call Helper?",
     agreeLine: (person: string) => `I'll email you only if one of ${person}'s calls looks like a scam.`,
     agreeLineNoName: "I'll email you only if one of their calls looks like a scam.",
@@ -413,6 +414,7 @@ export const en = {
       `I won't email you about ${person}'s calls again. If this was a mistake, please open the invitation again and press Yes.`,
     stoppedLineNoName:
       "I won't email you about their calls again. If this was a mistake, please open the invitation again and press Yes.",
+    /** Not ruled: keep marked for the designer's look at the pictures. */
     failedLine: "I couldn't save your answer. Please try again.",
     tryAgain: "Try again",
     expiredTitle: "This link doesn't work any more",
