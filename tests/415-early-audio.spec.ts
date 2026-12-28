@@ -326,6 +326,143 @@ test("Cancel while connecting empties the hold; the next press hears at once", a
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
 
+/** Hold the worklet file so addModule never finishes. Preload and the holder both ask for it. */
+async function holdWorkletForever(page: Page): Promise<{ held: () => number }> {
+  const cdp = await page.context().newCDPSession(page);
+  let held = 0;
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*early-audio-worklet*", requestStage: "Request" }] });
+  cdp.on("Fetch.requestPaused", () => {
+    held += 1;
+  });
+  return { held: () => held };
+}
+
+/** Holder engines: a context that called addModule. */
+async function watchHolderContexts(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __holderCtx: AudioContext[] };
+    w.__holderCtx = [];
+    const ctxOf = new WeakMap<AudioWorklet, AudioContext>();
+    const add = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = function (this: AudioWorklet, ...a: Parameters<typeof add>) {
+      const ctx = ctxOf.get(this);
+      if (ctx) w.__holderCtx.push(ctx);
+      return add.apply(this, a);
+    };
+    const Orig = window.AudioContext;
+    window.AudioContext = class extends Orig {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        ctxOf.set(this.audioWorklet, this);
+      }
+    } as typeof AudioContext;
+  });
+}
+
+const holderContextsClosed = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const ctxs = (window as unknown as { __holderCtx: AudioContext[] }).__holderCtx;
+    return ctxs.length > 0 && ctxs.every((c) => c.state === "closed");
+  });
+
+const micSent = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as SpyWindow;
+    const track = w.__fake.pcs.at(-1)?.sender?.track ?? null;
+    return { mic: !!track && w.__fake.tracks.includes(track), live: track?.readyState === "live" };
+  });
+
+test("a worklet request that never finishes still starts listening, sends the microphone, and asks for the secret first", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await watchHolderContexts(page);
+  const log = await routeFakeCall(page, sampleReply);
+  const worklet = await holdWorkletForever(page);
+
+  await gotoListeningWithPress(page);
+  await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect.poll(() => log.secrets, { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(worklet.held(), "the worklet file is still held when the secret is asked").toBeGreaterThan(0);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  const sent = await micSent(page);
+  expect(sent.mic, "the microphone's own track is sent").toBe(true);
+  expect(sent.live).toBe(true);
+  await expect.poll(() => holderContextsClosed(page), { timeout: 5_000 }).toBe(true);
+  expect(await micStopped(page), "the direct microphone stays open").toBe(0);
+  await hear(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});
+
+test("if the connection opens before the holder is ready, the microphone is sent then", async ({ page }) => {
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await watchHolderContexts(page);
+  await routeFakeCall(page, sampleReply);
+  const worklet = await holdWorkletForever(page);
+
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 20_000 });
+  const connectingAt = Date.now();
+  await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  expect(Date.now() - connectingAt, "listening starts without waiting out the rest of the second").toBeLessThan(1000);
+  expect(worklet.held(), "the holder was still not ready when the connection opened").toBeGreaterThan(0);
+  const sent = await micSent(page);
+  expect(sent.mic, "the microphone is sent when the connection opens").toBe(true);
+  await expect.poll(() => holderContextsClosed(page), { timeout: 5_000 }).toBe(true);
+});
+
+test("a secret that fails while the holder is still opening is handled at once", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await watchHolderContexts(page);
+  await routeFakeCall(page, sampleReply);
+  await page.route("**/api/transcription/secret", (route) =>
+    route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "no" }) }),
+  );
+  const worklet = await holdWorkletForever(page);
+
+  await gotoListeningWithPress(page);
+  await expect.poll(() => worklet.held(), { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => holderContextsClosed(page), { timeout: 5_000 }).toBe(true);
+  expect(errors, "no unhandled rejection").toEqual([]);
+});
+
+test("first buffers of zeros, then the connection opens: the microphone is sent directly", async ({ page }) => {
+  await installFakeCall(page);
+  await installStopSpy(page);
+  await page.addInitScript(() => {
+    const gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      await gum(constraints);
+      const ctx = new AudioContext();
+      const dest = ctx.createMediaStreamDestination();
+      // Exact zeros: a microphone that is not awake yet.
+      const silent = ctx.createConstantSource();
+      silent.offset.value = 0;
+      silent.connect(dest);
+      silent.start();
+      const silentTrack = dest.stream.getAudioTracks()[0];
+      (window as unknown as SpyWindow).__fake.tracks.push(silentTrack);
+      return dest.stream;
+    };
+  });
+  await routeFakeCall(page, sampleReply);
+
+  await gotoListeningWithPress(page);
+  await expect(page.getByTestId("listening-pill")).toBeVisible({ timeout: 20_000 });
+  const sent = await micSent(page);
+  expect(sent.mic, "zeros never count as the holder having sound").toBe(true);
+  expect(sent.live).toBe(true);
+  expect(await heldStopped(page), "the empty holder is closed").toBeGreaterThanOrEqual(1);
+});
+
 test("two presses on Try again open no more than one session", async ({ page }) => {
   await installFakeCall(page);
   const log = await routeFakeCall(page, sampleReply);
