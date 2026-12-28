@@ -10,7 +10,7 @@ const MESSAGE =
 
 test("after Save with only a first name, Their name and the message are both in view at 320 and 200%", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await page.goto("/welcome?mode=edit");
@@ -26,6 +26,7 @@ test("after Save with only a first name, Their name and the message are both in 
 
   // The jump and the scroll settle before the boxes are measured.
   await page.waitForTimeout(1500);
+  await page.screenshot({ path: testInfo.outputPath("settled.png") });
 
   const pos = await page.evaluate(() => {
     const name = document.querySelector('input[name="name"]')!.getBoundingClientRect();
@@ -34,7 +35,16 @@ test("after Save with only a first name, Their name and the message are both in 
     )!.getBoundingClientRect();
     const bar = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect();
     const actions = document.querySelector('[data-testid="welcome-actions"]')!.getBoundingClientRect();
+    const more = document.querySelector('[data-testid="more-below"]')!;
+    const moreBox = more.getBoundingClientRect();
+    const moreStyle = getComputedStyle(more);
+    const fade = getComputedStyle(more, "::before");
+    const pill = more.firstElementChild!.getBoundingClientRect();
+    const moreVisible = moreStyle.visibility === "visible" && Number(moreStyle.opacity) > 0;
+    const fadeTop = fade.display === "none" ? pill.top : moreBox.bottom - parseFloat(fade.height);
     return {
+      moreVisible,
+      moreTop: Math.min(pill.top, fadeTop),
       nameTop: name.top,
       nameBottom: name.bottom,
       nameLeft: name.left,
@@ -61,4 +71,8 @@ test("after Save with only a first name, Their name and the message are both in 
   expect(pos.alertLeft, "message left").toBeGreaterThanOrEqual(0);
   expect(pos.alertRight, "message right").toBeLessThanOrEqual(pos.viewW);
   expect(pos.alertBottom, "message in view").toBeLessThanOrEqual(pos.viewH);
+  if (pos.moreVisible) {
+    expect(pos.nameBottom, "Their name above More below and its fade").toBeLessThanOrEqual(pos.moreTop + 0.5);
+    expect(pos.alertBottom, "message above More below and its fade").toBeLessThanOrEqual(pos.moreTop + 0.5);
+  }
 });
