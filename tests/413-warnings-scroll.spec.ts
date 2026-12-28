@@ -315,6 +315,7 @@ test("a phone on its side: I hung up stays pinned on STOP at every text size", a
   let held: number[] = [];
   for (const step of [0, 1, 2, 3, 4]) {
     await page.evaluate((s) => (document.documentElement.dataset.textStep = String(s)), step);
+    await expect(page.locator('[data-testid="more-below"][data-shown="true"] button')).toBeVisible();
     await page.waitForTimeout(250);
     const m = await page.evaluate(() => {
       const more = document.querySelector('[data-testid="more-below"][data-shown="true"] button')!.getBoundingClientRect();
