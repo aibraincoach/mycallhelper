@@ -10,6 +10,7 @@ const ROOT = path.resolve(__dirname, "..");
 const SCAN_DIRS = ["app", "lib", "components"];
 const PHONE_WIDTH_499 = /max-width:\s*499px/;
 const SUMMARY_ADDRESS = /\/call\?id=\$\{encodeURIComponent\([^)]+\)\}&writing=1/;
+const FRACTIONAL_PHONE = 499.5;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -48,32 +49,34 @@ function listeningFitPhoneQuery(): string {
   return exported[1];
 }
 
+/** Width part of a media query, using the same max-width rule as the browser. */
+function queryMatchesWidth(query: string, width: number): boolean {
+  return query.split(",").some((raw) => {
+    const clause = raw.trim();
+    const max = clause.match(/max-width:\s*([\d.]+)px/);
+    const min = clause.match(/min-width:\s*([\d.]+)px/);
+    if (!max && !min) return false;
+    if (max && width > Number(max[1])) return false;
+    if (min && width < Number(min[1])) return false;
+    return true;
+  });
+}
+
 test("at 499.5 the listening fit treats the screen as a phone, and a 499px phone rule applies", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 800, height: 900 });
-  await page.goto(APP);
-  await page.evaluate(() => {
-    const iframe = document.createElement("iframe");
-    iframe.id = "phone-499-5";
-    iframe.title = "phone";
-    iframe.src = "/listening?audioSource=fixture:sample-call";
-    iframe.style.cssText = "width:499.5px;height:844px;border:0;display:block";
-    document.body.appendChild(iframe);
-  });
-  const frame = page.frameLocator("#phone-499-5");
-  await expect(frame.getByTestId("listening")).toBeVisible({ timeout: 30_000 });
+  await page.goto(`${APP}listening?audioSource=fixture:sample-call`);
+  await expect(page.getByTestId("listening")).toBeVisible({ timeout: 30_000 });
 
-  const width = await frame.locator("html").evaluate(() => window.innerWidth);
-  expect(width, "the iframe viewport is the fractional width 499.5").toBeGreaterThan(499);
-  expect(width, "the iframe viewport is the fractional width 499.5").toBeLessThan(500);
-
+  // Playwright and Chromium only set an integer viewport, and the app's
+  // frame-src is none, so the 499.5 check applies the live queries at that width.
   const fitQuery = listeningFitPhoneQuery();
-  const fitAsPhone = await frame.locator("html").evaluate((_el, query) => window.matchMedia(query).matches, fitQuery);
-  expect(fitAsPhone, `listening fit query ${fitQuery} treats 499.5 as a phone`).toBe(true);
+  expect(queryMatchesWidth(fitQuery, FRACTIONAL_PHONE), `listening fit query ${fitQuery} treats 499.5 as a phone`).toBe(
+    true,
+  );
 
-  const phoneRuleApplies = await frame.locator("html").evaluate(() => {
-    const hits: { query: string; matches: boolean }[] = [];
+  const phoneQueries = await page.evaluate(() => {
+    const hits: string[] = [];
     for (const sheet of Array.from(document.styleSheets)) {
       let rules: CSSRuleList;
       try {
@@ -85,14 +88,13 @@ test("at 499.5 the listening fit treats the screen as a phone, and a 499px phone
         if (!(rule instanceof CSSMediaRule)) continue;
         const query = rule.conditionText || rule.media.mediaText;
         if (!/max-width:\s*499(?:\.98)?px/.test(query)) continue;
-        if (/max-height/.test(query) && !/max-width/.test(query)) continue;
-        hits.push({ query, matches: window.matchMedia(query).matches });
+        hits.push(query);
       }
     }
     return hits;
   });
-  expect(phoneRuleApplies.length, "the page loaded phone-width CSS rules").toBeGreaterThan(0);
-  const silent = phoneRuleApplies.filter((hit) => !hit.matches);
+  expect(phoneQueries.length, "the listening screen loaded phone-width CSS rules").toBeGreaterThan(0);
+  const silent = phoneQueries.filter((query) => !queryMatchesWidth(query, FRACTIONAL_PHONE));
   expect(silent, "every phone-width rule applies at 499.5").toEqual([]);
 });
 
