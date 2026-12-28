@@ -100,6 +100,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   useEffect(() => {
     if (!error) return;
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
+    // Issue 534: the first-name-only message sits under Their name, so the empty box and the message can both be in view.
     const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
     field.current?.scrollIntoView({ block: "nearest" });
     // At large text the field can be taller than the room above the bar: what went wrong comes first.
@@ -219,12 +220,21 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   value={fields.name}
                   disabled={!loaded}
                   aria-invalid={error?.name ? "true" : "false"}
-                  aria-describedby={describedBy(nameHintId, error?.name && nameErrorId)}
+                  aria-describedby={describedBy(
+                    nameHintId,
+                    error?.name && nameErrorId,
+                    error?.firstNameOnly && personNameErrorId,
+                  )}
                   onChange={(event) => update("name")(event.target.value)}
                 />
                 {error?.name ? (
                   <p id={nameErrorId} className={styles.fieldError} role="alert" data-testid="name-error">
                     {w.nameError}
+                  </p>
+                ) : null}
+                {error?.firstNameOnly ? (
+                  <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
+                    {w.firstNameOnlyError}
                   </p>
                 ) : null}
               </div>
@@ -291,11 +301,6 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                     data-testid="person-first-name"
                     onChange={(event) => update("personFirstName")(event.target.value)}
                   />
-                  {error?.firstNameOnly ? (
-                    <p id={personNameErrorId} className={styles.fieldError} role="alert" data-testid="person-first-name-error">
-                      {w.firstNameOnlyError}
-                    </p>
-                  ) : null}
                 </div>
               ) : null}
 
