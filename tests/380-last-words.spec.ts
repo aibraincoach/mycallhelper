@@ -787,11 +787,11 @@ test.describe("380 last words", () => {
     }
   }
 
-  test("French and Spanish Don't call them back drafts stay unreviewed", () => {
+  test("French and Spanish Don't call them back lines match the reviewed wording", () => {
     expect(fr.listening.advice.stop.noCallBack).toBe("Ne les rappelez pas.");
     expect(es.listening.advice.stop.noCallBack).toBe("No les devuelva la llamada.");
-    expect(frReviewed["listening.advice.stop.noCallBack"]).toBe(false);
-    expect(esReviewed["listening.advice.stop.noCallBack"]).toBe(false);
+    expect(frReviewed["listening.advice.stop.noCallBack"]).toBe(true);
+    expect(esReviewed["listening.advice.stop.noCallBack"]).toBe(true);
   });
 
   for (const [width, height, step] of [[390, 844, 0], [320, 568, 4]] as const) {

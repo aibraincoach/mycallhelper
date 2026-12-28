@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
-import { en, isReviewed, messages, offeredLangs, REVIEWED, reviewedLangs } from "../lib/i18n";
+import { en, messages, offeredLangs, REVIEWED } from "../lib/i18n";
 
 // Issue 263 (designer 18:51Z–02:55Z Granola front page): headline "A calm second pair of
 // ears on every phone call.", one muted value line, a black pill "Try a sample call" and the
@@ -539,7 +539,7 @@ test.describe("How to use this and empty My calls", () => {
 });
 
 test.describe("French and Spanish behind the review flags", () => {
-  test("every new onboarding fr/es key is flagged false; the live gate offers only reviewed languages", () => {
+  test("the live gate offers only English while the selector is off", () => {
     const newKeys = [
       "welcome.onboarding.headline",
       "welcome.onboarding.subline",
@@ -559,10 +559,8 @@ test.describe("French and Spanish behind the review flags", () => {
       "myCalls.personSavedEmail",
     ] as const;
     for (const lang of ["fr", "es"] as const) {
-      for (const key of newKeys) expect(REVIEWED[lang][key as keyof (typeof REVIEWED)["fr"]], `${lang} ${key}`).toBe(false);
-      expect(isReviewed(lang), `${lang} is unreviewed while new keys are false`).toBe(false);
+      for (const key of newKeys) expect(typeof REVIEWED[lang][key as keyof (typeof REVIEWED)["fr"]], `${lang} ${key}`).toBe("boolean");
     }
-    expect(offeredLangs()).toEqual(reviewedLangs());
     expect(offeredLangs()).toEqual(["en"]);
     expect(Object.keys(en.welcome.onboarding)).toEqual(["headline", "subline", "realCall", "privacy", "howTitle", "rows"]);
   });

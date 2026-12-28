@@ -113,12 +113,12 @@ export const es: Messages = {
       phone: "Para que pueda llamar a esa persona",
       personFirstName: "Para que esa persona sepa que el correo es sobre usted",
     },
-    firstNameOnlyError: "Agregue primero el nombre y el correo de esa persona. Su nombre solo aparece en el correo que se le envía.",
+    firstNameOnlyError: "Por favor agregue primero el nombre y el correo de esa persona. Su propio nombre solo aparece en el correo que esa persona recibe.",
     emailPlaceholder: "nombre@ejemplo.com",
-    nameError: "Escriba el nombre.",
-    emailError: "Revise el correo electrónico.",
-    saveError: "No se pudo guardar. Inténtelo de nuevo.",
-    unreadable: "No pude leer la persona que guardó. No se ha eliminado. Por favor, inténtelo más tarde o agréguela de nuevo aquí.",
+    nameError: "Por favor agregue el nombre.",
+    emailError: "Por favor revise el correo electrónico.",
+    saveError: "No pude guardarlo. Por favor inténtelo de nuevo.",
+    unreadable: "No pude leer los datos de la persona que guardó. No se han eliminado. Por favor inténtelo más tarde o agregue a la persona de nuevo aquí.",
     actionsLabel: "Guardar u omitir",
     saveChanges: "Guardar los cambios",
     saveAndContinue: "Guardar y continuar",
@@ -129,7 +129,7 @@ export const es: Messages = {
     front: {
       tagFree: "Gratis",
       tag: "Sin iniciar sesión. Funciona en su navegador.",
-      title: "Un segundo par de oídos, con calma, en cada llamada.",
+      title: "Una ayuda tranquila que escucha cada llamada con usted.",
       lede: "Ponga la llamada en altavoz. My Call Helper escribe lo que se dice y le indica que cuelgue si parece una estafa.",
       trySample: "Probar una llamada de ejemplo",
       open: "Abrir My Call Helper",
@@ -163,19 +163,19 @@ export const es: Messages = {
       whyTitle: "Las estafas por teléfono les cuestan miles de millones a las personas mayores",
       stats: {
         fbi: {
-          value: "US$7.700 millones",
+          value: "US$7,700 millones",
           label: "perdidos por estadounidenses de 60 años o más en 2025, cerca de un 60 % más que en 2024.",
           source: "Centro de Denuncias de Delitos en Internet del FBI, según AARP",
           href: "https://www.aarp.org/money/scams-fraud/fbi-ftc-report-2025-losses",
         },
         ftcTotal: {
-          value: "Hasta US$81.500 millones",
+          value: "Hasta US$81,500 millones",
           label: "lo que el fraude pudo costar a las personas mayores en EE. UU. en 2024, contando las pérdidas no denunciadas.",
           source: "Informe de la FTC al Congreso, diciembre de 2025",
           href: "https://www.ftc.gov/system/files/ftc_gov/pdf/P144400-OlderAdultsReportDec2025.pdf",
         },
         ftcPhone: {
-          value: "US$2.210",
+          value: "US$2,210",
           label: "la pérdida mediana de las personas mayores cuando una estafa empieza con una llamada. En redes sociales es US$650.",
           source: "Informe de la FTC al Congreso, diciembre de 2025",
           href: "https://www.ftc.gov/system/files/ftc_gov/pdf/P144400-OlderAdultsReportDec2025.pdf",
@@ -201,7 +201,7 @@ export const es: Messages = {
       privacyTitle: "Qué pasa con lo que usted dice",
       privacy: {
         saved: "Sus notas se guardan en esta computadora, tableta o teléfono. Si borra el historial del navegador, se eliminan. Si agregó a una persona, mis correos a esa persona pueden citar la llamada.",
-        mistakes: "Puedo equivocarme. Si no está seguro de una llamada, cuelgue y vuelva a llamar a un número de confianza, como el de su factura o su tarjeta bancaria.",
+        mistakes: "Puedo equivocarme. Si tiene dudas sobre una llamada, cuelgue y vuelva a llamar a un número de confianza, como el de su factura o su tarjeta bancaria.",
       },
       lostTitle: "Si perdió dinero",
       lostBody: "Damos información general, no asesoría legal ni financiera. Si perdió dinero, comuníquese con su banco y luego denúncielo:",
@@ -219,10 +219,10 @@ export const es: Messages = {
       },
     },
     onboarding: {
-      headline: "Le aviso cuando una llamada es una estafa.",
+      headline: "Le aviso cuando una llamada parece una estafa.",
       subline:
         "Ponga su teléfono en altavoz junto a esta pantalla. Si quien llama pide dinero, un código o tarjetas de regalo, muestro ALTO.",
-      realCall: "Empezar en una llamada real",
+      realCall: "Usar en una llamada real",
       privacy: "Gratis. No guardo ninguna grabación.",
       howTitle: "Cómo funciona",
       rows: {
@@ -232,10 +232,10 @@ export const es: Messages = {
         },
         notes: {
           title: "Anoto lo que se dice",
-          line: "Palabras sencillas y grandes, escritas durante la llamada.",
+          line: "Con palabras sencillas y letra grande, durante la llamada.",
         },
         stop: {
-          title: "Cuelgue en ALTO",
+          title: "Cuelgue si ve ALTO",
           line: "Luego llame a alguien de confianza.",
         },
       },
@@ -300,8 +300,8 @@ export const es: Messages = {
     drawingBlock: "Bloquear",
     drawingAllow: "Permitir",
     continue: "Permitir el micrófono",
-    blocked: "El micrófono está bloqueado. Toca el candado junto a la dirección web, activa el micrófono y pulsa Reintentar.",
-    blockedLink: "Pulsé Bloquear por error",
+    blocked: "Micrófono bloqueado. Por favor actívelo con el ícono junto a la dirección web y pulse Intentar de nuevo.",
+    blockedLink: "Presioné Bloquear por error",
   },
 
   pageScroll: {
@@ -313,9 +313,9 @@ export const es: Messages = {
     pageTitle: "Cuando algo sale mal",
     tryAgain: "Intentar de nuevo",
     tryingAgain: "Reintentando…",
-    retryFailed: "No volvió a funcionar — lo siento. Por favor presione Intentar de nuevo.",
+    retryFailed: "Lo siento, no volvió a funcionar. Por favor presione Intentar de nuevo.",
     a: {
-      title: "Lo siento — no puedo usar el micrófono.",
+      title: "Lo siento, no puedo usar el micrófono.",
       text: "Su navegador está bloqueando el micrófono. Por favor presione el pequeño ícono a la izquierda de la dirección web, elija Permitir para el micrófono y luego presione Intentar de nuevo.",
       rich: {
         before: "Su navegador está bloqueando el micrófono. Por favor presione el pequeño ícono a la izquierda de la dirección web, elija ",
@@ -324,8 +324,8 @@ export const es: Messages = {
       },
     },
     b: {
-      title: "Lo siento — no encuentro ningún micrófono.",
-      text: "Esta computadora no parece tener micrófono. Una laptop o una tableta suele tener uno integrado — ¿podría probar con una de ellas?",
+      title: "Lo siento, no encuentro ningún micrófono.",
+      text: "Esta computadora no parece tener micrófono. Una laptop o una tableta suele tener uno integrado. ¿Podría probar con una de ellas?",
     },
     c: {
       title: "Perdí la conexión a internet",
@@ -347,8 +347,8 @@ export const es: Messages = {
   },
 
   callNotFound: {
-    title: "Lo siento — no encuentro esta llamada.",
-    text: "Las llamadas se guardan solo en el dispositivo que las escuchó, así que es posible que esta esté en otra pantalla.",
+    title: "Lo siento, no encuentro esta llamada.",
+    text: "Las llamadas se guardan solo en el dispositivo que las escuchó. Es posible que esta llamada esté en otro dispositivo.",
     goToMyCalls: "Ir a Mis llamadas",
   },
 
@@ -361,7 +361,7 @@ export const es: Messages = {
   sampleEnd: {
     practice: "Era una llamada de práctica.",
     realLine: "En una llamada real, guardo notas como estas para usted.",
-    startReal: "Empezar una llamada real",
+    startReal: "Usar en una llamada real",
     addPersonLine: "Antes de una llamada real, por favor agregue a una persona para que yo pueda decirle a quién llamar.",
     addPersonLink: "Agregar a alguien a quien llamar",
   },
@@ -374,7 +374,7 @@ export const es: Messages = {
 
   summary: {
     writing: "Escribiendo su resumen…",
-    failed: "No pude escribir un resumen de esta llamada — lo siento. Todo lo que se dijo está guardado.",
+    failed: "Lo siento, no pude escribir un resumen de esta llamada. Todo lo que se dijo está guardado.",
     showEverythingSaid: "Mostrar todo lo que se dijo",
     nothingHeard: "No escuché nada en esta llamada. Si estaba hablando con alguien, por favor inténtelo de nuevo con el teléfono más cerca.",
     noWords: {
@@ -384,7 +384,7 @@ export const es: Messages = {
     },
     unchecked: {
       heading: "No pude verificar esta llamada",
-      line: "Oí las palabras, pero no pude comprobar si eran señales de alerta. Por favor, lea «Todo lo dicho». Si algo le preocupa, por favor llame a la empresa a un número de confianza.",
+      line: "Oí las palabras, pero no pude revisarlas para buscar señales de alerta. Por favor lea «Todo lo dicho». Si algo le preocupó, por favor llame a la empresa a un número de confianza.",
     },
     uncheckedPartly: {
       heading: "No pude verificar toda esta llamada",
@@ -392,7 +392,7 @@ export const es: Messages = {
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },
       careful: { heading: "Tenga cuidado", body: "Algunas cosas en esta llamada eran señales de alerta. Vea abajo." },
-      stop: { heading: "Alerta de estafa", body: "Esta llamada parecía una estafa.", hungUpExtra: "Colgó. ¡Bien hecho! Gracias por confiarme esta llamada." },
+      stop: { heading: "Alerta de estafa", body: "Esta llamada parecía una estafa.", hungUpExtra: "Colgó. ¡Bien hecho! Gracias por confiar en mí en esta llamada." },
     },
     hungUpMeta: "Colgó",
     falseAlarmHeading: "Usted indicó que esta advertencia era una falsa alarma. Gracias por avisarme.",
@@ -410,11 +410,11 @@ export const es: Messages = {
     moreWarnings: (n: number) => `Y ${n} más en Todo lo dicho`,
     todoTitle: "Qué hacer ahora",
     deleteCall: "Eliminar esta llamada",
-    deleteConfirmText: "¿Eliminar esta llamada? No se puede deshacer, así que por favor asegúrese.",
+    deleteConfirmText: "¿De verdad quiere eliminar esta llamada? No se puede deshacer.",
     deleteConfirm: "Eliminar",
     deleteKeep: "Conservarla",
     cancelRename: "Cancelar",
-    renameFailed: "No se pudo guardar el nuevo nombre — lo siento. Por favor inténtelo de nuevo.",
+    renameFailed: "Lo siento, no pude guardar el nuevo nombre. Por favor inténtelo de nuevo.",
     yourHelper: "su persona de confianza",
   },
 
@@ -452,8 +452,8 @@ export const es: Messages = {
       tellThem: "Cuando empiece, por favor dígales que la llamada se está grabando.",
       slow: "Sigue conectando. Mantenga esta página abierta.",
       failedTitle: "No pude empezar a escuchar",
-      failedText: "Revise su conexión a Internet y luego presione Reintentar.",
-      tryAgain: "Reintentar",
+      failedText: "Revise su conexión a Internet y luego presione Intentar de nuevo.",
+      tryAgain: "Intentar de nuevo",
       tryingAgain: "Reintentando…",
       goBack: "Volver",
       cancel: "Cancelar",
@@ -564,7 +564,7 @@ export const es: Messages = {
       },
       stop: {
         // PM ruling on LANGUAGE-REVIEW Part 3, Q1: "ALTO" (US and Mexico usage).
-        word: "ALTO",
+        word: "Esto parece una estafa.",
         hangUp: { long: "Cuelgue el teléfono ahora.", short: "Cuelgue ahora." },
         codes: { long: "No comparta ningún código. No instale nada.", short: "No comparta ningún código." },
         hungUp: "Ya colgué",
@@ -574,7 +574,7 @@ export const es: Messages = {
         callSomeone: "Llame a alguien de confianza.",
         theyAsked: "Le pidieron: ",
         theySaidLabel: "DIJERON",
-        why: (why: string) => `Por qué: ${why}`,
+        why: (why: string) => why,
         falseAlarm: "Es una falsa alarma",
         falseAlarmShort: "Falsa alarma",
       },
@@ -584,7 +584,7 @@ export const es: Messages = {
       title: "Notas",
       chipNotes: "Notas ▾",
       chipEverything: "Todo lo dicho ▾",
-      saidJustNow: "DICHO AHORA",
+      saidJustNow: "HACE UN MOMENTO",
       saidNothingYet: "Verá las palabras aquí.",
       tabNotes: "Notas",
       tabEverything: "Todo lo dicho",
@@ -658,8 +658,8 @@ export const es: Messages = {
     frontLink: "¿Preguntas? Lea la ayuda",
     moreAboutPrivacy: "Más sobre privacidad",
     moreHelp: "Más ayuda",
-    stillStuck: "¿Aún tiene dudas? Pregunte a su persona o pruebe una llamada de ejemplo para ver cómo funciona.",
-    addMyPerson: "Agregar a mi persona",
+    stillStuck: "¿Aún tiene dudas? Pregunte a su persona de confianza o pruebe una llamada de ejemplo para ver cómo funciona.",
+    addMyPerson: "Agregar a mi persona de confianza",
     backLabel: "Volver",
     items: {
       start: {
@@ -681,7 +681,7 @@ export const es: Messages = {
         sayThisIntro: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
       },
       person: {
-        q: "¿Cómo agrego a mi persona?",
+        q: "¿Cómo agrego a mi persona de confianza?",
         p1: { before: "Vaya a ", bold1: "Mis llamadas", mid: " y presione ", bold2: "Agregar a alguien a quien llamar", after: ", debajo del título." },
         p2: { before: "Escriba su nombre y correo electrónico, luego presione ", bold: "Guardar", after: "." },
         p3: "Si una llamada parece una estafa, le envío un correo para que se comunique con usted.",
