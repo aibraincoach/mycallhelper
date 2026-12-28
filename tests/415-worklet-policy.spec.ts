@@ -121,6 +121,7 @@ test("with the production policy enforced, the worklet loads, the holder starts,
   expect(seen.worklet!.ok, "the worklet loaded").toBe(true);
   expect(seen.holder, "the holder starts").toBe(true);
   expect(seen.csp, "no security violation").toEqual([]);
+  console.log(`addModule ms: ${seen.worklet!.ms}`);
   await hear(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 10_000 });
 });
