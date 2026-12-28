@@ -22,6 +22,21 @@
   }
 }
 
+@media (min-width: 600px) {
+  .shell[data-has-calls="true"] {
+    /* Keep the viewport clip and extend the shell around the list's side room.
+       The content retains its original width and centered position. */
+    width: auto;
+    max-width: calc(720px + 2 * var(--space-2));
+    margin-inline: max(calc(-1 * var(--space-2)), calc((100% - 720px) / 2 - var(--space-2)));
+    padding-inline: var(--space-2);
+  }
+
+  .shell[data-has-calls="true"] .scrollArea {
+    margin-bottom: 0;
+  }
+}
+
 .topRow {
   flex: none;
   display: flex;
@@ -517,11 +532,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  /* 4px of room so the focus ring on the first/last row is not clipped, plus the
-     list fade's 24px at the top so the first row never starts half faded. The
-     last call clears the fade by the same 24px at the bottom. */
-  padding: calc(var(--space-1) + var(--space-3)) var(--space-1) var(--space-5);
-  margin: calc(-1 * (var(--space-1) + var(--space-3))) calc(-1 * var(--space-1)) calc(-1 * var(--space-1));
+  /* 8px of side room for the 6px focus ring, plus the list fade's 24px
+     at the top so the first row never starts half faded. The last call
+     clears the fade by the same 24px at the bottom. */
+  padding: calc(var(--space-1) + var(--space-3)) var(--space-2) var(--space-5);
+  margin: calc(-1 * (var(--space-1) + var(--space-3))) calc(-1 * var(--space-2)) calc(-1 * var(--space-1));
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
