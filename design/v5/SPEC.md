@@ -285,7 +285,9 @@ Build them from the V5 parts with today's words and actions. Same rules as every
 buttons, one size, main last on phones; laptop buttons under the card, phone buttons in the bottom bar.
 - **After the call** (waiting for the last check, held, open): the plain status card with today's words;
   while waiting, no buttons and no empty box where the count would be (the card hugs its words).
-- **Hung up after a STOP:** the STOP card stays as it is (a warning only leaves when the person acts);
+- **Hung up after a STOP** (only when the last check finds STOP after the call ended; when the person presses
+  "I hung up" on a STOP, they have acted, so today's after-call card and 5-second count stay, as a plain V5 card
+  with "Stay here" plain and "Open now" main): the STOP card stays as it is (a warning only leaves when the person acts);
   "I hung up" is gone, "Call Sarah" stays, and the way on is today's link to the saved call under it.
 - **Reconnecting while a warning shows:** the Be careful or STOP card stays exactly as it is; the
   reconnecting line goes in the top bar status ("Reconnecting…" in place of "Listening · 1:24").
