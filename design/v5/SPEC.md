@@ -301,3 +301,7 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
 - **Connecting:** the top bar status says "Connecting…" with no time. The time starts only once the app hears
   the call. "Not listening" and "Reconnecting…" also show no running time.
 - **Phone STOP:** the text wins over the board. The live words are hidden while STOP shows on a phone.
+- **STOP card contents, in order:** STOP; "Hang up now."; the reason; the caller's words as one plain line,
+  Body 20px, "They said: “…”" (no box, no label in capitals; left out when the words weren't heard on the call,
+  as #384); the helper email line if there is one; then the false alarm link. The caller's words also stay in
+  the notes. "Your notes are still below." goes: the notes are on screen beside or under the card.
