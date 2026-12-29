@@ -89,7 +89,7 @@ test("warnings replace it, and it comes back in calm until I said it", async ({ 
   for (const line of SAMPLE_LINES.slice(2)) await say(page, line);
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   await expect(card).toHaveCount(0);
-  await page.getByTestId("false-alarm").click();
+  await settledCallPress(page.getByTestId("false-alarm"));
   await expect(card).toBeVisible();
   await settledCallPress(page.getByTestId("said-it"));
   await expect(card).toHaveCount(0);
