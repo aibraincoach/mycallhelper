@@ -294,12 +294,16 @@ test.describe("345 STOP person line on a sample", () => {
     expect(posted, "samples never send the helper email").toBe(0);
   });
 
-  test("after hanging up the sample says Your call while the summary writes", async ({ page }) => {
+  test("after hanging up the sample ends listening and opens the practice page while the summary writes", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await routeChecks(page, sampleReply);
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let posts = 0;
     await page.route("**/api/summary", async (r) => {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      posts++;
+      await held;
       await r.fulfill({
         status: 200,
         contentType: "application/json",
@@ -314,8 +318,19 @@ test.describe("345 STOP person line on a sample", () => {
     await waitScripted(page);
     await driveToStop(page);
     await page.getByTestId("i-hung-up").click();
-    await expect(page.locator(".listen-title")).toHaveText("Your call", { timeout: 10_000 });
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
+    await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("practice-bar")).toContainText("That was a practice call");
+    await expect(page.getByTestId("call-more")).toBeVisible();
+    await expect(page.getByTestId("call-writing")).toHaveText("Writing your summary…");
+    await expect.poll(() => posts).toBe(1);
+    release();
+    await expect(page.getByTestId("call-writing")).toHaveCount(0);
+    await expect(page.getByTestId("call-title")).toHaveText("Sample call");
+    await expect(page.getByTestId("practice-bar")).toBeVisible();
+    expect(posts).toBe(1);
   });
 
   test("with a person who has no email: no person line", async ({ page }) => {
@@ -421,33 +436,36 @@ test.describe("345 STOP person line on a sample", () => {
       await driveToStop(page);
       await page.getByTestId("i-hung-up").click();
       await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-      // Each part on its own: scroll it into view, then it must sit fully
-      // inside the visible area, uncovered by anything fixed, with no
-      // sideways scroll. A cut-off Start button is an app fault.
-      for (const part of ["practiceLine1", "practiceStart"]) {
-        const m = await page.evaluate((sel) => {
-          const el = document.querySelector(`[data-testid="practice-bar"] [class*="${sel}"]`) as HTMLElement;
-          el.scrollIntoView({ block: "center", inline: "nearest" });
+      // The V5 practice card has a heading and body, with the Start action in
+      // the bottom bar. Each must be reachable whole and uncovered.
+      const parts = [
+        { name: "practice heading", selector: '[data-testid="practice-bar"] h2' },
+        { name: "practice body", selector: '[data-testid="practice-bar"] [data-v5-card] p' },
+        { name: "Start a real call", selector: '[data-call-action="start-real-call"]' },
+      ];
+      for (const part of parts) {
+        await expect(page.locator(part.selector)).toBeVisible();
+        const m = await page.evaluate(async sel => {
+          const el = document.querySelector<HTMLElement>(sel)!;
+          el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
           const r = el.getBoundingClientRect();
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          const hit = document.elementFromPoint(cx, cy);
-          const cover = hit && hit !== el && !el.contains(hit)
-            ? `${(hit as HTMLElement).tagName}.${((hit as HTMLElement).className as string) || ""}`.slice(0, 80)
-            : null;
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const start = document.querySelector<HTMLElement>('[data-call-action="start-real-call"]')!;
+          const dock = start.parentElement!;
+          const dockTop = getComputedStyle(dock).position === "fixed" && start !== el ? dock.getBoundingClientRect().top : innerHeight;
+          const headerBottom = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom;
           return {
-            top: Math.round(r.top),
-            bottom: Math.round(r.bottom),
-            vh: window.innerHeight,
-            cover,
-            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+            top: r.top, bottom: r.bottom, lowerEdge: dockTop, headerBottom,
+            covered: !hit || (hit !== el && !el.contains(hit)),
+            overflowX: document.documentElement.scrollWidth - innerWidth,
           };
-        }, part);
-        const cell = `${size.width}x${size.height} at 200% ${part}`;
-        expect(
-          m.overflowX <= 0 && m.top >= -1 && m.bottom <= m.vh + 1 && m.cover === null,
-          `${cell}: fully on screen and uncovered (top ${m.top}, bottom ${m.bottom} of ${m.vh}, cover ${m.cover}, overflowX ${m.overflowX})`,
-        ).toBe(true);
+        }, part.selector);
+        console.log("V5 practice fit", size.width, part.name, JSON.stringify(m));
+        expect(m.overflowX, `${part.name} no sideways scroll`).toBeLessThanOrEqual(0);
+        expect(m.top, `${part.name} clears top bar`).toBeGreaterThanOrEqual(m.headerBottom - 1);
+        expect(m.bottom, `${part.name} clears bottom bar`).toBeLessThanOrEqual(m.lowerEdge + 1);
+        expect(m.covered, `${part.name} uncovered`).toBe(false);
       }
     }
   });

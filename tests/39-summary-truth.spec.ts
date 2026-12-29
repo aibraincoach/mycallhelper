@@ -81,20 +81,28 @@ const warningSection = (page: Page) =>
 
 test.describe("R1 bank to-do (#75)", () => {
   test("scam warning, model gives no to-dos: bank to-do first, ticks and survives a reload", async ({ page }) => {
-    await putCall(page, record("r1-none", { title: "" }));
+    await putCall(page, record("r1-none", { title: "", about: [] }));
     await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [] });
     await openSummary(page, "r1-none", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
     await capture(page, "r1-stop-no-model-todos");
     await expect(todoItems(page).first()).toHaveText(BANK);
-    await todoItems(page).first().getByRole("checkbox").check();
+    // The new summary's actions settle for 600ms before accepting a press.
+    await page.waitForTimeout(650);
+    const checkbox = todoItems(page).first().getByRole("checkbox");
+    await checkbox.check();
+    await expect(checkbox).toBeChecked();
+    await checkbox.uncheck();
+    await expect(checkbox).not.toBeChecked();
+    await todoItems(page).first().getByText(BANK, { exact: true }).click();
+    await expect(checkbox).toBeChecked();
     await page.reload();
     await waitForHydration(page);
     await expect(todoItems(page).first().getByRole("checkbox")).toBeChecked();
   });
 
   test("model returns the bank sentence and two more: no duplicate, at most three generated", async ({ page }) => {
-    await putCall(page, record("r1-dup", { title: "" }));
+    await putCall(page, record("r1-dup", { title: "", about: [] }));
     await stubSummary(page, { verdict: "stop", reasons: [IN_CALL_REASON], todo: [BANK, "Call the phone company using the number on your bill.", "Tell Sarah.", "Change your password.", "Extra item."] });
     await openSummary(page, "r1-dup", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
@@ -121,7 +129,7 @@ test.describe("R1 bank to-do when the summary fails (#75)", () => {
   test.use({ allowedConsoleErrors: [/502 \(Bad Gateway\)/] });
 
   test("summary failed: the bank to-do is still there", async ({ page }) => {
-    await putCall(page, record("r1-failed", { title: "" }));
+    await putCall(page, record("r1-failed", { title: "", about: [] }));
     await stubSummary(page, "fail");
     await openSummary(page, "r1-failed", true);
     await expect(page.getByTestId("summary-failed")).toBeVisible();
@@ -201,7 +209,7 @@ test.describe("R2 read aloud (#76)", () => {
 
 test.describe("R3 warning signs are kept (#78)", () => {
   test("in-call STOP plus a summary that says ok keeps the in-call reasons", async ({ page }) => {
-    await putCall(page, record("r3-ok", { title: "" }));
+    await putCall(page, record("r3-ok", { title: "", about: [] }));
     await stubSummary(page, { verdict: "ok", reasons: [], todo: [] });
     await openSummary(page, "r3-ok", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
@@ -212,7 +220,7 @@ test.describe("R3 warning signs are kept (#78)", () => {
   });
 
   test("a made-up summary quote is dropped; a real one is kept", async ({ page }) => {
-    await putCall(page, record("r3-fake", { title: "" }));
+    await putCall(page, record("r3-fake", { title: "", about: [] }));
     await stubSummary(page, {
       verdict: "stop",
       reasons: [
@@ -231,7 +239,7 @@ test.describe("R3 warning signs are kept (#78)", () => {
 test.describe("#97 keep the reasons behind the verdict", () => {
   test("in-call STOP plus a Be careful summary with one real lesser sign lists both, in-call first", async ({ page }) => {
     const lesser = { quote: "Your account will be cut off today", why: "Rushing you." };
-    await putCall(page, record("r97-both", { title: "" }));
+    await putCall(page, record("r97-both", { title: "", about: [] }));
     await stubSummary(page, { verdict: "careful", reasons: [lesser], todo: [] });
     await openSummary(page, "r97-both", true);
     await expect(page.getByTestId("call-title")).toHaveText('Call from "the phone company"');
