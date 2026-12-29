@@ -49,6 +49,26 @@ async function seedCall(page: import("@playwright/test").Page, id: string, demo:
   );
 }
 
+async function trackSummaryScroll(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const events: unknown[] = [];
+    (window as any).__summaryScrollEvents = events;
+    const note = (kind: string, ...details: unknown[]) => events.push({ kind, y: scrollY, details });
+    const scrollTo = window.scrollTo.bind(window);
+    window.scrollTo = ((...args: any[]) => { note("window.scrollTo", ...args); return (scrollTo as any)(...args); }) as typeof window.scrollTo;
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (options) { note("scrollIntoView", this.getAttribute("data-testid") || this.tagName, options); return scrollIntoView.call(this, options); };
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) { note("focus", this.getAttribute("data-testid") || this.tagName, options); return focus.call(this, options); };
+    const router = (window as any).next?.router;
+    if (router) {
+      const replace = router.replace.bind(router);
+      router.replace = (...args: unknown[]) => { note("router.replace", ...args); return replace(...args); };
+    }
+    window.addEventListener("scroll", () => note("scroll event"), { passive: true });
+  });
+}
+
 test.describe("345 saved call titles", () => {
   test("title Sample call, meta drops Sample call, in both contrasts", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -469,6 +489,57 @@ test.describe("345 STOP person line on a sample", () => {
       }
     }
   });
+
+  test("a held sample summary can arrive while reading the practice body without moving it under the dock", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await stubSample(page);
+    let started = false;
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/summary", async route => { started = true; await held; await route.fallback(); });
+    try {
+      await page.goto(MY_CALLS);
+      await waitForHydration(page);
+      await clearCalls(page);
+      await page.reload();
+      await waitForHydration(page);
+      await wrapDemoReplace(page);
+      await page.getByTestId("try-sample-call").click();
+      await waitScripted(page);
+      await driveToStop(page);
+      await page.getByTestId("i-hung-up").click();
+      await expect(page.getByTestId("call-writing")).toBeVisible({ timeout: 20_000 });
+      await expect.poll(() => started).toBe(true);
+      const body = page.locator('[data-testid="practice-bar"] [data-v5-card] p');
+      await body.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+      await page.evaluate(() => document.fonts.ready);
+      const measure = () => body.evaluate(async el => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const rect = el.getBoundingClientRect();
+        const dock = document.querySelector('[data-call-action="start-real-call"]')!.parentElement!.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return { top: rect.top, bottom: rect.bottom, dock: dock.top, scroll: window.scrollY, uncovered: !!hit && (hit === el || el.contains(hit)) };
+      });
+      const before = await measure();
+      expect(before.scroll).toBeGreaterThan(0);
+      await expect(page).toHaveURL(/writing=1/);
+      await trackSummaryScroll(page);
+      expect(before.bottom).toBeLessThanOrEqual(before.dock);
+      expect(before.uncovered).toBe(true);
+      release();
+      await expect(page.getByTestId("call-writing")).toHaveCount(0);
+      await expect(page).toHaveURL(/\/call\?id=[^&]+$/);
+      const after = await measure();
+      const events = await page.evaluate(() => (window as any).__summaryScrollEvents);
+      console.log("V5 practice body across actual summary arrival and address replacement", JSON.stringify({ before, after, events }));
+      expect(after.bottom).toBeLessThanOrEqual(after.dock);
+      expect(after.uncovered).toBe(true);
+      expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(1);
+      expect(after.scroll).toBe(before.scroll);
+    } finally { release(); }
+  });
+
 });
 
 test.describe("345 real beside sample, English only", () => {
@@ -523,4 +594,47 @@ test.describe("345 real beside sample, English only", () => {
     await waitForHydration(page);
   });
 
+});
+
+
+test("a held real summary preserves the reader's scroll through writing address replacement", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.goto(MY_CALLS);
+  await waitForHydration(page);
+  await page.evaluate(async () => {
+    const db = (window as any).__myCallHelperDb;
+    await db.putCall({ id: "held-real-scroll", title: "Call from the bank", startTime: new Date().toISOString(), length: 60, about: [],
+      notes: ["A caller asked for a code."], fullText: "A caller asked for a code.", verdict: "stop", checked: true,
+      reasons: [{ quote: "A caller asked for a code.", why: "A real bank never asks for it." }], todoStates: {}, falseAlarm: false, hungUp: true });
+  });
+  let release!: () => void;
+  let started = false;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/summary", async route => {
+    started = true; await held;
+    await route.fulfill({ json: { ok: true, title: "Call from the bank", about: [], verdict: "stop", reasons: [], todo: [] } });
+  });
+  try {
+    await page.goto(`${APP}call?id=held-real-scroll&writing=1`);
+    await expect(page.getByTestId("call-writing")).toBeVisible();
+    await expect.poll(() => started).toBe(true);
+    const title = page.getByTestId("call-title");
+    await title.evaluate(el => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+    const measure = () => title.evaluate(async el => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      return { scroll: window.scrollY, top: el.getBoundingClientRect().top };
+    });
+    const before = await measure();
+    expect(before.scroll).toBeGreaterThan(0);
+    await trackSummaryScroll(page);
+    release();
+    await expect(page.getByTestId("call-writing")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/call\?id=held-real-scroll$/);
+    const after = await measure();
+    const events = await page.evaluate(() => (window as any).__summaryScrollEvents);
+    console.log("V5 real summary address replacement", JSON.stringify({ before, after, events }));
+    expect(after.scroll).toBe(before.scroll);
+    expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(1);
+  } finally { release(); }
 });

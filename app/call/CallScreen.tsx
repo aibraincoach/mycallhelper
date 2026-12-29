@@ -402,7 +402,7 @@ export function CallScreen() {
     const explicit = writingParam || saveRetryId === id;
     if (!explicit && (!normalSaveSettled || current.summary !== "owed")) return;
     if (current.summary === "writing" || current.summary === "done") {
-      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`);
+      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`, { scroll: false });
       return;
     }
     summaryStarted.current = id;
@@ -414,7 +414,7 @@ export function CallScreen() {
       finished = true;
       setWriting(false);
       setSaveRetryId(null);
-      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`);
+      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`, { scroll: false });
     };
     void (async () => {
       const saved = await waitForEndingSave(id);
