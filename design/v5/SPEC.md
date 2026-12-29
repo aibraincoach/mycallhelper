@@ -97,7 +97,7 @@ Board names in brackets.
 **Front page** (Front page, laptop and phone). One page at `/`; `/welcome` redirects to `/`.
 Display "I listen to your phone call and tell you if
 it sounds like a scam." (laptop 52/60 here only); Body line; buttons main "Try a sample call", plain
-"Start a real call"; Small "Free. No sign-in. I keep written notes on this device, never the sound of the call." Laptop: on the right, a flat card with the real call screen at
+"Start a real call"; Small "Free. No sign-in. I don't keep a recording. Your notes are saved on your device." Laptop: on the right, a flat card with the real call screen at
 STOP (built from the same components, not an image of a phone). Under it, to build trust: Title "Scams cost older people billions" and the three sourced figures
 already in `en.ts` (FBI via AARP $7.7 billion, FTC $2,210 median phone loss, CAFC 5 to 10%) as rows
 with dividers (figure in Display on the left, Body label and Small source link on the right; no
@@ -215,8 +215,16 @@ what you'd see on a scam call." (phone: "Not a real warning"). Inside is the rea
 size: on laptops the STOP card (420px wide, with no buttons) beside "What they said" and its five notes,
 the newest one in bold with its STOP tag; on phones the STOP card and the newest note only. ABOVE the
 frame: Display "Put the call on speaker. I'll listen and tell you if it sounds like a scam." (two lines
-on laptops, max 780px) with the Small "Free. No sign-in..." line, and the two 280px buttons stacked at
+on laptops, max 780px) with the Small "Free. No sign-in. I don't keep a recording..." line, and the two 280px buttons stacked at
 its right; on phones the sentence is Title size and the buttons sit in the pinned bottom bar (sample
 call last). At 1366x768 the buttons end at 248px from the top and the STOP card is fully in view. Then the figures, Who listens, Who made this, and the "If you've lost money"
 line, as before. The heading over the figures is "Scams cost older people billions" (the $7.7 billion
 covers all scams, not only phone calls). The example frame is never shown during a real call.
+
+## 9. Privacy and recording words stay as they are live (Dec 29)
+
+Until the owner decides (issue #583, AGY review via the PM), V5 uses the live words exactly:
+`privacyNotice.sent` and `privacyNotice.why` ("We need this information in order to protect you. ...")
+under "Who listens", `welcome.privacyLine` in the small line under the front-page sentence, and
+`recordingLine` "Just so you know, this call is being recorded." on Say this first. Any earlier V5
+rewording of these ("never the sound of the call") is withdrawn.
