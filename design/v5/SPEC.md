@@ -246,8 +246,8 @@ call, never over a STOP, never on the call screen. It is a notice, not a consent
   nonprofit in Alberta, Canada." + `privacyNotice.sent` verbatim. Small: "These companies may handle
   your call outside your country. Your notes stay on this device until you delete them." Link (Small
   bold) "Read the full privacy notice". Button "OK".
-- "OK" (or pressing the link) remembers the choice only in the place the PM approved; with no storage
-  allowed, it shows again on the next first page load of a visit.
+- "OK": in the EU, Iceland, Liechtenstein and Norway it is remembered only while the page is open, so the
+  notice shows again on the next visit. In British Columbia and Québec it is remembered on the device.
 
 **Full notice** (board "Full privacy notice, phone"; laptop is the same content in a 720px column):
 page `/privacy`, open to everyone, linked from the short notice, Help and the footer. Sections with
@@ -257,8 +257,14 @@ holdoncheckfirst.org/privacy) / What I keep, and why (with `privacyNotice.why` v
 it (`privacyNotice.sent` verbatim, then OpenAI, Fireworks or OpenAI as backup, Vercel, Resend and the
 helper) / Where it goes / How long it's kept / Your rights / If you're in the EU, Iceland, Liechtenstein
 or Norway / If you're in Québec. Québec visitors get the French version by default.
-**Open gaps, drawn as dashed "Waiting for:" boxes, to be filled from the planner's file:** how long each
-company keeps data; the EU legal basis for each use; how transfers are protected. Not drawn on purpose:
+How long it's kept lists, with "normally" (from each company's public documents): OpenAI misuse records
+up to 30 days, longer for legal or safety reasons; Fireworks keeps no words after a check except a store
+normally deleted within 24 hours; Vercel visit records 1 hour to 30 days, no calls on our server; Resend
+emails and records 30 days, the helper's address and their yes or no until removed. Transfers: OpenAI,
+Vercel and Resend publish contracts with the EU standard contractual clauses; Fireworks says it uses
+them too (never "every call is covered", never "an assessment was done"). **One open gap, a dashed
+"Waiting for:" box:** the EU legal basis for each use (with the owner). The English page links
+"Lire cet avis en français"; the French page links "Read this notice in English". Not drawn on purpose:
 any separate yes before a real call (open legal question).
 
 **French (Québec) and large text.** If the planner confirms Québec needs French, Québec visitors see the
