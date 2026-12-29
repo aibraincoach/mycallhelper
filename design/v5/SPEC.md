@@ -346,3 +346,24 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   then today's #328 line for the status as a Small muted hint, word for word (it says what still happens:
   STOP emails while waiting, "call them" after a no). Nothing under "said yes" beyond the email. All of this
   shows only when helper emails are switched on; with emails off the row is just the name and "Change".
+- **Saved call, order of sections:** Warning signs (only when there are any), What to do now, What was said
+  (today's short summary points, Body, plain list), then Everything said (right column on laptops; second view
+  on phones). Each section heading is Title 26px.
+- **What to do now checkboxes stay.** Each step is a 48px-tall row: a 24px box with a 2px `--c-control` border and
+  radius 4, then the step in Body. Ticked: box filled `--c-accent` with a white tick, words stay `--c-ink` (no
+  strike-through). The whole row is the hit area. Ticks are saved with the call, as today.
+- **Phone view switch (Summary / Everything said):** a two-part segmented control under the call title, full
+  width, 48px tall, radius 12, `--c-control` border; the selected part is filled `--c-ink` with white text. It is
+  navigation, not a button, so it does not count toward the two-button limit. "Start a real call" on a saved
+  sample is the one main button in the bottom bar.
+- **600 to 1023px wide:** one column with the same switch as phones.
+- **Phone STOP on short screens (under 600px tall, 175% text or more):** "Hang up now." must be whole in the
+  first view, never under "More below". The bottom bar keeps only "I hung up" (main). "Call Sarah" moves into
+  the STOP card as a white 56px full-width button under the caller's words (as on laptops). The rest scrolls.
+- **Saved sample call, top card:** plain white card, Title "That was a practice call", then one Body line with
+  the sample's result word in its tag colour, e.g. "In a real call, you'd have seen **STOP**." (STOP in
+  `--c-stop`, Be careful in `--c-careful-tag`). No red or amber card on a saved practice call.
+- **Rename with an empty name:** "Save changes" stays a normal main button, not greyed and not disabled.
+  Pressing it with an empty box keeps the dialog open, shows "Please enter a name." under the box (Small bold,
+  `--c-stop`, linked to the box with aria-describedby) and puts focus back in the box. The line goes as soon
+  as a letter is typed.
