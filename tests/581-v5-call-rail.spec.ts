@@ -58,6 +58,7 @@ for (const size of [{ width:844, height:390 }, { width:740, height:360 }, { widt
     await settledCallPress(page.getByTestId('said-it'));
     await expect(page.getByTestId('tip-card')).toBeVisible();
     for (const step of [0,1,2,3,4]) expect.soft(await railFit(page, 'tip-card', step, 'stop-listening')).toEqual(end[step]);
+    await expect.poll(() => page.getByTestId('listening-pill').innerText()).toMatch(/^Listening\n\d+:\d{2}$/);
     await page.evaluate(() => window.__myCallHelperScript!.problem('d'));
     for (const step of [0,1,2,3,4]) expect.soft(await railFit(page, 'problem-d', step, 'stop-listening')).toEqual(end[step]);
     await expect(page.getByTestId('listening-status')).toHaveText('Not listening');
@@ -132,7 +133,8 @@ for (const size of [{width:844,height:390},{width:740,height:360},{width:1366,he
       await expect(page.getByTestId('after-card')).toBeVisible();
       release();
       await expect(page.getByTestId('status-stop')).toContainText("Don't call them back.");
-      for (const step of [0,1,2,3,4]) await railFit(page,'status-stop',step);
+      for (const step of [0,1,2,3,4]) await railFit(page,'status-stop',step,'after-see');
+      await expect(page.getByTestId('after-see')).toHaveAttribute('data-v5-button','plain');
       await expect(page.getByTestId('top-bar-help')).toBeVisible();
       await expect(page.getByTestId('after-see')).toBeInViewport({ratio:0.99});
       await expect(page.getByTestId('stop-call')).toHaveCount(helper ? 1 : 0);
@@ -175,6 +177,10 @@ for (const size of [{width:844,height:390},{width:740,height:360},{width:1366,he
     hold=new Promise<void>(resolve => { release=resolve; });
     await page.reload();
     await expect(page.getByTestId('listening-status')).toHaveText('Reconnecting…');
+    const heading = page.getByTestId('status-stop').getByRole('heading');
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveCSS('outline-style','none');
+    await expect(heading).toHaveCSS('box-shadow','none');
     for (const step of [0,1,2,3,4]) await railFit(page,'status-stop',step,'i-hung-up');
     await expect(page.getByTestId('listening-timer')).toHaveCount(0);
     await page.screenshot({path:testInfo.outputPath(`side-rail-reconnecting-${size.width}x${size.height}-200.png`)});
@@ -200,4 +206,31 @@ test('V5 short-wide real check outage stays visible at 740x360 200%', async ({pa
   failing=false;
   await page.getByTestId('not-checking-try-again').click();
   await expect(page.getByTestId('listening-problem-status')).toHaveText('Listening');
+});
+
+test('V5 late STOP no-helper summary fallback follows fit, not text scale, and stays while reading', async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  await seedSettings(page,{textStep:4,contrast:'normal'});
+  await routeChecks(page,sampleReply);
+  let release!:()=>void;
+  const hold=new Promise<void>(r=>{release=r;});
+  await page.route('**/api/check',async route=>{if(String(route.request().postDataJSON()?.text).includes('Read me the code'))await hold;await route.fallback();});
+  await openScripted(page,{helper:null});
+  await say(page,SAMPLE_LINES[0]);await expect(page.getByTestId('note').last()).toBeVisible();
+  await say(page,SAMPLE_LINES[4]);await page.getByTestId('stop-listening').click();
+  await expect(page.getByTestId('after-card')).toBeVisible();release();
+  const card=page.getByTestId('status-stop'),bar=page.getByTestId('listen-bar'),summary=page.getByTestId('after-see');
+  await expect(card).toContainText("Don't call them back.");
+  await expect(bar).toHaveCount(0);
+  await expect(card.getByTestId('after-see')).toBeVisible();
+  const body=page.locator('[data-listening-body]');
+  await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await expect(bar).toHaveCount(0);await expect(card.getByTestId('after-see')).toBeVisible();
+  await page.evaluate(()=>{document.documentElement.dataset.textStep='3';});
+  await expect(bar.getByTestId('after-see')).toHaveAttribute('data-v5-button','plain');
+  await page.evaluate(()=>{document.documentElement.dataset.textStep='4';});
+  await expect(bar).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
+  await expect(bar.getByTestId('after-see')).toHaveAttribute('data-v5-button','plain');
+  await expect(summary).toBeInViewport({ratio:0.99});
 });

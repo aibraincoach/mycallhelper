@@ -264,7 +264,7 @@ test.describe("380 last words", () => {
     expect(log.length).toBe(before);
   });
 
-  test("hanging saves: a last STOP is visible, its email goes once, and opening waits for the save", async ({ page }) => {
+  test("hanging saves: a last STOP is visible, its email goes once, and opening has a save deadline", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
     let posts = 0;
@@ -284,8 +284,7 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-see")).toBeVisible();
     await expect.poll(() => posts).toBe(1);
     await settledCallPress(page.getByTestId("after-see"));
-    await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/listening/);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 6000 });
     expect(posts).toBe(1);
   });
 
@@ -305,8 +304,7 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("after-stay")).toBeVisible();
     await settledCallPress(page.getByTestId("after-open"));
-    await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/listening/);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 6000 });
   });
 
   test("hanging saves: already STOP exposes the buttons at once and sends no check", async ({ page }) => {
@@ -322,8 +320,9 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-card")).toBeVisible();
     await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 2_000 });
     await expect(page.getByTestId("after-stay")).toBeVisible();
-    await page.waitForTimeout(5_500);
+    await page.waitForTimeout(1000);
     await expect(page).toHaveURL(/\/listening/);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 8000 });
     expect(log).toHaveLength(before);
   });
 
@@ -412,7 +411,7 @@ test.describe("380 last words", () => {
     }
   });
 
-  test("already STOP: the 5 s count does not open the saved call before the save settles", async ({ page }) => {
+  test("already STOP: the 5 s countdown opens even while the save is still in flight", async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await routeChecks(page, sampleReply);
@@ -430,10 +429,10 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 2_000 });
     await expect(page.getByTestId("after-stay")).toBeVisible();
-    await page.waitForTimeout(5_500);
+    await page.waitForTimeout(1000);
     await expect(page).toHaveURL(/\/listening/);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 8000 });
     await page.evaluate(() => (window as unknown as { __releaseFinish?: () => void }).__releaseFinish?.());
-    await page.waitForURL(/\/call\?id=/, { timeout: 15_000 });
   });
 
   test("no helper: the trust line stands once, and See the summary opens the saved call", async ({ page }) => {
@@ -470,9 +469,11 @@ test.describe("380 last words", () => {
     const call = bar.getByTestId("stop-call");
     await expect(call).toHaveAttribute("data-v5-button", "stop-plain");
     await expect(call).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    await expect(see).toHaveCSS("text-decoration-line", "underline");
+    await expect(see).toHaveAttribute("data-v5-button", "plain");
+    await expect(see).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(see).toHaveCSS("border-radius", "12px");
     expect((await call.boundingBox())!.height).toBeGreaterThanOrEqual(56);
-    expect((await see.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect((await see.boundingBox())!.height).toBeGreaterThanOrEqual(56);
     expect((await see.boundingBox())!.y).toBeGreaterThanOrEqual((await call.boundingBox())!.y + (await call.boundingBox())!.height);
     await settledCallPress(page.getByTestId("after-see"));
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
@@ -704,7 +705,8 @@ test.describe("380 last words", () => {
         await expect(page.getByTestId("after-see")).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(400);
-        const measure = await page.getByTestId("listen-bar").evaluate((bar) => {
+        const measure = await page.evaluate(() => {
+          const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
           const textRects = (el: HTMLElement) => {
             const range = document.createRange();
             const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -730,13 +732,13 @@ test.describe("380 last words", () => {
           };
           const see = measureText(document.querySelector<HTMLElement>('[data-testid="after-see"]')!);
           const other = measureText(document.querySelector<HTMLElement>('[data-testid="stop-call"], [data-testid="stop-call-trust"]')!);
-          const css = getComputedStyle(bar);
+          const css = bar ? getComputedStyle(bar) : null;
           const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
           const card = body.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
           const viewport = body.getBoundingClientRect();
           return {
             see, other,
-            barWidth: bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight),
+            barWidth: bar && css ? bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) : null,
             stopVisible: card.querySelector(".stop-word")!.getBoundingClientRect().bottom <= viewport.bottom,
             instructionVisible: card.querySelector(".stop-line")!.getBoundingClientRect().bottom <= viewport.bottom,
             instructionBottom: card.querySelector(".stop-line")!.getBoundingClientRect().bottom,
@@ -755,22 +757,37 @@ test.describe("380 last words", () => {
         else {
           const bar = page.getByTestId("listen-bar");
           const card = page.getByTestId("status-stop");
-          await expect(bar.getByTestId(helper ? "stop-call" : "after-see")).toBeVisible();
-          await expect(card.getByTestId(helper ? "after-see" : "stop-call-trust")).toBeVisible();
+          if (!helper && step === 4) {
+            await expect(bar).toHaveCount(0);
+            await expect(card.getByTestId("after-see")).toBeVisible();
+            await expect(card.getByTestId("stop-call-trust")).toBeVisible();
+          } else {
+            await expect(bar.getByTestId(helper ? "stop-call" : "after-see")).toBeVisible();
+            await expect(card.getByTestId(helper ? "after-see" : "stop-call-trust")).toBeVisible();
+          }
           expect(measure.scrollTop).toBe(0);
           await page.screenshot({ path: testInfo.outputPath(`late-stop-${helper ? "helper" : "no-helper"}-320x568-${100 + step * 25}.png`), animations: "disabled" });
           expect(measure.instructionVisible).toBe(true);
         }
         if (helper) {
           expect(measure.other.height).toBeGreaterThanOrEqual(56);
-          expect(measure.other.width).toBeCloseTo(measure.barWidth, 0);
+          expect(measure.other.width).toBeCloseTo(measure.barWidth!, 0);
           expect(measure.other.radius).toBe(12);
         } else {
           await expect(page.getByTestId("stop-call-trust")).toHaveCount(1);
         }
         expect(measure.stopVisible).toBe(true);
-        await expect(page.getByTestId("after-see")).toBeEnabled();
-        await settledCallPress(page.getByTestId("after-see"));
+        const summary = page.getByTestId("after-see");
+        await expect(summary).toBeEnabled();
+        if (step < 3 || (!helper && step === 3)) {
+          await expect(summary).toHaveAttribute("data-v5-button", "plain");
+          expect(measure.see.width).toBeCloseTo(measure.barWidth!, 0);
+        } else {
+          await expect(summary).not.toHaveAttribute("data-v5-button", "plain");
+          await expect(summary).toHaveCSS("text-decoration-line", "underline");
+          await expect(summary).toHaveCSS("color", "rgb(255, 255, 255)");
+        }
+        await settledCallPress(summary);
         await expect(page).toHaveURL(/\/call\?id=/);
       });
     }

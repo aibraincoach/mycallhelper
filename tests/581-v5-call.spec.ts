@@ -237,7 +237,7 @@ test("V5 late STOP remains visible after the last check, with the saved-call lin
 });
 
 
-test("V5 remains Checking until a check answers, then Not checking after 20s", async ({ page }, testInfo) => {
+for (const reminder of [false, true]) test(`V5 first check timeout reaches top bar in ${reminder ? "Say this first" : "calm"}`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install();
   let release!: () => void;
@@ -245,17 +245,32 @@ test("V5 remains Checking until a check answers, then Not checking after 20s", a
   await routeChecks(page, sampleReply);
   let requestSeen = false;
   await page.route("**/api/check", async route => { requestSeen = true; await hold; await route.fallback(); });
-  await openScripted(page, { helper: SARAH });
-  const card = page.getByTestId("tip-card");
-  await expect(card).toContainText("Checking…");
+  await openScripted(page, { helper: SARAH, reminder });
+  const card = page.getByTestId(reminder ? "recording-reminder" : "tip-card");
+  await expect(card).toBeVisible();
+  if (!reminder) await expect(card).toContainText("Checking…");
   await say(page, SAMPLE_LINES[0]);
   await expect.poll(() => requestSeen).toBe(true);
+  // Keep the 25-second transport failure from satisfying the independent
+  // 20-second first-check warning. Both timers otherwise run while assertions retry.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
   await page.clock.fastForward(20_000);
-  await expect(card).toContainText("Not checking");
-  await expect(card).not.toContainText("No warning signs");
-  await page.screenshot({ path: testInfo.outputPath("not-checking-390x844-100.png"), animations: "disabled" });
+  if (!reminder) {
+    await expect(card).toContainText("Not checking");
+    await expect(card).not.toContainText("No warning signs");
+  }
+  const header = page.getByTestId("top-bar");
+  await expect(header.getByTestId("listening-status")).toHaveText("Not checking", { timeout: 2000 });
+  await expect(page.getByTestId("problem-d")).toHaveCount(0);
+  await expect(header.getByTestId("listening-problem-status")).toHaveText("Not checking");
+  await expect(header.locator(".v4-mark-bang")).toBeVisible();
+  await expect(header.getByTestId("listening-timer")).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath(`not-checking-${reminder ? "reminder-" : ""}390x844-100.png`), animations: "disabled" });
   release();
-  await expect(card).toContainText("No warning signs yet");
+  await page.clock.resume();
+  await expect(header.getByTestId("listening-problem-status")).toHaveText("Listening");
+  await expect(header.getByTestId("listening-timer")).toBeVisible();
+  if (!reminder) await expect(card).toContainText("No warning signs yet");
 });
 
 test("V5 restored warning remains while reconnecting, with no running timer", async ({ page }, testInfo) => {
@@ -282,6 +297,9 @@ test("V5 restored warning remains while reconnecting, with no running timer", as
   await expect(page.getByTestId("stop-why")).toHaveText(reason);
   const header = page.getByTestId("top-bar");
   await expect(header.getByTestId("listening-status")).toHaveText("Reconnecting…");
+  await expect(stop.getByRole("heading")).toBeFocused();
+  await expect(stop.getByRole("heading")).toHaveCSS("outline-style", "none");
+  await expect(stop.getByRole("heading")).toHaveCSS("box-shadow", "none");
   await expect(header.getByTestId("listening-timer")).toHaveCount(0);
   await expect(header).toHaveAttribute("data-status-wrap", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

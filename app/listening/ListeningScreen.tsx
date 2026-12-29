@@ -12,7 +12,7 @@ import type { Hearing } from "@/lib/listening/hearing";
 import { startListening, type Listening } from "@/lib/listening/listen";
 import { preloadEarlyAudioWorklet } from "@/lib/listening/early-audio";
 import { CHECK_TIMEOUT_MS, createCheckClient, type CheckClient } from "@/lib/listening/check-client";
-import { PROBLEMS, type ListeningProblemKind } from "@/lib/listening/problems";
+import type { ListeningProblemKind } from "@/lib/listening/problems";
 import { endCall, newListeningWrites, summaryUrl } from "@/lib/listening/end-call";
 import { listeningBarStore } from "@/lib/listening/top-bar-store";
 import { INITIAL_LEVEL_STATE, callOutcome, cardReason, shownNotes, type LevelState } from "@/lib/listening/level";
@@ -254,7 +254,6 @@ export function ListeningScreen() {
     };
   }, [callEnded, connectPhase, connectRetrying, t.listening.v4.notListening]);
   const hungUpAtEndRef = useRef(false);
-  const saveDoneRef = useRef<Promise<void> | null>(null);
   const [endSettled, setEndSettled] = useState(false);
   const [pendingExit, setPendingExit] = useState<string | null>(null);
   const pendingExitRef = useRef<string | null>(null);
@@ -272,6 +271,8 @@ export function ListeningScreen() {
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
   const [phoneLayout, setPhoneLayout] = useState(false);
+  const [callViewport, setCallViewport] = useState("");
+  const [lateSummaryFit, setLateSummaryFit] = useState<{ viewport: string; inCard: boolean } | null>(null);
   const [wideCall, setWideCall] = useState(false);
   const [sideRail, setSideRail] = useState(false);
   const [shortLargePhone, setShortLargePhone] = useState(false);
@@ -284,6 +285,7 @@ export function ListeningScreen() {
     const shortLaptop = window.matchMedia("(min-width: 600px) and (max-height: 699.98px)");
     const update = () => {
       setPhoneLayout(query.matches);
+      setCallViewport(`${window.innerWidth}x${window.innerHeight}:${document.documentElement.dataset.textStep ?? 0}`);
       setWideCall(wide.matches && !rail.matches);
       setSideRail(rail.matches);
       const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
@@ -292,6 +294,7 @@ export function ListeningScreen() {
     };
     update();
     query.addEventListener("change", update);
+    window.addEventListener("resize", update);
     wide.addEventListener("change", update);
     rail.addEventListener("change", update);
     short.addEventListener("change", update);
@@ -300,6 +303,7 @@ export function ListeningScreen() {
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     return () => {
       query.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
       wide.removeEventListener("change", update);
       rail.removeEventListener("change", update);
       short.removeEventListener("change", update);
@@ -334,6 +338,8 @@ export function ListeningScreen() {
   const [wordsHeard, setWordsHeard] = useState(false);
   const wordsHeardRef = useRef(false);
   const [checkWaitOver, setCheckWaitOver] = useState(false);
+  const notChecking = !checkAnswered && wordsHeard && checkWaitOver;
+  const checking = !checkAnswered && !notChecking;
   const checkWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesWrittenRef = useRef(0);
   /** Issue 242: seconds from the call start for each note, aligned with its index. */
@@ -451,13 +457,16 @@ export function ListeningScreen() {
   const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Slice 47: say the problem's title (again) through the bar's status line. Emptied first, so
   // the same words are announced again; nothing is said if the problem has cleared meanwhile.
-  const reannounce = useCallback(() => {
+  const reannounce = useCallback((fallback?: string) => {
     if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
     setAnnouncement("");
     announceTimerRef.current = setTimeout(() => {
       announceTimerRef.current = null;
       const kind = shownProblemRef.current;
-      if (kind) setAnnouncement(PROBLEMS[kind].title);
+      if (kind) {
+        const words = tRef.current.listening.v4;
+        setAnnouncement(kind === "d" && problemSourceRef.current === "check" ? words.notChecking : words.notListening);
+      } else if (fallback) setAnnouncement(fallback);
     }, 150);
   }, []);
   // Slice 47 (review 52 F1/F2): the retry has an answer. Success has already cleared the
@@ -712,9 +721,10 @@ export function ListeningScreen() {
       connectRetryTimerRef.current = null;
       connectRetryingRef.current = false;
       setConnectRetrying(false);
+      if (!ok) reannounce(tRef.current.listening.v4.notListening);
     }
     return ok;
-  }, [connect, router]);
+  }, [connect, router, reannounce]);
 
   // Issue 144: "Try again" after the phone cut the microphone off (state f): the
   // same call carries on with a fresh microphone and a new session; notes and
@@ -926,7 +936,7 @@ export function ListeningScreen() {
       if (waitingForLastWords) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
       }
-      saveDoneRef.current = endCall({
+      const saveDone = endCall({
         hungUp,
         router,
         // A late save must not clear the key of a newer call.
@@ -956,8 +966,8 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
-      // Opening the summary awaits saveDoneRef, but the last-check result must
-      // be visible as soon as it is known, even when saving never settles.
+      // The last-check result must be visible as soon as it is known, even
+      // while storage is still saving the call.
       if (waitingForLastWords) {
         if (levelRef.current.level === "stop") {
           // A late warning takes precedence over an exit requested during the last check.
@@ -969,7 +979,17 @@ export function ListeningScreen() {
           setAfterCall((a) => (a ? { ...a, waiting: false, warning: levelRef.current.level !== "ok" } : a));
         }
       }
-      try { await saveDoneRef.current; } finally { setEndSettled(true); }
+      // Start this independent save deadline only after the last check has
+      // answered or timed out. A hung write may finish after navigation.
+      let saveTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([saveDone, new Promise<void>(resolve => { saveTimer = setTimeout(resolve, 3000); })]);
+      } catch {
+        // The caller can leave even when the device cannot save the call.
+      } finally {
+        if (saveTimer !== undefined) clearTimeout(saveTimer);
+        setEndSettled(true);
+      }
     },
     [router, requestEndedNavigate],
   );
@@ -1416,18 +1436,16 @@ export function ListeningScreen() {
     };
   }, [ready, stopped]);
 
-  // Slice 47 (issue 149): the bar's status line says a problem that starts during Be careful or
-  // STOP once (the card waits for calm then). At calm the card shows the title itself. Clearing
-  // says nothing.
+  // The primary live status announces changes to the status. The retry region
+  // is reserved for a failed retry, so the same words can be announced again.
   useEffect(() => {
-    if (!shownProblem) {
+    if (!shownProblem && connectPhase !== "failed") {
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       announceTimerRef.current = null;
       setAnnouncement("");
       return;
     }
-    if (levelRef.current.level !== "ok") setAnnouncement(PROBLEMS[shownProblem].title);
-  }, [shownProblem]);
+  }, [shownProblem, connectPhase]);
 
   // STOP: "I hung up" in the panel is the one way out (packet §4.6).
   // Slice 47: the pill shows a problem at every level, and the bar's status line its words.
@@ -1451,6 +1469,7 @@ export function ListeningScreen() {
     const connectingOn = !callEnded && connectPhase === "connecting";
     const connectFailedOn = !callEnded && connectPhase === "failed";
     const problemOn = callEnded ? null : shownProblem;
+    const notCheckingOn = !callEnded && notChecking;
     const announcementOn = callEnded ? "" : announcement;
     // Issue 382: while reconnecting or after a failed reconnect with a restored warning, the
     // pill says "Not listening".
@@ -1459,6 +1478,7 @@ export function ListeningScreen() {
       bar &&
       (!!bar.stopShowing !== stopShowing ||
         (bar.problem ?? null) !== problemOn ||
+        !!bar.notChecking !== notCheckingOn ||
         !!bar.notHearing !== notHearingOn ||
         (bar.problemAnnouncement ?? "") !== announcementOn ||
         !!bar.stopped !== stoppedOn ||
@@ -1473,6 +1493,7 @@ export function ListeningScreen() {
         ...bar,
         stopShowing,
         problem: problemOn,
+        notChecking: notCheckingOn,
         notHearing: notHearingOn,
         problemAnnouncement: announcementOn,
         stopped: stoppedOn,
@@ -1484,7 +1505,7 @@ export function ListeningScreen() {
         level: levelState.level,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded]);
+  }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;
@@ -1665,11 +1686,19 @@ export function ListeningScreen() {
         },
       };
   const listeningProblem = problemShowing ? problemNow : null;
-  const hadSaidFocus = typeof document !== "undefined" && document.activeElement?.getAttribute("data-testid") === "said-it";
+  const focusedUpper = typeof document !== "undefined" && document.activeElement instanceof HTMLElement && document.activeElement.closest(".v5-upper-slot")
+    ? document.activeElement : null;
+  const focusedUpperAction = focusedUpper?.dataset.callAction;
   useLayoutEffect(() => {
-    if (hadSaidFocus && (!showReminder || problemShowing || quietCard)) {
-      rootRef.current?.querySelector<HTMLElement>('[data-testid="warning-space"] h2')?.focus({ preventScroll: true });
-    }
+    if (!focusedUpper || !focusedUpperAction) return;
+    if (focusedUpper.isConnected && focusedUpper.dataset.callAction === focusedUpperAction) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== focusedUpper) return;
+    // If a resize relocated the same action, keep its focus. If the action
+    // disappeared or was replaced by another action, focus the current heading.
+    const sameAction = rootRef.current?.querySelector<HTMLElement>(`[data-call-action="${focusedUpperAction}"]`);
+    const heading = rootRef.current?.querySelector<HTMLElement>('[data-testid="warning-space"] h2');
+    (sameAction ?? heading)?.focus({ preventScroll: true });
   });
   const helperName = helperRecordRef.current?.name?.trim() || helper?.name || t.summary.yourHelper;
   const helperCanEmail =
@@ -1748,16 +1777,13 @@ export function ListeningScreen() {
     const id = setTimeout(() => setAfterCall((a) => (a && !a.held ? { ...a, count: a.count - 1 } : a)), 1000);
     return () => clearTimeout(id);
   }, [afterCall, pageVisible, pendingExit]);
-  // Opening the summary: brief "Opening your summary…", then navigate only once the save
-  // has landed (a summary never opens on a half-saved call). Cancelled on unmount/change.
+  // Opening the summary: wait for the last check and bounded save, keeping
+  // the brief opening state. The existing bounded STOP email send can finish.
   useEffect(() => {
-    if (!afterCall?.opening || pendingExit) return;
+    if (!afterCall?.opening || pendingExit || !endSettled || stopEmailPendingRef.current) return;
     let cancelled = false;
     void (async () => {
-      await Promise.all([
-        saveDoneRef.current ?? Promise.resolve(),
-        new Promise((r) => setTimeout(r, 400)),
-      ]);
+      await new Promise((r) => setTimeout(r, 400));
       if (cancelled) return;
       listeningBarStore.set(null);
       // Issue 345: the sample's back arrow goes where the sample started.
@@ -1767,7 +1793,7 @@ export function ListeningScreen() {
     return () => {
       cancelled = true;
     };
-  }, [afterCall, router, pendingExit]);
+  }, [afterCall, router, pendingExit, endSettled, stopEmailSending]);
 
   // Issue 424: a warning is never off screen. The card and the notes can share one scroll, so
   // when the level changes to Be careful or STOP, or a problem card comes (issue 432), go back
@@ -1795,7 +1821,29 @@ export function ListeningScreen() {
     settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     body.addEventListener("scroll", update, { passive: true });
     return () => { resize.disconnect(); settings.disconnect(); body.removeEventListener("scroll", update); };
-  }, [cleared, phoneLayout, wideCall, sideRail]);
+  }, [cleared, phoneLayout, wideCall, sideRail, afterStop]);
+
+  const callablePerson = personSet && !!helper?.phone;
+  const lateSummaryInCard = afterStop && phoneLayout && !callablePerson && lateSummaryFit?.viewport === callViewport && lateSummaryFit.inCard;
+  useLayoutEffect(() => {
+    if (!afterStop || !phoneLayout || callablePerson) {
+      if (lateSummaryFit) setLateSummaryFit(null);
+      return;
+    }
+    if (lateSummaryFit?.viewport === callViewport) return;
+    const body = bodyRef.current;
+    const instruction = body?.querySelector<HTMLElement>(".stop-line");
+    if (!body || !instruction) return;
+    body.scrollTop = 0;
+    // Account for the scroll cue in the candidate layout before measuring.
+    // The state update is flushed in this layout pass, before the warning paints.
+    const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
+    if (large && body.scrollHeight > body.clientHeight + 2 && !moreBelow) {
+      setMoreBelow(true);
+      return;
+    }
+    setLateSummaryFit({ viewport: callViewport, inCard: instruction.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom });
+  }, [afterStop, phoneLayout, callablePerson, callViewport, lateSummaryFit, moreBelow]);
 
   if (!cleared) return null;
 
@@ -1805,8 +1853,6 @@ export function ListeningScreen() {
   const connecting = connectPhase === "connecting";
   const connectFailed = connectPhase === "failed";
   const reminderShowing = showReminder && !problemShowing && !quietCard;
-  const checking = !checkAnswered && !(wordsHeard && checkWaitOver);
-  const notChecking = !checkAnswered && wordsHeard && checkWaitOver;
   const showStatus = connected || restoredWarning || callEnded;
   const shortStop = !sideRail && (shortLargePhone || shortLargeLaptop) && stopShowing && showStatus && !afterCall && !afterStop;
   const shortLateStop = shortLargePhone && afterStop;
@@ -1816,11 +1862,13 @@ export function ListeningScreen() {
     <Button kind="stop-plain" data-call-action="call-helper" href={`tel:${helper.phone.replace(/[^+\d]/g, "")}`} data-testid="stop-call">{a.stop.call.short}{splitFirstName(helper.name).first}</Button>
   ) : null;
   const hangUp = <Button kind="stop-main" data-call-action="end" data-end-alt={t.topBar.stopListening} onClick={() => void endListening(true)} busyLabel={saving ? <span className="v5-end-label">{a.stop.saving}</span> : undefined} data-testid="i-hung-up"><span className="v5-end-label">{a.stop.hungUp}</span></Button>;
-  const showSummary = <button type="button" className={`v5-call-link v5-after-see${shortLateStop && callHelper ? " v5-stop-link v5-late-summary-link" : ""}`} data-call-action="after-see" data-testid="after-see" onClick={openAfterStopSummary}>{t.listening.v4.after.seeSummary}</button>;
+  const showSummary = (shortLateStop && callHelper) || lateSummaryInCard
+    ? <button type="button" className="v5-call-link v5-stop-link v5-late-summary-link" data-call-action="after-see" data-testid="after-see" onClick={openAfterStopSummary}>{t.listening.v4.after.seeSummary}</button>
+    : <Button kind="plain" data-call-action="after-see" data-testid="after-see" onClick={openAfterStopSummary}>{t.listening.v4.after.seeSummary}</Button>;
 
   let controls;
   if (afterStop) {
-    controls = shortLateStop ? (callHelper || showSummary) : <>{callHelper}{!callHelper && !wideCall && !sideRail && <p data-testid="stop-call-trust">{a.stop.callSomeone}</p>}{showSummary}</>;
+    controls = lateSummaryInCard ? null : shortLateStop ? (callHelper || showSummary) : <>{callHelper}{!callHelper && !wideCall && !sideRail && <p data-testid="stop-call-trust">{a.stop.callSomeone}</p>}{showSummary}</>;
   } else if (afterCall) {
     if (!afterCall.waiting) {
       const open = () => {
@@ -1850,11 +1898,7 @@ export function ListeningScreen() {
     } else if (listeningProblem) {
       upper = <Button kind="main" data-call-action="try-again" onClick={listeningProblem.onTryAgain} busyLabel={listeningProblem.busy ? t.problems.tryingAgain : undefined} data-testid="listening-try-again">{t.problems.tryAgain}</Button>;
     } else if (reminderShowing) {
-      upper = <Button kind="main" data-call-action="said-it" onClick={() => {
-        const hadFocus = document.activeElement?.getAttribute("data-testid") === "said-it";
-        onSaidIt();
-        if (hadFocus) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="tip-card"]')?.focus({ preventScroll: true }));
-      }} data-testid="said-it">{a.saidIt}</Button>;
+      upper = <Button kind="main" data-call-action="said-it" onClick={onSaidIt} data-testid="said-it">{a.saidIt}</Button>;
     }
     controls = <>{upper && <div key="upper" className="v5-upper-slot">{upper}</div>}<div key="end" className="v5-end-slot">{stopShowing ? hangUp : stopListening}</div></>;
   } else if (connectFailed) {
@@ -1886,7 +1930,7 @@ export function ListeningScreen() {
               personSet={personSet} stopEmail={stopEmail} showReminder={reminderShowing} justSaid={justSaid} quiet={quietCard}
               checking={checking} notChecking={notChecking} onFalseAlarm={onFalseAlarm} saving={saving} after={afterCall} afterHangUp={afterStop} pendingExit={pendingExit}
               stopActions={shortStop && callHelper ? <div className="v5-call-actions v5-stop-actions v5-short-stop-actions">{callHelper}</div> : undefined}
-              lateTrust={(shortLateStop || (wideCall || sideRail) && afterStop) && !callHelper} lateSummary={shortLateStop && callHelper ? showSummary : undefined} />
+              lateTrust={(shortLateStop || lateSummaryInCard || (wideCall || sideRail) && afterStop) && !callHelper} lateSummary={(shortLateStop && callHelper) || lateSummaryInCard ? showSummary : undefined} />
           ) : (
             <>
               {connecting ? (
