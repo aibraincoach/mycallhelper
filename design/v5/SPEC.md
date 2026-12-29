@@ -466,3 +466,20 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   3. No press area is ever smaller than 24px high. If 24px doesn't fit, the layout adds space between them instead (8px steps) until it does.
 - **"This is a false alarm":** it gets the 48px area too, because a small target is harder to press on purpose. It is kept from being pressed by mistake by distance and time, not by size: its press area starts at least 24px away from the press area of any button, in the red card and in the fixed slots; and like every new control it ignores presses for 600ms after STOP appears. It never sits in the end slot or the upper slot.
 - **Saved call on short screens (under 600px tall, 175% text or more):** no pinned bar, the same as the short-screen rule for the start pages. The buttons that would be pinned ("Start a real call" on a saved sample call, and any other bar button) go in the page, right after the top card and before the call's title, with 16px between them. The top card's heading stays at its size. "More below" then follows the usual rules for a page without a bar. Built in step 5.
+
+### Helper answer page (/helper/confirm), built in step 5
+- **Follows:** the microphone step. It has one 640px reading column, Display title, Body line, buttons, and no card except the problem card. The visitor isn't an app user, so it has no example, no list and no step counter.
+- **Top bar:** the mark and "My Call Helper" as plain text, not a link, so the helper can't land in someone else's app by mistake. On the right, only "Text size". No "Help": Help is about using the app.
+- **Buttons:** the same as the front page. Phones: pinned bar, plain button on top, main button in the end slot, 16px apart. Laptop: main first, plain under it, 280px wide, under the line. The short-screen rule applies (under 600px tall at 175%+ nothing is pinned). Narrow phones follow the under-360px order (title, main, plain, line).
+- **States and words** ("Sarah" is the person's first name; without one, see the last item):
+  1. Question: title "Get emails for Sarah?", line "I'll email you only if one of Sarah's calls looks like a scam.", main "Yes, email me", plain "No, thank you".
+  2. After yes: title "Thank you", line "I'll email you only if one of Sarah's calls looks like a scam." No buttons.
+  3. After no: title "You won't get any emails", line "I won't email you about Sarah's calls. If this was a mistake, please open the invitation again and press Yes." No buttons.
+  4. Stop: title "Stop these emails?", line "I won't email you about Sarah's calls again.", main "Stop these emails". Green, not red: red belongs to STOP alone. No second button.
+  5. After stop: title "You won't get any more emails", line "I won't email you about Sarah's calls again. If this was a mistake, please open the invitation again and press Yes." No buttons.
+  6. Not saved: the question's title and line stay. The problem card ("!" mark, white, ink edge) sits between the line and the buttons: "I couldn't save your answer. Please try again." The main button becomes "Try again" and sends the same answer again. The plain button goes.
+  7. Old link: title "This link doesn't work any more", line "Please ask the person who added you to add you again." No buttons.
+- **Loading:** the top bar, and after 400ms only, the Small muted line "One moment, please." where the title will be. No spinner.
+- **Sending:** the pressed button says "Saving…" and is greyed; the other button is greyed; nothing moves. On success the page changes to the result state in place, and focus goes to its title.
+- **No first name given:** "Sarah" becomes "someone you know" in the line, and the title becomes "Get these emails?". For example: "I'll email you only if a call of someone you know looks like a scam." For the Stop, after-no and after-stop lines: "I won't email you about these calls again."
+- **Changed words:** state 2 says "I" instead of "us", because the app speaks as "I" everywhere. Every other line is as today, plus the mistake line from the #328 ruling in states 3 and 5, and titles for states 2 and 3.
