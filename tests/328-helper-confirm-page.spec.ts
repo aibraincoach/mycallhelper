@@ -168,7 +168,7 @@ test("expiry returned after a press still moves focus to the new headline", asyn
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeFocused();
 });
 
-test("a failed press leaves one retry button and moves focus to the headline", async ({ page }) => {
+test("a failed press leaves one retry button and moves focus to the problem", async ({ page }) => {
   await page.goto(agreeUrl("Margaret"));
   await expect(page.getByTestId("helper-confirm-yes")).toBeVisible();
   await page.getByTestId("helper-confirm-yes").click();
@@ -176,18 +176,16 @@ test("a failed press leaves one retry button and moves focus to the headline", a
   await expect(page.getByTestId("helper-confirm-retry")).toBeVisible();
   await expect(page.getByTestId("helper-confirm-yes")).toHaveCount(0);
   await expect(page.getByTestId("helper-confirm-no")).toHaveCount(0);
-  const focused = await page.evaluate(() => document.activeElement?.textContent ?? "");
-  expect(focused).toContain("Get emails for Margaret?");
+  await expect(page.getByTestId("helper-confirm-failed")).toBeFocused();
 });
 
-test("a failed stop press leaves one retry button and moves focus to the headline", async ({ page }) => {
+test("a failed stop press leaves one retry button and moves focus to the problem", async ({ page }) => {
   await page.goto(stopUrl("Margaret"));
   await page.getByTestId("helper-confirm-stop").click();
   await expect(page.getByTestId("helper-confirm-failed")).toBeVisible();
   await expect(page.getByTestId("helper-confirm-retry")).toHaveCount(1);
   await expect(page.getByTestId("helper-confirm-stop")).toHaveCount(0);
-  const focused = await page.evaluate(() => document.activeElement?.textContent ?? "");
-  expect(focused).toContain("Stop these emails?");
+  await expect(page.getByTestId("helper-confirm-failed")).toBeFocused();
 });
 
 test("a GET at /api/helper-email/confirm is refused before it can record anything", async ({ request }) => {

@@ -9,13 +9,12 @@
  * Works in a browser that never opened the app: nothing stored, the session
  * pass for the POST is minted on the press.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/react";
 import { Button } from "@/components/v5/Button";
 import { Card } from "@/components/v5/Card";
 import { MoreBelow } from "@/components/MoreBelow";
 import { usePinnedDock } from "@/components/v5/usePinnedDock";
-import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import { NotHearingMark } from "@/components/TopBar";
 import { sanitizePersonFirstName } from "@/lib/helper-email/person-name";
 import { sessionFetch } from "@/lib/session/client";
@@ -82,16 +81,15 @@ export default function HelperConfirmPage() {
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [showLoading, setShowLoading] = useState(false);
-  const narrowBig = usePhoneBigText("(max-width: 359.98px)");
   const hasActions = phase.name === "ask" || phase.name === "sending" || phase.name === "failed";
   const retrying = phase.name === "failed" || (phase.name === "sending" && phase.retry);
-  const narrowOrder = narrowBig && hasActions && !retrying;
-  const dock = usePinnedDock(hasActions, narrowOrder);
+  const dock = usePinnedDock(hasActions);
   const end = useRef<HTMLDivElement>(null);
   const link = useRef<Link | null>(null);
   const busy = useRef(false);
   const hasPressed = useRef(false);
   const headlineRef = useRef<HTMLHeadingElement>(null);
+  const failureRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     if (phase.name !== "loading") return;
@@ -119,13 +117,24 @@ export default function HelperConfirmPage() {
     return () => { cancelled = true; };
   }, []);
 
-  // Round 2.9: after a press, focus moves to the new headline, so a screen
-  // reader says the result. The ask page keeps focus where it was.
-  useEffect(() => {
-    if (hasPressed.current && phase.name !== "loading" && phase.name !== "ask" && phase.name !== "sending") {
-      headlineRef.current?.focus();
+  // A failed consent needs to say what happened and bring the problem into
+  // view, even on a short screen. A completed answer still focuses its title.
+  useLayoutEffect(() => {
+    if (!hasPressed.current) return;
+    if (phase.name === "failed" && failureRef.current) {
+      const message = failureRef.current;
+      const card = message.closest<HTMLElement>("[data-v5-card]") ?? message;
+      message.focus({ preventScroll: true });
+      const headerBottom = document.querySelector("[data-v5-header]")?.getBoundingClientRect().bottom ?? 0;
+      const actions = dock.current;
+      const bottom = actions && getComputedStyle(actions).position === "fixed"
+        ? actions.getBoundingClientRect().top : window.innerHeight;
+      const rect = card.getBoundingClientRect();
+      if (rect.top < headerBottom || rect.bottom > bottom) card.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+      return;
     }
-  }, [phase]);
+    if (phase.name === "doneYes" || phase.name === "doneNo" || phase.name === "doneStopped" || phase.name === "expired") headlineRef.current?.focus();
+  }, [phase, dock]);
 
   async function press(action: AskAction) {
     const current = link.current;
@@ -202,13 +211,12 @@ export default function HelperConfirmPage() {
     <div className={styles.screen} data-testid="helper-confirm" data-v5-screen="" data-has-actions={hasActions || undefined}>
       {phase.name === "loading" ? (showLoading && <p className={styles.loading} role="status">{words.loading}</p>) : <>
         <h1 tabIndex={-1} ref={headlineRef} data-testid={done ? "helper-confirm-done" : undefined}>{heading}</h1>
-        {narrowOrder && actions}
-        <p>{line}</p>
+        <p data-testid="helper-confirm-line">{line}</p>
         {failed && <Card tone="plain" className={styles.problem}>
           <NotHearingMark className={styles.problemMark} />
-          <p role="alert" data-testid="helper-confirm-failed">{words.failedLine}</p>
+          <p role="alert" ref={failureRef} tabIndex={-1} data-testid="helper-confirm-failed">{words.failedLine}</p>
         </Card>}
-        {!narrowOrder && actions}
+        {actions}
         <div ref={end} />
         <MoreBelow key={`${heading}:${failed}`} target={end} dockRef={hasActions ? dock : end} v5 />
       </>}

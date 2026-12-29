@@ -96,23 +96,28 @@ for (const size of [{ width: 390, height: 844 }, { width: 1366, height: 768 }, {
       const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
       const yes = (await page.getByTestId("helper-confirm-yes").boundingBox())!;
       const no = (await page.getByTestId("helper-confirm-no").boundingBox())!;
-      expect(title.y + title.height).toBeLessThan(yes.y);
+      const line = (await page.getByTestId("helper-confirm-line").boundingBox())!;
+      expect(title.y + title.height).toBeLessThan(line.y);
+      expect(line.y + line.height).toBeLessThan(yes.y);
       expect(yes.y + yes.height).toBeLessThan(no.y);
       await shot("question");
+      await open(page, link("stop"));
+      await expect(page.getByRole("heading", { name: "Stop these emails?" })).toBeVisible();
+      const stopLine = (await page.getByTestId("helper-confirm-line").boundingBox())!;
+      const stop = (await page.getByTestId("helper-confirm-stop").boundingBox())!;
+      expect(stopLine.y + stopLine.height).toBeLessThan(stop.y);
+      await shot("stop");
+      await open(page, link("agree"));
       status = 503;
       await page.getByTestId("helper-confirm-yes").click();
       await expect(page.getByTestId("helper-confirm-failed")).toBeVisible();
-      await shot("not-saved");
-      await page.getByTestId("helper-confirm-failed").evaluate(el => {
-        const card = el.closest("[data-v5-card]")!;
-        const header = document.querySelector("[data-v5-header]")!.getBoundingClientRect();
-        window.scrollBy(0, card.getBoundingClientRect().top - header.bottom - 8);
-      });
+      await expect(page.getByTestId("helper-confirm-failed")).toBeFocused();
       await expect(page.getByTestId("more-below")).toHaveAttribute("data-shown", "false");
       const problem = (await page.getByTestId("helper-confirm-failed").boundingBox())!;
       const retry = (await page.getByTestId("helper-confirm-retry").boundingBox())!;
       expect(problem.y).toBeGreaterThanOrEqual(72);
       expect(retry.y + retry.height).toBeLessThanOrEqual(size.height);
+      await shot("not-saved");
       await shot("not-saved-retry");
       return;
     }
