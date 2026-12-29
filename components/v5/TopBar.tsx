@@ -102,7 +102,9 @@ export function TopBar() {
       if (rail) {
         setCompact(!inCall && help + gap + full > available);
         setHideName(false);
-        setHideMark(false);
+        // A single long status word cannot wrap between words. As in the
+        // normal header, drop the mark first and retain the full-size status.
+        setHideMark(inCall && !!status && !/\s/.test(status) && brand > available);
         setWrapStatus(false);
         document.documentElement.style.setProperty("--v5-header-height", `${header.getBoundingClientRect().height}px`);
         return;
