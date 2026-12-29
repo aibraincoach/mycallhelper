@@ -294,3 +294,8 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   (not a card): the "!" mark, 20px bold "I can't hear the call", and a text link "What to do" that opens
   today's can't-hear sheet over the call. No extra button, so the two-button rule holds. In the phone
   bottom bar nothing changes.
+- **Say this first:** "I said it" is the main button on the reminder card. "Stop listening" stays in its
+  usual place as the plain button: under the card on laptops, in the bottom bar on phones. Two buttons, no link.
+- **Connecting:** the top bar status says "Connecting…" with no time. The time starts only once the app hears
+  the call. "Not listening" and "Reconnecting…" also show no running time.
+- **Phone STOP:** the text wins over the board. The live words are hidden while STOP shows on a phone.
