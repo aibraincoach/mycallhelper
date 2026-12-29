@@ -817,7 +817,17 @@ async function pinMeasure(page: Page) {
       return r.height > 0 && r.top < edge - 0.5 && r.bottom > edge + 0.5;
     });
     const pillWaits = pill?.getAttribute("data-place") === "wait";
-    return { pinned, overflow, pillShown, pillWaits, buttonCut, lines: grouped.length, above, tall };
+    // Fractional layout rounding can leave 1px of empty padding below the
+    // final action (667x375, 125%, three calls). The cue is only needed when
+    // actual words or controls are beyond the visible scroller edge.
+    const wordOverflow = lineRects.some(rect => rect.height > 0 && rect.bottom > edge + 0.5);
+    // The V5 focus ring extends 5px beyond the button border (tokens.css).
+    const buttonOverflow = buttons.filter(b => scroller?.contains(b)).some(b => {
+      const rect = b.getBoundingClientRect();
+      return rect.height > 0 && rect.bottom + 5 > edge + 0.5;
+    });
+    const contentOverflow = wordOverflow || buttonOverflow;
+    return { pinned, overflow, contentOverflow, pillShown, pillWaits, buttonCut, lines: grouped.length, above, tall };
   });
 }
 
@@ -830,7 +840,7 @@ async function expectPinMeasure(page: Page, cell: string) {
     if (first.pillShown) {
       expect(first.above, `${cell}: three whole lines ${where}`).toBeGreaterThanOrEqual(need);
     }
-  } else if (first.overflow) {
+  } else if (first.overflow && first.contentOverflow) {
     await expect.poll(async () => {
       const now = await pinMeasure(page);
       return now.pillShown || (now.buttonCut && now.pillWaits);
@@ -839,6 +849,25 @@ async function expectPinMeasure(page: Page, cell: string) {
     }).toBe(true);
   }
 }
+
+test("the confirm cue check still fails for a cut button without an indication", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await seedSettings(page, { textStep: 1, contrast: "normal" });
+  await seedCalls(page, threeCalls());
+  await openDeleteDialog(page, true);
+  await expectPinMeasure(page, "all contents fit");
+  // Cut the final button, suppress the cue and prove the same assertion
+  // still rejects real content overflow rather than accepting all overflow.
+  await page.addStyleTag({ content: '[data-testid="delete-all-scroll"] { max-height: 300px !important; } [data-testid="delete-all-dialog"] [data-testid="more-below"] { visibility: hidden !important; }' });
+  const measured = await pinMeasure(page);
+  expect(measured.contentOverflow).toBe(true);
+  expect(measured.buttonCut).toBe(true);
+  expect(measured.pillShown).toBe(false);
+  let failure = "";
+  try { await expectPinMeasure(page, "deliberately cut button"); }
+  catch (error) { failure = String(error); }
+  expect(failure).toContain("deliberately cut button: unpinned and overflowing");
+});
 
 async function waitForViewportHeight(page: Page, height: number) {
   await page.waitForFunction((h) => window.innerHeight === h, height);
