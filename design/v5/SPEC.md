@@ -320,10 +320,12 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   corrected by this line). A connection or check problem gets "Try again" main and "Stop listening" plain.
   The same split applies to the row under a warning: "Try again" shows there only for a connection problem;
   when it is only too quiet the row has just "What to do".
-- **Narrow phones at large text (under 360px wide and 175% text or more):** every card, not only these two,
-  gets 16px padding inside (was 24px) and the page side margin becomes 12px (was 20px). At 320px the card is
-  296px wide with 264px for words, so "connection" (247px at 52px) fits with 17px to spare. Text size, words
-  and line breaks between words stay as they are. Buttons follow the same 12px page margin.
+- **Narrow phones at large text (under 360px wide and 175% text or more):** every card, not only the problem
+  cards, gets 12px padding inside (was 24px) and the page side margin becomes 8px (was 20px). At 320px the card
+  is 304px wide with 278px for words after its 1px edges, so "connection" (269px measured at 52px) fits with 9px
+  to spare and "Something" (264px) with 14px. Text size, words and line breaks between words stay as they are.
+  Buttons follow the same 8px page margin. (Corrected Dec 29 after the builder's browser measure; my first
+  estimate of 247px was wrong.)
 
 ### Step 3 answers (My calls and saved call)
 - **Width:** the page container stays 1120px. My calls uses one 840px column centred in it (the board is right).
@@ -340,3 +342,7 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
 - **Delete all calls:** text link at the end of the list, under the last row, in `--c-stop`, Small bold.
   It opens today's confirm dialog with its words; "Keep my calls" first.
 - **Read aloud:** in the saved call's More menu, first item, then Rename, Email, Delete.
+- **Your person row, detail:** under the name and short status, the helper's email on its own Small muted line,
+  then today's #328 line for the status as a Small muted hint, word for word (it says what still happens:
+  STOP emails while waiting, "call them" after a no). Nothing under "said yes" beyond the email. All of this
+  shows only when helper emails are switched on; with emails off the row is just the name and "Change".
