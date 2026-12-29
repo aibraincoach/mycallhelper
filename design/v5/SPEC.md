@@ -357,3 +357,6 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   navigation, not a button, so it does not count toward the two-button limit. "Start a real call" on a saved
   sample is the one main button in the bottom bar.
 - **600 to 1023px wide:** one column with the same switch as phones.
+- **Phone STOP on short screens (under 600px tall, 175% text or more):** "Hang up now." must be whole in the
+  first view, never under "More below". The bottom bar keeps only "I hung up" (main). "Call Sarah" moves into
+  the STOP card as a white 56px full-width button under the caller's words (as on laptops). The rest scrolls.
