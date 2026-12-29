@@ -475,6 +475,8 @@ test.describe("slice 40D: interruptions during a call", () => {
     await routeChecks(page, growingReply, log);
     await openScripted(page, { helper: SARAH });
     const id = await toStop(page);
+    // A new warning protects its actions for 600ms. Test the double press once settled.
+    await page.waitForTimeout(650);
     await page.evaluate(() => {
       const button = document.querySelector<HTMLButtonElement>('[data-testid="false-alarm"]')!;
       button.click();

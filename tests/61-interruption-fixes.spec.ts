@@ -363,6 +363,8 @@ test.describe("issue 146: the warning level is saved as it rises", () => {
     const id = await activeCallId(page);
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    // The warning action settles for 600ms before accepting a press.
+    await page.waitForTimeout(650);
     await page.getByTestId("false-alarm").click();
     await expect.poll(async () => (await storedCall(page, id))?.falseAlarm, { timeout: 10_000 }).toBe(true);
     const call = await storedCall(page, id);
@@ -397,6 +399,8 @@ test.describe("issue 146: the warning level is saved as it rises", () => {
     const id = await activeCallId(page);
     for (const line of SAMPLE_LINES) await say(page, line);
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    // The warning action settles for 600ms before accepting a press.
+    await page.waitForTimeout(650);
     await page.getByTestId("false-alarm").click();
     await expect.poll(async () => (await storedCall(page, id))?.falseAlarm, { timeout: 10_000 }).toBe(true);
 

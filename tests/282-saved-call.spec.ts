@@ -102,7 +102,7 @@ test.describe("saved call laptop", () => {
     const dateBox = (await meta.boundingBox())!;
     const cardBox = (await card.boundingBox())!;
     expect(dateBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
-    expect(cardBox.y).toBeGreaterThanOrEqual(dateBox.y + dateBox.height - 1);
+    expect(titleBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height - 1);
     await expect(card).toHaveAttribute("data-verdict", "stop");
     await expect(card).toHaveAttribute("data-v5-card", "stop");
     await expect(card).toHaveCSS("background-color", "rgb(180, 35, 24)");
@@ -119,8 +119,11 @@ test.describe("saved call laptop", () => {
     await expect(page.getByRole("group",{name:"What to show"})).toHaveCount(0);
     const transcript = page.getByTestId("saved-full-text");
     await expect(transcript).toContainText("Caller: hello.");
-    expect(cardBox.width).toBeCloseTo(520,0);
-    expect((await transcript.boundingBox())!.x).toBeGreaterThanOrEqual(cardBox.x + cardBox.width + 39);
+    expect(cardBox.width).toBeCloseTo(1120,0);
+    const firstSection = page.getByTestId("call-summary").locator('section:not([data-testid="verdict-card"])').first();
+    const leftBox = (await firstSection.boundingBox())!;
+    expect(leftBox.width).toBeCloseTo(520,0);
+    expect((await transcript.boundingBox())!.x).toBeGreaterThanOrEqual(leftBox.x + leftBox.width + 39);
     const sectionHeading = page.getByTestId("call-summary").locator('section:not([data-testid="verdict-card"]) h2').first();
     await expect(sectionHeading).toHaveCSS("font-size", "26px");
     await expect(sectionHeading).toHaveCSS("font-weight", "700");

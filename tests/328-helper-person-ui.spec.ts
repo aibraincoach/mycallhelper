@@ -189,7 +189,11 @@ test.describe("328 person side", () => {
     await page.getByTestId("top-bar-help").click();
     await expect(page.getByTestId("help-screen")).toBeVisible();
     await page.clock.fastForward(5 * 60_000 + 1_000);
-    await page.getByTestId("help-back-button").click();
+    const home = page.getByTestId("top-bar-brand");
+    await expect(home).toBeVisible();
+    await expect(home).toHaveAttribute("href", "/my-calls");
+    await home.click();
+    await expect(page).toHaveURL(/\/my-calls$/);
     await expect.poll(() => checks).toBe(2);
     await expect.poll(() => page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
