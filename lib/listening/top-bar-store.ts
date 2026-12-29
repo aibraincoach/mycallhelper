@@ -33,6 +33,8 @@ export type ListeningBar = {
    * shown; the bar says "Connecting…" and offers Cancel instead of Stop.
    */
   connecting?: boolean;
+  /** A real connection or microphone recovery is currently in progress. */
+  reconnecting?: boolean;
   /** True when the initial connection failed: clear the connecting bar so only the problem card shows. */
   connectFailed?: boolean;
   /** Cancel pressed while connecting: goes back to where the person came from. */

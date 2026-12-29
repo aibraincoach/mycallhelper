@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEndingSave } from "@/lib/listening/finish-call";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { appendFullText, appendNote, callSegments, deleteCall, deleteUnfinishedSamples, getCall, getHelper, putCall, setCallOutcome, type CallRecord, type CallSegment } from "@/lib/db";
@@ -338,7 +339,7 @@ export function ListeningScreen() {
   const [wordsHeard, setWordsHeard] = useState(false);
   const wordsHeardRef = useRef(false);
   const [checkWaitOver, setCheckWaitOver] = useState(false);
-  const notChecking = !checkAnswered && wordsHeard && checkWaitOver;
+  const notChecking = levelState.level === "ok" && !checkAnswered && wordsHeard && checkWaitOver;
   const checking = !checkAnswered && !notChecking;
   const checkWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesWrittenRef = useRef(0);
@@ -491,7 +492,7 @@ export function ListeningScreen() {
   const runningText = () => [textRef.current, partialRef.current].filter(Boolean).join(" ");
   // Issue 379: start the 20-second "no check answered" clock at the first words heard.
   const armCheckWait = useCallback(() => {
-    if (wordsHeardRef.current) return;
+    if (wordsHeardRef.current || checkAnsweredRef.current || levelRef.current.level === "stop") return;
     wordsHeardRef.current = true;
     setWordsHeard(true);
     if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
@@ -517,14 +518,8 @@ export function ListeningScreen() {
     const source = sourceRef.current;
     const call = callRef.current;
     if (!source || !call) return false;
-    // Issue 379: a new connection starts with no check answered in this session yet.
-    if (checkWaitTimerRef.current) clearTimeout(checkWaitTimerRef.current);
-    checkWaitTimerRef.current = null;
-    checkAnsweredRef.current = false;
-    setCheckAnswered(false);
-    wordsHeardRef.current = false;
-    setWordsHeard(false);
-    setCheckWaitOver(false);
+    // The check client owns a call, not a transcription connection. Keep its
+    // first-check result across reconnects; only new unjudged words can arm it.
     listeningRef.current?.close();
     listeningRef.current = null;
     try {
@@ -628,8 +623,9 @@ export function ListeningScreen() {
       // Issue 197: the monitor keeps the screen's hearing state (initialHearing), so a reconnect
       // in a silent room never claims to hear. Only "Start again" resets it (see startAgain).
       setSessionStart(Date.now());
-      // Issue 379: after a reconnect with words already heard, the check for them starts now.
-      if (textRef.current.trim() || partialRef.current.trim()) armCheckWait();
+      // A new or restored call with unheard-by-the-check words can still
+      // reach the 20-second first-check limit. An already answered call cannot.
+      if (!checkAnsweredRef.current && (textRef.current.trim() || partialRef.current.trim())) armCheckWait();
       connectPhaseRef.current = "connected";
       setConnectPhase("connected");
       connectRetryingRef.current = false;
@@ -936,6 +932,15 @@ export function ListeningScreen() {
       if (waitingForLastWords) {
         void writesRef.current.track(setCallOutcome(call.id, callOutcome(levelRef.current)));
       }
+      let finishTimer: ReturnType<typeof setTimeout> | undefined;
+      // STOP stops checks, but its final audio commit still has the same
+      // independent three-second window to deliver the caller's last words.
+      const finishTranscription = startedStop && !noWords
+        ? Promise.race([
+            Promise.resolve(listeningRef.current?.finish(3000)).catch(() => {}),
+            new Promise<void>(resolve => { finishTimer = setTimeout(resolve, 3000); }),
+          ]).finally(() => { if (finishTimer !== undefined) clearTimeout(finishTimer); })
+        : Promise.resolve();
       const saveDone = endCall({
         hungUp,
         router,
@@ -945,11 +950,7 @@ export function ListeningScreen() {
         listen: {
           callId: call.id,
           startedAt: Date.parse(call.startTime),
-          finish: async () => {
-            // Already STOP: finish the transcription as on the ordinary after-call
-            // screen, while the buttons and countdown are already visible.
-            if (startedStop && !noWords) await listeningRef.current?.finish();
-          },
+          finish: () => finishTranscription,
           close: () => {
             // Issue 195: a connect still pending closes its own session when it lands. Not
             // before finish: the live session's last words arrive through its callbacks.
@@ -966,6 +967,7 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
+      trackEndingSave(call.id, saveDone);
       // The last-check result must be visible as soon as it is known, even
       // while storage is still saving the call.
       if (waitingForLastWords) {
@@ -981,6 +983,7 @@ export function ListeningScreen() {
       }
       // Start this independent save deadline only after the last check has
       // answered or timed out. A hung write may finish after navigation.
+      await finishTranscription;
       let saveTimer: ReturnType<typeof setTimeout> | undefined;
       try {
         await Promise.race([saveDone, new Promise<void>(resolve => { saveTimer = setTimeout(resolve, 3000); })]);
@@ -1140,6 +1143,9 @@ export function ListeningScreen() {
           setHelper(h && h.phone ? { name: h.name || tRef.current.summary.yourHelper, phone: h.phone } : null);
         })
         .catch(() => {});
+      const priorCheck = call.checked === true || call.verdict !== "ok" || (call.checkedUpTo ?? 0) > 0;
+      checkAnsweredRef.current = priorCheck;
+      setCheckAnswered(priorCheck);
       setEmailFields({
         helperEmailedAt: call.helperEmailedAt,
         helperEmailFailed: call.helperEmailFailed,
@@ -1467,6 +1473,8 @@ export function ListeningScreen() {
       ? bar?.stoppedElapsedMs
       : stoppedOn && bar ? Math.max(0, stoppedAtRef.current - bar.startedAt) : undefined;
     const connectingOn = !callEnded && connectPhase === "connecting";
+    const reconnectingOn = !callEnded && ((connectingOn && levelState.level !== "ok") ||
+      (retrying && retryKindRef.current !== "check") || (connectRetrying && (restoredWarning || everConnectedRef.current)) || restarting);
     const connectFailedOn = !callEnded && connectPhase === "failed";
     const problemOn = callEnded ? null : shownProblem;
     const notCheckingOn = !callEnded && notChecking;
@@ -1486,6 +1494,7 @@ export function ListeningScreen() {
         bar.stoppedElapsedMs !== stoppedElapsedMs ||
         !!bar.bottomStop !== bottomStop ||
         !!bar.connecting !== connectingOn ||
+        !!bar.reconnecting !== reconnectingOn ||
         !!bar.connectFailed !== connectFailedOn ||
         (bar.level ?? "ok") !== levelState.level)
     ) {
@@ -1501,11 +1510,12 @@ export function ListeningScreen() {
         stoppedElapsedMs,
         bottomStop,
         connecting: connectingOn,
+        reconnecting: reconnectingOn,
         connectFailed: connectFailedOn,
         level: levelState.level,
       });
     }
-  }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded]);
+  }, [levelState.level, ready, cleared, shownProblem, notChecking, notHearing, restoredWarning, announcement, stopped, connectPhase, callEnded, retrying, connectRetrying, restarting]);
 
   useEffect(() => {
     if (!ready || levelState.level !== "stop" || stopEmailStartedRef.current || !helperEmailLive()) return;

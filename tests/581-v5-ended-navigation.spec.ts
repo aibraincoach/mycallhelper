@@ -146,3 +146,95 @@ for (const link of ['top-bar-help','top-bar-brand'] as const) for (const lateSto
     await expect.poll(()=>page.evaluate(async id=>(await (window as any).__myCallHelperDb.getCall(id))?.verdict,id)).toBe(lateStop?'stop':'ok');
   });
 }
+
+for (const exit of ['top-bar-help','top-bar-brand','after-open','countdown'] as const) {
+  test(`V5 already STOP preserves last real transcription when ${exit} leaves a slow save`, async ({page}) => {
+    test.setTimeout(45_000);
+    await page.setViewportSize({width:390,height:844});
+    const { installFakeCall, routeFakeCall, openRealListening, hear } = await import('./73-real-path');
+    await installFakeCall(page);await routeFakeCall(page,sampleReply);
+    // Control only the microphone level. The real transcription commit policy
+    // must have fresh uncommitted speech when the caller presses I hung up.
+    await page.addInitScript(() => {
+      (window as any).__finalAudioLevel = 0;
+      AnalyserNode.prototype.getFloatTimeDomainData = function (samples) {
+        samples.fill((window as any).__finalAudioLevel);
+      };
+    });
+    const summaryInputs:string[]=[];
+    await page.route('**/api/summary',route=>{summaryInputs.push(String(route.request().postDataJSON().text));return route.fulfill({json:{ok:true,title:'Final words',about:['Last words saved'],verdict:'stop',reasons:[],todo:[]}});});
+    await openRealListening(page);
+    await page.waitForTimeout(650);await page.getByTestId('said-it').click();
+    const id=await page.evaluate(()=>sessionStorage.getItem('mch.activeCall'));
+    const commits=()=>page.evaluate(()=>(window as any).__fake.pcs.at(-1).dc.sent.filter((m:string)=>m.includes('input_audio_buffer.commit')).length);
+    // Each simulated completed turn acknowledges exactly one real audio commit.
+    for (const line of [SAMPLE_LINES[0],SAMPLE_LINES[4]]) {
+      const beforeTurn=await commits();
+      await page.evaluate(() => { (window as any).__finalAudioLevel = 0.2; });
+      await page.waitForTimeout(200);
+      await page.evaluate(() => { (window as any).__finalAudioLevel = 0; });
+      await expect.poll(commits).toBe(beforeTurn+1);
+      await hear(page,line);
+    }
+    await expect(page.getByTestId('status-stop')).toBeVisible();
+    const before=await commits();
+    await page.evaluate(() => { (window as any).__finalAudioLevel = 0.2; });
+    await page.waitForTimeout(200);
+    await holdSaveCompletion(page);
+    await page.getByTestId('i-hung-up').click();
+    await expect(page.getByTestId('after-card')).toBeVisible();
+    // Even while hungUp's completion callback is held, the commit starts immediately.
+    await expect.poll(commits,{timeout:2400}).toBe(before+1);
+    await page.evaluate(()=>{(window as any).__fake.pcs.at(-1).emit({type:'input_audio_buffer.committed',item_id:'final-held'});});
+    if(exit==='top-bar-help'||exit==='top-bar-brand')await page.getByTestId(exit).click();
+    else if(exit==='after-open'){await page.waitForTimeout(650);await page.getByTestId(exit).click();}
+    await expect(page).toHaveURL(/\/listening/);
+    const last='These are the final real transcription words.';
+    await page.evaluate(last=>{const pc=(window as any).__fake.pcs.at(-1);pc.emit({type:'conversation.item.input_audio_transcription.completed',item_id:'final-held',transcript:last});},last);
+    await expect.poll(()=>page.evaluate(async id=>(await (window as any).__myCallHelperDb.getCall(id))?.fullText,id)).toContain(last);
+    // Leave only after the independent transcription and save waits.
+    const url=exit==='top-bar-help'?/\/help$/:exit==='top-bar-brand'?/\/my-calls$/:/\/call\?id=/;
+    await expect(page).toHaveURL(url,{timeout:10000});
+    expect(summaryInputs).toHaveLength(0);
+    // Background write remains held after navigation. Releasing it is what
+    // permits the summary request to use the newly read final transcript.
+    await page.evaluate(()=>(window as any).__releaseSaves());
+    await expect.poll(()=>page.evaluate(async id=>(await (window as any).__myCallHelperDb.getCall(id))?.length,id)).toBeGreaterThan(0);
+    if(exit==='after-open'||exit==='countdown'){
+      await expect.poll(()=>summaryInputs.length).toBe(1);
+      expect(summaryInputs[0]).toContain(last);
+      await expect(page.getByTestId('call-title')).toHaveText('Final words');
+    } else {
+      await page.goto(`/call?id=${id}&writing=1`);
+      await expect.poll(()=>summaryInputs.length).toBe(1);
+      expect(summaryInputs[0]).toContain(last);
+    }
+  });
+}
+
+test('V5 summary waits ten seconds for the ending save and can retry without sending incomplete words', async ({page},testInfo) => {
+  test.setTimeout(45_000);
+  await page.setViewportSize({width:390,height:844});
+  await routeChecks(page,sampleReply);
+  let posts=0;
+  await page.route('**/api/summary',route=>{posts++;return route.fulfill({json:{ok:true,title:'Saved summary',about:['All the words'],verdict:'stop',reasons:[],todo:[]}});});
+  await openScripted(page,{helper:SARAH});
+  await say(page,SAMPLE_LINES[0]);await say(page,SAMPLE_LINES[4]);await expect(page.getByTestId('status-stop')).toBeVisible();
+  const id=await page.evaluate(()=>sessionStorage.getItem('mch.activeCall'));
+  await holdSaveCompletion(page);
+  await page.getByTestId('i-hung-up').click();await expect(page.getByTestId('after-card')).toBeVisible();
+  await page.waitForTimeout(650);await page.getByTestId('after-open').click();
+  await expect(page).toHaveURL(/\/call\?id=/,{timeout:10000});
+  await expect(page.getByTestId('call-writing')).toBeVisible();
+  expect(posts).toBe(0);
+  await expect(page.getByTestId('summary-save-retry')).toBeVisible({timeout:14000});
+  expect(posts).toBe(0);
+  await expect(page.getByTestId('summary-failed')).toBeVisible();
+  await expect(page.getByTestId('show-everything-said')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('summary-save-timeout-390x844-100.png')});
+  await page.evaluate(()=>(window as any).__releaseSaves());
+  await expect.poll(()=>page.evaluate(async id=>(await (window as any).__myCallHelperDb.getCall(id))?.length,id)).toBeGreaterThan(0);
+  await page.getByTestId('summary-save-retry').click();
+  await expect.poll(()=>posts).toBe(1);
+  await expect(page.getByTestId('call-title')).toHaveText('Saved summary');
+});
