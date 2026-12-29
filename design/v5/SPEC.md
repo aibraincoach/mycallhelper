@@ -244,7 +244,7 @@ call, never over a STOP, never on the call screen. It is a notice, not a consent
   the tab order before the page content.
 - Words: Title "About your privacy". Small: "My Call Helper is run by the AI Braintrust Foundation, a
   nonprofit in Alberta, Canada." + `privacyNotice.sent` verbatim. Small: "These companies may handle
-  your call outside your country. Your notes stay on this device until you delete them." Link (Small
+  your call outside your country or province. Your notes stay on this device until you delete them." Link (Small
   bold) "Read the full privacy notice". Button "OK".
 - "OK": in the EU, Iceland, Liechtenstein and Norway it is remembered only while the page is open, so the
   notice shows again on the next visit. In British Columbia and Québec it is remembered on the device.
@@ -271,7 +271,7 @@ any separate yes before a real call (open legal question).
 notice and `/privacy` in French first. There is no language link: French stays off in the rest of the
 app, so the French notice ends with a plain "English" text link that swaps only the notice and `/privacy`. French short notice: Title "Votre vie privée"; "My Call Helper est géré par
 l'AI Braintrust Foundation, un organisme sans but lucratif de l'Alberta, au Canada." + `fr.privacyNotice.sent`
-verbatim; "Ces entreprises peuvent traiter votre appel à l'extérieur de votre pays. Vos notes restent sur
+verbatim; "Ces entreprises peuvent traiter votre appel à l'extérieur de votre pays ou de votre province. Vos notes restent sur
 cet appareil jusqu'à ce que vous les supprimiez."; link "Lire l'avis de confidentialité complet"; "OK".
 New French lines go to the usual translation review. Fit rule: when the short notice would take more
 than 60% of the screen height (French or English, phones at 150% and up), it stops being a bottom panel:

@@ -105,11 +105,11 @@ Sur cet appareil :
 
 **(live)** Pour m'améliorer, je note combien de temps chaque vérification a pris et si elle a fonctionné, jamais vos mots.
 
-Notre serveur garde aussi, pour chaque vérification, l'heure, l'entreprise qui l'a faite et la raison de l'échec, s'il y en a eu un. Il utilise votre adresse Internet pendant peu de temps pour prévenir les abus. Il ne garde jamais les mots d'un appel.
+Notre serveur garde aussi, pour chaque vérification, l'heure, l'entreprise qui l'a faite et la raison de l'échec, s'il y en a eu un. Il utilise l'adresse IP de votre connexion pendant peu de temps pour prévenir les abus. Il ne garde jamais les mots d'un appel.
 
 Votre pays ou votre province est déduit de votre connexion Internet, seulement pour décider s'il faut afficher l'avis de confidentialité. Il n'est pas gardé.
 
-### Qui les reçoit
+### Qui reçoit ces renseignements
 **(live)** Le son et les mots de votre appel sont envoyés par Internet à OpenAI et à Fireworks, pour que je puisse écrire les notes et repérer les fraudes. Je ne garde pas d'enregistrement.
 
 **(live)** Le son va à OpenAI, qui le transforme en mots. Les mots vont à Fireworks, ou à OpenAI si Fireworks ne répond pas. Chaque entreprise a ses propres règles sur ce qu'elle garde. J'envoie aussi à OpenAI un code aléatoire chaque fois que vous ouvrez l'application, pour qu'ils puissent aider à prévenir les abus. Le code ne dit pas qui vous êtes.
@@ -118,29 +118,29 @@ Votre pays ou votre province est déduit de votre connexion Internet, seulement 
 - Si vous ajoutez une personne à appeler, Resend envoie les courriels, et cette personne les reçoit. Un courriel contient la date et l'heure de l'appel, le résultat, quelques mots de l'appel et les raisons. Un courriel de résumé contient aussi le titre de l'appel.
 - Si vous utilisez « Read aloud », votre appareil ou votre navigateur lit les mots à voix haute. Certains navigateurs utilisent pour cela un service de voix en ligne.
 
-### Où ils vont
+### Où vont ces renseignements
 Ces entreprises peuvent traiter votre appel à l'extérieur de votre pays ou de votre province.
 
-### Combien de temps ils sont gardés
-Sur cet appareil : jusqu'à ce que vous supprimiez un appel, ou tous les appels, dans « My calls », ou que vous effaciez les données de votre navigateur. Supprimer tous les appels ne retire pas la personne que vous avez ajoutée; vous pouvez le faire dans sa fiche. Supprimer un appel ici ne supprime pas les dossiers des entreprises ni les courriels déjà envoyés.
+### Combien de temps ces renseignements sont gardés
+Sur cet appareil : jusqu'à ce que vous supprimiez un appel, ou tous les appels, dans « My calls », ou que vous effaciez les données de votre navigateur. Supprimer tous les appels ne retire pas la personne que vous avez ajoutée; vous pouvez le faire dans sa fiche. Supprimer un appel ici ne supprime pas ce que ces entreprises gardent, ni les courriels déjà envoyés.
 
-- OpenAI garde normalement des dossiers servant à repérer les abus, qui peuvent contenir ce qui a été dit pendant l'appel, jusqu'à 30 jours. Elle peut les garder plus longtemps pour des raisons juridiques ou de sécurité.
+- OpenAI garde normalement des données servant à repérer les abus, qui peuvent contenir ce qui a été dit pendant l'appel, jusqu'à 30 jours. Elle peut les garder plus longtemps pour des raisons juridiques ou de sécurité.
 - Fireworks ne garde pas les mots après une vérification, sauf dans un stockage temporaire qui est normalement supprimé dans les 24 heures.
-- Vercel garde normalement les dossiers des visites du site Web entre 1 heure et 30 jours. Vos appels ne sont pas stockés sur notre serveur.
-- Resend garde normalement les courriels et leurs dossiers pendant 30 jours. L'adresse de la personne que vous avez ajoutée, et son oui ou son non si elle en a donné un, sont gardés jusqu'à ce que cette personne nous demande de les supprimer.
+- Vercel garde normalement les journaux des visites du site Web entre 1 heure et 30 jours. Vos appels ne sont pas stockés sur notre serveur.
+- Resend garde normalement les courriels et les données d'envoi pendant 30 jours. L'adresse de la personne que vous avez ajoutée, et son oui ou son non si elle en a donné un, sont gardés jusqu'à ce que cette personne nous demande de les supprimer.
 
 Ces durées viennent des documents publics de chaque entreprise.
 
 ### Vos droits
-Vous pouvez nous demander de voir, de corriger ou de supprimer ce que nous gardons à votre sujet, et vous pouvez retirer un oui en tout temps. Veuillez écrire à l'adresse ci-dessus.
+Vous pouvez demander à voir, à faire corriger ou à faire supprimer ce que nous gardons à votre sujet, et vous pouvez retirer un oui en tout temps. Veuillez écrire à l'adresse ci-dessus.
 
 ### Si quelqu'un vous a ajouté pour recevoir des courriels
-Une personne qui utilise My Call Helper nous a donné votre nom et votre courriel pour que je puisse vous avertir si l'un de ses appels ressemble à une fraude. Chaque courriel se termine par la façon d'arrêter ces courriels. Votre adresse, et votre oui ou votre non si vous en avez donné un, sont gardés jusqu'à ce que vous nous demandiez de les supprimer. Veuillez écrire à l'adresse ci-dessus.
+Une personne qui utilise My Call Helper nous a donné votre nom et votre courriel pour que je puisse vous avertir si l'un de ses appels ressemble à une fraude. À la fin de chaque courriel, on vous explique comment ne plus en recevoir. Votre adresse, et votre oui ou votre non si vous en avez donné un, sont gardés jusqu'à ce que vous nous demandiez de les supprimer. Veuillez écrire à l'adresse ci-dessus.
 
 ### Si vous êtes dans l'UE, en Islande, au Liechtenstein ou en Norvège
 [En attente : la base juridique de chaque utilisation (avec le propriétaire)]
 
-Vous pouvez aussi nous demander de limiter l'utilisation de vos données, vous y opposer, ou en obtenir une copie à emporter.
+Vous pouvez aussi nous demander de limiter l'utilisation de vos données ou de vous en remettre une copie réutilisable, et vous pouvez vous opposer à leur utilisation.
 
 OpenAI, Vercel et Resend publient des contrats qui comprennent les clauses contractuelles types de l'UE pour l'envoi de données hors de l'UE. Fireworks dit qu'elle les utilise aussi.
 
