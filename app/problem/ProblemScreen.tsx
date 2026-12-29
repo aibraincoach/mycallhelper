@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useRef, useState } from "react";
+import { Button } from "@/components/v5/Button";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { isProblemKind, problemsCopy } from "@/lib/listening/problems";
@@ -34,12 +34,9 @@ export function ProblemScreen() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
-  const tryAgainRef = useRef<HTMLButtonElement>(null);
-  const myCallsRef = useRef<HTMLAnchorElement>(null);
-  const cardRef = useRef<HTMLElement>(null);
-  // Stable, so MoreBelow doesn't subscribe again.
-  const panel = useMemo<[typeof cardRef, typeof cardRef]>(() => [cardRef, cardRef], []);
-  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, [kind]);
+  const barRef = useRef<HTMLDivElement>(null);
+  const flowEndRef = useRef<HTMLSpanElement>(null);
+  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef, pageDock: true }, [kind]);
   // A tab stop only while the box scrolls itself; when everything fits, or the
   // page scrolls, it would do nothing. Kept while focused so focus is never lost.
   const [boxHeld, setBoxHeld] = useState(false);
@@ -61,7 +58,7 @@ export function ProblemScreen() {
   };
 
   return (
-    <div className={styles.page} data-testid="problem-page" ref={layoutRef}>
+    <div className={styles.page} data-testid="problem-page" data-v5-screen="" ref={layoutRef}>
       <div
         className={styles.scroll}
         data-testid="problem-scroll"
@@ -78,42 +75,34 @@ export function ProblemScreen() {
       >
         <h1 className={styles.pageTitle}>{t.problems.pageTitle}</h1>
         <div className={styles.words} data-testid="problem-words" ref={wordsRef}>
-          <ProblemPanel cardRef={cardRef} kind={kind} announce={announce.kind === kind ? announce.n : 0} />
+          <ProblemPanel kind={kind} announce={announce.kind === kind ? announce.n : 0} />
         </div>
         <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
       </div>
       {fit === "pinned" ? (
-        <div className={styles.pillAnchor}>
-          <MoreBelow target={endRef} scroller={scrollRef} panel={panel} />
-        </div>
+        <MoreBelow key={kind} target={endRef} scroller={scrollRef} v5 />
       ) : null}
       {/* Item 9 (board Missing-D frames 14a-14e): Try again is full width BELOW the card,
           with the underlined "Go to My calls" text link under it. */}
-      <div className={styles.bar}>
+      <div className={styles.bar} ref={barRef} data-v5-page-dock="">
         {problemsCopy(t)[kind].tryAgain ? (
-          <button
-            type="button"
-            className={styles.tryAgain}
+          <Button kind="main"
             onClick={() => void tryAgain()}
-            disabled={busy}
-            aria-busy={busy || undefined}
+            busyLabel={busy ? t.problems.tryAgain : undefined}
             data-testid="problem-try-again"
-            ref={tryAgainRef}
           >
             {t.problems.tryAgain}
-          </button>
+          </Button>
         ) : null}
-        <Link
+        <Button kind={problemsCopy(t)[kind].tryAgain ? "plain" : "main"}
           href="/my-calls"
-          className={styles.goToMyCalls}
           data-testid="problem-go-to-my-calls"
-          ref={myCallsRef}
         >
           {t.problems.goToMyCalls}
-        </Link>
+        </Button>
       </div>
       {fit === "unpinned" ? (
-        <MoreBelow target={problemsCopy(t)[kind].tryAgain ? tryAgainRef : myCallsRef} panel={panel} />
+        <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow key={kind} target={flowEndRef} dockRef={barRef} v5 /></>
       ) : null}
     </div>
   );

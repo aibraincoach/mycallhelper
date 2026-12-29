@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings } from "./helpers";
+import { APP, seedSettings, waitForHydration } from "./helpers";
 import { hear, installFakeCall, openRealListening, routeFakeCall, waitConnected } from "./73-real-path";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, sayPartial } from "./listening-script";
 
@@ -110,6 +110,7 @@ for (const { width, height, step } of sizes) {
       else await route.fallback();
     });
     await page.goto(APP);
+    await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     await expect(page.getByTestId("listen-connecting")).toBeVisible();

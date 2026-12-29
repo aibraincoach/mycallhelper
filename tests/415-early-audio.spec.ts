@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { sampleReply, SAMPLE_LINES } from "./listening-script";
 import { hear, installFakeCall, routeFakeCall } from "./73-real-path";
 
@@ -52,6 +52,7 @@ const pcCount = (page: Page): Promise<number> =>
 
 async function gotoListeningWithPress(page: Page): Promise<void> {
   if (!page.url().startsWith("http")) await page.goto(APP);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }

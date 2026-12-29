@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, midWordBreaks, proofPath, seedSettings, writeProofText } from "./helpers";
+import { APP, midWordBreaks, proofPath, seedSettings, writeProofText, waitForHydration } from "./helpers";
 import { notesBelowOnePress, openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { installFakeCall, routeFakeCall } from "./73-real-path";
 
@@ -571,6 +571,7 @@ test.describe("short wide shared container", () => {
     await page.setViewportSize({ width: 1366, height: 480 });
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     if (!page.url().startsWith("http")) await page.goto(APP);
+    await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     const card = page.getByTestId("listen-connect-failed");

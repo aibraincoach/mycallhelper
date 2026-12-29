@@ -56,23 +56,22 @@ export function useCallActionGuard(root: RefObject<HTMLDivElement | null>, heldW
   });
   return {
     onPointerDownCapture(event: PointerEvent<HTMLDivElement>) {
-      // React portals also bubble through this component, but their buttons
-      // are outside the measured root and do not occupy its action slots.
-      if (!root.current?.contains(event.target as Node)) return;
+      // A portal may own a cue or sheet action. The same press ownership
+      // applies even though those buttons do not occupy measured slots.
       pressed.current = actionAt(event.target)?.dataset.callAction ?? null;
     },
     onPointerCancelCapture() { pressed.current = undefined; },
     onClickCapture(event: MouseEvent<HTMLDivElement>) {
-      if (!root.current?.contains(event.target as Node)) return;
+      const inside = root.current?.contains(event.target as Node);
       const key = actionAt(event.target)?.dataset.callAction;
       const original = pressed.current;
       if (event.detail !== 0) pressed.current = undefined;
       if (!key) return;
-      measure(!savedCall);
+      if (inside) measure(!savedCall);
       const crossed = event.detail !== 0 && original !== undefined && original !== key;
       // A scroll cue is harmless on a new press, but still rejects a press
       // that started on another action before the cue moved into its place.
-      const settling = key !== "end" && key !== "more-below" && Date.now() < (positions.current.get(key)?.readyAt ?? 0);
+      const settling = inside && key !== "end" && key !== "more-below" && Date.now() < (positions.current.get(key)?.readyAt ?? 0);
       if (crossed || settling) {
         event.preventDefault();
         event.stopPropagation();

@@ -110,6 +110,7 @@ for (const lang of ["en", "fr", "es"] as const) {
           if (state === "connection-failed") return route.abort();
           // Keep the fake SDP request pending so Connecting stays on screen.
         });
+        await waitForHydration(page);
         await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
         await page.goto(`${APP}listening`);
         card = state === "connecting" ? "listen-connecting" : "listen-connect-failed";

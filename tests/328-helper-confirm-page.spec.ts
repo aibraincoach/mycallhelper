@@ -44,7 +44,7 @@ async function confirmPosts(page: Page): Promise<string[]> {
   return posts;
 }
 
-test("opening an agree link sends no answer POST and shows the round 1 page", async ({ page }) => {
+test("opening an agree link sends no answer POST and shows the V5 page", async ({ page }) => {
   const posts = await confirmPosts(page);
   await page.goto(agreeUrl("Margaret"));
   await expect(page.getByTestId("helper-confirm")).toBeVisible();
@@ -59,9 +59,9 @@ test("opening an agree link sends no answer POST and shows the round 1 page", as
 test("a forged name in the link shows nothing foreign", async ({ page }) => {
   const posts = await confirmPosts(page);
   await page.goto(agreeUrl("<img src=x onerror=alert(1)>"));
-  await expect(page.getByRole("heading", { name: "Get emails from My Call Helper?" })).toBeVisible();
-  await expect(page.getByText("one of their calls looks like a scam")).toBeVisible();
-  await expect(page.locator("img")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Get these emails?" })).toBeVisible();
+  await expect(page.getByText("if a call looks like a scam")).toBeVisible();
+  await expect(page.getByTestId("helper-confirm").locator("img")).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(posts).toHaveLength(0);
 });
@@ -78,22 +78,23 @@ test("a stop link shows the one-press stop page, and a press sends one POST", as
   expect(posts).toHaveLength(1);
 });
 
-test("the filled answer buttons have no browser border", async ({ page }) => {
+test("the filled answer buttons have only the transparent V5 edge", async ({ page }) => {
   await page.goto(agreeUrl("Margaret"));
-  await expect(page.getByTestId("helper-confirm-yes")).toHaveCSS("border-top-width", "0px");
+  await expect(page.getByTestId("helper-confirm-yes")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await page.getByTestId("helper-confirm-yes").click();
-  await expect(page.getByTestId("helper-confirm-retry")).toHaveCSS("border-top-width", "0px");
+  await expect(page.getByTestId("helper-confirm-retry")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
 });
 
-test("the stop button wraps with 24px corners at 320px and 200% text", async ({ page }) => {
+test("the stop button fits with V5 corners at 320px and 200% text", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await page.goto(stopUrl("Margaret"));
   await expect(page.locator("html")).toHaveAttribute("data-text-step", "4");
   const stop = page.getByTestId("helper-confirm-stop");
-  await expect(stop).toHaveCSS("border-top-left-radius", "24px");
-  await expect(stop).toHaveAttribute("data-lines", "2");
-  await expect(stop).toHaveCSS("border-top-width", "0px");
+  await expect(stop).toHaveCSS("border-top-left-radius", "12px");
+  expect(await stop.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+  await expect(stop).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
 });
 
 test("a double press sends a single POST", async ({ page }) => {
@@ -145,7 +146,7 @@ test("a hanging link check falls back to the unnamed page without recording an a
   const posts = await confirmPosts(page);
   await page.route("**/api/helper-email/check-link", () => {});
   await page.goto(agreeUrl("Margaret"));
-  await expect(page.getByRole("heading", { name: "Get emails from My Call Helper?" })).toBeVisible({ timeout: 6_000 });
+  await expect(page.getByRole("heading", { name: "Get these emails?" })).toBeVisible({ timeout: 6_000 });
   await expect(page.getByTestId("helper-confirm-yes")).toBeEnabled();
   expect(posts).toHaveLength(0);
 });
@@ -167,7 +168,7 @@ test("expiry returned after a press still moves focus to the new headline", asyn
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeFocused();
 });
 
-test("a failed press leaves one retry button and moves focus to the headline", async ({ page }) => {
+test("a failed press leaves one retry button and moves focus to the problem", async ({ page }) => {
   await page.goto(agreeUrl("Margaret"));
   await expect(page.getByTestId("helper-confirm-yes")).toBeVisible();
   await page.getByTestId("helper-confirm-yes").click();
@@ -175,18 +176,28 @@ test("a failed press leaves one retry button and moves focus to the headline", a
   await expect(page.getByTestId("helper-confirm-retry")).toBeVisible();
   await expect(page.getByTestId("helper-confirm-yes")).toHaveCount(0);
   await expect(page.getByTestId("helper-confirm-no")).toHaveCount(0);
-  const focused = await page.evaluate(() => document.activeElement?.textContent ?? "");
-  expect(focused).toContain("Get emails for Margaret?");
+  await expect(page.getByTestId("helper-confirm-failed")).toBeFocused();
 });
 
-test("a failed stop press leaves one retry button and moves focus to the headline", async ({ page }) => {
+test("a second failed answer announces a new alert and focuses it", async ({page}) => {
+  await page.goto(agreeUrl("Margaret"));
+  await page.getByTestId("helper-confirm-yes").click();
+  const failed=page.getByTestId("helper-confirm-failed");
+  await expect(failed).toBeFocused();
+  const first=await failed.elementHandle();
+  await page.getByTestId("helper-confirm-retry").click();
+  await expect.poll(()=>first!.evaluate(el=>el.isConnected)).toBe(false);
+  await expect(failed).toHaveAttribute("role","alert");
+  await expect(failed).toBeFocused();
+});
+
+test("a failed stop press leaves one retry button and moves focus to the problem", async ({ page }) => {
   await page.goto(stopUrl("Margaret"));
   await page.getByTestId("helper-confirm-stop").click();
   await expect(page.getByTestId("helper-confirm-failed")).toBeVisible();
   await expect(page.getByTestId("helper-confirm-retry")).toHaveCount(1);
   await expect(page.getByTestId("helper-confirm-stop")).toHaveCount(0);
-  const focused = await page.evaluate(() => document.activeElement?.textContent ?? "");
-  expect(focused).toContain("Stop these emails?");
+  await expect(page.getByTestId("helper-confirm-failed")).toBeFocused();
 });
 
 test("a GET at /api/helper-email/confirm is refused before it can record anything", async ({ request }) => {

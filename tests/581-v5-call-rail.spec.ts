@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings } from "./helpers";
+import { APP, seedSettings, waitForHydration } from "./helpers";
 import { hear, installFakeCall, openRealListening, routeFakeCall } from "./73-real-path";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, settledCallPress } from "./listening-script";
 import type { Page } from "@playwright/test";
@@ -160,6 +160,7 @@ for (const size of [{width:844,height:390},{width:740,height:360},{width:1366,he
     let hold = new Promise<void>(resolve => { release=resolve; });
     await page.route('https://api.openai.com/v1/realtime/calls',async route => { await hold; await route.fallback(); });
     await page.goto(APP);
+    await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem('mch.startIntent',String(Date.now())));
     await page.goto(`${APP}listening`);
     await expect(page.getByTestId('listen-connecting')).toBeVisible();

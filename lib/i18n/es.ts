@@ -57,6 +57,13 @@ export const es: Messages = {
   },
 
   textControls: {
+    v5: {
+      preview: 'Así de grandes serán las palabras.',
+      smaller: 'Más pequeño', bigger: 'Más grande',
+      step: (n: number) => `Tamaño ${n} de 5`,
+      smallestReason: 'Este es el tamaño más pequeño.', largestReason: 'Este es el tamaño más grande.',
+      done: 'Listo',
+    },
     triggerLabel: "Tamaño del texto, contraste e idioma",
     aa: "Aa",
     textSize: "Tamaño del texto",
@@ -72,6 +79,7 @@ export const es: Messages = {
   },
 
   welcome: {
+    cancel: 'Cancelar',
     personTitle: "¿A quién le digo que llame?",
     /** Warm boards (issue 236): the Welcome hero. Builder's Spanish; flagged false until the reviewer passes it. */
     hero: {
@@ -118,6 +126,10 @@ export const es: Messages = {
     emailPlaceholder: "nombre@ejemplo.com",
     nameError: "Por favor agregue el nombre.",
     emailError: "Por favor revise el correo electrónico.",
+    unreadableNameError: "Por favor escriba su nombre.",
+    unreadableEmailError: "Por favor escriba su correo electrónico.",
+    unreadablePhoneError: "Por favor escriba su número de teléfono.",
+    unreadablePhoneLabel: "Su número de teléfono",
     saveError: "No pude guardarlo. Por favor inténtelo de nuevo.",
     unreadable: "No pude leer los datos de la persona que guardó. No se han eliminado. Por favor inténtelo más tarde o agregue a la persona de nuevo aquí.",
     actionsLabel: "Guardar u omitir",
@@ -396,28 +408,30 @@ export const es: Messages = {
   notFound: {
     title: "No encuentro esta página.",
     line: "Esta página no está aquí. Es posible que el enlace sea antiguo o esté mal escrito.",
-    bandTitle: "Vea cómo funciona en un minuto.",
   },
 
   // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
   helperConfirm: {
     agreeTitle: (person: string) => `¿Recibir correos para ${person}?`,
-    agreeTitleNoName: "¿Recibir correos de My Call Helper?",
+    agreeTitleNoName: "¿Recibir estos correos?",
     agreeLine: (person: string) => `Solo le escribiré si una llamada de ${person} parece una posible estafa.`,
-    agreeLineNoName: "Solo le escribiré si una de sus llamadas parece una posible estafa.",
+    agreeLineNoName: "Solo le escribiré si una llamada parece una posible estafa.",
     yesButton: "Sí, escríbame",
     noButton: "No, gracias",
-    afterYes: "Gracias. Solo sabrá de nosotros si una llamada parece una estafa.",
-    afterNo: "No recibirá ningún correo de My Call Helper.",
+    afterYes: "Gracias",
+    afterNo: "No recibirá ningún correo",
+    noLine: (person: string) => `No le escribiré sobre las llamadas de ${person}. Si fue un error, abra la invitación de nuevo y pulse Sí.`,
+    noLineNoName: "No le escribiré sobre estas llamadas. Si fue un error, abra la invitación de nuevo y pulse Sí.",
+    loading: "Un momento, por favor.",
     stopTitle: "¿Dejar de recibir estos correos?",
     stopLine: (person: string) => `Ya no le escribiré sobre las llamadas de ${person}.`,
-    stopLineNoName: "Ya no le escribiré sobre sus llamadas.",
+    stopLineNoName: "Ya no le escribiré sobre estas llamadas.",
     stopButton: "Dejar de recibir estos correos",
     stoppedTitle: "Ya no recibirá más correos",
     stoppedLine: (person: string) =>
       `Ya no le escribiré sobre las llamadas de ${person}. Si fue un error, abra la invitación de nuevo y pulse Sí.`,
     stoppedLineNoName:
-      "Ya no le escribiré sobre sus llamadas. Si fue un error, abra la invitación de nuevo y pulse Sí.",
+      "Ya no le escribiré sobre estas llamadas. Si fue un error, abra la invitación de nuevo y pulse Sí.",
     failedLine: "No pude guardar su respuesta. Inténtelo de nuevo.",
     tryAgain: "Intentar de nuevo",
     expiredTitle: "Este enlace ya no funciona",
@@ -760,6 +774,7 @@ export const es: Messages = {
 
   /** Issue 283 / 279: builder draft Spanish (usted); flagged false until reviewed. */
   help: {
+    tryIt: 'Pruébelo',
     label: "Ayuda",
     title: "Preguntas",
     heading: "AYUDA",
@@ -767,7 +782,7 @@ export const es: Messages = {
     moreAboutPrivacy: "Más sobre privacidad",
     moreHelp: "Más ayuda",
     stillStuck: "¿Aún tiene dudas? Pregunte a su persona de confianza o pruebe una llamada de ejemplo para ver cómo funciona.",
-    addMyPerson: "Agregar a mi persona de confianza",
+    addMyPerson: "Agregar a alguien a quien llamar",
     backLabel: "Volver",
     items: {
       start: {
@@ -791,7 +806,7 @@ export const es: Messages = {
         sayThisIntro: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
       },
       person: {
-        q: "¿Cómo agrego a mi persona de confianza?",
+        q: "¿Cómo agrego a alguien a quien llamar?",
         p1: { before: "Vaya a ", bold1: "Mis llamadas", mid: " y presione ", bold2: "Agregar a alguien a quien llamar", after: ", debajo del título." },
         p2: { before: "Escriba su nombre y correo electrónico, luego presione ", bold: "Guardar", after: "." },
         p3: "Si una llamada parece una estafa, le envío un correo para que se comunique con usted.",

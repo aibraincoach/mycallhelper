@@ -60,6 +60,13 @@ export const fr: Messages = {
   },
 
   textControls: {
+    v5: {
+      preview: 'Voici la taille des mots.',
+      smaller: 'Plus petit', bigger: 'Plus grand',
+      step: (n: number) => `Taille ${n} sur 5`,
+      smallestReason: 'C’est la plus petite taille.', largestReason: 'C’est la plus grande taille.',
+      done: 'Terminé',
+    },
     triggerLabel: "Taille du texte, contraste et langue",
     aa: "Aa",
     textSize: "Taille du texte",
@@ -75,6 +82,7 @@ export const fr: Messages = {
   },
 
   welcome: {
+    cancel: 'Annuler',
     personTitle: "Qui dois-je vous dire d'appeler?",
     /** Warm boards (issue 236): the Welcome hero. Builder's Canadian French; flagged false until the reviewer passes it. */
     hero: {
@@ -123,6 +131,10 @@ export const fr: Messages = {
     emailPlaceholder: "nom@exemple.com",
     nameError: "Veuillez ajouter son nom.",
     emailError: "Veuillez vérifier l'adresse courriel.",
+    unreadableNameError: "Veuillez saisir son nom.",
+    unreadableEmailError: "Veuillez saisir son adresse courriel.",
+    unreadablePhoneError: "Veuillez saisir son numéro de téléphone.",
+    unreadablePhoneLabel: "Son numéro de téléphone",
     saveError: "Je n'ai pas pu l'enregistrer. Veuillez réessayer.",
     unreadable: "Je n'ai pas pu lire les coordonnées de la personne que vous avez ajoutée. Elles n'ont pas été supprimées. Veuillez réessayer plus tard ou ajouter la personne de nouveau ici.",
     actionsLabel: "Enregistrer ou passer",
@@ -401,28 +413,30 @@ export const fr: Messages = {
   notFound: {
     title: "Je ne trouve pas cette page.",
     line: "Cette page n'existe pas. Le lien est peut-être ancien ou mal tapé.",
-    bandTitle: "Découvrez comment ça fonctionne en une minute.",
   },
 
   // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
   helperConfirm: {
     agreeTitle: (person: string) => `Recevoir des courriels pour ${person}${NB}?`,
-    agreeTitleNoName: "Recevoir des courriels de My Call Helper?",
+    agreeTitleNoName: "Recevoir ces courriels?",
     agreeLine: (person: string) => `Je vous écrirai seulement si un appel de ${person} ressemble à une fraude possible.`,
-    agreeLineNoName: "Je vous écrirai seulement si un de leurs appels ressemble à une fraude possible.",
+    agreeLineNoName: "Je vous écrirai seulement si un appel ressemble à une fraude possible.",
     yesButton: "Oui, écrivez-moi",
     noButton: "Non, merci",
-    afterYes: "Merci. Vous n'aurez de nos nouvelles que si un appel ressemble à une fraude.",
-    afterNo: "Vous ne recevrez aucun courriel de My Call Helper.",
+    afterYes: "Merci",
+    afterNo: "Vous ne recevrez aucun courriel",
+    noLine: (person: string) => `Je ne vous écrirai pas au sujet des appels de ${person}. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.`,
+    noLineNoName: "Je ne vous écrirai pas au sujet de ces appels. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.",
+    loading: "Un moment, s'il vous plaît.",
     stopTitle: "Arrêter ces courriels?",
     stopLine: (person: string) => `Je ne vous écrirai plus au sujet des appels de ${person}.`,
-    stopLineNoName: "Je ne vous écrirai plus au sujet de leurs appels.",
+    stopLineNoName: "Je ne vous écrirai plus au sujet de ces appels.",
     stopButton: "Arrêter ces courriels",
     stoppedTitle: "Vous ne recevrez plus aucun courriel",
     stoppedLine: (person: string) =>
       `Je ne vous écrirai plus au sujet des appels de ${person}. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.`,
     stoppedLineNoName:
-      "Je ne vous écrirai plus au sujet de leurs appels. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.",
+      "Je ne vous écrirai plus au sujet de ces appels. Si c'est une erreur, ouvrez l'invitation de nouveau et appuyez sur Oui.",
     failedLine: "Je n'ai pas pu enregistrer votre réponse. Veuillez réessayer.",
     tryAgain: "Réessayer",
     expiredTitle: "Ce lien ne fonctionne plus",
@@ -765,6 +779,7 @@ export const fr: Messages = {
 
   /** Issue 283 / 279: builder draft Canadian French; flagged false until reviewed. */
   help: {
+    tryIt: 'Essayez',
     label: "Aide",
     title: "Questions",
     heading: "AIDE",
@@ -772,7 +787,7 @@ export const fr: Messages = {
     moreAboutPrivacy: "En savoir plus sur la confidentialité",
     moreHelp: "Plus d'aide",
     stillStuck: "Encore besoin d'aide? Demandez à votre personne de confiance ou essayez un appel d'exemple pour voir comment ça fonctionne.",
-    addMyPerson: "Ajouter ma personne de confiance",
+    addMyPerson: "Ajouter quelqu’un à appeler",
     backLabel: "Retour",
     items: {
       start: {
@@ -796,7 +811,7 @@ export const fr: Messages = {
         sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
       },
       person: {
-        q: "Comment ajouter ma personne de confiance?",
+        q: "Comment ajouter quelqu’un à appeler?",
         p1: { before: "Allez dans ", bold1: "Mes appels", mid: " et appuyez sur ", bold2: "Ajouter quelqu'un à appeler", after: ", sous le titre." },
         p2: { before: "Entrez son nom et son courriel, puis appuyez sur ", bold: "Enregistrer", after: "." },
         p3: "Si un appel ressemble à une fraude, je lui envoie un courriel pour que cette personne prenne de vos nouvelles.",

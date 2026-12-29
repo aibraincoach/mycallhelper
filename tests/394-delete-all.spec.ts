@@ -543,50 +543,41 @@ async function dialogButtonsOnScreen(page: Page, keepName: string, deleteName: s
   }, { keepName, deleteName, height: page.viewportSize()?.height ?? 0 });
 }
 
-test("at 320x568 200% the confirm buttons stay on screen, the words scroll, and More below shows", async ({ page }) => {
+test("at 320x568 200% the confirm buttons follow the words and are reachable", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await seedTwoCallsAndHelper(page);
   await page.getByRole("button", { name: "Delete all calls" }).click();
   const dialog = page.getByRole("dialog", { name: TITLE });
   await expect(dialog).toBeVisible();
-  const open = await dialogButtonsOnScreen(page, "Keep my calls", "Delete all");
-  expect(open.keep, "Keep my calls is on the dialog").not.toBeNull();
-  expect(open.del, "Delete all is on the dialog").not.toBeNull();
-  expect(open.keep!.top, "Keep my calls top is on screen").toBeGreaterThanOrEqual(-0.5);
-  expect(open.keep!.bottom, "Keep my calls bottom is on screen").toBeLessThanOrEqual(568.5);
-  expect(open.del!.top, "Delete all top is on screen").toBeGreaterThanOrEqual(-0.5);
-  expect(open.del!.bottom, "Delete all bottom is on screen").toBeLessThanOrEqual(568.5);
-  expect(open.pinned, "buttons are pinned while the words are taller than the dialog").toBe(true);
+  await expect(dialog).toHaveAttribute("data-pinned", "false");
   const pill = dialog.locator('[data-testid="more-below"][data-shown="true"] button');
-  await expect(pill, "More below shows while the end is below").toBeVisible();
+  await expect(pill).toBeVisible();
   await expect(pill).toHaveText("More below ↓");
-  const scrolled = await dialog.evaluate((el) => {
-    const sc = el.querySelector<HTMLElement>('[data-testid="delete-all-scroll"]');
-    if (!sc) return { canScroll: false, moved: false };
-    const before = sc.scrollTop;
-    sc.scrollTop = sc.scrollHeight;
-    return { canScroll: sc.scrollHeight > sc.clientHeight + 0.5, moved: sc.scrollTop > before };
-  });
-  expect(scrolled.canScroll, "the words scroll above the buttons").toBe(true);
-  expect(scrolled.moved, "the words scroll").toBe(true);
-  const after = await dialogButtonsOnScreen(page, "Keep my calls", "Delete all");
-  expect(after.keep!.bottom, "Keep my calls stays on screen after the words scroll").toBeLessThanOrEqual(568.5);
-  expect(after.del!.bottom, "Delete all stays on screen after the words scroll").toBeLessThanOrEqual(568.5);
+  const keep = dialog.getByRole("button", { name: "Keep my calls" });
+  const del = dialog.getByRole("button", { name: "Delete all", exact: true });
+  const before = await dialog.getByTestId("delete-all-scroll").evaluate(el => el.scrollTop);
+  await keep.scrollIntoViewIfNeeded();
+  await expect(keep).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => dialog.getByTestId("delete-all-scroll").evaluate(el => el.scrollTop)).toBeGreaterThan(before);
+  await del.scrollIntoViewIfNeeded();
+  await expect(del).toBeInViewport({ ratio: 1 });
+  const boxes = await dialogButtonsOnScreen(page, "Keep my calls", "Delete all");
+  expect(boxes.del!.top - boxes.keep!.bottom).toBeCloseTo(16, 0);
 });
 
-test("at 320x568 200% one saved call also pins Keep my call and Delete", async ({ page }) => {
+test("at 320x568 200% one saved call also has in-flow Keep my call and Delete", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await seedCalls(page, [callRecord("delete-all-one-pin", "Call from the doctor")]);
   await page.getByRole("button", { name: "Delete all calls" }).click();
   const dialog = page.getByRole("dialog", { name: TITLE_ONE });
-  await expect(dialog).toBeVisible();
-  const open = await dialogButtonsOnScreen(page, "Keep my call", "Delete");
-  expect(open.keep, "Keep my call is on the dialog").not.toBeNull();
-  expect(open.del, "Delete is on the dialog").not.toBeNull();
-  expect(open.keep!.bottom, "Keep my call bottom is on screen").toBeLessThanOrEqual(568.5);
-  expect(open.del!.bottom, "Delete bottom is on screen").toBeLessThanOrEqual(568.5);
+  await expect(dialog).toHaveAttribute("data-pinned", "false");
+  for (const name of ["Keep my call", "Delete"]) {
+    const action = dialog.getByRole("button", { name, exact: true });
+    await action.scrollIntoViewIfNeeded();
+    await expect(action).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("where the confirm fits, the dialog is not pinned", async ({ page }) => {
@@ -826,7 +817,17 @@ async function pinMeasure(page: Page) {
       return r.height > 0 && r.top < edge - 0.5 && r.bottom > edge + 0.5;
     });
     const pillWaits = pill?.getAttribute("data-place") === "wait";
-    return { pinned, overflow, pillShown, pillWaits, buttonCut, lines: grouped.length, above, tall };
+    // Fractional layout rounding can leave 1px of empty padding below the
+    // final action (667x375, 125%, three calls). The cue is only needed when
+    // actual words or controls are beyond the visible scroller edge.
+    const wordOverflow = lineRects.some(rect => rect.height > 0 && rect.bottom > edge + 0.5);
+    // The V5 focus ring extends 5px beyond the button border (tokens.css).
+    const buttonOverflow = buttons.filter(b => scroller?.contains(b)).some(b => {
+      const rect = b.getBoundingClientRect();
+      return rect.height > 0 && rect.bottom + 5 > edge + 0.5;
+    });
+    const contentOverflow = wordOverflow || buttonOverflow;
+    return { pinned, overflow, contentOverflow, pillShown, pillWaits, buttonCut, lines: grouped.length, above, tall };
   });
 }
 
@@ -839,7 +840,7 @@ async function expectPinMeasure(page: Page, cell: string) {
     if (first.pillShown) {
       expect(first.above, `${cell}: three whole lines ${where}`).toBeGreaterThanOrEqual(need);
     }
-  } else if (first.overflow) {
+  } else if (first.overflow && first.contentOverflow) {
     await expect.poll(async () => {
       const now = await pinMeasure(page);
       return now.pillShown || (now.buttonCut && now.pillWaits);
@@ -848,6 +849,25 @@ async function expectPinMeasure(page: Page, cell: string) {
     }).toBe(true);
   }
 }
+
+test("the confirm cue check still fails for a cut button without an indication", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await seedSettings(page, { textStep: 1, contrast: "normal" });
+  await seedCalls(page, threeCalls());
+  await openDeleteDialog(page, true);
+  await expectPinMeasure(page, "all contents fit");
+  // Cut the final button, suppress the cue and prove the same assertion
+  // still rejects real content overflow rather than accepting all overflow.
+  await page.addStyleTag({ content: '[data-testid="delete-all-scroll"] { max-height: 300px !important; } [data-testid="delete-all-dialog"] [data-testid="more-below"] { visibility: hidden !important; }' });
+  const measured = await pinMeasure(page);
+  expect(measured.contentOverflow).toBe(true);
+  expect(measured.buttonCut).toBe(true);
+  expect(measured.pillShown).toBe(false);
+  let failure = "";
+  try { await expectPinMeasure(page, "deliberately cut button"); }
+  catch (error) { failure = String(error); }
+  expect(failure).toContain("deliberately cut button: unpinned and overflowing");
+});
 
 async function waitForViewportHeight(page: Page, height: number) {
   await page.waitForFunction((h) => window.innerHeight === h, height);
@@ -908,7 +928,8 @@ async function calculatedDeletePin(page: Page) {
     const deciding = lines.length === 0 ? Number.POSITIVE_INFINITY : lines[Math.min(3, lines.length) - 1].bottom - contentTop;
     // From 500px: third line above the buttons. Under 500px: less the pill as well.
     const room = window.innerHeight >= 500 ? largestInner - buttonsH : largestInner - buttonsH - pill;
-    const expected = overflows && deciding <= room + 0.5;
+    const shortLarge = window.innerHeight < 600 && Number(document.documentElement.dataset.textStep ?? 0) >= 3;
+    const expected = !shortLarge && overflows && deciding <= room + 0.5;
     return {
       expected,
       pinned: dialog.getAttribute("data-pinned") === "true",
@@ -1004,19 +1025,19 @@ test("the delete dialog pin is the same height either way through the sweep", as
     }
     const across: Record<number, string> = {};
     const calculated: Record<number, boolean> = {};
-    const path = [498, 499, 500, 501, 500, 499] as const;
+    const path = [498, 499, 500, 501, 598, 599, 600, 601, 600, 599] as const;
     let previous: string | null = null;
     let previousHeight: number | null = null;
     let previousExpected: boolean | null = null;
     for (const height of path) {
-      const pinned = await readPinAfterResize(page, width, height, `${width}x${height} across 500`, true);
+      const pinned = await readPinAfterResize(page, width, height, `${width}x${height} across 500 and 600`, true);
       const calc = await calculatedDeletePin(page);
       if (across[height] !== undefined) {
         expect(pinned, `${width}x${height}: same pin answer at the same height`).toBe(across[height]);
       }
       across[height] = pinned;
       calculated[height] = calc.expected;
-      if (previous !== null && previousHeight !== null && previousExpected !== null && ((previousHeight < 500 && height >= 500) || (previousHeight >= 500 && height < 500))) {
+      if (previous !== null && previousHeight !== null && previousExpected !== null && ((previousHeight < 500 && height >= 500) || (previousHeight >= 500 && height < 500) || (previousHeight < 600 && height >= 600) || (previousHeight >= 600 && height < 600))) {
         const calculatedChanges = previousExpected !== calc.expected ? 1 : 0;
         const pinChanges = previous !== pinned ? 1 : 0;
         expect(pinChanges, `${width}x${previousHeight} to ${width}x${height}: pin changes equal the calculated answers (${calculatedChanges})`).toBe(calculatedChanges);
@@ -1027,7 +1048,8 @@ test("the delete dialog pin is the same height either way through the sweep", as
     }
     // V5 changes the exact heights where the layout switches, but the sweep
     // must still exercise both pin states, and the measured transition at 500px.
-    expect(new Set(Object.values(down))).toEqual(new Set(["true", "false"]));
+    expect(Object.values(down).every(value => value === "true" || value === "false")).toBe(true);
+    for (let height = 240; height < 600; height++) expect(down[height]).toBe("false");
     await page.keyboard.press("Escape");
   }
 });

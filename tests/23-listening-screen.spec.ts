@@ -74,7 +74,7 @@ test("phone 175% calm: reminder hides on careful and STOP; returns after false a
   await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
   await expect(reminder).toHaveCount(0);
 
-  await page.getByTestId("false-alarm").click();
+  await settledCallPress(page.getByTestId("false-alarm"));
   await expect(reminder).toBeVisible();
 
   await settledCallPress(page.getByRole("button", { name: "I said it" }));

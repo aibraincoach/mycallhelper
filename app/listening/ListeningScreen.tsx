@@ -28,6 +28,7 @@ import { EMAIL_PATTERN } from "@/lib/helper";
 import { sendHelperEmailForCallDetailed } from "@/lib/helper-email/send-from-call";
 import { noteConsentAnswer } from "@/lib/helper-email/consent-client";
 import { helperEmailLive, useHelperEmailLive } from "@/lib/helper-email/display";
+import { cueCoversControl } from "@/lib/v5-cue-controls";
 import { useCallActionGuard } from "./useCallActionGuard";
 import { AdvicePanel, type AfterCallUi, type HelperLine, type ListeningProblem, type StopEmailUi } from "./AdvicePanel";
 import type { HelperRecord } from "@/lib/db";
@@ -1845,15 +1846,17 @@ export function ListeningScreen() {
       const currentRow = moreBelowRow.current;
       const rowHeight = currentRow?.dataset.mode === "row" ? currentRow.offsetHeight : 0;
       const edge = bounds.bottom + rowHeight;
-      const blocked = [...body.querySelectorAll("h2,h3,[data-v5-card=stop],[data-v5-card=careful],.v4-stop-head,[data-v5-warning-note]")].some(node => {
+      const headingBlocked = [...body.querySelectorAll("h2,h3,[data-v5-card=stop],[data-v5-card=careful],.v4-stop-head,[data-v5-warning-note]")].some(node => {
         const rect = node.getBoundingClientRect();
         const notePanel = node.closest("[data-testid='note-scroll']")?.getBoundingClientRect();
         const top = Math.max(rect.top, notePanel?.top ?? rect.top);
         const bottom = Math.min(rect.bottom, notePanel?.bottom ?? rect.bottom);
         return bottom > top && bottom > edge - 64 && top < edge;
       });
+      const blocked = headingBlocked || cueCoversControl(body, edge - 64, edge);
       setMoreBelowMode(blocked ? "row" : "pill");
-      setMoreBelowPosition({ left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge });
+      const position = { left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge };
+      setMoreBelowPosition(previous => previous.left === position.left && previous.width === position.width && previous.bottom === position.bottom ? previous : position);
       const reservation = moreBelowReserved.current ? 72 : 0;
       const overflow = body.scrollTop + body.clientHeight + rowHeight < body.scrollHeight - reservation - 2;
       setMoreBelow(overflow);
@@ -1882,8 +1885,21 @@ export function ListeningScreen() {
     for (const child of body.children) resize.observe(child);
     const notePanel = body.querySelector("[data-testid='note-scroll']");
     const noteChanges = new MutationObserver(update);
+    let observedNotes: Element | null = null;
+    const observeNotes = () => {
+      const notes = notePanel?.querySelector("[data-testid='note-list']") ?? null;
+      if (observedNotes === notes) return;
+      noteChanges.disconnect();
+      observedNotes = notes;
+      if (notes) noteChanges.observe(notes, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-v5-warning-note"] });
+      update();
+    };
+    // Only a change of the visible note list needs a new observer. The
+    // always-mounted hidden transcript can update independently.
+    const noteListChanges = new MutationObserver(observeNotes);
     if (notePanel) {
-      noteChanges.observe(notePanel, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-v5-warning-note"] });
+      noteListChanges.observe(notePanel, { childList: true });
+      observeNotes();
       notePanel.addEventListener("scroll", update, { passive: true });
     }
     const settings = new MutationObserver(update);
@@ -1891,7 +1907,7 @@ export function ListeningScreen() {
     window.addEventListener("resize", update);
     body.addEventListener("scroll", scroll, { passive: true });
     return () => {
-      resize.disconnect(); settings.disconnect(); noteChanges.disconnect();
+      resize.disconnect(); settings.disconnect(); noteChanges.disconnect(); noteListChanges.disconnect();
       notePanel?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       body.removeEventListener("scroll", scroll);

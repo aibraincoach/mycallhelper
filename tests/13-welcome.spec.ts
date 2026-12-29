@@ -30,7 +30,7 @@ async function finishFirstVisit(page: Page): Promise<void> {
   await page.evaluate(() => window.localStorage.setItem("mch.firstVisitDone", "1"));
 }
 
-const formButtons = (page: Page) => page.getByTestId("helper-form").getByRole("button");
+const formButtons = (page: Page) => page.getByTestId("helper-form").locator("[data-v5-button]");
 
 test("P1: a first visit opens the front page; Try a sample call starts the sample; a reload opens My calls", async ({
   page,
@@ -102,6 +102,7 @@ test("P2: the edit form keeps all four input types and their accessible hint lin
   await waitForHydration(page);
   const form = page.getByTestId("helper-form");
   await expect(form.locator("input")).toHaveCount(4);
+  expect(await form.locator("input").evaluateAll(inputs => inputs.map(input => input.getAttribute("name")))).toEqual(["name", "phone", "email", "personFirstName"]);
   for (const [label, type, hint] of [
     ["Their name", "text", "For example, Sarah"],
     ["Their email", "email", "For example, name@example.com"],
@@ -125,7 +126,7 @@ test("P2: the edit form keeps all four input types and their accessible hint lin
   }
 });
 
-test("P4: typing in edit mode then Not now stores no helper", async ({ page }) => {
+test("P4: typing in edit mode then Cancel stores no helper", async ({ page }) => {
   await page.goto(EDIT);
   await waitForHydration(page);
   await page.getByLabel("Their name").fill("Sarah");
@@ -319,7 +320,7 @@ test.describe("P6: edit mode from each My calls link", () => {
   // Issue 282: "How to use this" links to /help, which lands with issue 283; allow its 404 for now.
   test.use({ allowedConsoleErrors: [/404/] });
 
-test("prefilled, My calls in the top bar, only Save changes", async ({
+test("prefilled, My calls in the top bar, Save and Cancel", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
@@ -355,7 +356,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
     await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
     // Granola top bar: the wordmark stays on the left; My calls and Aa sit on the right.
     await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
-    await expect(formButtons(page)).toHaveText(["Save"]);
+    await expect(formButtons(page)).toHaveText(["Save", "Cancel"]);
   };
 
   // 1. "Change": prefilled; editing and saving returns to My calls.
@@ -497,9 +498,8 @@ for (const screen of SCREENS) {
 
           // No horizontal scroll, nothing pushed off the side.
           expect(m.scrollWidth).toBeLessThanOrEqual(m.innerWidth);
-          // The front and My calls use the signed 72px V5 header. The helper form
-          // retains its own 60px legacy header until its Step 5 migration.
-          expect(m.barHeight).toBe(screen.name === "welcome-edit" ? 60 : 72);
+          // All three migrated screens now share the signed 72px V5 header.
+          expect(m.barHeight).toBe(72);
           expect(m.barScroll).toBeLessThanOrEqual(m.barClient + 1);
           expect(m.barLeftScroll).toBeLessThanOrEqual(m.barLeftClient + 1);
           // Every control is at least 44x44 and inside the viewport.

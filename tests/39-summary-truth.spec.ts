@@ -268,6 +268,8 @@ test.describe("R4 false alarm (#85)", () => {
     await say(page, "Hi, this is Kevin from the phone company.");
     await say(page, "Read me the code we just texted you.");
     await expect(page.getByTestId("status-stop")).toBeVisible();
+    // A newly displayed warning protects its actions for 600ms.
+    await page.waitForTimeout(650);
     await page.getByTestId("false-alarm").click();
     await expect(page.getByTestId("status-stop")).toHaveCount(0);
     if (raiseAgain) {

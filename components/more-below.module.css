@@ -71,6 +71,8 @@
   border: var(--sc-border-width) solid var(--color-ink);
   background: var(--color-page);
 }
+:global(html:has([data-v5-screen])) .moreBelow::before { background: linear-gradient(to bottom, transparent, var(--more-fade, var(--c-page))); }
+:global(html:has([data-v5-screen])) .pill { min-height: var(--h-button-bar); border: 1.5px solid var(--c-control); border-radius: var(--r-control); background: var(--c-card); color: var(--c-ink); font-family: var(--font); font-size: var(--t-body); font-weight: 700; line-height: 1.5; }
 
 .moreBelow[data-v5-more] { --more-fade: var(--c-page); }
 .moreBelow[data-v5-more] .pill {

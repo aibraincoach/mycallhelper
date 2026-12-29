@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { createPortal } from "react-dom";
 import styles from "./TextControls.module.css";
 import { MoreBelow } from "@/components/MoreBelow";
+import { Button } from "@/components/v5/Button";
 import { LAST_TEXT_STEP, TEXT_STEP_PERCENT, type Settings } from "@/lib/settings";
 import { useLangChoice, useT } from "@/lib/i18n/react";
 import { isLang, LANG_NAMES, type Lang } from "@/lib/i18n";
@@ -66,6 +67,10 @@ export function TextControls({ settings, onChange, v5 = false, compact = false }
   const t = useT();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [stepNotice, setStepNotice] = useState("");
+  const [stepperStacked, setStepperStacked] = useState(false);
+  const stepperRef = useRef<HTMLDivElement>(null);
+  const stepperFocus = useRef<HTMLButtonElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const titleRef = useRef<HTMLParagraphElement | null>(null);
@@ -80,6 +85,7 @@ export function TextControls({ settings, onChange, v5 = false, compact = false }
 
   const close = () => {
     setOpen(false);
+    setStepNotice("");
     triggerRef.current?.focus();
   };
 
@@ -146,7 +152,7 @@ export function TextControls({ settings, onChange, v5 = false, compact = false }
 
   // Portalled to <body>, like the help sheet: a sheet drawn inside the top bar
   // would sit in that bar's stacking context, and the scrim would miss the page.
-  const layers = (
+  const legacyLayers = (
     <>
       {open ? (
         <div
@@ -254,6 +260,86 @@ export function TextControls({ settings, onChange, v5 = false, compact = false }
     </>
   );
 
+  useLayoutEffect(() => {
+    const stepper = stepperRef.current;
+    if (!open || !v5 || !stepper) return;
+    const measure = () => {
+      const gap = parseFloat(getComputedStyle(stepper).columnGap) || 0;
+      const half = (stepper.clientWidth - gap) / 2;
+      const stack = [...stepper.querySelectorAll("button")].some(button => {
+        const style = getComputedStyle(button);
+        const label = button.firstElementChild;
+        if (!label) return false;
+        const room = half - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+          - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+        return label.getBoundingClientRect().width > room;
+      });
+      if (stack !== stepperStacked) {
+        const active = document.activeElement;
+        if (active instanceof HTMLButtonElement && stepper.contains(active)) stepperFocus.current = active;
+        setStepperStacked(stack);
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stepper);
+    let active = true;
+    void document.fonts.ready.then(() => { if (active) measure(); });
+    return () => { active = false; observer.disconnect(); };
+  }, [open, v5, settings.textStep, t, stepperStacked]);
+
+  useLayoutEffect(() => {
+    const button = stepperFocus.current;
+    if (button && document.activeElement !== button) button.focus({ preventScroll: true });
+    stepperFocus.current = null;
+  }, [stepperStacked]);
+
+  const changeStep = (direction: -1 | 1) => {
+    const next = settings.textStep + direction;
+    if (next < 0 || next > LAST_TEXT_STEP) {
+      setStepNotice(direction < 0 ? t.textControls.v5.smallestReason : t.textControls.v5.largestReason);
+      return;
+    }
+    setStepNotice("");
+    onChange({ ...settings, textStep: next });
+  };
+  const layers = v5 ? <>
+    {open && <div className={styles.v5Backdrop} aria-hidden="true" data-testid="display-backdrop" onClick={close} />}
+    <div id={PANEL_ID} ref={sheetRef} className={styles.v5Sheet} data-v5-screen={open ? "" : undefined}
+      data-open={open ? "true" : "false"} data-testid="readability-controls" role="dialog"
+      aria-modal={open ? "true" : undefined} aria-label={t.textControls.textSize}>
+      <div className={styles.v5ScrollWrap}>
+        <div className={styles.v5Scroll} ref={scrollRef} data-testid="display-scroll">
+          <div className={styles.v5Content}>
+            <p className="v5-title" ref={titleRef} tabIndex={-1}>{t.textControls.textSize}</p>
+            <p>{t.textControls.v5.preview}</p>
+            <div ref={stepperRef} className={styles.v5Stepper} data-stacked={stepperStacked} role="group" aria-label={t.textControls.textSize}>
+              {(stepperStacked ? [1, -1] : [-1, 1]).map(direction => <Button key={direction} kind="plain"
+                data-limit={(direction === -1 ? atSmallest : atLargest) || undefined}
+                onClick={() => changeStep(direction === -1 ? -1 : 1)}>
+                <span>{direction === -1 ? t.textControls.v5.smaller : t.textControls.v5.bigger}</span>
+              </Button>)}
+            </div>
+            <p className={styles.v5SizeValue} data-testid="text-size-value">{t.textControls.v5.step(settings.textStep + 1)}</p>
+            <p className={styles.v5SizeValue} aria-live="polite" data-testid="text-size-limit">{stepNotice}</p>
+            <div className={styles.v5Contrast} data-testid="display-row">
+              <span>{t.textControls.highContrastLabel}</span>
+              <button type="button" className={styles.v5Switch} role="switch" aria-checked={settings.contrast === "high"}
+                aria-label={t.textControls.highContrastLabel} data-testid="high-contrast-switch"
+                onClick={() => onChange({ ...settings, contrast: settings.contrast === "high" ? "normal" : "high" })}>
+                <span className={styles.v5SwitchTrack} aria-hidden="true"><span className={styles.v5SwitchThumb} /></span>
+              </button>
+            </div>
+            <LanguageRow />
+            <Button kind="main" className={styles.v5Done} data-testid="display-close" onClick={close}>{t.textControls.v5.done}</Button>
+            <span ref={endRef} className={styles.end} aria-hidden="true" />
+          </div>
+        </div>
+        {open && <MoreBelow target={endRef} scroller={scrollRef} v5 />}
+      </div>
+    </div>
+  </> : legacyLayers;
+
   return (
     <div className={v5 ? styles.v5Controls : styles.controls} ref={rootRef}>
       <button
@@ -264,7 +350,9 @@ export function TextControls({ settings, onChange, v5 = false, compact = false }
         aria-controls={PANEL_ID}
         aria-label={v5 ? t.textControls.textSize : t.textControls.triggerLabel}
         data-testid="text-size-trigger"
-        onClick={() => setOpen((value) => !value)}
+        data-compact={v5 && compact ? "true" : undefined}
+        data-compact-label={v5 ? t.textControls.aa : undefined}
+        onClick={() => { setStepNotice(""); setOpen((value) => !value); }}
       >
         <span className={v5 ? undefined : styles.triggerAa} aria-hidden="true">
           {v5 && !compact ? t.textControls.textSize : t.textControls.aa}

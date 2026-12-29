@@ -76,3 +76,9 @@
   .bar[data-call-route="true"] .actions { justify-content: flex-start; max-width: 100%; }
   .bar[data-call-route="true"] .calls { display: none; }
 }
+
+/* At these narrow, large-text sizes the signed bar is mark-only even
+   before the measured React fit has run. Keep live status words intact. */
+@media (max-width: 359.98px) {
+  :global(html:is([data-text-step="3"], [data-text-step="4"])) .brand > [data-testid="top-bar-title"] { display: none; }
+}

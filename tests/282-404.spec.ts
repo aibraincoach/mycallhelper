@@ -2,101 +2,61 @@ import { expect, test } from "./fixtures";
 import { APP, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { previewLang } from "./i18n-helpers";
 
-// Issue 282 item 8: the 404 keeps the full top bar, puts "I can't find this page." in Literata
-// 400 56px (36px phones) 120px from the top with the 18px line 12px below and the black pill
-// 24px under the line, and the olive band 48px under the pill. The page scrolls only
-// where hero plus band don't fit; then a More below pill leads to the end of the box.
+// V5 section 11 replaces the old 404 band design with the shared Display,
+// Body and main/plain buttons. Keep the original wording, destinations,
+// multilingual fit, scrolling, and no-overlap checks.
 
-test.describe("404 band", () => {
+test.describe("404 V5", () => {
   test.use({ allowedConsoleErrors: [/404/] });
 
-  test("phone 390x844: full top bar, 36px title at 120px, pill 24px below, band 48px under the pill", async ({ page }) => {
+  test("phone 390x844: V5 header, Display title, Body words and two full-width actions", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${APP}missing-page`);
     await waitForHydration(page);
     await expect(page.getByTestId("top-bar-title")).toHaveText("My Call Helper");
-    await expect(page.getByTestId("top-bar-my-calls")).toHaveText("My calls");
+    await expect(page.getByTestId("top-bar-help")).toHaveText("Help");
+    await expect(page.getByTestId("text-size-trigger")).toHaveAccessibleName("Text size");
+    const root = page.getByTestId("not-found");
+    const title = root.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("I can't find this page.");
+    await expect(title).toHaveCSS("font-size", "34px");
+    await expect(title).toHaveCSS("font-weight", "700");
+    expect(await title.evaluate(el => getComputedStyle(el).fontFamily)).toContain("Atkinson Hyperlegible Next");
+    const line = root.locator(":scope > p");
+    await expect(line).toHaveText("This page isn't here. The link may be old or typed wrong.");
+    await expect(line).toHaveCSS("font-size", "20px");
+    const lead = page.getByTestId("not-found-band-title");
+    await expect(lead).toHaveCount(0);
+    const main = page.getByTestId("not-found-go");
+    const sample = page.getByTestId("not-found-sample");
+    await expect(main).toHaveText("Go to My calls");
+    await expect(main).toHaveAttribute("href", "/my-calls");
+    await expect(main).toHaveAttribute("data-v5-button", "main");
+    await expect(sample).toHaveText("Try a sample call");
+    await expect(sample).toHaveAttribute("href", "/demo");
+    await expect(sample).toHaveAttribute("data-v5-button", "plain");
+    for (const action of [main, sample]) {
+      await expect(action).toHaveCSS("border-radius", "12px");
+      const box = (await action.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(56);
+      expect(box.width).toBeCloseTo(350, 0);
+    }
     const m = await page.evaluate(() => {
-      const title = document.querySelector('[data-testid="not-found"] h1')!;
-      const line = document.querySelector('[data-testid="not-found"] p')!;
-      const pill = document.querySelector('[data-testid="not-found"] a')!;
-      const pillRect = pill.getBoundingClientRect();
-      const band = document.querySelector('[data-testid="not-found-band"]')!;
-      const card = band.firstElementChild as HTMLElement;
-      const bandTitle = card.querySelector("p")!;
-      const bandPill = card.querySelector("a")!;
-      const tcs = getComputedStyle(title);
-      const bcs = getComputedStyle(band);
-      const ccs = getComputedStyle(card);
-      const pcs = getComputedStyle(bandPill);
-      return {
-        title: {
-          family: tcs.fontFamily.toLowerCase(),
-          weight: tcs.fontWeight,
-          size: parseFloat(tcs.fontSize),
-          top: title.getBoundingClientRect().top,
-        },
-        line: {
-          gap: line.getBoundingClientRect().top - title.getBoundingClientRect().bottom,
-          size: parseFloat(getComputedStyle(line).fontSize),
-          text: line.textContent?.trim(),
-        },
-        pill: {
-          gap: pill.getBoundingClientRect().top - line.getBoundingClientRect().bottom,
-          bg: getComputedStyle(pill).backgroundColor,
-          radius: getComputedStyle(pill).borderTopLeftRadius,
-          bottom: pillRect.bottom,
-        },
-        band: {
-          bg: bcs.backgroundColor,
-          radius: bcs.borderTopLeftRadius,
-          margin: bcs.margin,
-          top: band.getBoundingClientRect().top,
-        },
-        card: { bg: ccs.backgroundColor, radius: ccs.borderTopLeftRadius, padding: ccs.padding },
-        bandTitle: {
-          family: getComputedStyle(bandTitle).fontFamily.toLowerCase(),
-          size: parseFloat(getComputedStyle(bandTitle).fontSize),
-          text: bandTitle.textContent?.trim(),
-        },
-        bandPill: {
-          bg: pcs.backgroundColor,
-          radius: pcs.borderTopLeftRadius,
-          text: bandPill.textContent?.trim(),
-          href: bandPill.getAttribute("href"),
-        },
-        innerH: window.innerHeight,
-        scrollH: document.documentElement.scrollHeight,
-      };
+      const bounds = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const title = bounds('[data-testid="not-found"] h1');
+      const line = bounds('[data-testid="not-found"] > p');
+      const main = bounds('[data-testid="not-found-go"]');
+      const sample = bounds('[data-testid="not-found-sample"]');
+      return { titleTop: title.top, lineGap: line.top - title.bottom, buttonGap: main.top - sample.bottom,
+        scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight };
     });
-    expect(m.title.family).toContain("literata");
-    expect(m.title.weight).toBe("400");
-    expect(m.title.size).toBeCloseTo(36, 0);
-    expect(m.title.top).toBeCloseTo(120, 0);
-    expect(m.line.gap).toBeCloseTo(12, 0);
-    expect(m.line.text).toBe("This page isn't here. The link may be old or typed wrong.");
-    expect(m.line.size).toBeCloseTo(18, 0);
-    expect(m.pill.gap).toBeCloseTo(24, 0);
-    expect(m.pill.bg).toBe("rgb(70, 82, 26)");
-    expect(m.pill.radius).toBe("999px");
-    expect(m.band.bg).toBe("rgb(201, 214, 91)");
-    expect(m.band.radius).toBe("24px");
-    expect(m.band.margin).toBe("0px 16px 64px");
-    expect(m.band.top - m.pill.bottom, "band 48px under the pill").toBeCloseTo(48, 0);
-    expect(m.scrollH, "hero plus band fit at 390x844 100%").toBeLessThanOrEqual(m.innerH);
-    expect(m.card.bg).toBe("rgb(255, 255, 255)");
-    expect(m.card.radius).toBe("16px");
-    expect(m.card.padding).toBe("24px");
-    expect(m.bandTitle.family).toContain("literata");
-    expect(m.bandTitle.size).toBeCloseTo(40, 0);
-    expect(m.bandTitle.text).toBe("Hear how it works in one minute.");
-    expect(m.bandPill.bg).toBe("rgb(70, 82, 26)");
-    expect(m.bandPill.radius).toBe("999px");
-    expect(m.bandPill.text).toBe("Try a sample call");
-    expect(m.bandPill.href).toBe("/demo");
+    expect(m.titleTop).toBeCloseTo(92, 0);
+    expect(m.lineGap).toBeCloseTo(24, 0);
+    expect(m.buttonGap).toBeCloseTo(16, 0);
+    expect(m.scrollH).toBeLessThanOrEqual(m.innerH + 1);
   });
 
-  test("430x932 headline stops growing at 48px", async ({ page }) => {
+  test("430x932 V5 Display and Body grow without shrinking or cutting a word", async ({ page }) => {
     const sizes: number[] = [];
     const band: number[] = [];
     for (const step of [0, 1, 2, 3, 4] as const) {
@@ -104,57 +64,54 @@ test.describe("404 band", () => {
       await seedSettings(page, { textStep: step, contrast: "normal" });
       await page.goto(`${APP}missing-page`);
       await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
       sizes.push(await page.getByTestId("not-found").getByRole("heading", { level: 1 }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
-      band.push(await page.getByTestId("not-found-band-title").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+      band.push(await page.getByTestId("not-found").locator(":scope > p").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+      expect(await midWordBreaks(page)).toEqual([]);
     }
-    expect(sizes.map((s) => Math.round(s))).toEqual([36, 45, 48, 48, 48]);
-    expect(band.map((s) => Math.round(s))).toEqual([40, 48, 48, 48, 48]);
+    expect(sizes).toEqual([34, 42.5, 51, 59.5, 68]);
+    expect(band).toEqual([20, 25, 30, 35, 40]);
     for (let i = 1; i < sizes.length; i++) {
       expect(sizes[i], `step ${i} never smaller than step ${i - 1}`).toBeGreaterThanOrEqual(sizes[i - 1]);
-      expect(band[i], `band step ${i} never smaller than step ${i - 1}`).toBeGreaterThanOrEqual(band[i - 1]);
+      expect(band[i], `lead step ${i} never smaller than step ${i - 1}`).toBeGreaterThanOrEqual(band[i - 1]);
     }
   });
 
-  test("laptop 1280x800: 56px title, band on the first screen", async ({ page }) => {
+  test("laptop 1280x800: Display heading and both actions on the first screen", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${APP}missing-page`);
     await waitForHydration(page);
     const m = await page.evaluate(() => {
       const title = document.querySelector('[data-testid="not-found"] h1')!;
       const band = document.querySelector('[data-testid="not-found-band"]')!;
-      return {
-        size: parseFloat(getComputedStyle(title).fontSize),
-        top: title.getBoundingClientRect().top,
-        bandW: band.getBoundingClientRect().width,
-        bandTop: band.getBoundingClientRect().top,
-        innerW: window.innerWidth,
-        innerH: window.innerHeight,
-        scrollX: document.documentElement.scrollWidth - window.innerWidth,
-      };
+      return { size: parseFloat(getComputedStyle(title).fontSize), top: title.getBoundingClientRect().top,
+        bandW: band.getBoundingClientRect().width, bandBottom: band.getBoundingClientRect().bottom,
+        innerH: window.innerHeight, scrollX: document.documentElement.scrollWidth - window.innerWidth };
     });
-    expect(m.size).toBeCloseTo(56, 0);
-    expect(m.top).toBeCloseTo(120, 0);
-    expect(m.bandW).toBeCloseTo(m.innerW - 80, 0);
-    expect(m.bandTop, "band on the first screen at 1280x800").toBeLessThan(m.innerH);
+    expect(m.size).toBeCloseTo(44, 0);
+    expect(m.top).toBeCloseTo(112, 0);
+    expect(m.bandW).toBe(640);
+    expect(m.bandBottom).toBeLessThanOrEqual(m.innerH);
     expect(m.scrollX).toBe(0);
+    for (const id of ["not-found-go", "not-found-sample"]) expect((await page.getByTestId(id).boundingBox())!.width).toBe(280);
   });
 
-  test("320x568 200%: band 48px under the pill, scrolls down without sideways scroll or mid-word breaks", async ({ page }) => {
+  test("320x568 200%: Body lead follows the line, scrolls without sideways overflow or word breaks", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await seedSettings(page, { textStep: 4, contrast: "normal" });
     await page.goto(`${APP}missing-page`);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByTestId("not-found-go").locator("..")).toHaveCSS("position", "static");
     const m = await page.evaluate(() => ({
       scrollX: document.documentElement.scrollWidth - window.innerWidth,
       scrollH: document.documentElement.scrollHeight - window.innerHeight,
-      gap:
-        document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect().top -
-        document.querySelector('[data-testid="not-found-go"]')!.getBoundingClientRect().bottom,
+      gap: document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect().top -
+        document.querySelector('[data-testid="not-found"] > p')!.getBoundingClientRect().bottom,
     }));
     expect(m.scrollX).toBe(0);
     expect(m.scrollH).toBeGreaterThan(0);
-    expect(m.gap, "band 48px under the pill").toBeCloseTo(48, 0);
+    expect(m.gap).toBeCloseTo(24, 0);
     expect(await midWordBreaks(page)).toEqual([]);
   });
 
@@ -163,7 +120,7 @@ test.describe("404 band", () => {
     { name: "390x844", width: 390, height: 844 },
   ] as const) {
     for (const lang of ["en", "fr", "es"] as const) {
-      test(`404 ${c.name} 200% ${lang}: 16px clear at both sides, no sideways scroll`, async ({ page }) => {
+      test(`404 ${c.name} 200% ${lang}: signed phone gutter and no sideways scroll`, async ({ page }) => {
         await page.setViewportSize({ width: c.width, height: c.height });
         await seedSettings(page, { textStep: 4, contrast: "normal" });
         if (lang !== "en") await previewLang(page, lang);
@@ -183,8 +140,9 @@ test.describe("404 band", () => {
         });
         const cell = `404 ${c.name} 200% ${lang}`;
         expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
-        expect(m.left, `${cell}: 16px clear on the left`).toBeGreaterThanOrEqual(16);
-        expect(m.right, `${cell}: 16px clear on the right`).toBeLessThanOrEqual(c.width - 16);
+        const gutter = c.width < 360 ? 8 : 20;
+        expect(m.left, `${cell}: signed gutter on the left`).toBeGreaterThanOrEqual(gutter);
+        expect(m.right, `${cell}: signed gutter on the right`).toBeLessThanOrEqual(c.width - gutter);
       });
     }
   }
@@ -235,7 +193,7 @@ for (const c of [
   }
 }
 
-  // Designer (404): the olive box starts 48px under Go to My calls, every size.
+  // V5 Body lead follows the explanation by the signed 24px section gap.
   for (const c of [
     { name: "390x844", width: 390, height: 844 },
     { name: "320x568", width: 320, height: 568 },
@@ -244,7 +202,7 @@ for (const c of [
   ] as const) {
     for (const step of [0, 4] as const) {
       for (const lang of ["en", "fr", "es"] as const) {
-        test(`404 gap ${c.name} ${step === 0 ? "100" : "200"}% ${lang}: band 48px under the pill`, async ({ page }) => {
+        test(`404 gap ${c.name} ${step === 0 ? "100" : "200"}% ${lang}: lead follows the explanation`, async ({ page }) => {
           await page.setViewportSize({ width: c.width, height: c.height });
           await seedSettings(page, { textStep: step, contrast: "normal" });
           if (lang !== "en") await previewLang(page, lang);
@@ -252,11 +210,11 @@ for (const c of [
           await waitForHydration(page);
           await page.evaluate(() => document.fonts.ready);
           const gap = await page.evaluate(() => {
-            const pill = document.querySelector('[data-testid="not-found-go"]')!.getBoundingClientRect();
+            const line = document.querySelector('[data-testid="not-found"] > p')!.getBoundingClientRect();
             const band = document.querySelector('[data-testid="not-found-band"]')!.getBoundingClientRect();
-            return band.top - pill.bottom;
+            return band.top - line.bottom;
           });
-          expect(gap, `404 gap ${c.name} ${lang}`).toBeCloseTo(48, 0);
+          expect(gap, `404 gap ${c.name} ${lang}`).toBeCloseTo(24, 0);
         });
       }
     }
@@ -298,7 +256,7 @@ for (const c of [
         expect(m.sideways, `${cell}: no sideways scroll`).toBe(0);
         if (lang === "en") {
           expect(m.overflow, `${cell}: whole page fits`).toBeLessThanOrEqual(1);
-          await expect(page.getByTestId("more-below")).toHaveCount(0);
+          await expect(page.getByTestId("more-below")).toBeHidden();
         } else if (m.bandBottom > m.innerH + 1) {
           expect(m.shown, `${cell}: pill shows`).toBe("true");
           expect(m.overlap, `${cell}: pill clear of both links`).toBe(false);
@@ -363,14 +321,23 @@ for (const c of [
         const shown = !!frame && frame.dataset.shown === "true" && getComputedStyle(frame).visibility === "visible";
         const p = frame?.querySelector("button")!.getBoundingClientRect();
         const links = [box("not-found-go"), box("not-found-sample")];
+        const overlapping = shown ? links.filter((b) => b.bottom > p!.top && b.top < p!.bottom && b.right > p!.left && b.left < p!.right) : [];
+        const row = frame?.dataset.mode === "row";
         return {
-          shown,
-          overlap: shown && links.some((b) => b.bottom > p!.top && b.top < p!.bottom && b.right > p!.left && b.left < p!.right),
+          shown, row,
+          overlap: overlapping.length > 0,
+          rowSafe: row && getComputedStyle(document.querySelector("main.page")!).clipPath !== "none" &&
+            getComputedStyle(frame!, "::before").display === "none" && overlapping.every(b => {
+              const x = (Math.max(b.left, p!.left) + Math.min(b.right, p!.right)) / 2;
+              const y = (Math.max(b.top, p!.top) + Math.min(b.bottom, p!.bottom)) / 2;
+              return frame!.contains(document.elementFromPoint(x, y));
+            }),
           out: [box("not-found-band"), ...links].filter((b) => b.top < 0 || b.bottom > innerHeight + 0.5).length,
         };
       });
       expect(m.shown, "the pill").toBe(!fits);
-      expect(m.overlap, "the pill over a link").toBe(false);
+      if (m.row) expect(m.rowSafe, "row clips the action area at the new page edge").toBe(true);
+      else expect(m.overlap, "the floating pill over a link").toBe(false);
       if (fits) expect(m.out, "band and links on screen").toBe(0);
     });
   }

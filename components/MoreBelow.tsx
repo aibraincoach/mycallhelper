@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/react";
+import { cueCoversControl } from "@/lib/v5-cue-controls";
 import styles from "./more-below.module.css";
 
 /** Taller than one line of words at 200% on a phone, so no line is skipped. */
@@ -23,13 +24,13 @@ const MIN_ROOM_PX = 56;
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
  * the border, in the box's own background; the border keeps its full strength.
  */
-type MoreBelowProps = { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] };
+type MoreBelowProps = { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; clipContent?: RefObject<HTMLElement | null>; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] };
 
 export function MoreBelow(props: MoreBelowProps) {
   return props.v5 ? <V5MoreBelow {...props} /> : <LegacyMoreBelow {...props} />;
 }
 
-function V5MoreBelow({ target, scroller, dock = 0, dockRef }: MoreBelowProps) {
+function V5MoreBelow({ target, scroller, dock = 0, dockRef, clipContent }: MoreBelowProps) {
   const words = useT().pageScroll.moreBelow;
   const button = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -42,8 +43,18 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef }: MoreBelowProps) {
     const area = scroller?.current;
     if (!end) return;
     const oldPadding = end.style.marginBottom;
+    const content = clipContent?.current;
+    const oldClip = content?.style.clipPath ?? "";
+    const clipAt = (edge: number | null) => {
+      if (!content) return;
+      const clip = edge === null ? oldClip : `inset(0 0 ${Math.max(0, content.getBoundingClientRect().bottom - edge)}px 0)`;
+      if (content.style.clipPath !== clip) content.style.clipPath = clip;
+    };
     const scope = area ?? end.closest("[data-v5-screen]") ?? document.body;
     let before = area?.scrollTop ?? window.scrollY;
+    // A new card or accordion answer can remount the cue while the reader
+    // is already down the page. Never clip a scrolled page to its first view.
+    if (before > 1) { dismissed.current = true; setMode(null); }
     const update = () => {
       if (dismissed.current) return;
       const bounds = area?.getBoundingClientRect();
@@ -51,24 +62,28 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef }: MoreBelowProps) {
       const dockElement = dockRef?.current;
       const fixedDock = dockElement && getComputedStyle(dockElement).position === "fixed";
       const dockEdge = fixedDock ? dockElement.getBoundingClientRect().top : window.innerHeight - dock;
-      const noDock = !!dockElement && !fixedDock && !area;
+      const noDock = !fixedDock && !area && dock === 0;
       const edge = (bounds?.bottom ?? dockEdge) + rowHeight;
       const below = end.getBoundingClientRect().bottom > edge + 1;
       if (!below) {
         setMode(null);
+        clipAt(null);
         end.style.marginBottom = oldPadding;
         return;
       }
       const height = Math.max(48, button.current?.offsetHeight ?? 48);
       const stripTop = edge - 8 - Math.max(height, 56);
       const protectedContent = [...scope.querySelectorAll("h1,h2,h3,[data-more-below-heading],[data-v5-card=stop],[data-v5-card=careful],[data-v5-warning-note]")];
-      if (noDock) protectedContent.push(...scope.querySelectorAll("[data-v5-page-dock] [data-v5-button]"));
-      const blocked = protectedContent.some(node => {
+      const headingBlocked = protectedContent.some(node => {
         const rect = node.getBoundingClientRect();
         return getComputedStyle(node).visibility !== "hidden" && rect.bottom > stripTop && rect.top < edge && rect.width > 0 && rect.height > 0;
       });
+      const blocked = headingBlocked || cueCoversControl(scope, stripTop, edge, fixedDock ? dockElement : null);
       setMode(blocked ? "row" : "pill");
       setPageRow(noDock && blocked);
+      // A pinned form's field section is a separate scroll content area, so
+      // the row can give it a real visible edge without clipping the dock.
+      clipAt(blocked && fixedDock ? edge - 48 : null);
       const parent = area?.parentElement?.getBoundingClientRect();
       setPosition({ bottom: (parent?.bottom ?? window.innerHeight) - edge,
         left: (bounds?.left ?? 0) - (parent?.left ?? 0), width: bounds?.width ?? window.innerWidth });
@@ -80,6 +95,7 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef }: MoreBelowProps) {
       if (Math.abs(current - before) < 1) return;
       before = current;
       dismissed.current = true;
+      clipAt(null);
       setMode(null);
     };
     const resize = new ResizeObserver(update);
@@ -100,8 +116,9 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef }: MoreBelowProps) {
       (area ?? window).removeEventListener("scroll", scroll);
       window.removeEventListener("resize", update);
       end.style.marginBottom = oldPadding;
+      clipAt(null);
     };
-  }, [target, scroller, dock, dockRef]);
+  }, [target, scroller, dock, dockRef, clipContent]);
 
   const cue = <div ref={frame} className={styles.v5Cue} data-testid="more-below" data-shown={!!mode} data-mode={mode ?? undefined} data-no-dock-row={mode === "row" && pageRow ? "true" : undefined} data-in-box={scroller ? "true" : undefined} style={mode === "row" && scroller ? undefined : position} aria-hidden="true">
     <button ref={button} type="button" tabIndex={-1} data-call-action="more-below" onMouseDown={e => e.preventDefault()} onClick={() => {

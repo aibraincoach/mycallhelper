@@ -492,6 +492,8 @@ test.describe("380 last words", () => {
     await page.getByTestId("stop-listening").click();
     release();
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
+    // A newly displayed warning protects its actions for 600ms.
+    await page.waitForTimeout(650);
     await page.getByTestId("false-alarm").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("after-card")).not.toContainText("Well done");

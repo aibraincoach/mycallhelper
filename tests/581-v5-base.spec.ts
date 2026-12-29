@@ -30,7 +30,7 @@ for (const { width, height, textStep } of sizes) {
     await waitForHydration(page);
     await expect(page.locator("[data-v5-screen]")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const controls = page.locator("[data-v5-button]");
+    const controls = page.locator("main [data-v5-button]");
     await expect(controls).toHaveCount(2);
     const scale = 1 + textStep * 0.25;
     const metrics = await controls.evaluateAll(nodes => nodes.map(node => {
@@ -123,7 +123,7 @@ test("V5 careful card and high-contrast controls use the designer tokens", async
   const card = page.getByTestId("v5-proof-card");
   await expect(card).toHaveCSS("background-color", "rgb(253, 243, 220)");
   await expect(card).toHaveCSS("color", "rgb(74, 51, 0)");
-  await expect(page.locator('[data-v5-button="plain"]')).toHaveCSS("border-color", "rgb(0, 0, 0)");
+  await expect(page.locator('main [data-v5-button="plain"]')).toHaveCSS("border-color", "rgb(0, 0, 0)");
   expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe("rgb(0, 0, 0)");
 });
 
@@ -132,7 +132,7 @@ test("V5 busy button retains its size, changes words, and stays focusable", asyn
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/dev/v5-base");
   await waitForHydration(page);
-  const main = page.locator('[data-v5-button="main"]');
+  const main = page.locator('main [data-v5-button="main"]');
   const before = await main.boundingBox();
   await page.goto("/dev/v5-base?busy=true");
   await waitForHydration(page);

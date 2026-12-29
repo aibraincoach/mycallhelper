@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP } from "./helpers";
+import { APP, waitForHydration } from "./helpers";
 import { sampleReply, SAMPLE_LINES } from "./listening-script";
 import { hear, installFakeCall, routeFakeCall } from "./73-real-path";
 import { contentSecurityPolicy } from "../lib/security-headers";
@@ -78,6 +78,7 @@ async function watchWorklet(page: import("@playwright/test").Page): Promise<void
 
 async function gotoListeningWithPress(page: import("@playwright/test").Page): Promise<void> {
   if (!page.url().startsWith("http")) await page.goto(APP);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }

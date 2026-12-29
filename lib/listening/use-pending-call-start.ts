@@ -61,6 +61,9 @@ export function usePendingCallStart() {
 
   const begin = () => {
     if (attempt.current) return null;
+    // A new intentional press supersedes any authorization retained after
+    // an earlier timed-out navigation, even if this new probe is denied.
+    clearStartIntent();
     const press = Symbol();
     attempt.current = press;
     setPending(true);

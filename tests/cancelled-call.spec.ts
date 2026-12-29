@@ -1,11 +1,12 @@
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 import { FAKE_DEVICE, FAKE_UI_ALLOW } from "./no-paid-calls";
 
 test.use({ launchOptions: { args: [FAKE_DEVICE, FAKE_UI_ALLOW] }, allowedConsoleErrors: [/status of 503/] });
 
 async function start(page: import("@playwright/test").Page) {
   await page.goto(MY_CALLS);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }

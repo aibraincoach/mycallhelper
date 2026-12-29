@@ -1,7 +1,7 @@
 import { previewLang } from "./i18n-helpers";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings } from "./helpers";
+import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor, settledCallPress } from "./listening-script";
 import {
   cleanCompletedTranscript,
@@ -91,6 +91,7 @@ const releaseSaves = (page: Page) => page.evaluate(() => (window as unknown as {
 
 async function gotoListening(page: Page): Promise<void> {
   await page.goto(MY_CALLS);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }

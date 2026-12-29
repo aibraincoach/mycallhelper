@@ -1,5 +1,6 @@
 "use client";
 
+import { shortLargePage } from "./v5/usePinnedDock";
 import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type RefObject } from "react";
 
 /**
@@ -57,8 +58,8 @@ function linesBetween(el: HTMLElement, top: number, bottom: number): number {
  * A button or link with `data-fit-key` keeps keyboard focus when a new state moves it.
  */
 export function useBarFit(
-  { layout, scroller, words, end, bar, lead, strip = false, spareDate = false, prepareBar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
-    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; spareDate?: boolean; prepareBar?: (bar: HTMLElement, short?: boolean) => number },
+  { layout, scroller, words, end, bar, lead, strip = false, spareDate = false, pageDock = false, prepareBar }: Record<"layout" | "scroller" | "words", RefObject<HTMLElement | null>> &
+    Partial<Record<"end" | "bar" | "lead", RefObject<HTMLElement | null>>> & { strip?: boolean; spareDate?: boolean; pageDock?: boolean; prepareBar?: (bar: HTMLElement, short?: boolean) => number },
   deps: DependencyList = [],
 ): BarFit {
   const [fit, setFit] = useState<BarFit>("fits");
@@ -142,6 +143,7 @@ export function useBarFit(
           root.dataset.barFit = next;
         }
       }
+      if (pageDock && shortLargePage()) root.dataset.barFit = next = "unpinned";
       // For a page whose words are narrower than the screen: where the pill and its fade go.
       const at = text.getBoundingClientRect();
       const edge = root.getBoundingClientRect().left;
@@ -172,7 +174,7 @@ export function useBarFit(
     let height = window.innerHeight;
     const onResize = () => {
       const small = html.clientWidth === width && Math.abs(window.innerHeight - height) < BROWSER_BAR_PX;
-      if (small && root.dataset.barFit === "unpinned") return;
+      if (small && root.dataset.barFit === "unpinned" && !pageDock) return;
       width = html.clientWidth;
       height = window.innerHeight;
       measure();

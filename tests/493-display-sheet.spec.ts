@@ -6,12 +6,9 @@ import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
 import { installFakeCall, openRealListening, routeFakeCall, hear } from "./73-real-path";
 
-// Display sheet: focus on open, focus back to Aa on close, and the designer
-// look (bottom sheet under 700px, 16px top corners, 90% height, 18px row
-// labels, 15px hint floor, shared 40%/60% scrim, 3px high-contrast edge,
-// More below while the sheet scrolls). Designer answers on 80ed9127: at least
-// 16px above and below a row's words at every size, every row at least 56px
-// tall; wide screens hug their content. Fake providers only.
+// V5 Text size: focus and dismissal, shared type and sheet edge tokens,
+// bottom sheet under 700px and centred 480px panel above, shared Help scrim,
+// 56px buttons and 16px row clearance; More below while needed. Fake providers only.
 
 async function openDisplay(
   page: Page,
@@ -94,15 +91,13 @@ test("at 600px wide the sheet is a bottom sheet, not a centred panel", async ({ 
   expect(m.centreY, "not a centred panel").toBeGreaterThan(40);
 });
 
-test("row labels are 18px times scale and hints never fall below 15px", async ({ page }) => {
+test("row labels use V5 Body and the size status uses Small", async ({ page }) => {
   for (const step of [0, 4] as const) {
     await openDisplay(page, 390, 844, step);
     const m = await page.evaluate(() => {
       const sheet = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
       const scale = Number(getComputedStyle(document.documentElement).getPropertyValue("--text-scale"));
-      const label = [...sheet.querySelectorAll<HTMLElement>("[class*='rowLabel']")].find(
-        (el) => !el.className.includes("rowLabelCol"),
-      )!;
+      const label = sheet.querySelector<HTMLElement>('[data-testid="display-row"] > span')!;
       const hint = sheet.querySelector<HTMLElement>("[data-testid='text-size-value']")!;
       return {
         scale,
@@ -110,9 +105,9 @@ test("row labels are 18px times scale and hints never fall below 15px", async ({
         hintPx: parseFloat(getComputedStyle(hint).fontSize),
       };
     });
-    expect(m.labelPx).toBeCloseTo(18 * m.scale, 1);
-    expect(m.hintPx).toBeGreaterThanOrEqual(15);
-    expect(m.hintPx).toBeCloseTo(Math.max(15, 15 * m.scale), 1);
+    expect(m.labelPx).toBeCloseTo(20 * m.scale, 1);
+    expect(m.hintPx).toBeGreaterThanOrEqual(17);
+    expect(m.hintPx).toBeCloseTo(17 * m.scale, 1);
   }
 });
 
@@ -123,15 +118,21 @@ async function pillOverlap(page: Page) {
     const pillEl = wrap?.querySelector("button");
     if (!pillEl || getComputedStyle(wrap!).visibility === "hidden") return { hits: [] as string[] };
     const pr = pillEl.getBoundingClientRect();
+    const scroll = sheetEl.querySelector<HTMLElement>('[data-testid="display-scroll"]')!;
+    const clip = scroll.getBoundingClientRect();
+    const row = wrap?.dataset.mode === "row";
     const hit = (el: Element) => {
       const r = el.getBoundingClientRect();
-      return r.width > 2 && r.bottom > pr.top + 1 && r.top < pr.bottom - 1 && r.right > pr.left + 1 && r.left < pr.right - 1;
+      const top = row && scroll.contains(el) ? Math.max(r.top, clip.top) : r.top;
+      const bottom = row && scroll.contains(el) ? Math.min(r.bottom, clip.bottom) : r.bottom;
+      return r.width > 2 && bottom > top && bottom > pr.top + 1 && top < pr.bottom - 1 && r.right > pr.left + 1 && r.left < pr.right - 1;
     };
     const names: string[] = [];
     for (const el of sheetEl.querySelectorAll("button, select")) {
       if (wrap?.contains(el)) continue;
       if (hit(el)) names.push((el.getAttribute("aria-label") || el.textContent || el.tagName).trim());
     }
+    if (row && (clip.bottom > pr.top + 1 || getComputedStyle(wrap!, "::before").display !== "none")) names.push("row does not form the visible scroll boundary");
     return { hits: names };
   });
 }
@@ -158,7 +159,7 @@ async function expectMoreBelowRule(page: Page) {
   await expect(sheet.locator('[data-testid="more-below"][data-shown="true"]')).toHaveCount(0);
 }
 
-test("high contrast phone sheet: 3px black edge, at most 90% of the screen", async ({ page }) => {
+test("high contrast phone sheet: V5 black edge and clearance above the sheet", async ({ page }) => {
   await openDisplay(page, 320, 568, 4, "high", FULL_SHEET);
   const m = await page.evaluate(() => {
     const el = document.querySelector<HTMLElement>('[data-testid="readability-controls"]')!;
@@ -171,7 +172,7 @@ test("high contrast phone sheet: 3px black edge, at most 90% of the screen", asy
       topBorder: parseFloat(cs.borderTopWidth),
       topColor: cs.borderTopColor,
       height: r.height,
-      maxH: window.innerHeight * 0.9,
+      maxH: window.innerHeight - 16,
       bg: cs.backgroundColor,
       color: cs.color,
       scrollerOverflow: scroller ? getComputedStyle(scroller).overflowY : "",
@@ -179,7 +180,7 @@ test("high contrast phone sheet: 3px black edge, at most 90% of the screen", asy
       sheetScrolls: !!scroller && scroller.scrollHeight > scroller.clientHeight + 1,
     };
   });
-  expect(m.topBorder).toBeGreaterThanOrEqual(3);
+  expect(m.topBorder).toBe(1);
   expect(m.topColor).toBe("rgb(0, 0, 0)");
   expect(m.height).toBeLessThanOrEqual(m.maxH + 1);
   expect(m.bg).toBe("rgb(255, 255, 255)");
@@ -218,7 +219,7 @@ test("Help sheet scrim equals Display sheet scrim in both contrasts", async ({ p
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await page.getByTestId("text-size-trigger").click();
-    const displayBg = await page.getByTestId("display-backdrop").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const displayBg = await page.getByTestId("display-backdrop").evaluate(el => ({ color: getComputedStyle(el).backgroundColor, opacity: Number(getComputedStyle(el).opacity) }));
     await page.keyboard.press("Escape");
 
     await routeChecks(page, sampleReply);
@@ -226,21 +227,20 @@ test("Help sheet scrim equals Display sheet scrim in both contrasts", async ({ p
     await page.evaluate(() => window.__myCallHelperScript!.hearing("quiet"));
     await expect(page.getByTestId("status-quiet")).toBeVisible();
     await page.getByTestId("quiet-more-help").click();
-    const helpBg = await page.getByTestId("help-backdrop").evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(helpBg, `${contrast}: Help and Display share one scrim`).toBe(displayBg);
+    const helpBg = await page.getByTestId("help-backdrop").evaluate(el => ({ color: getComputedStyle(el).backgroundColor, opacity: Number(getComputedStyle(el).opacity) }));
+    expect(helpBg, `${contrast}: Help and Text size share one scrim`).toEqual(displayBg);
 
-    const c = rgba(displayBg);
+    const c = rgba(displayBg.color);
     if (contrast === "normal") {
-      expect(c.r).toBeCloseTo(19, 0);
-      expect(c.g).toBeCloseTo(20, 0);
-      expect(c.b).toBeCloseTo(15, 0);
-      expect(c.a).toBeCloseTo(0.4, 2);
+      expect(c.r).toBeCloseTo(28, 0);
+      expect(c.g).toBeCloseTo(27, 0);
+      expect(c.b).toBeCloseTo(24, 0);
     } else {
       expect(c.r).toBeCloseTo(0, 0);
       expect(c.g).toBeCloseTo(0, 0);
       expect(c.b).toBeCloseTo(0, 0);
-      expect(c.a).toBeCloseTo(0.6, 2);
     }
+    expect(c.a * displayBg.opacity).toBeCloseTo(0.5, 2);
   }
 });
 
@@ -301,7 +301,10 @@ for (const size of [
         await openDisplay(page, size.w, size.h, step, contrast, FULL_SHEET);
         await expect(page.getByTestId("language-row")).toBeVisible();
         const rows = await rowWordGaps(page);
-        expect(rows.length, `${size.w}x${size.h} ${pct}% ${contrast}: all rows`).toBeGreaterThanOrEqual(3);
+        expect(rows.length, `${size.w}x${size.h} ${pct}% ${contrast}: contrast and language rows`).toBe(2);
+        const stepper = page.getByTestId("readability-controls").locator('[data-stacked] button');
+        await expect(stepper).toHaveCount(2);
+        for (const button of await stepper.all()) expect((await button.boundingBox())!.height, "stepper button height").toBeGreaterThanOrEqual(56);
         for (const row of rows) {
           expect(row.wordCount, `${row.name}: words' own boxes`).toBeGreaterThan(0);
           expect(row.height, `${row.name}: every row at least 56px`).toBeGreaterThanOrEqual(56);
@@ -334,10 +337,15 @@ async function languageWordGaps(page: Page) {
     }
     const top = words.length ? Math.min(...words.map((w) => w.top)) : box.top;
     const bottom = words.length ? Math.max(...words.map((w) => w.bottom)) : box.bottom;
+    const select = row.querySelector("select")!.getBoundingClientRect();
     return {
       above: top - box.top,
       below: box.bottom - bottom,
       wordCount: words.length,
+      stacked: select.top >= bottom,
+      gap: select.top - bottom,
+      controlBelow: box.bottom - select.bottom,
+      withinWidth: select.left >= box.left && select.right <= box.right,
     };
   });
 }
@@ -356,10 +364,14 @@ for (const size of [
       await expect(page.getByTestId("language-row")).toBeVisible();
       const gap = await languageWordGaps(page);
       expect(gap.wordCount, `${size.w}x${size.h} ${pct}%: Language words' own boxes`).toBeGreaterThan(0);
-      expect(
-        Math.abs(gap.above - gap.below),
-        `${size.w}x${size.h} ${pct}%: Language words ${gap.above.toFixed(2)}px above, ${gap.below.toFixed(2)}px below`,
-      ).toBeLessThanOrEqual(2);
+      expect(gap.withinWidth).toBe(true);
+      if (gap.stacked) {
+        expect(gap.above).toBeGreaterThanOrEqual(16);
+        expect(gap.controlBelow).toBeGreaterThanOrEqual(16);
+        expect(gap.gap).toBeGreaterThanOrEqual(8);
+      } else {
+        expect(Math.abs(gap.above - gap.below), `${size.w}x${size.h} ${pct}%: Language words ${gap.above.toFixed(2)}px above, ${gap.below.toFixed(2)}px below`).toBeLessThanOrEqual(2);
+      }
     }
   });
 }
@@ -400,7 +412,7 @@ test("wide Display panel at 844x390 hugs its content or scrolls with the pill", 
   await expectWidePanel(page, 844, 390, 4);
 });
 
-test("Language option labels are Atkinson 600 at 16px times scale", async ({ page }) => {
+test("Language option labels use Atkinson V5 Body", async ({ page }) => {
   for (const step of [0, 4] as const) {
     await openDisplay(page, 390, 844, step, "normal", FULL_SHEET);
     await expect(page.getByTestId("language-row")).toBeVisible();
@@ -410,8 +422,8 @@ test("Language option labels are Atkinson 600 at 16px times scale", async ({ pag
       const cs = getComputedStyle(select);
       return { scale, weight: cs.fontWeight, size: parseFloat(cs.fontSize), family: cs.fontFamily };
     });
-    expect(m.weight, "option labels are Atkinson 600").toBe("600");
-    expect(m.size).toBeCloseTo(16 * m.scale, 1);
+    expect(m.weight, "option labels use V5 normal Body").toBe("400");
+    expect(m.size).toBeCloseTo(20 * m.scale, 1);
     expect(m.family.toLowerCase()).toContain("atkinson");
   }
 });
@@ -436,8 +448,12 @@ async function expectSheetGoneAndWarningInView(page: Page, level: "careful" | "s
   if (level === "stop") {
     await expect(page.getByTestId("i-hung-up")).toBeVisible();
     await expect(page.getByTestId("i-hung-up")).toBeInViewport();
-    await expect(page.getByTestId("stop-call")).toBeVisible();
-    await expect(page.getByTestId("stop-call")).toBeInViewport();
+    await expect(page.getByTestId("status-stop").getByText("Hang up now.", { exact: true })).toBeInViewport({ ratio: 1 });
+    const helper = page.getByTestId("stop-call");
+    await expect(helper).toBeVisible();
+    const shortLarge = await page.evaluate(() => innerWidth < 600 && innerHeight < 600 && Number(document.documentElement.dataset.textStep) >= 3);
+    if (shortLarge) await helper.scrollIntoViewIfNeeded();
+    await expect(helper).toBeInViewport();
     await expect(page.getByTestId("advice")).toHaveAttribute("aria-live", "polite");
     await expect(page.getByTestId("status-stop")).toContainText("Hang up now.");
   } else {

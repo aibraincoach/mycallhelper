@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, proofPath, seedSettings } from "./helpers";
+import { APP, proofPath, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
 import { endMic, hear, installFakeCall, openRealListening, routeFakeCall, setHidden } from "./73-real-path";
 
@@ -70,6 +70,7 @@ for (const vp of VPS) {
       await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0 fake" }).catch(() => {});
     });
     await page.goto(`${APP}my-calls`);
+    await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 10_000 });
@@ -78,6 +79,7 @@ for (const vp of VPS) {
     await page.unroute("https://api.openai.com/v1/realtime/calls");
     await page.route("https://api.openai.com/v1/realtime/calls", (route) => route.abort());
     await page.goto(`${APP}my-calls`);
+    await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     const failed = page.getByTestId("listen-connect-failed");

@@ -64,7 +64,7 @@ test("with no helper saved, the sample call offers the line and the link", async
   const link = page.getByTestId("sample-add-person");
   await expect(line).toHaveText(LINE);
   await expect(link).toHaveText(LINK);
-  await expect(link).toHaveAttribute("href", /\/welcome\?mode=edit$/);
+  await expect(link).toHaveAttribute("href", /\/\?mode=edit$/);
 
   const order = await page.evaluate(() => {
     const practice = document.querySelector('[data-testid="practice-bar"] p')!;

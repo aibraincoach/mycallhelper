@@ -68,6 +68,13 @@ export const en = {
   },
 
   textControls: {
+    v5: {
+      preview: 'This is how big the words will be.',
+      smaller: 'Smaller', bigger: 'Bigger',
+      step: (n: number) => `Size ${n} of 5`,
+      smallestReason: 'This is the smallest size.', largestReason: 'This is the largest size.',
+      done: 'Done',
+    },
     triggerLabel: "Text size, contrast, and language",
     aa: "Aa",
     textSize: "Text size",
@@ -85,6 +92,7 @@ export const en = {
   },
 
   welcome: {
+    cancel: 'Cancel',
     /** Warm boards (issue 239, designer 05:41Z): the person screen title (Welcome edit mode). */
     personTitle: "Who should I tell you to call?",
     /** Warm boards (issue 236): the Welcome hero. Designer's words. */
@@ -132,6 +140,10 @@ export const en = {
     emailPlaceholder: "name@example.com",
     nameError: "Please add their name.",
     emailError: "Please check the email address.",
+    unreadableNameError: "Please type their name.",
+    unreadableEmailError: "Please type their email.",
+    unreadablePhoneError: "Please type their phone number.",
+    unreadablePhoneLabel: "Their phone number",
     saveError: "I couldn't save that. Please try again.",
     /** Issue 390 (designer, 2026-12-26): the saved helper could not be read. */
     unreadable: "I couldn't read the person you saved. They haven't been deleted. Please try again later, or add them again here.",
@@ -424,7 +436,6 @@ export const en = {
     title: "I can't find this page.",
     line: "This page isn't here. The link may be old or typed wrong.",
     /** Issue 282: the band below the 404 message. */
-    bandTitle: "Hear how it works in one minute.",
   },
 
   /**
@@ -435,23 +446,25 @@ export const en = {
    */
   helperConfirm: {
     agreeTitle: (person: string) => `Get emails for ${person}?`,
-    /** Not ruled: keep marked for the designer's look at the pictures. */
-    agreeTitleNoName: "Get emails from My Call Helper?",
+    agreeTitleNoName: "Get these emails?",
     agreeLine: (person: string) => `I'll email you only if one of ${person}'s calls looks like a scam.`,
-    agreeLineNoName: "I'll email you only if one of their calls looks like a scam.",
+    agreeLineNoName: "I'll email you only if a call looks like a scam.",
     yesButton: "Yes, email me",
     noButton: "No, thank you",
-    afterYes: "Thank you. You'll only hear from us if a call looks like a scam.",
-    afterNo: "You won't get any emails from My Call Helper.",
+    afterYes: "Thank you",
+    afterNo: "You won't get any emails",
+    noLine: (person: string) => `I won't email you about ${person}'s calls. If this was a mistake, please open the invitation again and press Yes.`,
+    noLineNoName: "I won't email you about these calls. If this was a mistake, please open the invitation again and press Yes.",
+    loading: "One moment, please.",
     stopTitle: "Stop these emails?",
     stopLine: (person: string) => `I won't email you about ${person}'s calls again.`,
-    stopLineNoName: "I won't email you about their calls again.",
+    stopLineNoName: "I won't email you about these calls again.",
     stopButton: "Stop these emails",
     stoppedTitle: "You won't get any more emails",
     stoppedLine: (person: string) =>
       `I won't email you about ${person}'s calls again. If this was a mistake, please open the invitation again and press Yes.`,
     stoppedLineNoName:
-      "I won't email you about their calls again. If this was a mistake, please open the invitation again and press Yes.",
+      "I won't email you about these calls again. If this was a mistake, please open the invitation again and press Yes.",
     /** Not ruled: keep marked for the designer's look at the pictures. */
     failedLine: "I couldn't save your answer. Please try again.",
     tryAgain: "Try again",
@@ -832,6 +845,7 @@ export const en = {
 
   /** Issue 283 / 279: Help area with clickable questions (designer exact words, Q1-Q7). */
   help: {
+    tryIt: 'Try it',
     label: "Help",
     title: "Questions",
     heading: "HELP",
@@ -839,7 +853,7 @@ export const en = {
     moreAboutPrivacy: "More about privacy",
     moreHelp: "More help",
     stillStuck: "Still stuck? Ask your person, or try a sample call to see how it works.",
-    addMyPerson: "Add my person",
+    addMyPerson: "Add someone to call",
     backLabel: "Back",
     items: {
       start: {
@@ -863,7 +877,7 @@ export const en = {
         sayThisIntro: "Because I write down what is said, when a call starts I'll ask you to say: ",
       },
       person: {
-        q: "How do I add my person?",
+        q: "How do I add someone to call?",
         p1: { before: "Go to ", bold1: "My calls", mid: " and press ", bold2: "Add someone to call", after: ", under the title." },
         p2: { before: "Type their name and email, then press ", bold: "Save", after: "." },
         p3: "If a call sounds like a scam, I email them so they can check on you.",

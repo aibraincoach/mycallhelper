@@ -22,9 +22,9 @@ for (const { width, height, step } of sizes) {
       const heading = page.getByRole("heading", { name: "No calls yet" });
       const cue = page.getByTestId("more-below");
       await expect(heading).toBeInViewport({ ratio: 1 });
-      await expect(page.getByTestId("start-card").getByTestId("try-sample-call")).toHaveCount(0);
+      await expect(page.getByTestId("start-card")).toHaveCSS("position", "static");
+      await expect(page.getByTestId("start-card").getByTestId("try-sample-call")).toHaveCount(1);
       await expect(cue).toHaveAttribute("data-shown", "true");
-      await expect(cue).toHaveAttribute("data-mode", "row");
       const bounds = await heading.boundingBox();
       const cueBox = await cue.boundingBox();
       expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(cueBox!.y);
@@ -141,8 +141,14 @@ for (const { width, height, step } of sizes) {
         await expect(page.getByTestId("saved-full-text")).toBeVisible();
         const card = (await page.getByTestId("verdict-card").boundingBox())!;
         const transcript = (await page.getByTestId("saved-full-text").boundingBox())!;
-        expect(card.width).toBeCloseTo(520, 0);
-        expect(transcript.x).toBeGreaterThanOrEqual(card.x + card.width + 39);
+        const root = (await page.getByTestId("call-summary").boundingBox())!;
+        const warningSection = (await page.getByRole("heading", { name: "Warning signs" }).locator("..").boundingBox())!;
+        const date = (await page.getByTestId("call-facts").boundingBox())!;
+        expect(card.width).toBeCloseTo(root.width, 0);
+        expect(card.y + card.height).toBeLessThan(date.y);
+        expect(warningSection.width).toBeCloseTo(520, 0);
+        expect(transcript.x).toBeGreaterThanOrEqual(warningSection.x + warningSection.width + 39);
+        expect(transcript.y).toBeGreaterThan(date.y + date.height);
       }
       const headings = await page.locator('section h2').allTextContents();
       expect(headings).toContain("Warning signs");
@@ -246,7 +252,7 @@ for (const width of [390, 1366]) {
     await expect(card.getByText("STOP", { exact:true })).toHaveCSS("color", "rgb(180, 35, 24)");
     const start = page.getByRole("button", { name:"Start a real call" });
     await expect(start).toHaveAttribute("data-v5-button", "main");
-    await expect(page.locator('[data-v5-button="main"]')).toHaveCount(1);
+    await expect(page.locator('[data-v5-button="main"]:visible')).toHaveCount(1);
     await page.screenshot({ path: info.outputPath(`saved-practice-${width}x844-100.png`), animations:"disabled" });
   });
 }
@@ -288,7 +294,7 @@ for (const broken of ["helper", "calls", "calls-before-first-visit", "both"] as 
     if (broken === "helper") {
       await expect(page.getByTestId("call-row")).toContainText("Saved call survives");
       await expect(page.getByTestId("helper-line")).toHaveText("Your person · I couldn't read who you savedChange");
-      await expect(page.getByTestId("helper-line")).toHaveAttribute("href", "/welcome?mode=edit");
+      await expect(page.getByTestId("helper-line")).toHaveAttribute("href", "/?mode=edit");
     } else {
       const card = page.getByTestId("calls-read-failed");
       await expect(card.getByRole("heading")).toHaveText("I couldn't read your calls");
@@ -324,8 +330,7 @@ test("V5 dialogs and inline rename use the available 320px width at 200%", async
   const all = page.getByTestId("delete-all-dialog");
   await expect(all).toBeVisible();
   expect((await all.boundingBox())!.width).toBeCloseTo(288, 0);
-  await expect(all.getByTestId("delete-all-keep")).toBeInViewport();
-  await expect(all.getByTestId("delete-all-confirm")).toBeInViewport();
+  await expect(all).toHaveAttribute("data-pinned", "false");
   const more = all.getByTestId("more-below").getByRole("button", { includeHidden: true });
   await expect(more).toBeVisible();
   await page.screenshot({ path: info.outputPath("delete-all-dialog-320x568-200.png") });
@@ -333,6 +338,10 @@ test("V5 dialogs and inline rename use the available 320px width at 200%", async
   await expect.poll(() => all.getByTestId("delete-all-scroll").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
   await all.getByTestId("delete-all-scroll").evaluate(el => { el.scrollTop = el.scrollHeight; });
   await expect(all.getByTestId("more-below")).toHaveAttribute("data-shown", "false");
+  await all.getByTestId("delete-all-confirm").scrollIntoViewIfNeeded();
+  await expect(all.getByTestId("delete-all-confirm")).toBeInViewport({ ratio: 1 });
+  await all.getByTestId("delete-all-keep").scrollIntoViewIfNeeded();
+  await expect(all.getByTestId("delete-all-keep")).toBeInViewport({ ratio: 1 });
   await all.getByTestId("delete-all-keep").click();
   await page.getByTestId("call-row").click();
   await page.getByTestId("call-more").click();
