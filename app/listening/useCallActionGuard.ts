@@ -11,10 +11,14 @@ function actionAt(target: EventTarget | null) {
 /** A press belongs to the action where it began. The end slot is one action,
  * even as Stop listening changes to I hung up. Newly arrived or relocated
  * alternatives cannot receive a stray second press during their transition. */
-export function useCallActionGuard(root: RefObject<HTMLDivElement | null>) {
+export function useCallActionGuard(root: RefObject<HTMLDivElement | null>, heldWarning?: boolean) {
+  // Saved calls guard only the transition from a held result to a warning.
+  // Live call slots continue to guard every new or moved action.
+  const savedCall = heldWarning !== undefined;
+  const previousWarning = useRef(false);
   const positions = useRef(new Map<string, Position>());
   const pressed = useRef<string | null | undefined>(undefined);
-  const measure = () => {
+  const measure = (guardMoves: boolean) => {
     const actions = root.current?.querySelectorAll<HTMLElement>(SELECTOR);
     if (!actions) return;
     const now = Date.now();
@@ -30,14 +34,22 @@ export function useCallActionGuard(root: RefObject<HTMLDivElement | null>) {
         x += parent.scrollLeft;
         y += parent.scrollTop;
       }
+      if (savedCall && root.current) {
+        const page = root.current.getBoundingClientRect();
+        x -= page.x;
+        y -= page.y;
+      }
       const { width, height } = rect;
       const old = positions.current.get(key);
       const moved = !old || Math.abs(old.x - x) > 1 || Math.abs(old.y - y) > 1 || Math.abs(old.width - width) > 1 || Math.abs(old.height - height) > 1;
-      current.set(key, { x, y, width, height, readyAt: moved ? now + SETTLE_MS : old.readyAt });
+      current.set(key, { x, y, width, height, readyAt: moved && guardMoves ? now + SETTLE_MS : old?.readyAt ?? now });
     }
     positions.current = current;
   };
-  useLayoutEffect(() => { measure(); });
+  useLayoutEffect(() => {
+    measure(!savedCall || (!!heldWarning && !previousWarning.current));
+    previousWarning.current = !!heldWarning;
+  });
   return {
     onPointerDownCapture(event: PointerEvent<HTMLDivElement>) {
       pressed.current = actionAt(event.target)?.dataset.callAction ?? null;
@@ -48,7 +60,7 @@ export function useCallActionGuard(root: RefObject<HTMLDivElement | null>) {
       const original = pressed.current;
       if (event.detail !== 0) pressed.current = undefined;
       if (!key) return;
-      measure();
+      measure(!savedCall);
       const crossed = event.detail !== 0 && original !== undefined && original !== key;
       const settling = key !== "end" && Date.now() < (positions.current.get(key)?.readyAt ?? Infinity);
       if (crossed || settling) {

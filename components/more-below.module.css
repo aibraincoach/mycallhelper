@@ -85,3 +85,28 @@
   line-height: calc(24 / 17);
   font-weight: 700;
 }
+
+/* V5: one fixed position, or a dedicated 48px row when a heading is there. */
+.v5Cue {
+  position: fixed; z-index: 5; display: flex; justify-content: center;
+  padding-bottom: 8px; pointer-events: none;
+}
+.v5Cue::before {
+  content: ""; position: absolute; inset: auto 0 0; height: 56px;
+  background: linear-gradient(transparent, var(--c-page));
+}
+.v5Cue > button {
+  position: relative; min-height: 48px; max-width: calc(100% - 16px);
+  padding: 4px 16px; border: 1.5px solid var(--c-control);
+  border-radius: var(--r-control); background: var(--c-card); color: var(--c-ink);
+  font: 700 var(--t-small)/1.2 var(--font); pointer-events: auto; cursor: pointer;
+}
+.v5Cue[data-mode="row"] { padding: 0; height: 48px; background: var(--c-card); }
+.v5Cue[data-mode="row"]::before { display: none; }
+.v5Cue[data-mode="row"] > button { width: 100%; max-width: none; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; }
+.v5Cue[data-shown="false"] { visibility: hidden; pointer-events: none; }
+.v5Cue[data-shown="false"] > button { pointer-events: none; }
+
+.v5Cue[data-in-box="true"][data-mode="row"] { position: relative; flex: none; }
+
+.v5Cue[data-in-box="true"][data-mode="pill"] { position: absolute; }

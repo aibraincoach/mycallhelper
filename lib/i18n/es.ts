@@ -428,6 +428,10 @@ export const es: Messages = {
     writing: "Escribiendo su resumen…",
     slowSaveIntro: "Lo siento, no pude escribir un resumen de esta llamada.",
     slowSavePending: "Todavía estoy guardando lo que se dijo, así que mantenga esta página abierta, por favor.",
+    checkingSavedTitle: "Estoy comprobando esta llamada",
+    checkingSavedBody: "Por favor, espere un momento. Le mostraré aquí lo que encontré.",
+    transcriptSaving: "Todavía estoy guardando lo que se dijo. Por favor, mantenga esta página abierta.",
+    transcriptMissing: "Es posible que falte parte de lo que se dijo. No pude guardarlo todo en este dispositivo.",
     slowSaveSaved: "Todo lo que se dijo está guardado.",
     wordsSaveFailed: "Lo siento, no pude guardar toda esta llamada en este dispositivo, así que puede faltar parte de lo que se dijo. No pude escribir un resumen.",
     showSavedWords: "Ver lo que guardé",
@@ -445,6 +449,7 @@ export const es: Messages = {
     },
     uncheckedPartly: {
       heading: "No pude verificar toda esta llamada",
+      line: "Comprobé parte de esta llamada en busca de señales de alerta, pero no pude comprobarla por completo. Por favor, lea Todo lo que se dijo. Si algo le preocupó, llame a la empresa a un número de confianza.",
     },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },

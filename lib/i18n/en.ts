@@ -466,6 +466,10 @@ export const en = {
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
     slowSaveIntro: "I'm sorry — I couldn't write a summary of this call.",
     slowSavePending: "I'm still saving what was said, so please keep this page open.",
+    checkingSavedTitle: "Checking this call",
+    checkingSavedBody: "Please wait a moment. I'll show what I found here.",
+    transcriptSaving: "I'm still saving what was said. Please keep this page open.",
+    transcriptMissing: "Some of what was said may be missing. I couldn't save all of it on this device.",
     slowSaveSaved: "Everything that was said is saved.",
     wordsSaveFailed: "I'm sorry — I couldn't save all of this call on this device, so some of what was said may be missing. I couldn't write a summary.",
     showSavedWords: "Show what I saved",
@@ -487,6 +491,7 @@ export const en = {
     /** A check answered, then later words were not checked. The line is the unchecked line. */
     uncheckedPartly: {
       heading: "I couldn't check all of this call",
+      line: "I checked some of this call for warning signs, but I couldn't check all of it. Please read Everything said. If anything worried you, please call the company on a number you trust.",
     },
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },

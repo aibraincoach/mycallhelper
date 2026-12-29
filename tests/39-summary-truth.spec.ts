@@ -77,7 +77,7 @@ const todoSection = (page: Page) =>
   page.locator("section", { has: page.getByRole("heading", { name: "What to do now" }) });
 const todoItems = (page: Page) => todoSection(page).getByRole("listitem");
 const warningSection = (page: Page) =>
-  page.locator("section", { has: page.getByRole("heading", { name: "Warning signs I heard" }) });
+  page.locator("section", { has: page.getByRole("heading", { name: "Warning signs" }) });
 
 test.describe("R1 bank to-do (#75)", () => {
   test("scam warning, model gives no to-dos: bank to-do first, ticks and survives a reload", async ({ page }) => {
@@ -294,6 +294,7 @@ test.describe("R4 false alarm (#85)", () => {
     await expect(page.getByTestId("verdict-card")).toContainText("Scam warning");
     await expect(todoItems(page).first()).toHaveText(BANK);
     await page.getByTestId("top-bar-my-calls").click();
-    await expect(page.getByTestId("call-row-label").first()).toHaveText(/Scam warning/);
+    await expect(page.getByTestId("call-row-label").first()).toHaveText("STOP");
+    await expect(page.getByTestId("call-row-label").first()).toHaveAttribute("data-verdict", "stop");
   });
 });

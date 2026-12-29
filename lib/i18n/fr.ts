@@ -433,6 +433,10 @@ export const fr: Messages = {
     writing: "Rédaction de votre résumé…",
     slowSaveIntro: "Je suis désolé — je n'ai pas pu écrire le résumé de cet appel.",
     slowSavePending: "Je suis toujours en train de sauvegarder ce qui a été dit. Veuillez donc garder cette page ouverte.",
+    checkingSavedTitle: "Je vérifie cet appel",
+    checkingSavedBody: "Veuillez patienter un instant. Je vous montrerai ici ce que j’ai trouvé.",
+    transcriptSaving: "Je suis toujours en train de sauvegarder ce qui a été dit. Veuillez garder cette page ouverte.",
+    transcriptMissing: "Il manque peut-être une partie de ce qui a été dit. Je n'ai pas pu tout sauvegarder sur cet appareil.",
     slowSaveSaved: "Tout ce qui a été dit est conservé.",
     wordsSaveFailed: "Je suis désolé — je n'ai pas pu sauvegarder tout cet appel sur cet appareil, donc une partie de ce qui a été dit pourrait manquer. Je n'ai pas pu écrire de résumé.",
     showSavedWords: "Voir ce que j'ai sauvegardé",
@@ -450,6 +454,7 @@ export const fr: Messages = {
     },
     uncheckedPartly: {
       heading: "Je n'ai pas pu vérifier tout cet appel",
+      line: "J’ai vérifié une partie de cet appel pour repérer les signes d’arnaque, mais je n’ai pas pu tout vérifier. Veuillez lire Tout ce qui a été dit. Si quelque chose vous a inquiété, veuillez appeler l’entreprise à un numéro auquel vous faites confiance.",
     },
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },

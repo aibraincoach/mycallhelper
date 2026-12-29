@@ -39,10 +39,13 @@ export function MyCallsScreen() {
   const [listNow] = useState(() => new Date());
   // Issue 282: search opens in place from the round search button at every width.
   const [isPhone, setIsPhone] = useState(false);
+  const [shortLarge, setShortLarge] = useState(false);
+  const [unpinSample, setUnpinSample] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const returnSearchFocus = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const personRowRef = useRef<HTMLAnchorElement>(null);
   const dockRef = useRef<HTMLElement>(null);
   const listEndRef = useRef<HTMLSpanElement>(null);
   const [dockHeight, setDockHeight] = useState(0);
@@ -287,10 +290,20 @@ export function MyCallsScreen() {
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 599.98px)");
-    const apply = () => setIsPhone(mq.matches);
+    const apply = () => {
+      setIsPhone(mq.matches);
+      setShortLarge(mq.matches && window.innerHeight < 600 && Number(document.documentElement.dataset.textStep ?? 0) >= 3);
+    };
     apply();
     mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    window.addEventListener("resize", apply);
+    const text = new MutationObserver(apply);
+    text.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    return () => {
+      mq.removeEventListener("change", apply);
+      window.removeEventListener("resize", apply);
+      text.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -365,7 +378,7 @@ export function MyCallsScreen() {
       if (!cancelled) { setHelper(undefined); setHelperReadFailed(true); }
     });
     return () => { cancelled = true; };
-  }, [gate]);
+  }, [gate, callsReadAttempt]);
 
   const startListening = async () => {
     const fixture = process.env.NODE_ENV !== "production" ? fixtureName(window.location.search) : null;
@@ -402,13 +415,67 @@ export function MyCallsScreen() {
     return () => { observer.disconnect(); document.documentElement.style.removeProperty("scroll-padding-bottom"); };
   }, [gate, isPhone]);
 
+  useLayoutEffect(() => {
+    const row = personRowRef.current;
+    const name = row?.querySelector<HTMLElement>("[data-person-name-line]");
+    const change = row?.querySelector<HTMLElement>("[data-person-change]");
+    if (!row || !name || !change) return;
+    const measure = () => {
+      const previous = name.style.whiteSpace;
+      name.style.whiteSpace = "nowrap";
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const nameWidth = range.getBoundingClientRect().width;
+      name.style.whiteSpace = previous;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      row.dataset.stacked = String(nameWidth + gap + change.getBoundingClientRect().width > row.clientWidth + 0.5);
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(row);
+    resize.observe(change);
+    const settings = new MutationObserver(measure);
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "lang"] });
+    let active = true;
+    void document.fonts.ready.then(() => { if (active) measure(); });
+    return () => { active = false; resize.disconnect(); settings.disconnect(); };
+  }, [gate, calls, helper, helperReadFailed, emailLive, searchOpen, t]);
+
+  useLayoutEffect(() => {
+    const section = emptyListRef.current;
+    const dock = dockRef.current;
+    if (!shortLarge || !section || !dock) {
+      setUnpinSample(false);
+      return;
+    }
+    const sample = document.querySelector<HTMLElement>('[data-testid="try-sample-call"]');
+    const heading = section.querySelector("h2");
+    if (!sample || !heading) return;
+    const measure = () => {
+      // Compare with the two-button dock even after moving the sample action,
+      // otherwise freeing the heading would immediately pin it again.
+      const height = dock.getBoundingClientRect().height +
+        (dock.contains(sample) ? 0 : sample.getBoundingClientRect().height + 8);
+      const edge = window.innerHeight - height;
+      setUnpinSample(heading.getBoundingClientRect().bottom > edge - 64);
+    };
+    const observer = new ResizeObserver(measure);
+    for (const el of [section, dock, sample, heading]) observer.observe(el);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [gate, calls, shortLarge, unpinSample]);
+
   if (gate !== "home") return null;
 
   const loading = calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
   const deletableCount = !loading && calls ? calls.filter((call) => !callIsStillRunning(call, Date.now())).length : 0;
-  const empty = !loading && !hasCalls;
+  const empty = !loading && !hasCalls && !callsReadFailed;
   const showPerson = hasCalls && (helper !== undefined || helperReadFailed) && !searchOpen;
   const storedConsent = emailLive ? consentStateFor(helper) : undefined;
   const status = storedConsent === "waiting" ? m.v5.waiting : storedConsent === "yes" ? m.v5.yes : storedConsent === "no" ? m.v5.no : null;
@@ -424,7 +491,7 @@ export function MyCallsScreen() {
   const sampleButton = <Button kind="plain" href="/demo" data-testid="try-sample-call" onClick={() => {
     primeDemoAudio(); rememberSampleStart(window.location.pathname);
   }}>{m.trySample}</Button>;
-  const actions = isPhone ? <>{empty && sampleButton}{startButton}</> : <>{startButton}{empty && sampleButton}</>;
+  const actions = isPhone ? <>{empty && !(shortLarge && unpinSample) && sampleButton}{startButton}</> : <>{startButton}{empty && sampleButton}</>;
   const deleteAllOne = deleteAllCount === 1;
   const deleteAllActions = <div ref={deleteAllActionsRef} className={styles.deleteDialogActions}>
     <Button kind="main" data-testid="delete-all-keep" ref={deleteAllKeepRef} aria-disabled={deletingAll || undefined} onClick={closeDeleteAll}>{deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}</Button>
@@ -458,10 +525,11 @@ export function MyCallsScreen() {
               <div><p className={styles.emptyStepTitle}>{step.title}</p><p className={styles.emptyStepLine}>{step.line}</p></div>
             </li>)}
           </ol>
+          {shortLarge && unpinSample && <div className={styles.inlineSample}>{sampleButton}</div>}
         </section>}
-        {showPerson && <Link href="/welcome?mode=edit" className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : helperReadFailed ? "unreadable" : "false"}>
+        {showPerson && <Link href="/welcome?mode=edit" ref={personRowRef} className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : helperReadFailed ? "unreadable" : "false"}>
           <span className={styles.personText}>
-            {helper || helperReadFailed ? <span>
+            {helper || helperReadFailed ? <span data-person-name-line="">
               <span className={styles.personLabel}>{m.v5.person} · </span>
               {helper ? helper.name : m.v5.personUnreadable}
               {status && <span className={styles.personStatus}>{` · ${status}`}</span>}
@@ -471,13 +539,13 @@ export function MyCallsScreen() {
               {consentHint && <span className={styles.personLine2}>{consentHint}</span>}
             </>) : null}
           </span>
-          {(helper || helperReadFailed) && <span className={styles.personAction}>{m.change}</span>}
+          {(helper || helperReadFailed) && <span className={styles.personAction} data-person-change="">{m.change}</span>}
         </Link>}
         {hasCalls && <CallList calls={filtered} searchQuery={search} now={listNow} />}
         {deletableCount > 0 && <button type="button" className={`${styles.textLink} ${styles.deleteAllCalls}`} data-testid="delete-all-calls" ref={deleteAllButtonRef} onClick={() => void openDeleteAll()}>{m.deleteAllCalls}</button>}
         <span className={styles.listEnd} ref={listEndRef} aria-hidden="true" />
       </div>
-      {isPhone && !showDeleteAll && <MoreBelow target={listEndRef} dock={dockHeight} over v5 />}
+      {isPhone && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={listEndRef} dock={dockHeight} v5 />}
       {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card">{actions}</section>}
       {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" data-pinned={deleteAllPinned} aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
         onCancel={e => { e.preventDefault(); if (!deletingAll) closeDeleteAll(); }} onClose={() => setShowDeleteAll(false)}>

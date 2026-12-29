@@ -22,11 +22,10 @@ test("the keyboard outline around a saved call has room on both sides", async ({
       if (await row.evaluate(el => el === document.activeElement)) break;
     }
     await expect(row).toBeFocused();
-    await expect(row).toHaveCSS("outline-width", "3px");
-    await expect(row).toHaveCSS("outline-offset", "3px");
+    await expect(row).toHaveCSS("box-shadow", /0px 0px 0px 5px/);
     const measurement = await row.evaluate(el => {
       const box = el.getBoundingClientRect();
-      const ring = { left: box.left - 6, right: box.right + 6, top: box.top - 6, bottom: box.bottom + 6 };
+      const ring = { left: box.left - 5, right: box.right + 5, top: box.top - 5, bottom: box.bottom + 5 };
       const clips: string[] = [];
       for (let parent = el.parentElement; parent; parent = parent.parentElement) {
         const css = getComputedStyle(parent);
@@ -44,10 +43,10 @@ test("the keyboard outline around a saved call has room on both sides", async ({
   }
 });
 
-// Main (34d92fe4) has document dimensions exactly equal to the viewport
-// in all eight cases, with the same 30 saved calls.
+// V5 uses document scrolling with a pinned top bar. First and last rows
+// must remain reachable and the full keyboard ring must fit in the viewport.
 for (const textStep of [0, 4]) {
-  test(`only the call list scrolls at ${textStep === 0 ? 100 : 200}% text`, async ({ page }, testInfo) => {
+  test(`the call list and both ends are reachable at ${textStep === 0 ? 100 : 200}% text`, async ({ page }, testInfo) => {
     await seedSettings(page, { textStep, contrast: "normal" });
     await page.goto("/my-calls");
     await waitForHydration(page);
@@ -59,8 +58,6 @@ for (const textStep of [0, 4]) {
     });
     await page.reload();
     const rows = page.getByTestId("call-row");
-    const list = page.getByTestId("call-list");
-    const shell = page.getByTestId("my-calls-screen");
     const deleteAll = page.getByTestId("delete-all-calls");
     await expect(rows).toHaveCount(30);
     await page.evaluate(() => document.fonts.ready);
@@ -72,65 +69,27 @@ for (const textStep of [0, 4]) {
 
       for (const end of ["first", "last"] as const) {
         const row = end === "first" ? rows.first() : rows.last();
-        await list.evaluate((el, end) => { el.scrollTop = end === "first" ? 0 : el.scrollHeight; }, end);
+        await row.evaluate(el => el.scrollIntoView({ block: "center" }));
         await row.focus();
         await expect(row).toBeFocused();
-        await expect(row).toHaveCSS("outline-width", "3px");
-        await expect(row).toHaveCSS("outline-offset", "3px");
-        // The first row follows the helper and date heading. Center it within
-        // the scrollport so that the complete outline is above the list fade.
-        if (end === "first") await row.evaluate(el => el.scrollIntoView({ block: "center" }));
+        await expect(row).toHaveCSS("box-shadow", /0px 0px 0px 5px/);
         const metrics = await row.evaluate(el => {
-          const list = el.closest('[data-testid="call-list"]') as HTMLElement;
-          const shell = el.closest('[data-testid="my-calls-screen"]') as HTMLElement;
           const box = el.getBoundingClientRect();
-          const scrollport = list.getBoundingClientRect();
-          const shellBox = shell.getBoundingClientRect();
-          const ring = { left: box.left - 6, right: box.right + 6, top: box.top - 6, bottom: box.bottom + 6 };
-          return {
-            docWidth: document.documentElement.scrollWidth,
-            docHeight: document.documentElement.scrollHeight,
-            pageX: window.scrollX,
-            pageY: window.scrollY,
-            shellScrollTop: shell.scrollTop,
-            shellScrollLeft: shell.scrollLeft,
-            scrollTop: list.scrollTop,
-            maxScroll: list.scrollHeight - list.clientHeight,
-            ringInside: ring.left >= Math.max(scrollport.left, shellBox.left) - 0.5 &&
-              ring.right <= Math.min(scrollport.right, shellBox.right) + 0.5 &&
-              ring.top >= scrollport.top + 24 - 0.5 &&
-              ring.bottom <= Math.min(scrollport.bottom - 24, shellBox.bottom) + 0.5,
-            listInsideShell: scrollport.bottom <= shellBox.bottom + 0.5,
-          };
+          const top = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+          const ring = { left: box.left - 5, right: box.right + 5, top: box.top - 5, bottom: box.bottom + 5 };
+          return { docWidth: document.documentElement.scrollWidth, docHeight: document.documentElement.scrollHeight,
+            pageX: window.scrollX, pageY: window.scrollY,
+            ringInside: ring.left >= 0 && ring.right <= innerWidth && ring.top >= top && ring.bottom <= innerHeight };
         });
         expect.soft(metrics.docWidth, cell).toBeLessThanOrEqual(width);
-        expect.soft(metrics.docHeight, cell).toBeLessThanOrEqual(height);
+        expect.soft(metrics.docHeight, cell).toBeGreaterThan(height);
         expect.soft(metrics.pageX, cell).toBe(0);
-        expect.soft(metrics.pageY, cell).toBe(0);
-        expect.soft(metrics.shellScrollTop, cell).toBe(0);
-        expect.soft(metrics.shellScrollLeft, cell).toBe(0);
-        expect.soft(metrics.maxScroll, cell).toBeGreaterThan(0);
         expect.soft(metrics.ringInside, `${cell} ${end} outline`).toBe(true);
-        expect.soft(metrics.listInsideShell, cell).toBe(true);
         if (end === "last") {
-          expect.soft(metrics.scrollTop, cell).toBeCloseTo(metrics.maxScroll, 0);
+          expect.soft(metrics.pageY, cell).toBeGreaterThan(0);
+          await deleteAll.scrollIntoViewIfNeeded();
           await expect(deleteAll).toBeInViewport({ ratio: 1 });
-          const bounds = await deleteAll.boundingBox();
-          const shellBounds = await shell.boundingBox();
-          expect.soft(bounds!.y + bounds!.height, cell).toBeLessThanOrEqual(shellBounds!.y + shellBounds!.height);
         }
-        // Sample the strip below the shell for any visible descendant hit.
-        const below = await shell.evaluate(el => {
-          const box = el.getBoundingClientRect();
-          for (let y = Math.ceil(box.bottom); y < innerHeight; y++) {
-            for (let x = Math.ceil(box.left); x < box.right; x += 4) {
-              const hit = document.elementFromPoint(x, y);
-              if (hit && el.contains(hit)) return true;
-            }
-          }
-          return false;
-        });
-        expect.soft(below, `${cell} ${end} below shell`).toBe(false);
         await page.screenshot({ path: testInfo.outputPath(`${cell}-${end}.png`) });
       }
     }

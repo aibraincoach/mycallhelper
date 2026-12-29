@@ -11,8 +11,8 @@ import type { CallRecord } from "../lib/db";
 
 const PARTLY_HEADING = "I couldn't check all of this call";
 const UNCHECKED_HEADING = "I couldn't check this call";
-const UNCHECKED_LINE =
-  "I heard the words, but I couldn't check them for warning signs. Please read Everything said. If anything worried you, please call the company on a number you trust.";
+const PARTLY_LINE =
+  "I checked some of this call for warning signs, but I couldn't check all of it. Please read Everything said. If anything worried you, please call the company on a number you trust.";
 
 const FIRST = SAMPLE_LINES[0];
 const MORE = SAMPLE_LINES[1];
@@ -186,7 +186,7 @@ test.describe("partly checked call, live", () => {
     const card = page.getByTestId("verdict-card");
     await expect(card).toHaveAttribute("data-verdict", "unchecked");
     await expect(card.getByRole("heading")).toHaveText(PARTLY_HEADING);
-    await expect(card).toContainText(UNCHECKED_LINE);
+    await expect(card).toContainText(PARTLY_LINE);
     await expect(page.getByText("No warning signs")).toHaveCount(0);
     await expect(card.locator("svg")).toHaveCount(0);
 
@@ -194,7 +194,7 @@ test.describe("partly checked call, live", () => {
     await page.getByTestId("call-more").click();
     await page.getByTestId("menu-read-aloud").click();
     await expect.poll(() => said(page)).toContain(PARTLY_HEADING);
-    expect(await said(page)).toContain(UNCHECKED_LINE);
+    expect(await said(page)).toContain(PARTLY_LINE);
     expect(await said(page)).not.toContain("No warning signs");
     await page.getByTestId("call-more").click();
     await expect(page.getByTestId("email-helper")).toHaveCount(0);

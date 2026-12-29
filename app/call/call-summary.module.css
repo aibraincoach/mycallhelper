@@ -1,4 +1,4 @@
-.summary { width: 100%; max-width: var(--container); min-width: 0; margin-inline: auto; display: flex; flex-direction: column; gap: var(--s-3); }
+.summary { width: 100%; max-width: var(--container); min-width: 0; margin-inline: auto; display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--v5-reading-reserve, 0px); }
 .writing { padding-block: var(--s-3); }
 .backLink, .textLink, .moreButton { color: var(--c-accent); font: inherit; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 .backLink { align-self: flex-start; font-weight: 700; }
@@ -63,7 +63,7 @@
 .deleteDialogActions { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); margin-top: var(--s-3); }
 @media (min-width: 1024px) { .columns { grid-template-columns: 520px minmax(0, 1fr); } }
 @media (max-width: 1023.98px) {
-  .summary[data-demo="true"] { padding-bottom: calc(var(--v5-sample-dock, 112px) + var(--s-2)); }
+  .summary[data-demo="true"] { padding-bottom: calc(var(--v5-sample-dock, 112px) + var(--s-2) + var(--v5-reading-reserve, 0px)); }
   .practiceStart { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; justify-content: center; padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--c-line); background: var(--c-card); }
 }
 @media (max-width: 599.98px) { .summary { gap: var(--s-2); } .titleActions { flex-direction: column-reverse; } }
@@ -80,3 +80,16 @@
 .deleteDialogWrap { position: relative; min-height: 0; display: flex; flex-direction: column; }
 .deleteDialogScroll { overflow-y: auto; min-height: 0; padding: var(--v5-card-padding); }
 .navigationRow .backLink, .navigationRow .moreButton { font-size: var(--t-small); line-height: calc(24 / 17); font-weight: 700; }
+
+.transcriptWords { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.transcriptSaveStatus { display: grid; color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
+.transcriptSaveStatus > * { grid-area: 1 / 1; }
+.transcriptSaveMeasure { visibility: hidden; }
+
+/* The taller calm result reserves the result card's height from first paint.
+   The same grid stays mounted while the result changes or a warning arrives. */
+.heldVerdict { display: grid; min-width: 0; }
+.heldVerdict > * { grid-area: 1 / 1; min-width: 0; }
+.heldVerdictMeasure { visibility: hidden; pointer-events: none; }
+.heldMeasureLink { display: inline-block; color: var(--c-accent); text-decoration: underline; font: inherit; }
+.heldCheckingLine { color: var(--c-muted); }

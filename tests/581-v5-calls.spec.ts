@@ -18,6 +18,22 @@ for (const { width, height, step } of sizes) {
       if (!before) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     };
     await expect(page.getByTestId("call-list-empty")).toBeVisible();
+    if (!before && width === 320) {
+      const heading = page.getByRole("heading", { name: "No calls yet" });
+      const cue = page.getByTestId("more-below");
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("start-card").getByTestId("try-sample-call")).toHaveCount(0);
+      await expect(cue).toHaveAttribute("data-shown", "true");
+      const bounds = await heading.boundingBox();
+      const cueBox = await cue.boundingBox();
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(cueBox!.y);
+      await page.evaluate(() => window.scrollBy(0, 80));
+      await expect(cue).toHaveAttribute("data-shown", "false");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(cue).toHaveAttribute("data-shown", "false");
+      await page.reload();
+      await expect(cue).toHaveAttribute("data-shown", "true");
+    }
     await capture("my-calls-empty");
     const now = new Date(); now.setHours(12, 15, 0, 0);
     const records = [
@@ -43,6 +59,9 @@ for (const { width, height, step } of sizes) {
     await page.reload();
     await expect(page.getByTestId("call-row")).toHaveCount(4);
     if (!before && width === 320) await expect(page.getByTestId("more-below").getByRole("button", { includeHidden: true })).toBeVisible();
+    if (!before && width === 320) {
+      await expect(page.getByTestId("helper-line")).toHaveAttribute("data-stacked", "true");
+    }
     await capture("my-calls");
     if (!before && width === 390) {
       await expect(page.getByTestId("helper-line")).toHaveText("Your person · SarahChange");
@@ -220,7 +239,7 @@ for (const width of [390, 1366]) {
 
 test.describe("V5 independent reads", () => {
   test.use({ returningVisitor: false });
-for (const broken of ["helper", "calls", "calls-before-first-visit"] as const) {
+for (const broken of ["helper", "calls", "calls-before-first-visit", "both"] as const) {
   test(`V5 My calls preserves independent read outcomes: ${broken}`, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(APP);
@@ -234,13 +253,14 @@ for (const broken of ["helper", "calls", "calls-before-first-visit"] as const) {
     });
     if (broken !== "calls-before-first-visit") await page.evaluate(() => localStorage.setItem("mch.firstVisitDone", "1"));
     await page.addInitScript(broken => {
-      if (broken === "helper") {
+      if (broken === "helper" || broken === "both") {
         const get = IDBObjectStore.prototype.get;
         IDBObjectStore.prototype.get = function (query) {
-          if (this.name === "helper") throw new DOMException("Forced helper read failure", "UnknownError");
+          if (this.name === "helper" && !(window as any).__restoreCalls) throw new DOMException("Forced helper read failure", "UnknownError");
           return get.call(this, query);
         };
-      } else {
+      }
+      if (broken !== "helper") {
         const getAll = IDBObjectStore.prototype.getAll;
         IDBObjectStore.prototype.getAll = function (...args) {
           if (this.name === "calls" && !(window as any).__restoreCalls) throw new DOMException("Forced calls read failure", "UnknownError");
@@ -271,6 +291,7 @@ for (const broken of ["helper", "calls", "calls-before-first-visit"] as const) {
       await page.getByTestId("calls-read-failed").getByRole("button", { name: "Try again" }).click();
       await expect(page.getByTestId("call-row")).toContainText("Saved call survives");
       await expect(page.getByTestId("calls-read-failed")).toHaveCount(0);
+      if (broken === "both") await expect(page.getByTestId("helper-line")).toHaveText("Your person · SarahChange");
     }
   });
 }

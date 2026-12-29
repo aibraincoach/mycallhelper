@@ -52,3 +52,9 @@
 .listEnd { height: 1px; width: 1px; }
 
 .deleteDialogWrap { position: relative; min-height: 0; display: flex; flex-direction: column; }
+
+.personRow[data-stacked="true"] { grid-template-columns: minmax(0, 1fr); row-gap: var(--s-1); }
+.personRow[data-stacked="true"] [data-person-change] { justify-self: start; }
+
+.inlineSample { margin-top: var(--s-3); }
+.inlineSample > * { width: 100%; }

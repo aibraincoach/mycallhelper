@@ -646,6 +646,7 @@ test.describe("connecting state (designer 4:02Z)", () => {
       const line = page.getByTestId("connecting-tell-them");
       await expect(line).toBeVisible();
       if (lang === "en") await expect(line).toHaveText("When it starts, please tell them the call is being recorded.");
+      let scrolled = false;
       for (const [width, height] of [[320, 568], [360, 640], [390, 844], [844, 390], [1366, 768]])
         for (const step of [0, 2, 4]) {
           await page.setViewportSize({ width, height });
@@ -660,8 +661,20 @@ test.describe("connecting state (designer 4:02Z)", () => {
             const view = (getComputedStyle(scroller).overflowY === "auto" ? scroller : element.closest("[data-listening-body]")!).getBoundingClientRect();
             return own.bottom > view.bottom || own.top < view.top;
           });
-          if (covered && step === 4) await expect.soft(page.getByTestId("more-below"), `${cell}: scroll cue`).toBeVisible();
+          const scrollPosition = () => line.evaluate(element => {
+            const inner = element.closest(".v5-status-scroll")!;
+            const outer = element.closest("[data-listening-body]")!;
+            return inner.scrollTop + outer.scrollTop;
+          });
+          const before = await scrollPosition();
+          scrolled ||= before > 1;
+          if (covered && step === 4 && !scrolled) await expect.soft(page.getByTestId("more-below"), `${cell}: scroll cue`).toBeVisible();
+          const cueWasVisible = await page.getByTestId("more-below").isVisible();
           await line.scrollIntoViewIfNeeded();
+          if (Math.abs((await scrollPosition()) - before) > 1) {
+            scrolled = true;
+            if (cueWasVisible) await expect.soft(page.getByTestId("more-below"), `${cell}: cue dismisses on first scroll`).toHaveCount(0);
+          }
           await expect.soft(line, `${cell}: recording sentence can be read`).toBeInViewport({ ratio: 0.99 });
           expect.soft(await line.evaluate(el => el.scrollWidth - el.clientWidth), cell).toBeLessThanOrEqual(1);
           await expect.soft(cancel, `${cell}: Cancel remains pinned after scrolling`).toBeInViewport({ ratio: 0.99 });

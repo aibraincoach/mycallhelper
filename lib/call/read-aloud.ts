@@ -25,7 +25,7 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   }
   // A check answered, then later words were not checked: say that, never "No warning signs".
   if (partlyChecked(call)) {
-    parts.push(t.summary.uncheckedPartly.heading, t.summary.unchecked.line);
+    parts.push(t.summary.uncheckedPartly.heading, t.summary.uncheckedPartly.line);
     return parts.join(". ");
   }
   const verdict = verdictCopy(call, t);

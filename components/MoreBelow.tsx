@@ -22,7 +22,87 @@ const MIN_ROOM_PX = 56;
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
  * the border, in the box's own background; the border keeps its full strength.
  */
-export function MoreBelow({ target, scroller, dock = 0, panel, over = false, v5 = false }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
+type MoreBelowProps = { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] };
+
+export function MoreBelow(props: MoreBelowProps) {
+  return props.v5 ? <V5MoreBelow {...props} /> : <LegacyMoreBelow {...props} />;
+}
+
+function V5MoreBelow({ target, scroller, dock = 0 }: MoreBelowProps) {
+  const words = useT().pageScroll.moreBelow;
+  const button = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const dismissed = useRef(false);
+  const [mode, setMode] = useState<"pill" | "row" | null>(null);
+  const [position, setPosition] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    const end = target.current;
+    const area = scroller?.current;
+    if (!end) return;
+    const oldPadding = end.style.marginBottom;
+    const scope = area ?? end.closest("[data-v5-screen]") ?? document.body;
+    let before = area?.scrollTop ?? window.scrollY;
+    const update = () => {
+      if (dismissed.current) return;
+      const bounds = area?.getBoundingClientRect();
+      const rowHeight = area && frame.current?.dataset.mode === "row" ? frame.current.offsetHeight : 0;
+      const edge = (bounds?.bottom ?? window.innerHeight - dock) + rowHeight;
+      const below = end.getBoundingClientRect().bottom > edge + 1;
+      if (!below) {
+        setMode(null);
+        end.style.marginBottom = oldPadding;
+        return;
+      }
+      const height = Math.max(48, button.current?.offsetHeight ?? 48);
+      const stripTop = edge - 8 - Math.max(height, 56);
+      const protectedContent = [...scope.querySelectorAll("h1,h2,h3,[data-v5-card=stop],[data-v5-card=careful]")];
+      const blocked = protectedContent.some(node => {
+        const rect = node.getBoundingClientRect();
+        return getComputedStyle(node).visibility !== "hidden" && rect.bottom > stripTop && rect.top < edge && rect.width > 0 && rect.height > 0;
+      });
+      setMode(blocked ? "row" : "pill");
+      const parent = area?.parentElement?.getBoundingClientRect();
+      setPosition({ bottom: (parent?.bottom ?? window.innerHeight) - edge,
+        left: (bounds?.left ?? 0) - (parent?.left ?? 0), width: bounds?.width ?? window.innerWidth });
+      const margin = `${(blocked ? 48 : height) + 16}px`;
+      if (end.style.marginBottom !== margin) end.style.marginBottom = margin;
+    };
+    const scroll = () => {
+      const current = area?.scrollTop ?? window.scrollY;
+      if (Math.abs(current - before) < 1) return;
+      before = current;
+      dismissed.current = true;
+      setMode(null);
+    };
+    const resize = new ResizeObserver(update);
+    resize.observe(scope);
+    if (area && area !== scope) resize.observe(area);
+    resize.observe(end);
+    if (button.current) resize.observe(button.current);
+    for (const child of scope.children) resize.observe(child);
+    const textSize = new MutationObserver(update);
+    textSize.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    (area ?? window).addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+    return () => {
+      resize.disconnect();
+      textSize.disconnect();
+      (area ?? window).removeEventListener("scroll", scroll);
+      window.removeEventListener("resize", update);
+      end.style.marginBottom = oldPadding;
+    };
+  }, [target, scroller, dock]);
+
+  return <div ref={frame} className={styles.v5Cue} data-testid="more-below" data-shown={!!mode} data-mode={mode ?? undefined} data-in-box={scroller ? "true" : undefined} style={mode === "row" && scroller ? undefined : position} aria-hidden="true">
+    <button ref={button} type="button" tabIndex={-1} data-call-action="more-below" onMouseDown={e => e.preventDefault()} onClick={() => {
+      const area = scroller?.current;
+      (area ?? window).scrollBy(0, Math.max(64, (area?.clientHeight ?? window.innerHeight - dock) - 120));
+    }}>{words} ↓</button>
+  </div>;
+}
+
+function LegacyMoreBelow({ target, scroller, dock = 0, panel, over = false, v5 = false }: MoreBelowProps) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);

@@ -70,6 +70,7 @@ export function SavedTabs({
     <div role="group" aria-label={label} className={styles.tabs} ref={listRef}>
       <button
         type="button"
+        data-call-action="saved-summary-tab"
         aria-pressed={active === "summary"}
         className={active === "summary" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
         onClick={() => onSelect("summary")}
@@ -78,6 +79,7 @@ export function SavedTabs({
       </button>
       <button
         type="button"
+        data-call-action="saved-words-tab"
         aria-pressed={active === "full"}
         ref={everythingRef}
         className={active === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
