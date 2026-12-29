@@ -146,3 +146,74 @@ for(const [width,height,step] of [[390,844,0],[1366,768,0],[390,844,4],[320,568,
     await page.screenshot({path:info.outputPath(`privacy-${lang}-${width}x${height}-${100+step*25}.png`)});
   });
 }
+
+test("French notice fits naturally, and its links have independent press areas", async ({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"QC"});
+  await page.goto(APP);
+  await waitForHydration(page);
+  const notice=page.getByTestId("privacy-notice");
+  await expect(notice).toHaveAttribute("data-expanded","false");
+  const link=notice.getByRole("link");
+  const language=notice.getByTestId("privacy-language");
+  for(const target of [link,language]) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  const a=(await link.boundingBox())!, b=(await language.boundingBox())!;
+  expect(b.y>=a.y+a.height+7 || b.x>=a.x+a.width+23).toBeTruthy();
+  await page.screenshot({path:info.outputPath("notice-fr-390x844-100.png")});
+  await link.click();
+  const body=await page.getByTestId("privacy-page").innerText();
+  expect(body).toContain("En attente\u00a0:");
+  expect(body).not.toMatch(/ [?!;:]/);
+});
+
+test("Text size changes the open notice without acknowledging it",async({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"BC"});
+  await page.goto(APP);
+  await waitForHydration(page);
+  const notice=page.getByTestId("privacy-notice");
+  await expect(notice).toBeVisible();
+  await page.getByTestId("text-size-trigger").click();
+  for(let step=0;step<4;step++) await page.getByRole("button",{name:"Bigger",exact:true}).click();
+  await page.getByTestId("display-close").click();
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveAttribute("data-expanded","true");
+  await expect(page.getByTestId("privacy-ok")).toBeInViewport({ratio:1});
+  expect(await page.evaluate(()=>localStorage.getItem("mch.privacyNotice"))).toBeNull();
+  await page.screenshot({path:info.outputPath("notice-en-390x844-live-200.png")});
+});
+
+for(const unreadable of [false,true]) test(`EEA saved helper only survives direct My calls and reload (unreadable=${unreadable})`,async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(async()=>{await (window as any).__myCallHelperDb.setHelper({name:"Sarah",phone:"555-0100",email:""});});
+  if(unreadable) await page.addInitScript(()=>{
+    const get=IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get=function(query){if(this.name==="helper")throw new DOMException("Forced helper read failure","UnknownError");return get.call(this,query);};
+  });
+  await page.goto(APP+"my-calls");
+  await expect(page.getByRole("heading",{name:"No calls yet"})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading",{name:"No calls yet"})).toBeVisible();
+  await expect(page).toHaveURL(/\/my-calls$/);
+});
+
+test("new EEA visitor without calls or helper goes to the front page",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
+  await page.goto(APP+"my-calls");
+  await expect(page).toHaveURL(APP);
+  await expect(page.getByTestId("privacy-notice")).toBeVisible();
+});
+
+test("Quebec footer follows the privacy language, independently of app language",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"QC"});
+  await page.goto(APP);
+  const footer=page.getByTestId("privacy-footer");
+  await expect(footer).toHaveText("Vie privée");
+  await expect(footer).toHaveAttribute("href","/privacy?lang=fr");
+  await page.getByTestId("privacy-language").click();
+  await expect(footer).toHaveText("Privacy");
+  await expect(footer).toHaveAttribute("href","/privacy?lang=en");
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+});

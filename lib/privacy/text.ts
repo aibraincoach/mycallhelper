@@ -1,4 +1,7 @@
-// Exact privacy-only copy from PR 582 at 7b7803a8. French is draft, not an app language grant.
+// Reviewed privacy-only copy from PR 582 at f2b4f710; typography per a1c9cc5a.
+export function frenchPrivacySpacing(value: string): string {
+  return value.replace(/[ \u00a0\u202f]+([:?!;])/g, "\u00a0$1");
+}
 type Block = { kind: "p"; text: string } | { kind: "list"; items: string[] } | { kind: "live"; key: "sent" | "why" | "who" | "improve" } | { kind: "legal" };
 type NoticeText = { title: string; updated: string; reviewed: boolean; sections: { title: string; items: Block[] }[] };
 export const privacyText: Record<"en" | "fr", NoticeText> = {
@@ -27,7 +30,7 @@ export const privacyText: Record<"en" | "fr", NoticeText> = {
             "kind": "list",
             "items": [
               "Your text size, contrast and language, so the app looks the way you set it.",
-              "Your saved calls, with every word that was written down, so you can read them again in My calls. The microphone hears both people on the call, so the other person's words are written down too.",
+              "Your saved calls, with every word that was written down, so you can read them again in My calls. The microphone can hear both people on the call, so the other person's words may be written down too.",
               "The name, phone number and email of the person you add, so I can remind you to call them, and email them if a call sounds like a scam."
             ]
           },
@@ -64,7 +67,7 @@ export const privacyText: Record<"en" | "fr", NoticeText> = {
             "kind": "list",
             "items": [
               "Vercel runs this website. The words pass through our server there on their way, and it doesn't keep them.",
-              "If you add someone to call, Resend sends the emails, and that person receives them. An email holds the date and time of the call, the result, a few words from the call and the reasons. A summary email also holds the call's title.",
+              "If you add someone to call, Resend sends the emails, and that person receives them. An email about a call holds the date and time of the call, the result, a few words from the call and the reasons. A summary email also holds the call's title.",
               "If you use Read aloud, your device or browser speaks the words. Some browsers use an online voice service for that."
             ]
           }
@@ -179,7 +182,7 @@ export const privacyText: Record<"en" | "fr", NoticeText> = {
             "kind": "list",
             "items": [
               "La taille du texte, le contraste et la langue, pour que l'application s'affiche comme vous l'avez choisi.",
-              "Vos appels enregistrés, avec tous les mots qui ont été notés, pour que vous puissiez les relire dans « My calls ». Le microphone entend les deux personnes de l'appel, donc les mots de l'autre personne sont notés aussi.",
+              "Vos appels enregistrés, avec tous les mots qui ont été notés, pour que vous puissiez les relire dans « My calls ». Le microphone peut entendre les deux personnes de l'appel, donc les mots de l'autre personne peuvent aussi être notés.",
               "Le nom, le numéro de téléphone et le courriel de la personne que vous ajoutez, pour que je puisse vous rappeler de l'appeler, et lui écrire si un appel ressemble à une fraude."
             ]
           },
@@ -216,7 +219,7 @@ export const privacyText: Record<"en" | "fr", NoticeText> = {
             "kind": "list",
             "items": [
               "Vercel fait fonctionner ce site Web. Les mots passent par notre serveur chez Vercel en chemin, et il ne les garde pas.",
-              "Si vous ajoutez une personne à appeler, Resend envoie les courriels, et cette personne les reçoit. Un courriel contient la date et l'heure de l'appel, le résultat, quelques mots de l'appel et les raisons. Un courriel de résumé contient aussi le titre de l'appel.",
+              "Si vous ajoutez une personne à appeler, Resend envoie les courriels, et cette personne les reçoit. Un courriel au sujet d'un appel contient la date et l'heure de l'appel, le résultat, quelques mots de l'appel et les raisons. Un courriel de résumé contient aussi le titre de l'appel.",
               "Si vous utilisez « Read aloud », votre appareil ou votre navigateur lit les mots à voix haute. Certains navigateurs utilisent pour cela un service de voix en ligne."
             ]
           }

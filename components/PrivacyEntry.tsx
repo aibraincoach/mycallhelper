@@ -6,9 +6,9 @@ import Link from "next/link";
 import { Button } from "@/components/v5/Button";
 import { MoreBelow } from "@/components/MoreBelow";
 import { en } from "@/lib/i18n";
-import { useLang } from "@/lib/i18n/react";
 import { fr } from "@/lib/i18n/fr";
 import { NOTICE_ACK, NOTICE_ACK_KEY } from "@/lib/privacy/visit";
+import { frenchPrivacySpacing } from "@/lib/privacy/text";
 import styles from "./privacy-entry.module.css";
 
 type Language = "en" | "fr";
@@ -80,7 +80,7 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
       const needs = phone
         ? words.getBoundingClientRect().height + button.getBoundingClientRect().height + padding + 16
         : Math.max(words.getBoundingClientRect().height, button.getBoundingClientRect().height) + padding;
-      const full = needs > window.innerHeight * 0.6;
+      const full = needs > window.innerHeight * 0.8;
       panel.dataset.expanded = previous;
       setExpanded(full);
       root.style.setProperty("--privacy-panel-height", `${panel.getBoundingClientRect().height}px`);
@@ -106,7 +106,7 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
   useEffect(() => {
     if (!visible) return;
     const clicked = (event: MouseEvent) => {
-      if (event.target instanceof Element && !event.target.closest("[data-privacy-notice]") &&
+      if (event.target instanceof Element && !event.target.closest('[data-privacy-notice], [data-testid="text-size-trigger"], [data-testid="readability-controls"], [data-testid="display-backdrop"]') &&
           event.target.closest("button,a[href]")) dismiss();
     };
     document.addEventListener("click", clicked, true);
@@ -114,17 +114,20 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
   }, [visible, policy]);
 
   const w = words[language];
+  const copy = language === "fr" ? frenchPrivacySpacing : (value: string) => value;
   return <PrivacyContext.Provider value={{language,setLanguage,showing:visible}}>
     {header}
     {visible && <section ref={notice} className={styles.notice} data-privacy-notice="true" data-testid="privacy-notice" data-expanded={expanded} data-v5-screen="" role="region" aria-label={w.title} lang={language}>
       <div className={styles.scroll} ref={scroll}>
         <div ref={content} className={styles.words}>
           <h2>{w.title}</h2>
-          <p>{w.organisation}</p>
-          <p>{w.sent}</p>
-          <p>{w.transfer}</p>
+          <p>{copy(w.organisation)}</p>
+          <p>{copy(w.sent)}</p>
+          <p>{copy(w.transfer)}</p>
+          <div className={styles.links}>
           <Link href={`/privacy?lang=${language}`} className={styles.read} onClick={dismiss}>{w.read}</Link>
           {policy?.initialLanguage === "fr" && <button type="button" className={styles.language} data-testid="privacy-language" onClick={()=>setLanguage(language === "fr" ? "en" : "fr")}>{language === "fr" ? "English" : "Français"}</button>}
+          </div>
           <span ref={end} className={styles.end} aria-hidden="true" />
         </div>
       </div>
@@ -140,7 +143,7 @@ export function PrivacyEntry({ policy, header, children }: { policy: NoticeDispl
 export function PrivacyFooter() {
   const path = usePathname();
   const ref = useRef<HTMLElement>(null);
-  const lang = useLang();
+  const { language: lang } = usePrivacyLanguage();
   const show = path !== "/privacy" && path !== "/listening";
   useLayoutEffect(() => {
     if (!show || !ref.current) return;
@@ -156,5 +159,5 @@ export function PrivacyFooter() {
     window.addEventListener("resize",measure);
     return () => {observer.disconnect();window.removeEventListener("resize",measure);};
   },[path,show]);
-  return show ? <footer ref={ref} className={styles.footer}><Link href="/privacy" data-testid="privacy-footer">{lang === "fr" ? "Vie privée" : "Privacy"}</Link></footer> : null;
+  return show ? <footer ref={ref} className={styles.footer}><Link href={`/privacy?lang=${lang}`} data-testid="privacy-footer">{lang === "fr" ? "Vie privée" : "Privacy"}</Link></footer> : null;
 }

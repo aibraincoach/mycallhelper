@@ -7,7 +7,8 @@
 }
 .words { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-size: var(--t-small); line-height: calc(24 / 17); }
 .words p { margin: 0; }
-.read,.language { align-self: flex-start; color: var(--c-accent); font: inherit; font-weight: 700; text-decoration: underline; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.read,.language { display: inline-flex; align-items: center; min-height: 48px; max-width: 100%; align-self: flex-start; color: var(--c-accent); font: inherit; font-weight: 700; text-decoration: underline; }
 .language { border: 0; background: none; padding: 0; cursor: pointer; }
 .end { height: 1px; flex: none; }
 .footer { margin-top: var(--s-3); font-size: var(--t-small); }
