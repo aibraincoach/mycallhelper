@@ -119,7 +119,7 @@ and main "Try again".
 - Laptop (1024px wide and up): left column 440px holds the status card; right column holds
   Title "What they said", the notes, and under a 1px line, Small "Said just now" with two Body lines of
   live words in `--c-muted`. Notes sit at the bottom of their column and fade out under a 64px
-  mask at the top. Stop listening is in the top bar.
+  mask at the top. "Stop listening" is a plain button under the status card (not in the top bar).
 - Phone: status card on top, then the notes, then the live words, then a white bottom bar with a
   full-width plain "Stop listening". On STOP the red card hugs its words (STOP, Hang up now., reason,
   false-alarm link), the newest note shows under it, the live words hide, and the bottom bar holds
@@ -246,8 +246,8 @@ call, never over a STOP, never on the call screen. It is a notice, not a consent
   nonprofit in Alberta, Canada." + `privacyNotice.sent` verbatim. Small: "These companies may handle
   your call outside your country. Your notes stay on this device until you delete them." Link (Small
   bold) "Read the full privacy notice". Button "OK".
-- "OK" (or pressing the link) remembers the choice only in the place the PM approved; with no storage
-  allowed, it shows again on the next first page load of a visit.
+- "OK": in the EU, Iceland, Liechtenstein and Norway it is remembered only while the page is open, so the
+  notice shows again on the next visit. In British Columbia and Québec it is remembered on the device.
 
 **Full notice** (board "Full privacy notice, phone"; laptop is the same content in a 720px column):
 page `/privacy`, open to everyone, linked from the short notice, Help and the footer. Sections with
@@ -257,12 +257,19 @@ holdoncheckfirst.org/privacy) / What I keep, and why (with `privacyNotice.why` v
 it (`privacyNotice.sent` verbatim, then OpenAI, Fireworks or OpenAI as backup, Vercel, Resend and the
 helper) / Where it goes / How long it's kept / Your rights / If you're in the EU, Iceland, Liechtenstein
 or Norway / If you're in Québec. Québec visitors get the French version by default.
-**Open gaps, drawn as dashed "Waiting for:" boxes, to be filled from the planner's file:** how long each
-company keeps data; the EU legal basis for each use; how transfers are protected. Not drawn on purpose:
+How long it's kept lists, with "normally" (from each company's public documents): OpenAI misuse records
+up to 30 days, longer for legal or safety reasons; Fireworks keeps no words after a check except a store
+normally deleted within 24 hours; Vercel visit records 1 hour to 30 days, no calls on our server; Resend
+emails and records 30 days, the helper's address and their yes or no until removed. Transfers: OpenAI,
+Vercel and Resend publish contracts with the EU standard contractual clauses; Fireworks says it uses
+them too (never "every call is covered", never "an assessment was done"). **One open gap, a dashed
+"Waiting for:" box:** the EU legal basis for each use (with the owner). The English page links
+"Lire cet avis en français"; the French page links "Read this notice in English". Not drawn on purpose:
 any separate yes before a real call (open legal question).
 
-**French (Québec) and large text.** Québec visitors see the notice and `/privacy` in French first, with
-the usual language link. French short notice: Title "Votre vie privée"; "My Call Helper est géré par
+**French (Québec) and large text.** If the planner confirms Québec needs French, Québec visitors see the
+notice and `/privacy` in French first. There is no language link: French stays off in the rest of the
+app, so the French notice ends with a plain "English" text link that swaps only the notice and `/privacy`. French short notice: Title "Votre vie privée"; "My Call Helper est géré par
 l'AI Braintrust Foundation, un organisme sans but lucratif de l'Alberta, au Canada." + `fr.privacyNotice.sent`
 verbatim; "Ces entreprises peuvent traiter votre appel à l'extérieur de votre pays. Vos notes restent sur
 cet appareil jusqu'à ce que vous les supprimiez."; link "Lire l'avis de confidentialité complet"; "OK".
@@ -271,3 +278,19 @@ than 60% of the screen height (French or English, phones at 150% and up), it sto
 it fills the space between the top bar and the bottom bar on a white page, its words scroll behind the
 fade with "More below ↓" ("Plus bas ↓"), and "OK" sits alone in the pinned bottom bar. Measured on the
 board (390x844, 200%, French): 1400px of words in a 659px view, no horizontal scroll, no word broken.
+
+## 11. Call-screen states without their own board (Dec 29, builder questions for step 2)
+
+Build them from the V5 parts with today's words and actions. Same rules as everywhere: at most two
+buttons, one size, main last on phones; laptop buttons under the card, phone buttons in the bottom bar.
+- **After the call** (waiting for the last check, held, open): the plain status card with today's words;
+  while waiting, no buttons and no empty box where the count would be (the card hugs its words).
+- **Hung up after a STOP:** the STOP card stays as it is (a warning only leaves when the person acts);
+  "I hung up" is gone, "Call Sarah" stays, and the way on is today's link to the saved call under it.
+- **Reconnecting while a warning shows:** the Be careful or STOP card stays exactly as it is; the
+  reconnecting line goes in the top bar status ("Reconnecting…" in place of "Listening · 1:24").
+- **Not checking / still checking:** plain status card with today's words; no green, no "No warning signs".
+- **Can't hear while a warning shows:** the warning never moves or changes. Under it, one row on the page
+  (not a card): the "!" mark, 20px bold "I can't hear the call", and a text link "What to do" that opens
+  today's can't-hear sheet over the call. No extra button, so the two-button rule holds. In the phone
+  bottom bar nothing changes.
