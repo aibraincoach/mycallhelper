@@ -769,6 +769,7 @@ test.describe("382 reload during a warning", () => {
         await route.fulfill({ status: 502, body: "" });
       });
       await page.goto(APP);
+      await waitForHydration(page);
       await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
       await page.goto(`${APP}listening`);
       await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 15_000 });

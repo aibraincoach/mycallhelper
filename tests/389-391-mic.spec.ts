@@ -71,6 +71,7 @@ test.describe("a failed start turns the microphone off", () => {
       };
     });
     await page.goto(APP);
+    await waitForHydration(page);
     await page.evaluate(() => {
       sessionStorage.setItem("__failPut", "1");
       sessionStorage.setItem("mch.startIntent", String(Date.now()));

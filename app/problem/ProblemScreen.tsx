@@ -88,7 +88,7 @@ export function ProblemScreen() {
         {problemsCopy(t)[kind].tryAgain ? (
           <Button kind="main"
             onClick={() => void tryAgain()}
-            busyLabel={busy ? t.problems.tryingAgain : undefined}
+            busyLabel={busy ? t.problems.tryAgain : undefined}
             data-testid="problem-try-again"
           >
             {t.problems.tryAgain}

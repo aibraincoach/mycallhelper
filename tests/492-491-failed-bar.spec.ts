@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, midWordBreaks, seedSettings } from "./helpers";
+import { APP, MY_CALLS, midWordBreaks, seedSettings, waitForHydration } from "./helpers";
 import { openScripted, routeChecks, SAMPLE_LINES, sampleReply, SARAH, say } from "./listening-script";
 import { installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
 import zlib from "node:zlib";
@@ -18,6 +18,7 @@ const CALLS = "https://api.openai.com/v1/realtime/calls";
 
 async function gotoListening(page: Page): Promise<void> {
   await page.goto(MY_CALLS);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
 }
@@ -293,6 +294,7 @@ test("Close returns to the start page when that is where the person started", as
   await routeFakeCall(page, sampleReply);
   await page.route(CALLS, (route) => route.abort());
   await page.goto(APP);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
   await expect(page.getByTestId("listen-connect-failed")).toBeVisible({ timeout: 15_000 });

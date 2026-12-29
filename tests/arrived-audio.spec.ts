@@ -19,7 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS } from "./helpers";
+import { APP, MY_CALLS, waitForHydration } from "./helpers";
 
 const WAV = path.join(__dirname, "..", "public", "demo", "sample-call.wav");
 const WORKLET = path.join(__dirname, "..", "public", "early-audio-worklet.v2.js");
@@ -398,6 +398,7 @@ for (const delay of [1500, 6000]) {
         }
       }, process.env.NO_SINK === "1");
       await page.goto(MY_CALLS);
+      await waitForHydration(page);
       await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
       await page.goto(`${APP}listening`);
       await page.waitForTimeout(delay + 12_500);

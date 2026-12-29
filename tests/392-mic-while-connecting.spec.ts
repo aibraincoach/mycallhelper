@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { APP, seedSettings } from "./helpers";
+import { APP, seedSettings, waitForHydration } from "./helpers";
 import { endMic, fakeCounts, installFakeCall, routeFakeCall, waitConnected } from "./73-real-path";
 
 // #392: a microphone that stops while the call is connecting must not be blamed on the internet.
@@ -17,6 +17,7 @@ async function startHeldConnect(page: import("@playwright/test").Page) {
     await route.fulfill({ status: 502, body: "" });
   });
   await page.goto(APP);
+  await waitForHydration(page);
   await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
   await page.goto(`${APP}listening`);
   await expect(page.getByTestId("listen-connecting")).toBeVisible({ timeout: 15_000 });
@@ -55,6 +56,7 @@ test.describe("a microphone that stops while connecting", () => {
     await routeFakeCall(page, () => ({ level: "ok", notes: [] }));
     await page.route("**/api/transcription/secret", (route) => route.fulfill({ status: 502, body: "" }));
     await page.goto(APP);
+    await waitForHydration(page);
     await page.evaluate(() => sessionStorage.setItem("mch.startIntent", String(Date.now())));
     await page.goto(`${APP}listening`);
     const failed = page.getByTestId("listen-connect-failed");
