@@ -14,7 +14,7 @@ const cases = [
   { width: 844, height: 390, step: 4, flow: true, phone: false },
   { width: 390, height: 844, step: 4, flow: false, phone: true },
   { width: 844, height: 768, step: 4, flow: false, phone: false },
-  { width: 1366, height: 480, step: 4, flow: false, phone: false },
+  { width: 1366, height: 480, step: 4, flow: true, phone: false },
 ];
 
 for (const size of cases) {
@@ -49,13 +49,14 @@ for (const size of cases) {
     console.log("V5 practice short layout", size, m);
     if (size.flow) {
       expect(m.cardBeforeAction).toBe(true);
-      expect(m.actionBeforeTitle).toBe(size.phone);
-      expect(m.titleBeforeCard).toBe(!size.phone);
+      expect(m.actionBeforeTitle).toBe(true);
+      expect(m.titleBeforeCard).toBe(false);
       expect(m.gap).toBeCloseTo(16, 0);
-      if (size.phone) expect(m.headingBottom).toBeLessThanOrEqual(m.cueTop);
+      expect(m.headingBottom).toBeLessThanOrEqual(m.cueTop);
     } else {
       expect(m.position).toBe(size.width < 1024 ? "fixed" : "static");
       expect(m.actionBeforeTitle).toBe(false);
+      expect(m.titleBeforeCard).toBe(false);
     }
     await page.screenshot({ path: info.outputPath(`practice-${size.width}x${size.height}-${100 + size.step * 25}.png`), animations: "disabled" });
     await start.scrollIntoViewIfNeeded();

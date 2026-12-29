@@ -144,6 +144,7 @@ export function CallScreen() {
   const summaryEndRef = useRef<HTMLSpanElement>(null);
   const [sampleDockHeight, setSampleDockHeight] = useState(0);
   const shortSaved = usePhoneBigText("(max-width: 1023.98px) and (max-height: 599.98px)");
+  const practiceInline = wideLayout || shortSaved;
 
   const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
   // Establish the viewport layout before the first saved-call frame. A
@@ -695,10 +696,10 @@ export function CallScreen() {
         if (shownVerdict(call) !== "ok") setSummaryCompletionNotice(verdictCopy(call, t).heading);
         return;
       }
-      const warning = titleIsPhone && shownVerdict(call) !== "ok" ? verdictHeadingRef.current : null;
-      (warning ?? failedCardRef.current ?? uncheckedCardRef.current ?? titleRef.current)?.focus({ preventScroll: titleIsPhone || wideLayout });
+      const warning = shownVerdict(call) !== "ok" ? verdictHeadingRef.current : null;
+      (warning ?? failedCardRef.current ?? uncheckedCardRef.current ?? titleRef.current)?.focus({ preventScroll: true });
     }
-  }, [summaryBusy, call, titleIsPhone, tab, wideLayout, t, editingTitle, menuOpen]);
+  }, [summaryBusy, call, tab, wideLayout, t, editingTitle, menuOpen]);
 
   useLayoutEffect(() => {
     const dock = sampleDockRef.current;
@@ -965,7 +966,7 @@ export function CallScreen() {
       );
   const verdictCard = holdCard(resultCard);
   const practiceStart = call.demo && <div className={styles.practiceStart} ref={sampleDockRef}
-    data-v5-page-dock="" data-in-flow={shortSaved ? "true" : undefined}>
+    data-v5-page-dock="" data-in-flow={practiceInline ? "true" : undefined}>
     <Button kind="main" data-call-action="start-real-call" onClick={() => void startRealCall()}>{s.v5.startReal}</Button>
   </div>;
   const secondaryFailure = <>
@@ -992,9 +993,9 @@ export function CallScreen() {
       data-testid="call-summary"
       data-demo={call.demo ? "true" : undefined}
     >
-      {titleIsPhone ? <div className={styles.navigationRow} data-testid="saved-call-navigation">{backLink}{moreMenu}</div> : backLink}
-      {titleIsPhone && verdictCard && <div className={styles.phoneTopCards} data-testid="phone-top-cards">{verdictCard}</div>}
-      {titleIsPhone && shortSaved && practiceStart}
+      <div className={styles.navigationRow} data-testid="saved-call-navigation">{backLink}{moreMenu}</div>
+      {verdictCard && <div className={styles.topCards} data-testid="phone-top-cards">{verdictCard}</div>}
+      {practiceInline && practiceStart}
 
       <div className={styles.titleRow}>
         {editingTitle ? (
@@ -1099,7 +1100,6 @@ export function CallScreen() {
           </p>
         ) : null}
       </div>
-          {!titleIsPhone && moreMenu}
       </div>
 
       {!silent && !wideLayout ? (
@@ -1114,9 +1114,7 @@ export function CallScreen() {
       ) : null}
 
       <div className={styles.columns}>
-        {(wideLayout || tab === "summary" || !titleIsPhone) && <div className={styles.sections}>
-      {!titleIsPhone && verdictCard}
-      {!titleIsPhone && shortSaved && practiceStart}
+        {(wideLayout || tab === "summary") && <div className={styles.sections}>
       {(wideLayout || tab === "summary") && (inlineWriting ? writingView : <>{ordinaryFailure}{secondaryFailure}</>)}
 
         {!summaryBusy && !silent && (wideLayout || tab === "summary") && <>
@@ -1212,8 +1210,8 @@ export function CallScreen() {
       <span className="visually-hidden" role="status">{summaryCompletionNotice}</span>
       {wordsFailureAnnouncement}
       <span ref={summaryEndRef} className={styles.summaryEnd} aria-hidden="true" />
-      {(titleIsPhone || (shortSaved && call.demo)) && !showDeleteConfirm && <MoreBelow key={`${tab}:${shown}:${summaryBusy}:${showFailureBanner}:${wordsFailed}`} target={summaryEndRef} dock={sampleDockHeight} dockRef={shortSaved ? (call.demo ? sampleDockRef : summaryEndRef) : undefined} v5 />}
-      {!shortSaved && practiceStart}
+      {!showDeleteConfirm && <MoreBelow key={`${tab}:${shown}:${summaryBusy}:${showFailureBanner}:${wordsFailed}`} target={summaryEndRef} dock={sampleDockHeight} dockRef={call.demo ? sampleDockRef : summaryEndRef} v5 />}
+      {!practiceInline && practiceStart}
 
 
       {showDeleteConfirm ? (

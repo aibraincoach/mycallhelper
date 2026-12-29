@@ -141,8 +141,14 @@ for (const { width, height, step } of sizes) {
         await expect(page.getByTestId("saved-full-text")).toBeVisible();
         const card = (await page.getByTestId("verdict-card").boundingBox())!;
         const transcript = (await page.getByTestId("saved-full-text").boundingBox())!;
-        expect(card.width).toBeCloseTo(520, 0);
-        expect(transcript.x).toBeGreaterThanOrEqual(card.x + card.width + 39);
+        const root = (await page.getByTestId("call-summary").boundingBox())!;
+        const warningSection = (await page.getByRole("heading", { name: "Warning signs" }).locator("..").boundingBox())!;
+        const date = (await page.getByTestId("call-facts").boundingBox())!;
+        expect(card.width).toBeCloseTo(root.width, 0);
+        expect(card.y + card.height).toBeLessThan(date.y);
+        expect(warningSection.width).toBeCloseTo(520, 0);
+        expect(transcript.x).toBeGreaterThanOrEqual(warningSection.x + warningSection.width + 39);
+        expect(transcript.y).toBeGreaterThan(date.y + date.height);
       }
       const headings = await page.locator('section h2').allTextContents();
       expect(headings).toContain("Warning signs");

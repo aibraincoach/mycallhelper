@@ -69,8 +69,8 @@
 }
 @media (max-width: 599.98px) { .summary { gap: var(--s-2); } .titleActions { flex-direction: column-reverse; } }
 .practiceStart[data-in-flow="true"] { position: static; padding: 0; border: 0; background: none; justify-content: flex-start; }
-@media (min-width: 600px) and (max-width: 1023.98px) {
-  .sections > .practiceStart[data-in-flow="true"] { margin-block: calc(-1 * var(--s-1)); }
+@media (min-width: 600px) {
+  .summary > .practiceStart[data-in-flow="true"] { margin-block: calc(-1 * var(--s-1)); }
 }
 
 .summaryEnd { height: 1px; width: 1px; }
@@ -79,7 +79,7 @@
 .navigationRow { display: flex; align-items: center; justify-content: space-between; gap: var(--s-1); }
 .navigationRow .backLink { min-height: var(--h-button-bar); display: inline-flex; align-items: center; align-self: center; }
 .navigationRow .moreWrap { display: flex; }
-.phoneTopCards { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.topCards { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 
 .deleteDialog[open] { display: flex; flex-direction: column; }
 .deleteDialogWrap { position: relative; min-height: 0; display: flex; flex-direction: column; }
