@@ -98,7 +98,7 @@ Board names in brackets.
 Display "I listen to your phone call and tell you if
 it sounds like a scam." (laptop 52/60 here only); Body line; buttons main "Try a sample call", plain
 "Start a real call"; Small "Free. No sign-in. I keep written notes on this device, never the sound of the call." Laptop: on the right, a flat card with the real call screen at
-STOP (built from the same components, not an image of a phone). Under it, to build trust: Title "Scams by phone cost older people billions" and the three sourced figures
+STOP (built from the same components, not an image of a phone). Under it, to build trust: Title "Scams cost older people billions" and the three sourced figures
 already in `en.ts` (FBI via AARP $7.7 billion, FTC $2,210 median phone loss, CAFC 5 to 10%) as rows
 with dividers (figure in Display on the left, Body label and Small source link on the right; no
 three-column grid, no cards); then two sections side by side, "Who listens" (a computer program, not a
