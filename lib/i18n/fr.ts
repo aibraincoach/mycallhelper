@@ -534,6 +534,11 @@ export const fr: Messages = {
       },
     },
     v5: {
+      exitHelp: "Un instant, s'il vous plaît. Je vérifie les derniers mots, puis j'ouvrirai l'aide.",
+      exitCalls: "Un instant, s'il vous plaît. Je vérifie les derniers mots, puis j'ouvrirai Mes appels.",
+      callEnded: "Appel terminé",
+      checkStopped: "J'ai cessé de vérifier les signes d'alerte",
+      checkStoppedLine: "J'entends toujours l'appel, mais je ne peux pas vous avertir pour le moment. Veuillez faire attention.",
       calmTitle: "Aucun signe d'alerte pour le moment",
       calmRule: "Si on vous demande un code, un mot de passe, un numéro de carte, des cartes-cadeaux ou de voir votre écran, veuillez raccrocher.",
       sayThis: "Dites d'abord ceci",
@@ -603,7 +608,7 @@ export const fr: Messages = {
         line: "Quelque chose dans cet appel est un signe d'alerte.",
         theySaid: `On vous a dit${NB}: `,
         todo: {
-          long: "Ne donnez aucune information. Demandez qui appelle et dites que vous rappellerez.",
+          long: "Ne donnez aucune information. Veuillez demander qui appelle et dites que vous rappellerez.",
           short: "Ne donnez aucune information.",
         },
       },

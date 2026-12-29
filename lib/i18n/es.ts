@@ -529,6 +529,11 @@ export const es: Messages = {
       },
     },
     v5: {
+      exitHelp: "Un momento, por favor. Estoy comprobando las últimas palabras y después abriré Ayuda.",
+      exitCalls: "Un momento, por favor. Estoy comprobando las últimas palabras y después abriré Mis llamadas.",
+      callEnded: "Llamada terminada",
+      checkStopped: "He dejado de buscar señales de alerta",
+      checkStoppedLine: "Todavía puedo escuchar la llamada, pero ahora no puedo advertirle. Por favor, tenga cuidado.",
       calmTitle: "Todavía no hay señales de alerta",
       calmRule: "Si le piden un código, una contraseña, un número de tarjeta, tarjetas de regalo o ver su pantalla, por favor cuelgue.",
       sayThis: "Diga esto primero",
@@ -598,7 +603,7 @@ export const es: Messages = {
         line: "Algo en esta llamada es una señal de alerta.",
         theySaid: "Le dijeron: ",
         todo: {
-          long: "No dé ninguna información. Pregunte quién llama y diga que devolverá la llamada.",
+          long: "No dé ninguna información. Por favor, pregunte quién llama y diga que devolverá la llamada.",
           short: "No dé ninguna información.",
         },
       },

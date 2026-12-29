@@ -206,7 +206,7 @@ test("the row there first: calm, Be careful and STOP keep every word, with the r
     return withRow.words;
   };
   await say(page, SAMPLE_LINES[1]);
-  expect(await card("careful")).toContain("Ask who they are and say you'll call back.");
+  expect(await card("careful")).toContain("Please ask who they are and say you'll call back.");
   await drop(page, "c");
   for (const line of SAMPLE_LINES.slice(2, 5)) await say(page, line);
   const stop = await card("stop");

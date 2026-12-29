@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, MY_CALLS, waitForHydration } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type CheckLog, type ReplyFor, settledCallPress } from "./listening-script";
 
 // Slice 40D Section A (issue 144): interruptions and a bad network during a call.
 // Test first: this file changes no app code. Every case is judged on the plan's
@@ -299,7 +299,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     const claimsToHear = (await page.locator("body").innerText()).includes("I can hear the call");
     const timerShown = (await page.getByTestId("listening-pill").count()) > 0;
 
-    await page.getByTestId("connect-try-again").click();
+    await settledCallPress(page.getByTestId("connect-try-again"));
     await expect.poll(() => secrets.length, { timeout: 10_000 }).toBe(2);
     await expect(failed).toBeVisible({ timeout: 10_000 });
     record("n5", { secrets, claimsToHear, timerShown });

@@ -60,6 +60,10 @@ export type ListeningBar = {
    * and the time is frozen at stoppedElapsedMs.
    */
   stopped?: boolean;
+  /** The person ended the call; the saved-call transition may still be running. */
+  ended?: boolean;
+  /** Navigation from the ended-call header waits for its final check and save. */
+  onEndedNavigate?: (href: string) => void;
   stoppedElapsedMs?: number;
   /**
    * Issue 493: the warning level on the listening screen. Display closes when this rises.

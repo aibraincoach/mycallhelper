@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { seedSettings } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, settledCallPress } from "./listening-script";
 import { QUIET_CARD } from "../lib/listening/hearing";
 
 // Wave C: the listening screen's three states, offline (scripted source,
@@ -77,7 +77,7 @@ test("phone 175% calm: reminder hides on careful and STOP; returns after false a
   await page.getByTestId("false-alarm").click();
   await expect(reminder).toBeVisible();
 
-  await page.getByRole("button", { name: "I said it" }).click();
+  await settledCallPress(page.getByRole("button", { name: "I said it" }));
   await expect(reminder).toHaveCount(0);
   await expect(page.getByTestId("tip-card")).toBeVisible();
 });
