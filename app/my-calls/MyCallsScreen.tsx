@@ -184,6 +184,7 @@ export function MyCallsScreen() {
       left = (calls ?? []).filter((call) => callIsStillRunning(call, Date.now()));
     }
     setCalls(left);
+    window.dispatchEvent(new Event("mch:calls-changed"));
     if (left.length === 0) setFocusEmptyAfterDelete(true);
     else setFocusListAfterDelete(true);
   };
@@ -230,6 +231,7 @@ export function MyCallsScreen() {
         if (!cancelled) {
           setHelper(helperRecord ?? null);
           setCalls(allCalls);
+          window.dispatchEvent(new Event("mch:calls-changed"));
           // Issue 393: ask only on My calls, and only after a finished real call.
           if (hasFinishedRealCall(allCalls)) void askBrowserToKeepCalls();
           // Issue 328 PR (2): once for a helper saved before this change, when
@@ -337,13 +339,16 @@ export function MyCallsScreen() {
         </section>}
         {showPerson && <Link href="/welcome?mode=edit" className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : "false"}>
           <span className={styles.personText}>
-            <strong>{helper ? `${m.v5.person}${helper.name}${status ? ` · ${status}` : ""}` : m.personAdd}</strong>
+            {helper ? <>
+              {emailLive && <span className={styles.personLine2}>{m.v5.person.trimEnd().replace(/:$/, "")}</span>}
+              <span>{helper.name}{status && <span className={styles.personStatus}>{` · ${status}`}</span>}</span>
+            </> : <span className={styles.personAction}>{m.personAdd}</span>}
             {helper ? (emailLive && <>
               {helper.email.trim() && <span className={styles.personEmail}>{helper.email}</span>}
               {consentHint && <span className={styles.personLine2}>{consentHint}</span>}
-            </>) : <span className={styles.personLine2}>{emailLive ? m.personAddEmail : m.personAddCall}</span>}
+            </>) : null}
           </span>
-          <span className={styles.personAction}>{helper ? m.change : m.v5.add}</span>
+          {helper && <span className={styles.personAction}>{m.change}</span>}
         </Link>}
         {hasCalls && <CallList calls={filtered} searchQuery={search} now={listNow} />}
         {deletableCount > 0 && <button type="button" className={`${styles.textLink} ${styles.deleteAllCalls}`} data-testid="delete-all-calls" ref={deleteAllButtonRef} onClick={() => void openDeleteAll()}>{m.deleteAllCalls}</button>}

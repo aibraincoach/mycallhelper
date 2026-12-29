@@ -11,6 +11,7 @@
 .personText { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
 .personLine2, .personEmail { color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
 .personEmail { overflow-wrap: anywhere; }
+.personStatus { color: var(--c-muted); }
 .personAction { text-decoration: underline; }
 .callList { display: flex; flex-direction: column; gap: var(--s-4); }
 .callDayGroup { min-width: 0; }
@@ -30,7 +31,7 @@
 .searchBox input { width: 100%; min-height: var(--h-button); background: var(--c-card); color: var(--c-ink); font: inherit; border-radius: var(--r-control); border: 1.5px solid var(--c-control); padding: var(--s-1) var(--s-2); }
 .searchIcon { display: none; }
 .callSearchClear { background: none; border: 0; padding: 0; font: inherit; color: var(--c-accent); text-decoration: underline; }
-.deleteAllCalls { color: var(--c-stop); align-self: flex-start; }
+.deleteAllCalls { color: var(--c-stop); font-size: var(--t-small); align-self: flex-start; }
 .deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: 0; background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow: hidden; }
 .deleteDialog[open] { display: flex; flex-direction: column; }
 .deleteDialog::backdrop { background: var(--c-ink); opacity: .5; }

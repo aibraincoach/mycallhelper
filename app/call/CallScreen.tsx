@@ -1,17 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
 import { factSources, formatCheckedOn, sourceDomain } from "@/lib/facts/facts";
 import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
-import { WrappingPill } from "@/components/WrappingPill";
+import { Button } from "@/components/v5/Button";
+import { Card } from "@/components/v5/Card";
+import { sampleReturnStore } from "@/lib/listening/sample-return";
 import { SavedTabs } from "@/components/SavedTabs";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 import { CallNotFound } from "./CallNotFound";
-import { PHONE_QUERY } from "@/lib/phone-query";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -35,7 +36,6 @@ import {
   setTodoChecked,
   type CallRecord,
   type HelperRecord,
-  type Verdict,
 } from "@/lib/db";
 import { TranscriptRows } from "@/components/TranscriptRows";
 import { requestSummary } from "@/lib/summary/client";
@@ -85,33 +85,8 @@ function withLatestConsent(current: HelperRecord | null | undefined, fresh: Help
   };
 }
 
-function WordsButton({ label, onClick, unchecked = false }: { label: string; onClick: () => void; unchecked?: boolean }) {
-  return <WrappingPill label={label} onClick={onClick} className={`${styles.failedShow}${unchecked ? ` ${styles.uncheckedShow}` : ""}`} testId="show-everything-said" />;
-}
-
-/** The verdict card's line icon, drawn in currentColor (the verdict's heading colour). */
-function VerdictIcon({ verdict }: { verdict: Verdict }) {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      {verdict === "stop" ? (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M8 12h8" />
-        </>
-      ) : verdict === "careful" ? (
-        <>
-          <path d="M12 3.5 21 19.5H3z" />
-          <path d="M12 9.5v4.5" />
-          <path d="M12 17h.01" />
-        </>
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m8 12.5 2.7 2.7L16 9.5" />
-        </>
-      )}
-    </svg>
-  );
+function WordsButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return <button type="button" className={styles.textLink} data-testid="show-everything-said" onClick={onClick}>{label}</button>;
 }
 
 export function CallScreen() {
@@ -136,6 +111,18 @@ export function CallScreen() {
   // Issue 204: when the email went, if this device couldn't store it (the email still went).
   const [emailedAtUnstored, setEmailedAtUnstored] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
+  const [wideLayout, setWideLayout] = useState(false);
+  const transcriptHeadingRef = useRef<HTMLHeadingElement>(null);
+  const sampleDockRef = useRef<HTMLDivElement>(null);
+
+  const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const update = () => setWideLayout(wide.matches);
+    update();
+    wide.addEventListener("change", update);
+    return () => wide.removeEventListener("change", update);
+  }, []);
   const [writing, setWriting] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
@@ -147,7 +134,7 @@ export function CallScreen() {
   const fullTabRef = useRef<HTMLButtonElement>(null);
   // Slice 59 (issue 180, review F4): the name editor's save, its failure and the announcement.
   const [titleSaving, setTitleSaving] = useState(false);
-  const [titleError, setTitleError] = useState(false);
+  const [titleError, setTitleError] = useState<"empty" | "save" | false>(false);
   // The new title, read once by a polite live region after a save (no new words).
   const [titleAnnounce, setTitleAnnounce] = useState("");
   const titleErrorId = useId();
@@ -156,7 +143,7 @@ export function CallScreen() {
   // whole name, so its start is never hidden. iPad and wider keep the one-line input.
   const [titleIsPhone, setTitleIsPhone] = useState(false);
   useEffect(() => {
-    const narrow = window.matchMedia(PHONE_QUERY);
+    const narrow = window.matchMedia("(max-width: 599.98px)");
     const sync = () => setTitleIsPhone(narrow.matches);
     sync();
     narrow.addEventListener("change", sync);
@@ -184,7 +171,7 @@ export function CallScreen() {
   const emailSentRef = useRef<HTMLSpanElement>(null);
   // Issue 204: when the summary fails, focus goes to the failure card (its button comes next).
   const failedCardRef = useRef<HTMLDivElement>(null);
-  const uncheckedCardRef = useRef<HTMLElement>(null);
+  const uncheckedCardRef = useRef<HTMLDivElement>(null);
   // Slice 52 F12: a to-do tick that could not be saved (it is reverted and this says so).
   const [todoError, setTodoError] = useState(false);
   // Slice 58 (issue 179, slice 52 F6): deleting (the Delete button is busy until it is done),
@@ -349,9 +336,10 @@ export function CallScreen() {
 
   const saveTitle = async () => {
     if (titleSaving) return;
-    // An empty name keeps the old one (Save is disabled; Enter with an empty box lands here).
-    if (!id || !titleDraft.trim()) {
-      endTitleEdit();
+    if (!id) return;
+    if (!titleDraft.trim()) {
+      setTitleError("empty");
+      titleInputRef.current?.focus();
       return;
     }
     const newTitle = titleDraft.trim();
@@ -362,7 +350,7 @@ export function CallScreen() {
     } catch {
       // The box stays open with the typed name, and the error line says so.
       setTitleSaving(false);
-      setTitleError(true);
+      setTitleError("save");
       focusNext.current = titleInputRef;
       return;
     }
@@ -501,6 +489,26 @@ export function CallScreen() {
     }
   }, [showWriting, call]);
 
+  useLayoutEffect(() => {
+    const dock = sampleDockRef.current;
+    if (!dock) return;
+    const root = document.documentElement;
+    const update = () => {
+      const pinned = getComputedStyle(dock).position === "fixed";
+      const height = pinned ? dock.getBoundingClientRect().height : 0;
+      root.style.setProperty("--v5-sample-dock", `${height}px`);
+      root.style.scrollPaddingBottom = `${height}px`;
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(dock);
+    update();
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--v5-sample-dock");
+      root.style.removeProperty("scroll-padding-bottom");
+    };
+  }, [call?.demo, showWriting, wideLayout]);
+
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
   if (!id || call === null) return <CallNotFound />;
   if (call === undefined || !helperReady) return null;
@@ -508,7 +516,7 @@ export function CallScreen() {
   if (showWriting) {
     return (
       // F13: a status region, so "Writing your summary…" is announced when it appears.
-      <div className={styles.writing} data-testid="call-writing" role="status">
+      <div className={styles.writing} data-v5-screen="" data-testid="call-writing" role="status">
         <p>{s.writing}</p>
         <p className="spinner" aria-hidden data-testid="summary-spinner">
           …
@@ -532,6 +540,10 @@ export function CallScreen() {
   // A check answered, then later words were not checked, and the summary failed.
   const partly = partlyChecked(call, showWriting);
   const openEverythingSaid = () => {
+    if (wideLayout) {
+      transcriptHeadingRef.current?.focus();
+      return;
+    }
     setTab("full");
     window.scrollTo(0, 0);
     // The button goes away with the tab change: put keyboard focus on the tab it opened.
@@ -557,9 +569,11 @@ export function CallScreen() {
   return (
     <div
       className={styles.summary}
+      data-v5-screen=""
       data-testid="call-summary"
       data-demo={call.demo ? "true" : undefined}
     >
+      <Link className={styles.backLink} href={call.demo && sampleReturn?.ended ? sampleReturn.href : "/my-calls"} data-testid="top-bar-back">‹ {call.demo && sampleReturn?.ended && sampleReturn.href !== "/my-calls" ? t.help.backLabel : t.topBar.myCalls}</Link>
       {/* Issue 420: the old "I didn't hear anything" banner is gone for these
           calls, or the heading below would say it twice. */}
       {showFailureBanner && !silent && !unchecked && !partly ? (
@@ -603,7 +617,7 @@ export function CallScreen() {
                   }
                 },
                 "aria-label": s.callNameLabel,
-                "aria-invalid": titleError || undefined,
+                "aria-invalid": !!titleError || undefined,
                 "aria-describedby": titleError ? titleErrorId : undefined,
                 autoFocus: true,
                 // While a save runs the typed name can't change (it is what is being saved).
@@ -615,38 +629,67 @@ export function CallScreen() {
                 <input {...boxProps} className={styles.titleInput} />
               );
             })()}
+            {titleError && <p id={titleErrorId} className={styles.titleError} role="alert" data-testid="call-title-error">{titleError === "empty" ? s.v5.emptyName : s.renameFailed}</p>}
             <div className={styles.titleActions}>
-              <button
-                type="button"
-                className={`button button-primary ${styles.titleAction}`}
-                data-testid="call-title-save"
-                disabled={titleSaving || !titleDraft.trim()}
-                aria-busy={titleSaving || undefined}
-                onClick={() => void saveTitle()}
-              >
-                {SAVE_CHANGES}
-              </button>
-              <button
-                type="button"
-                className={`button button-secondary ${styles.titleAction}`}
-                data-testid="call-title-cancel"
-                disabled={titleSaving}
-                onClick={cancelTitleEdit}
-              >
-                {CANCEL_RENAME}
-              </button>
+              <Button kind="main" data-testid="call-title-save" busyLabel={titleSaving ? t.welcome.saveChanges : undefined} onClick={() => void saveTitle()}>{t.welcome.saveChanges}</Button>
+              <Button kind="plain" data-testid="call-title-cancel" aria-disabled={titleSaving || undefined} onClick={cancelTitleEdit}>{s.cancelRename}</Button>
             </div>
-            {titleError ? (
-              <p id={titleErrorId} className={styles.titleError} role="alert" data-testid="call-title-error">
-                {RENAME_FAILED}
-              </p>
-            ) : null}
           </div>
         ) : (
           <h1 className={styles.title} data-testid="call-title" ref={titleRef} tabIndex={-1}>
             {unbrokenNumbers(call.title || t.myCalls.untitled)}
           </h1>
         )}
+        {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
+        <span className="visually-hidden" role="status" data-testid="call-title-announce">
+          {titleAnnounce}
+        </span>
+      </div>
+
+      {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
+      <div className={styles.metaRow}>
+        <div>
+        <p className={styles.metaLine} data-testid="call-facts">
+          {/* Issue 423: a sample titled from the call says so first; a title that
+              already is "Sample call" is not repeated. */}
+          {call.demo && call.title !== t.myCalls.sampleTitle ? (
+            <span data-testid="sample-label">{`${t.myCalls.sampleTitle} · `}</span>
+          ) : null}
+          <span>{formatCallFacts(call.startTime, call.length, t)}</span>
+          {/* Issue 345: on a sample the title already says what it is, so the meta
+              line drops "Sample call" (and, as ever, who it was emailed to). */}
+          {!call.demo && helperCanEmail && summaryEmailSent ? (
+            <>
+              <span aria-hidden="true">{" · "}</span>
+              {/* F5: one polite status region for the emailed line. */}
+              <span className={styles.emailArea} role="status" data-testid="email-helper-live">
+                <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
+                  {t.helperEmail.summaryEmailedTo(helperName)}
+                </HelperEmailStatus>
+              </span>
+            </>
+          ) : null}
+          {call.hungUp ? (
+            <>
+              <span aria-hidden="true">{" · "}</span>
+              <span data-testid="hung-up-well-done">{t.summary.hungUpMeta}</span>
+            </>
+          ) : null}
+        </p>
+        {/* Round 4: the refusal gets its own line below the call facts. */}
+        {!call.demo &&
+        helperCanEmail &&
+        !summaryEmailSent &&
+        emailLive &&
+        !silent &&
+        !unchecked &&
+        !partly &&
+        refusal ? (
+          <p className={styles.metaLine} role="status" data-testid="email-helper-blocked">
+            {blockedSentence}
+          </p>
+        ) : null}
+      </div>
           {!editingTitle ? (
             <div className={styles.moreWrap} ref={menuRef}>
               <button
@@ -660,7 +703,7 @@ export function CallScreen() {
                 onClick={() => setMenuOpen((open) => !open)}
               >
                 <span className={styles.moreFace} aria-hidden="true">
-                  ⋯
+                  {s.more} ▾
                 </span>
               </button>
               {menuOpen ? (
@@ -670,15 +713,6 @@ export function CallScreen() {
                     role="menuitem"
                     ref={firstMenuItemRef}
                     className={styles.menuItem}
-                    data-testid="change-name"
-                    onClick={startRename}
-                  >
-                    {s.changeName}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={styles.menuItem}
                     data-testid="menu-read-aloud"
                     onClick={() => {
                       toggleReadAloud();
@@ -687,6 +721,15 @@ export function CallScreen() {
                     }}
                   >
                     {reading ? s.stopReading : s.readAloud}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={styles.menuItem}
+                    data-testid="change-name"
+                    onClick={startRename}
+                  >
+                    {s.changeName}
                   </button>
                   {/* Issue 402: practice calls never send an email. Issue 420: no email for a call with no heard words.
                       Issue 378: none for an unchecked call either (the email would say no warning signs). */}
@@ -734,113 +777,9 @@ export function CallScreen() {
               ) : null}
             </div>
           ) : null}
-        {/* Issue 180: the saved name is read once, politely; the region itself says nothing new. */}
-        <span className="visually-hidden" role="status" data-testid="call-title-announce">
-          {titleAnnounce}
-        </span>
       </div>
 
-      {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
-      <div>
-        <p className={styles.metaLine} data-testid="call-facts">
-          {/* Issue 423: a sample titled from the call says so first; a title that
-              already is "Sample call" is not repeated. */}
-          {call.demo && call.title !== t.myCalls.sampleTitle ? (
-            <span data-testid="sample-label">{`${t.myCalls.sampleTitle} · `}</span>
-          ) : null}
-          <span>{formatCallFacts(call.startTime, call.length, t)}</span>
-          {/* Issue 345: on a sample the title already says what it is, so the meta
-              line drops "Sample call" (and, as ever, who it was emailed to). */}
-          {!call.demo && helperCanEmail && summaryEmailSent ? (
-            <>
-              <span aria-hidden="true">{" · "}</span>
-              {/* F5: one polite status region for the emailed line. */}
-              <span className={styles.emailArea} role="status" data-testid="email-helper-live">
-                <HelperEmailStatus testId="email-helper-status" ref={emailSentRef} className={styles.emailedChip}>
-                  {t.helperEmail.summaryEmailedTo(helperName)}
-                </HelperEmailStatus>
-              </span>
-            </>
-          ) : null}
-          {call.hungUp ? (
-            <>
-              <span aria-hidden="true">{" · "}</span>
-              <span data-testid="hung-up-well-done">{t.summary.hungUpMeta}</span>
-            </>
-          ) : null}
-        </p>
-        {/* Round 4: the refusal gets its own line below the call facts. */}
-        {!call.demo &&
-        helperCanEmail &&
-        !summaryEmailSent &&
-        emailLive &&
-        !silent &&
-        !unchecked &&
-        !partly &&
-        refusal ? (
-          <p className={styles.metaLine} role="status" data-testid="email-helper-blocked">
-            {blockedSentence}
-          </p>
-        ) : null}
-      </div>
-
-      {/* Issue 345: the sample ends on this saved call, with one bar saying it was practice. */}
-      {call.demo ? (
-        <div className={styles.practiceBar} data-testid="practice-bar">
-          <p className={styles.practiceLine1}>{t.sampleEnd.practice}</p>
-          {/* Issue 311: shown only when it is known that no helper is saved. */}
-          {helper === null ? (
-            <>
-              <p className={styles.practiceAddLine} data-testid="sample-add-person-line">
-                {t.sampleEnd.addPersonLine}
-              </p>
-              <Link
-                href="/welcome?mode=edit"
-                className={styles.practiceAddLink}
-                data-testid="sample-add-person"
-              >
-                {t.sampleEnd.addPersonLink}
-              </Link>
-            </>
-          ) : null}
-          <p className={styles.practiceLine2}>{t.sampleEnd.realLine}</p>
-          <WrappingPill
-            className={styles.practiceStart}
-            onClick={() => void startRealCall()}
-            label={t.sampleEnd.startReal}
-          />
-        </div>
-      ) : null}
-
-      {silent ? (
-        <section className={styles.silentCard} data-verdict="none" data-testid="verdict-card">
-          <h2 className={styles.silentHeading}>{t.summary.noWords.heading}</h2>
-          <p className={styles.silentBody}>{t.summary.noWords.line}</p>
-          <p className={styles.silentBody} data-testid="silent-tip">{t.summary.noWords.tip}</p>
-        </section>
-      ) : unchecked || partly ? (
-        <section className={styles.silentCard} data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
-          <h2 className={styles.uncheckedHeading}>{partly ? t.summary.uncheckedPartly.heading : t.summary.unchecked.heading}</h2>
-          <p className={styles.silentBody}>{t.summary.unchecked.line}</p>
-          {tab === "summary" ? <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} unchecked /> : null}
-        </section>
-      ) : (
-        <section className={styles.verdictCard} data-verdict={shown} data-testid="verdict-card">
-          <div className={styles.verdictHead}>
-            <span className={styles.verdictIcon} aria-hidden="true">
-              <VerdictIcon verdict={shown} />
-            </span>
-            <h2 className={styles.verdictHeading}>{verdict.heading}</h2>
-          </div>
-          <p className={styles.verdictBody}>
-            {shown === "stop" && call.hungUp && verdict.hungUpExtra
-              ? `${verdict.body} ${verdict.hungUpExtra}`
-              : verdict.body}
-          </p>
-        </section>
-      )}
-
-      {!silent ? (
+      {!silent && !wideLayout ? (
       <SavedTabs
         label={s.tabsLabel}
         summaryLabel={s.tabSummary}
@@ -851,53 +790,38 @@ export function CallScreen() {
       />
       ) : null}
 
-      {silent ? null : tab === "full" ? (
-        <TranscriptRows
-          className={styles.fullText}
-          testId="saved-full-text"
-          segments={callSegments(call)}
-          quotes={shown !== "ok" ? call.reasons.filter((r) => r.quote && isQuoteInText(r.quote, call.fullText)).map((r) => r.quote) : []}
-          voicesNote={t.listening.notes.voicesNote}
-        />
+      <div className={styles.columns}>
+        <div className={styles.sections}>
+      {call.demo ? (
+        <div data-testid="practice-bar"><Card tone="plain" data-testid="verdict-card" data-verdict={shown}>
+          <h2>{s.v5.practiceTitle}</h2>
+          <p>{shown === "ok" ? t.sampleEnd.realLine : <>{s.v5.practiceBefore}<strong className={shown === "stop" ? styles.stopWord : styles.carefulWord}>{shown === "stop" ? t.listening.v4.stop.word : t.listening.advice.careful.title}</strong>{s.v5.practiceAfter}</>}</p>
+          </Card>
+          {helper === null && <div className={styles.sampleAdd}><p data-testid="sample-add-person-line">{t.sampleEnd.addPersonLine}</p><Link href="/welcome?mode=edit" data-testid="sample-add-person">{t.sampleEnd.addPersonLink}</Link></div>}
+        </div>
+      ) : silent ? (
+        <Card tone="plain" data-verdict="none" data-testid="verdict-card">
+          <h2>{s.noWords.heading}</h2>
+          <p>{s.noWords.line}</p>
+          <p data-testid="silent-tip">{s.noWords.tip}</p>
+        </Card>
+      ) : unchecked || partly ? (
+        <Card tone="plain" data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
+          <h2>{partly ? s.uncheckedPartly.heading : s.unchecked.heading}</h2>
+          <p>{s.unchecked.line}</p>
+          {(wideLayout || tab === "summary") && <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />}
+        </Card>
       ) : (
-        <>
-          {todos.length ? (
-            <section className={styles.section}>
-              <h2>{s.todoTitle}</h2>
-              <ul role="list" className={styles.todoList}>
-                {todos.map((item) => (
-                  <li key={item}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={todoChecked(call.todoStates, item)}
-                        onChange={(e) => void toggleTodo(call.id, todoKey(item), e.target.checked)}
-                      />
-                      <span className={styles.todoText}>{item}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              {todoError ? (
-                <p className={styles.saveError} role="alert" data-testid="todo-error">
-                  {SAVE_FAILED}
-                </p>
-              ) : null}
-            </section>
-          ) : null}
-          {call.about.length ? (
-            <section className={styles.section}>
-              <h2>{s.aboutTitle}</h2>
-              <ul>
-                {call.about.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+        <Card tone={shown === "ok" ? "plain" : shown} data-verdict={shown} data-testid="verdict-card">
+          <h2>{verdict.heading}</h2>
+          <p>{shown === "stop" && call.hungUp && verdict.hungUpExtra ? `${verdict.body} ${verdict.hungUpExtra}` : verdict.body}</p>
+        </Card>
+      )}
+
+        {!silent && (wideLayout || tab === "summary") && <>
           {showWarnings ? (
             <section className={styles.section}>
-              <h2>{s.warningsTitle}</h2>
+              <h2>{s.v5.warningsTitle}</h2>
               <ul className={styles.warningsList}>
                 {call.reasons.map((r) => {
                   // Issue 384: a quote not in the call's words is never shown (the reason stays).
@@ -928,8 +852,55 @@ export function CallScreen() {
               ))}
             </section>
           ) : null}
-        </>
-      )}
+          {todos.length ? (
+            <section className={styles.section}>
+              <h2>{s.todoTitle}</h2>
+              <ul role="list" className={styles.todoList}>
+                {todos.map((item) => (
+                  <li key={item}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={todoChecked(call.todoStates, item)}
+                        onChange={(e) => void toggleTodo(call.id, todoKey(item), e.target.checked)}
+                      />
+                      <span className={styles.todoText}>{item}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              {todoError ? (
+                <p className={styles.saveError} role="alert" data-testid="todo-error">
+                  {SAVE_FAILED}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+          {call.about.length ? (
+            <section className={styles.section}>
+              <h2>{s.v5.aboutTitle}</h2>
+              <ul>
+                {call.about.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>}
+        </div>
+        {!silent && (wideLayout || tab === "full") && <section className={styles.transcript}>
+          <h2 ref={transcriptHeadingRef} tabIndex={-1}>{s.tabEverything}</h2>
+        <TranscriptRows
+          className={styles.fullText}
+          testId="saved-full-text"
+          segments={callSegments(call)}
+          quotes={shown !== "ok" ? call.reasons.filter((r) => r.quote && isQuoteInText(r.quote, call.fullText)).map((r) => r.quote) : []}
+          voicesNote={t.listening.notes.voicesNote}
+        />
+        </section>}
+      </div>
+      {call.demo && <div className={styles.practiceStart} ref={sampleDockRef}><Button kind="main" onClick={() => void startRealCall()}>{s.v5.startReal}</Button></div>}
+
 
       {showDeleteConfirm ? (
         <dialog
@@ -957,26 +928,8 @@ export function CallScreen() {
           ) : null}
           {/* Designer ruling (PR 181): "Keep it", the safe choice, comes first (on top when stacked). */}
           <div className={styles.deleteDialogActions}>
-            <button
-              type="button"
-              className={`text-button ${styles.deleteKeep}`}
-              data-testid="delete-keep"
-              ref={keepRef}
-              onClick={closeDeleteConfirm}
-            >
-              {s.deleteKeep}
-            </button>
-            <button
-              type="button"
-              className={`text-button text-button-danger ${styles.deleteCall}`}
-              data-testid="delete-confirm"
-              ref={deleteConfirmRef}
-              disabled={deleting}
-              aria-busy={deleting || undefined}
-              onClick={() => void confirmDelete()}
-            >
-              {s.deleteConfirm}
-            </button>
+            <Button kind="main" data-testid="delete-keep" ref={keepRef} onClick={closeDeleteConfirm}>{s.deleteKeep}</Button>
+            <Button kind="plain" data-testid="delete-confirm" ref={deleteConfirmRef} busyLabel={deleting ? s.deleteConfirm : undefined} onClick={() => void confirmDelete()}>{s.deleteConfirm}</Button>
           </div>
         </dialog>
       ) : null}

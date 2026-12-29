@@ -449,6 +449,15 @@ export const en = {
   },
 
   summary: {
+    v5: {
+      startReal: "Start a real call",
+      warningsTitle: "Warning signs",
+      aboutTitle: "What was said",
+      practiceTitle: "That was a practice call",
+      practiceBefore: "In a real call, you'd have seen ",
+      practiceAfter: ".",
+      emptyName: "Please enter a name.",
+    },
     writing: "Writing your summary…",
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
     failed: "I'm sorry — I couldn't write a summary of this call. Everything that was said is saved.",

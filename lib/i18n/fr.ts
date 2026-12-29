@@ -417,6 +417,15 @@ export const fr: Messages = {
   },
 
   summary: {
+    v5: {
+      startReal: "Commencer un vrai appel",
+      warningsTitle: "Signes d'alerte",
+      aboutTitle: "Ce qui a été dit",
+      practiceTitle: "C'était un appel d'essai",
+      practiceBefore: "Lors d’un vrai appel, vous auriez vu ",
+      practiceAfter: ".",
+      emptyName: "Veuillez entrer un nom.",
+    },
     writing: "Rédaction de votre résumé…",
     failed: "Je suis désolé — je n'ai pas pu écrire le résumé de cet appel. Tout ce qui a été dit est conservé.",
     showEverythingSaid: "Afficher tout ce qui a été dit",

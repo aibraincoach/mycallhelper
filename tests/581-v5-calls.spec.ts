@@ -43,6 +43,24 @@ for (const { width, height, step } of sizes) {
     await page.reload();
     await expect(page.getByTestId("call-row")).toHaveCount(4);
     await capture("my-calls");
+    if (!before && width === 390) {
+      await expect(page.getByTestId("helper-line")).toHaveText("SarahChange");
+      await expect(page.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+      await page.evaluate(async calls => {
+        const db = (window as any).__myCallHelperDb;
+        await db.putCall({ ...calls[0], id: "extra-one", title: "Extra one" });
+        await db.putCall({ ...calls[0], id: "extra-two", title: "Extra two" });
+      }, saved);
+      await page.reload();
+      await expect(page.getByTestId("call-row")).toHaveCount(6);
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      const search = page.getByRole("searchbox");
+      await expect(search).toBeFocused();
+      await search.fill("Extra one");
+      await expect(page.getByTestId("call-row")).toHaveCount(1);
+      await page.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(page.getByTestId("call-row")).toHaveCount(6);
+    }
     await page.getByTestId("call-row").filter({ hasText: "Call from the bank?" }).click();
     await expect(page.getByTestId("call-title")).toHaveText("Call from the bank?");
     await expect(page.getByTestId("verdict-card")).toBeVisible();
@@ -50,11 +68,43 @@ for (const { width, height, step } of sizes) {
     if (!before) {
       await expect(page.getByTestId("call-summary")).toHaveAttribute("data-v5-screen", "");
       await expect(page.getByTestId("verdict-card")).toHaveCSS("background-color", "rgb(180, 35, 24)");
+      if (width >= 1024) {
+        await expect(page.getByTestId("saved-full-text")).toBeVisible();
+        const card = (await page.getByTestId("verdict-card").boundingBox())!;
+        const transcript = (await page.getByTestId("saved-full-text").boundingBox())!;
+        expect(card.width).toBeCloseTo(520, 0);
+        expect(transcript.x).toBeGreaterThanOrEqual(card.x + card.width + 39);
+      }
+      const headings = await page.locator('section h2').allTextContents();
+      expect(headings).toContain("Warning signs");
+      expect(headings.indexOf("Warning signs")).toBeLessThan(headings.indexOf("What to do now"));
+      expect(headings.indexOf("What to do now")).toBeLessThan(headings.indexOf("What was said"));
     }
     if (before || width < 1024) {
       await page.getByRole(before ? "tab" : "button", { name: "Everything said", exact: true }).click();
       await expect(page.getByTestId("saved-full-text")).toContainText("Read me the code");
       await capture("saved-transcript");
+    }
+    if (!before && width === 390) {
+      await page.getByRole("button", { name: "Summary", exact: true }).click();
+      const check = page.getByRole("checkbox").first();
+      await check.check();
+      await page.reload();
+      await expect(page.getByRole("checkbox").first()).toBeChecked();
+      await page.getByTestId("call-more").click();
+      const items = page.getByRole("menuitem");
+      await expect(items.first()).toHaveText("Read aloud");
+      await page.getByTestId("change-name").click();
+      const input = page.getByTestId("call-title-input");
+      await input.fill("");
+      await expect(page.getByTestId("call-title-save")).toBeEnabled();
+      await page.getByTestId("call-title-save").click();
+      await expect(page.getByTestId("call-title-error")).toHaveText("Please enter a name.");
+      await expect(input).toBeFocused();
+      await input.fill("Bank call");
+      await expect(page.getByTestId("call-title-error")).toHaveCount(0);
+      await page.getByTestId("call-title-save").click();
+      await expect(page.getByTestId("call-title")).toHaveText("Bank call");
     }
   });
 }
@@ -79,3 +129,26 @@ test.describe("My calls with no persisted onboarding flag", () => {
     expect(await page.evaluate(() => localStorage.getItem("mch.firstVisitDone"))).toBeNull();
   });
 });
+
+for (const width of [390, 1366]) {
+  test(`V5 saved practice call at ${width} is a plain card and one main action`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.evaluate(async () => {
+      const db = (window as any).__myCallHelperDb;
+      await db.putCall({ id:"v5-demo", title:"Practice call", startTime:new Date().toISOString(), length:60, demo:true, verdict:"stop", checked:true,
+        about:["The caller asked for a code."], notes:["Asked for a code."], fullText:"Read me your code.", reasons:[{ quote:"Read me your code.", why:"A real bank doesn't ask for that."}], todoStates:{}, falseAlarm:false, hungUp:true, summaryFailed:false });
+    });
+    await page.goto(`${APP}call?id=v5-demo`);
+    const card = page.getByTestId("verdict-card");
+    await expect(card).toHaveAttribute("data-v5-card", "plain");
+    await expect(card.getByRole("heading")).toHaveText("That was a practice call");
+    await expect(card).toContainText("In a real call, you'd have seen STOP.");
+    await expect(card.getByText("STOP", { exact:true })).toHaveCSS("color", "rgb(180, 35, 24)");
+    const start = page.getByRole("button", { name:"Start a real call" });
+    await expect(start).toHaveAttribute("data-v5-button", "main");
+    await expect(page.locator('[data-v5-button="main"]')).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath(`saved-practice-${width}x844-100.png`), animations:"disabled" });
+  });
+}

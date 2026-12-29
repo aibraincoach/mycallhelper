@@ -412,6 +412,15 @@ export const es: Messages = {
   },
 
   summary: {
+    v5: {
+      startReal: "Iniciar una llamada real",
+      warningsTitle: "Señales de alerta",
+      aboutTitle: "Lo que se dijo",
+      practiceTitle: "Era una llamada de práctica",
+      practiceBefore: "En una llamada real, habría visto ",
+      practiceAfter: ".",
+      emptyName: "Por favor, introduzca un nombre.",
+    },
     writing: "Escribiendo su resumen…",
     failed: "Lo siento, no pude escribir un resumen de esta llamada. Todo lo que se dijo está guardado.",
     showEverythingSaid: "Mostrar todo lo que se dijo",
