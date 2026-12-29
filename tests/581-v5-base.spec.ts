@@ -1,4 +1,7 @@
 import { expect, test } from "./fixtures";
+import { readFileSync } from "node:fs";
+import postcss from "postcss";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, say } from "./listening-script";
 import { seedSettings, waitForHydration } from "./helpers";
 
 const sizes = [
@@ -140,4 +143,59 @@ test("V5 busy button retains its size, changes words, and stays focusable", asyn
   expect(after?.height).toBe(before?.height);
   await main.focus();
   await expect(main).toBeFocused();
+  const url = page.url();
+  // Force the real pointer click through aria-disabled so the component's
+  // event guard is tested, then ensure the original action did not navigate.
+  await main.click({ force: true });
+  await expect(main).toHaveText("Starting…");
+  await expect(page).toHaveURL(url);
+  expect(await main.evaluate(element => !element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })))).toBe(true);
+});
+
+
+test("every legacy stylesheet rule survives the browser parser", async ({ page }) => {
+  const source = readFileSync("app/v5-legacy.css", "utf8");
+  const ast = postcss.parse(source);
+  let expectedRules = 0;
+  const selectors: { line: number; selector: string }[] = [];
+  ast.walk(node => {
+    if (node.type === "rule" || node.type === "atrule") expectedRules++;
+    const parent = node.parent;
+    const inKeyframes = parent?.type === "atrule" && "name" in parent && typeof parent.name === "string" && parent.name.endsWith("keyframes");
+    if (node.type === "rule" && !inKeyframes) {
+      selectors.push({ line: node.source?.start?.line ?? 0, selector: node.selector });
+    }
+  });
+  const parsed = await page.evaluate(({ source, selectors }) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(source);
+    const count = (rules: CSSRuleList): number => Array.from(rules).reduce((sum, rule) =>
+      sum + 1 + ("cssRules" in rule ? count((rule as CSSGroupingRule).cssRules) : 0), 0);
+    const invalid = selectors.filter(({ selector }) => {
+      const check = new CSSStyleSheet();
+      try { check.insertRule(`${selector} { color: black; }`); return false; }
+      catch { return true; }
+    });
+    return { count: count(sheet.cssRules), invalid };
+  }, { source, selectors });
+  expect(parsed.invalid, "source selectors rejected by the browser").toEqual([]);
+  expect(parsed.count, "all CSSOM rules, including nested media and keyframes").toBe(expectedRules);
+});
+
+test("outer document cannot scroll on the listening screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page);
+  await say(page, SAMPLE_LINES[0]);
+  await expect(page.getByTestId("note").last()).toBeVisible();
+  const outer = await page.evaluate(() => {
+    document.scrollingElement?.scrollTo(0, 1000);
+    return {
+      html: getComputedStyle(document.documentElement).overflowY,
+      body: getComputedStyle(document.body).overflowY,
+      scrollTop: document.scrollingElement?.scrollTop,
+    };
+  });
+  expect(outer).toEqual({ html: "hidden", body: "hidden", scrollTop: 0 });
 });
