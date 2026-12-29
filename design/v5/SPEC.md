@@ -285,17 +285,25 @@ Build them from the V5 parts with today's words and actions. Same rules as every
 buttons, one size, main last on phones; laptop buttons under the card, phone buttons in the bottom bar.
 - **After the call** (waiting for the last check, held, open): the plain status card with today's words;
   while waiting, no buttons and no empty box where the count would be (the card hugs its words).
-- **Hung up after a STOP:** the STOP card stays as it is (a warning only leaves when the person acts);
+- **Hung up after a STOP** (only when the last check finds STOP after the call ended; when the person presses
+  "I hung up" on a STOP, they have acted, so today's after-call card and 5-second count stay, as a plain V5 card
+  with "Stay here" plain and "Open now" main): the STOP card stays as it is (a warning only leaves when the person acts);
   "I hung up" is gone, "Call Sarah" stays, and the way on is today's link to the saved call under it.
 - **Reconnecting while a warning shows:** the Be careful or STOP card stays exactly as it is; the
   reconnecting line goes in the top bar status ("Reconnecting…" in place of "Listening · 1:24").
 - **Not checking / still checking:** plain status card with today's words; no green, no "No warning signs".
 - **Can't hear while a warning shows:** the warning never moves or changes. Under it, one row on the page
-  (not a card): the "!" mark, 20px bold "I can't hear the call", and a text link "What to do" that opens
-  today's can't-hear sheet over the call. No extra button, so the two-button rule holds. In the phone
+  (not a card): the "!" mark, 20px bold "I can't hear the call", then two text links: "Try again" (reconnects
+  the microphone in one press, as today) and "What to do" (opens the can't-hear sheet over the call). The sheet
+  gets "Try again" as its main button, "Back to the call" as the plain button, "Read all help" as a text link.
+  No extra button on the call screen, so the two-button rule holds. In the phone
   bottom bar nothing changes.
 - **Say this first:** "I said it" is the main button on the reminder card. "Stop listening" stays in its
   usual place as the plain button: under the card on laptops, in the bottom bar on phones. Two buttons, no link.
 - **Connecting:** the top bar status says "Connecting…" with no time. The time starts only once the app hears
   the call. "Not listening" and "Reconnecting…" also show no running time.
 - **Phone STOP:** the text wins over the board. The live words are hidden while STOP shows on a phone.
+- **STOP card contents, in order:** STOP; "Hang up now."; the reason; the caller's words as one plain line,
+  Body 20px, "They said: “…”" (no box, no label in capitals; left out when the words weren't heard on the call,
+  as #384); the helper email line if there is one; then the false alarm link. The caller's words also stay in
+  the notes. "Your notes are still below." goes: the notes are on screen beside or under the card.
