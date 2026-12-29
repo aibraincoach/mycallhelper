@@ -311,3 +311,6 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   doesn't fit, the bar grows: the status moves to its own line under the row, full size, and the bar gets taller.
   Never switch the status to a smaller size (text never shrinks as text size goes up). Screen readers always get
   the full status.
+- **Problem before "I said it":** the problem card takes the card's place, with "Try again" main and
+  "Stop listening" plain. When the problem clears, "Say this first" comes back if "I said it" wasn't pressed.
+  Warnings (Be careful, STOP) still replace both at once.
