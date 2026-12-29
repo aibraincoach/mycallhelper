@@ -382,3 +382,12 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   stays pinned (the safe action), and "See the summary" moves into the red card as its last line, a white
   underlined text link. Without a helper: "Call someone you trust." moves into the card under the reason as
   plain white text, and "See the summary" stays pinned as the only item.
+
+### Call screen bottom bar: fixed slots (safety, replaces earlier button-order rules during a call)
+- **The bottom slot is the "end" slot.** During a call on phones, the lowest place in the bar always holds the button that ends listening: "Stop listening" while calm, Be careful or a problem shows, and "I hung up" while STOP shows. Both end listening, so a tap that lands in that slot during the change does what the person meant. Nothing else ever enters the bottom slot during a call, and this button never moves up or down.
+- **Other buttons go above it, never in its place.** "I said it" (Say this first) and "Try again" (problem) sit in the slot above, 16px gap. During a call this overrides "main button last". The bar grows upward; the content above gives up the room and the More below rule applies as usual.
+- **"I said it" pressed:** the upper slot empties and the bar shrinks from the top. "Stop listening" stays exactly where it was.
+- **Problem appears or clears:** "Try again" appears or leaves in the upper slot only.
+- **STOP appears:** "I hung up" takes the bottom slot in place of "Stop listening" (same effect: listening ends). "Call Sarah" goes in the upper slot. On short screens follow the earlier STOP short-screen rules, but the bottom slot is still "I hung up".
+- **New-button guard:** a button that has just appeared or moved ignores presses for 600ms, and a press counts only for the button where it started. Bottom-slot buttons are exempt, so "Stop listening" and "I hung up" always work at once.
+- Laptop: the same rule in the column under the card: "Stop listening" or "I hung up" keeps its place, and new buttons appear above it.
