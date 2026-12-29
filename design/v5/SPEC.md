@@ -377,3 +377,8 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
 - **Saved call top card wording:** keep today's words: "Scam warning", "This call sounded like a scam." and
   today's true line about hanging up. The board's time ("I showed STOP at 1:22") is dropped: the app doesn't
   store it, and the card must only say what the app knows.
+- **STOP after the call on short screens (under 600px tall, 175% text or more):** "STOP" and "Don't call them
+  back." must both be whole in the first view. The bottom bar keeps one item only. With a helper: "Call Sarah"
+  stays pinned (the safe action), and "See the summary" moves into the red card as its last line, a white
+  underlined text link. Without a helper: "Call someone you trust." moves into the card under the reason as
+  plain white text, and "See the summary" stays pinned as the only item.
