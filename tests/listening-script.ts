@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page, Route, Locator } from "@playwright/test";
 import { APP, waitForHydration } from "./helpers";
 
 // Wave C test plumbing (no paid calls): the listening screen on the
@@ -98,7 +98,7 @@ export async function openScripted(page: Page, options: { helper?: { name: strin
         button?.click();
         const call = sessionStorage.getItem("mch.activeCall");
         const said = !!call && sessionStorage.getItem(`mch.saidIt.${call}`) === "1";
-        return !!button || said || !!document.querySelector('[data-testid="status-careful"], [data-testid="status-stop"]');
+        return said || !!document.querySelector('[data-testid="status-careful"], [data-testid="status-stop"]');
       },
       undefined,
       { timeout: 15_000 },
@@ -149,4 +149,12 @@ export async function notesBelowOnePress(page: Page): Promise<string> {
     await page.waitForTimeout(100);
   }
   return "one press doesn't bring the whole newest note into view";
+}
+
+/** Ordinary action after its V5 600 ms arrival/movement guard. Quick or held
+ * presses deliberately use the raw gesture in the dedicated regression tests. */
+export async function settledCallPress(button: Locator) {
+  await button.scrollIntoViewIfNeeded();
+  await button.page().waitForTimeout(650);
+  await button.click();
 }

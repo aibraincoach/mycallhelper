@@ -176,7 +176,7 @@ for (const level of ["careful", "stop", "problem", "quiet"] as const) {
     // Every word, at every size: nothing is dropped or shortened to make the card fit.
     const words =
       level === "careful"
-        ? ["Don't give out any information. Ask who they are and say you'll call back.", "They said:", LONGEST.says]
+        ? ["Don't give out any information. Please ask who they are and say you'll call back.", "They said:", LONGEST.says]
         : level === "stop"
           ? ["Hang up now.", "Read me the code we just texted you", "Your notes are still below.", "I emailed Sarah", "This is a false alarm"]
           : level === "quiet"

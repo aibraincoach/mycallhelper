@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { midWordBreaks, seedSettings } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, settledCallPress } from "./listening-script";
 
 // V5 section 11: the problem occupies the single status card, even before
 // the recording reminder is acknowledged. At 175–200% the call body scrolls;
@@ -60,6 +60,7 @@ for (const cell of CELLS)
         }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
       const tryAgain = page.getByTestId("listening-try-again");
       await expect(tryAgain).toBeInViewport({ ratio: 0.99 });
       await expect(tryAgain).toHaveCSS("min-height", "56px");
@@ -76,7 +77,7 @@ for (const cell of CELLS)
       await expect(newest).toBeInViewport();
       expect(await midWordBreaks(page)).toEqual([]);
       if (cell.reminder) {
-        await tryAgain.click();
+        await settledCallPress(tryAgain);
         await expect(page.getByTestId("recording-reminder")).toContainText("Just so you know, this call is being recorded.");
         await expect(page.getByTestId("said-it")).toBeInViewport({ ratio: 0.99 });
       }

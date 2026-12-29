@@ -36,13 +36,14 @@ export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery
       const controls = Array.from(sheetRef.current.querySelectorAll<HTMLElement>('button, a[href]')).filter(element => element.getClientRects().length);
       const first = controls[0];
       const last = controls[controls.length - 1];
-      const active = document.activeElement;
+      const active = document.activeElement as HTMLElement | null;
+      const onControl = active !== null && controls.includes(active);
       if (!event.shiftKey && active === titleRef.current) {
         const action = sheetRef.current.querySelector<HTMLButtonElement>(`[data-testid="help-pin"] button`);
         if (action) { event.preventDefault(); action.focus(); return; }
       }
-      if (event.shiftKey && (active === first || !sheetRef.current.contains(active))) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && (active === last || !sheetRef.current.contains(active))) { event.preventDefault(); first?.focus(); }
+      if (event.shiftKey && (active === first || !onControl)) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && (active === last || !onControl)) { event.preventDefault(); first?.focus(); }
     };
     document.addEventListener("keydown", handle);
     return () => document.removeEventListener("keydown", handle);

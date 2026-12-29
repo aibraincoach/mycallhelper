@@ -607,6 +607,11 @@ export const en = {
     },
     /** Slice 57 (issue 178): calm while the app can't hear the call. */
     v5: {
+      exitHelp: "One moment, please. I'm checking the last words, then I'll open Help.",
+      exitCalls: "One moment, please. I'm checking the last words, then I'll open My calls.",
+      callEnded: "Call ended",
+      checkStopped: "I've stopped checking for warning signs",
+      checkStoppedLine: "I can still hear the call, but I can't warn you right now. Please be careful.",
       calmTitle: "No warning signs yet",
       calmRule: "If they ask for a code, a password, a card number, gift cards or your screen, please hang up.",
       sayThis: "Say this first",
@@ -682,7 +687,7 @@ export const en = {
         /** Before the quote, which is bold: They said: "…" */
         theySaid: "They said: ",
         todo: {
-          long: "Don't give out any information. Ask who they are and say you'll call back.",
+          long: "Don't give out any information. Please ask who they are and say you'll call back.",
           short: "Don't give out any information.",
         },
       },

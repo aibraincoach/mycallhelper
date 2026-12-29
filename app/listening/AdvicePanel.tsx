@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Card } from "@/components/v5/Card";
+import { NotHearingMark } from "@/components/TopBar";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { stopEmailedLine } from "@/lib/helper-email/display";
 import { cardReason, type LevelState } from "@/lib/listening/level";
@@ -51,6 +52,7 @@ type Props = {
   problem: ListeningProblem;
   notHearing: Recovery | null;
   warningQuiet: boolean;
+  checkRecovery: Recovery | null;
   personSet: boolean;
   stopEmail: StopEmailUi;
   showReminder: boolean;
@@ -62,8 +64,10 @@ type Props = {
   saving: boolean;
   after: AfterCallUi | null;
   afterHangUp: boolean;
-  actions?: ReactNode;
+  pendingExit?: string | null;
   stopActions?: ReactNode;
+  lateTrust?: boolean;
+  lateSummary?: ReactNode;
 };
 
 function SayThis() {
@@ -79,7 +83,7 @@ function SayThis() {
     <>
       <p className="visually-hidden" aria-live="polite" data-testid="say-this-spoken">{spoken}</p>
       <Card tone="plain" aria-live="off" data-testid="recording-reminder">
-        <h2>{t.listening.v5.sayThis}</h2>
+        <h2 tabIndex={-1}>{t.listening.v5.sayThis}</h2>
         <p><strong>{t.format.quote(a.recordingLine)}</strong></p>
         <p className="v5-call-small">{t.welcome.sayThisNote}</p>
       </Card>
@@ -93,7 +97,7 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
     const words = t.listening.sessionStopped;
     return (
       <Card tone="plain" data-testid="session-stopped" data-reason={problem.reason}>
-        <h2>{words.title}</h2>
+        <h2 tabIndex={-1}>{words.title}</h2>
         <p>{problem.reason === "quiet" ? words.quiet : words.max}</p>
         {problem.reason !== "quiet" && <p className="v5-call-small">{words.trust}</p>}
       </Card>
@@ -102,7 +106,7 @@ function ProblemCard({ problem }: { problem: NonNullable<ListeningProblem> }) {
   const copy = problemsCopy(t)[problem.kind];
   return (
     <Card tone="plain" data-testid={`problem-${problem.kind}`}>
-      <h2>{copy.title}</h2>
+      <h2 tabIndex={-1}>{copy.title}</h2>
       <p>{problem.kind === "f" && problem.failed ? t.problems.retryFailed : copy.text}</p>
     </Card>
   );
@@ -124,7 +128,7 @@ function Careful({ state }: { state: LevelState }) {
   );
 }
 
-function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, afterHangUp, stopActions }: Props) {
+function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, afterHangUp, stopActions, lateTrust, lateSummary }: Props) {
   const t = useT();
   const s = t.listening.advice.stop;
   const e = t.helperEmail;
@@ -136,7 +140,9 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, afterHangUp, 
         <span className="v5-stop-hangup stop-line">{afterHangUp ? s.noCallBack : s.hangUp.long}</span>
       </h2>
       <p data-testid="stop-why">{reason?.why || s.codes.long}</p>
+      {lateTrust && <p data-testid="stop-call-trust">{s.callSomeone}</p>}
       {reason?.quote && <p data-testid="stop-quote">{t.listening.advice.careful.theySaid}{t.format.quote(reason.quote)}</p>}
+      {stopActions}
       {!personSet && !afterHangUp && <p data-testid="stop-call-trust">{stopEmail.phase === "sampleNoPerson" ? e.sampleNoPerson : s.callSomeone}</p>}
       {stopEmail.phase === "sending" && <p data-testid="stop-email-status">{e.emailing(stopEmail.helperName)}</p>}
       {stopEmail.phase === "sent" && <HelperEmailStatus className="v5-stop-email" testId="stop-email-status">{stopEmailedLine(stopEmail.helperName, stopEmail.emailedAt, t)}</HelperEmailStatus>}
@@ -144,19 +150,21 @@ function Stop({ state, personSet, stopEmail, onFalseAlarm, saving, afterHangUp, 
       {stopEmail.phase === "call" && <p data-testid="stop-call-helper">{e.pleaseCall(stopEmail.helperName)}</p>}
       {stopEmail.phase === "failed" && <p data-testid="stop-email-status">{e.stopFailed(stopEmail.helperName)}</p>}
       {stopEmail.phase === "notConfirmed" && <p data-testid="stop-email-status">{e.notConfirmed(stopEmail.helperName)}</p>}
-      {stopActions}
       <button type="button" className="v5-call-link v5-stop-link" onClick={saving ? undefined : onFalseAlarm} aria-disabled={saving || undefined} data-testid="false-alarm">{s.falseAlarm}</button>
+      {lateSummary}
     </Card>
   );
 }
 
-function AfterCard({ after }: { after: AfterCallUi }) {
-  const a = useT().listening.v4.after;
+function AfterCard({ after, pendingExit }: { after: AfterCallUi; pendingExit?: string | null }) {
+  const t = useT();
+  const a = t.listening.v4.after;
   const headRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { headRef.current?.focus(); }, []);
   return (
     <Card tone="plain" data-testid="after-card">
       <h2 ref={headRef} tabIndex={-1} data-testid="after-title">{after.warning && after.hungUp ? a.wellDone : a.stoppedTitle}</h2>
+      <p className={pendingExit ? undefined : "visually-hidden"} role="status" aria-live="polite" data-testid="after-exit-status">{pendingExit ? pendingExit === "/help" ? t.listening.v5.exitHelp : t.listening.v5.exitCalls : ""}</p>
       <p data-testid={after.waiting ? "after-waiting" : undefined}>{a.stillBelow}</p>
       {after.waiting ? null : after.held ? (
         <div className="v5-after-status" data-testid="after-held" role="status"><p><strong>{a.waitTitle}</strong></p><p>{a.waitLine}</p></div>
@@ -165,7 +173,7 @@ function AfterCard({ after }: { after: AfterCallUi }) {
       ) : after.count > 0 && (
         <>
           <span className="visually-hidden" role="status">{a.countdown(5)}</span>
-          <p aria-hidden="true">{a.countdown(after.count)}</p>
+          <p aria-hidden="true" data-testid="after-count">{a.countdown(after.count)}</p>
         </>
       )}
     </Card>
@@ -179,44 +187,49 @@ export function AdvicePanel(props: Props) {
   const helpTriggerRef = useRef<HTMLButtonElement>(null);
   const recovery = !props.after && !props.afterHangUp && level !== "ok" ? props.notHearing : null;
   const showRecoveryRow = !props.after && !props.afterHangUp && level !== "ok" && (recovery !== null || props.warningQuiet);
-  useEffect(() => {
-    // A newly arrived warning closes the calm sheet. A warning's own recovery
-    // sheet stays available until the problem clears or the person closes it.
-    setHelpOpen(false);
-  }, [level]);
+  const previousLevel = useRef(level);
+  const cardHeading = () => document.querySelector<HTMLElement>('[data-testid="warning-space"] h2');
+  const showHelp = !props.after && !props.afterHangUp && (props.quiet || showRecoveryRow);
+  useLayoutEffect(() => {
+    const warningChanged = previousLevel.current !== level;
+    previousLevel.current = level;
+    if (helpOpen && (warningChanged || !showHelp)) {
+      setHelpOpen(false);
+      cardHeading()?.focus({ preventScroll: true });
+    }
+  }, [helpOpen, level, showHelp]);
   const closeHelp = () => {
     setHelpOpen(false);
-    (helpTriggerRef.current ?? document.querySelector<HTMLElement>('[data-testid="tip-card"], .v4-careful-head, .v4-stop-head'))?.focus({ preventScroll: true });
+    (helpTriggerRef.current ?? cardHeading())?.focus({ preventScroll: true });
   };
-  const showHelp = !props.after && !props.afterHangUp && (level === "ok" || showRecoveryRow);
-  useEffect(() => {
-    if (helpOpen && !showHelp) {
-      setHelpOpen(false);
-      document.querySelector<HTMLElement>(".v4-stop-head, .v4-careful-head")?.focus({ preventScroll: true });
-    }
-  }, [helpOpen, showHelp]);
   return (
     <section className={`advice advice-${level}`} data-advice aria-label={t.listening.advice.label} aria-live="polite" data-testid="advice">
       <div className="v5-warning-space" data-testid="warning-space">
-        {props.after ? <AfterCard after={props.after} /> : level === "careful" ? <Careful state={props.state} /> : level === "stop" ? <Stop {...props} /> : props.problem ? <ProblemCard problem={props.problem} /> : props.quiet ? (
+        {props.after ? <AfterCard after={props.after} pendingExit={props.pendingExit} /> : level === "careful" ? <Careful state={props.state} /> : level === "stop" ? <Stop {...props} /> : props.problem ? <ProblemCard problem={props.problem} /> : props.quiet ? (
           <Card tone="plain" data-testid="status-quiet">
-            <h2>{t.listening.quietCard.title}</h2>
+            <h2 tabIndex={-1}>{t.listening.quietCard.title}</h2>
             <p>{t.listening.v5.quietFix} {t.listening.quietCard.why}</p>
             <button type="button" className="v5-call-link" ref={helpTriggerRef} data-testid="quiet-more-help" onClick={() => setHelpOpen(true)}>{t.help.moreHelp}</button>
           </Card>
         ) : props.showReminder ? <SayThis /> : (
           <Card tone="plain" tabIndex={-1} aria-live={props.justSaid ? "off" : undefined} data-testid="tip-card">
-            <h2>{props.notChecking ? t.listening.v4.notChecking : props.checking ? t.listening.v4.checking : t.listening.v5.calmTitle}</h2>
+            <h2 tabIndex={-1}>{props.notChecking ? t.listening.v4.notChecking : props.checking ? t.listening.v4.checking : t.listening.v5.calmTitle}</h2>
             <p>{t.listening.v5.calmRule}</p>
           </Card>
         )}
       </div>
       {showRecoveryRow && <div className="v5-recovery-row" data-testid="not-hearing" aria-live="off">
-        <span aria-hidden="true">!</span><strong>{t.listening.quietCard.title}</strong>
+        <div className="v5-recovery-label"><NotHearingMark className="v5-recovery-mark" /><strong>{t.listening.quietCard.title}</strong></div>
+        <div className="v5-recovery-links">
         {recovery && <button type="button" className="v5-call-link" data-testid="not-hearing-try-again" aria-busy={recovery.busy || undefined} aria-disabled={recovery.busy || undefined} onClick={recovery.busy ? undefined : recovery.onTryAgain}>{recovery.busy ? t.problems.tryingAgain : t.problems.tryAgain}</button>}
         <button type="button" className="v5-call-link" ref={helpTriggerRef} data-testid="not-hearing-help" onClick={() => setHelpOpen(true)}>{t.listening.v5.whatToDo}</button>
+        </div>
       </div>}
-      {props.actions}
+      {props.checkRecovery && !props.after && !props.afterHangUp && level !== "ok" && <div className="v5-recovery-row" data-testid="not-checking-row" aria-live="off">
+        <div className="v5-recovery-label"><NotHearingMark className="v5-recovery-mark" /><strong>{t.listening.v5.checkStopped}</strong></div>
+        <p>{t.listening.v5.checkStoppedLine}</p>
+        <button type="button" className="v5-call-link" data-testid="not-checking-try-again" aria-busy={props.checkRecovery.busy || undefined} aria-disabled={props.checkRecovery.busy || undefined} onClick={props.checkRecovery.busy ? undefined : props.checkRecovery.onTryAgain}>{props.checkRecovery.busy ? t.problems.tryingAgain : t.problems.tryAgain}</button>
+      </div>}
       {showHelp && helpOpen && <HelpSheet onClose={closeHelp} recovery={recovery ?? undefined} />}
     </section>
   );

@@ -357,3 +357,66 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   navigation, not a button, so it does not count toward the two-button limit. "Start a real call" on a saved
   sample is the one main button in the bottom bar.
 - **600 to 1023px wide:** one column with the same switch as phones.
+- **Phone STOP on short screens (under 600px tall, 175% text or more):** "Hang up now." must be whole in the
+  first view, never under "More below". The bottom bar keeps only "I hung up" (main). "Call Sarah" moves into
+  the STOP card as a white 56px full-width button under the caller's words (as on laptops). The rest scrolls.
+- **Saved sample call, top card:** plain white card, Title "That was a practice call", then one Body line with
+  the sample's result word in its tag colour, e.g. "In a real call, you'd have seen **STOP**." (STOP in
+  `--c-stop`, Be careful in `--c-careful-tag`). No red or amber card on a saved practice call.
+- **Rename with an empty name:** "Save changes" stays a normal main button, not greyed and not disabled.
+  Pressing it with an empty box keeps the dialog open, shows "Please enter a name." under the box (Small bold,
+  `--c-stop`, linked to the box with aria-describedby) and puts focus back in the box. The line goes as soon
+  as a letter is typed.
+
+### Step 4 answers (front page and microphone step)
+- **Front page Small line on phones:** directly under the opening sentence, above the example call, as on
+  laptops (16px gap above, 24px below). The example call moves down by that much and scrolls; the buttons stay
+  pinned in the footer. The line's words are section 8's, unchanged.
+- **Microphone step "Not now":** goes back to where the person came from (front page or My calls). If the step
+  was opened directly with nothing to go back to, it goes to My calls.
+- **Saved call top card wording:** keep today's words: "Scam warning", "This call sounded like a scam." and
+  today's true line about hanging up. The board's time ("I showed STOP at 1:22") is dropped: the app doesn't
+  store it, and the card must only say what the app knows.
+- **STOP after the call on short screens (under 600px tall, 175% text or more):** "STOP" and "Don't call them
+  back." must both be whole in the first view. The bottom bar keeps one item only. With a helper: "Call Sarah"
+  stays pinned (the safe action), and "See the summary" moves into the red card as its last line, a white
+  underlined text link. Without a helper: "Call someone you trust." moves into the card under the reason as
+  plain white text, and "See the summary" stays pinned as the only item.
+
+### Call screen bottom bar: fixed slots (safety, replaces earlier button-order rules during a call)
+- **The bottom slot is the "end" slot.** During a call on phones, the lowest place in the bar always holds the button that ends listening: "Stop listening" while calm, Be careful or a problem shows, and "I hung up" while STOP shows. Both end listening, so a tap that lands in that slot during the change does what the person meant. Nothing else ever enters the bottom slot during a call, and this button never moves up or down.
+- **Other buttons go above it, never in its place.** "I said it" (Say this first) and "Try again" (problem) sit in the slot above, 16px gap. During a call this overrides "main button last". The bar grows upward; the content above gives up the room and the More below rule applies as usual.
+- **"I said it" pressed:** the upper slot empties and the bar shrinks from the top. "Stop listening" stays exactly where it was.
+- **Problem appears or clears:** "Try again" appears or leaves in the upper slot only.
+- **STOP appears:** "I hung up" takes the bottom slot in place of "Stop listening" (same effect: listening ends). "Call Sarah" goes in the upper slot. On short screens follow the earlier STOP short-screen rules, but the bottom slot is still "I hung up".
+- **New-button guard:** a button that has just appeared or moved ignores presses for 600ms, and a press counts only for the button where it started. Bottom-slot buttons are exempt, so "Stop listening" and "I hung up" always work at once.
+- **Laptop:** the buttons sit fixed at the bottom of the left column, 24px above the window's bottom edge, 280px wide, left-aligned with the card. Same slots: the end slot is lowest, and the upper slot sits 16px above it. The card sits above them, and when it is too tall it scrolls on its own inside the column (with the More below rule), never pushing the buttons. Between the card and the buttons there is at least 24px.
+- **Laptop STOP:** "I hung up" (end slot) and "Call Sarah" (upper slot) leave the red card and sit in the same fixed place. The red card ends with the false alarm link. Without a helper, "Call someone you trust." stays in the card as text.
+- **Top bar after the call has ended (all screens):** the bar shows no status words and no time, only the mark and app name on the left and "Help" / "Text size" (or "Aa") on the right, in one 72px row. The red card or the after-call card already says what happened; screen readers get "Call ended" as the hidden status. This applies to STOP after the call too. On the 320x568 200% case it saves about 109px, which covers both measured shortfalls (52px with a helper, 94px without).
+- **"See the summary" stays at full size** (never Small). If "Don't call them back." is still not whole after the top bar change, "See the summary" leaves the bar and becomes the last line of the red card, a white underlined Body link, and the bar keeps only "Call Sarah" (with a helper) or nothing (without one).
+- **Tablets, 600 to 1023px wide, one column:** yes, the same fixed buttons as laptop: 280px wide, lined up with the card's left edge, 24px above the window's bottom edge, same slots and same STOP rule.
+- **Checking stops while Be careful or STOP shows (safety):** both signals; the warning card itself never changes.
+  - **Top bar:** "Listening · 1:24" becomes the "!" mark + "Not checking" (today's word), with no time, until checking works again. It is always in view, so this is the signal on every screen size.
+  - **Row under the warning** (same pattern as the can't-hear row, not a card): "!" mark 20px, bold Body "I've stopped checking for warning signs", Body line "I can still hear the call, but I can't warn you right now. Please be careful.", then the text link "Try again" (retries the check only, never the microphone). On STOP the line is the same; STOP's own words stay first.
+  - When checking works again, the row goes and the bar shows "Listening · time" again, with no other change.
+  - **Small phones at 200%:** the top bar follows the 320px rule (drop the mark first, then the status takes its own full-size line), so "Not checking" stays in view. The row may sit below the first view; More below shows as usual. On short-screen STOP the row comes after "Hang up now." and the card's other lines.
+  - The bottom slots don't change: "Try again" here is a text link in the row, not a bar button, so nothing moves under a finger.
+- **Leaving while the last words are checked (after a call):** the top bar links stay as they are; nothing hides or changes shape. When the person presses "Help", "Text size" stays usable at once (it opens a dialog on this page), but "Help" and the app name wait. Right away a Body line appears in the after-call card, under its heading: "One moment, please. I'm checking the last words, then I'll open Help." (with "My calls" in place of "Help" for the app name). It is announced politely to screen readers. The link gets no spinner and no other change.
+  - When the check and the save are done, the page opens. The longest wait is the check's own 10 seconds.
+  - If a late STOP comes, the line goes, the move is cancelled, and STOP shows as specified.
+  - A second press changes nothing.
+- **Laptop and tablet STOP on short windows (window under 700px tall, 175% text or more):** "Hang up now." must be whole in the first view, with at least 16px to spare. Three steps, all together:
+  1. "Call Sarah" moves into the red card as a white 56px button, 280px wide, under the caller's words (as on short phones). The fixed place keeps only "I hung up" in the end slot, so it doesn't move.
+  2. The space between the top bar and the card goes from 40px to 16px (on the spacing scale; not 12).
+  3. The STOP word uses the phone size, `min(52px × scale, 80px)`, so 80px at 175% and 200%.
+  By the measured numbers, steps 1 and 2 save 94 + 24 = 118px. Step 3 saves the rest: about 48px if the laptop word is 128px at 200%. The builder confirms the 16px spare at 1366x568 and 1024x600 at 200%, with and without a helper. Without a helper, "Call someone you trust." already sits in the card.
+
+### Short, wide windows: side rail layout (phones held sideways, short laptop windows)
+- **Starts:** window under 500px tall and at least 640px wide, at every text size (so changing text size never swaps layouts). **Ends:** at 500px tall or more, or under 640px wide, where the normal layouts apply. It covers every call state: calm, Say this first, connecting, problem, too quiet, Be careful, STOP, and after the call.
+- **Two areas, side by side, 24px outer margin and 24px between them:**
+  - **Left, the content column** (all the width left over: 844 − 24 − 24 − 24 − 320 = 452px at 844x390): the card first, then the notes. It runs from 16px under the window top to 16px above the bottom, and scrolls on its own, with the More below rule. There is no separate top bar here.
+  - **Right, the rail**, 320px wide and fixed, never scrolling. From the top down: the mark and status ("Listening · 1:24", "Not checking", etc., same words and rules as the top bar, up to 2 lines), then the links on one line (48px targets): "Text size" only while a call is live, as in the top bar; "Help" joins it once the call has ended. At the bottom, the button slots: the end slot is lowest, 16px above the window's bottom edge, and the upper slot sits 16px above it. Buttons are 320px wide.
+- **Button labels in the rail** stop growing at 32px (reached at 160%), so "Stop listening" and "I hung up" stay on one line. The button height is 56px, or the label plus 16px above and below if that is more (64px at 32px). Text never gets smaller as the size goes up.
+- **Main line first:** the card's heading and main line ("Hang up now." on STOP) must be whole in the first view of the content column. On STOP the word uses the phone size (80px at 175%+), "Call Sarah" sits in the rail's upper slot, and "I hung up" in the end slot. Nothing else is pinned.
+- **Fixed slots hold:** the end-slot button sits at the same place in every state, and the guard rule applies.
+- **The builder checks** 844x390, 740x360 and 1366x480 at 100, 150, 175 and 200%, in all states, and confirms that the heading and main line are whole and that the end slot never moves.

@@ -23,18 +23,19 @@ for (const { width, height, step } of sizes) {
       const buttons = await page.locator('[data-v5-button]:visible').evaluateAll(nodes => nodes.map(node => {
         const css = getComputedStyle(node);
         const box = node.getBoundingClientRect();
-        return { width: box.width, height: box.height, radius: css.borderRadius, font: css.fontFamily };
+        return { width: box.width, height: box.height, radius: css.borderRadius, font: css.fontFamily, inStop: !!node.closest('[data-testid="status-stop"]') };
       }));
       expect(buttons.length).toBeLessThanOrEqual(2);
       for (const button of buttons) {
         expect(button.height).toBeGreaterThanOrEqual(56);
-        expect(button.width).toBeCloseTo(width < 600 ? width - (width < 360 && step >= 3 ? 16 : 40) : 280, 0);
+        expect(button.width).toBeCloseTo(width < 600 ? width - (width < 360 && step >= 3 ? 16 : 40) - (button.inStop ? 24 : 0) : 280, 0);
         expect(button.radius).toBe("12px");
         expect(button.font).toMatch(/^"?Atkinson Hyperlegible Next/);
       }
     };
     await expect(page.getByTestId("recording-reminder")).toBeVisible();
     await capture("say-this");
+    await page.waitForTimeout(650);
     await page.getByTestId("said-it").click();
     if (!before) { await expect(page.getByTestId("tip-card")).toContainText("Checking…"); await capture("checking"); }
     await say(page, SAMPLE_LINES[0]);
@@ -53,14 +54,17 @@ for (const { width, height, step } of sizes) {
     await capture("stop");
     if (!before) {
       await expect(stop).toHaveCSS("background-color", "rgb(180, 35, 24)");
-      await expect(page.getByTestId("i-hung-up")).toHaveCSS("background-color", width < 600 ? "rgb(180, 35, 24)" : "rgb(255, 255, 255)");
+      await expect(page.getByTestId("i-hung-up")).toHaveCSS("background-color", "rgb(180, 35, 24)");
       await expect(page.getByTestId("note").last()).toHaveAttribute("data-newest", "true");
       if (width < 600) {
         await expect(page.getByTestId("live-strip")).toHaveCount(0);
         const hangup = await page.getByTestId("i-hung-up").boundingBox();
         const call = await page.getByTestId("stop-call").boundingBox();
-        expect(hangup!.y).toBeGreaterThan(call!.y);
+        if (step !== 4) expect(hangup!.y).toBeGreaterThan(call!.y);
         if (step === 4) {
+          await expect(page.getByTestId("listening-pill")).toContainText("Listening");
+          await expect(page.getByTestId("listening-pill").locator("img")).toHaveCount(0);
+          await expect(stop.getByTestId("stop-call")).toBeVisible();
           const body = page.locator("[data-listening-body]");
           await page.getByTestId("more-below").click();
           await expect.poll(() => body.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
@@ -109,6 +113,12 @@ for (const { width, height, step } of sizes) {
         await expect(page.getByTestId("connecting-bar-label")).toHaveCSS("font-size", "40px");
       }
     }
+    if (!before && width >= 1024) {
+      const cancel = page.getByTestId("cancel-connecting");
+      await expect(cancel).toBeFocused();
+      const room = await cancel.evaluate(button => button.getBoundingClientRect().left - button.closest(".v5-listening")!.getBoundingClientRect().left);
+      expect(room).toBeGreaterThanOrEqual(5);
+    }
     await page.screenshot({ path: testInfo.outputPath(`connecting-${width}x${height}-${100 + step * 25}.png`), animations: "disabled" });
     release();
     await expect(page.getByTestId("listen-connect-failed")).toBeVisible();
@@ -116,7 +126,14 @@ for (const { width, height, step } of sizes) {
       await expect(page.getByTestId("top-bar").getByTestId("listening-status")).toHaveText("Not listening");
       await expect(page.getByTestId("top-bar").getByTestId("listening-timer")).toHaveCount(0);
     }
+    if (!before && width >= 1024) {
+      const retry = page.getByTestId("connect-try-again");
+      await expect(retry).toBeFocused();
+      const room = await retry.evaluate(button => button.getBoundingClientRect().left - button.closest(".v5-listening")!.getBoundingClientRect().left);
+      expect(room).toBeGreaterThanOrEqual(5);
+    }
     await page.screenshot({ path: testInfo.outputPath(`connect-failed-${width}x${height}-${100 + step * 25}.png`), animations: "disabled" });
+    await page.waitForTimeout(650);
     await page.getByTestId("connect-try-again").click();
     await waitConnected(page, 2);
     await expect(page.getByTestId("recording-reminder")).toBeVisible();
@@ -152,6 +169,14 @@ test("V5 same-call recovery and reading help keep the warning visible", async ({
   await expect(row).toBeVisible();
   expect(await careful.innerText()).toBe(original);
   if (!before) expect(await careful.boundingBox()).toEqual(position);
+  if (!before) {
+    await expect(row.locator("[data-mark-bang]")).toBeVisible();
+    const retry = await row.getByTestId("not-hearing-try-again").boundingBox();
+    const help = await row.getByTestId("not-hearing-help").boundingBox();
+    const label = await row.locator("strong").boundingBox();
+    expect(retry!.y).toBeGreaterThan(label!.y);
+    expect(retry!.y).toBeCloseTo(help!.y, 0);
+  }
   await page.screenshot({ path: testInfo.outputPath("warning-recovery-390x844-100.png"), animations: "disabled" });
   await page.getByTestId("not-hearing-try-again").click();
   await expect(row).toHaveCount(0);
@@ -206,6 +231,7 @@ test("V5 late STOP remains visible after the last check, with the saved-call lin
   await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
   await expect(page.getByTestId("after-see")).toHaveText("See the summary");
   await page.screenshot({ path: testInfo.outputPath("late-stop-390x844-100.png"), animations: "disabled" });
+  await page.waitForTimeout(650);
   await page.getByTestId("after-see").click();
   await expect(page).toHaveURL(/\/call\?id=/);
 });
@@ -239,7 +265,8 @@ test("V5 restored warning remains while reconnecting, with no running timer", as
   await installFakeCall(page);
   await routeFakeCall(page, sampleReply);
   await openRealListening(page);
-  await page.getByTestId("said-it").click();
+  await page.waitForTimeout(650);
+    await page.getByTestId("said-it").click();
   await hear(page, SAMPLE_LINES[0]);
   await hear(page, SAMPLE_LINES[4]);
   const stop = page.getByTestId("status-stop");
@@ -285,3 +312,28 @@ test("V5 STOP keeps the reason, but never shows an invented caller quote", async
   await expect.poll(() => posted !== undefined).toBe(true);
   expect(JSON.stringify(posted)).not.toContain(madeUp);
 });
+
+for (const helper of [SARAH, null]) {
+  test(`V5 short STOP shows the whole instruction at 200% ${helper ? "with" : "without"} a helper`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seedSettings(page, { textStep: 4, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper });
+    await say(page, SAMPLE_LINES[0]);
+    await say(page, SAMPLE_LINES[4]);
+    const stop = page.getByTestId("status-stop");
+    const line = stop.locator(".stop-line");
+    await expect(line).toHaveText("Hang up now.");
+    const body = page.locator("[data-listening-body]");
+    await expect.poll(() => line.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const viewport = el.closest("[data-listening-body]")!.getBoundingClientRect();
+      return Math.min(rect.top - viewport.top, viewport.bottom - rect.bottom);
+    })).toBeGreaterThanOrEqual(0);
+    expect(await body.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(page.getByTestId("listen-bar").locator("[data-v5-button]")).toHaveCount(1);
+    await expect(page.getByTestId("listen-bar").getByTestId("i-hung-up")).toBeVisible();
+    await expect(stop.getByTestId("stop-call")).toHaveCount(helper ? 1 : 0);
+    await page.screenshot({ path: testInfo.outputPath(`short-stop-${helper ? "helper" : "no-helper"}-320x568-200.png`), animations: "disabled" });
+  });
+}
