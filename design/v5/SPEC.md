@@ -405,3 +405,8 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   - When the check and the save are done, the page opens. The longest wait is the check's own 10 seconds.
   - If a late STOP comes, the line goes, the move is cancelled, and STOP shows as specified.
   - A second press changes nothing.
+- **Laptop and tablet STOP on short windows (window under 700px tall, 175% text or more):** "Hang up now." must be whole in the first view, with at least 16px to spare. Three steps, all together:
+  1. "Call Sarah" moves into the red card as a white 56px button, 280px wide, under the caller's words (as on short phones). The fixed place keeps only "I hung up" in the end slot, so it doesn't move.
+  2. The space between the top bar and the card goes from 40px to 16px (on the spacing scale; not 12).
+  3. The STOP word uses the phone size, `min(52px × scale, 80px)`, so 80px at 175% and 200%.
+  By the measured numbers, steps 1 and 2 save 94 + 24 = 118px. Step 3 saves the rest: about 48px if the laptop word is 128px at 200%. The builder confirms the 16px spare at 1366x568 and 1024x600 at 200%, with and without a helper. Without a helper, "Call someone you trust." already sits in the card.
