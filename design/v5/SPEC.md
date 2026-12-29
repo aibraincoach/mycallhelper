@@ -367,3 +367,10 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   Pressing it with an empty box keeps the dialog open, shows "Please enter a name." under the box (Small bold,
   `--c-stop`, linked to the box with aria-describedby) and puts focus back in the box. The line goes as soon
   as a letter is typed.
+
+### Step 4 answers (front page and microphone step)
+- **Front page Small line on phones:** directly under the opening sentence, above the example call, as on
+  laptops (16px gap above, 24px below). The example call moves down by that much and scrolls; the buttons stay
+  pinned in the footer. The line's words are section 8's, unchanged.
+- **Microphone step "Not now":** goes back to where the person came from (front page or My calls). If the step
+  was opened directly with nothing to go back to, it goes to My calls.
