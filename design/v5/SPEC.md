@@ -119,7 +119,7 @@ and main "Try again".
 - Laptop (1024px wide and up): left column 440px holds the status card; right column holds
   Title "What they said", the notes, and under a 1px line, Small "Said just now" with two Body lines of
   live words in `--c-muted`. Notes sit at the bottom of their column and fade out under a 64px
-  mask at the top. Stop listening is in the top bar.
+  mask at the top. "Stop listening" is a plain button under the status card (not in the top bar).
 - Phone: status card on top, then the notes, then the live words, then a white bottom bar with a
   full-width plain "Stop listening". On STOP the red card hugs its words (STOP, Hang up now., reason,
   false-alarm link), the newest note shows under it, the live words hide, and the bottom bar holds
@@ -278,3 +278,19 @@ than 60% of the screen height (French or English, phones at 150% and up), it sto
 it fills the space between the top bar and the bottom bar on a white page, its words scroll behind the
 fade with "More below ↓" ("Plus bas ↓"), and "OK" sits alone in the pinned bottom bar. Measured on the
 board (390x844, 200%, French): 1400px of words in a 659px view, no horizontal scroll, no word broken.
+
+## 11. Call-screen states without their own board (Dec 29, builder questions for step 2)
+
+Build them from the V5 parts with today's words and actions. Same rules as everywhere: at most two
+buttons, one size, main last on phones; laptop buttons under the card, phone buttons in the bottom bar.
+- **After the call** (waiting for the last check, held, open): the plain status card with today's words;
+  while waiting, no buttons and no empty box where the count would be (the card hugs its words).
+- **Hung up after a STOP:** the STOP card stays as it is (a warning only leaves when the person acts);
+  "I hung up" is gone, "Call Sarah" stays, and the way on is today's link to the saved call under it.
+- **Reconnecting while a warning shows:** the Be careful or STOP card stays exactly as it is; the
+  reconnecting line goes in the top bar status ("Reconnecting…" in place of "Listening · 1:24").
+- **Not checking / still checking:** plain status card with today's words; no green, no "No warning signs".
+- **Can't hear while a warning shows:** the warning never moves or changes. Under it, one row on the page
+  (not a card): the "!" mark, 20px bold "I can't hear the call", and a text link "What to do" that opens
+  today's can't-hear sheet over the call. No extra button, so the two-button rule holds. In the phone
+  bottom bar nothing changes.
