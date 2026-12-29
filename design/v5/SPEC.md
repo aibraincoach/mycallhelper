@@ -367,3 +367,18 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   Pressing it with an empty box keeps the dialog open, shows "Please enter a name." under the box (Small bold,
   `--c-stop`, linked to the box with aria-describedby) and puts focus back in the box. The line goes as soon
   as a letter is typed.
+
+### Step 4 answers (front page and microphone step)
+- **Front page Small line on phones:** directly under the opening sentence, above the example call, as on
+  laptops (16px gap above, 24px below). The example call moves down by that much and scrolls; the buttons stay
+  pinned in the footer. The line's words are section 8's, unchanged.
+- **Microphone step "Not now":** goes back to where the person came from (front page or My calls). If the step
+  was opened directly with nothing to go back to, it goes to My calls.
+- **Saved call top card wording:** keep today's words: "Scam warning", "This call sounded like a scam." and
+  today's true line about hanging up. The board's time ("I showed STOP at 1:22") is dropped: the app doesn't
+  store it, and the card must only say what the app knows.
+- **STOP after the call on short screens (under 600px tall, 175% text or more):** "STOP" and "Don't call them
+  back." must both be whole in the first view. The bottom bar keeps one item only. With a helper: "Call Sarah"
+  stays pinned (the safe action), and "See the summary" moves into the red card as its last line, a white
+  underlined text link. Without a helper: "Call someone you trust." moves into the card under the reason as
+  plain white text, and "See the summary" stays pinned as the only item.
