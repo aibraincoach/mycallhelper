@@ -737,6 +737,8 @@ test(`V5 reopen twice during a held summary keeps the words and never exposes st
     await expect(full).toBeFocused();
     const top = await words.locator(".transcript-row").nth(anchor.i).evaluate(el => el.getBoundingClientRect().top);
     expect(Math.abs(top - anchor.top)).toBeLessThanOrEqual(2);
+    await expect(page.getByTestId("more-below")).toHaveAttribute("data-shown", "false");
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector("main.page")!).clipPath)).toBe("none");
     expect(await page.evaluate(() => (window as any).__warningPressGuarded)).toBe(true);
     await page.waitForTimeout(650);
     await page.getByRole("button", { name: "Summary", exact: true }).click();
