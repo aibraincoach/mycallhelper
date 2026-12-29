@@ -148,6 +148,7 @@ body {
   :where(html:has([data-v5-screen])) h1, .v5-display { --v5-heading-base: 34px; font-size: var(--t-display-phone); line-height: calc(40 / 34); }
   .v5-stop-word { font-size: min(calc(52px * var(--text-scale)), 80px); }
   .page { padding: 20px var(--v5-phone-gutter); }
+  main.page:has([data-testid="problem-page"], [data-testid="call-not-found"]) { padding-bottom: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

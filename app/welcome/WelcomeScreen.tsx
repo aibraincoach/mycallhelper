@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -12,7 +11,8 @@ import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import { ensureHelperInvite } from "@/lib/helper-email/consent-client";
 import { MoreBelow } from "@/components/MoreBelow";
 import { Onboarding } from "./Onboarding";
-import styles from "./welcome.module.css";
+import { Button } from "@/components/v5/Button";
+import styles from "./person-v5.module.css";
 
 // The words are in lib/i18n/en.ts (welcome). Slice 35 (review of PR 133): a save
 // with no name says so on the name box (welcome.nameError).
@@ -21,9 +21,7 @@ const describedBy = (...ids: Array<string | false | undefined>) => ids.filter(Bo
 
 /** The "More below" pill at its largest, with its gap; one line of the opening text at 100%. */
 const PILL_ROOM_PX = 56;
-/** The transparent edge of the fade above the pill. */
-const PILL_FADE_PX = 24;
-const WHY_LINE_PX = 18 * 1.35;
+const WHY_LINE_PX = 20 * 1.5;
 
 type Fields = Required<HelperFields>;
 const EMPTY: Fields = { name: "", email: "", phone: "", personFirstName: "" };
@@ -65,6 +63,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   const actionsRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const formEndRef = useRef<HTMLSpanElement>(null);
+  const flowEndRef = useRef<HTMLSpanElement>(null);
   /** Height of the pinned bar; 0 where it follows the form instead. */
   const [dockH, setDockH] = useState<number | null>(null);
 
@@ -81,32 +80,21 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       const scale = parseFloat(css.getPropertyValue("--text-scale")) || 1;
       const room = root.clientHeight - (parseFloat(css.scrollPaddingTop) || 0) - height - PILL_ROOM_PX;
       const firstNameError = firstNameErrorRef.current;
-      const name = nameRef.current;
-      // Issue 534: the box and its explanation need room above the full fade.
-      const validationRoom = firstNameError && name
-        ? firstNameError.getBoundingClientRect().bottom - name.getBoundingClientRect().top + PILL_FADE_PX
+      const field = nameFieldRef.current;
+      // A validation scroll dismisses the cue. Keep the dock only if the
+      // complete label, hint, box and explanation fit in the real space.
+      const validationRoom = firstNameError && field
+        ? firstNameError.getBoundingClientRect().bottom - field.getBoundingClientRect().top
         : 0;
-      const pinned = room >= Math.max(3 * WHY_LINE_PX * scale, validationRoom);
+      const validationFits = room + PILL_ROOM_PX >= validationRoom;
+      const pinned = window.innerWidth < 600 && room >= 3 * WHY_LINE_PX * scale && validationFits;
       if (!pinned) dock.dataset.dock = "flow";
       root.style.setProperty("--welcome-dock-h", pinned ? `${height}px` : "0px");
       root.classList.toggle("welcome-dock-active", pinned);
+      root.style.scrollPaddingBottom = pinned ? `${height + PILL_ROOM_PX}px` : "";
       setDockH(pinned ? height : 0);
     };
-    const measure = () => {
-      const message = firstNameErrorRef.current;
-      const name = nameRef.current;
-      if (message && name) {
-        // Measure the usual size against the room with Save in flow. Only shrink
-        // if even that room cannot hold the box and the complete message.
-        delete message.dataset.compact;
-        const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
-        const room = root.clientHeight - top - PILL_ROOM_PX - PILL_FADE_PX;
-        if (message.getBoundingClientRect().bottom - name.getBoundingClientRect().top > room) {
-          message.dataset.compact = "true";
-        }
-      }
-      publish();
-    };
+    const measure = publish;
     measure();
     const observer = new ResizeObserver(publish);
     observer.observe(dock);
@@ -119,6 +107,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       window.removeEventListener("resize", measure);
       root.classList.remove("welcome-dock-active");
       root.style.removeProperty("--welcome-dock-h");
+      root.style.removeProperty("scroll-padding-bottom");
     };
   }, [editMode, error]);
 
@@ -132,8 +121,12 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
       const dock = actionsRef.current;
       const dockHeight = dock && dock.dataset.dock !== "flow" ? dock.getBoundingClientRect().height : 0;
-      const bottom = root.clientHeight - dockHeight - PILL_ROOM_PX - PILL_FADE_PX;
-      // Start with the label, moving up only as far as the complete message requires.
+      // If validation released the dock, wait for the new cue to mount before
+      // scrolling. Otherwise it could reappear after that first scroll.
+      if (dockH === null || Math.abs(dockHeight - dockH) > 0.5) return;
+      const bottom = root.clientHeight - dockHeight;
+      // The V5 cue disappears on the first scroll; use that actual clear
+      // height to show the label and the complete message at their full size.
       const fieldTop = field.current.getBoundingClientRect().top;
       const messageBottom = firstNameErrorRef.current.getBoundingClientRect().bottom;
       window.scrollBy({ top: Math.max(Math.floor(fieldTop - top), Math.ceil(messageBottom - bottom)), behavior: "instant" });
@@ -144,7 +137,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     // At large text the field can be taller than the room above the bar: what went wrong comes first.
     field.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "nearest" });
     input.current?.focus({ preventScroll: true });
-  }, [error]);
+  }, [error, dockH]);
 
   useEffect(() => {
     if (!saveFailed) return;
@@ -198,8 +191,10 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
-    const outcome = decideHelperSave(fields, { emailRequired: emailLive, personFirstNameShown: emailLive });
+    if (busy || !loaded) return;
+    // Only the visible fields decide whether an off-state form is empty or valid.
+    const visible = emailLive ? fields : { ...fields, email: "", personFirstName: "" };
+    const outcome = decideHelperSave(visible, { emailRequired: emailLive, personFirstNameShown: emailLive });
     setSaveFailed(false);
     if (outcome.kind === "invalid") {
       setError({ name: outcome.nameMissing, email: outcome.emailBad, firstNameOnly: outcome.firstNameOnly });
@@ -208,16 +203,21 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     // Issue 390: while the saved helper could not be read, Save stays off until
     // both name and email are filled, and an empty Save never deletes.
     if (unreadable && outcome.kind !== "save") return;
-    if (unreadable && (!fields.name.trim() || !fields.email.trim())) return;
+    if (unreadable && (!fields.name.trim() || !(emailLive ? fields.email : fields.phone).trim())) return;
     setBusy(true);
     try {
       if (outcome.kind === "save") {
         // Round 2.4: the same address keeps the stored answer; a new one starts clean.
-        await saveHelperPreservingConsent(outcome.helper);
+        const saved = !emailLive && !unreadable ? {
+          ...outcome.helper,
+          email: fields.email,
+          ...(fields.personFirstName ? { personFirstName: fields.personFirstName } : {}),
+        } : outcome.helper;
+        await saveHelperPreservingConsent(saved);
         // Issue 328 PR (2): invite after a good Save with a new or changed
         // email. Fire and forget: saving never waits on it and never fails
         // because of it.
-        void ensureHelperInvite();
+        if (emailLive) void ensureHelperInvite();
       } else if (editMode && !unreadable) {
         await clearHelper();
       }
@@ -230,7 +230,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   };
 
   return (
-    <div className={styles.welcomeRoot}>
+    <div className={styles.welcomeRoot} data-v5-screen={editMode ? "" : undefined}>
       <div className={styles.welcomeScroll}>
         {editMode ? (
           <div className={styles.editWrap}>
@@ -282,8 +282,27 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                 ) : null}
               </div>
 
+              <div className={styles.field}>
+                <label htmlFor={phoneId}>{w.phoneLabel}</label>
+                <p id={phoneHintId} className={styles.hint} data-hint>
+                  {HINTS.phone}
+                </p>
+                <input
+                  id={phoneId}
+                  name="phone"
+                  type="tel"
+                  autoComplete="off"
+                  inputMode="tel"
+                  aria-describedby={describedBy(phoneHintId)}
+                  value={fields.phone}
+                  disabled={!loaded}
+                  onChange={(event) => update("phone")(event.target.value)}
+                />
+              </div>
+
+              {emailLive && (
               <div className={styles.field} ref={emailFieldRef}>
-                <label htmlFor={emailId}>{emailLive ? w.emailLabel : w.emailLabelOptional}</label>
+                <label htmlFor={emailId}>{w.emailLabel}</label>
                 <p id={emailHintId} className={styles.hint} data-hint>
                   {HINTS.email}
                 </p>
@@ -306,24 +325,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                   </p>
                 ) : null}
               </div>
-
-              <div className={styles.field}>
-                <label htmlFor={phoneId}>{w.phoneLabel}</label>
-                <p id={phoneHintId} className={styles.hint} data-hint>
-                  {HINTS.phone}
-                </p>
-                <input
-                  id={phoneId}
-                  name="phone"
-                  type="tel"
-                  autoComplete="off"
-                  inputMode="tel"
-                  aria-describedby={describedBy(phoneHintId)}
-                  value={fields.phone}
-                  disabled={!loaded}
-                  onChange={(event) => update("phone")(event.target.value)}
-                />
-              </div>
+              )}
 
               {emailLive ? (
                 <div className={styles.field}>
@@ -354,11 +356,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
               <span ref={formEndRef} className={styles.formEnd} aria-hidden="true" />
               </section>
 
-              {dockH === null ? null : dockH > 0 ? (
-                <MoreBelow key="pinned" target={formEndRef} dock={dockH} />
-              ) : (
-                <MoreBelow key="flow" target={saveRef} />
-              )}
+              {dockH !== null && <MoreBelow target={dockH > 0 ? formEndRef : flowEndRef} dockRef={actionsRef} v5 />}
+
 
               <div
                 className={styles.welcomeActions}
@@ -366,20 +365,19 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                 aria-label={w.actionsLabel}
                 data-testid="welcome-actions"
                 ref={actionsRef}
+                data-v5-page-dock=""
               >
-                <button
+                <Button kind="main"
                   ref={saveRef}
                   type="submit"
-                  className={styles.primaryBtn}
-                  disabled={!loaded || busy || (unreadable && (!fields.name.trim() || !fields.email.trim()))}
-                  aria-busy={busy}
+                  aria-disabled={!loaded || busy || (unreadable && (!fields.name.trim() || !(emailLive ? fields.email : fields.phone).trim())) || undefined}
+                  busyLabel={busy ? t.topBar.saving : undefined}
                   data-testid="welcome-save"
                 >
                   {w.save}
-                </button>
-                <Link
+                </Button>
+                <Button kind="plain"
                   href="/my-calls"
-                  className={styles.notNow}
                   data-testid="welcome-not-now"
                   onClick={(event) => {
                     // F14: during a save "Not now" stays enabled but does nothing: the save is
@@ -391,9 +389,10 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                     markFirstVisitDone();
                   }}
                 >
-                  {w.notNow}
-                </Link>
+                  {w.cancel}
+                </Button>
               </div>
+              {dockH === 0 && <span ref={flowEndRef} className={styles.flowEnd} aria-hidden="true" />}
             </form>
           </div>
         ) : (

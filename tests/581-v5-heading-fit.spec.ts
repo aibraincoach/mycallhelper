@@ -23,6 +23,49 @@ async function headingMetrics(page: Page, selector: string, word: string) {
 
 const setText = (page: Page, step: number) => page.evaluate(step => { document.documentElement.dataset.textStep = String(step); }, step);
 
+test("V5 long problem headings cap to the measured word with punctuation and never shrink below 100%", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 0, contrast: "normal" });
+  await page.goto("/problem?kind=b");
+  await expect(page.getByTestId("problem-title")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const pageHeading = '[data-testid="problem-page"] h1';
+  const cardHeading = '[data-testid="problem-title"]';
+  const initialPage = await headingMetrics(page, pageHeading, "something");
+  const initialCard = await headingMetrics(page, cardHeading, "microphone.");
+  expect(initialPage.font).toBe(34);
+  expect(initialCard.font).toBe(26);
+  let previousPage = initialPage.font, previousCard = initialCard.font;
+  for (const step of [1, 2, 3, 4]) {
+    await setText(page, step);
+    await expect.poll(async () => (await headingMetrics(page, pageHeading, "something")).font).toBeGreaterThanOrEqual(previousPage);
+    const heading = await headingMetrics(page, pageHeading, "something");
+    const card = await headingMetrics(page, cardHeading, "microphone.");
+    console.log("V5 heading fit", step, JSON.stringify({ heading, card }));
+    expect(heading.font).toBeGreaterThanOrEqual(previousPage);
+    expect(card.font).toBeGreaterThanOrEqual(previousCard);
+    expect(heading.lines).toBe(1);
+    expect(card.lines).toBe(1);
+    expect(heading.width).toBeLessThanOrEqual(heading.content + 0.5);
+    expect(card.width).toBeLessThanOrEqual(card.content + 0.5);
+    expect(heading.scroll).toBeLessThanOrEqual(heading.client + 1);
+    expect(card.scroll).toBeLessThanOrEqual(card.client + 1);
+    expect(heading.document).toBeLessThanOrEqual(heading.viewport);
+    if (step === 4) {
+      expect(heading.font).toBeLessThan(68);
+      expect(card.font).toBeLessThan(52);
+      expect(heading.content - heading.width).toBeLessThan(2);
+      expect(card.content - card.width).toBeLessThan(2);
+      await page.screenshot({ path: info.outputPath("problem-heading-fit-320x568-200.png"), animations: "disabled" });
+    }
+    previousPage = heading.font;
+    previousCard = card.font;
+  }
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect.poll(async () => (await headingMetrics(page, pageHeading, "something")).font).toBe(88);
+  await expect.poll(async () => (await headingMetrics(page, cardHeading, "microphone.")).font).toBe(52);
+});
+
 test("V5 a saved call's long title grows to its measured limit, refits on rename, and wraps at 100% when necessary", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
@@ -74,4 +117,47 @@ test("V5 fitting leaves already fitting titles and STOP unchanged while fixed bu
   await expect(warning.locator(".v5-stop-word")).toHaveCSS("font-size", "80px");
   await expect(warning.locator(".v5-stop-hangup")).toHaveCSS("font-size", "52px");
   expect(await page.getByTestId("i-hung-up").boundingBox()).toEqual(end);
+});
+
+test("V5 the first narrow 200% problem frames show the mark and fitted complete headings", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.addInitScript(() => {
+    const frames: { nameVisible: boolean; width: number; page: number; card: number; overflow: unknown[]; textSize: string | null }[] = [];
+    (window as any).__headingFrames = frames;
+    const sample = () => {
+      const title = document.querySelector('[data-testid="problem-page"] h1');
+      const card = document.querySelector('[data-testid="problem-title"]');
+      const brand = document.querySelector('[data-testid="top-bar-brand"]');
+      if (title && card && brand && getComputedStyle(document.documentElement).getPropertyValue("--text-scale").trim() === "2") {
+        const name = brand.querySelector('[data-testid="top-bar-title"]');
+        frames.push({ nameVisible: !!name?.getClientRects().length, width: document.documentElement.scrollWidth,
+          page: parseFloat(getComputedStyle(title).fontSize), card: parseFloat(getComputedStyle(card).fontSize),
+          textSize: (() => {
+            const trigger = document.querySelector('[data-testid="text-size-trigger"]');
+            if (!trigger) return null;
+            const pseudo = getComputedStyle(trigger, "::before").content;
+            return pseudo !== "none" && pseudo !== "normal" ? pseudo.replace(/^["']|["']$/g, "") : trigger.textContent;
+          })(),
+          overflow: [...document.querySelectorAll<HTMLElement>("body *")].filter(el => el.getBoundingClientRect().right > innerWidth + 0.5 && getComputedStyle(el).visibility === "visible").map(el => ({ tag: el.tagName, class: String(el.className), right: el.getBoundingClientRect().right })).slice(0, 15) });
+      }
+      if (frames.length < 10) requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.goto("/problem?kind=b");
+  await expect(page.getByTestId("problem-title")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => (window as any).__headingFrames.length)).toBe(10);
+  const frames = await page.evaluate(() => (window as any).__headingFrames);
+  console.log("First heading frames", JSON.stringify(frames));
+  for (const frame of frames) {
+    expect(frame.nameVisible).toBe(false);
+    expect(frame.textSize).toBe("Aa");
+    expect(frame.width).toBe(320);
+    expect(frame.page).toBeGreaterThanOrEqual(34);
+    expect(frame.page).toBeLessThan(68);
+    expect(frame.card).toBeGreaterThanOrEqual(26);
+    expect(frame.card).toBeLessThan(52);
+  }
 });

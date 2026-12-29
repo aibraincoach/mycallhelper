@@ -246,7 +246,7 @@ for (const width of [390, 1366]) {
     await expect(card.getByText("STOP", { exact:true })).toHaveCSS("color", "rgb(180, 35, 24)");
     const start = page.getByRole("button", { name:"Start a real call" });
     await expect(start).toHaveAttribute("data-v5-button", "main");
-    await expect(page.locator('[data-v5-button="main"]')).toHaveCount(1);
+    await expect(page.locator('[data-v5-button="main"]:visible')).toHaveCount(1);
     await page.screenshot({ path: info.outputPath(`saved-practice-${width}x844-100.png`), animations:"disabled" });
   });
 }
@@ -288,7 +288,7 @@ for (const broken of ["helper", "calls", "calls-before-first-visit", "both"] as 
     if (broken === "helper") {
       await expect(page.getByTestId("call-row")).toContainText("Saved call survives");
       await expect(page.getByTestId("helper-line")).toHaveText("Your person · I couldn't read who you savedChange");
-      await expect(page.getByTestId("helper-line")).toHaveAttribute("href", "/welcome?mode=edit");
+      await expect(page.getByTestId("helper-line")).toHaveAttribute("href", "/?mode=edit");
     } else {
       const card = page.getByTestId("calls-read-failed");
       await expect(card.getByRole("heading")).toHaveText("I couldn't read your calls");

@@ -60,6 +60,13 @@ export const fr: Messages = {
   },
 
   textControls: {
+    v5: {
+      preview: 'Voici la taille des mots.',
+      smaller: 'Plus petit', bigger: 'Plus grand',
+      step: (n: number) => `Taille ${n} sur 5`,
+      smallestReason: 'C’est la plus petite taille.', largestReason: 'C’est la plus grande taille.',
+      done: 'Terminé',
+    },
     triggerLabel: "Taille du texte, contraste et langue",
     aa: "Aa",
     textSize: "Taille du texte",
@@ -75,6 +82,7 @@ export const fr: Messages = {
   },
 
   welcome: {
+    cancel: 'Annuler',
     personTitle: "Qui dois-je vous dire d'appeler?",
     /** Warm boards (issue 236): the Welcome hero. Builder's Canadian French; flagged false until the reviewer passes it. */
     hero: {
@@ -765,6 +773,7 @@ export const fr: Messages = {
 
   /** Issue 283 / 279: builder draft Canadian French; flagged false until reviewed. */
   help: {
+    tryIt: 'Essayez',
     label: "Aide",
     title: "Questions",
     heading: "AIDE",

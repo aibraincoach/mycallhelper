@@ -392,6 +392,35 @@
 .v5Trigger:focus-visible { outline: none; box-shadow: var(--focus); }
 .v5Trigger:active { transform: none; }
 
+.v5Backdrop { position: fixed; inset: 0; z-index: 19; background: var(--c-ink); opacity: .4; }
+.v5Sheet { display: none; }
+.v5Sheet[data-open="true"] { position: fixed; z-index: 20; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; width: min(480px, calc(100vw - 2 * var(--s-2))); max-height: calc(100dvh - 2 * var(--s-2)); overflow: hidden; color: var(--c-ink); background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--r-card); font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
+.v5ScrollWrap { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; --more-fade: var(--c-card); }
+.v5Scroll { overflow-y: auto; min-height: 0; }
+.v5Content { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3); min-width: 0; }
+.v5Content > p:first-child { margin-bottom: var(--s-1); }
+.v5Stepper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+.v5Stepper button { width: 100%; }
+.v5Stepper button > span { display: inline-block; white-space: nowrap; }
+.v5Stepper[data-stacked="true"] { grid-template-columns: minmax(0, 1fr); }
+.v5Stepper button[data-limit] { background: var(--c-sunken); color: var(--c-muted); }
+.v5SizeValue { font-size: var(--t-small); line-height: calc(24 / 17); color: var(--c-muted); }
+.v5SizeValue:empty { min-height: 0; }
+.v5Contrast { display: flex; gap: var(--s-2); justify-content: space-between; align-items: center; border-top: 1px solid var(--c-line); margin-top: var(--s-2); padding-block: var(--s-2); font-weight: 700; }
+.v5Switch { display: inline-flex; align-items: center; justify-content: center; flex: none; background: none; border: 0; min-height: var(--h-button-bar); cursor: pointer; }
+.v5SwitchTrack { display: flex; width: 56px; height: 32px; border: 1.5px solid var(--c-control); border-radius: var(--r-control); padding: 3px; align-items: center; background: var(--c-card); }
+.v5SwitchThumb { width: 24px; height: 24px; border-radius: 50%; background: var(--c-muted); }
+.v5Switch[aria-checked="true"] .v5SwitchTrack { justify-content: flex-end; background: var(--c-accent); border-color: var(--c-accent); }
+.v5Switch[aria-checked="true"] .v5SwitchThumb { background: var(--c-card); }
+.v5Done { width: 100%; margin-top: var(--s-2); }
+.v5Sheet .languageRow { border-top: 1px solid var(--c-line); padding: var(--s-2) 0; gap: var(--s-1); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.v5Sheet .rowLabel, .v5Sheet .languageSelect { font: inherit; color: var(--c-ink); }
+.v5Sheet .languageSelect { background: var(--c-card); border: 1.5px solid var(--c-control); border-radius: var(--r-control); min-height: var(--h-button-bar); max-width: 100%; }
+@media (max-width: 699.98px) {
+  .v5Sheet[data-open="true"] { inset: auto 0 0; width: 100%; transform: none; max-height: calc(100dvh - var(--s-2)); border-radius: var(--r-card) var(--r-card) 0 0; }
+  .v5Content { padding: var(--s-3) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* The narrow large-text app header is mark + Help + Aa from its first
    paint, before the component has measured and set compact mode. */
 @media (max-width: 359.98px) {

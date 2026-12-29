@@ -527,7 +527,7 @@ export function MyCallsScreen() {
           </ol>
           {shortLarge && unpinSample && <div className={styles.inlineSample}>{sampleButton}</div>}
         </section>}
-        {showPerson && <Link href="/welcome?mode=edit" ref={personRowRef} className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : helperReadFailed ? "unreadable" : "false"}>
+        {showPerson && <Link href="/?mode=edit" ref={personRowRef} className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : helperReadFailed ? "unreadable" : "false"}>
           <span className={styles.personText}>
             {helper || helperReadFailed ? <span data-person-name-line="">
               <span className={styles.personLabel}>{m.v5.person} · </span>

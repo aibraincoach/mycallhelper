@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
+import { MoreBelow } from "@/components/MoreBelow";
 import styles from "./help.module.css";
 
 type HelpId = "start" | "stop" | "recorded" | "person" | "cost" | "cant-hear" | "who";
@@ -43,16 +44,15 @@ export function HelpScreen() {
   const q = h.items;
   const n = t.privacyNotice;
 
-  // Phone: one answer open at a time (or null when toggled shut). Laptop/iPad: active question.
-  const [openPhone, setOpenPhone] = useState<HelpId | null>("start");
-  const [activeWide, setActiveWide] = useState<HelpId>("start");
+  const endRef = useRef<HTMLSpanElement>(null);
+  const tryItRef = useRef<HTMLElement>(null);
+  const [openId, setOpenId] = useState<HelpId | null>("start");
 
   useEffect(() => {
     const sync = () => {
       const target = parseHash();
       if (target) {
-        setOpenPhone(target);
-        setActiveWide(target);
+        setOpenId(target);
       }
     };
     sync();
@@ -60,9 +60,8 @@ export function HelpScreen() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  const selectHash = (id: HelpId, openOnPhone: boolean) => {
-    setActiveWide(id);
-    setOpenPhone(openOnPhone ? id : null);
+  const selectHash = (id: HelpId, open: boolean) => {
+    setOpenId(open ? id : null);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `#${id}`);
     }
@@ -73,7 +72,6 @@ export function HelpScreen() {
     question: string;
     paragraphs: React.ReactNode[];
     cta?: { href: string; label: string; isSample?: boolean };
-    image: { src: string; isScreen?: boolean };
   }> = [
     {
       id: "start",
@@ -90,13 +88,11 @@ export function HelpScreen() {
         q.start.p3,
       ],
       cta: { href: "/demo", label: t.myCalls.trySample, isSample: true },
-      image: { src: "/brand/scene.svg" },
     },
     {
       id: "stop",
       question: q.stop.q,
       paragraphs: [q.stop.p1, q.stop.p2, q.stop.p3],
-      image: { src: "/brand/onboarding-stop.png", isScreen: true },
     },
     {
       id: "recorded",
@@ -105,7 +101,6 @@ export function HelpScreen() {
         q.recorded.p1, n.who, n.why, n.improve, q.recorded.p3,
         `${q.recorded.sayThisIntro}${t.format.quote(t.listening.advice.recordingLine)} ${t.welcome.sayThisNote}`,
       ],
-      image: { src: "/brand/scene.svg" },
     },
     {
       id: "person",
@@ -125,129 +120,57 @@ export function HelpScreen() {
         </>,
         q.person.p3,
       ],
-      cta: { href: "/welcome?mode=edit", label: h.addMyPerson },
-      image: { src: "/brand/scene.svg" },
+      cta: { href: "/?mode=edit", label: h.addMyPerson },
     },
     {
       id: "cost",
       question: q.cost.q,
       paragraphs: [q.cost.p1],
-      image: { src: "/brand/scene.svg" },
     },
     {
       id: "cant-hear",
       question: q.cantHear.q,
       paragraphs: [q.cantHear.p1, q.cantHear.p2],
-      image: { src: "/brand/scene.svg" },
     },
     {
       id: "who",
       question: q.whoMade.q,
       paragraphs: [q.whoMade.p1, q.whoMade.p2],
-      image: { src: "/brand/scene.svg" },
     },
   ];
 
-  const current = items.find((item) => item.id === activeWide) ?? items[0];
+  const startSample = () => {
+    primeDemoAudio();
+    rememberSampleStart(window.location.pathname);
+  };
 
   return (
-    <div className={styles.root} data-testid="help-screen">
-      {/* Phone (<900px): H1 "Questions" + one white sheet accordion, one answer open at a time. */}
-      <div className={styles.phoneOnly}>
-        <h1 className={styles.phoneTitle}>{h.title}</h1>
-        <div className={styles.sheet} data-testid="help-accordion">
-          {items.map((item) => {
-            const open = openPhone === item.id;
-            return (
-              <section key={item.id} id={item.id} className={styles.row} data-testid={`help-row-${item.id}`}>
-                <button
-                  type="button"
-                  className={styles.rowButton}
-                  aria-expanded={open}
-                  aria-controls={`help-panel-${item.id}`}
-                  data-testid={`help-q-${item.id}`}
-                  onClick={() => selectHash(item.id, !open)}
-                >
-                  <span className={styles.rowLabel}>{item.question}</span>
-                  <Chevron open={open} />
-                </button>
-                {open ? (
-                  <div id={`help-panel-${item.id}`} className={styles.panel} data-testid={`help-a-${item.id}`}>
-                    {item.paragraphs.map((p, idx) => (
-                      <p key={idx} className={styles.paragraph}>
-                        {p}
-                      </p>
-                    ))}
-                    {item.cta ? (
-                      <Link
-                        href={item.cta.href}
-                        className={styles.pill}
-                        data-testid={`help-cta-${item.id}`}
-                        onClick={item.cta.isSample ? () => { primeDemoAudio(); rememberSampleStart(window.location.pathname); } : undefined}
-                      >
-                        {item.cta.label}
-                      </Link>
-                    ) : null}
-                  </div>
-                ) : null}
-              </section>
-            );
-          })}
-        </div>
+    <div className={styles.root} data-v5-screen="" data-testid="help-screen">
+      <h1>{h.label}</h1>
+      <div className={styles.questions} data-testid="help-accordion">
+        {items.map(item => {
+          const open = openId === item.id;
+          return <section key={item.id} id={item.id} className={styles.row} data-testid={`help-row-${item.id}`}>
+            <button type="button" className={styles.rowButton} aria-expanded={open}
+              aria-controls={`help-panel-${item.id}`} data-testid={`help-q-${item.id}`}
+              onClick={() => selectHash(item.id, !open)}>
+              <span>{item.question}</span><Chevron open={open} />
+            </button>
+            <div hidden={!open} id={`help-panel-${item.id}`} className={styles.panel} data-testid={`help-a-${item.id}`}>
+              {item.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+              {item.cta && <Link href={item.cta.href} className={styles.textLink} data-testid={`help-cta-${item.id}`}
+                onClick={item.cta.isSample ? startSample : undefined}>{item.cta.label}</Link>}
+            </div>
+          </section>;
+        })}
       </div>
-
-      {/* Laptop & iPad (>=900px): 300px question rail left, active answer + picture card right. */}
-      <div className={styles.wideOnly}>
-        <nav className={styles.rail} aria-label={h.label} data-testid="help-nav">
-          <p className={styles.railHeading}>{h.heading}</p>
-          <ul role="list" className={styles.railList}>
-            {items.map((item) => {
-              const active = item.id === current.id;
-              return (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className={`${styles.railLink} ${active ? styles.railLinkActive : ""}`}
-                    aria-current={active ? "true" : undefined}
-                    data-testid={`help-nav-${item.id}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      selectHash(item.id, true);
-                    }}
-                  >
-                    {item.question}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        <article className={styles.article} data-testid="help-article" data-active={current.id}>
-          <h1 className={styles.articleTitle}>{current.question}</h1>
-          <div className={styles.articleBody}>
-            {current.paragraphs.map((p, idx) => (
-              <p key={idx} className={styles.articleParagraph}>
-                {p}
-              </p>
-            ))}
-          </div>
-          {current.cta ? (
-            <Link
-              href={current.cta.href}
-              className={styles.pill}
-              data-testid={`help-wide-cta-${current.id}`}
-              onClick={current.cta.isSample ? () => { primeDemoAudio(); rememberSampleStart(window.location.pathname); } : undefined}
-            >
-              {current.cta.label}
-            </Link>
-          ) : null}
-          <div className={`${styles.pictureCard} ${current.image.isScreen ? styles.pictureCardScreen : ""}`}>
-            <img className={styles.pictureImg} src={current.image.src} alt="" />
-          </div>
-          <p className={styles.stillStuck}>{h.stillStuck}</p>
-        </article>
-      </div>
+      <section className={styles.tryIt} ref={tryItRef}>
+        <h2>{h.tryIt}</h2>
+        <Link className={styles.textLink} href="/demo" data-testid="help-try-sample" onClick={startSample}>{t.myCalls.trySample}</Link>
+        <Link className={styles.textLink} href="/?mode=edit" data-testid="help-try-person">{t.myCalls.personAdd}</Link>
+        <span ref={endRef} className={styles.end} aria-hidden="true" />
+      </section>
+      <MoreBelow key={openId} target={endRef} dockRef={tryItRef} v5 />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { CallNotFound } from "./CallNotFound";
 import { canListen, microphonePermission } from "@/lib/listening/audio-source";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { markFirstVisitDone } from "@/lib/firstVisit";
+import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import {
   SUMMARY_SEND_FAILED,
@@ -142,6 +143,7 @@ export function CallScreen() {
   const sampleDockRef = useRef<HTMLDivElement>(null);
   const summaryEndRef = useRef<HTMLSpanElement>(null);
   const [sampleDockHeight, setSampleDockHeight] = useState(0);
+  const shortSaved = usePhoneBigText("(max-width: 1023.98px) and (max-height: 599.98px)");
 
   const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
   // Establish the viewport layout before the first saved-call frame. A
@@ -717,7 +719,7 @@ export function CallScreen() {
       root.style.removeProperty("--v5-sample-dock");
       root.style.removeProperty("scroll-padding-bottom");
     };
-  }, [call?.demo, helperReady, wideLayout]);
+  }, [call?.demo, helperReady, wideLayout, shortSaved]);
 
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
   if (!id) return <CallNotFound />;
@@ -941,7 +943,7 @@ export function CallScreen() {
           <h2>{s.v5.practiceTitle}</h2>
           <p>{shown === "ok" ? t.sampleEnd.realLine : <>{s.v5.practiceBefore}<strong className={shown === "stop" ? styles.stopWord : styles.carefulWord}>{shown === "stop" ? t.listening.v4.stop.word : t.listening.advice.careful.title}</strong>{s.v5.practiceAfter}</>}</p>
           </Card>
-          {helper === null && <div className={styles.sampleAdd}><p data-testid="sample-add-person-line">{t.sampleEnd.addPersonLine}</p><Link href="/welcome?mode=edit" data-call-action="sample-add-person" data-testid="sample-add-person">{t.sampleEnd.addPersonLink}</Link></div>}
+          {helper === null && <div className={styles.sampleAdd}><p data-testid="sample-add-person-line">{t.sampleEnd.addPersonLine}</p><Link href="/?mode=edit" data-call-action="sample-add-person" data-testid="sample-add-person">{t.sampleEnd.addPersonLink}</Link></div>}
         </div>
       ) : silent ? (
         <Card tone="plain" data-verdict="none" data-testid="verdict-card">
@@ -962,6 +964,10 @@ export function CallScreen() {
         </Card>
       );
   const verdictCard = holdCard(resultCard);
+  const practiceStart = call.demo && <div className={styles.practiceStart} ref={sampleDockRef}
+    data-v5-page-dock="" data-in-flow={shortSaved ? "true" : undefined}>
+    <Button kind="main" data-call-action="start-real-call" onClick={() => void startRealCall()}>{s.v5.startReal}</Button>
+  </div>;
   const secondaryFailure = <>
       {normalPending && <Card tone="plain" className={styles.failedCard} data-testid="summary-pending-save">
         <p role="status">{s.slowSavePending}</p>
@@ -988,6 +994,7 @@ export function CallScreen() {
     >
       {titleIsPhone ? <div className={styles.navigationRow} data-testid="saved-call-navigation">{backLink}{moreMenu}</div> : backLink}
       {titleIsPhone && verdictCard && <div className={styles.phoneTopCards} data-testid="phone-top-cards">{verdictCard}</div>}
+      {titleIsPhone && shortSaved && practiceStart}
 
       <div className={styles.titleRow}>
         {editingTitle ? (
@@ -1109,6 +1116,7 @@ export function CallScreen() {
       <div className={styles.columns}>
         {(wideLayout || tab === "summary" || !titleIsPhone) && <div className={styles.sections}>
       {!titleIsPhone && verdictCard}
+      {!titleIsPhone && shortSaved && practiceStart}
       {(wideLayout || tab === "summary") && (inlineWriting ? writingView : <>{ordinaryFailure}{secondaryFailure}</>)}
 
         {!summaryBusy && !silent && (wideLayout || tab === "summary") && <>
@@ -1204,8 +1212,8 @@ export function CallScreen() {
       <span className="visually-hidden" role="status">{summaryCompletionNotice}</span>
       {wordsFailureAnnouncement}
       <span ref={summaryEndRef} className={styles.summaryEnd} aria-hidden="true" />
-      {titleIsPhone && !showDeleteConfirm && <MoreBelow key={`${tab}:${shown}:${summaryBusy}:${showFailureBanner}:${wordsFailed}`} target={summaryEndRef} dock={sampleDockHeight} v5 />}
-      {call.demo && <div className={styles.practiceStart} ref={sampleDockRef}><Button kind="main" data-call-action="start-real-call" onClick={() => void startRealCall()}>{s.v5.startReal}</Button></div>}
+      {(titleIsPhone || (shortSaved && call.demo)) && !showDeleteConfirm && <MoreBelow key={`${tab}:${shown}:${summaryBusy}:${showFailureBanner}:${wordsFailed}`} target={summaryEndRef} dock={sampleDockHeight} dockRef={shortSaved ? (call.demo ? sampleDockRef : summaryEndRef) : undefined} v5 />}
+      {!shortSaved && practiceStart}
 
 
       {showDeleteConfirm ? (

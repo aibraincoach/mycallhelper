@@ -66,9 +66,9 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
       };
     });
 
-    const usualSize = await page.getByTestId("helper-form").evaluate((form) => getComputedStyle(form).fontSize);
-    const expectedSize = width === 320 && textStep === 4 ? "32px" : usualSize;
-    await expect(message).toHaveCSS("font-size", expectedSize);
+    const availableBottom = Math.min(pos.viewH, pos.actionsTop, pos.moreVisible ? pos.moreTop : pos.viewH);
+    console.log({ width, height, textStep, ...pos, availableBottom, fieldHeight: pos.alertBottom - pos.labelTop, availableHeight: availableBottom - pos.barBottom });
+    await expect(message).toHaveCSS("font-size", `${17 * (1 + textStep / 4)}px`);
     await expect(theirName).toHaveAttribute("aria-invalid", "true");
     await expect(firstName).not.toHaveAttribute("aria-invalid", "true");
     expect(await firstName.getAttribute("aria-describedby")).not.toContain(await message.getAttribute("id"));
@@ -87,12 +87,11 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
       expect(pos.nameBottom, "Their name above More below and its fade").toBeLessThanOrEqual(pos.moreTop + 0.5);
       expect(pos.alertBottom, "message above More below and its fade").toBeLessThanOrEqual(pos.moreTop + 0.5);
     }
-    const availableBottom = Math.min(pos.viewH, pos.actionsTop, pos.moreVisible ? pos.moreTop : pos.viewH);
-    console.log({ width, height, textStep, ...pos, availableBottom });
     // Measurements show that the whole field fits at every requested size.
     expect(pos.labelTop, "Their name label").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
     expect(pos.hintTop, "Their name example").toBeGreaterThanOrEqual(pos.barBottom - 0.5);
-    expect(pos.pinned).toBe(!(width === 320 && textStep >= 2));
+    // V5 Small text gives the 150% validation enough real height with the dock.
+    expect(pos.pinned).toBe(!(width === 320 && textStep === 4));
     await theirName.fill("Pat");
     await expect(message).toHaveCount(0);
     await expect(page.getByTestId("welcome-actions")).toHaveCSS("position", "fixed");

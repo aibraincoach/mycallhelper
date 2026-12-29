@@ -57,6 +57,13 @@ export const es: Messages = {
   },
 
   textControls: {
+    v5: {
+      preview: 'Así de grandes serán las palabras.',
+      smaller: 'Más pequeño', bigger: 'Más grande',
+      step: (n: number) => `Tamaño ${n} de 5`,
+      smallestReason: 'Este es el tamaño más pequeño.', largestReason: 'Este es el tamaño más grande.',
+      done: 'Listo',
+    },
     triggerLabel: "Tamaño del texto, contraste e idioma",
     aa: "Aa",
     textSize: "Tamaño del texto",
@@ -72,6 +79,7 @@ export const es: Messages = {
   },
 
   welcome: {
+    cancel: 'Cancelar',
     personTitle: "¿A quién le digo que llame?",
     /** Warm boards (issue 236): the Welcome hero. Builder's Spanish; flagged false until the reviewer passes it. */
     hero: {
@@ -760,6 +768,7 @@ export const es: Messages = {
 
   /** Issue 283 / 279: builder draft Spanish (usted); flagged false until reviewed. */
   help: {
+    tryIt: 'Pruébelo',
     label: "Ayuda",
     title: "Preguntas",
     heading: "AYUDA",

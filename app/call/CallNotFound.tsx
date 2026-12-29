@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
+import { Button } from "@/components/v5/Button";
 import { useT } from "@/lib/i18n/react";
 import { MoreBelow } from "@/components/MoreBelow";
 import { useBarFit } from "@/components/useBarFit";
@@ -17,13 +17,14 @@ export function CallNotFound() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
-  const buttonRef = useRef<HTMLAnchorElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const flowEndRef = useRef<HTMLSpanElement>(null);
   const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, []);
   // A tab stop only while the box scrolls itself; when everything fits, or the
   // page scrolls, it would do nothing. Kept while focused so focus is never lost.
   const [boxHeld, setBoxHeld] = useState(false);
   return (
-    <div className={styles.wrap} data-testid="call-not-found" ref={layoutRef}>
+    <div className={styles.wrap} data-testid="call-not-found" data-v5-screen="" ref={layoutRef}>
       <div
         className={styles.scroll}
         data-testid="call-not-found-scroll"
@@ -45,21 +46,17 @@ export function CallNotFound() {
         <span ref={endRef} className={styles.wordsEnd} aria-hidden="true" />
       </div>
       {fit === "pinned" ? (
-        <div className={styles.pillAnchor}>
-          <MoreBelow target={endRef} scroller={scrollRef} />
-        </div>
+        <MoreBelow target={endRef} scroller={scrollRef} v5 />
       ) : null}
-      <div className={styles.bar}>
-        <Link
+      <div className={styles.bar} ref={barRef} data-v5-page-dock="">
+        <Button kind="main"
           href="/my-calls"
-          className={styles.button}
           data-testid="call-not-found-go"
-          ref={buttonRef}
         >
           {c.goToMyCalls}
-        </Link>
+        </Button>
       </div>
-      {fit === "unpinned" ? <MoreBelow target={buttonRef} /> : null}
+      {fit === "unpinned" ? <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow target={flowEndRef} dockRef={barRef} v5 /></> : null}
     </div>
   );
 }

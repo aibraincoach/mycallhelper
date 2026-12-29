@@ -68,6 +68,13 @@ export const en = {
   },
 
   textControls: {
+    v5: {
+      preview: 'This is how big the words will be.',
+      smaller: 'Smaller', bigger: 'Bigger',
+      step: (n: number) => `Size ${n} of 5`,
+      smallestReason: 'This is the smallest size.', largestReason: 'This is the largest size.',
+      done: 'Done',
+    },
     triggerLabel: "Text size, contrast, and language",
     aa: "Aa",
     textSize: "Text size",
@@ -85,6 +92,7 @@ export const en = {
   },
 
   welcome: {
+    cancel: 'Cancel',
     /** Warm boards (issue 239, designer 05:41Z): the person screen title (Welcome edit mode). */
     personTitle: "Who should I tell you to call?",
     /** Warm boards (issue 236): the Welcome hero. Designer's words. */
@@ -832,6 +840,7 @@ export const en = {
 
   /** Issue 283 / 279: Help area with clickable questions (designer exact words, Q1-Q7). */
   help: {
+    tryIt: 'Try it',
     label: "Help",
     title: "Questions",
     heading: "HELP",
