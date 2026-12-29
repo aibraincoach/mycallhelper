@@ -117,7 +117,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
     // Issue 534: the first-name-only message sits under Their name, so the empty box and the message can both be in view.
     const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
-    if (error.firstNameOnly && field.current && input.current && firstNameErrorRef.current) {
+    const message = field.current?.querySelector<HTMLElement>('[role="alert"]');
+    if (field.current && input.current && message) {
       const root = document.documentElement;
       const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
       const dock = actionsRef.current;
@@ -129,7 +130,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
       // The V5 cue disappears on the first scroll; use that actual clear
       // height to show the label and the complete message at their full size.
       const fieldTop = field.current.getBoundingClientRect().top;
-      const messageBottom = firstNameErrorRef.current.getBoundingClientRect().bottom;
+      const messageBottom = message.getBoundingClientRect().bottom;
       window.scrollBy({ top: Math.max(Math.floor(fieldTop - top), Math.ceil(messageBottom - bottom)), behavior: "instant" });
       input.current.focus({ preventScroll: true });
       return;

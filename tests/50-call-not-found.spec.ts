@@ -76,10 +76,11 @@ test.describe("boards", () => {
         y: document.documentElement.scrollHeight - innerHeight,
       }));
       expect(scroll.x, "nothing scrolls sideways").toBe(0);
-      if (scroll.y > 1) await expect(page.getByTestId("more-below").getByRole("button", { includeHidden: true })).toBeVisible();
+      const go = page.getByTestId("call-not-found-go");
+      const hiddenAction = await go.evaluate(el => el.getBoundingClientRect().bottom > innerHeight + 1);
+      if (hiddenAction) await expect(page.getByTestId("more-below").getByRole("button", { includeHidden: true })).toBeVisible();
       fs.mkdirSync("proof/call-not-found", { recursive: true });
       await page.screenshot({ path: `proof/call-not-found/${id}.png` });
-      const go = page.getByTestId("call-not-found-go");
       await go.scrollIntoViewIfNeeded();
       await expect(go).toBeInViewport({ ratio: 0.99 });
     });

@@ -56,7 +56,7 @@ export function CallNotFound() {
           {c.goToMyCalls}
         </Button>
       </div>
-      {fit === "unpinned" ? <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow target={flowEndRef} dockRef={barRef} v5 /></> : null}
+      {fit !== "pinned" ? <><span ref={flowEndRef} className={styles.wordsEnd} aria-hidden="true" /><MoreBelow target={flowEndRef} dockRef={barRef} v5 /></> : null}
     </div>
   );
 }
