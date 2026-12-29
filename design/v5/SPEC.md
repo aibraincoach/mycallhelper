@@ -307,3 +307,7 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   Body 20px, "They said: “…”" (no box, no label in capitals; left out when the words weren't heard on the call,
   as #384); the helper email line if there is one; then the false alarm link. The caller's words also stay in
   the notes. "Your notes are still below." goes: the notes are on screen beside or under the card.
+- **Top bar during a call, 320px at 200%:** drop the mark first and keep the status words and "Aa". If it still
+  doesn't fit, the bar grows: the status moves to its own line under the row, full size, and the bar gets taller.
+  Never switch the status to a smaller size (text never shrinks as text size goes up). Screen readers always get
+  the full status.
