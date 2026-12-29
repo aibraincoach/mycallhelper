@@ -460,6 +460,11 @@ export const en = {
     },
     writing: "Writing your summary…",
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
+    slowSaveIntro: "I'm sorry — I couldn't write a summary of this call.",
+    slowSavePending: "I'm still saving what was said, so please keep this page open.",
+    slowSaveSaved: "Everything that was said is saved.",
+    wordsSaveFailed: "I'm sorry — I couldn't save all of this call on this device, so some of what was said may be missing. I couldn't write a summary.",
+    showSavedWords: "Show what I saved",
     failed: "I'm sorry — I couldn't write a summary of this call. Everything that was said is saved.",
     showEverythingSaid: "Show everything that was said",
     /** Issue 77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */

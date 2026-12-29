@@ -238,3 +238,93 @@ test('V5 summary waits ten seconds for the ending save and can retry without sen
   await expect.poll(()=>posts).toBe(1);
   await expect(page.getByTestId('call-title')).toHaveText('Saved summary');
 });
+
+for (const outcome of ["saved", "length-failed", "words-failed-stop", "words-failed-calm"] as const) {
+  test(`V5 saved-call slow save message reflects actual ${outcome} state in place`, async ({ page }, info) => {
+    test.setTimeout(55_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routeChecks(page, sampleReply);
+    let posts = 0;
+    await page.route("**/api/summary", route => {
+      posts++;
+      return route.fulfill({ json: { ok: true, title: "Recorded", about: ["All the words"], verdict: "stop", reasons: [], todo: [] } });
+    });
+    await openScripted(page, { helper: SARAH });
+    await say(page, SAMPLE_LINES[0]);
+    const warning = outcome !== "words-failed-calm";
+    if (warning) {
+      await say(page, SAMPLE_LINES[4]);
+      await expect(page.getByTestId("status-stop")).toBeVisible();
+    } else {
+      await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+    }
+    await holdSaveCompletion(page);
+    const wordsFailed = outcome.startsWith("words-failed");
+    const missing = "These words cannot be saved on this device.";
+    if (wordsFailed) {
+      await page.evaluate(missing => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, key) {
+          if (this.name === "calls" && value.fullText?.includes(missing)) throw new DOMException("Forced transcript write failure", "QuotaExceededError");
+          return put.call(this, value, key);
+        };
+      }, missing);
+      await say(page, missing);
+    }
+    await page.getByTestId(warning ? "i-hung-up" : "stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await page.waitForTimeout(650);
+    await page.getByTestId("after-open").click();
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 16000 });
+    const card = page.getByTestId("summary-failed-card");
+    await expect(card).toBeVisible({ timeout: 14000 });
+    const status = card.getByTestId("summary-save-status");
+    await expect(status).toHaveText("I'm still saving what was said, so please keep this page open.");
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(card.getByTestId("show-everything-said")).toBeVisible();
+    await expect(card.getByTestId("summary-save-retry")).toBeVisible();
+    const before = await card.getByTestId("summary-save-retry").boundingBox();
+    await page.screenshot({ path: info.outputPath("summary-save-pending-390x844.png") });
+    if (outcome === "length-failed") {
+      await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, key) {
+          if (this.name === "calls" && value.length > 0) throw new DOMException("Forced length write failure", "QuotaExceededError");
+          return put.call(this, value, key);
+        };
+      });
+    }
+    await page.evaluate(() => (window as any).__releaseSaves());
+    if (!wordsFailed) {
+      await expect(status).toHaveText("Everything that was said is saved.");
+      expect(posts).toBe(0);
+      await expect(card.getByTestId("show-everything-said")).toBeVisible();
+      await expect(card.getByTestId("summary-save-retry")).toBeVisible();
+      expect((await card.getByTestId("summary-save-retry").boundingBox())!.y).toBeCloseTo(before!.y, 0);
+      await page.screenshot({ path: info.outputPath(`summary-save-${outcome}-390x844.png`) });
+      if (outcome === "length-failed") {
+        await card.getByTestId("summary-save-retry").click();
+        await expect.poll(() => posts).toBe(1);
+      }
+      return;
+    }
+    await expect(card).toContainText("I'm sorry — I couldn't save all of this call on this device, so some of what was said may be missing. I couldn't write a summary.");
+    await expect(card.getByRole("button", { name: "Show what I saved" })).toHaveAttribute("data-v5-button", "plain");
+    await expect(card.getByTestId("summary-save-retry")).toHaveCount(0);
+    expect(posts).toBe(0);
+    if (warning) {
+      const warningCard = page.getByTestId("verdict-card");
+      await expect(warningCard).toHaveAttribute("data-verdict", "stop");
+      expect((await warningCard.boundingBox())!.y).toBeLessThan((await card.boundingBox())!.y);
+    } else await expect(page.locator('[data-verdict="ok"]')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`summary-save-${outcome}-390x844.png`) });
+    await card.getByRole("button", { name: "Show what I saved" }).click();
+    await expect(page.getByTestId("saved-full-text")).toContainText(SAMPLE_LINES[0]);
+    await expect(page.getByTestId("saved-full-text")).not.toContainText(missing);
+    await page.getByTestId("top-bar-back").click();
+    await expect(page.getByTestId("call-row-label").first()).toHaveText(warning ? "STOP" : "Not checked");
+    await page.getByTestId("call-row").first().click();
+    await expect(page.getByTestId("summary-failed-card")).toContainText("I couldn't save all of this call");
+    expect(posts).toBe(0);
+  });
+}

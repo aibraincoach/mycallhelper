@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import { waitForEndingSave } from "@/lib/listening/finish-call";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { getEndingSave, subscribeEndingSaves, waitForEndingSave } from "@/lib/listening/finish-call";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
@@ -98,7 +98,12 @@ export function CallScreen() {
   const id = params.get("id");
   const writingParam = params.get("writing") === "1";
 
-  const [call, setCall] = useState<CallRecord | null | undefined>(undefined);
+  const [storedCall, setCall] = useState<CallRecord | null | undefined>(undefined);
+  const endingSave = useSyncExternalStore(subscribeEndingSaves, () => getEndingSave(id), () => getEndingSave(null));
+  const wordsFailed = endingSave.status === "words-failed";
+  const call = useMemo(() => storedCall && endingSave.status === "words-failed"
+    ? { ...storedCall, ...endingSave.outcome, checked: false, checkedUpTo: 0, summaryFailed: true }
+    : storedCall, [storedCall, endingSave]);
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   // Issue 536: the helper read has finished, whether it worked or not.
   const [helperReadId, setHelperReadId] = useState<string | null>(null);
@@ -252,7 +257,7 @@ export function CallScreen() {
       return;
     }
     let active = true;
-    void refresh(id);
+    void refresh(id).catch(() => { if (active) setCall(null); });
     void getHelper()
       .then((h) => {
         if (!active) return;
@@ -302,13 +307,13 @@ export function CallScreen() {
       // Do not send the summary request until those writes have settled.
       const saved = await waitForEndingSave(id);
       if (cancelled) return;
-      if (!saved) {
-        setSlowSaveFailedId(id);
+      if (saved.status !== "saved") {
+        if (saved.status === "pending") setSlowSaveFailedId(id);
         finish();
         return;
       }
       // The first read while the save was pending may have been stale.
-      const record = await getCall(id);
+      const record = await getCall(id).catch(() => undefined);
       if (cancelled) return;
       setCall(record ?? null);
       if (!record) {
@@ -508,7 +513,7 @@ export function CallScreen() {
     router.push("/allow-microphone");
   };
 
-  const showWriting = !!id && !slowSaveFailed && (writing || (!!call && helperReady &&
+  const showWriting = !!id && !slowSaveFailed && !wordsFailed && (writing || (!!call && helperReady &&
     writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed));
   useEffect(() => {
     if (showWriting) {
@@ -558,29 +563,48 @@ export function CallScreen() {
   }
 
 
-  if (slowSaveFailed && !call) {
-    return <div className={`${styles.failed} ${styles.failedCard}`} data-v5-screen="" data-testid="summary-failed-card">
-      <p className={styles.failedText} data-testid="summary-failed">{s.failed}</p>
-      <Button kind="plain" data-testid="summary-save-retry" onClick={retrySlowSave}>{t.problems.tryAgain}</Button>
+  const slowSaveMessage = <div className={styles.failedText} data-testid="summary-failed">
+    <p>{s.slowSaveIntro}</p>
+    <div className={styles.saveStatus} data-placeholder={s.slowSavePending}>
+      <p aria-live="polite" aria-atomic="true" data-testid="summary-save-status">{endingSave.status === "saved" ? s.slowSaveSaved : s.slowSavePending}</p>
+    </div>
+  </div>;
+  if (wordsFailed && !call) {
+    const shown = shownVerdict(endingSave.outcome);
+    const warning = verdictCopy(endingSave.outcome, t);
+    return <div className={styles.summary} data-v5-screen="" data-testid="call-summary">
+      {shown !== "ok" && <Card tone={shown} data-testid="verdict-card" data-verdict={shown}><h2>{warning.heading}</h2><p>{warning.body}</p></Card>}
+      <Card tone="plain" data-testid="summary-failed-card" className={styles.failedCard}>
+        <p aria-live="polite" data-testid="summary-failed">{s.wordsSaveFailed}</p>
+        <Button kind="plain" onClick={() => { if (id) void refresh(id).catch(() => {}).finally(() => setTab("full")); }}>{s.showSavedWords}</Button>
+        {tab === "full" && <p>{t.callNotFound.text}</p>}
+      </Card>
     </div>;
+  }
+  if (slowSaveFailed && !call) {
+    return <Card tone="plain" data-v5-screen="" data-testid="summary-failed-card" className={styles.failedCard}>
+      {slowSaveMessage}
+      <Button kind="plain" data-testid="summary-save-retry" onClick={retrySlowSave}>{t.problems.tryAgain}</Button>
+    </Card>;
   }
   if (call === null) return <CallNotFound />;
   if (call === undefined || (!helperReady && !slowSaveFailed)) return null;
 
-  const showFailureBanner = slowSaveFailed || call.summaryFailed || (!call.title && call.fullText.length > 0);
+  const showFailureBanner = !wordsFailed && (slowSaveFailed || call.summaryFailed || (!call.title && call.fullText.length > 0));
   const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
   const shown = shownVerdict(call);
   // Issue 420: the app heard no words, so the call never looks safe — but only
   // when the stored verdict is "ok"; a saved warning always shows.
-  const silent = shown === "ok" && heardNothing(call);
+  const silent = !wordsFailed && shown === "ok" && heardNothing(call);
   // Issue 378: words heard, but neither a check nor the summary answered: the white
   // "I couldn't check this call" card, never the green "No warning signs". While the summary
   // is being written (showWriting returns above), no verdict card shows at all.
-  const unchecked = uncheckedCall(call, showWriting);
+  const unchecked = (wordsFailed && shown === "ok") || uncheckedCall(call, showWriting);
   // A check answered, then later words were not checked, and the summary failed.
   const partly = partlyChecked(call, showWriting);
   const openEverythingSaid = () => {
+    if (slowSaveFailed && id && endingSave.status === "saved") void refresh(id).catch(() => {});
     if (wideLayout) {
       transcriptHeadingRef.current?.focus();
       return;
@@ -618,16 +642,16 @@ export function CallScreen() {
       {/* Issue 420: the old "I didn't hear anything" banner is gone for these
           calls, or the heading below would say it twice. */}
       {showFailureBanner && (slowSaveFailed || (!silent && !unchecked && !partly)) ? (
-        <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
-          <p className={styles.failedText} data-testid="summary-failed">
-            {nothingHeard && !slowSaveFailed ? s.nothingHeard : s.failed}
-          </p>
+        <Card tone="plain" className={styles.failedCard} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
+          {slowSaveFailed ? slowSaveMessage : <p className={styles.failedText} data-testid="summary-failed">
+            {nothingHeard ? s.nothingHeard : s.failed}
+          </p>}
           {!nothingHeard && tab === "summary" ? (
-            // #77 R4 (design/failed-summary): the words stay on their own tab.
-            <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />
+            slowSaveFailed ? <Button kind="main" data-testid="show-everything-said" onClick={openEverythingSaid}>{s.showEverythingSaid}</Button>
+              : <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />
           ) : null}
           {slowSaveFailed && <Button kind="plain" data-testid="summary-save-retry" onClick={retrySlowSave}>{t.problems.tryAgain}</Button>}
-        </div>
+        </Card>
       ) : null}
 
       <div className={styles.titleRow}>
@@ -750,7 +774,7 @@ export function CallScreen() {
               </button>
               {menuOpen ? (
                 <div className={styles.menu} role="menu" aria-label={s.more} data-testid="call-menu">
-                  <button
+                  {!wordsFailed && <button
                     type="button"
                     role="menuitem"
                     ref={firstMenuItemRef}
@@ -763,10 +787,11 @@ export function CallScreen() {
                     }}
                   >
                     {reading ? s.stopReading : s.readAloud}
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     role="menuitem"
+                    ref={wordsFailed ? firstMenuItemRef : undefined}
                     className={styles.menuItem}
                     data-testid="change-name"
                     onClick={startRename}
@@ -777,7 +802,7 @@ export function CallScreen() {
                       Issue 378: none for an unchecked call either (the email would say no warning signs). */}
                   {/* Issue 328 PR (2): no button to email the summary while waiting or after a
                       no; the round 2 (b) sentence for that state stands there instead. */}
-                  {!call.demo &&
+                  {!call.demo && !wordsFailed &&
                   helperCanEmail &&
                   !summaryEmailSent &&
                   emailLive &&
@@ -834,7 +859,7 @@ export function CallScreen() {
 
       <div className={styles.columns}>
         <div className={styles.sections}>
-      {call.demo ? (
+      {wordsFailed && shown === "ok" ? null : call.demo ? (
         <div data-testid="practice-bar"><Card tone="plain" data-testid="verdict-card" data-verdict={shown}>
           <h2>{s.v5.practiceTitle}</h2>
           <p>{shown === "ok" ? t.sampleEnd.realLine : <>{s.v5.practiceBefore}<strong className={shown === "stop" ? styles.stopWord : styles.carefulWord}>{shown === "stop" ? t.listening.v4.stop.word : t.listening.advice.careful.title}</strong>{s.v5.practiceAfter}</>}</p>
@@ -847,7 +872,7 @@ export function CallScreen() {
           <p>{s.noWords.line}</p>
           <p data-testid="silent-tip">{s.noWords.tip}</p>
         </Card>
-      ) : unchecked || partly ? (
+      ) : !wordsFailed && (unchecked || partly) ? (
         <Card tone="plain" data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
           <h2>{partly ? s.uncheckedPartly.heading : s.unchecked.heading}</h2>
           <p>{s.unchecked.line}</p>
@@ -859,6 +884,10 @@ export function CallScreen() {
           <p>{shown === "stop" && call.hungUp && verdict.hungUpExtra ? `${verdict.body} ${verdict.hungUpExtra}` : verdict.body}</p>
         </Card>
       )}
+      {wordsFailed && <Card tone="plain" data-testid="summary-failed-card" className={styles.failedCard}>
+        <p aria-live="polite" data-testid="summary-failed">{s.wordsSaveFailed}</p>
+        <Button kind="plain" onClick={openEverythingSaid}>{s.showSavedWords}</Button>
+      </Card>}
 
         {!silent && (wideLayout || tab === "summary") && <>
           {showWarnings ? (
@@ -918,7 +947,7 @@ export function CallScreen() {
               ) : null}
             </section>
           ) : null}
-          {call.about.length ? (
+          {!wordsFailed && call.about.length ? (
             <section className={styles.section}>
               <h2>{s.v5.aboutTitle}</h2>
               <ul>

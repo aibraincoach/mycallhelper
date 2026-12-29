@@ -25,3 +25,11 @@ test("finishCall waits for pending writes before length", async () => {
   await done;
   expect(order).toEqual(["finish", "write", "length"]);
 });
+test("the pending-write tracker distinguishes missing words from other write failures", async () => {
+  const pending = createPendingWrites();
+  await pending.track(Promise.reject(new Error("note or metadata write")));
+  expect(pending.wordsFailed).toBe(false);
+  await pending.track(Promise.reject(new Error("transcript write")), undefined, "words");
+  await pending.track(Promise.resolve());
+  expect(pending.wordsFailed).toBe(true);
+});

@@ -536,7 +536,7 @@ export function ListeningScreen() {
           setSegments(segmentsRef.current);
           setPartial("");
           // Write-through per piece: a reload or crash loses at most this piece.
-          void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved);
+          void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved, "words");
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock runs from the first words.
@@ -967,7 +967,14 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
-      trackEndingSave(call.id, saveDone);
+      trackEndingSave(call.id, saveDone, () => {
+        if (!writesRef.current.wordsFailed) return null;
+        const outcome = { ...callOutcome(levelRef.current), checked: false, checkedUpTo: 0 };
+        // Best effort using existing fields. The in-page outcome remains the
+        // authority even if this device cannot write the warning/unchecked state.
+        void setCallOutcome(call.id, { ...outcome, summaryFailed: true }).catch(() => {});
+        return outcome;
+      });
       // The last-check result must be visible as soon as it is known, even
       // while storage is still saving the call.
       if (waitingForLastWords) {

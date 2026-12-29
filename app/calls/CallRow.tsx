@@ -1,5 +1,7 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+import { getEndingSave, subscribeEndingSaves } from "@/lib/listening/finish-call";
 import type { CallRecord } from "@/lib/db";
 import { localeOf } from "@/lib/i18n";
 import { formatClockTime } from "@/lib/time/clock";
@@ -13,9 +15,11 @@ import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
 
 export function CallRow({ call }: { call: CallRecord }) {
   const t = useT();
-  const shown = shownVerdict(call);
-  const silent = shown === "ok" && heardNothing(call);
-  const unchecked = uncheckedCall(call) || partlyChecked(call);
+  const ending = useSyncExternalStore(subscribeEndingSaves, () => getEndingSave(call.id), () => getEndingSave(null));
+  const failedWords = ending.status === "words-failed";
+  const shown = shownVerdict(failedWords ? ending.outcome : call);
+  const silent = !failedWords && shown === "ok" && heardNothing(call);
+  const unchecked = shown === "ok" && (failedWords || uncheckedCall(call) || partlyChecked(call));
   const label = silent ? t.myCalls.verdict.none : unchecked ? t.myCalls.verdict.notChecked
     : shown === "stop" ? t.listening.v4.stop.word : verdictLabel(shown, t).text;
   return <ListRow href={`/call?id=${encodeURIComponent(call.id)}`} linkTestId="call-row" statusTestId="call-row-label"
