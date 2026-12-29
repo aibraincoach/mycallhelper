@@ -11,7 +11,7 @@
 .titleError { color: var(--c-stop); font-size: var(--t-small); font-weight: 700; }
 .metaRow { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: calc(-1 * var(--s-1)); }
 .metaRow > div:first-child { min-width: 0; }
-.metaLine { color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
+.metaLine { font-variant-numeric: tabular-nums; color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
 .moreWrap { position: relative; flex: none; }
 .moreButton { min-height: var(--h-button-bar); font-weight: 700; color: var(--c-ink); text-decoration: none; }
 .moreFace { white-space: nowrap; }
@@ -20,7 +20,9 @@
 .menuItem:hover { background: var(--c-sunken); }
 .menuDanger { color: var(--c-stop); }
 .menuRule { border-top: 1px solid var(--c-line); }
-.emailArea, .emailedChip { display: inline; }
+.emailArea { display: inline; }
+.emailedChip { display: inline-flex; align-items: baseline; font-size: inherit; color: inherit; max-width: 100%; }
+.emailedChip svg { flex: none; align-self: center; }
 .failedCard { display: flex; flex-direction: column; gap: var(--s-1); align-items: flex-start; color: var(--c-ink); }
 .failedText { font-weight: 700; }
 .saveStatus { display: grid; }
@@ -56,7 +58,7 @@
 .carefulWord { color: var(--c-careful-tag); }
 .sampleAdd { margin-top: var(--s-2); }
 .practiceStart { display: flex; }
-.deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: var(--v5-card-padding); background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow-y: auto; }
+.deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-width: none; max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: 0; background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow: hidden; }
 .deleteDialog::backdrop { background: var(--c-ink); opacity: .5; }
 .deleteDialogActions { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); margin-top: var(--s-3); }
 @media (min-width: 1024px) { .columns { grid-template-columns: 520px minmax(0, 1fr); } }
@@ -65,3 +67,15 @@
   .practiceStart { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; justify-content: center; padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--c-line); background: var(--c-card); }
 }
 @media (max-width: 599.98px) { .summary { gap: var(--s-2); } .titleActions { flex-direction: column-reverse; } }
+
+.summaryEnd { height: 1px; width: 1px; }
+@media (max-width: 399.98px) { .title { font-size: min(var(--t-display-phone), 56px); } }
+
+.navigationRow { display: flex; align-items: center; justify-content: space-between; gap: var(--s-1); }
+.navigationRow .backLink { min-height: var(--h-button-bar); display: inline-flex; align-items: center; }
+.phoneTopCards { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+
+.deleteDialog[open] { display: flex; flex-direction: column; }
+.deleteDialogWrap { position: relative; min-height: 0; display: flex; flex-direction: column; }
+.deleteDialogScroll { overflow-y: auto; min-height: 0; padding: var(--v5-card-padding); }
+.navigationRow .backLink, .navigationRow .moreButton { font-size: var(--t-small); line-height: calc(24 / 17); font-weight: 700; }

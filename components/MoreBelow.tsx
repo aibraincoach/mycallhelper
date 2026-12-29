@@ -22,7 +22,7 @@ const MIN_ROOM_PX = 56;
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
  * the border, in the box's own background; the border keeps its full strength.
  */
-export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; over?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
+export function MoreBelow({ target, scroller, dock = 0, panel, over = false, v5 = false }: { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] }) {
   const words = useT().pageScroll.moreBelow;
   const box = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLButtonElement>(null);
@@ -96,7 +96,7 @@ export function MoreBelow({ target, scroller, dock = 0, panel, over = false }: {
   };
 
   return (
-    <div ref={box} className={styles.moreBelow} data-shown={shown} data-in-box={scroller ? "true" : undefined} style={dock ? ({ "--dock": `${dock}px` } as CSSProperties) : undefined} data-testid="more-below" aria-hidden="true">
+    <div ref={box} className={styles.moreBelow} data-shown={shown} data-v5-more={v5 || undefined} data-in-box={scroller ? "true" : undefined} style={dock ? ({ "--dock": `${dock}px` } as CSSProperties) : undefined} data-testid="more-below" aria-hidden="true">
       <button
         ref={pill}
         type="button"

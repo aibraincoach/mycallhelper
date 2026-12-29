@@ -967,7 +967,7 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
-      trackEndingSave(call.id, saveDone, () => {
+      trackEndingSave(call.id, saveDone, callOutcome(levelRef.current), !call.demo, () => {
         if (!writesRef.current.wordsFailed) return null;
         const outcome = { ...callOutcome(levelRef.current), checked: false, checkedUpTo: 0 };
         // Best effort using existing fields. The in-page outcome remains the

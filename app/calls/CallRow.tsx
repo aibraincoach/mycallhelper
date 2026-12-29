@@ -17,13 +17,14 @@ export function CallRow({ call }: { call: CallRecord }) {
   const t = useT();
   const ending = useSyncExternalStore(subscribeEndingSaves, () => getEndingSave(call.id), () => getEndingSave(null));
   const failedWords = ending.status === "words-failed";
-  const shown = shownVerdict(failedWords ? ending.outcome : call);
-  const silent = !failedWords && shown === "ok" && heardNothing(call);
+  const pending = ending.status === "pending";
+  const shown = shownVerdict(ending.status !== "saved" ? ending.outcome : call);
+  const silent = !pending && !failedWords && shown === "ok" && heardNothing(call);
   const unchecked = shown === "ok" && (failedWords || uncheckedCall(call) || partlyChecked(call));
   const label = silent ? t.myCalls.verdict.none : unchecked ? t.myCalls.verdict.notChecked
     : shown === "stop" ? t.listening.v4.stop.word : verdictLabel(shown, t).text;
   return <ListRow href={`/call?id=${encodeURIComponent(call.id)}`} linkTestId="call-row" statusTestId="call-row-label"
     title={unbrokenNumbers(listTitle(call, t))}
     meta={t.time.v5RowMeta(formatClockTime(new Date(call.startTime), localeOf(t)), Math.max(1, Math.round(call.length / 60)))}
-    status={{ tone: silent || unchecked ? "not-checked" : shown, label, verdict: silent ? "none" : unchecked ? "unchecked" : shown }} />;
+    status={pending && shown === "ok" ? { tone: "not-checked", label: t.myCalls.v5.saving, verdict: "saving" } : { tone: silent || unchecked ? "not-checked" : shown, label, verdict: silent ? "none" : unchecked ? "unchecked" : shown }} />;
 }

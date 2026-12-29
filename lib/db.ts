@@ -13,6 +13,7 @@ import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
 import { isQuoteInText } from "./server/scam-check/rules";
 import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
+import { forgetEndingSave, hasEndingSave } from "./listening/finish-call";
 import { canResumeCall } from "./listening/active-call";
 
 export type Verdict = "ok" | "careful" | "stop";
@@ -256,6 +257,7 @@ export async function deleteUnfinishedSamples(options: { keepId?: string; olderT
   const tx = db.transaction(CALLS, "readwrite");
   for (const c of doomed) tx.objectStore(CALLS).delete(c.id);
   await txDone(tx);
+  for (const call of doomed) forgetEndingSave(call.id);
   return doomed.map((c) => c.id);
 }
 
@@ -264,11 +266,12 @@ export async function deleteCall(id: string): Promise<void> {
   const tx = db.transaction(CALLS, "readwrite");
   tx.objectStore(CALLS).delete(id);
   await txDone(tx);
+  forgetEndingSave(id);
 }
 
 /** Issue 394: a call still going in another tab is left alone. */
 export function callIsStillRunning(call: CallRecord, now: number): boolean {
-  return call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
+  return !hasEndingSave(call.id) && call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
 }
 
 /** Issue 394: delete every saved call that is not still running. Helper and settings stay. */
@@ -277,12 +280,15 @@ export async function deleteAllCalls(now = Date.now()): Promise<void> {
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const raw = await requestResult(store.getAll() as IDBRequest<CallRecord[]>);
+  const deleted: string[] = [];
   for (const item of raw) {
     const call = normalizeCall(item);
     if (callIsStillRunning(call, now)) continue;
     store.delete(call.id);
+    deleted.push(call.id);
   }
   await txDone(tx);
+  for (const id of deleted) forgetEndingSave(id);
 }
 
 /**

@@ -89,8 +89,9 @@ async function holdSaveCompletion(page: import('@playwright/test').Page) {
         descriptor.set!.call(this,(event:Event) => { held.push(() => fn.call(transaction,event)); });
       },
     });
+    (window as any).__restoreSaveNotifications = () => Object.defineProperty(IDBTransaction.prototype,'oncomplete',descriptor);
     (window as any).__releaseSaves = () => {
-      Object.defineProperty(IDBTransaction.prototype,'oncomplete',descriptor);
+      (window as any).__restoreSaveNotifications();
       for (const release of held.splice(0)) release();
     };
   });
@@ -239,7 +240,7 @@ test('V5 summary waits ten seconds for the ending save and can retry without sen
   await expect(page.getByTestId('call-title')).toHaveText('Saved summary');
 });
 
-for (const outcome of ["saved", "length-failed", "words-failed-stop", "words-failed-calm"] as const) {
+for (const outcome of ["saved", "length-failed", "words-failed-stop", "words-failed-calm", "saved-calm"] as const) {
   test(`V5 saved-call slow save message reflects actual ${outcome} state in place`, async ({ page }, info) => {
     test.setTimeout(55_000);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -251,7 +252,7 @@ for (const outcome of ["saved", "length-failed", "words-failed-stop", "words-fai
     });
     await openScripted(page, { helper: SARAH });
     await say(page, SAMPLE_LINES[0]);
-    const warning = outcome !== "words-failed-calm";
+    const warning = outcome !== "words-failed-calm" && outcome !== "saved-calm";
     if (warning) {
       await say(page, SAMPLE_LINES[4]);
       await expect(page.getByTestId("status-stop")).toBeVisible();
@@ -281,8 +282,13 @@ for (const outcome of ["saved", "length-failed", "words-failed-stop", "words-fai
     const status = card.getByTestId("summary-save-status");
     await expect(status).toHaveText("I'm still saving what was said, so please keep this page open.");
     await expect(status).toHaveAttribute("aria-live", "polite");
-    await expect(card.getByTestId("show-everything-said")).toBeVisible();
-    await expect(card.getByTestId("summary-save-retry")).toBeVisible();
+    await expect(card.getByTestId("show-everything-said")).toHaveAttribute("data-v5-button", "plain");
+    await expect(card.getByTestId("summary-save-retry")).toHaveAttribute("data-v5-button", "plain");
+    await expect(card.getByTestId("summary-failed")).toHaveCSS("font-weight", "400");
+    expect((await card.boundingBox())!.y).toBeLessThan((await page.getByTestId("call-title").boundingBox())!.y);
+    if (warning) expect((await page.getByTestId("verdict-card").boundingBox())!.y).toBeLessThan((await card.boundingBox())!.y);
+    else await expect(page.getByTestId("verdict-card")).toHaveCount(0);
+    await expect(page.getByTestId("show-everything-said")).toHaveCount(1);
     const before = await card.getByTestId("summary-save-retry").boundingBox();
     await page.screenshot({ path: info.outputPath("summary-save-pending-390x844.png") });
     if (outcome === "length-failed") {
@@ -300,7 +306,9 @@ for (const outcome of ["saved", "length-failed", "words-failed-stop", "words-fai
       expect(posts).toBe(0);
       await expect(card.getByTestId("show-everything-said")).toBeVisible();
       await expect(card.getByTestId("summary-save-retry")).toBeVisible();
-      expect((await card.getByTestId("summary-save-retry").boundingBox())!.y).toBeCloseTo(before!.y, 0);
+      if (warning) expect((await card.getByTestId("summary-save-retry").boundingBox())!.y).toBeCloseTo(before!.y, 0);
+      else await expect(page.getByTestId("verdict-card")).toBeVisible();
+      await expect(page.getByTestId("show-everything-said")).toHaveCount(1);
       await page.screenshot({ path: info.outputPath(`summary-save-${outcome}-390x844.png`) });
       if (outcome === "length-failed") {
         await card.getByTestId("summary-save-retry").click();
@@ -326,5 +334,246 @@ for (const outcome of ["saved", "length-failed", "words-failed-stop", "words-fai
     await page.getByTestId("call-row").first().click();
     await expect(page.getByTestId("summary-failed-card")).toContainText("I couldn't save all of this call");
     expect(posts).toBe(0);
+  });
+}
+
+async function failTranscriptPiece(page: import('@playwright/test').Page, marker: string) {
+  await page.evaluate(marker => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === "calls" && value.fullText?.includes(marker)) throw new DOMException("Forced word write failure", "QuotaExceededError");
+      return put.call(this, value, key);
+    };
+  }, marker);
+}
+
+/**
+ * Substitute one actual word write with a deferred commit. Keep the app's original
+ * transaction completion pending until that commit finishes. Other DB reads are
+ * real, and must see only the earlier words while the deferred write is held.
+ */
+async function deferWordCommit(page: import("@playwright/test").Page, marker: string) {
+  await page.evaluate(marker => {
+    const put = IDBObjectStore.prototype.put;
+    const descriptor = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
+    let delayed: { tx: IDBTransaction; id: string; segment: { at: number; text: string }; complete?: () => void } | undefined;
+    IDBObjectStore.prototype.put = function(value, key) {
+      if (!delayed && this.name === "calls" && value.fullText?.endsWith(marker)) {
+        delayed = { tx: this.transaction, id: value.id, segment: value.segments.at(-1) };
+        // Don't write the new words to storage yet.
+        return this.get(value.id);
+      }
+      return put.call(this, value, key);
+    };
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
+      configurable: true,
+      get() { return descriptor.get!.call(this); },
+      set(fn: ((this: IDBTransaction, event: Event) => unknown)|null) {
+        if (delayed?.tx !== this || !fn) return descriptor.set!.call(this, fn);
+        descriptor.set!.call(this, (event: Event) => {
+          delayed!.complete = () => fn.call(this, event);
+          (window as any).__deferredReady = true;
+        });
+      },
+    });
+    (window as any).__releaseSaves = async () => {
+      if (!delayed?.complete) throw new Error("Deferred write has not started");
+      Object.defineProperty(IDBTransaction.prototype, "oncomplete", descriptor);
+      IDBObjectStore.prototype.put = put;
+      const { tx, id, segment, complete } = delayed;
+      await new Promise<void>((resolve, reject) => {
+        const write = tx.db.transaction("calls", "readwrite");
+        const store = write.objectStore("calls");
+        const request = store.get(id);
+        request.onsuccess = () => {
+          const record = request.result;
+          if (!record) return;
+          put.call(store, { ...record, fullText: `${record.fullText} ${segment.text}`, segments: [...record.segments, segment] });
+        };
+        write.oncomplete = () => resolve();
+        write.onabort = write.onerror = () => reject(write.error);
+      });
+      complete();
+    };
+  }, marker);
+}
+
+for (const outcome of ["laptop-saved", "phone-words-failed"] as const) {
+  test(`V5 open transcript refreshes in place after an actual delayed commit: ${outcome}`, async ({ page }) => {
+    test.setTimeout(50_000);
+    const phone = outcome === "phone-words-failed";
+    await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1366, height: 768 });
+    await routeChecks(page, sampleReply);
+    await openScripted(page, { helper: SARAH });
+    const id = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+    await say(page, SAMPLE_LINES[0]); await say(page, SAMPLE_LINES[4]);
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    const marker = "A really late committed sentence.";
+    await deferWordCommit(page, marker);
+    await say(page, marker);
+    await expect.poll(() => page.evaluate(() => (window as any).__deferredReady)).toBe(true);
+    if (phone) {
+      await failTranscriptPiece(page, "Missing final sentence.");
+      await say(page, "Missing final sentence.");
+    }
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await page.waitForTimeout(650); await page.getByTestId("after-open").click();
+    await expect(page.getByTestId("summary-save-status")).toContainText("still saving", { timeout: 15000 });
+    const focus = phone ? page.getByRole("button", { name: "Everything said", exact: true }) : page.getByTestId("call-more");
+    if (phone) await focus.click(); else await focus.focus();
+    const words = page.getByTestId("saved-full-text");
+    await expect(words).toBeVisible();
+    await expect(words).not.toContainText(marker);
+    expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id))?.fullText, id)).not.toContain(marker);
+    const scroll = await page.evaluate(() => window.scrollY);
+    await page.evaluate(() => (window as any).__releaseSaves());
+    await expect(words).toContainText(marker);
+    if (phone) {
+      await expect(words).not.toContainText("Missing final sentence.");
+      await expect(page.getByTestId("summary-failed-card")).toContainText("I couldn't save all of this call");
+    } else await expect(page.getByTestId("summary-save-status")).toHaveText("Everything that was said is saved.");
+    await expect(focus).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scroll, 0);
+  });
+}
+
+for (const scenario of ["help-saved", "my-calls-pending", "my-calls-missing-words", "my-calls-summary-fails"] as const) {
+  test.describe(scenario, () => {
+    if (scenario === "my-calls-summary-fails") test.use({ allowedConsoleErrors: [/^Failed to load resource: the server responded with a status of 503 \(Service Unavailable\)$/] });
+  test(`V5 owed summary from ${scenario} uses complete stored words only, once`, async ({ page }, info) => {
+    test.setTimeout(55_000);
+    await page.setViewportSize(scenario === "help-saved" ? { width: 1366, height: 768 } : { width: 390, height: 844 });
+    await routeChecks(page, sampleReply);
+    const inputs: string[] = [];
+    await page.route("**/api/summary", route => {
+      inputs.push(String(route.request().postDataJSON().text));
+      if (scenario === "my-calls-summary-fails") return route.fulfill({ status: 503, json: { ok: false, error: "service_unavailable" } });
+      return route.fulfill({ json: { ok: true, title: "Complete summary", about: ["All the words"], verdict: "ok", reasons: [], todo: [] } });
+    });
+    await openScripted(page, { helper: SARAH });
+    const id = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+    const marker = "These are the last words of the call.";
+    if (scenario === "my-calls-pending") await deferWordCommit(page, marker);
+    else await holdSaveCompletion(page);
+    if (scenario === "my-calls-missing-words") await failTranscriptPiece(page, marker);
+    await say(page, marker);
+    if (scenario === "my-calls-pending") await expect.poll(() => page.evaluate(() => (window as any).__deferredReady)).toBe(true);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    await page.getByTestId(scenario === "help-saved" ? "top-bar-help" : "top-bar-brand").click();
+    if (scenario === "help-saved") {
+      await expect(page).toHaveURL(/\/help$/, { timeout: 15000 });
+      await page.evaluate(() => (window as any).__releaseSaves());
+      await expect.poll(() => page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id))?.length, id)).toBeGreaterThan(0);
+      await page.getByTestId("top-bar-my-calls").click();
+    }
+    await expect(page).toHaveURL(/\/my-calls$/, { timeout: 15000 });
+    const callRow = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`));
+    await expect(callRow).toBeVisible();
+    if (scenario !== "help-saved") {
+      await expect(callRow.getByTestId("call-row-label")).toHaveText("Saving…");
+      await expect(callRow.getByTestId("call-row-label")).toHaveCSS("color", "rgb(90, 87, 80)");
+      await expect(callRow.getByTestId("call-row-label").locator('[class*="statusDot"]')).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath("my-calls-saving-row.png"), animations: "disabled" });
+    }
+    await callRow.click();
+    if (scenario !== "help-saved") {
+      await expect(page.getByTestId("summary-pending-save")).toBeVisible();
+      await expect(page.locator('[data-verdict="ok"]')).toHaveCount(0);
+      if (await page.getByTestId("call-more").isVisible()) {
+        await page.getByTestId("call-more").click();
+        await expect(page.getByTestId("email-helper")).toHaveCount(0);
+        await expect(page.getByTestId("menu-read-aloud")).toHaveCount(0);
+        await page.keyboard.press("Escape");
+      }
+      expect(inputs).toHaveLength(0);
+      await page.evaluate(() => (window as any).__releaseSaves());
+    }
+    if (scenario === "my-calls-missing-words") {
+      await expect(page.getByTestId("summary-failed-card")).toContainText("I couldn't save all of this call");
+      expect(inputs).toHaveLength(0);
+      await page.getByTestId("top-bar-back").click();
+      await expect(callRow.getByTestId("call-row-label")).toHaveText("Not checked");
+      await callRow.click();
+      await expect(page.getByTestId("summary-failed-card")).toContainText("I couldn't save all of this call");
+      expect(inputs).toHaveLength(0);
+    } else if (scenario === "my-calls-summary-fails") {
+      await expect(page.getByTestId("call-writing")).toHaveCount(0);
+      await expect.poll(() => page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id))?.summaryFailed, id)).toBe(true);
+      expect(inputs).toHaveLength(1);
+      expect(inputs[0]).toContain(marker);
+      await page.getByTestId("top-bar-back").click();
+      await expect(callRow).toBeVisible();
+      await callRow.click();
+      await expect(page.getByTestId("call-title")).toBeVisible();
+      expect(inputs).toHaveLength(1);
+    } else {
+      await expect(page.getByTestId("call-title")).toHaveText("Complete summary");
+      expect(inputs).toHaveLength(1);
+      expect(inputs[0]).toContain(marker);
+      await page.getByTestId("top-bar-back").click();
+      await expect(callRow).toContainText("Complete summary");
+      await callRow.click();
+      await expect(page.getByTestId("call-title")).toHaveText("Complete summary");
+      expect(inputs).toHaveLength(1);
+    }
+  });
+  });
+}
+
+for (const mode of ["single", "all-pending"] as const) {
+  test(`V5 deletion clears in-page warning evidence and cannot be undone by a late ${mode} save`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routeChecks(page, sampleReply);
+    let summaries = 0;
+    await page.route("**/api/summary", route => { summaries++; return route.fulfill({ json: {ok:true,title:"No resurrected call",about:[],verdict:"ok",reasons:[],todo:[]} }); });
+    await openScripted(page, { helper: null });
+    const id = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
+    await say(page, SAMPLE_LINES[0]); await say(page, SAMPLE_LINES[4]);
+    await expect(page.getByTestId("status-stop")).toBeVisible();
+    if (mode === "all-pending") await holdSaveCompletion(page);
+    const missing = "These transcription words were not saved.";
+    await failTranscriptPiece(page, missing); await say(page, missing);
+    await page.getByTestId("i-hung-up").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    if (mode === "single") {
+      await page.waitForTimeout(650); await page.getByTestId("after-open").click();
+      await expect(page.getByTestId("summary-failed-card")).toContainText("I couldn't save all of this call");
+      // Keep an identical prior SPA history entry so Back can revisit a deleted URL.
+      await page.evaluate(() => { history.pushState(history.state, "", location.href); (window as any).__samePage = true; });
+      await page.getByTestId("call-more").click(); await page.getByTestId("delete-call").click();
+      await page.getByTestId("delete-confirm").click();
+      await expect(page).toHaveURL(/\/my-calls$/);
+    } else {
+      await page.getByTestId("top-bar-brand").click();
+      await expect(page).toHaveURL(/\/my-calls$/, { timeout: 15000 });
+      const row = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`));
+      await expect(row.getByTestId("call-row-label")).toHaveText("STOP");
+      await row.click();
+      await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "stop");
+      await page.getByTestId("top-bar-back").click();
+      await page.evaluate(async () => {
+        (window as any).__restoreSaveNotifications();
+        (window as any).__samePage = true;
+        await (window as any).__myCallHelperDb.putCall({ id:"still-running", startTime:new Date().toISOString(), length:0, title:"Still running", about:[], notes:[], fullText:"", verdict:"ok", reasons:[], todoStates:{}, falseAlarm:false, hungUp:false });
+      });
+      await page.getByTestId("delete-all-calls").click(); await page.getByTestId("delete-all-confirm").click();
+      await expect(page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`))).toHaveCount(0);
+      await page.evaluate(() => (window as any).__releaseSaves());
+      expect(await page.evaluate(() => (window as any).__myCallHelperDb.getCall("still-running"))).toBeTruthy();
+    }
+    await expect.poll(() => page.evaluate(id => (window as any).__myCallHelperDb.getCall(id), id)).toBeUndefined();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/call\?id=/);
+    expect(await page.evaluate(() => (window as any).__samePage)).toBe(true);
+    await expect(page.getByTestId("call-not-found")).toBeVisible();
+    await expect(page.getByTestId("verdict-card")).toHaveCount(0);
+    await expect(page.getByTestId("summary-failed-card")).toHaveCount(0);
+    expect(summaries).toBe(0);
+    expect(await page.evaluate(id => (window as any).__myCallHelperDb.getCall(id), id)).toBeUndefined();
   });
 }

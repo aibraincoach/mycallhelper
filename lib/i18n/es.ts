@@ -245,11 +245,15 @@ export const es: Messages = {
 
   myCalls: {
     v5: {
-      person: "Su persona de confianza: ",
+      person: "Su persona de confianza",
+      personUnreadable: "No pude leer a quién guardó",
       waiting: "esperando su respuesta",
       yes: "dijo que sí",
       no: "dijo que no",
       emptyTitle: "Todavía no hay llamadas",
+      readFailedTitle: "No pude leer sus llamadas",
+      readFailed: "Es posible que sigan en este dispositivo. Por favor, inténtelo de nuevo.",
+      saving: "Guardando…",
       search: "Buscar",
       close: "Cerrar",
       add: "Agregar",

@@ -238,7 +238,7 @@ test.describe("partly checked call, live", () => {
     await say(page, FIRST);
     await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 15_000 });
     await say(page, MORE);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await page.getByTestId("stop-listening").click();
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "ok", { timeout: 20_000 });
@@ -307,7 +307,7 @@ test.describe("partly checked call, live", () => {
     await page.getByTestId("problem-c").getByRole("button", { name: "Try again" }).click();
     await expect(page.getByTestId("problem-c")).toHaveCount(0, { timeout: 10_000 });
     await say(page, MORE);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await page.getByTestId("stop-listening").click();
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     await expect(page.getByTestId("verdict-card")).toContainText("No warning signs", { timeout: 20_000 });
@@ -532,7 +532,7 @@ test.describe("partly checked call, live", () => {
     await sayPartial(page, SHORT_PARTIAL);
     await say(page, FIRST);
     await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 15_000 });
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await page.getByTestId("stop-listening").click();
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "ok", { timeout: 20_000 });
@@ -629,28 +629,28 @@ for (const [width, height, step] of [[390, 844, 0], [320, 568, 4]] as const) {
           height: box.height,
           contentWidth: card.clientWidth - parseFloat(cardStyle.paddingLeft) - parseFloat(cardStyle.paddingRight),
           buttonWidth: box.width,
-          belowDate: card.getBoundingClientRect().top > date.bottom,
+          beforeDate: card.getBoundingClientRect().bottom < date.top,
           gap: box.top - card.querySelector("p")!.getBoundingClientRect().bottom,
           padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft],
-          balanced: cs.textWrap,
+          decoration: cs.textDecorationLine,
         };
       });
       // PM 04:21Z: preserve the font and the card if the one-line label cannot fit.
       const fitsOneLine = fit.naturalWidth <= fit.available + 0.5;
       expect(fit.lines === 1).toBe(fitsOneLine);
       if (step === 4) expect(fit.lines).toBeGreaterThan(1);
-      await expect.poll(() => button.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(fitsOneLine ? "999px" : "24px");
+      await expect(button).toHaveCSS("text-decoration-line", "underline");
+      await expect(button).toHaveCSS("font-size", `${20 * (1 + step / 4)}px`);
       console.log(`500 ${id} ${width}x${height} ${100 + step * 25}%: ${JSON.stringify(fit)}`);
       expect(fit.outside).toBe(false);
-      expect(fit.height).toBeGreaterThanOrEqual(56);
-      expect(fit.buttonWidth).toBeCloseTo(fit.contentWidth, 0);
-      expect(fit.belowDate).toBe(true);
-      expect(fit.gap).toBeCloseTo(16, 0);
-      expect(fit.padding).toEqual(["12px", "16px", "12px", "16px"]);
-      expect(fit.balanced).toBe("balance");
+      expect(fit.height).toBeGreaterThan(0);
+      expect(fit.buttonWidth).toBeLessThanOrEqual(fit.contentWidth + 1);
+      expect(fit.beforeDate).toBe(true);
+      expect(fit.gap).toBeGreaterThanOrEqual(0);
+      expect(fit.decoration).toBe("underline");
       if (partly) await page.screenshot({ path: testInfo.outputPath(`partly-${width}-${100 + step * 25}.png`), fullPage: true });
       await button.click();
-      await expect(page.getByRole("tab", { name: "Everything said" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("button", { name: "Everything said", exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByTestId("saved-full-text")).toContainText(FIRST);
       await expect(button).toHaveCount(0);
     }

@@ -71,3 +71,15 @@
   border: var(--sc-border-width) solid var(--color-ink);
   background: var(--color-page);
 }
+
+.moreBelow[data-v5-more] { --more-fade: var(--c-page); }
+.moreBelow[data-v5-more] .pill {
+  min-height: var(--h-button-bar);
+  border: 1.5px solid var(--c-control);
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-family: var(--font);
+  font-size: var(--t-small);
+  line-height: calc(24 / 17);
+  font-weight: 700;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import { getEndingSave, subscribeEndingSaves, waitForEndingSave } from "@/lib/listening/finish-call";
+import { claimEndingSummary, finishEndingSummary, getEndingSave, subscribeEndingSaves, waitForEndingSave } from "@/lib/listening/finish-call";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { readSummaryAloud } from "@/lib/call/read-aloud";
@@ -10,6 +10,7 @@ import { formatCallFacts } from "@/lib/calls/format-facts";
 import { HelperEmailStatus } from "@/components/HelperEmailStatus";
 import { Button } from "@/components/v5/Button";
 import { Card } from "@/components/v5/Card";
+import { MoreBelow } from "@/components/MoreBelow";
 import { sampleReturnStore } from "@/lib/listening/sample-return";
 import { SavedTabs } from "@/components/SavedTabs";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
@@ -101,9 +102,15 @@ export function CallScreen() {
   const [storedCall, setCall] = useState<CallRecord | null | undefined>(undefined);
   const endingSave = useSyncExternalStore(subscribeEndingSaves, () => getEndingSave(id), () => getEndingSave(null));
   const wordsFailed = endingSave.status === "words-failed";
-  const call = useMemo(() => storedCall && endingSave.status === "words-failed"
-    ? { ...storedCall, ...endingSave.outcome, checked: false, checkedUpTo: 0, summaryFailed: true }
-    : storedCall, [storedCall, endingSave]);
+  const pendingWords = endingSave.status === "pending";
+  const incompleteWords = pendingWords || wordsFailed;
+  const call = useMemo(() => {
+    if (!storedCall || endingSave.status === "saved") return storedCall;
+    const outcome = { ...storedCall, ...endingSave.outcome };
+    return endingSave.status === "words-failed"
+      ? { ...outcome, checked: false, checkedUpTo: 0, summaryFailed: true }
+      : outcome;
+  }, [storedCall, endingSave]);
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   // Issue 536: the helper read has finished, whether it worked or not.
   const [helperReadId, setHelperReadId] = useState<string | null>(null);
@@ -120,6 +127,8 @@ export function CallScreen() {
   const [wideLayout, setWideLayout] = useState(false);
   const transcriptHeadingRef = useRef<HTMLHeadingElement>(null);
   const sampleDockRef = useRef<HTMLDivElement>(null);
+  const summaryEndRef = useRef<HTMLSpanElement>(null);
+  const [sampleDockHeight, setSampleDockHeight] = useState(0);
 
   const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
   useEffect(() => {
@@ -180,6 +189,7 @@ export function CallScreen() {
   const firstMenuItemRef = useRef<HTMLButtonElement>(null);
   // Slice 52 F13: the title takes focus when the summary replaces "Writing your summary…".
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const verdictHeadingRef = useRef<HTMLHeadingElement>(null);
   // Slice 52 F5: focus goes to the sent line, or back to the Email button after a failure.
   const emailButtonRef = useRef<HTMLButtonElement>(null);
   const emailSentRef = useRef<HTMLSpanElement>(null);
@@ -194,6 +204,8 @@ export function CallScreen() {
   const [deleteError, setDeleteError] = useState(false);
   const deleteTextId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const deleteScrollRef = useRef<HTMLDivElement>(null);
+  const deleteEndRef = useRef<HTMLSpanElement>(null);
   // Slice 25 (issue 104) and slice 52 F6: the delete confirm takes focus on "Keep it"; Escape or
   // "Keep it" closes it and focus goes back to the More button that opened the menu (issue 282).
   const keepRef = useRef<HTMLButtonElement>(null);
@@ -243,9 +255,13 @@ export function CallScreen() {
   // F13: when the summary replaces "Writing your summary…", focus goes to its title.
   const shownWritingRef = useRef(false);
 
+  const readGeneration = useRef(0);
+  const currentId = useRef(id);
+  currentId.current = id;
   const refresh = useCallback(async (callId: string) => {
+    const generation = ++readGeneration.current;
     const record = await getCall(callId);
-    setCall(record ?? null);
+    if (currentId.current === callId && generation === readGeneration.current) setCall(record ?? null);
     return record;
   }, []);
 
@@ -257,7 +273,7 @@ export function CallScreen() {
       return;
     }
     let active = true;
-    void refresh(id).catch(() => { if (active) setCall(null); });
+    void refresh(id).catch(() => { if (active && currentId.current === id) setCall(null); });
     void getHelper()
       .then((h) => {
         if (!active) return;
@@ -289,8 +305,27 @@ export function CallScreen() {
     };
   }, []);
 
+  // A normal saved-call route waits in the pending view, then claims its
+  // one owed summary. An explicit writing route keeps its existing deadline.
+  const normalSaveSettled = !writingParam && saveRetryId !== id && !pendingWords;
+  const previousEnding = useRef({ id, result: endingSave });
   useEffect(() => {
-    if (!id || (!writingParam && saveRetryId !== id) || summaryStarted.current === id) return;
+    const previous = previousEnding.current;
+    previousEnding.current = { id, result: endingSave };
+    if (!id || previous.id !== id || previous.result === endingSave ||
+        endingSave.status === "pending" || endingSave.summary === "writing") return;
+    void refresh(id).catch(() => {});
+  }, [id, endingSave, refresh]);
+
+  useEffect(() => {
+    if (!id || summaryStarted.current === id) return;
+    const current = getEndingSave(id);
+    const explicit = writingParam || saveRetryId === id;
+    if (!explicit && (!normalSaveSettled || current.summary !== "owed")) return;
+    if (current.summary === "writing" || current.summary === "done") {
+      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`);
+      return;
+    }
     summaryStarted.current = id;
     setWriting(true);
     let cancelled = false;
@@ -300,11 +335,9 @@ export function CallScreen() {
       finished = true;
       setWriting(false);
       setSaveRetryId(null);
-      router.replace(`/call?id=${encodeURIComponent(id)}`);
+      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`);
     };
     void (async () => {
-      // The ending screen can navigate before a slow write has completed.
-      // Do not send the summary request until those writes have settled.
       const saved = await waitForEndingSave(id);
       if (cancelled) return;
       if (saved.status !== "saved") {
@@ -312,7 +345,6 @@ export function CallScreen() {
         finish();
         return;
       }
-      // The first read while the save was pending may have been stale.
       const record = await getCall(id).catch(() => undefined);
       if (cancelled) return;
       setCall(record ?? null);
@@ -320,37 +352,44 @@ export function CallScreen() {
         finish();
         return;
       }
-      if (!record.fullText.trim()) {
-        await markSummaryFailed(id);
-        if (!cancelled) await refresh(id);
+      // Do not revive a deleted call or issue a duplicate request on another
+      // opening while the first request is still running.
+      const trackedSummary = saved.summary === "owed";
+      if (trackedSummary && !claimEndingSummary(id)) {
         finish();
         return;
       }
-      const inCallVerdict = record.verdict;
-      const result = await requestSummary(record.fullText, record.lang ?? "en");
-      if (result.ok) {
-        await applySummary(
-          id,
-          {
-            title: result.title,
-            about: result.about,
-            verdict: result.verdict,
-            reasons: result.reasons,
-            todo: result.todo,
-          },
-          inCallVerdict,
-        );
-      } else {
-        await markSummaryFailed(id);
+      try {
+        if (!record.fullText.trim()) {
+          await markSummaryFailed(id);
+        } else {
+          const inCallVerdict = record.verdict;
+          const result = await requestSummary(record.fullText, record.lang ?? "en");
+          if (result.ok) {
+            await applySummary(id, {
+              title: result.title,
+              about: result.about,
+              verdict: result.verdict,
+              reasons: result.reasons,
+              todo: result.todo,
+            }, inCallVerdict);
+          } else {
+            await markSummaryFailed(id);
+          }
+        }
+      } catch {
+        await markSummaryFailed(id).catch(() => {});
+      } finally {
+        if (trackedSummary) finishEndingSummary(id);
       }
-      if (!cancelled) await refresh(id);
+      if (!cancelled) await refresh(id).catch(() => {});
       finish();
     })();
     return () => {
       cancelled = true;
       if (!finished && summaryStarted.current === id) summaryStarted.current = null;
     };
-  }, [id, refresh, router, writingParam, saveRetryId]);
+  }, [id, refresh, router, writingParam, saveRetryId, normalSaveSettled]);
 
   // Issue 180: leave the name editor; focus goes back to the More button (issue 282).
   const endTitleEdit = () => {
@@ -513,7 +552,7 @@ export function CallScreen() {
     router.push("/allow-microphone");
   };
 
-  const showWriting = !!id && !slowSaveFailed && !wordsFailed && (writing || (!!call && helperReady &&
+  const showWriting = !!id && !slowSaveFailed && !wordsFailed && (writing || endingSave.summary === "writing" || (normalSaveSettled && endingSave.summary === "owed" && summaryStarted.current !== id) || (!!call && helperReady &&
     writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed));
   useEffect(() => {
     if (showWriting) {
@@ -523,17 +562,19 @@ export function CallScreen() {
     if (shownWritingRef.current && call) {
       shownWritingRef.current = false;
       // Issue 204: a failed summary puts focus on its failure card, which comes before the title.
-      (failedCardRef.current ?? uncheckedCardRef.current ?? titleRef.current)?.focus();
+      const warning = titleIsPhone && shownVerdict(call) !== "ok" ? verdictHeadingRef.current : null;
+      (warning ?? failedCardRef.current ?? uncheckedCardRef.current ?? titleRef.current)?.focus({ preventScroll: titleIsPhone });
     }
-  }, [showWriting, call]);
+  }, [showWriting, call, titleIsPhone]);
 
   useLayoutEffect(() => {
     const dock = sampleDockRef.current;
-    if (!dock) return;
+    if (!dock) { setSampleDockHeight(0); return; }
     const root = document.documentElement;
     const update = () => {
       const pinned = getComputedStyle(dock).position === "fixed";
       const height = pinned ? dock.getBoundingClientRect().height : 0;
+      setSampleDockHeight(height);
       root.style.setProperty("--v5-sample-dock", `${height}px`);
       root.style.scrollPaddingBottom = `${height}px`;
     };
@@ -550,6 +591,19 @@ export function CallScreen() {
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
   if (!id) return <CallNotFound />;
 
+  if (endingSave.status === "pending" && !writingParam && !slowSaveFailed && saveRetryId !== id) {
+    const shown = shownVerdict(endingSave.outcome);
+    const warning = verdictCopy(endingSave.outcome, t);
+    return <div className={styles.summary} data-v5-screen="" data-testid="call-summary">
+      <Link className={styles.backLink} href="/my-calls" data-testid="top-bar-back">‹ {t.topBar.myCalls}</Link>
+      {shown !== "ok" && <Card tone={shown} data-testid="verdict-card" data-verdict={shown}><h2>{warning.heading}</h2><p>{warning.body}</p></Card>}
+      <Card tone="plain" data-testid="summary-pending-save">
+        <p role="status">{s.slowSavePending}</p>
+      </Card>
+      <h1 className={styles.title}>{storedCall?.title || t.myCalls.untitled}</h1>
+    </div>;
+  }
+
   if (showWriting) {
     return (
       // F13: a status region, so "Writing your summary…" is announced when it appears.
@@ -563,7 +617,7 @@ export function CallScreen() {
   }
 
 
-  const slowSaveMessage = <div className={styles.failedText} data-testid="summary-failed">
+  const slowSaveMessage = <div data-testid="summary-failed">
     <p>{s.slowSaveIntro}</p>
     <div className={styles.saveStatus} data-placeholder={s.slowSavePending}>
       <p aria-live="polite" aria-atomic="true" data-testid="summary-save-status">{endingSave.status === "saved" ? s.slowSaveSaved : s.slowSavePending}</p>
@@ -596,7 +650,7 @@ export function CallScreen() {
   const shown = shownVerdict(call);
   // Issue 420: the app heard no words, so the call never looks safe — but only
   // when the stored verdict is "ok"; a saved warning always shows.
-  const silent = !wordsFailed && shown === "ok" && heardNothing(call);
+  const silent = !incompleteWords && shown === "ok" && heardNothing(call);
   // Issue 378: words heard, but neither a check nor the summary answered: the white
   // "I couldn't check this call" card, never the green "No warning signs". While the summary
   // is being written (showWriting returns above), no verdict card shows at all.
@@ -631,6 +685,138 @@ export function CallScreen() {
   const summaryEmailSent = !!summaryEmailedAt;
   const showSummaryEmailRetry = helperCanEmail && !summaryEmailSent && call.helperEmailFailed;
 
+  const backLink = <Link className={styles.backLink} href={call.demo && sampleReturn?.ended ? sampleReturn.href : "/my-calls"} data-testid="top-bar-back">‹ {call.demo && sampleReturn?.ended && sampleReturn.href !== "/my-calls" ? t.help.backLabel : t.topBar.myCalls}</Link>;
+  const ordinaryFailure = showFailureBanner && !slowSaveFailed && !silent && !unchecked && !partly ? (
+        <Card tone="plain" className={styles.failedCard} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
+          <p className={styles.failedText} data-testid="summary-failed">{nothingHeard ? s.nothingHeard : s.failed}</p>
+          {!nothingHeard && tab === "summary" && <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />}
+        </Card>
+      ) : null;
+  const moreMenu = !editingTitle ? (
+            <div className={styles.moreWrap} ref={menuRef}>
+              <button
+                type="button"
+                ref={moreRef}
+                className={styles.moreButton}
+                data-testid="call-more"
+                aria-label={s.more}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <span className={styles.moreFace} aria-hidden="true">
+                  {s.more} ▾
+                </span>
+              </button>
+              {menuOpen ? (
+                <div className={styles.menu} role="menu" aria-label={s.more} data-testid="call-menu">
+                  {!incompleteWords && <button
+                    type="button"
+                    role="menuitem"
+                    ref={firstMenuItemRef}
+                    className={styles.menuItem}
+                    data-testid="menu-read-aloud"
+                    onClick={() => {
+                      toggleReadAloud();
+                      setMenuOpen(false);
+                      moreRef.current?.focus();
+                    }}
+                  >
+                    {reading ? s.stopReading : s.readAloud}
+                  </button>}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    ref={incompleteWords ? firstMenuItemRef : undefined}
+                    className={styles.menuItem}
+                    data-testid="change-name"
+                    onClick={startRename}
+                  >
+                    {s.changeName}
+                  </button>
+                  {/* Issue 402: practice calls never send an email. Issue 420: no email for a call with no heard words.
+                      Issue 378: none for an unchecked call either (the email would say no warning signs). */}
+                  {/* Issue 328 PR (2): no button to email the summary while waiting or after a
+                      no; the round 2 (b) sentence for that state stands there instead. */}
+                  {!call.demo && !incompleteWords &&
+                  helperCanEmail &&
+                  !summaryEmailSent &&
+                  emailLive &&
+                  !silent &&
+                  !unchecked &&
+                  !partly &&
+                  !refusal ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      ref={emailButtonRef}
+                      className={styles.menuItem}
+                      data-testid="email-helper"
+                      disabled={emailSending}
+                      aria-busy={emailSending || undefined}
+                      onClick={() => void sendSummaryEmail()}
+                    >
+                      {emailSending
+                        ? t.helperEmail.sending
+                        : showSummaryEmailRetry || emailError
+                          ? t.helperEmail.sendFailed
+                          : t.helperEmail.sendLabel(helperName)}
+                    </button>
+                  ) : null}
+                  <div className={styles.menuRule} role="separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.menuItem} ${styles.menuDanger}`}
+                    data-testid="delete-call"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setShowDeleteConfirm(true);
+                    }}
+                  >
+                    {s.deleteCall}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null;
+  const verdictCard = incompleteWords && shown === "ok" ? null : call.demo ? (
+        <div data-testid="practice-bar"><Card tone="plain" data-testid="verdict-card" data-verdict={shown}>
+          <h2>{s.v5.practiceTitle}</h2>
+          <p>{shown === "ok" ? t.sampleEnd.realLine : <>{s.v5.practiceBefore}<strong className={shown === "stop" ? styles.stopWord : styles.carefulWord}>{shown === "stop" ? t.listening.v4.stop.word : t.listening.advice.careful.title}</strong>{s.v5.practiceAfter}</>}</p>
+          </Card>
+          {helper === null && <div className={styles.sampleAdd}><p data-testid="sample-add-person-line">{t.sampleEnd.addPersonLine}</p><Link href="/welcome?mode=edit" data-testid="sample-add-person">{t.sampleEnd.addPersonLink}</Link></div>}
+        </div>
+      ) : silent ? (
+        <Card tone="plain" data-verdict="none" data-testid="verdict-card">
+          <h2>{s.noWords.heading}</h2>
+          <p>{s.noWords.line}</p>
+          <p data-testid="silent-tip">{s.noWords.tip}</p>
+        </Card>
+      ) : !incompleteWords && (unchecked || partly) ? (
+        <Card tone="plain" data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
+          <h2>{partly ? s.uncheckedPartly.heading : s.unchecked.heading}</h2>
+          <p>{s.unchecked.line}</p>
+          {!slowSaveFailed && (wideLayout || tab === "summary") && <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />}
+        </Card>
+      ) : (
+        <Card tone={shown === "ok" ? "plain" : shown} data-verdict={shown} data-testid="verdict-card">
+          <h2 ref={verdictHeadingRef} tabIndex={-1}>{verdict.heading}</h2>
+          <p>{shown === "stop" && call.hungUp && verdict.hungUpExtra ? `${verdict.body} ${verdict.hungUpExtra}` : verdict.body}</p>
+        </Card>
+      );
+  const secondaryFailure = <>
+      {slowSaveFailed && !wordsFailed && <Card tone="plain" className={styles.failedCard} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
+        {slowSaveMessage}
+        {tab === "summary" && <Button kind="plain" data-testid="show-everything-said" onClick={openEverythingSaid}>{s.showEverythingSaid}</Button>}
+        <Button kind="plain" data-testid="summary-save-retry" onClick={retrySlowSave}>{t.problems.tryAgain}</Button>
+      </Card>}
+      {wordsFailed && <Card tone="plain" data-testid="summary-failed-card" className={styles.failedCard}>
+        <p aria-live="polite" data-testid="summary-failed">{s.wordsSaveFailed}</p>
+        <Button kind="plain" onClick={openEverythingSaid}>{s.showSavedWords}</Button>
+      </Card>}
+  </>;
+
   return (
     <div
       className={styles.summary}
@@ -638,21 +824,16 @@ export function CallScreen() {
       data-testid="call-summary"
       data-demo={call.demo ? "true" : undefined}
     >
-      <Link className={styles.backLink} href={call.demo && sampleReturn?.ended ? sampleReturn.href : "/my-calls"} data-testid="top-bar-back">‹ {call.demo && sampleReturn?.ended && sampleReturn.href !== "/my-calls" ? t.help.backLabel : t.topBar.myCalls}</Link>
-      {/* Issue 420: the old "I didn't hear anything" banner is gone for these
-          calls, or the heading below would say it twice. */}
-      {showFailureBanner && (slowSaveFailed || (!silent && !unchecked && !partly)) ? (
-        <Card tone="plain" className={styles.failedCard} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
-          {slowSaveFailed ? slowSaveMessage : <p className={styles.failedText} data-testid="summary-failed">
-            {nothingHeard ? s.nothingHeard : s.failed}
-          </p>}
-          {!nothingHeard && tab === "summary" ? (
-            slowSaveFailed ? <Button kind="main" data-testid="show-everything-said" onClick={openEverythingSaid}>{s.showEverythingSaid}</Button>
-              : <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />
-          ) : null}
-          {slowSaveFailed && <Button kind="plain" data-testid="summary-save-retry" onClick={retrySlowSave}>{t.problems.tryAgain}</Button>}
-        </Card>
-      ) : null}
+      {titleIsPhone ? <div className={styles.navigationRow} data-testid="saved-call-navigation">{backLink}{moreMenu}</div> : backLink}
+      {!titleIsPhone && ordinaryFailure}
+
+      {titleIsPhone && <div className={styles.phoneTopCards} data-testid="phone-top-cards">
+        {shown === "ok" && ordinaryFailure}
+        {shown === "ok" && secondaryFailure}
+        {verdictCard}
+        {shown !== "ok" && ordinaryFailure}
+        {shown !== "ok" && secondaryFailure}
+      </div>}
 
       <div className={styles.titleRow}>
         {editingTitle ? (
@@ -712,6 +893,7 @@ export function CallScreen() {
         </span>
       </div>
 
+
       {/* Hit list item 5: one 15px meta line under the title: date/time, length, emailed, hung up. */}
       <div className={styles.metaRow}>
         <div>
@@ -756,94 +938,7 @@ export function CallScreen() {
           </p>
         ) : null}
       </div>
-          {!editingTitle ? (
-            <div className={styles.moreWrap} ref={menuRef}>
-              <button
-                type="button"
-                ref={moreRef}
-                className={styles.moreButton}
-                data-testid="call-more"
-                aria-label={s.more}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                <span className={styles.moreFace} aria-hidden="true">
-                  {s.more} ▾
-                </span>
-              </button>
-              {menuOpen ? (
-                <div className={styles.menu} role="menu" aria-label={s.more} data-testid="call-menu">
-                  {!wordsFailed && <button
-                    type="button"
-                    role="menuitem"
-                    ref={firstMenuItemRef}
-                    className={styles.menuItem}
-                    data-testid="menu-read-aloud"
-                    onClick={() => {
-                      toggleReadAloud();
-                      setMenuOpen(false);
-                      moreRef.current?.focus();
-                    }}
-                  >
-                    {reading ? s.stopReading : s.readAloud}
-                  </button>}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    ref={wordsFailed ? firstMenuItemRef : undefined}
-                    className={styles.menuItem}
-                    data-testid="change-name"
-                    onClick={startRename}
-                  >
-                    {s.changeName}
-                  </button>
-                  {/* Issue 402: practice calls never send an email. Issue 420: no email for a call with no heard words.
-                      Issue 378: none for an unchecked call either (the email would say no warning signs). */}
-                  {/* Issue 328 PR (2): no button to email the summary while waiting or after a
-                      no; the round 2 (b) sentence for that state stands there instead. */}
-                  {!call.demo && !wordsFailed &&
-                  helperCanEmail &&
-                  !summaryEmailSent &&
-                  emailLive &&
-                  !silent &&
-                  !unchecked &&
-                  !partly &&
-                  !refusal ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      ref={emailButtonRef}
-                      className={styles.menuItem}
-                      data-testid="email-helper"
-                      disabled={emailSending}
-                      aria-busy={emailSending || undefined}
-                      onClick={() => void sendSummaryEmail()}
-                    >
-                      {emailSending
-                        ? t.helperEmail.sending
-                        : showSummaryEmailRetry || emailError
-                          ? t.helperEmail.sendFailed
-                          : t.helperEmail.sendLabel(helperName)}
-                    </button>
-                  ) : null}
-                  <div className={styles.menuRule} role="separator" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`${styles.menuItem} ${styles.menuDanger}`}
-                    data-testid="delete-call"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setShowDeleteConfirm(true);
-                    }}
-                  >
-                    {s.deleteCall}
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          {!titleIsPhone && moreMenu}
       </div>
 
       {!silent && !wideLayout ? (
@@ -859,35 +954,7 @@ export function CallScreen() {
 
       <div className={styles.columns}>
         <div className={styles.sections}>
-      {wordsFailed && shown === "ok" ? null : call.demo ? (
-        <div data-testid="practice-bar"><Card tone="plain" data-testid="verdict-card" data-verdict={shown}>
-          <h2>{s.v5.practiceTitle}</h2>
-          <p>{shown === "ok" ? t.sampleEnd.realLine : <>{s.v5.practiceBefore}<strong className={shown === "stop" ? styles.stopWord : styles.carefulWord}>{shown === "stop" ? t.listening.v4.stop.word : t.listening.advice.careful.title}</strong>{s.v5.practiceAfter}</>}</p>
-          </Card>
-          {helper === null && <div className={styles.sampleAdd}><p data-testid="sample-add-person-line">{t.sampleEnd.addPersonLine}</p><Link href="/welcome?mode=edit" data-testid="sample-add-person">{t.sampleEnd.addPersonLink}</Link></div>}
-        </div>
-      ) : silent ? (
-        <Card tone="plain" data-verdict="none" data-testid="verdict-card">
-          <h2>{s.noWords.heading}</h2>
-          <p>{s.noWords.line}</p>
-          <p data-testid="silent-tip">{s.noWords.tip}</p>
-        </Card>
-      ) : !wordsFailed && (unchecked || partly) ? (
-        <Card tone="plain" data-verdict="unchecked" data-testid="verdict-card" ref={uncheckedCardRef} tabIndex={-1}>
-          <h2>{partly ? s.uncheckedPartly.heading : s.unchecked.heading}</h2>
-          <p>{s.unchecked.line}</p>
-          {(wideLayout || tab === "summary") && <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />}
-        </Card>
-      ) : (
-        <Card tone={shown === "ok" ? "plain" : shown} data-verdict={shown} data-testid="verdict-card">
-          <h2>{verdict.heading}</h2>
-          <p>{shown === "stop" && call.hungUp && verdict.hungUpExtra ? `${verdict.body} ${verdict.hungUpExtra}` : verdict.body}</p>
-        </Card>
-      )}
-      {wordsFailed && <Card tone="plain" data-testid="summary-failed-card" className={styles.failedCard}>
-        <p aria-live="polite" data-testid="summary-failed">{s.wordsSaveFailed}</p>
-        <Button kind="plain" onClick={openEverythingSaid}>{s.showSavedWords}</Button>
-      </Card>}
+      {!titleIsPhone && <>{shown === "ok" && secondaryFailure}{verdictCard}{shown !== "ok" && secondaryFailure}</>}
 
         {!silent && (wideLayout || tab === "summary") && <>
           {showWarnings ? (
@@ -901,7 +968,7 @@ export function CallScreen() {
                     <li key={`${r.quote}-${r.why}`}>
                       {quote ? (
                         <>
-                          <span className={styles.reasonQuote}>{t.format.quote(quote)}</span>
+                          <span className={styles.reasonQuote}>{t.format.quote(quote.replace(/(?<!\.)\.$/, ""))}</span>
                           {t.format.colon}{" "}
                         </>
                       ) : null}
@@ -970,6 +1037,8 @@ export function CallScreen() {
         />
         </section>}
       </div>
+      <span ref={summaryEndRef} className={styles.summaryEnd} aria-hidden="true" />
+      {titleIsPhone && !showDeleteConfirm && <MoreBelow key={tab} target={summaryEndRef} dock={sampleDockHeight} v5 />}
       {call.demo && <div className={styles.practiceStart} ref={sampleDockRef}><Button kind="main" onClick={() => void startRealCall()}>{s.v5.startReal}</Button></div>}
 
 
@@ -991,6 +1060,8 @@ export function CallScreen() {
             focusNext.current = moreRef;
           }}
         >
+          <div className={styles.deleteDialogWrap}>
+          <div ref={deleteScrollRef} className={styles.deleteDialogScroll}>
           <p id={deleteTextId}>{s.deleteConfirmText}</p>
           {deleteError ? (
             <p className={styles.saveError} role="alert" data-testid="delete-error">
@@ -1001,6 +1072,10 @@ export function CallScreen() {
           <div className={styles.deleteDialogActions}>
             <Button kind="main" data-testid="delete-keep" ref={keepRef} onClick={closeDeleteConfirm}>{s.deleteKeep}</Button>
             <Button kind="plain" data-testid="delete-confirm" ref={deleteConfirmRef} busyLabel={deleting ? s.deleteConfirm : undefined} onClick={() => void confirmDelete()}>{s.deleteConfirm}</Button>
+          </div>
+          <span className={styles.summaryEnd} ref={deleteEndRef} aria-hidden="true" />
+          </div>
+          <MoreBelow target={deleteEndRef} scroller={deleteScrollRef} v5 />
           </div>
         </dialog>
       ) : null}

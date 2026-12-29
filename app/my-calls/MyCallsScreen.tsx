@@ -17,7 +17,10 @@ import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-r
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { consentStateFor, ensureHelperInvite, refreshHelperStatus } from "@/lib/helper-email/consent-client";
 import { markStartIntent } from "@/lib/listening/start-intent";
+import { subscribeEndingSaves } from "@/lib/listening/finish-call";
 import { Button } from "@/components/v5/Button";
+import { Card } from "@/components/v5/Card";
+import { MoreBelow } from "@/components/MoreBelow";
 import { useT } from "@/lib/i18n/react";
 import styles from "./my-calls.module.css";
 
@@ -29,13 +32,20 @@ export function MyCallsScreen() {
   const [gate, setGate] = useState<"checking" | "welcome" | "home">("checking");
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   const [calls, setCalls] = useState<CallRecord[] | undefined>(undefined);
+  const [helperReadFailed, setHelperReadFailed] = useState(false);
+  const [callsReadFailed, setCallsReadFailed] = useState(false);
+  const [callsReadAttempt, setCallsReadAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [listNow] = useState(() => new Date());
   // Issue 282: search opens in place from the round search button at every width.
   const [isPhone, setIsPhone] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const returnSearchFocus = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLElement>(null);
+  const listEndRef = useRef<HTMLSpanElement>(null);
+  const [dockHeight, setDockHeight] = useState(0);
   const emptyListRef = useRef<HTMLElement>(null);
   const [showDeleteAll, setShowDeleteAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
@@ -51,6 +61,7 @@ export function MyCallsScreen() {
   const deleteAllConfirmRef = useRef<HTMLButtonElement>(null);
   const deleteAllButtonRef = useRef<HTMLButtonElement>(null);
   const deleteAllScrollRef = useRef<HTMLDivElement>(null);
+  const deleteAllEndRef = useRef<HTMLSpanElement>(null);
   const deleteAllErrorRef = useRef<HTMLParagraphElement>(null);
   const scrollDeleteAllErrorIntoView = () => {
     const scroller = deleteAllScrollRef.current;
@@ -199,6 +210,10 @@ export function MyCallsScreen() {
 
   useEffect(() => {
     if (searchOpen) document.getElementById("call-search-input")?.focus();
+    else if (returnSearchFocus.current) {
+      returnSearchFocus.current = false;
+      searchButtonRef.current?.focus();
+    }
   }, [searchOpen]);
 
   useEffect(() => {
@@ -209,11 +224,11 @@ export function MyCallsScreen() {
     let cancelled = false;
     // A saved call is enough to enter My calls even if this visit has no
     // persisted onboarding flag (including visitors whose notice is memory-only).
-    void getAllCalls().catch(() => []).then(all => {
+    void getAllCalls().then(all => {
       if (cancelled) return;
       if (all.length > 0) setGate("home");
       else { setGate("welcome"); router.replace("/"); }
-    });
+    }).catch(() => { if (!cancelled) setGate("home"); });
     return () => { cancelled = true; };
   }, [router]);
 
@@ -222,38 +237,49 @@ export function MyCallsScreen() {
     let cancelled = false;
     // Issue 345: a sample opened from the list goes back to the list.
     clearSampleReturn();
-    // #80: a sample left in a closed tab would hide "Try a sample call".
-    const calls = deleteUnfinishedSamples({ olderThanMs: LEFTOVER_SAMPLE_AGE_MS })
-      .catch(() => [])
-      .then(() => getAllCalls());
-    Promise.all([getHelper(), calls])
-      .then(([helperRecord, allCalls]) => {
-        if (!cancelled) {
-          setHelper(helperRecord ?? null);
-          setCalls(allCalls);
-          window.dispatchEvent(new Event("mch:calls-changed"));
-          // Issue 393: ask only on My calls, and only after a finished real call.
-          if (hasFinishedRealCall(allCalls)) void askBrowserToKeepCalls();
-          // Issue 328 PR (2): once for a helper saved before this change, when
-          // the app opens; then the state while waiting or yes. Never blocks
-          // the screen: the row re-reads the record when the answers land.
-          if (helperRecord) {
-            void ensureHelperInvite()
-              .then(() => refreshHelperStatus())
-              .then(() => getHelper())
-              .then((fresh) => {
-                if (!cancelled && fresh) setHelper(fresh);
-              })
-              .catch(() => {});
-          }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHelper(null);
-          setCalls([]);
-        }
-      });
+    let generation = 0;
+    const loadCalls = async () => {
+      const request = ++generation;
+      try {
+        const allCalls = await getAllCalls();
+        if (cancelled || request !== generation) return;
+        setCalls(allCalls);
+        setCallsReadFailed(false);
+        window.dispatchEvent(new Event("mch:calls-changed"));
+        if (hasFinishedRealCall(allCalls)) void askBrowserToKeepCalls();
+      } catch {
+        if (cancelled || request !== generation) return;
+        setCalls(undefined);
+        setCallsReadFailed(true);
+      }
+    };
+    // #80: remove an old unfinished sample before showing the list.
+    void deleteUnfinishedSamples({ olderThanMs: LEFTOVER_SAMPLE_AGE_MS })
+      .catch(() => []).then(() => { if (!cancelled) void loadCalls(); });
+    const unsubscribe = subscribeEndingSaves(() => { void loadCalls(); });
+    return () => { cancelled = true; unsubscribe(); };
+  }, [gate, callsReadAttempt]);
+
+  useEffect(() => {
+    if (gate !== "home") return;
+    let cancelled = false;
+    void getHelper().then(helperRecord => {
+      if (cancelled) return;
+      setHelper(helperRecord ?? null);
+      setHelperReadFailed(false);
+      // The row re-reads the answer without blocking the saved calls.
+      if (helperRecord) {
+        void ensureHelperInvite()
+          .then(() => refreshHelperStatus())
+          .then(() => getHelper())
+          .then(fresh => { if (!cancelled && fresh) setHelper(fresh); })
+          .catch(() => {});
+      }
+    }).catch(() => {
+      // An unreadable record is not an absent helper.
+      if (!cancelled) { setHelper(undefined); setHelperReadFailed(true); }
+    });
+    return () => { cancelled = true; };
   }, [gate]);
 
   const startListening = async () => {
@@ -277,9 +303,11 @@ export function MyCallsScreen() {
 
   useLayoutEffect(() => {
     const dock = dockRef.current;
-    if (!dock) return;
+    if (!dock) { setDockHeight(0); return; }
     const update = () => {
-      const height = `${dock.getBoundingClientRect().height}px`;
+      const pixels = dock.getBoundingClientRect().height;
+      setDockHeight(pixels);
+      const height = `${pixels}px`;
       dock.parentElement?.style.setProperty("--v5-calls-dock", height);
       document.documentElement.style.scrollPaddingBottom = height;
     };
@@ -291,12 +319,12 @@ export function MyCallsScreen() {
 
   if (gate !== "home") return null;
 
-  const loading = helper === undefined || calls === undefined;
+  const loading = calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
   const deletableCount = !loading && calls ? calls.filter((call) => !callIsStillRunning(call, Date.now())).length : 0;
   const empty = !loading && !hasCalls;
-  const showPerson = !loading && hasCalls && !searchOpen;
+  const showPerson = hasCalls && (helper !== undefined || helperReadFailed) && !searchOpen;
   const storedConsent = emailLive ? consentStateFor(helper) : undefined;
   const status = storedConsent === "waiting" ? m.v5.waiting : storedConsent === "yes" ? m.v5.yes : storedConsent === "no" ? m.v5.no : null;
   const consentHint = helper && storedConsent === "waiting" ? m.waitingConsent(helper.name)
@@ -319,15 +347,20 @@ export function MyCallsScreen() {
       <div className={styles.topRow}>
         <h1 className={styles.sectionTitle}>{m.title}</h1>
         <div className={styles.topActions}>
-          {hasCalls && (calls?.length ?? 0) >= 6 && !searchOpen && <button type="button" className={styles.textLink} data-testid="search-button" onClick={() => setSearchOpen(true)}>{m.v5.search}</button>}
+          {hasCalls && (calls?.length ?? 0) >= 6 && !searchOpen && <button type="button" className={styles.textLink} data-testid="search-button" ref={searchButtonRef} onClick={() => setSearchOpen(true)}>{m.v5.search}</button>}
           {!isPhone && <div className={styles.startInline} data-testid="start-card">{actions}</div>}
         </div>
       </div>
       {searchOpen && <div className={styles.searchHeader} data-testid="search-open">
         <CallSearch value={search} onChange={setSearch} />
-        <button type="button" className={styles.textLink} onClick={() => { setSearchOpen(false); setSearch(""); }}>{m.v5.close}</button>
+        <button type="button" className={styles.textLink} onClick={() => { returnSearchFocus.current = true; setSearchOpen(false); setSearch(""); }}>{m.v5.close}</button>
       </div>}
       <div className={styles.scrollArea} data-testid="call-list" ref={listRef} tabIndex={-1}>
+        {callsReadFailed && <Card tone="plain" className={styles.readFailed} data-testid="calls-read-failed" role="alert">
+          <h2>{m.v5.readFailedTitle}</h2>
+          <p>{m.v5.readFailed}</p>
+          <Button kind="plain" onClick={() => setCallsReadAttempt(attempt => attempt + 1)}>{t.problems.tryAgain}</Button>
+        </Card>}
         {empty && <section ref={emptyListRef} className={styles.emptySteps} data-testid="call-list-empty" tabIndex={-1} aria-label={t.welcome.onboarding.howTitle}>
           <h2>{m.v5.emptyTitle}</h2>
           <ol role="list" className={styles.emptyStepList}>
@@ -337,29 +370,36 @@ export function MyCallsScreen() {
             </li>)}
           </ol>
         </section>}
-        {showPerson && <Link href="/welcome?mode=edit" className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : "false"}>
+        {showPerson && <Link href="/welcome?mode=edit" className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : helperReadFailed ? "unreadable" : "false"}>
           <span className={styles.personText}>
-            {helper ? <>
-              {emailLive && <span className={styles.personLine2}>{m.v5.person.trimEnd().replace(/:$/, "")}</span>}
-              <span>{helper.name}{status && <span className={styles.personStatus}>{` · ${status}`}</span>}</span>
-            </> : <span className={styles.personAction}>{m.personAdd}</span>}
+            {helper || helperReadFailed ? <span>
+              <span className={styles.personLabel}>{m.v5.person} · </span>
+              {helper ? helper.name : m.v5.personUnreadable}
+              {status && <span className={styles.personStatus}>{` · ${status}`}</span>}
+            </span> : <span className={styles.personAction}>{m.personAdd}</span>}
             {helper ? (emailLive && <>
               {helper.email.trim() && <span className={styles.personEmail}>{helper.email}</span>}
               {consentHint && <span className={styles.personLine2}>{consentHint}</span>}
             </>) : null}
           </span>
-          {helper && <span className={styles.personAction}>{m.change}</span>}
+          {(helper || helperReadFailed) && <span className={styles.personAction}>{m.change}</span>}
         </Link>}
         {hasCalls && <CallList calls={filtered} searchQuery={search} now={listNow} />}
         {deletableCount > 0 && <button type="button" className={`${styles.textLink} ${styles.deleteAllCalls}`} data-testid="delete-all-calls" ref={deleteAllButtonRef} onClick={() => void openDeleteAll()}>{m.deleteAllCalls}</button>}
+        <span className={styles.listEnd} ref={listEndRef} aria-hidden="true" />
       </div>
+      {isPhone && !showDeleteAll && <MoreBelow target={listEndRef} dock={dockHeight} over v5 />}
       {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card">{actions}</section>}
       {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
         onCancel={e => { e.preventDefault(); if (!deletingAll) closeDeleteAll(); }} onClose={() => setShowDeleteAll(false)}>
+        <div className={styles.deleteDialogWrap}>
         <div ref={deleteAllScrollRef} className={styles.deleteDialogScroll} data-testid="delete-all-scroll">
           <h2 id={deleteAllTitleId}>{deleteAllOne ? m.deleteAllTitleOne : m.deleteAllTitle}</h2>
           <p id={deleteAllLineId}>{deleteAllOne ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
           {deleteAllError && <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error">{SAVE_FAILED}</p>}
+          <span ref={deleteAllEndRef} className={styles.listEnd} aria-hidden="true" />
+        </div>
+        <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} v5 />
         </div>
         <div className={styles.deleteDialogActions} data-testid="delete-all-pin">
           <Button kind="main" data-testid="delete-all-keep" ref={deleteAllKeepRef} aria-disabled={deletingAll || undefined} onClick={closeDeleteAll}>{deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}</Button>

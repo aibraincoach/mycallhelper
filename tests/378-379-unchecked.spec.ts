@@ -86,12 +86,12 @@ test.describe("378/379 unchecked", () => {
       });
     });
     await openScripted(page, { helper: SARAH });
-    const status = page.getByTestId("bar-status");
+    const status = page.getByTestId("tip-card").getByRole("heading");
     await expect(status).toHaveText("Checking…");
-    // Muted, weight 600, no dot and no tick before the first check answers.
+    // V5 calm heading, no dot and no tick before the first check answers.
     await expect(status.locator("svg:visible")).toHaveCount(0);
-    expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(74, 75, 70)");
-    expect(await status.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("600");
+    expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(28, 27, 24)");
+    expect(await status.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("700");
 
     await say(page, SAMPLE_LINES[0]);
     await expect(status).toHaveText("Checking…");
@@ -99,10 +99,11 @@ test.describe("378/379 unchecked", () => {
     await page.clock.fastForward(20_000);
     await page.waitForTimeout(500);
     await expect(status).toHaveText("Not checking");
-    await expect(status.locator(".bar-status-mark")).toBeVisible();
+    await expect(page.getByTestId("listening-status")).toHaveText("Not checking");
+    await expect(page.getByTestId("listening-pill").locator("[data-mark-bang]")).toBeVisible();
 
     release!();
-    await expect(status).toHaveText("No warning signs");
+    await expect(status).toHaveText("No warning signs yet");
   });
 
   test("378 never checked and a failed summary: saved call, My calls, read aloud and email never say No warning signs", async ({
@@ -139,11 +140,11 @@ test.describe("378/379 unchecked", () => {
       const cs = getComputedStyle(el);
       return { bg: cs.backgroundColor, edge: `${cs.borderTopStyle} ${cs.borderTopColor}`, radius: cs.borderTopLeftRadius, green: cs.backgroundColor === "rgb(238, 240, 223)" };
     });
-    expect(look).toEqual({ bg: "rgb(255, 255, 255)", edge: "solid rgb(110, 104, 92)", radius: "16px", green: false });
+    expect(look).toEqual({ bg: "rgb(255, 255, 255)", edge: "solid rgb(226, 221, 211)", radius: "16px", green: false });
     await expect(card.locator("svg")).toHaveCount(0);
     // Both tabs stay; Everything said shows the words.
-    await expect(page.getByRole("tab")).toHaveCount(2);
-    await page.getByRole("tab", { name: "Everything said" }).click();
+    await expect(page.getByRole("group", { name: "What to show" }).getByRole("button")).toHaveCount(2);
+    await page.getByRole("button", { name: "Everything said", exact: true }).click();
     await expect(page.getByTestId("saved-full-text")).toContainText("Kevin from the phone company");
 
     // Read aloud says the heading and line, never "No warning signs".
@@ -156,14 +157,15 @@ test.describe("378/379 unchecked", () => {
     await page.getByTestId("call-more").click();
     await expect(page.getByTestId("email-helper")).toHaveCount(0);
 
-    // My calls: the hollow ring and "Not checked" in muted #4A4B46.
+    // V5 My calls: "Not checked" in muted text, with no dot.
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     const row = page.getByTestId("call-row").first();
     const label = row.getByTestId("call-row-label");
     await expect(label).toHaveText("Not checked");
     await expect(label).toHaveAttribute("data-verdict", "unchecked");
-    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(74, 75, 70)");
+    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(90, 87, 80)");
+    await expect(label.locator("[class*=statusDot]")).toHaveCount(0);
     await expect(page.getByText("No warning signs")).toHaveCount(0);
   });
 
@@ -263,7 +265,7 @@ test.describe("378/379 unchecked", () => {
       await new Promise(() => {});
     });
     await openScripted(page, { helper: SARAH });
-    const status = page.getByTestId("bar-status");
+    const status = page.getByTestId("tip-card").getByRole("heading");
     await expect(status).toHaveText("Checking…");
     await sayPartial(page, SAMPLE_LINES[0]);
     await expect(status).toHaveText("Checking…");
@@ -307,7 +309,7 @@ test.describe("378/379 unchecked", () => {
     await expect(card).toHaveAttribute("data-verdict", "unchecked");
     await expect(card.getByRole("heading")).toHaveText(UNCHECKED_HEADING);
     await expect(card).toContainText(UNCHECKED_LINE);
-    await expect(page.getByRole("tab")).toHaveCount(2);
+    await expect(page.getByRole("group", { name: "What to show" }).getByRole("button")).toHaveCount(2);
     await page.evaluate(() => document.fonts.ready);
     const fit = await card.evaluate((el) => {
       const box = el.getBoundingClientRect();

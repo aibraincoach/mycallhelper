@@ -12,6 +12,7 @@
 .personLine2, .personEmail { color: var(--c-muted); font-size: var(--t-small); line-height: calc(24 / 17); }
 .personEmail { overflow-wrap: anywhere; }
 .personStatus { color: var(--c-muted); }
+.personLabel { font-size: var(--t-small); color: var(--c-muted); }
 .personAction { text-decoration: underline; }
 .callList { display: flex; flex-direction: column; gap: var(--s-4); }
 .callDayGroup { min-width: 0; }
@@ -32,7 +33,7 @@
 .searchIcon { display: none; }
 .callSearchClear { background: none; border: 0; padding: 0; font: inherit; color: var(--c-accent); text-decoration: underline; }
 .deleteAllCalls { color: var(--c-stop); font-size: var(--t-small); align-self: flex-start; }
-.deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: 0; background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow: hidden; }
+.deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-width: none; max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: 0; background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow: hidden; }
 .deleteDialog[open] { display: flex; flex-direction: column; }
 .deleteDialog::backdrop { background: var(--c-ink); opacity: .5; }
 .deleteDialogScroll { min-height: 0; overflow-y: auto; padding: var(--v5-card-padding, var(--s-3)); }
@@ -44,3 +45,8 @@
   .startCard { display: flex; flex-direction: column; gap: var(--s-1); position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter, 20px) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
   .shell:not([data-empty="true"]) { padding-bottom: calc(var(--v5-calls-dock, var(--h-button) + var(--s-5)) + var(--s-2)); }
 }
+
+.readFailed { display: flex; flex-direction: column; gap: var(--s-1); align-items: flex-start; }
+.listEnd { height: 1px; width: 1px; }
+
+.deleteDialogWrap { position: relative; min-height: 0; display: flex; flex-direction: column; }

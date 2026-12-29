@@ -250,11 +250,15 @@ export const fr: Messages = {
 
   myCalls: {
     v5: {
-      person: "Votre personne de confiance : ",
+      person: "Votre personne de confiance",
+      personUnreadable: "Je n’ai pas pu lire qui vous avez enregistré",
       waiting: "en attente de sa réponse",
       yes: "a dit oui",
       no: "a dit non",
       emptyTitle: "Aucun appel pour le moment",
+      readFailedTitle: "Je n'ai pas pu lire vos appels",
+      readFailed: "Ils se trouvent peut-être encore sur cet appareil. Veuillez réessayer.",
+      saving: "Sauvegarde en cours…",
       search: "Rechercher",
       close: "Fermer",
       add: "Ajouter",

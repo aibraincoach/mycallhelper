@@ -73,14 +73,29 @@ export async function finishCall(steps: {
 // In-page only. Retain a real transcript failure and its live verdict while
 // moving between the ending screen, My calls and the saved call.
 type EndingOutcome = ReturnType<typeof callOutcome>;
-export type EndingSaveResult = { status: "pending" | "saved" } | { status: "words-failed"; outcome: EndingOutcome };
-const SAVED: EndingSaveResult = { status: "saved" };
-const PENDING: EndingSaveResult = { status: "pending" };
+type SummaryState = "none" | "owed" | "writing" | "done";
+export type EndingSaveResult =
+  | { status: "pending"; outcome: EndingOutcome; summary: SummaryState }
+  | { status: "saved"; summary: SummaryState }
+  | { status: "words-failed"; outcome: EndingOutcome; summary: "none" };
+const SAVED: EndingSaveResult = { status: "saved", summary: "none" };
 const endingSaves = new Map<string, { result: EndingSaveResult; promise: Promise<EndingSaveResult> }>();
 const listeners = new Set<() => void>();
 
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
 export function getEndingSave(callId: string | null): EndingSaveResult {
   return (callId && endingSaves.get(callId)?.result) || SAVED;
+}
+
+export function hasEndingSave(callId: string): boolean {
+  return endingSaves.has(callId);
+}
+
+export function forgetEndingSave(callId: string): void {
+  if (endingSaves.delete(callId)) notify();
 }
 
 export function subscribeEndingSaves(listener: () => void): () => void {
@@ -88,28 +103,51 @@ export function subscribeEndingSaves(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
-export function trackEndingSave(callId: string, save: Promise<void>, failedWords: () => EndingOutcome | null): void {
+export function trackEndingSave(
+  callId: string, save: Promise<void>, outcome: EndingOutcome, owesSummary: boolean,
+  failedWords: () => EndingOutcome | null,
+): void {
+  const summary = owesSummary ? "owed" : "none";
+  const pending: EndingSaveResult = { status: "pending", outcome, summary };
   const settle = (): EndingSaveResult => {
-    const outcome = failedWords();
-    return outcome ? { status: "words-failed", outcome } : SAVED;
+    if (endingSaves.get(callId) !== tracked) return SAVED;
+    const failure = failedWords();
+    return failure ? { status: "words-failed", outcome: failure, summary: "none" } : { status: "saved", summary };
   };
-  const tracked = { result: PENDING, promise: save.then(settle, settle) };
+  const tracked = { result: pending as EndingSaveResult, promise: save.then(settle, settle) };
   endingSaves.set(callId, tracked);
-  for (const listener of listeners) listener();
+  notify();
   void tracked.promise.then(result => {
     if (endingSaves.get(callId) !== tracked) return;
     tracked.result = result;
-    if (result.status === "saved") endingSaves.delete(callId);
-    for (const listener of listeners) listener();
+    if (result.status === "saved" && result.summary === "none") endingSaves.delete(callId);
+    notify();
   });
+}
+
+/** Claim before sending a request, even when two views open the same call. */
+export function claimEndingSummary(callId: string): boolean {
+  const tracked = endingSaves.get(callId);
+  if (tracked?.result.status !== "saved" || tracked.result.summary !== "owed") return false;
+  tracked.result = { status: "saved", summary: "writing" };
+  notify();
+  return true;
+}
+
+export function finishEndingSummary(callId: string): void {
+  const tracked = endingSaves.get(callId);
+  if (tracked?.result.status !== "saved" || tracked.result.summary !== "writing") return;
+  tracked.result = { status: "saved", summary: "done" };
+  notify();
 }
 
 export async function waitForEndingSave(callId: string, waitMs = 10_000): Promise<EndingSaveResult> {
   const tracked = endingSaves.get(callId);
-  if (!tracked) return SAVED;
+  if (!tracked || tracked.result.status !== "pending") return getEndingSave(callId);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([tracked.promise, new Promise<EndingSaveResult>(resolve => { timer = setTimeout(() => resolve(PENDING), waitMs); })]);
+    await Promise.race([tracked.promise, new Promise<void>(resolve => { timer = setTimeout(resolve, waitMs); })]);
+    return getEndingSave(callId);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

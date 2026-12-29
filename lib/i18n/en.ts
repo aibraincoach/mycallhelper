@@ -263,11 +263,15 @@ export const en = {
 
   myCalls: {
     v5: {
-      person: "Your person: ",
+      person: "Your person",
+      personUnreadable: "I couldn't read who you saved",
       waiting: "waiting for their yes",
       yes: "said yes",
       no: "said no",
       emptyTitle: "No calls yet",
+      readFailedTitle: "I couldn't read your calls",
+      readFailed: "They may still be on this device. Please try again.",
+      saving: "Saving…",
       search: "Search",
       close: "Close",
       add: "Add",
