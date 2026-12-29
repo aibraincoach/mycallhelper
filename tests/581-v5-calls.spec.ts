@@ -22,9 +22,9 @@ for (const { width, height, step } of sizes) {
       const heading = page.getByRole("heading", { name: "No calls yet" });
       const cue = page.getByTestId("more-below");
       await expect(heading).toBeInViewport({ ratio: 1 });
-      await expect(page.getByTestId("start-card").getByTestId("try-sample-call")).toHaveCount(0);
+      await expect(page.getByTestId("start-card")).toHaveCSS("position", "static");
+      await expect(page.getByTestId("start-card").getByTestId("try-sample-call")).toHaveCount(1);
       await expect(cue).toHaveAttribute("data-shown", "true");
-      await expect(cue).toHaveAttribute("data-mode", "row");
       const bounds = await heading.boundingBox();
       const cueBox = await cue.boundingBox();
       expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(cueBox!.y);
@@ -330,8 +330,7 @@ test("V5 dialogs and inline rename use the available 320px width at 200%", async
   const all = page.getByTestId("delete-all-dialog");
   await expect(all).toBeVisible();
   expect((await all.boundingBox())!.width).toBeCloseTo(288, 0);
-  await expect(all.getByTestId("delete-all-keep")).toBeInViewport();
-  await expect(all.getByTestId("delete-all-confirm")).toBeInViewport();
+  await expect(all).toHaveAttribute("data-pinned", "false");
   const more = all.getByTestId("more-below").getByRole("button", { includeHidden: true });
   await expect(more).toBeVisible();
   await page.screenshot({ path: info.outputPath("delete-all-dialog-320x568-200.png") });
@@ -339,6 +338,10 @@ test("V5 dialogs and inline rename use the available 320px width at 200%", async
   await expect.poll(() => all.getByTestId("delete-all-scroll").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
   await all.getByTestId("delete-all-scroll").evaluate(el => { el.scrollTop = el.scrollHeight; });
   await expect(all.getByTestId("more-below")).toHaveAttribute("data-shown", "false");
+  await all.getByTestId("delete-all-confirm").scrollIntoViewIfNeeded();
+  await expect(all.getByTestId("delete-all-confirm")).toBeInViewport({ ratio: 1 });
+  await all.getByTestId("delete-all-keep").scrollIntoViewIfNeeded();
+  await expect(all.getByTestId("delete-all-keep")).toBeInViewport({ ratio: 1 });
   await all.getByTestId("delete-all-keep").click();
   await page.getByTestId("call-row").click();
   await page.getByTestId("call-more").click();
