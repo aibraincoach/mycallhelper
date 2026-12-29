@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { clearHelper, getHelper, saveHelperPreservingConsent } from "@/lib/db";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { clampHelperName, decideHelperSave, type HelperFields } from "@/lib/helper";
+import { shortLargePage } from "@/components/v5/usePinnedDock";
 import { useT } from "@/lib/i18n/react";
 import { PERSON_FIRST_NAME_MAX } from "@/lib/helper-email/person-name";
 import { ensureHelperInvite } from "@/lib/helper-email/consent-client";
@@ -88,7 +89,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
         ? firstNameError.getBoundingClientRect().bottom - field.getBoundingClientRect().top
         : 0;
       const validationFits = room + PILL_ROOM_PX >= validationRoom;
-      const pinned = window.innerWidth < 600 && room >= 3 * WHY_LINE_PX * scale && validationFits;
+      const pinned = !shortLargePage() && window.innerWidth < 600 && room >= 3 * WHY_LINE_PX * scale && validationFits;
       if (!pinned) dock.dataset.dock = "flow";
       root.style.setProperty("--welcome-dock-h", pinned ? `${height}px` : "0px");
       root.classList.toggle("welcome-dock-active", pinned);

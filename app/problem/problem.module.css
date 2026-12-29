@@ -9,7 +9,7 @@
 @media (max-width: 599.98px) {
   .page { height: calc(100dvh - var(--v5-header-height, 72px) - 20px); }
   .scroll { flex: 1 1 auto; overflow-y: auto; padding-inline: 3px; margin-inline: -3px; }
-  .bar { flex: none; flex-flow: column-reverse nowrap; gap: var(--s-1); margin-inline: calc(-1 * var(--v5-phone-gutter)); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--c-card); border-top: 1px solid var(--c-line); }
+  .bar { flex: none; flex-flow: column-reverse nowrap; gap: var(--s-2); margin-inline: calc(-1 * var(--v5-phone-gutter)); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--c-card); border-top: 1px solid var(--c-line); }
   .page[data-bar-fit="pinned"] { gap: 0; }
   .page[data-bar-fit="unpinned"] { height: auto; }
   .page[data-bar-fit="unpinned"] .scroll { flex: none; overflow: visible; }

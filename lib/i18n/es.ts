@@ -404,7 +404,6 @@ export const es: Messages = {
   notFound: {
     title: "No encuentro esta página.",
     line: "Esta página no está aquí. Es posible que el enlace sea antiguo o esté mal escrito.",
-    bandTitle: "Vea cómo funciona en un minuto.",
   },
 
   // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
@@ -779,7 +778,7 @@ export const es: Messages = {
     moreAboutPrivacy: "Más sobre privacidad",
     moreHelp: "Más ayuda",
     stillStuck: "¿Aún tiene dudas? Pregunte a su persona de confianza o pruebe una llamada de ejemplo para ver cómo funciona.",
-    addMyPerson: "Agregar a mi persona de confianza",
+    addMyPerson: "Agregar a alguien a quien llamar",
     backLabel: "Volver",
     items: {
       start: {
@@ -803,7 +802,7 @@ export const es: Messages = {
         sayThisIntro: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
       },
       person: {
-        q: "¿Cómo agrego a mi persona de confianza?",
+        q: "¿Cómo agrego a alguien a quien llamar?",
         p1: { before: "Vaya a ", bold1: "Mis llamadas", mid: " y presione ", bold2: "Agregar a alguien a quien llamar", after: ", debajo del título." },
         p2: { before: "Escriba su nombre y correo electrónico, luego presione ", bold: "Guardar", after: "." },
         p3: "Si una llamada parece una estafa, le envío un correo para que se comunique con usted.",

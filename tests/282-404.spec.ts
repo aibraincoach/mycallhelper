@@ -26,8 +26,7 @@ test.describe("404 V5", () => {
     await expect(line).toHaveText("This page isn't here. The link may be old or typed wrong.");
     await expect(line).toHaveCSS("font-size", "20px");
     const lead = page.getByTestId("not-found-band-title");
-    await expect(lead).toHaveText("Hear how it works in one minute.");
-    await expect(lead).toHaveCSS("font-size", "20px");
+    await expect(lead).toHaveCount(0);
     const main = page.getByTestId("not-found-go");
     const sample = page.getByTestId("not-found-sample");
     await expect(main).toHaveText("Go to My calls");
@@ -46,13 +45,14 @@ test.describe("404 V5", () => {
       const bounds = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       const title = bounds('[data-testid="not-found"] h1');
       const line = bounds('[data-testid="not-found"] > p');
-      const lead = bounds('[data-testid="not-found-band-title"]');
-      return { titleTop: title.top, lineGap: line.top - title.bottom, leadGap: lead.top - line.bottom,
+      const main = bounds('[data-testid="not-found-go"]');
+      const sample = bounds('[data-testid="not-found-sample"]');
+      return { titleTop: title.top, lineGap: line.top - title.bottom, buttonGap: main.top - sample.bottom,
         scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight };
     });
     expect(m.titleTop).toBeCloseTo(92, 0);
     expect(m.lineGap).toBeCloseTo(24, 0);
-    expect(m.leadGap).toBeCloseTo(24, 0);
+    expect(m.buttonGap).toBeCloseTo(16, 0);
     expect(m.scrollH).toBeLessThanOrEqual(m.innerH + 1);
   });
 
@@ -66,7 +66,7 @@ test.describe("404 V5", () => {
       await waitForHydration(page);
       await page.evaluate(() => document.fonts.ready);
       sizes.push(await page.getByTestId("not-found").getByRole("heading", { level: 1 }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
-      band.push(await page.getByTestId("not-found-band-title").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+      band.push(await page.getByTestId("not-found").locator(":scope > p").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
       expect(await midWordBreaks(page)).toEqual([]);
     }
     expect(sizes).toEqual([34, 42.5, 51, 59.5, 68]);
@@ -102,6 +102,7 @@ test.describe("404 V5", () => {
     await page.goto(`${APP}missing-page`);
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByTestId("not-found-go").locator("..")).toHaveCSS("position", "static");
     const m = await page.evaluate(() => ({
       scrollX: document.documentElement.scrollWidth - window.innerWidth,
       scrollH: document.documentElement.scrollHeight - window.innerHeight,

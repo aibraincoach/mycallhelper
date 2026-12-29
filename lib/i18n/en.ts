@@ -432,7 +432,6 @@ export const en = {
     title: "I can't find this page.",
     line: "This page isn't here. The link may be old or typed wrong.",
     /** Issue 282: the band below the 404 message. */
-    bandTitle: "Hear how it works in one minute.",
   },
 
   /**
@@ -850,7 +849,7 @@ export const en = {
     moreAboutPrivacy: "More about privacy",
     moreHelp: "More help",
     stillStuck: "Still stuck? Ask your person, or try a sample call to see how it works.",
-    addMyPerson: "Add my person",
+    addMyPerson: "Add someone to call",
     backLabel: "Back",
     items: {
       start: {
@@ -874,7 +873,7 @@ export const en = {
         sayThisIntro: "Because I write down what is said, when a call starts I'll ask you to say: ",
       },
       person: {
-        q: "How do I add my person?",
+        q: "How do I add someone to call?",
         p1: { before: "Go to ", bold1: "My calls", mid: " and press ", bold2: "Add someone to call", after: ", under the title." },
         p2: { before: "Type their name and email, then press ", bold: "Save", after: "." },
         p3: "If a call sounds like a scam, I email them so they can check on you.",

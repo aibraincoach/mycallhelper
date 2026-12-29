@@ -162,3 +162,11 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* V5 section 11: page actions share a 16px gap; short, large-text pages use in-flow actions. */
+[data-v5-page-dock] { gap: var(--s-2); }
+@media (max-height: 599.98px) {
+  html:is([data-text-step="3"], [data-text-step="4"]) [data-v5-page-dock] {
+    position: static; flex-direction: column; margin-inline: 0; padding: 0; border: 0; background: none;
+  }
+}

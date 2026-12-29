@@ -2,6 +2,10 @@
 
 import { useLayoutEffect, useRef } from "react";
 
+export function shortLargePage(): boolean {
+  return window.innerHeight < 600 && Number(document.documentElement.dataset.textStep ?? 0) >= 3;
+}
+
 /** Measure a phone's fixed actions so the last page words can scroll above them. */
 export function usePinnedDock(visible = true, layoutKey = false) {
   const ref = useRef<HTMLDivElement>(null);

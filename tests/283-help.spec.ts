@@ -52,7 +52,10 @@ test.describe("Help area (issue #283 / #279)", () => {
     await expect(page.getByTestId("help-try-person")).toBeInViewport();
 
     // One answer open at a time: opening "person" closes "start".
+    await expect(page.getByTestId("help-q-person")).toHaveText("How do I add someone to call?");
     await page.getByTestId("help-q-person").click();
+    await expect(page.getByTestId("help-cta-person")).toHaveText("Add someone to call");
+    await expect(page).toHaveURL(/#person$/);
     await expect(page.getByTestId("help-q-start")).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("help-q-person")).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("help-cta-person")).toHaveAttribute("href", "/?mode=edit");

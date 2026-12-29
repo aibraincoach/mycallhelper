@@ -94,6 +94,6 @@ for (const [width, height, textStep] of [[320, 568, 0], [320, 568, 2], [320, 568
     expect(pos.pinned).toBe(!(width === 320 && textStep === 4));
     await theirName.fill("Pat");
     await expect(message).toHaveCount(0);
-    await expect(page.getByTestId("welcome-actions")).toHaveCSS("position", "fixed");
+    await expect(page.getByTestId("welcome-actions")).toHaveCSS("position", height < 600 && textStep >= 3 ? "static" : "fixed");
   });
 }

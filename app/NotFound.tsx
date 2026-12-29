@@ -17,7 +17,6 @@ export function NotFound() {
     <h1>{t.notFound.title}</h1>
     <p>{t.notFound.line}</p>
     <section className={styles.nfBand} data-testid="not-found-band">
-      <p data-testid="not-found-band-title">{t.notFound.bandTitle}</p>
       <div className={styles.nfActions} ref={dock} data-v5-page-dock="">
         <Button kind="main" href="/my-calls" data-testid="not-found-go">{t.callNotFound.goToMyCalls}</Button>
         <Button kind="plain" href="/demo" data-testid="not-found-sample" onClick={() => { primeDemoAudio(); rememberSampleStart(window.location.pathname); }}>{t.myCalls.trySample}</Button>

@@ -258,12 +258,6 @@ const HEADINGS: Heading[] = [
     base: (w) => (w < 500 ? 36 : 56),
   },
   {
-    name: "page-not-found-band",
-    url: () => `${APP}missing-page`,
-    locator: '[data-testid="not-found-band-title"]',
-    base: () => 40,
-  },
-  {
     name: "call-not-found",
     url: () => `${APP}call?id=nope`,
     locator: '[data-testid="call-not-found"] h1',

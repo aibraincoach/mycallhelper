@@ -409,7 +409,6 @@ export const fr: Messages = {
   notFound: {
     title: "Je ne trouve pas cette page.",
     line: "Cette page n'existe pas. Le lien est peut-être ancien ou mal tapé.",
-    bandTitle: "Découvrez comment ça fonctionne en une minute.",
   },
 
   // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
@@ -784,7 +783,7 @@ export const fr: Messages = {
     moreAboutPrivacy: "En savoir plus sur la confidentialité",
     moreHelp: "Plus d'aide",
     stillStuck: "Encore besoin d'aide? Demandez à votre personne de confiance ou essayez un appel d'exemple pour voir comment ça fonctionne.",
-    addMyPerson: "Ajouter ma personne de confiance",
+    addMyPerson: "Ajouter quelqu’un à appeler",
     backLabel: "Retour",
     items: {
       start: {
@@ -808,7 +807,7 @@ export const fr: Messages = {
         sayThisIntro: `Comme j'écris ce qui se dit, au début d'un appel, je vous demanderai de dire${NB}: `,
       },
       person: {
-        q: "Comment ajouter ma personne de confiance?",
+        q: "Comment ajouter quelqu’un à appeler?",
         p1: { before: "Allez dans ", bold1: "Mes appels", mid: " et appuyez sur ", bold2: "Ajouter quelqu'un à appeler", after: ", sous le titre." },
         p2: { before: "Entrez son nom et son courriel, puis appuyez sur ", bold: "Enregistrer", after: "." },
         p3: "Si un appel ressemble à une fraude, je lui envoie un courriel pour que cette personne prenne de vos nouvelles.",

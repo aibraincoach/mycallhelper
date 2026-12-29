@@ -36,7 +36,7 @@ export function ProblemScreen() {
   const endRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const flowEndRef = useRef<HTMLSpanElement>(null);
-  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef }, [kind]);
+  const fit = useBarFit({ layout: layoutRef, scroller: scrollRef, words: wordsRef, pageDock: true }, [kind]);
   // A tab stop only while the box scrolls itself; when everything fits, or the
   // page scrolls, it would do nothing. Kept while focused so focus is never lost.
   const [boxHeld, setBoxHeld] = useState(false);

@@ -1,5 +1,7 @@
 "use client";
 
+import { shortLargePage } from "@/components/v5/usePinnedDock";
+
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -40,13 +42,13 @@ export function MyCallsScreen() {
   // Issue 282: search opens in place from the round search button at every width.
   const [isPhone, setIsPhone] = useState(false);
   const [shortLarge, setShortLarge] = useState(false);
-  const [unpinSample, setUnpinSample] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const returnSearchFocus = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const personRowRef = useRef<HTMLAnchorElement>(null);
   const dockRef = useRef<HTMLElement>(null);
+  const flowEndRef = useRef<HTMLSpanElement>(null);
   const listEndRef = useRef<HTMLSpanElement>(null);
   const [dockHeight, setDockHeight] = useState(0);
   const emptyListRef = useRef<HTMLElement>(null);
@@ -134,7 +136,7 @@ export function MyCallsScreen() {
       }
       const deciding = lines.length ? lines[Math.min(3, lines.length) - 1].bottom - wordsBox.getBoundingClientRect().top : Infinity;
       const room = largest - actionsHeight - (window.innerHeight < 500 ? pillHeight : 0);
-      const pinned = wordsHeight + actionsHeight > largest + 0.5 && deciding <= room + 0.5;
+      const pinned = !shortLargePage() && wordsHeight + actionsHeight > largest + 0.5 && deciding <= room + 0.5;
       if (pinned === deleteAllLayoutRef.current) return;
       deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current ? "keep"
         : document.activeElement === deleteAllConfirmRef.current ? "confirm" : null;
@@ -292,7 +294,7 @@ export function MyCallsScreen() {
     const mq = window.matchMedia("(max-width: 599.98px)");
     const apply = () => {
       setIsPhone(mq.matches);
-      setShortLarge(mq.matches && window.innerHeight < 600 && Number(document.documentElement.dataset.textStep ?? 0) >= 3);
+      setShortLarge(shortLargePage());
     };
     apply();
     mq.addEventListener("change", apply);
@@ -403,7 +405,7 @@ export function MyCallsScreen() {
     const dock = dockRef.current;
     if (!dock) { setDockHeight(0); return; }
     const update = () => {
-      const pixels = dock.getBoundingClientRect().height;
+      const pixels = getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().height : 0;
       setDockHeight(pixels);
       const height = `${pixels}px`;
       dock.parentElement?.style.setProperty("--v5-calls-dock", height);
@@ -413,7 +415,7 @@ export function MyCallsScreen() {
     const observer = new ResizeObserver(update);
     observer.observe(dock);
     return () => { observer.disconnect(); document.documentElement.style.removeProperty("scroll-padding-bottom"); };
-  }, [gate, isPhone]);
+  }, [gate, isPhone, shortLarge]);
 
   useLayoutEffect(() => {
     const row = personRowRef.current;
@@ -441,34 +443,6 @@ export function MyCallsScreen() {
     return () => { active = false; resize.disconnect(); settings.disconnect(); };
   }, [gate, calls, helper, helperReadFailed, emailLive, searchOpen, t]);
 
-  useLayoutEffect(() => {
-    const section = emptyListRef.current;
-    const dock = dockRef.current;
-    if (!shortLarge || !section || !dock) {
-      setUnpinSample(false);
-      return;
-    }
-    const sample = document.querySelector<HTMLElement>('[data-testid="try-sample-call"]');
-    const heading = section.querySelector("h2");
-    if (!sample || !heading) return;
-    const measure = () => {
-      // Compare with the two-button dock even after moving the sample action,
-      // otherwise freeing the heading would immediately pin it again.
-      const height = dock.getBoundingClientRect().height +
-        (dock.contains(sample) ? 0 : sample.getBoundingClientRect().height + 8);
-      const edge = window.innerHeight - height;
-      setUnpinSample(heading.getBoundingClientRect().bottom > edge - 64);
-    };
-    const observer = new ResizeObserver(measure);
-    for (const el of [section, dock, sample, heading]) observer.observe(el);
-    window.addEventListener("resize", measure);
-    measure();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [gate, calls, shortLarge, unpinSample]);
-
   if (gate !== "home") return null;
 
   const loading = calls === undefined;
@@ -491,9 +465,9 @@ export function MyCallsScreen() {
   const sampleButton = <Button kind="plain" href="/demo" data-testid="try-sample-call" onClick={() => {
     primeDemoAudio(); rememberSampleStart(window.location.pathname);
   }}>{m.trySample}</Button>;
-  const actions = isPhone ? <>{empty && !(shortLarge && unpinSample) && sampleButton}{startButton}</> : <>{startButton}{empty && sampleButton}</>;
+  const actions = isPhone && !shortLarge ? <>{empty && sampleButton}{startButton}</> : <>{startButton}{empty && sampleButton}</>;
   const deleteAllOne = deleteAllCount === 1;
-  const deleteAllActions = <div ref={deleteAllActionsRef} className={styles.deleteDialogActions}>
+  const deleteAllActions = <div ref={deleteAllActionsRef} className={styles.deleteDialogActions} data-v5-page-dock="">
     <Button kind="main" data-testid="delete-all-keep" ref={deleteAllKeepRef} aria-disabled={deletingAll || undefined} onClick={closeDeleteAll}>{deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}</Button>
     <Button kind="plain" data-testid="delete-all-confirm" ref={deleteAllConfirmRef} aria-busy={deletingAll || undefined} aria-disabled={deletingAll || undefined} onClick={() => void confirmDeleteAll()}>{deleteAllOne ? m.deleteAllConfirmOne : m.deleteAllConfirm}</Button>
   </div>;
@@ -525,7 +499,6 @@ export function MyCallsScreen() {
               <div><p className={styles.emptyStepTitle} data-more-below-heading="">{step.title}</p><p className={styles.emptyStepLine}>{step.line}</p></div>
             </li>)}
           </ol>
-          {shortLarge && unpinSample && <div className={styles.inlineSample}>{sampleButton}</div>}
         </section>}
         {showPerson && <Link href="/?mode=edit" ref={personRowRef} className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : helperReadFailed ? "unreadable" : "false"}>
           <span className={styles.personText}>
@@ -545,8 +518,9 @@ export function MyCallsScreen() {
         {deletableCount > 0 && <button type="button" className={`${styles.textLink} ${styles.deleteAllCalls}`} data-testid="delete-all-calls" ref={deleteAllButtonRef} onClick={() => void openDeleteAll()}>{m.deleteAllCalls}</button>}
         <span className={styles.listEnd} ref={listEndRef} aria-hidden="true" />
       </div>
-      {isPhone && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={listEndRef} dock={dockHeight} dockRef={dockRef} v5 />}
-      {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card">{actions}</section>}
+      {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card" data-v5-page-dock="">{actions}</section>}
+      {isPhone && shortLarge && <span ref={flowEndRef} className={styles.listEnd} aria-hidden="true" />}
+      {isPhone && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={shortLarge ? flowEndRef : listEndRef} dock={dockHeight} dockRef={dockRef} v5 />}
       {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" data-pinned={deleteAllPinned} aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
         onCancel={e => { e.preventDefault(); if (!deletingAll) closeDeleteAll(); }} onClose={() => setShowDeleteAll(false)}>
         <div className={styles.deleteDialogWrap}>
