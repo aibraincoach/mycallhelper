@@ -340,3 +340,7 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
 - **Delete all calls:** text link at the end of the list, under the last row, in `--c-stop`, Small bold.
   It opens today's confirm dialog with its words; "Keep my calls" first.
 - **Read aloud:** in the saved call's More menu, first item, then Rename, Email, Delete.
+- **Your person row, detail:** under the name and short status, the helper's email on its own Small muted line,
+  then today's #328 line for the status as a Small muted hint, word for word (it says what still happens:
+  STOP emails while waiting, "call them" after a no). Nothing under "said yes" beyond the email. All of this
+  shows only when helper emails are switched on; with emails off the row is just the name and "Change".
