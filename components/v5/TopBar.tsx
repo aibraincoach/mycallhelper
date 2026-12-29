@@ -98,6 +98,15 @@ export function TopBar() {
       const size = useShort ? short : full;
       setCompact(useShort);
       const fullDoesNotFit = brand + gap + otherLinks + size > available;
+      const rail = pathname === "/listening" && window.matchMedia("(min-width: 640px) and (max-height: 499.98px)").matches;
+      if (rail) {
+        setCompact(!inCall && help + gap + full > available);
+        setHideName(false);
+        setHideMark(false);
+        setWrapStatus(false);
+        document.documentElement.style.setProperty("--v5-header-height", `${header.getBoundingClientRect().height}px`);
+        return;
+      }
       if (inCall) {
         // A connection status must remain readable at the selected text size.
         // Drop the mark before moving the words to a full-width second row.
@@ -120,7 +129,7 @@ export function TopBar() {
     document.fonts.ready.then(() => { if (active) measure(); });
     measure();
     return () => { active = false; observer.disconnect(); document.documentElement.style.removeProperty("--v5-header-height"); };
-  }, [inCall, showCalls, status, checkProblem, t.topBar.appName, t.textControls.textSize]);
+  }, [inCall, showCalls, status, checkProblem, pathname, t.topBar.appName, t.textControls.textSize]);
 
   const onEndedLink = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     if (!ended || !listening?.onEndedNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -130,7 +139,7 @@ export function TopBar() {
   const brandHref = hasCall || ended ? "/my-calls" : "/";
   const mark = <Image src="/brand/v5-mark.svg" width={32} height={32} alt="" aria-hidden="true" unoptimized />;
   return (
-    <header ref={headerRef} className={styles.bar} data-testid="top-bar" data-v5-header="" data-status-wrap={wrapStatus ? "true" : undefined} data-hydrated={hydrated ? "true" : undefined}>
+    <header ref={headerRef} className={styles.bar} data-testid="top-bar" data-v5-header="" data-call-route={pathname === "/listening" ? "true" : undefined} data-status-wrap={wrapStatus ? "true" : undefined} data-hydrated={hydrated ? "true" : undefined}>
       <div className={styles.measure} aria-hidden="true">
         <span ref={wordsRef} className={styles.wordmarkText}>{inCall ? headerText : t.topBar.appName}</span>
         <span ref={fullSizeRef} className={styles.actionText}>{t.textControls.textSize}</span>

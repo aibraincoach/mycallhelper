@@ -273,16 +273,19 @@ export function ListeningScreen() {
   const [stopped, setStopped] = useState<SessionEnd | null>(null);
   const [phoneLayout, setPhoneLayout] = useState(false);
   const [wideCall, setWideCall] = useState(false);
+  const [sideRail, setSideRail] = useState(false);
   const [shortLargePhone, setShortLargePhone] = useState(false);
   const [shortLargeLaptop, setShortLargeLaptop] = useState(false);
   useLayoutEffect(() => {
     const query = window.matchMedia("(max-width: 599.98px)");
     const wide = window.matchMedia("(min-width: 1024px)");
+    const rail = window.matchMedia("(min-width: 640px) and (max-height: 499.98px)");
     const short = window.matchMedia("(max-width: 599.98px) and (max-height: 599.98px)");
     const shortLaptop = window.matchMedia("(min-width: 600px) and (max-height: 699.98px)");
     const update = () => {
       setPhoneLayout(query.matches);
-      setWideCall(wide.matches);
+      setWideCall(wide.matches && !rail.matches);
+      setSideRail(rail.matches);
       const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
       setShortLargePhone(short.matches && large);
       setShortLargeLaptop(shortLaptop.matches && large);
@@ -290,6 +293,7 @@ export function ListeningScreen() {
     update();
     query.addEventListener("change", update);
     wide.addEventListener("change", update);
+    rail.addEventListener("change", update);
     short.addEventListener("change", update);
     shortLaptop.addEventListener("change", update);
     const observer = new MutationObserver(update);
@@ -297,6 +301,7 @@ export function ListeningScreen() {
     return () => {
       query.removeEventListener("change", update);
       wide.removeEventListener("change", update);
+      rail.removeEventListener("change", update);
       short.removeEventListener("change", update);
       shortLaptop.removeEventListener("change", update);
       observer.disconnect();
@@ -307,6 +312,20 @@ export function ListeningScreen() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const actionGuard = useCallActionGuard(rootRef);
   const statusScrollRef = useRef<HTMLDivElement>(null);
+  const dockObserver = useRef<ResizeObserver | null>(null);
+  const observeDock = useCallback((node: HTMLDivElement | null) => {
+    dockObserver.current?.disconnect();
+    if (!node) {
+      rootRef.current?.style.removeProperty("--v5-dock-height");
+      return;
+    }
+    // Keep the controls mounted as the viewport changes; only their CSS position changes.
+    const root = node.parentElement!;
+    const measure = () => root.style.setProperty("--v5-dock-height", `${node.getBoundingClientRect().height}px`);
+    measure();
+    dockObserver.current = new ResizeObserver(measure);
+    dockObserver.current.observe(node);
+  }, []);
   const levelRef = useRef<LevelState>(INITIAL_LEVEL_STATE);
   // Issue 379 (designer, 2026-12-26): the bottom bar says "Checking…" until a check has
   // answered in this session, then "Not checking" 20 seconds after the first words.
@@ -1755,10 +1774,9 @@ export function ListeningScreen() {
   // to the top at once. Only then: a person who scrolls down again to read the notes is left alone.
   const bodyRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (levelState.level === "ok" && !problemShowing) return;
     for (const el of [bodyRef.current, statusScrollRef.current, rootRef.current, document.scrollingElement])
       el?.scrollTo({ top: 0, behavior: "instant" });
-  }, [levelState.level, problemShowing]);
+  }, [levelState.level, problemShowing, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
 
   // At large print, the status and notes share a scroll above the pinned actions.
   const [moreBelow, setMoreBelow] = useState(false);
@@ -1767,7 +1785,7 @@ export function ListeningScreen() {
     if (!body) return;
     const update = () => {
       const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
-      setMoreBelow((wideCall || large) && body.scrollTop + body.clientHeight < body.scrollHeight - 2);
+      setMoreBelow((wideCall || sideRail || large) && body.scrollTop + body.clientHeight < body.scrollHeight - 2);
     };
     update();
     const resize = new ResizeObserver(update);
@@ -1777,7 +1795,7 @@ export function ListeningScreen() {
     settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     body.addEventListener("scroll", update, { passive: true });
     return () => { resize.disconnect(); settings.disconnect(); body.removeEventListener("scroll", update); };
-  }, [cleared, phoneLayout, wideCall]);
+  }, [cleared, phoneLayout, wideCall, sideRail]);
 
   if (!cleared) return null;
 
@@ -1790,7 +1808,7 @@ export function ListeningScreen() {
   const checking = !checkAnswered && !(wordsHeard && checkWaitOver);
   const notChecking = !checkAnswered && wordsHeard && checkWaitOver;
   const showStatus = connected || restoredWarning || callEnded;
-  const shortStop = (shortLargePhone || shortLargeLaptop) && stopShowing && showStatus && !afterCall && !afterStop;
+  const shortStop = !sideRail && (shortLargePhone || shortLargeLaptop) && stopShowing && showStatus && !afterCall && !afterStop;
   const shortLateStop = shortLargePhone && afterStop;
   const liveShown = connected && !afterCall && !afterStop && (!phoneLayout || !stopShowing);
   const stopListening = <Button kind="plain" data-call-action="end" data-end-alt={a.stop.hungUp} onClick={() => void endListening(false)} busyLabel={saving ? <span className="v5-end-label">{t.topBar.saving}</span> : undefined} data-testid="stop-listening"><span className="v5-end-label">{t.topBar.stopListening}</span></Button>;
@@ -1802,7 +1820,7 @@ export function ListeningScreen() {
 
   let controls;
   if (afterStop) {
-    controls = shortLateStop ? (callHelper || showSummary) : <>{callHelper}{!callHelper && !wideCall && <p data-testid="stop-call-trust">{a.stop.callSomeone}</p>}{showSummary}</>;
+    controls = shortLateStop ? (callHelper || showSummary) : <>{callHelper}{!callHelper && !wideCall && !sideRail && <p data-testid="stop-call-trust">{a.stop.callSomeone}</p>}{showSummary}</>;
   } else if (afterCall) {
     if (!afterCall.waiting) {
       const open = () => {
@@ -1846,7 +1864,7 @@ export function ListeningScreen() {
   }
   const stopControls = stopShowing && !afterCall && showStatus;
   const endControls = showStatus && !afterCall && !afterStop;
-  const actionBar = controls ? <div className={`v5-call-actions${stopControls ? " v5-stop-actions" : ""}${endControls ? " v5-end-actions" : ""}`} data-testid="listen-bar">{controls}</div> : null;
+  const actionBar = controls ? <div ref={observeDock} className={`v5-call-actions${stopControls ? " v5-stop-actions" : ""}${endControls ? " v5-end-actions" : ""}`} data-testid="listen-bar">{controls}</div> : null;
   const recovery = !callEnded && restoredWarning && connectFailed
     ? { busy: connectRetrying, onTryAgain: () => void retryConnect() }
     : notHearing && problemNow
@@ -1868,7 +1886,7 @@ export function ListeningScreen() {
               personSet={personSet} stopEmail={stopEmail} showReminder={reminderShowing} justSaid={justSaid} quiet={quietCard}
               checking={checking} notChecking={notChecking} onFalseAlarm={onFalseAlarm} saving={saving} after={afterCall} afterHangUp={afterStop} pendingExit={pendingExit}
               stopActions={shortStop && callHelper ? <div className="v5-call-actions v5-stop-actions v5-short-stop-actions">{callHelper}</div> : undefined}
-              lateTrust={(shortLateStop || wideCall && afterStop) && !callHelper} lateSummary={shortLateStop && callHelper ? showSummary : undefined} />
+              lateTrust={(shortLateStop || (wideCall || sideRail) && afterStop) && !callHelper} lateSummary={shortLateStop && callHelper ? showSummary : undefined} />
           ) : (
             <>
               {connecting ? (
@@ -1891,7 +1909,6 @@ export function ListeningScreen() {
             const body = statusScrollRef.current;
             if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 40) });
           }}>{t.pageScroll.moreBelow} ↓</button></div>}
-          {wideCall && actionBar && <div className="v5-desktop-dock">{actionBar}</div>}
         </div>
         <div className="v5-notes-column">
           <h2>{words.v5.notesTitle}</h2>
@@ -1904,7 +1921,7 @@ export function ListeningScreen() {
         const body = bodyRef.current;
         if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 40) });
       }}>{t.pageScroll.moreBelow} ↓</button></div>}
-      {!wideCall && actionBar}
+      {actionBar}
     </div>
   );
 }
