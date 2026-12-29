@@ -39,13 +39,14 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   /** Issue 390: the saved helper could not be read. Empty Save must not delete it. */
   const [unreadable, setUnreadable] = useState(false);
   /** Which boxes the last save flagged; null when none. */
-  const [error, setError] = useState<{ name: boolean; email: boolean; firstNameOnly?: boolean } | null>(null);
+  const [error, setError] = useState<{ name: boolean; email: boolean; phone?: boolean; firstNameOnly?: boolean } | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const nameId = useId();
   const emailId = useId();
   const phoneId = useId();
+  const phoneErrorId = useId();
   const personNameId = useId();
   const personNameHintId = useId();
   const personNameErrorId = useId();
@@ -59,6 +60,8 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
   const nameFieldRef = useRef<HTMLDivElement>(null);
   const firstNameErrorRef = useRef<HTMLParagraphElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const phoneFieldRef = useRef<HTMLDivElement>(null);
   const emailFieldRef = useRef<HTMLDivElement>(null);
   const saveErrorRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -117,7 +120,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     if (!error) return;
     // The first flagged box takes focus; a first name alone sends focus to "Their name", the first empty helper box.
     // Issue 534: the first-name-only message sits under Their name, so the empty box and the message can both be in view.
-    const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : [emailFieldRef, emailRef];
+    const [field, input] = error.name || error.firstNameOnly ? [nameFieldRef, nameRef] : error.phone ? [phoneFieldRef, phoneRef] : [emailFieldRef, emailRef];
     const message = field.current?.querySelector<HTMLElement>('[role="alert"]');
     if (field.current && input.current && message) {
       const root = document.documentElement;
@@ -199,14 +202,21 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
     const visible = emailLive ? fields : { ...fields, email: "", personFirstName: "" };
     const outcome = decideHelperSave(visible, { emailRequired: emailLive, personFirstNameShown: emailLive });
     setSaveFailed(false);
+    if (unreadable) {
+      const name = !fields.name.trim();
+      const phone = !emailLive && !fields.phone.trim();
+      const email = emailLive && (!fields.email.trim() || (outcome.kind === "invalid" && outcome.emailBad));
+      if (name || phone || email) {
+        setError({ name, email, phone });
+        return;
+      }
+    }
     if (outcome.kind === "invalid") {
       setError({ name: outcome.nameMissing, email: outcome.emailBad, firstNameOnly: outcome.firstNameOnly });
       return;
     }
-    // Issue 390: while the saved helper could not be read, Save stays off until
-    // both name and email are filled, and an empty Save never deletes.
+    // A damaged record can only be replaced, never deleted through this form.
     if (unreadable && outcome.kind !== "save") return;
-    if (unreadable && (!fields.name.trim() || !(emailLive ? fields.email : fields.phone).trim())) return;
     setBusy(true);
     try {
       if (outcome.kind === "save") {
@@ -275,7 +285,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                 />
                 {error?.name ? (
                   <p id={nameErrorId} className={styles.fieldError} role="alert" data-testid="name-error">
-                    {w.nameError}
+                    {unreadable ? w.unreadableNameError : w.nameError}
                   </p>
                 ) : null}
                 {error?.firstNameOnly ? (
@@ -285,22 +295,25 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                 ) : null}
               </div>
 
-              <div className={styles.field}>
-                <label htmlFor={phoneId}>{w.phoneLabel}</label>
+              <div className={styles.field} ref={phoneFieldRef}>
+                <label htmlFor={phoneId}>{unreadable && !emailLive ? w.unreadablePhoneLabel : w.phoneLabel}</label>
                 <p id={phoneHintId} className={styles.hint} data-hint>
                   {HINTS.phone}
                 </p>
                 <input
                   id={phoneId}
+                  ref={phoneRef}
                   name="phone"
                   type="tel"
                   autoComplete="off"
                   inputMode="tel"
-                  aria-describedby={describedBy(phoneHintId)}
+                  aria-invalid={error?.phone ? "true" : "false"}
+                  aria-describedby={describedBy(phoneHintId, error?.phone && phoneErrorId)}
                   value={fields.phone}
                   disabled={!loaded}
                   onChange={(event) => update("phone")(event.target.value)}
                 />
+                {error?.phone && <p id={phoneErrorId} className={styles.fieldError} role="alert" data-testid="phone-error">{w.unreadablePhoneError}</p>}
               </div>
 
               {emailLive && (
@@ -324,7 +337,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                 />
                 {error?.email ? (
                   <p id={errorId} className={styles.fieldError} role="alert" data-testid="email-error">
-                    {w.emailError}
+                    {unreadable && !fields.email.trim() ? w.unreadableEmailError : w.emailError}
                   </p>
                 ) : null}
               </div>
@@ -373,7 +386,7 @@ export function WelcomeScreen({ editMode = false }: { editMode?: boolean } = {})
                 <Button kind="main"
                   ref={saveRef}
                   type="submit"
-                  aria-disabled={!loaded || busy || (unreadable && (!fields.name.trim() || !(emailLive ? fields.email : fields.phone).trim())) || undefined}
+                  aria-disabled={!loaded || busy || undefined}
                   busyLabel={busy ? t.topBar.saving : undefined}
                   data-testid="welcome-save"
                 >

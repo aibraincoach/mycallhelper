@@ -61,7 +61,7 @@
 .practiceStart { display: flex; }
 .deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-width: none; max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: 0; background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow: hidden; }
 .deleteDialog::backdrop { background: var(--c-ink); opacity: .5; }
-.deleteDialogActions { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); margin-top: var(--s-3); }
+.deleteDialogActions { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
 @media (min-width: 1024px) { .columns { grid-template-columns: 520px minmax(0, 1fr); } }
 @media (max-width: 1023.98px) {
   .summary[data-demo="true"] { padding-bottom: calc(var(--v5-sample-dock, 112px) + var(--s-2) + var(--v5-reading-reserve, 0px)); }

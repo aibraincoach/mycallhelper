@@ -81,6 +81,7 @@ export default function HelperConfirmPage() {
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [showLoading, setShowLoading] = useState(false);
+  const [failureCount, setFailureCount] = useState(0);
   const hasActions = phase.name === "ask" || phase.name === "sending" || phase.name === "failed";
   const retrying = phase.name === "failed" || (phase.name === "sending" && phase.retry);
   const dock = usePinnedDock(hasActions);
@@ -156,7 +157,10 @@ export default function HelperConfirmPage() {
     // An expired or forged link no longer works; anything else failed and can
     // be tried again.
     if (response?.status === 410 || response?.status === 403) setPhase({ name: "expired" });
-    else setPhase({ name: "failed", ask: current.ask, action });
+    else {
+      setFailureCount(count => count + 1);
+      setPhase({ name: "failed", ask: current.ask, action });
+    }
   }
 
   const person = link.current?.person ?? null;
@@ -214,7 +218,7 @@ export default function HelperConfirmPage() {
         <p data-testid="helper-confirm-line">{line}</p>
         {failed && <Card tone="plain" className={styles.problem}>
           <NotHearingMark className={styles.problemMark} />
-          <p role="alert" ref={failureRef} tabIndex={-1} data-testid="helper-confirm-failed">{words.failedLine}</p>
+          <p key={failureCount} role="alert" ref={failureRef} tabIndex={-1} data-testid="helper-confirm-failed">{words.failedLine}</p>
         </Card>}
         {actions}
         <div ref={end} />

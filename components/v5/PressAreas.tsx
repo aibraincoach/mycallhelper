@@ -149,7 +149,7 @@ export function PressAreas() {
         const selector = selectorFor(element);
         const css = getComputedStyle(element);
         if (position === "static") put(`${selector}{position:relative!important}`);
-        put(`${selector}::after{content:"";position:absolute;pointer-events:auto;background:transparent;z-index:1;left:${number(area.left - origin.left - (parseFloat(css.borderLeftWidth) || 0))}px;top:${number(area.top - origin.top - (parseFloat(css.borderTopWidth) || 0))}px;width:${number(area.right-area.left)}px;height:${number(area.bottom-area.top)}px;clip-path:path("${paths}")}`);
+        put(`${selector}::after{content:"";position:absolute;pointer-events:auto;background:transparent;z-index:0;left:${number(area.left - origin.left - (parseFloat(css.borderLeftWidth) || 0))}px;top:${number(area.top - origin.top - (parseFloat(css.borderTopWidth) || 0))}px;width:${number(area.right-area.left)}px;height:${number(area.bottom-area.top)}px;clip-path:path("${paths}")}`);
       }
       const current = new Set<Element>([document.documentElement, ...controls.map(control => control.element),
         ...document.querySelectorAll(scopeSelector)].filter(element => !element.matches(".v5-listening")));

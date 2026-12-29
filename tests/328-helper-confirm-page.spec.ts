@@ -179,6 +179,18 @@ test("a failed press leaves one retry button and moves focus to the problem", as
   await expect(page.getByTestId("helper-confirm-failed")).toBeFocused();
 });
 
+test("a second failed answer announces a new alert and focuses it", async ({page}) => {
+  await page.goto(agreeUrl("Margaret"));
+  await page.getByTestId("helper-confirm-yes").click();
+  const failed=page.getByTestId("helper-confirm-failed");
+  await expect(failed).toBeFocused();
+  const first=await failed.elementHandle();
+  await page.getByTestId("helper-confirm-retry").click();
+  await expect.poll(()=>first!.evaluate(el=>el.isConnected)).toBe(false);
+  await expect(failed).toHaveAttribute("role","alert");
+  await expect(failed).toBeFocused();
+});
+
 test("a failed stop press leaves one retry button and moves focus to the problem", async ({ page }) => {
   await page.goto(stopUrl("Margaret"));
   await page.getByTestId("helper-confirm-stop").click();

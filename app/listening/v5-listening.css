@@ -205,3 +205,9 @@ main.page:has(.v5-listening) { padding: 0; }
   bottom: min(0px, calc((100% - 48px) / 2));
 }
 .v5-recovery-links { gap: var(--s-2); }
+
+/* Press extensions are below the actual action slots, including the side rail. */
+.v5-call-actions { position: relative; z-index: 1; }
+@media (min-width: 640px) and (max-height: 499.98px) {
+  .v5-listening > .v5-call-actions { position: fixed; }
+}

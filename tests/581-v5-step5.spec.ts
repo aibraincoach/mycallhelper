@@ -74,8 +74,17 @@ test.describe("V5 helper form with emails off", () => {
       await expect(page.getByTestId("helper-unreadable")).toBeVisible();
       await expect(page.getByLabel("Their email", { exact: false })).toHaveCount(0);
       if (fields === "name" || fields === "both") await page.getByLabel("Their name").fill("Jordan");
-      if (fields === "phone" || fields === "both") await page.getByLabel("Their phone number (optional)").fill("416-555-0124");
-      await page.getByTestId("helper-form").evaluate((form: HTMLFormElement) => form.requestSubmit());
+      if (fields === "phone" || fields === "both") await page.getByLabel("Their phone number", { exact: true }).fill("416-555-0124");
+      await expect(page.getByLabel("Their phone number", { exact: true })).toBeVisible();
+      const raw = () => page.evaluate(async()=>new Promise<unknown>((resolve,reject)=>{const open=indexedDB.open("mycallhelper");open.onsuccess=()=>{const db=open.result;const request=db.transaction("helper").objectStore("helper").getAll();request.onsuccess=()=>{resolve(request.result);db.close();};request.onerror=()=>{reject(request.error);db.close();};};open.onerror=()=>reject(open.error);}));
+      const original=await raw();
+      await page.getByRole("button", { name: "Save" }).click();
+      if (fields !== "both") {
+        if (fields !== "name") await expect(page.getByTestId("name-error")).toHaveText("Please type their name.");
+        if (fields !== "phone") await expect(page.getByTestId("phone-error")).toHaveText("Please type their phone number.");
+        await expect(page.getByLabel(fields === "name" ? "Their phone number" : "Their name", { exact:true })).toBeFocused();
+        expect(await raw()).toEqual(original);
+      }
       if (fields === "both") await expect(page).toHaveURL(/\/my-calls$/);
       else await expect(page.getByTestId("helper-unreadable")).toBeVisible();
       await page.evaluate(() => { (window as any).__failHelperGet = false; });

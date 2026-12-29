@@ -140,6 +140,10 @@ export const en = {
     emailPlaceholder: "name@example.com",
     nameError: "Please add their name.",
     emailError: "Please check the email address.",
+    unreadableNameError: "Please type their name.",
+    unreadableEmailError: "Please type their email.",
+    unreadablePhoneError: "Please type their phone number.",
+    unreadablePhoneLabel: "Their phone number",
     saveError: "I couldn't save that. Please try again.",
     /** Issue 390 (designer, 2026-12-26): the saved helper could not be read. */
     unreadable: "I couldn't read the person you saved. They haven't been deleted. Please try again later, or add them again here.",
