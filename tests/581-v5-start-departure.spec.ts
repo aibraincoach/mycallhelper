@@ -257,3 +257,140 @@ test('front: hash Back and Forward cancel the old answer but a new start still w
   await expect.poll(() => page.evaluate(() => (window as any).__startRace.requested)).toBe(2);
   await expect(page).toHaveURL(/\/allow-microphone\?from=front$/);
 });
+
+test.describe('accepted start navigation', () => {
+  test.use({ allowedConsoleErrors: [/Failed to fetch RSC payload|net::ERR_ABORTED/] });
+for (const screen of ['front', 'microphone'] as const) {
+  test(`${screen}: an accepted start stays busy through a held navigation and releases after it fails`, async ({ page }) => {
+    await page.addInitScript(screen => {
+      const state = { probes: 0, intentWrites: 0, stopped: 0 };
+      (window as any).__acceptedStart = state;
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (this === sessionStorage && key === 'mch.startIntent') state.intentWrites++;
+        return setItem.call(this, key, value);
+      };
+      Object.defineProperty(navigator.permissions, 'query', { configurable: true, value: async () => {
+        if (screen === 'front') state.probes++;
+        return { state: 'granted' };
+      } });
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+        state.probes++;
+        return { getTracks: () => [{ stop: () => { state.stopped++; } }] };
+      } });
+    }, screen);
+    await page.goto(screen === 'front' ? APP : `${APP}allow-microphone`);
+    await waitForHydration(page);
+    let requests = 0;
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/listening**', async route => {
+      if (new URL(route.request().url()).pathname !== '/listening') { await route.continue(); return; }
+      requests++;
+      await held;
+      await route.abort('aborted');
+    });
+    const start = page.getByTestId(screen === 'front' ? 'front-open-app' : 'allow-continue');
+    const read = () => page.evaluate(() => (window as any).__acceptedStart);
+    try {
+      await start.click();
+      await expect.poll(() => requests).toBe(1);
+      await expect.poll(async () => (await read()).intentWrites).toBe(1);
+      const box = (await start.boundingBox())!;
+      // A genuine second press during the same held call navigation.
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(200);
+      expect(await read()).toMatchObject({ probes: 1, intentWrites: 1, stopped: screen === 'microphone' ? 1 : 0 });
+      expect(requests).toBe(1);
+      await expect(start).toBeDisabled();
+    } finally { release(); }
+    await expect(page.getByTestId(screen === 'front' ? 'front-page' : 'allow-microphone-screen')).toBeVisible();
+    await expect(start).toBeEnabled({ timeout: 15_000 });
+    // The router offers no reliable failure event on all browsers. The
+    // ten-second recovery keeps the one-shot intent for a late arrival.
+    expect(await page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).not.toBeNull();
+    const beforeRetry = requests;
+    await start.click();
+    await expect.poll(async () => (await read()).probes).toBe(2);
+    await expect.poll(async () => (await read()).intentWrites).toBe(2);
+    await expect.poll(() => requests).toBeGreaterThan(beforeRetry);
+  });
+}
+
+});
+
+test('an accepted start recovers after ten seconds without a browser failure event and keeps its intent', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+    navigation?.addEventListener('navigateerror', event => event.stopImmediatePropagation(), { capture: true });
+    const state = { probes: 0, stopped: 0 };
+    (window as any).__timerStart = state;
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+      state.probes++;
+      return { getTracks: () => [{ stop: () => { state.stopped++; } }] };
+    } });
+  });
+  await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
+  let requests = 0;
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/listening**', async route => {
+    if (new URL(route.request().url()).pathname !== '/listening') { await route.continue(); return; }
+    requests++;
+    await hold;
+    await route.abort('aborted');
+  });
+  const button = page.getByTestId('allow-continue');
+  try {
+    await button.click();
+    await expect.poll(() => requests).toBe(1);
+    const intent = await page.evaluate(() => sessionStorage.getItem('mch.startIntent'));
+    expect(intent).not.toBeNull();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    const already = await page.evaluate(at => Date.now() - Number(at), intent!);
+    await page.clock.runFor(Math.max(0, 9900 - already));
+    await expect(button).toBeDisabled();
+    await page.clock.runFor(200);
+    await expect(button).toBeEnabled();
+    expect(await page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).toBe(intent);
+    await button.evaluate(el => (el as HTMLElement).click());
+    await expect.poll(() => page.evaluate(() => (window as any).__timerStart.probes)).toBe(2);
+    await expect.poll(() => page.evaluate(() => (window as any).__timerStart.stopped)).toBe(2);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).not.toBe(intent);
+    await page.clock.runFor(10_100);
+    await expect(button).toBeEnabled();
+    const help = page.getByTestId('top-bar-help');
+    await help.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }));
+    const box = (await help.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    expect(await page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).toBeNull();
+  } finally { await page.close(); release(); }
+});
+
+test('a denied microphone retry keeps Trying again while the problem page loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    let probes = 0;
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+      probes++;
+      throw new DOMException('Test', probes === 1 ? 'NotAllowedError' : 'NotReadableError');
+    } });
+  });
+  await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
+  const button = page.getByTestId('allow-continue');
+  await button.click();
+  await expect(button).toHaveText('Try again');
+  let requests = 0;
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/problem?**', async route => { requests++; await hold; await route.continue().catch(() => {}); });
+  try {
+    await button.click({ noWaitAfter: true });
+    await expect.poll(() => requests).toBeGreaterThan(0);
+    await expect(button).toHaveText('Trying again…');
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('allow-blocked')).toBeVisible();
+  } finally { await page.close(); release(); }
+});

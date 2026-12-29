@@ -58,22 +58,23 @@ export function FrontPage() {
     if (!press) return;
     markFirstVisitDone();
     const fixture = process.env.NODE_ENV !== "production" ? fixtureName(window.location.search) : null;
-    if (fixture) { if (pendingStart.finish(press)) router.push(`/listening?audioSource=fixture:${fixture}`); return; }
-    if (!canListen()) { if (pendingStart.finish(press)) router.push("/problem?kind=e"); return; }
+    if (fixture) { pendingStart.accept(press, () => router.push(`/listening?audioSource=fixture:${fixture}`)); return; }
+    if (!canListen()) { pendingStart.accept(press, () => router.push("/problem?kind=e")); return; }
     const permission = await microphonePermission();
-    if (!pendingStart.finish(press)) return;
-    if (permission === "granted") {
-      markStartIntent();
-      router.push("/listening");
-      return;
-    }
-    router.push("/allow-microphone?from=front");
+    pendingStart.accept(press, () => {
+      if (permission === "granted") {
+        markStartIntent();
+        router.push("/listening");
+      } else {
+        router.push("/allow-microphone?from=front");
+      }
+    });
   };
 
   const actions = (
     <div className={styles.actions} ref={dock} data-v5-page-dock="">
       <Button kind="main" href="/demo" data-testid="welcome-try-sample" onClick={toSample}>{f.trySample}</Button>
-      <Button kind="plain" data-testid="front-open-app" onClick={() => void start()}>{v.startReal}</Button>
+      <Button kind="plain" data-testid="front-open-app" busyLabel={pendingStart.pending ? v.startReal : undefined} onClick={() => void start()}>{v.startReal}</Button>
     </div>
   );
 

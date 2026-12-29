@@ -49,17 +49,17 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
     try {
       const source = await openMicrophone();
       source.stop();
-      if (!pendingStart.finish(press)) return;
-      markStartIntent();
-      router.push("/listening");
+      pendingStart.accept(press, () => {
+        markStartIntent();
+        router.push("/listening");
+      });
     } catch (error) {
-      if (!pendingStart.finish(press)) return;
       const kind = error instanceof AudioSourceError ? error.kind : "b";
       if (kind === "a") {
-        setDenials(count => count + 1);
+        if (pendingStart.finish(press)) setDenials(count => count + 1);
         return;
       }
-      router.push(`/problem?kind=${kind}`);
+      pendingStart.accept(press, () => router.push(`/problem?kind=${kind}`));
     }
   };
 

@@ -236,6 +236,8 @@ test("V5 microphone retry holds its blocked card and announces each denial befor
     await expect(message).toBeVisible();
     await page.evaluate(() => (window as any).__micRetry.allow());
     await expect.poll(() => listeningRequests).toBeGreaterThan(0);
+    await expect(button).toHaveText("Trying again…");
+    await expect(button).toBeDisabled();
     expect(await page.evaluate(() => (window as any).__micRetry.stopped)).toBe(1);
     expect(await page.evaluate(() => sessionStorage.getItem("mch.startIntent"))).not.toBeNull();
   } finally { await page.close(); release(); }
