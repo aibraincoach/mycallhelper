@@ -50,7 +50,7 @@
 
 .card {
   min-width: 0;
-  padding: var(--s-3);
+  padding: var(--v5-card-padding);
   border-radius: var(--r-card);
   font-family: var(--font);
   font-size: var(--t-body);

@@ -13,10 +13,10 @@ export function NoteRow({ time, children, newest = false, warning, className, ..
   return (
     <li {...attributes} className={[styles.noteRow, className].filter(Boolean).join(" ")}
       data-v5-note="" data-newest={newest ? "true" : undefined}>
-      <span className={styles.noteTime}>{time}</span>
+      <span className={styles.noteTime} data-testid={time ? "note-time" : undefined} aria-hidden={time ? undefined : true}>{time}</span>
       <div className={styles.noteContent}>
         <div>{children}</div>
-        {warning && <span className={`${styles.noteTag} ${styles[`tag-${warning.tone}`]}`}>{warning.label}</span>}
+        {warning && <span className={`${styles.noteTag} ${styles[`tag-${warning.tone}`]}`} data-testid={`note-tag-${warning.tone}`}>{warning.label}</span>}
       </div>
     </li>
   );

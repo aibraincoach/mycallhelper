@@ -586,6 +586,16 @@ export const en = {
       },
     },
     /** Slice 57 (issue 178): calm while the app can't hear the call. */
+    v5: {
+      calmTitle: "No warning signs yet",
+      calmRule: "If they ask for a code, a password, a card number, gift cards or your screen, please hang up.",
+      sayThis: "Say this first",
+      notesTitle: "What they said",
+      saidJustNow: "Said just now",
+      whatToDo: "What to do",
+      reconnecting: "Reconnecting…",
+      quietFix: "Please turn up your phone's speaker or move the phone closer.",
+    },
     quietCard: {
       title: "I can't hear the call",
       fix: "Turn up your phone's speaker or move the phone closer.",

@@ -21,6 +21,8 @@ export function TopBar() {
   const [hydrated, setHydrated] = useState(false);
   const [compact, setCompact] = useState(false);
   const [hideName, setHideName] = useState(false);
+  const [hideMark, setHideMark] = useState(false);
+  const [wrapStatus, setWrapStatus] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const wordsRef = useRef<HTMLSpanElement>(null);
   const fullSizeRef = useRef<HTMLSpanElement>(null);
@@ -57,11 +59,15 @@ export function TopBar() {
   }, []);
 
   const elapsed = listening ? (listening.stopped ? listening.stoppedElapsedMs ?? 0 : now - listening.startedAt) : 0;
-  const timerWord = listening?.notHearing ? t.listening.v4.notListening : listening?.stopped ? t.topBar.stoppedWord : listening?.sampleDemo ? t.topBar.sampleLong : t.topBar.listeningWord;
+  const reconnecting = listening?.connecting && listening.level !== "ok";
+  const status = listening?.connecting ? (reconnecting ? t.listening.v5.reconnecting : t.listening.connecting.line)
+    : listening?.connectFailed || listening?.notHearing ? t.listening.v4.notListening : null;
+  const timerWord = listening?.stopped ? t.topBar.stoppedWord : listening?.sampleDemo ? t.topBar.sampleLong : t.topBar.listeningWord;
   const timerText = `${timerWord.trimEnd()} ${formatElapsed(elapsed)}`;
-  const timerLabel = listening?.notHearing || listening?.problem ? spokenProblemElapsed(elapsed, t)
+  const headerText = status ?? timerText;
+  const timerLabel = status ?? (listening?.problem ? spokenProblemElapsed(elapsed, t)
     : listening?.stopped ? spokenStoppedElapsed(elapsed, t)
-    : listening?.sampleDemo ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t);
+    : listening?.sampleDemo ? spokenSampleElapsed(elapsed, t) : spokenElapsed(elapsed, t));
   const showCalls = hasCall && pathname !== "/my-calls";
 
   // Keep the row single-line: measure the full label first, then compact it,
@@ -86,7 +92,19 @@ export function TopBar() {
       const useShort = window.innerWidth < 600 && brand + gap + otherLinks + full > available;
       const size = useShort ? short : full;
       setCompact(useShort);
-      setHideName(brand + gap + otherLinks + size > available);
+      const fullDoesNotFit = brand + gap + otherLinks + size > available;
+      if (inCall && status) {
+        // A connection status must remain readable at the selected text size.
+        // Drop the mark before moving the words to a full-width second row.
+        setHideName(false);
+        setHideMark(fullDoesNotFit);
+        setWrapStatus(wordsRef.current.getBoundingClientRect().width + gap + otherLinks + size > available);
+      } else {
+        setHideName(fullDoesNotFit);
+        setHideMark(false);
+        setWrapStatus(false);
+      }
+      document.documentElement.style.setProperty("--v5-header-height", `${header.getBoundingClientRect().height}px`);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(header);
@@ -96,22 +114,23 @@ export function TopBar() {
     let active = true;
     document.fonts.ready.then(() => { if (active) measure(); });
     measure();
-    return () => { active = false; observer.disconnect(); };
-  }, [inCall, showCalls, t.topBar.appName, t.textControls.textSize]);
+    return () => { active = false; observer.disconnect(); document.documentElement.style.removeProperty("--v5-header-height"); };
+  }, [inCall, showCalls, status, t.topBar.appName, t.textControls.textSize]);
 
   const mark = <Image src="/brand/v5-mark.svg" width={32} height={32} alt="" aria-hidden="true" unoptimized />;
   return (
-    <header ref={headerRef} className={styles.bar} data-testid="top-bar" data-v5-header="" data-hydrated={hydrated ? "true" : undefined}>
+    <header ref={headerRef} className={styles.bar} data-testid="top-bar" data-v5-header="" data-status-wrap={wrapStatus ? "true" : undefined} data-hydrated={hydrated ? "true" : undefined}>
       <div className={styles.measure} aria-hidden="true">
-        <span ref={wordsRef} className={styles.wordmarkText}>{inCall ? timerText : t.topBar.appName}</span>
+        <span ref={wordsRef} className={styles.wordmarkText}>{inCall ? headerText : t.topBar.appName}</span>
         <span ref={fullSizeRef} className={styles.actionText}>{t.textControls.textSize}</span>
         <span ref={shortSizeRef} className={styles.actionText}>{t.textControls.aa}</span>
       </div>
       {inCall ? (
         <>
-          <div className={styles.brand} role="timer" aria-label={timerLabel} data-testid="listening-pill">
-            {mark}
-            <span ref={timerRef} className={styles.wordmarkText} aria-hidden="true">{hideName ? formatElapsed(elapsed) : timerText}</span>
+          <div className={styles.brand} role={status ? "status" : "timer"} aria-label={timerLabel}
+            data-testid={status ? (listening?.connecting && !reconnecting ? "connecting-bar-label" : "listening-status") : "listening-pill"} data-sample-demo={listening?.sampleDemo ? "true" : undefined}>
+            {!hideMark && mark}
+            <span ref={timerRef} className={styles.wordmarkText} aria-hidden="true">{status ?? <>{!hideName && `${timerWord.trimEnd()} `}<span data-testid="listening-timer">{formatElapsed(elapsed)}</span></>}</span>
           </div>
           <span role="status" className="visually-hidden" data-testid="listening-problem-status">{listening?.problemAnnouncement ?? ""}</span>
         </>

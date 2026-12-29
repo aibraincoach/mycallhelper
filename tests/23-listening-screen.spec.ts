@@ -31,7 +31,7 @@ for (const size of [
   });
 }
 
-test("phone 200% calm: the 'can't hear' message is never dropped for the reminder; it shows under it until sound returns", async ({ page }) => {
+test("phone 200% calm: the can't-hear message takes priority until sound returns", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await seedSettings(page, { textStep: 4, contrast: "normal" });
   await routeChecks(page, sampleReply);
@@ -40,20 +40,19 @@ test("phone 200% calm: the 'can't hear' message is never dropped for the reminde
   const reminder = page.getByTestId("recording-reminder");
   await expect(reminder).toBeVisible();
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("quiet"));
-  // Issue 466: the reminder stays first; it is what the person must do now.
-  await expect(reminder).toBeVisible();
+  // V5 section 11: the quiet card takes the single status slot until sound returns.
+  await expect(reminder).toHaveCount(0);
   // Slice 57 (issue 178): in calm the quiet card shows, not "No warning signs".
   await expect(page.getByTestId("status-quiet")).toBeVisible();
   // Visible, not only in the markup (issue 197): the heading and the action always show.
   await expect(page.getByTestId("status-quiet").getByRole("heading")).toHaveText(QUIET_CARD.title);
   await expect(page.getByTestId("status-quiet").getByRole("heading")).toBeVisible();
-  await expect(page.getByTestId("status-quiet").locator(".status-quiet-fix")).toHaveText(QUIET_CARD.fix);
-  await expect(page.getByTestId("status-quiet").locator(".status-quiet-fix")).toBeVisible();
+  await expect(page.getByTestId("status-quiet")).toContainText("Please turn up your phone's speaker or move the phone closer.");
   await expect(page.getByTestId("status-ok")).toHaveCount(0);
-  await expect(page.getByTestId("bar-status")).toHaveCount(0);
+  await expect(page.getByTestId("said-it")).toHaveCount(0);
   await page.evaluate(() => (window as unknown as { __myCallHelperScript: { hearing(s: string): void } }).__myCallHelperScript.hearing("hearing"));
   await expect(reminder).toBeVisible();
-  await expect(page.getByTestId("bar-status")).toBeVisible();
+  await expect(page.getByTestId("said-it")).toBeVisible();
 });
 
 test("phone 175% calm: reminder hides on careful and STOP; returns after false alarm until I said it", async ({ page }) => {
@@ -80,5 +79,5 @@ test("phone 175% calm: reminder hides on careful and STOP; returns after false a
 
   await page.getByRole("button", { name: "I said it" }).click();
   await expect(reminder).toHaveCount(0);
-  await expect(page.getByTestId("bar-status")).toBeVisible();
+  await expect(page.getByTestId("tip-card")).toBeVisible();
 });
