@@ -1845,9 +1845,12 @@ export function ListeningScreen() {
       const currentRow = moreBelowRow.current;
       const rowHeight = currentRow?.dataset.mode === "row" ? currentRow.offsetHeight : 0;
       const edge = bounds.bottom + rowHeight;
-      const blocked = [...body.querySelectorAll("h2,h3,[data-v5-card=stop],[data-v5-card=careful],.v4-stop-head")].some(node => {
+      const blocked = [...body.querySelectorAll("h2,h3,[data-v5-card=stop],[data-v5-card=careful],.v4-stop-head,[data-v5-warning-note]")].some(node => {
         const rect = node.getBoundingClientRect();
-        return rect.height > 0 && rect.bottom > edge - 64 && rect.top < edge;
+        const notePanel = node.closest("[data-testid='note-scroll']")?.getBoundingClientRect();
+        const top = Math.max(rect.top, notePanel?.top ?? rect.top);
+        const bottom = Math.min(rect.bottom, notePanel?.bottom ?? rect.bottom);
+        return bottom > top && bottom > edge - 64 && top < edge;
       });
       setMoreBelowMode(blocked ? "row" : "pill");
       setMoreBelowPosition({ left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge });
@@ -1877,12 +1880,19 @@ export function ListeningScreen() {
     const resize = new ResizeObserver(update);
     resize.observe(body);
     for (const child of body.children) resize.observe(child);
+    const notePanel = body.querySelector("[data-testid='note-scroll']");
+    const noteChanges = new MutationObserver(update);
+    if (notePanel) {
+      noteChanges.observe(notePanel, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-v5-warning-note"] });
+      notePanel.addEventListener("scroll", update, { passive: true });
+    }
     const settings = new MutationObserver(update);
     settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
     window.addEventListener("resize", update);
     body.addEventListener("scroll", scroll, { passive: true });
     return () => {
-      resize.disconnect(); settings.disconnect();
+      resize.disconnect(); settings.disconnect(); noteChanges.disconnect();
+      notePanel?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       body.removeEventListener("scroll", scroll);
       body.style.removeProperty("--v5-cue-reserve");

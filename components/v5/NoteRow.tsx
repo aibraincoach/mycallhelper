@@ -12,7 +12,7 @@ type NoteRowProps = Omit<HTMLAttributes<HTMLLIElement>, "children"> & {
 export function NoteRow({ time, children, newest = false, warning, className, ...attributes }: NoteRowProps) {
   return (
     <li {...attributes} className={[styles.noteRow, className].filter(Boolean).join(" ")}
-      data-v5-note="" data-newest={newest ? "true" : undefined}>
+      data-v5-note="" data-v5-warning-note={warning ? warning.tone : undefined} data-newest={newest ? "true" : undefined}>
       <span className={styles.noteTime} data-testid={time ? "note-time" : undefined} aria-hidden={time ? undefined : true}>{time}</span>
       <div className={styles.noteContent}>
         <div>{children}</div>

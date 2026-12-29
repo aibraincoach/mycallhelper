@@ -61,7 +61,7 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef }: MoreBelowProps) {
       }
       const height = Math.max(48, button.current?.offsetHeight ?? 48);
       const stripTop = edge - 8 - Math.max(height, 56);
-      const protectedContent = [...scope.querySelectorAll("h1,h2,h3,[data-more-below-heading],[data-v5-card=stop],[data-v5-card=careful]")];
+      const protectedContent = [...scope.querySelectorAll("h1,h2,h3,[data-more-below-heading],[data-v5-card=stop],[data-v5-card=careful],[data-v5-warning-note]")];
       if (noDock) protectedContent.push(...scope.querySelectorAll("[data-v5-page-dock] [data-v5-button]"));
       const blocked = protectedContent.some(node => {
         const rect = node.getBoundingClientRect();
