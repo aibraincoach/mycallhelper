@@ -107,9 +107,7 @@ sound is never kept) and "Who made this" (the existing Help words: Hold On, Chec
 Foundation, Canada); then the existing "If you've lost money" lines as Small text. Phone: first screen is
 headline, Body, a small STOP preview card, the Small line, and the two buttons in the pinned bottom bar;
 the facts follow below. Delete the illustration, the steps row, the Free chip and the repeated half.
-Recording wording: the app keeps written notes, never sound; "Say this first" still says "this call
-is being recorded" per the owner's Dec 15 decision (#1, #16). The owner should confirm both lines
-together.
+Recording and privacy wording: as live, see section 9.
 
 **Microphone step** (Microphone step). Small "Step 1 of 2"; Display "Let me hear the call"; Body
 "When you press the button, your browser will ask to use the microphone. Please press **Allow**.";
