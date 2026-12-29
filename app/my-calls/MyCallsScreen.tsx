@@ -10,17 +10,17 @@ import { callIsStillRunning, deleteAllCalls, deleteUnfinishedSamples, getAllCall
 import { SAVE_FAILED } from "@/lib/summary/display";
 import { askBrowserToKeepCalls, hasFinishedRealCall } from "@/lib/keep-calls";
 import { isFirstVisitDone } from "@/lib/firstVisit";
-import { PHONE_QUERY } from "@/lib/phone-query";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { preloadEarlyAudioWorklet } from "@/lib/listening/early-audio";
 import { clearSampleReturn, rememberSampleStart } from "@/lib/listening/sample-return";
 import { useHelperEmailLive } from "@/lib/helper-email/display";
 import { consentStateFor, ensureHelperInvite, refreshHelperStatus } from "@/lib/helper-email/consent-client";
-import { MoreBelow } from "@/components/MoreBelow";
 import { markStartIntent } from "@/lib/listening/start-intent";
-import { HugLabel } from "@/components/HugLabel";
-import { GreenWaveIcon } from "./icons";
+import { subscribeEndingSaves } from "@/lib/listening/finish-call";
+import { Button } from "@/components/v5/Button";
+import { Card } from "@/components/v5/Card";
+import { MoreBelow } from "@/components/MoreBelow";
 import { useT } from "@/lib/i18n/react";
 import styles from "./my-calls.module.css";
 
@@ -32,14 +32,23 @@ export function MyCallsScreen() {
   const [gate, setGate] = useState<"checking" | "welcome" | "home">("checking");
   const [helper, setHelper] = useState<HelperRecord | null | undefined>(undefined);
   const [calls, setCalls] = useState<CallRecord[] | undefined>(undefined);
+  const [helperReadFailed, setHelperReadFailed] = useState(false);
+  const [callsReadFailed, setCallsReadFailed] = useState(false);
+  const [callsReadAttempt, setCallsReadAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [listNow] = useState(() => new Date());
   // Issue 282: search opens in place from the round search button at every width.
   const [isPhone, setIsPhone] = useState(false);
+  const [shortLarge, setShortLarge] = useState(false);
+  const [unpinSample, setUnpinSample] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const returnSearchFocus = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
-  const firstRowTopRef = useRef<HTMLSpanElement>(null);
-  const emptyEndRef = useRef<HTMLSpanElement>(null);
+  const personRowRef = useRef<HTMLAnchorElement>(null);
+  const dockRef = useRef<HTMLElement>(null);
+  const listEndRef = useRef<HTMLSpanElement>(null);
+  const [dockHeight, setDockHeight] = useState(0);
   const emptyListRef = useRef<HTMLElement>(null);
   const [showDeleteAll, setShowDeleteAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
@@ -57,11 +66,12 @@ export function MyCallsScreen() {
   const deleteAllScrollRef = useRef<HTMLDivElement>(null);
   const deleteAllEndRef = useRef<HTMLSpanElement>(null);
   const deleteAllErrorRef = useRef<HTMLParagraphElement>(null);
-  const deleteAllLayoutRef = useRef({ pinned: false });
+  const deleteAllWordsRef = useRef<HTMLDivElement>(null);
+  const deleteAllActionsRef = useRef<HTMLDivElement>(null);
+  const [deleteAllPinned, setDeleteAllPinned] = useState(false);
+  const deleteAllLayoutRef = useRef(false);
   const deleteAllRestoreFocus = useRef<"keep" | "confirm" | null>(null);
   const deleteAllPinReady = useRef(false);
-  const [deleteAllPinned, setDeleteAllPinned] = useState(false);
-
   const scrollDeleteAllErrorIntoView = () => {
     const scroller = deleteAllScrollRef.current;
     const error = deleteAllErrorRef.current;
@@ -74,104 +84,73 @@ export function MyCallsScreen() {
     scroller.scrollTop += line.top - box.top;
   };
 
-  // Pin the confirm buttons only while the words overflow and three lines of
-  // the title and words still fit. Upright windows use the buttons; short
-  // windows use the pill. The sizes used here do not change with the pin, so
-  // the dialog cannot flip back and forth.
+  // Keep the existing three-readable-lines rule for short dialog windows.
+  // Measure the same content and actions at the same widths in both layouts.
   useLayoutEffect(() => {
     if (!showDeleteAll) {
-      deleteAllLayoutRef.current = { pinned: false };
+      deleteAllLayoutRef.current = false;
       deleteAllPinReady.current = false;
       setDeleteAllPinned(false);
       return;
     }
     const dialog = deleteAllDialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    const el = deleteAllScrollRef.current;
-    if (!el) return;
-    const check = () => {
-      const css = getComputedStyle(dialog ?? el);
-      const padY = (parseFloat(css.paddingTop) || 0) + (parseFloat(css.paddingBottom) || 0);
-      const borderY = (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.borderBottomWidth) || 0);
-      // CSS max-height is calc(100% - 2 * --space-2). Chromium reports that as
-      // the calc text, so the largest inner height comes from the window.
-      const space2 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-2")) || 8;
-      const largestInner = window.innerHeight - 2 * space2 - padY - borderY;
-      const actions = deleteAllKeepRef.current?.parentElement ?? null;
-      const pin = dialog?.querySelector<HTMLElement>("[data-testid='delete-all-pin']") ?? null;
-      const pinPad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
-      const buttonsH = pin
-        ? pin.getBoundingClientRect().height
-        : (actions?.getBoundingClientRect().height ?? 0) + pinPad;
-      const words = document.getElementById(deleteAllLineId);
-      const title = document.getElementById(deleteAllTitleId);
-      const error = dialog?.querySelector<HTMLElement>("[data-testid='delete-all-error']") ?? null;
-      const titleGap = title ? parseFloat(getComputedStyle(title).marginBottom) || 0 : 0;
-      const wordsH = (title?.offsetHeight ?? 0) + titleGap + (words?.offsetHeight ?? 0) + (error?.offsetHeight ?? 0);
-      const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--space-3")) || 12;
-      const overflows = wordsH + gap + buttonsH > largestInner + 0.5;
-      const html = document.documentElement;
-      const scale = parseFloat(getComputedStyle(html).getPropertyValue("--text-scale")) || 1;
-      const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + 19) + 12;
-      const content = el.firstElementChild;
-      const contentTop = content?.getBoundingClientRect().top ?? 0;
-      const seen: { top: number; bottom: number; height: number }[] = [];
-      for (const nodeEl of [title, words]) {
-        if (!nodeEl) continue;
-        const walker = document.createTreeWalker(nodeEl, NodeFilter.SHOW_TEXT);
+    const scroller = deleteAllScrollRef.current;
+    const wordsBox = deleteAllWordsRef.current;
+    const actions = deleteAllActionsRef.current;
+    if (!dialog || !scroller || !wordsBox || !actions) return;
+    if (!dialog.open) dialog.showModal();
+    const measure = () => {
+      const css = getComputedStyle(dialog);
+      const root = getComputedStyle(document.documentElement);
+      const margin = parseFloat(root.getPropertyValue("--s-2")) || 16;
+      const largest = window.innerHeight - 2 * margin
+        - parseFloat(css.borderTopWidth) - parseFloat(css.borderBottomWidth);
+      const actionsHeight = actions.getBoundingClientRect().height;
+      const wordsHeight = wordsBox.getBoundingClientRect().height;
+      const scale = parseFloat(root.getPropertyValue("--text-scale")) || 1;
+      const pillHeight = Math.max(48, 24 * scale + 19) + 12;
+      const rects: { top: number; bottom: number; height: number }[] = [];
+      for (const id of [deleteAllTitleId, deleteAllLineId]) {
+        const node = document.getElementById(id);
+        if (!node) continue;
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
         const range = document.createRange();
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (!node.textContent?.trim()) continue;
-          range.selectNodeContents(node);
-          for (const r of range.getClientRects()) {
-            if (r.width > 1 && r.height > 1) seen.push({ top: r.top, bottom: r.bottom, height: r.height });
-          }
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (!text.textContent?.trim()) continue;
+          range.selectNodeContents(text);
+          for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) rects.push(r);
         }
       }
-      const lines: { top: number; bottom: number; height: number }[] = [];
-      for (const r of seen.sort((a, b) => a.bottom - b.bottom)) {
-        const last = lines[lines.length - 1];
+      const lines: typeof rects = [];
+      for (const r of rects.sort((a, b) => a.bottom - b.bottom)) {
+        const last = lines.at(-1);
         if (!last || last.bottom - r.top < Math.min(last.height, r.height) / 2) {
-          lines.push({ ...r });
+          lines.push({ top: r.top, bottom: r.bottom, height: r.height });
         } else {
           last.top = Math.min(last.top, r.top);
           last.bottom = Math.max(last.bottom, r.bottom);
           last.height = last.bottom - last.top;
         }
       }
-      const deciding = lines.length === 0 ? Number.POSITIVE_INFINITY : lines[Math.min(3, lines.length) - 1].bottom - contentTop;
-      // innerHeight >= 500: third line above the buttons. Under 500: above the pill.
-      const room = window.innerHeight >= 500 ? largestInner - buttonsH : largestInner - buttonsH - pill;
-      const pinned = overflows && deciding <= room + 0.5;
-      const previous = deleteAllLayoutRef.current;
-      if (pinned === previous.pinned) return;
-      deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current
-        ? "keep"
+      const deciding = lines.length ? lines[Math.min(3, lines.length) - 1].bottom - wordsBox.getBoundingClientRect().top : Infinity;
+      const room = largest - actionsHeight - (window.innerHeight < 500 ? pillHeight : 0);
+      const pinned = wordsHeight + actionsHeight > largest + 0.5 && deciding <= room + 0.5;
+      if (pinned === deleteAllLayoutRef.current) return;
+      deleteAllRestoreFocus.current = document.activeElement === deleteAllKeepRef.current ? "keep"
         : document.activeElement === deleteAllConfirmRef.current ? "confirm" : null;
-      // The title stays at the top, unless a failed delete is showing: then the error stays in view.
-      if (!deleteAllErrorRef.current) el.scrollTop = 0;
-      deleteAllLayoutRef.current = { pinned };
+      if (!deleteAllErrorRef.current) scroller.scrollTop = 0;
+      deleteAllLayoutRef.current = pinned;
       setDeleteAllPinned(pinned);
     };
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
-    if (dialog) ro.observe(dialog);
-    if (deleteAllKeepRef.current?.parentElement) ro.observe(deleteAllKeepRef.current.parentElement);
-    window.addEventListener("resize", check);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", check);
-    };
-  }, [showDeleteAll, deleteAllCount, deleteAllError, deleteAllLineId, deleteAllTitleId, deleteAllPinned]);
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of [dialog, scroller, wordsBox, actions]) observer.observe(element);
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [showDeleteAll, deleteAllCount, deleteAllError, deleteAllTitleId, deleteAllLineId, deleteAllPinned]);
 
   useLayoutEffect(() => {
-    if (!showDeleteAll) {
-      deleteAllPinReady.current = false;
-      return;
-    }
-    // The first commit still has the pre-pin buttons. Restore only after they move.
+    if (!showDeleteAll) return;
     if (!deleteAllPinReady.current) {
       deleteAllPinReady.current = true;
       return;
@@ -179,12 +158,9 @@ export function MyCallsScreen() {
     const control = deleteAllRestoreFocus.current;
     deleteAllRestoreFocus.current = null;
     if (deleteAllErrorRef.current) scrollDeleteAllErrorIntoView();
-    else if (deleteAllScrollRef.current) deleteAllScrollRef.current.scrollTop = 0;
     if (control === "keep") deleteAllKeepRef.current?.focus({ preventScroll: true });
     else if (control === "confirm") deleteAllConfirmRef.current?.focus({ preventScroll: true });
-    else if (!deleteAllDialogRef.current?.contains(document.activeElement)) {
-      deleteAllKeepRef.current?.focus({ preventScroll: true });
-    }
+    else if (!deleteAllDialogRef.current?.contains(document.activeElement)) deleteAllKeepRef.current?.focus({ preventScroll: true });
   }, [deleteAllPinned, showDeleteAll]);
 
   useEffect(() => {
@@ -307,29 +283,51 @@ export function MyCallsScreen() {
       left = (calls ?? []).filter((call) => callIsStillRunning(call, Date.now()));
     }
     setCalls(left);
+    window.dispatchEvent(new Event("mch:calls-changed"));
     if (left.length === 0) setFocusEmptyAfterDelete(true);
     else setFocusListAfterDelete(true);
   };
 
   useEffect(() => {
-    const mq = window.matchMedia(PHONE_QUERY);
-    const apply = () => setIsPhone(mq.matches);
+    const mq = window.matchMedia("(max-width: 599.98px)");
+    const apply = () => {
+      setIsPhone(mq.matches);
+      setShortLarge(mq.matches && window.innerHeight < 600 && Number(document.documentElement.dataset.textStep ?? 0) >= 3);
+    };
     apply();
     mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    window.addEventListener("resize", apply);
+    const text = new MutationObserver(apply);
+    text.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    return () => {
+      mq.removeEventListener("change", apply);
+      window.removeEventListener("resize", apply);
+      text.disconnect();
+    };
   }, []);
 
   useEffect(() => {
     if (searchOpen) document.getElementById("call-search-input")?.focus();
+    else if (returnSearchFocus.current) {
+      returnSearchFocus.current = false;
+      searchButtonRef.current?.focus();
+    }
   }, [searchOpen]);
 
   useEffect(() => {
     if (isFirstVisitDone()) {
       setGate("home");
-    } else {
-      setGate("welcome");
-      router.replace("/");
+      return;
     }
+    let cancelled = false;
+    // A saved call is enough to enter My calls even if this visit has no
+    // persisted onboarding flag (including visitors whose notice is memory-only).
+    void getAllCalls().then(all => {
+      if (cancelled) return;
+      if (all.length > 0) setGate("home");
+      else { setGate("welcome"); router.replace("/"); }
+    }).catch(() => { if (!cancelled) setGate("home"); });
+    return () => { cancelled = true; };
   }, [router]);
 
   useEffect(() => {
@@ -337,38 +335,50 @@ export function MyCallsScreen() {
     let cancelled = false;
     // Issue 345: a sample opened from the list goes back to the list.
     clearSampleReturn();
-    // #80: a sample left in a closed tab would hide "Try a sample call".
-    const calls = deleteUnfinishedSamples({ olderThanMs: LEFTOVER_SAMPLE_AGE_MS })
-      .catch(() => [])
-      .then(() => getAllCalls());
-    Promise.all([getHelper(), calls])
-      .then(([helperRecord, allCalls]) => {
-        if (!cancelled) {
-          setHelper(helperRecord ?? null);
-          setCalls(allCalls);
-          // Issue 393: ask only on My calls, and only after a finished real call.
-          if (hasFinishedRealCall(allCalls)) void askBrowserToKeepCalls();
-          // Issue 328 PR (2): once for a helper saved before this change, when
-          // the app opens; then the state while waiting or yes. Never blocks
-          // the screen: the row re-reads the record when the answers land.
-          if (helperRecord) {
-            void ensureHelperInvite()
-              .then(() => refreshHelperStatus())
-              .then(() => getHelper())
-              .then((fresh) => {
-                if (!cancelled && fresh) setHelper(fresh);
-              })
-              .catch(() => {});
-          }
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHelper(null);
-          setCalls([]);
-        }
-      });
-  }, [gate]);
+    let generation = 0;
+    const loadCalls = async () => {
+      const request = ++generation;
+      try {
+        const allCalls = await getAllCalls();
+        if (cancelled || request !== generation) return;
+        setCalls(allCalls);
+        setCallsReadFailed(false);
+        window.dispatchEvent(new Event("mch:calls-changed"));
+        if (hasFinishedRealCall(allCalls)) void askBrowserToKeepCalls();
+      } catch {
+        if (cancelled || request !== generation) return;
+        setCalls(undefined);
+        setCallsReadFailed(true);
+      }
+    };
+    // #80: remove an old unfinished sample before showing the list.
+    void deleteUnfinishedSamples({ olderThanMs: LEFTOVER_SAMPLE_AGE_MS })
+      .catch(() => []).then(() => { if (!cancelled) void loadCalls(); });
+    const unsubscribe = subscribeEndingSaves(() => { void loadCalls(); });
+    return () => { cancelled = true; unsubscribe(); };
+  }, [gate, callsReadAttempt]);
+
+  useEffect(() => {
+    if (gate !== "home") return;
+    let cancelled = false;
+    void getHelper().then(helperRecord => {
+      if (cancelled) return;
+      setHelper(helperRecord ?? null);
+      setHelperReadFailed(false);
+      // The row re-reads the answer without blocking the saved calls.
+      if (helperRecord) {
+        void ensureHelperInvite()
+          .then(() => refreshHelperStatus())
+          .then(() => getHelper())
+          .then(fresh => { if (!cancelled && fresh) setHelper(fresh); })
+          .catch(() => {});
+      }
+    }).catch(() => {
+      // An unreadable record is not an absent helper.
+      if (!cancelled) { setHelper(undefined); setHelperReadFailed(true); }
+    });
+    return () => { cancelled = true; };
+  }, [gate, callsReadAttempt]);
 
   const startListening = async () => {
     const fixture = process.env.NODE_ENV !== "production" ? fixtureName(window.location.search) : null;
@@ -389,253 +399,170 @@ export function MyCallsScreen() {
     router.push("/allow-microphone");
   };
 
+  useLayoutEffect(() => {
+    const dock = dockRef.current;
+    if (!dock) { setDockHeight(0); return; }
+    const update = () => {
+      const pixels = dock.getBoundingClientRect().height;
+      setDockHeight(pixels);
+      const height = `${pixels}px`;
+      dock.parentElement?.style.setProperty("--v5-calls-dock", height);
+      document.documentElement.style.scrollPaddingBottom = height;
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(dock);
+    return () => { observer.disconnect(); document.documentElement.style.removeProperty("scroll-padding-bottom"); };
+  }, [gate, isPhone]);
+
+  useLayoutEffect(() => {
+    const row = personRowRef.current;
+    const name = row?.querySelector<HTMLElement>("[data-person-name-line]");
+    const change = row?.querySelector<HTMLElement>("[data-person-change]");
+    if (!row || !name || !change) return;
+    const measure = () => {
+      const previous = name.style.whiteSpace;
+      name.style.whiteSpace = "nowrap";
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const nameWidth = range.getBoundingClientRect().width;
+      name.style.whiteSpace = previous;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      row.dataset.stacked = String(nameWidth + gap + change.getBoundingClientRect().width > row.clientWidth + 0.5);
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(row);
+    resize.observe(change);
+    const settings = new MutationObserver(measure);
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "lang"] });
+    let active = true;
+    void document.fonts.ready.then(() => { if (active) measure(); });
+    return () => { active = false; resize.disconnect(); settings.disconnect(); };
+  }, [gate, calls, helper, helperReadFailed, emailLive, searchOpen, t]);
+
+  useLayoutEffect(() => {
+    const section = emptyListRef.current;
+    const dock = dockRef.current;
+    if (!shortLarge || !section || !dock) {
+      setUnpinSample(false);
+      return;
+    }
+    const sample = document.querySelector<HTMLElement>('[data-testid="try-sample-call"]');
+    const heading = section.querySelector("h2");
+    if (!sample || !heading) return;
+    const measure = () => {
+      // Compare with the two-button dock even after moving the sample action,
+      // otherwise freeing the heading would immediately pin it again.
+      const height = dock.getBoundingClientRect().height +
+        (dock.contains(sample) ? 0 : sample.getBoundingClientRect().height + 8);
+      const edge = window.innerHeight - height;
+      setUnpinSample(heading.getBoundingClientRect().bottom > edge - 64);
+    };
+    const observer = new ResizeObserver(measure);
+    for (const el of [section, dock, sample, heading]) observer.observe(el);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [gate, calls, shortLarge, unpinSample]);
+
   if (gate !== "home") return null;
 
-  const loading = helper === undefined || calls === undefined;
+  const loading = calls === undefined;
   const filtered = calls ? searchCalls(calls, search) : [];
   const hasCalls = !loading && !!calls && calls.length > 0;
   const deletableCount = !loading && calls ? calls.filter((call) => !callIsStillRunning(call, Date.now())).length : 0;
-  const empty = !loading && !hasCalls;
-  const showPerson = !loading && (hasCalls || !!helper);
-  // The row names what the person is for. With no address on file (for example
-  // saved while email was off) nothing would be sent, so the row uses the
-  // "call" words.
-  const personLine1 = helper ? helper.name : m.personAdd;
-  // Issue 328 PR (2), designer round 2 (b): while the helper hasn't answered,
-  // and after a no, row line 2 says so. Yes, unknown or switched off: as
-  // today. The stored state counts only for the current address (round 2.3,
-  // 2.7).
-  const storedConsent = consentStateFor(helper);
-  const consentLine2 =
-    helper && storedConsent === "waiting"
-      ? m.waitingConsent(helper.name)
-      : helper && storedConsent === "no"
-        ? m.saidNo(helper.name)
-        : null;
-  const personLine2 =
-    consentLine2 ??
-    (helper
-      ? emailLive && helper.email.trim()
-        ? m.personSavedEmail
-        : m.personSavedCall
-      : emailLive
-        ? m.personAddEmail
-        : m.personAddCall);
+  const empty = !loading && !hasCalls && !callsReadFailed;
+  const showPerson = hasCalls && (helper !== undefined || helperReadFailed) && !searchOpen;
+  const storedConsent = emailLive ? consentStateFor(helper) : undefined;
+  const status = storedConsent === "waiting" ? m.v5.waiting : storedConsent === "yes" ? m.v5.yes : storedConsent === "no" ? m.v5.no : null;
+  const consentHint = helper && storedConsent === "waiting" ? m.waitingConsent(helper.name)
+    : helper && storedConsent === "no" ? m.saidNo(helper.name) : null;
   const oRows = t.welcome.onboarding.rows;
   const emptySteps = [
     { key: "speaker", title: oRows.speaker.title, line: oRows.speaker.line },
     { key: "notes", title: oRows.notes.title, line: oRows.notes.line },
     { key: "stop", title: oRows.stop.title, line: oRows.stop.line },
   ];
-
-  const startButton = (
-    <button type="button" className={styles.startButton} onClick={() => void startListening()}>
-      <GreenWaveIcon className={styles.waveIcon} />
-      <HugLabel>{m.startListening}</HugLabel>
-    </button>
-  );
-
+  const startButton = <Button kind="main" onClick={() => void startListening()}>{m.startListening}</Button>;
+  const sampleButton = <Button kind="plain" href="/demo" data-testid="try-sample-call" onClick={() => {
+    primeDemoAudio(); rememberSampleStart(window.location.pathname);
+  }}>{m.trySample}</Button>;
+  const actions = isPhone ? <>{empty && !(shortLarge && unpinSample) && sampleButton}{startButton}</> : <>{startButton}{empty && sampleButton}</>;
   const deleteAllOne = deleteAllCount === 1;
-  const deleteAllActions = (
-    <>
-      {/* Designer ruling (comment 8098440652): Keep, the safe choice, comes first. */}
-      <div className={styles.deleteDialogActions}>
-        <button
-          type="button"
-          className={`button button-primary ${styles.deleteAllKeep}`}
-          data-testid="delete-all-keep"
-          ref={deleteAllKeepRef}
-          disabled={deletingAll}
-          onClick={closeDeleteAll}
-        >
-          {deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}
-        </button>
-        <button
-          type="button"
-          className={styles.deleteAllConfirm}
-          data-testid="delete-all-confirm"
-          ref={deleteAllConfirmRef}
-          disabled={deletingAll}
-          aria-busy={deletingAll || undefined}
-          onClick={() => void confirmDeleteAll()}
-        >
-          {deleteAllOne ? m.deleteAllConfirmOne : m.deleteAllConfirm}
-        </button>
-      </div>
-    </>
-  );
+  const deleteAllActions = <div ref={deleteAllActionsRef} className={styles.deleteDialogActions}>
+    <Button kind="main" data-testid="delete-all-keep" ref={deleteAllKeepRef} aria-disabled={deletingAll || undefined} onClick={closeDeleteAll}>{deleteAllOne ? m.deleteAllKeepOne : m.deleteAllKeep}</Button>
+    <Button kind="plain" data-testid="delete-all-confirm" ref={deleteAllConfirmRef} aria-busy={deletingAll || undefined} aria-disabled={deletingAll || undefined} onClick={() => void confirmDeleteAll()}>{deleteAllOne ? m.deleteAllConfirmOne : m.deleteAllConfirm}</Button>
+  </div>;
 
   return (
-    <div className={styles.shell} data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"} data-empty={empty ? "true" : undefined}>
-      {/* Granola home: serif title top-left, search, "Your person" and Start listening on the
-          right (Aa floats beside them). On phones Start listening is pinned at the bottom.
-          On empty My calls, the person button stays hidden until the first call exists. */}
-      {searchOpen ? (
-        <div className={styles.searchHeader} data-testid="search-open">
-          <CallSearch value={search} onChange={setSearch} />
-          <button
-            type="button"
-            className={`text-button ${styles.searchCancel}`}
-            onClick={() => {
-              setSearchOpen(false);
-              setSearch("");
-            }}
-          >
-            {m.searchCancel}
-          </button>
+    <div className={styles.shell} data-v5-screen="" data-testid="my-calls-screen" data-has-calls={hasCalls ? "true" : "false"} data-empty={empty ? "true" : undefined}>
+      <div className={styles.topRow}>
+        <h1 className={styles.sectionTitle}>{m.title}</h1>
+        <div className={styles.topActions}>
+          {hasCalls && (calls?.length ?? 0) >= 6 && !searchOpen && <button type="button" className={styles.textLink} data-testid="search-button" ref={searchButtonRef} onClick={() => setSearchOpen(true)}>{m.v5.search}</button>}
+          {!isPhone && <div className={styles.startInline} data-testid="start-card">{actions}</div>}
         </div>
-      ) : (
-        <div className={`${styles.topRow} ${showPerson || hasCalls ? styles.topRowWithActions : ""}`}>
-          <h1 className={styles.sectionTitle}>{m.title}</h1>
-          {showPerson || hasCalls || !isPhone ? (
-            <div className={styles.topActions}>
-              {hasCalls ? (
-                <button
-                  type="button"
-                  className={styles.roundButton}
-                  data-testid="search-button"
-                  onClick={() => setSearchOpen(true)}
-                >
-                  <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-                    <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
-                    <path d="M13 13l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                  <span className="visually-hidden">{m.searchLabel}</span>
-                </button>
-              ) : null}
-              {!isPhone ? <span className={styles.startInline} data-testid="start-card">{startButton}</span> : null}
-            </div>
-          ) : null}
-        </div>
-      )}
-      {isPhone ? (
-        <section className={styles.startCard} data-testid="start-card">
-          {startButton}
-        </section>
-      ) : null}
-      <div className={styles.scrollArea} data-testid="call-list" ref={listRef} tabIndex={-1}>
-        {/* Issue 467: the three steps scroll with everything else, so the pill can say there is more. */}
-        {!loading && !hasCalls ? (
-          <section ref={emptyListRef} className={styles.emptySteps} data-testid="call-list-empty" tabIndex={-1} aria-label={t.welcome.onboarding.howTitle}>
-            <ol role="list" className={styles.emptyStepList}>
-              {emptySteps.map((step, index) => (
-                <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
-                  <span className={styles.emptyStepNum} aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <div className={styles.emptyStepText}>
-                    <p className={styles.emptyStepTitle}>{step.title}</p>
-                    <p className={styles.emptyStepLine}>{step.line}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        ) : null}
-        {/* One brown row says what the person is for. It is the first item of the
-            scrolling list, so it scrolls away with the calls. It shows when there
-            are calls or a saved person, never while searching. */}
-        {showPerson && !searchOpen ? (
-          <Link
-            href="/welcome?mode=edit"
-            className={styles.personRow}
-            data-testid="helper-line"
-            data-has-person={helper ? "true" : "false"}
-          >
-            <span className={styles.personCircle} aria-hidden="true">
-              {helper ? helper.name.trim().charAt(0).toUpperCase() : "+"}
-            </span>
-            <span className={styles.personText}>
-              <span className={styles.personLine1}>{personLine1}</span>
-              <span className={styles.personLine2}>{personLine2}</span>
-            </span>
-            <span className={styles.personChev} aria-hidden="true">›</span>
-            {helper ? <span className="visually-hidden">{m.change}</span> : null}
-          </Link>
-        ) : null}
-        {!loading && hasCalls ? (
-          <CallList
-            calls={filtered}
-            searchQuery={search}
-            now={listNow}
-            firstRowTopRef={showPerson && !searchOpen ? firstRowTopRef : null}
-          />
-        ) : null}
-        {!loading && deletableCount > 0 ? (
-          <button
-            type="button"
-            className={`text-button ${styles.deleteAllCalls}`}
-            data-testid="delete-all-calls"
-            ref={deleteAllButtonRef}
-            onClick={() => void openDeleteAll()}
-          >
-            {m.deleteAllCalls}
-          </button>
-        ) : null}
-        {!loading && !hasCalls ? (
-          <p className={styles.emptySampleRow}>
-            {/* #80: create the sample's audio inside the press (needed on Safari). */}
-            <Link href="/demo" className="text-link" data-testid="try-sample-call" onClick={() => {primeDemoAudio(); rememberSampleStart(window.location.pathname)}}>
-              {m.trySample}
-            </Link>
-            <span ref={emptyEndRef} className={styles.firstRowTop} aria-hidden="true" />
-          </p>
-        ) : null}
       </div>
-      {/* The list pill: only while the person row shows and there are calls to
-          reach. It may lie over the row's second line; nothing moves. */}
-      {showPerson && !searchOpen && !loading && hasCalls ? (
-        <div className={styles.pillAnchor}>
-          <MoreBelow target={firstRowTopRef} scroller={listRef} over />
-        </div>
-      ) : null}
-      {empty ? (
-        <div className={styles.emptyPill}>
-          <MoreBelow target={emptyEndRef} scroller={listRef} />
-        </div>
-      ) : null}
-      {showDeleteAll && calls ? (
-        <dialog
-          ref={deleteAllDialogRef}
-          className={styles.deleteDialog}
-          data-testid="delete-all-dialog"
-          data-pinned={deleteAllPinned ? "true" : "false"}
-          aria-labelledby={deleteAllTitleId}
-          aria-describedby={deleteAllLineId}
-          onCancel={(e) => {
-            e.preventDefault();
-            if (deletingAll) return;
-            closeDeleteAll();
-          }}
-          onClose={() => {
-            setShowDeleteAll(false);
-          }}
-        >
-          <div className={styles.deleteDialogScrollWrap}>
-            <div ref={deleteAllScrollRef} className={styles.deleteDialogScroll} data-testid="delete-all-scroll">
-              <div className={styles.deleteDialogContent}>
-                <p id={deleteAllTitleId} className={styles.deleteAllTitle}>
-                  {deleteAllCount === 1 ? m.deleteAllTitleOne : m.deleteAllTitle}
-                </p>
-                <p id={deleteAllLineId}>{deleteAllCount === 1 ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
-                {deleteAllError ? (
-                  <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error" data-pill-keep>
-                    {SAVE_FAILED}
-                  </p>
-                ) : null}
-                {deleteAllPinned ? null : deleteAllActions}
-                <span ref={deleteAllEndRef} className={styles.deleteDialogEnd} aria-hidden="true" />
-              </div>
+      {searchOpen && <div className={styles.searchHeader} data-testid="search-open">
+        <CallSearch value={search} onChange={setSearch} />
+        <button type="button" className={styles.textLink} onClick={() => { returnSearchFocus.current = true; setSearchOpen(false); setSearch(""); }}>{m.v5.close}</button>
+      </div>}
+      <div className={styles.scrollArea} data-testid="call-list" ref={listRef} tabIndex={-1}>
+        {callsReadFailed && <Card tone="plain" className={styles.readFailed} data-testid="calls-read-failed" role="alert">
+          <h2>{m.v5.readFailedTitle}</h2>
+          <p>{m.v5.readFailed}</p>
+          <Button kind="plain" onClick={() => setCallsReadAttempt(attempt => attempt + 1)}>{t.problems.tryAgain}</Button>
+        </Card>}
+        {empty && <section ref={emptyListRef} className={styles.emptySteps} data-testid="call-list-empty" tabIndex={-1} aria-label={t.welcome.onboarding.howTitle}>
+          <h2>{m.v5.emptyTitle}</h2>
+          <ol role="list" className={styles.emptyStepList}>
+            {emptySteps.map((step, index) => <li key={step.key} className={styles.emptyStep} data-testid={`empty-step-${step.key}`}>
+              <span className={styles.emptyStepNum} aria-hidden="true">{index + 1}</span>
+              <div><p className={styles.emptyStepTitle} data-more-below-heading="">{step.title}</p><p className={styles.emptyStepLine}>{step.line}</p></div>
+            </li>)}
+          </ol>
+          {shortLarge && unpinSample && <div className={styles.inlineSample}>{sampleButton}</div>}
+        </section>}
+        {showPerson && <Link href="/welcome?mode=edit" ref={personRowRef} className={styles.personRow} data-testid="helper-line" data-has-person={helper ? "true" : helperReadFailed ? "unreadable" : "false"}>
+          <span className={styles.personText}>
+            {helper || helperReadFailed ? <span data-person-name-line="">
+              <span className={styles.personLabel}>{m.v5.person} · </span>
+              {helper ? helper.name : m.v5.personUnreadable}
+              {status && <span className={styles.personStatus}>{` · ${status}`}</span>}
+            </span> : <span className={styles.personAction}>{m.personAdd}</span>}
+            {helper ? (emailLive && <>
+              {helper.email.trim() && <span className={styles.personEmail}>{helper.email}</span>}
+              {consentHint && <span className={styles.personLine2}>{consentHint}</span>}
+            </>) : null}
+          </span>
+          {(helper || helperReadFailed) && <span className={styles.personAction} data-person-change="">{m.change}</span>}
+        </Link>}
+        {hasCalls && <CallList calls={filtered} searchQuery={search} now={listNow} />}
+        {deletableCount > 0 && <button type="button" className={`${styles.textLink} ${styles.deleteAllCalls}`} data-testid="delete-all-calls" ref={deleteAllButtonRef} onClick={() => void openDeleteAll()}>{m.deleteAllCalls}</button>}
+        <span className={styles.listEnd} ref={listEndRef} aria-hidden="true" />
+      </div>
+      {isPhone && !showDeleteAll && <MoreBelow key={`${empty}:${hasCalls}:${callsReadFailed}:${searchOpen}`} target={listEndRef} dock={dockHeight} v5 />}
+      {isPhone && <section ref={dockRef} className={styles.startCard} data-testid="start-card">{actions}</section>}
+      {showDeleteAll && calls && <dialog ref={deleteAllDialogRef} className={styles.deleteDialog} data-testid="delete-all-dialog" data-pinned={deleteAllPinned} aria-labelledby={deleteAllTitleId} aria-describedby={deleteAllLineId}
+        onCancel={e => { e.preventDefault(); if (!deletingAll) closeDeleteAll(); }} onClose={() => setShowDeleteAll(false)}>
+        <div className={styles.deleteDialogWrap}>
+          <div ref={deleteAllScrollRef} className={styles.deleteDialogScroll} data-testid="delete-all-scroll">
+            <div ref={deleteAllWordsRef} className={styles.deleteDialogWords}>
+              <h2 id={deleteAllTitleId}>{deleteAllOne ? m.deleteAllTitleOne : m.deleteAllTitle}</h2>
+              <p id={deleteAllLineId}>{deleteAllOne ? m.deleteAllLineOne : m.deleteAllLine(deleteAllCount)}</p>
+              {deleteAllError && <p ref={deleteAllErrorRef} className={styles.deleteAllError} role="alert" data-testid="delete-all-error" data-pill-keep>{SAVE_FAILED}</p>}
             </div>
-            <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} />
+            {!deleteAllPinned && deleteAllActions}
+            <span ref={deleteAllEndRef} className={styles.listEnd} aria-hidden="true" />
           </div>
-          {deleteAllPinned ? (
-            <div className={styles.deleteDialogPin} data-testid="delete-all-pin">
-              {deleteAllActions}
-            </div>
-          ) : null}
-        </dialog>
-      ) : null}
+          <MoreBelow target={deleteAllEndRef} scroller={deleteAllScrollRef} v5 />
+        </div>
+        {deleteAllPinned && <div data-testid="delete-all-pin" className={styles.deleteDialogPin}>{deleteAllActions}</div>}
+      </dialog>}
     </div>
   );
 }

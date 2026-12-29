@@ -37,7 +37,7 @@ export function SavedTabs({
       el.dataset.stacked = "false";
       const cs = getComputedStyle(el);
       const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-      const gap = parseFloat(cs.columnGap || "0");
+      const gap = parseFloat(cs.columnGap) || 0;
       const btns = [...el.querySelectorAll("button")];
       const need = btns.reduce((n, b) => n + b.scrollWidth, 0) + gap * Math.max(0, btns.length - 1);
       const parent = el.parentElement as HTMLElement | null;
@@ -67,11 +67,11 @@ export function SavedTabs({
   }, []);
 
   return (
-    <div role="tablist" aria-label={label} className={styles.tabs} ref={listRef}>
+    <div role="group" aria-label={label} className={styles.tabs} ref={listRef}>
       <button
         type="button"
-        role="tab"
-        aria-selected={active === "summary"}
+        data-call-action="saved-summary-tab"
+        aria-pressed={active === "summary"}
         className={active === "summary" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
         onClick={() => onSelect("summary")}
       >
@@ -79,8 +79,8 @@ export function SavedTabs({
       </button>
       <button
         type="button"
-        role="tab"
-        aria-selected={active === "full"}
+        data-call-action="saved-words-tab"
+        aria-pressed={active === "full"}
         ref={everythingRef}
         className={active === "full" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
         onClick={() => onSelect("full")}

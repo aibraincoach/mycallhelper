@@ -294,3 +294,38 @@ for(const size of [{width:390,height:844,step:0},{width:320,height:568,step:4}])
   await page.evaluate(()=>window.__myCallHelperScript!.hearing('quiet'));
   const row=page.getByTestId('not-hearing');await expect(row).toBeVisible();await expectRecoveryMarkOnFirstLine(row);
 });
+
+test("V5 live Help and Text size sheets fit 320x568 at 200% and their choices remain reachable", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page);
+  await page.evaluate(() => window.__myCallHelperScript!.hearing("quiet"));
+  await page.getByTestId("quiet-more-help").click();
+  const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+  await expect(sheet).toBeVisible();
+  expect((await sheet.boundingBox())!.width).toBeCloseTo(320, 0);
+  await expect(sheet.getByRole("button", { name: "Back to the call" })).toBeInViewport();
+  const more = sheet.getByTestId("more-below").getByRole("button", { includeHidden: true });
+  await expect(more).toBeVisible();
+  const indent = await sheet.locator("ol li").first().evaluate(el => {
+    const frame = el.closest('[data-testid="listening-help-sheet"]')!.getBoundingClientRect();
+    const number = el.firstElementChild!.getBoundingClientRect();
+    const words = el.lastElementChild!.getBoundingClientRect();
+    return { padding: number.left - frame.left, gap: words.left - number.right };
+  });
+  expect(indent.padding).toBeGreaterThanOrEqual(16);
+  expect(indent.gap).toBeCloseTo(8, 0);
+  await page.screenshot({ path: info.outputPath("live-help-320x568-200.png") });
+  await more.click();
+  await expect.poll(() => sheet.getByTestId("help-scroll").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await expect(sheet.getByTestId("more-below")).toHaveAttribute("data-shown", "false");
+  await sheet.getByRole("button", { name: "Back to the call" }).click();
+  await page.getByRole("button", { name: "Text size" }).click();
+  const text = page.getByRole("dialog");
+  await expect(text).toBeVisible();
+  expect((await text.boundingBox())!.width).toBeGreaterThan(300);
+  await expect(text.getByTestId("display-close")).toBeVisible();
+  await text.getByTestId("display-close").click();
+  await expect(text).not.toBeVisible();
+});

@@ -206,7 +206,10 @@ for (const size of SIZES)
               };
               return {
                 dialogOnScreen: d.top >= 0 && d.bottom <= vh && d.left >= 0 && d.right <= vw,
-                scrolls: el.scrollHeight > el.clientHeight + 1,
+                scrolls: (() => {
+                  const scroll = el.querySelector('[data-testid="delete-scroll"]') ?? el.querySelector('[class*="deleteDialogScroll"]') ?? el;
+                  return scroll.scrollHeight > scroll.clientHeight + 1;
+                })(),
                 keep: button("delete-keep"),
                 del: button("delete-confirm"),
               };
@@ -283,7 +286,7 @@ test("Delete goes to My calls and Back doesn't land on the deleted call", async 
   await expect(page.getByTestId("call-not-found")).toHaveCount(0);
 });
 
-test("Delete is busy (disabled, aria-busy, same box) while the delete is held", async ({ page }) => {
+test("Delete is busy (aria-disabled, aria-busy, same box) while the delete is held", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openSummary(page, { textStep: 0, contrast: "normal" });
   await openDialog(page);
@@ -292,23 +295,29 @@ test("Delete is busy (disabled, aria-busy, same box) while the delete is held", 
   const words = await button.innerText();
   await holdCallsStore(page);
   await button.click();
-  const samples: { disabled: boolean; busy: string | null; w: number; h: number; text: string }[] = [];
+  const samples: { disabled: string | null; busy: string | null; w: number; h: number; text: string }[] = [];
   for (let i = 0; i < 8; i++) {
     await page.waitForTimeout(100);
     samples.push(
       await button.evaluate((el: HTMLButtonElement) => {
         const r = el.getBoundingClientRect();
-        return { disabled: el.disabled, busy: el.getAttribute("aria-busy"), w: r.width, h: r.height, text: el.innerText };
+        return { disabled: el.getAttribute("aria-disabled"), busy: el.getAttribute("aria-busy"), w: r.width, h: r.height, text: el.innerText };
       }),
     );
   }
   for (const [i, s] of samples.entries()) {
-    expect(s.disabled, `sample ${i}: disabled`).toBe(true);
+    expect(s.disabled, `sample ${i}: aria-disabled`).toBe("true");
     expect(s.busy, `sample ${i}: aria-busy`).toBe("true");
     expect(s.text, `sample ${i}: same words`).toBe(words);
     expect(Math.abs(s.w - before!.width), `sample ${i}: same width`).toBeLessThanOrEqual(0.5);
     expect(Math.abs(s.h - before!.height), `sample ${i}: same height`).toBeLessThanOrEqual(0.5);
   }
+  await expect(button).toBeFocused();
+  // V5 keeps a busy action in the focus order; a real repeated click is
+  // still prevented by its event handler.
+  expect(await button.evaluate(el => !el.dispatchEvent(new MouseEvent("click", {
+    bubbles: true, cancelable: true, detail: 1,
+  })))).toBe(true);
   await expect(page).toHaveURL(new RegExp(CALL.id));
   await page.evaluate(() => (window as unknown as { __releaseHold: () => void }).__releaseHold());
   await expect(page).toHaveURL(/\/my-calls$/);

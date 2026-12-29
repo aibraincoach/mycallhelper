@@ -13,7 +13,10 @@ import type { ShownFact } from "./facts/facts";
 import { mergeVerdict } from "./summary/merge-verdict";
 import { isQuoteInText } from "./server/scam-check/rules";
 import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
+import { forgetEndingSave, hasEndingSave } from "./listening/finish-call";
 import { canResumeCall } from "./listening/active-call";
+import { lostCallWords } from "./calls/heard-nothing";
+import { messages } from "./i18n";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -256,6 +259,7 @@ export async function deleteUnfinishedSamples(options: { keepId?: string; olderT
   const tx = db.transaction(CALLS, "readwrite");
   for (const c of doomed) tx.objectStore(CALLS).delete(c.id);
   await txDone(tx);
+  for (const call of doomed) forgetEndingSave(call.id);
   return doomed.map((c) => c.id);
 }
 
@@ -264,11 +268,12 @@ export async function deleteCall(id: string): Promise<void> {
   const tx = db.transaction(CALLS, "readwrite");
   tx.objectStore(CALLS).delete(id);
   await txDone(tx);
+  forgetEndingSave(id);
 }
 
 /** Issue 394: a call still going in another tab is left alone. */
 export function callIsStillRunning(call: CallRecord, now: number): boolean {
-  return call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
+  return !hasEndingSave(call.id) && call.hungUp !== true && call.length === 0 && canResumeCall(call, now);
 }
 
 /** Issue 394: delete every saved call that is not still running. Helper and settings stay. */
@@ -277,12 +282,15 @@ export async function deleteAllCalls(now = Date.now()): Promise<void> {
   const tx = db.transaction(CALLS, "readwrite");
   const store = tx.objectStore(CALLS);
   const raw = await requestResult(store.getAll() as IDBRequest<CallRecord[]>);
+  const deleted: string[] = [];
   for (const item of raw) {
     const call = normalizeCall(item);
     if (callIsStillRunning(call, now)) continue;
     store.delete(call.id);
+    deleted.push(call.id);
   }
   await txDone(tx);
+  for (const id of deleted) forgetEndingSave(id);
 }
 
 /**
@@ -375,7 +383,7 @@ function withMore({ moreReasons: _old, ...call }: CallRecord, more: number | und
 /** Persist in-call verdict before navigating to summary (slice 07 wave C). */
 export async function setCallOutcome(
   callId: string,
-  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number },
+  outcome: { verdict: Verdict; reasons: CallReason[]; moreReasons?: number; falseAlarm: boolean; checked?: boolean; checkedUpTo?: number; summaryFailed?: boolean },
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(CALLS, "readwrite");
@@ -445,12 +453,15 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   const existing = await requestResult(store.get(callId) as IDBRequest<CallRecord | undefined>);
   if (!existing) return;
   const base = normalizeCall(existing);
+  if (lostCallWords(base)) { await txDone(tx); return; }
   const todoStates = Object.fromEntries(summary.todo.map((item) => [item, false]));
   const verdict = mergeVerdict(inCallVerdict, summary.verdict);
   const kept = reasonsAfterSummary(base, summary.reasons, inCallVerdict, summary.verdict);
   const summed: CallRecord = {
     ...base,
-    title: summary.title,
+    // Keep a person's name, including a renamed sample. Only that call's
+    // own default sample title may be replaced by the generated one.
+    title: base.title.trim() && (!base.demo || base.title !== messages(base.lang ?? "en").myCalls.sampleTitle) ? base.title : summary.title,
     about: summary.about,
     verdict,
     reasons: kept.reasons.map((r) =>

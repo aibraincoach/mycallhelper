@@ -25,12 +25,12 @@ export function Button(props: NativeProps | LinkProps) {
   if ("href" in rest && rest.href !== undefined) {
     const { href, onClick, ...attributes } = rest as Omit<LinkProps, keyof SharedProps>;
     control = <Link {...attributes} href={href} className={cls} data-v5-button={kind}
-      aria-busy={busy || undefined} aria-disabled={busy || attributes["aria-disabled"]}
+      aria-busy={busy || attributes["aria-busy"]} aria-disabled={busy || attributes["aria-disabled"]}
       onClick={event => { if (busy) event.preventDefault(); else onClick?.(event); }}>{label}</Link>;
   } else {
     const { type = "button", onClick, ...attributes } = rest as Omit<NativeProps, keyof SharedProps>;
     control = <button {...attributes} type={type} className={cls} data-v5-button={kind}
-      aria-busy={busy || undefined} aria-disabled={busy || attributes["aria-disabled"]}
+      aria-busy={busy || attributes["aria-busy"]} aria-disabled={busy || attributes["aria-disabled"]}
       onClick={event => { if (busy) event.preventDefault(); else onClick?.(event); }}>{label}</button>;
   }
   return reason == null ? control : (

@@ -1,8 +1,8 @@
-import type { HTMLAttributes } from "react";
+import type { ComponentPropsWithRef } from "react";
 import styles from "./parts.module.css";
 
 export type CardTone = "plain" | "careful" | "stop";
-type CardProps = HTMLAttributes<HTMLDivElement> & { tone: CardTone };
+type CardProps = ComponentPropsWithRef<"div"> & { tone: CardTone };
 
 export function Card({ tone, className, children, ...attributes }: CardProps) {
   return (

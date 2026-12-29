@@ -3,7 +3,7 @@ import { HELPER_EMAIL_LIMITS, NAME_CONTROL_CHARS } from "@/lib/helper-email/limi
 import { PERSON_FIRST_NAME_SEND_MAX } from "@/lib/helper-email/person-name";
 import { EMAIL_PATTERN } from "@/lib/helper";
 import { partlyChecked, shownVerdict, uncheckedCall } from "@/lib/summary/display";
-import { heardNothing } from "@/lib/calls/heard-nothing";
+import { heardNothing, lostCallWords } from "@/lib/calls/heard-nothing";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import {
   getCall,
@@ -118,6 +118,7 @@ async function sendOnce(
   if (!helperEmailLive()) return skipped;
   if (!canEmail(helper)) return skipped;
   if (call.demo) return skipped;
+  if (trigger === "summary" && lostCallWords(call)) return skipped;
   // Issue 420: a summary email for a call with no words would say "no warning
   // signs", which is untrue. The menu hides the item; this guards other paths. A saved
   // warning is still sent.
@@ -137,6 +138,9 @@ async function sendOnce(
   const read = getCall(call.id);
   const fresh = (await (trigger === "stop" ? stopStorage(read) : read)) ?? call;
   if (fresh.helperEmailedAt) return { ...skipped, sentAt: fresh.helperEmailedAt };
+  // Recheck the stored failure marker after the fresh read. A stale page
+  // must not send a partial summary; live STOP delivery still takes priority.
+  if (trigger === "summary" && lostCallWords(fresh)) return skipped;
 
   // Slice 53 (issue 171): the summary title says what the call was about (summary email only,
   // and never the fallback when the summary failed); the person's first name says who.

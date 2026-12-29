@@ -33,6 +33,7 @@ export const es: Messages = {
     yesterday: "Ayer",
     callFacts: (day: string, time: string, minutes: number) => `${day}, ${time} · ${plural(minutes, "minuto", "minutos")}`,
     rowMeta: (dayPrefix: string, time: string, minutes: number) => `${dayPrefix}${time} · ${minutes} min`,
+    v5RowMeta: (time: string, minutes: number) => `${time} · ${plural(minutes, "minuto", "minutos")}`,
     spokenElapsed: (prefix: string, minutes: number, seconds: number) =>
       `${prefix}, ${minutes ? `${plural(minutes, "minuto", "minutos")} ` : ""}${plural(seconds, "segundo", "segundos")}`,
   },
@@ -243,6 +244,20 @@ export const es: Messages = {
   },
 
   myCalls: {
+    v5: {
+      person: "Su persona de confianza",
+      personUnreadable: "No pude leer a quién guardó",
+      waiting: "esperando su respuesta",
+      yes: "dijo que sí",
+      no: "dijo que no",
+      emptyTitle: "Todavía no hay llamadas",
+      readFailedTitle: "No pude leer sus llamadas",
+      readFailed: "Es posible que sigan en este dispositivo. Por favor, inténtelo de nuevo.",
+      saving: "Guardando…",
+      search: "Buscar",
+      close: "Cerrar",
+      add: "Agregar",
+    },
     startListening: "Empezar a escuchar",
     onCallTip:
       "¿Está en una llamada? Por favor active el altavoz de su teléfono, póngalo junto a esta pantalla y presione Empezar a escuchar.",
@@ -401,7 +416,29 @@ export const es: Messages = {
   },
 
   summary: {
+    v5: {
+      startReal: "Iniciar una llamada real",
+      warningsTitle: "Señales de alerta",
+      aboutTitle: "Lo que se dijo",
+      practiceTitle: "Era una llamada de práctica",
+      practiceBefore: "En una llamada real, habría visto ",
+      practiceAfter: ".",
+      emptyName: "Por favor, introduzca un nombre.",
+    },
     writing: "Escribiendo su resumen…",
+    slowSaveIntro: "Lo siento, no pude escribir un resumen de esta llamada.",
+    slowSavePending: "Todavía estoy guardando lo que se dijo, así que mantenga esta página abierta, por favor.",
+    menuSavingReason: "Todavía estoy guardando esta llamada. Por favor, inténtelo de nuevo en un momento.",
+    menuWritingReason: "Todavía estoy escribiendo el resumen. Por favor, inténtelo de nuevo en un momento.",
+    menuLostReadReason: "No pude guardar parte de esta llamada, así que no puedo leerla en voz alta.",
+    menuLostEmailReason: "No pude guardar parte de esta llamada, así que no puedo enviarla por correo electrónico.",
+    checkingSavedTitle: "Estoy comprobando esta llamada",
+    checkingSavedBody: "Por favor, espere un momento. Le mostraré aquí lo que encontré.",
+    transcriptSaving: "Todavía estoy guardando lo que se dijo. Por favor, mantenga esta página abierta.",
+    transcriptMissing: "Es posible que falte parte de lo que se dijo. No pude guardarlo todo en este dispositivo.",
+    slowSaveSaved: "Todo lo que se dijo está guardado.",
+    wordsSaveFailed: "Lo siento, no pude guardar toda esta llamada en este dispositivo, así que puede faltar parte de lo que se dijo. No pude escribir un resumen.",
+    showSavedWords: "Ver lo que guardé",
     failed: "Lo siento, no pude escribir un resumen de esta llamada. Todo lo que se dijo está guardado.",
     showEverythingSaid: "Mostrar todo lo que se dijo",
     nothingHeard: "No escuché nada en esta llamada. Si estaba hablando con alguien, por favor inténtelo de nuevo con el teléfono más cerca.",
@@ -416,6 +453,7 @@ export const es: Messages = {
     },
     uncheckedPartly: {
       heading: "No pude verificar toda esta llamada",
+      line: "Comprobé parte de esta llamada en busca de señales de alerta, pero no pude comprobarla por completo. Por favor, lea Todo lo que se dijo. Si algo le preocupó, llame a la empresa a un número de confianza.",
     },
     verdict: {
       ok: { heading: "Sin señales de alerta", body: "Nada en esta llamada parecía una estafa." },

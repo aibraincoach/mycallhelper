@@ -1,25 +1,27 @@
 import Link from "next/link";
-import type { HTMLAttributes } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import styles from "./parts.module.css";
 
 export type ListRowStatus = "ok" | "careful" | "stop" | "not-checked";
 type ListRowProps = Omit<HTMLAttributes<HTMLLIElement>, "children" | "title"> & {
   href: string;
-  title: string;
+  title: ReactNode;
   meta: string;
-  status: { tone: ListRowStatus; label: string };
+  status: { tone: ListRowStatus; label: string; verdict?: string };
+  linkTestId?: string;
+  statusTestId?: string;
 };
 
 /** One saved-call list item. The whole row is a link. */
-export function ListRow({ href, title, meta, status, className, ...attributes }: ListRowProps) {
+export function ListRow({ href, title, meta, status, className, linkTestId, statusTestId, ...attributes }: ListRowProps) {
   return (
     <li {...attributes} className={[styles.listRow, className].filter(Boolean).join(" ")}>
-      <Link href={href} className={styles.listLink} data-v5-list-row="">
+      <Link href={href} className={styles.listLink} data-v5-list-row="" data-testid={linkTestId}>
         <div className={styles.listMain}>
           <span className={styles.listTitle}>{title}</span>
           <span className={styles.listMeta}>{meta}</span>
         </div>
-        <span className={`${styles.listStatus} ${styles[`status-${status.tone}`]}`}>
+        <span className={`${styles.listStatus} ${styles[`status-${status.tone}`]}`} data-testid={statusTestId} data-verdict={status.verdict}>
           {status.tone !== "not-checked" && <span className={styles.statusDot} aria-hidden="true" />}
           {status.label}
         </span>

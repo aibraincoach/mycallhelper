@@ -3,6 +3,8 @@ import { APP, MY_CALLS, proofPath, seedSettings, waitForHydration } from "./help
 import { previewLang } from "./i18n-helpers";
 import { sendHelperEmailForCall } from "../lib/helper-email/send-from-call";
 import type { CallRecord } from "../lib/db";
+import { lostCallWords } from "../lib/calls/heard-nothing";
+import { readSummaryAloud, summarySpeechText, type SpeechSynth } from "../lib/call/read-aloud";
 
 // Issue 420: a call where the app heard no words never looks safe — in My calls,
 // on its page, read aloud or by email. Only when the stored verdict is "ok";
@@ -62,14 +64,14 @@ test.describe("420 nothing heard", () => {
     const card = page.getByTestId("verdict-card");
     expect(await card.getAttribute("data-verdict")).toBe("none");
     await expect(card.getByText("I didn't hear anything")).toHaveCount(1);
-    // The tip is inside the card, and is the last thing on the page.
+    // The tip is the last line of the card; V5 puts that card above the title.
     await expect(card.getByTestId("silent-tip")).toHaveText("Next time, please put your phone on speaker, next to this screen.");
     // No to-do or warning sections, no tabs.
     await expect(page.getByTestId("call-summary").getByText("What to do now")).toHaveCount(0);
     await expect(page.getByTestId("call-summary").getByText("Warning signs I heard")).toHaveCount(0);
-    await expect(page.getByRole("tab")).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "What to show" })).toHaveCount(0);
     const last = await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="call-summary"]');
+      const el = document.querySelector('[data-testid="verdict-card"]');
       const text = (el?.textContent ?? "").trim();
       return text.slice(-80);
     });
@@ -151,7 +153,7 @@ test.describe("420 nothing heard", () => {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     const row = page.getByTestId("call-row").filter({ hasText: "Call from 555-9999" });
-    await expect(row.getByTestId("call-row-label")).toHaveText("Scam warning");
+    await expect(row.getByTestId("call-row-label")).toHaveText("STOP");
     await page.goto(`${APP}call?id=silent-3`);
     await waitForHydration(page);
     await expect(page.getByTestId("verdict-card").getByText("Scam warning")).toBeVisible();
@@ -193,8 +195,8 @@ test.describe("420 nothing heard", () => {
 
   for (const lang of ["en", "fr", "es"] as const) {
     for (const contrast of ["normal", "high"] as const) {
-      test(`row at 320px and 200% in ${lang}, ${contrast}: whole label, hollow ring`, async ({ page }) => {
-        // 6. High contrast: black ring and card edge.
+      test(`row at 320px and 200% in ${lang}, ${contrast}: whole muted label, no dot`, async ({ page }) => {
+        // 6. V5 high contrast retains the dark label and black card edge.
         await page.setViewportSize({ width: 320, height: 568 });
         await seedSettings(page, { textStep: 4, contrast });
         if (lang !== "en") await previewLang(page, lang);
@@ -208,26 +210,22 @@ test.describe("420 nothing heard", () => {
           words.selectNodeContents(el.lastChild!);
           const row = el.closest('[data-testid="call-row"]')!.getBoundingClientRect();
           const at = words.getBoundingClientRect();
-          const dot = getComputedStyle(el.querySelector("span")!);
-          const box = el.querySelector("span")!.getBoundingClientRect();
+          const cs = getComputedStyle(el);
           return {
             inside: at.left >= row.left && at.right <= row.right && at.top >= row.top && at.bottom <= row.bottom,
             sideways: document.documentElement.scrollWidth - innerWidth,
             labelPx: parseFloat(getComputedStyle(el).fontSize),
-            ring: { width: box.width, height: box.height, style: dot.borderTopStyle, edge: parseFloat(dot.borderTopWidth) >= 1, fill: dot.backgroundColor },
-            color: dot.borderTopColor,
+            dotCount: el.querySelectorAll('[class*="statusDot"]').length,
+            color: cs.color,
           };
         });
         // At this size the words take two lines, as "No warning signs" does; none may be cut.
         expect(seen.inside, "every word of the label is inside its row").toBe(true);
         expect(seen.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
-        expect(seen.ring.width, "dot is 0.55em of the label").toBeGreaterThan(seen.labelPx * 0.55 - 0.7);
-        expect(seen.ring.width, "dot is 0.55em of the label").toBeLessThan(seen.labelPx * 0.55 + 0.7);
-        expect(seen.ring.height, "dot is 0.55em of the label").toBeGreaterThan(seen.labelPx * 0.55 - 0.7);
-        expect(seen.ring.height, "dot is 0.55em of the label").toBeLessThan(seen.labelPx * 0.55 + 0.7);
-        expect(seen.ring, "a hollow ring").toMatchObject({ style: "solid", edge: true, fill: "rgba(0, 0, 0, 0)" });
+        expect(seen.labelPx).toBe(34);
+        expect(seen.dotCount).toBe(0);
+        expect(seen.color).toBe(contrast === "high" ? "rgb(28, 27, 24)" : "rgb(90, 87, 80)");
         if (contrast === "high") {
-          expect(seen.color, "black ring").toBe("rgb(0, 0, 0)");
           await page.goto(`${APP}call?id=silent-6-${lang}-${contrast}`);
           await waitForHydration(page);
           await expect(page.getByTestId("verdict-card")).toBeVisible();
@@ -300,4 +298,29 @@ test.describe("420 pictures", () => {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: proofPath("420-nothing-heard/mycalls-320x568-200.png"), fullPage: true });
   });
+});
+
+
+test("the explicit lost-words marker blocks direct read-aloud and summary sends, including a saved warning", async () => {
+  const marker = { checked: false, checkedUpTo: 0, summaryFailed: true };
+  expect(lostCallWords(marker)).toBe(true);
+  expect(lostCallWords({ ...marker, checked: undefined })).toBe(false);
+  expect(lostCallWords({ ...marker, checkedUpTo: undefined })).toBe(false);
+  expect(lostCallWords({ ...marker, summaryFailed: false })).toBe(false);
+  const call = silent({ id: "words-lost-direct", ...marker, verdict: "careful",
+    fullText: "Only part of the call.", reasons: [{ quote: "", why: "A real warning." }] }) as unknown as CallRecord;
+  expect(summarySpeechText(call)).toBe("");
+  let spoken = 0, done = 0;
+  const synth = { speak: () => { spoken++; }, cancel: () => {} } as unknown as SpeechSynth;
+  readSummaryAloud(call, () => { done++; }, synth);
+  await Promise.resolve();
+  expect(spoken).toBe(0);
+  expect(done).toBe(1);
+  const realFetch = globalThis.fetch;
+  let posts = 0;
+  globalThis.fetch = (async () => { posts++; return new Response("{}", { status: 500 }); }) as typeof fetch;
+  try {
+    expect(await sendHelperEmailForCall(call, { name: "Sarah", email: "sarah@example.com", phone: "" }, "summary")).toBe("skipped");
+    expect(posts).toBe(0);
+  } finally { globalThis.fetch = realFetch; }
 });

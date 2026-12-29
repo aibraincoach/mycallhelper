@@ -66,7 +66,16 @@ for (const { width, height, step } of sizes) {
           await expect(page.getByTestId("listening-pill").locator("img")).toHaveCount(0);
           await expect(stop.getByTestId("stop-call")).toBeVisible();
           const body = page.locator("[data-listening-body]");
-          await page.getByTestId("more-below").click();
+          const cue = page.getByTestId("more-below");
+          // A press that began at the end slot must not become a scroll press.
+          const before = await body.evaluate(element => element.scrollTop);
+          const crossed = await page.evaluate(() => {
+            document.querySelector('[data-testid="i-hung-up"]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+            return !document.querySelector('[data-testid="more-below"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+          });
+          expect(crossed).toBe(true);
+          expect(await body.evaluate(element => element.scrollTop)).toBe(before);
+          await cue.click();
           await expect.poll(() => body.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
           await page.getByTestId("false-alarm").scrollIntoViewIfNeeded();
           expect(await page.getByTestId("false-alarm").evaluate(element => {

@@ -1,19 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
-import { APP, MY_CALLS, seedSettings, waitForHydration } from "./helpers";
+import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
 
-// Slice 28 (#60): the app wears the signed brand. Replaces the two "#71 changed
-// nothing" tests (38-color-token-values, 38-color-token-parity), whose job is done.
-// Large-print look: design/brand/tokens.css is now the designer's design/sharp/tokens.css,
-// and design/brand/app-tokens.css holds what the app keeps (status colours, high contrast).
-//
-// 1. Every token in design/brand/tokens.css and design/brand/app-tokens.css has that value
-//    in the app, at normal and high contrast. The typeface is checked by its loaded face.
-// 2. Every pair in design/brand/palette.json, computed from the app's own colours, meets
-//    its WCAG need: 7:1 for text, 3:1 for control outlines and the focus ring (Issue 79).
-
-const BRAND = path.join(__dirname, "..", "design", "brand");
+// V5's signed palette replaces the legacy names on migrated screens.
+const BRAND = path.join(__dirname, "..", "design", "v5");
 
 /** `--name: value;` declarations of one selector's block(s) in a CSS file. */
 function declarations(file: string, selector: (sel: string) => boolean): Record<string, string> {
@@ -25,13 +16,9 @@ function declarations(file: string, selector: (sel: string) => boolean): Record<
   }
   return out;
 }
-const isHigh = (sel: string) => sel.includes('[data-contrast="high"]') && !sel.includes(":not(");
-const NORMAL = { ...declarations("tokens.css", (s) => !isHigh(s)), ...declarations("app-tokens.css", (s) => !isHigh(s)) };
-const HIGH = {
-  ...NORMAL,
-  ...declarations("tokens.css", isHigh),
-  ...declarations("app-tokens.css", isHigh),
-};
+const NORMAL = declarations("tokens.css", sel => sel === ":root");
+const HIGH = { ...NORMAL, "--c-ink": NORMAL["--hc-ink"], "--c-line": NORMAL["--hc-line"],
+  "--c-control": NORMAL["--hc-control"], "--c-muted": NORMAL["--hc-muted"] };
 
 test("every brand token has its value in the app, at normal and high contrast", async ({ page }) => {
   const failures: string[] = [];
@@ -47,18 +34,21 @@ test("every brand token has its value in the app, at normal and high contrast", 
       document.body.append(probe);
       const css = (name: string) => getComputedStyle(probe).getPropertyValue(name).trim();
       for (const [name, value] of Object.entries(want)) {
-        // The typeface: the app's stack puts the self-hosted face (next/font/local, a generated
-        // family name) first, then the brand's stack word for word; that face must be loaded.
-        if (name === "--font-family") {
+        if (!css(name)) {
+          out[name] = { app: "(missing)", brand: value };
+          continue;
+        }
+        // The signed, self-hosted font must be loaded.
+        if (name === "--font") {
           const app = css(name);
           const first = app.split(",")[0].trim().replace(/^['"]|['"]$/g, "");
           const loaded = [...document.fonts].some((f) => f.family.replace(/^['"]|['"]$/g, "") === first && f.status === "loaded");
-          out[name] = { app: app.endsWith(value) && loaded ? value : `${app} (face ${first} loaded: ${loaded})`, brand: value };
+          out[name] = { app: app === value && loaded ? value : `${app} (face ${first} loaded: ${loaded})`, brand: value };
           continue;
         }
-        // A non-colour token that names another token resolves to the same value in the app.
-        if (!name.startsWith("--color") && /^var\(--[\w-]+\)$/.test(value)) {
-          out[name] = { app: css(name), brand: css(value.slice(4, -1)) };
+        if (name === "--focus" || name.startsWith("--t-")) {
+          probe.style.setProperty("--expected", value);
+          out[name] = { app: css(name), brand: css("--expected") };
           continue;
         }
         // Colours compare as computed colours (a var() resolves to its target); anything else as text.
@@ -81,74 +71,87 @@ test("every brand token has its value in the app, at normal and high contrast", 
   expect(failures).toEqual([]);
 });
 
-type Row = { label: string; fg: string; bg: string; need: number };
-const PALETTE: { rows: Row[] } = JSON.parse(fs.readFileSync(path.join(BRAND, "palette.json"), "utf8"));
-/** palette.json keys to app tokens. */
-const TOKEN: Record<string, string> = {
-  bg: "--color-bg",
-  surface: "--color-surface",
-  text: "--color-text",
-  muted: "--color-muted",
-  brand: "--color-brand",
-  brand_strong: "--color-brand-strong",
-  on_brand: "--color-on-brand",
-  brand_tint: "--color-brand-tint",
-  note_older: "--color-note-older",
-  control_border: "--color-control-border",
-  tint: "--color-tint",
-  border: "--color-border",
-  panel_border: "--color-panel-border",
-  careful_text: "--color-careful-text",
-  careful_bg: "--color-careful-bg",
-  careful_ink: "--color-text",
-  stop: "--color-stop",
-  stop_text: "--color-stop-text",
-  people: "--color-people",
-  people_wash: "--color-people-wash",
-  listening: "--color-listening",
-  listening_wash: "--color-listening-wash",
-  olive_wash: "--color-olive-wash",
-  honey: "--color-honey",
-};
+function ratio(a: string, b: string) {
+  const light = (value: string) => {
+    const rgb = value.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+    const linear = rgb.map(v => v / 255 <= .04045 ? v / 255 / 12.92 : ((v / 255 + .055) / 1.055) ** 2.4);
+    return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+  };
+  const x = light(a), y = light(b);
+  return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+}
 
-test("every palette pair meets its contrast need with the app's own colours", async ({ page }) => {
-  const lines: string[] = [];
-  const failures: string[] = [];
+test("V5 palette and rendered control edges meet contrast needs", async ({ page }) => {
+  const pairs: [string, string, number][] = [
+    ["--c-ink", "--c-page", 7], ["--c-ink", "--c-card", 7],
+    ["--c-muted", "--c-card", 7], ["--c-muted", "--c-page", 4.5],
+    ["--c-accent", "--c-card", 4.5], ["--c-accent", "--c-page", 4.5],
+    ["--c-stop", "--c-card", 4.5], ["--c-careful-ink", "--c-careful-bg", 7],
+    ["--c-careful-tag", "--c-page", 4.5], ["--c-careful-dot", "--c-page", 3],
+    ["--c-ok", "--c-page", 3], ["--c-control", "--c-page", 3], ["--c-control", "--c-card", 3],
+  ];
   for (const contrast of ["normal", "high"] as const) {
     await seedSettings(page, { textStep: 0, contrast });
     await page.goto(MY_CALLS);
     await waitForHydration(page);
-    const ratios = await page.evaluate(
-      ({ rows, token }) => {
-        const probe = document.createElement("div");
-        document.body.append(probe);
-        const rgb = (name: string) => {
-          probe.style.color = `var(${name})`;
-          return getComputedStyle(probe).color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-        };
-        const lum = ([r, g, b]: number[]) => {
-          const c = (v: number) => {
-            const s = v / 255;
-            return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-          };
-          return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
-        };
-        const out = rows.map((r) => {
-          const a = lum(rgb(token[r.fg]));
-          const b = lum(rgb(token[r.bg]));
-          return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
-        });
-        probe.remove();
-        return out;
-      },
-      { rows: PALETTE.rows, token: TOKEN },
-    );
-    PALETTE.rows.forEach((r, i) => {
-      lines.push(`${contrast} ${r.label}: ${ratios[i]}:1 (needs ${r.need}:1)`);
-      if (ratios[i] < r.need) failures.push(`${contrast} ${r.label}: ${ratios[i]}:1, needs ${r.need}:1`);
+    const sample = page.getByTestId("try-sample-call");
+    await expect(sample).toBeVisible();
+    for (let i = 0; i < 20 && !await sample.evaluate(el => el === document.activeElement); i++) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(sample).toBeFocused();
+    const measured = await sample.evaluate((el, pairs) => {
+      const probe = document.createElement("span");
+      el.append(probe);
+      const rgb = (name: string) => {
+        probe.style.color = `var(${name})`;
+        return getComputedStyle(probe).color;
+      };
+      const colours = pairs.map(([a, b]) => [rgb(a), rgb(b)]);
+      const button = getComputedStyle(el);
+      const edges = { edge: button.borderTopColor, width: parseFloat(button.borderTopWidth),
+        page: rgb("--c-page"), card: button.backgroundColor, shadow: button.boxShadow };
+      probe.remove();
+      return { colours, edges };
+    }, pairs);
+    for (const [index, [a, b, minimum]] of pairs.entries()) {
+      const value = ratio(...measured.colours[index] as [string, string]);
+      console.log(`${contrast} ${a}/${b}: ${value.toFixed(2)}:1`);
+      expect.soft(value, `${contrast} ${a}/${b}`).toBeGreaterThanOrEqual(minimum);
+    }
+    expect(measured.edges.width).toBeGreaterThanOrEqual(1);
+    const ring = measured.edges.shadow.match(/rgba?\([^)]+\)/g)?.at(-1);
+    expect(ring, "visible keyboard ring").toBeTruthy();
+    expect(measured.edges.shadow).toContain("5px");
+    for (const bg of [measured.edges.page, measured.edges.card]) {
+      console.log(`${contrast} actual secondary edge ${measured.edges.edge} / ${bg}: ${ratio(measured.edges.edge, bg).toFixed(2)}:1; focus ${ring}: ${ratio(ring!, bg).toFixed(2)}:1`);
+      expect.soft(ratio(measured.edges.edge, bg)).toBeGreaterThanOrEqual(3);
+      expect.soft(ratio(ring!, bg)).toBeGreaterThanOrEqual(3);
+    }
+    await page.evaluate(async () => {
+      await (window as any).__myCallHelperDb.putCall({ id: "contrast", title: "A saved call",
+        startTime: "2026-12-20T10:00:00Z", length: 60, about: [], notes: [], fullText: "Hello.",
+        verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false });
     });
+    await page.reload();
+    await page.getByTestId("delete-all-calls").click();
+    const dialog = page.getByTestId("delete-all-dialog");
+    const plain = dialog.getByTestId("delete-all-confirm");
+    await page.getByTestId("delete-all-keep").focus();
+    await page.keyboard.press("Tab");
+    await expect(plain).toBeFocused();
+    const outline = await plain.evaluate(el => {
+      const css = getComputedStyle(el);
+      return { border: css.borderTopColor, background: getComputedStyle(el.closest("dialog")!).backgroundColor,
+        shadow: css.boxShadow, width: parseFloat(css.borderTopWidth) };
+    });
+    const modalRing = outline.shadow.match(/rgba?\([^)]+\)/g)?.at(-1);
+    expect(modalRing).toBeTruthy();
+    expect(outline.width).toBeGreaterThanOrEqual(1);
+    console.log(`${contrast} dialog secondary outline ${outline.border}/${outline.background}: ${ratio(outline.border, outline.background).toFixed(2)}:1; focus ${modalRing}: ${ratio(modalRing!, outline.background).toFixed(2)}:1`);
+    expect.soft(ratio(outline.border, outline.background)).toBeGreaterThanOrEqual(3);
+    expect.soft(ratio(modalRing!, outline.background)).toBeGreaterThanOrEqual(3);
+    await page.getByTestId("delete-all-keep").click();
+    await page.evaluate(() => (window as any).__myCallHelperDb.deleteCall("contrast"));
   }
-  for (const r of PALETTE.rows) for (const k of [r.fg, r.bg]) expect(TOKEN[k], `palette key ${k}`).toBeTruthy();
-  console.log(lines.join("\n"));
-  expect(failures).toEqual([]);
 });

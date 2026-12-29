@@ -1,6 +1,6 @@
 import type { CallRecord } from "@/lib/db";
 import { en, localeOf, messages, type Messages } from "@/lib/i18n";
-import { heardNothing } from "@/lib/calls/heard-nothing";
+import { heardNothing, lostCallWords } from "@/lib/calls/heard-nothing";
 import { isQuoteInText } from "@/lib/server/scam-check/rules";
 import { partlyChecked, shownVerdict, todoItems, uncheckedCall, verdictCopy } from "@/lib/summary/display";
 
@@ -10,6 +10,7 @@ import { partlyChecked, shownVerdict, todoItems, uncheckedCall, verdictCopy } fr
  * reason), what to do next. Uses the same shown verdict as the screen (#85).
  */
 export function summarySpeechText(call: CallRecord, t: Messages = en): string {
+  if (lostCallWords(call)) return "";
   const parts: string[] = [];
   const shown = shownVerdict(call);
   if (call.title.trim()) parts.push(call.title.trim());
@@ -25,7 +26,7 @@ export function summarySpeechText(call: CallRecord, t: Messages = en): string {
   }
   // A check answered, then later words were not checked: say that, never "No warning signs".
   if (partlyChecked(call)) {
-    parts.push(t.summary.uncheckedPartly.heading, t.summary.unchecked.line);
+    parts.push(t.summary.uncheckedPartly.heading, t.summary.uncheckedPartly.line);
     return parts.join(". ");
   }
   const verdict = verdictCopy(call, t);
@@ -58,6 +59,10 @@ export function readSummaryAloud(
   synth: SpeechSynth = window.speechSynthesis,
   screenT: Messages = en,
 ): () => void {
+  if (lostCallWords(call)) {
+    queueMicrotask(onDone);
+    return () => {};
+  }
   const t = messages(call.lang ?? "en");
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(summarySpeechText(call, t));

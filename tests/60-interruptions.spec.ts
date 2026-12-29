@@ -415,7 +415,7 @@ test.describe("slice 40D: interruptions during a call", () => {
     const calmHeading = await again.getByRole("heading", { name: "No warning signs" }).count();
     await shot(again, "n9-the-call");
     // P2: everything said before the tab closed is on the call.
-    await again.getByRole("tab", { name: "Everything said" }).click();
+    await again.getByRole("button", { name: "Everything said", exact: true }).click();
     await expect(again.getByTestId("saved-full-text")).toContainText(SAMPLE_LINES[1]);
     await shot(again, "n9-everything-said");
     record("n9", { listed: true, notes: stored?.notes.length, rowVerdict, shownAsNoWarningSigns: calmHeading > 0 });

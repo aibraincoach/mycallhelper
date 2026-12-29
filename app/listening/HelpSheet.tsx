@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/v5/Button";
+import { MoreBelow } from "@/components/MoreBelow";
 import { useT } from "@/lib/i18n/react";
 import styles from "./HelpSheet.module.css";
 
@@ -16,24 +17,13 @@ export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const [more, setMore] = useState(false);
-  useLayoutEffect(() => {
-    const scroll = scrollRef.current;
-    if (!scroll) return;
-    const update = () => setMore(scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 2);
-    update();
-    const resize = new ResizeObserver(update);
-    resize.observe(scroll);
-    if (scroll.firstElementChild) resize.observe(scroll.firstElementChild);
-    scroll.addEventListener("scroll", update, { passive: true });
-    return () => { resize.disconnect(); scroll.removeEventListener("scroll", update); };
-  }, []);
+  const endRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     titleRef.current?.focus();
     const handle = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); closeRef.current(); return; }
       if (event.key !== "Tab" || !sheetRef.current) return;
-      const controls = Array.from(sheetRef.current.querySelectorAll<HTMLElement>('button, a[href]')).filter(element => element.getClientRects().length);
+      const controls = Array.from(sheetRef.current.querySelectorAll<HTMLElement>('button, a[href]')).filter(element => element.getClientRects().length && element.tabIndex >= 0);
       const first = controls[0];
       const last = controls[controls.length - 1];
       const active = document.activeElement as HTMLElement | null;
@@ -55,11 +45,12 @@ export function HelpSheet({ onClose, recovery }: { onClose: () => void; recovery
         <div ref={scrollRef} className={styles.scroll} data-testid="help-scroll">
           <div className={styles.content}>
             <h2 id={titleId} ref={titleRef} tabIndex={-1}>{words.title}</h2>
-            <ol>{words.steps.map(step => <li key={step}>{step}</li>)}</ol>
+            <ol role="list">{words.steps.map((step, index) => <li key={step}><span aria-hidden="true">{index + 1}.</span><span>{step}</span></li>)}</ol>
             <a className={styles.readAll} href="/help" target="_blank" rel="noopener noreferrer">{words.readAll}</a>
           </div>
+          <span ref={endRef} className={styles.end} aria-hidden="true" />
         </div>
-        {more && <div className={styles.more}><button type="button" className="v5-more-below" onClick={() => scrollRef.current?.scrollBy({ top: Math.max(48, scrollRef.current.clientHeight - 40) })}>{t.pageScroll.moreBelow} ↓</button></div>}
+        <MoreBelow target={endRef} scroller={scrollRef} v5 />
         <div className={styles.actions} data-testid="help-pin">
           {recovery && <Button kind="main" onClick={recovery.onTryAgain} busyLabel={recovery.busy ? t.problems.tryingAgain : undefined} data-testid="help-try-again">{t.problems.tryAgain}</Button>}
           <Button kind={recovery ? "plain" : "main"} onClick={() => closeRef.current()}>{words.back}</Button>

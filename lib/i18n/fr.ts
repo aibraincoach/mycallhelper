@@ -36,6 +36,7 @@ export const fr: Messages = {
     yesterday: "Hier",
     callFacts: (day: string, time: string, minutes: number) => `${day}, ${time} · ${plural(minutes, "minute", "minutes")}`,
     rowMeta: (dayPrefix: string, time: string, minutes: number) => `${dayPrefix}${time} · ${minutes} min`,
+    v5RowMeta: (time: string, minutes: number) => `${time} · ${plural(minutes, "minute", "minutes")}`,
     spokenElapsed: (prefix: string, minutes: number, seconds: number) =>
       `${prefix}, ${minutes ? `${plural(minutes, "minute", "minutes")} ` : ""}${plural(seconds, "seconde", "secondes")}`,
   },
@@ -248,6 +249,20 @@ export const fr: Messages = {
   },
 
   myCalls: {
+    v5: {
+      person: "Votre personne de confiance",
+      personUnreadable: "Je n’ai pas pu lire qui vous avez enregistré",
+      waiting: "en attente de sa réponse",
+      yes: "a dit oui",
+      no: "a dit non",
+      emptyTitle: "Aucun appel pour le moment",
+      readFailedTitle: "Je n'ai pas pu lire vos appels",
+      readFailed: "Ils se trouvent peut-être encore sur cet appareil. Veuillez réessayer.",
+      saving: "Sauvegarde en cours…",
+      search: "Rechercher",
+      close: "Fermer",
+      add: "Ajouter",
+    },
     startListening: "Écouter",
     onCallTip:
       "Vous êtes en appel? Veuillez activer le haut-parleur de votre téléphone, le placer près de cet écran, puis appuyer sur Écouter.",
@@ -406,7 +421,29 @@ export const fr: Messages = {
   },
 
   summary: {
+    v5: {
+      startReal: "Commencer un vrai appel",
+      warningsTitle: "Signes d'alerte",
+      aboutTitle: "Ce qui a été dit",
+      practiceTitle: "C'était un appel d'essai",
+      practiceBefore: "Lors d’un vrai appel, vous auriez vu ",
+      practiceAfter: ".",
+      emptyName: "Veuillez entrer un nom.",
+    },
     writing: "Rédaction de votre résumé…",
+    slowSaveIntro: "Je suis désolé — je n'ai pas pu écrire le résumé de cet appel.",
+    slowSavePending: "Je suis toujours en train de sauvegarder ce qui a été dit. Veuillez donc garder cette page ouverte.",
+    menuSavingReason: "Je suis toujours en train de sauvegarder cet appel. Veuillez réessayer dans un instant.",
+    menuWritingReason: "Je suis toujours en train de rédiger le résumé. Veuillez réessayer dans un instant.",
+    menuLostReadReason: "Il n’a pas été possible de sauvegarder une partie de cet appel, alors je ne peux pas le lire à voix haute.",
+    menuLostEmailReason: "Il n’a pas été possible de sauvegarder une partie de cet appel, alors je ne peux pas l’envoyer par courriel.",
+    checkingSavedTitle: "Je vérifie cet appel",
+    checkingSavedBody: "Veuillez patienter un instant. Je vous montrerai ici ce que j’ai trouvé.",
+    transcriptSaving: "Je suis toujours en train de sauvegarder ce qui a été dit. Veuillez garder cette page ouverte.",
+    transcriptMissing: "Il manque peut-être une partie de ce qui a été dit. Je n'ai pas pu tout sauvegarder sur cet appareil.",
+    slowSaveSaved: "Tout ce qui a été dit est conservé.",
+    wordsSaveFailed: "Je suis désolé — je n'ai pas pu sauvegarder tout cet appel sur cet appareil, donc une partie de ce qui a été dit pourrait manquer. Je n'ai pas pu écrire de résumé.",
+    showSavedWords: "Voir ce que j'ai sauvegardé",
     failed: "Je suis désolé — je n'ai pas pu écrire le résumé de cet appel. Tout ce qui a été dit est conservé.",
     showEverythingSaid: "Afficher tout ce qui a été dit",
     nothingHeard: "Je n'ai rien entendu pendant cet appel. Si vous parliez avec quelqu'un, veuillez réessayer en rapprochant le téléphone.",
@@ -421,6 +458,7 @@ export const fr: Messages = {
     },
     uncheckedPartly: {
       heading: "Je n'ai pas pu vérifier tout cet appel",
+      line: "J’ai vérifié une partie de cet appel pour repérer les signes d’arnaque, mais je n’ai pas pu tout vérifier. Veuillez lire Tout ce qui a été dit. Si quelque chose vous a inquiété, veuillez appeler l’entreprise à un numéro auquel vous faites confiance.",
     },
     verdict: {
       ok: { heading: "Aucun signe d'alerte", body: "Rien dans cet appel ne ressemblait à une fraude." },

@@ -46,7 +46,8 @@ export function TopBar() {
     const refresh = () => void getAllCalls().then(calls => { if (current) setHasCall(calls.length > 0); }).catch(() => {});
     refresh();
     window.addEventListener("focus", refresh);
-    return () => { current = false; window.removeEventListener("focus", refresh); };
+    window.addEventListener("mch:calls-changed", refresh);
+    return () => { current = false; window.removeEventListener("focus", refresh); window.removeEventListener("mch:calls-changed", refresh); };
   }, [pathname]);
   useEffect(() => {
     if (!inCall) return;

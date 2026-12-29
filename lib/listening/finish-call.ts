@@ -1,17 +1,21 @@
+import type { callOutcome } from "./level";
+
 // Stopping a call in the right order: wait for in-flight DB writes before length.
 
 export type PendingWrites = {
-  track(write: Promise<unknown>, onSaved?: (saved: boolean) => void): Promise<unknown>;
+  track(write: Promise<unknown>, onSaved?: (saved: boolean) => void, kind?: "words"): Promise<unknown>;
   settle(): Promise<void>;
   readonly size: number;
+  readonly wordsFailed: boolean;
 };
 
 export function createPendingWrites(): PendingWrites {
   const pending = new Set<Promise<unknown>>();
   let nextWrite = 0;
   let lastReported = 0;
+  let wordsFailed = false;
   return {
-    track(write, onSaved) {
+    track(write, onSaved, kind) {
       const order = ++nextWrite;
       const report = (saved: boolean) => {
         if (!onSaved || order < lastReported) return;
@@ -31,6 +35,7 @@ export function createPendingWrites(): PendingWrites {
           return value;
         },
         () => {
+          if (kind === "words") wordsFailed = true;
           settled(false);
           return undefined;
         },
@@ -44,6 +49,9 @@ export function createPendingWrites(): PendingWrites {
     },
     get size() {
       return pending.size;
+    },
+    get wordsFailed() {
+      return wordsFailed;
     },
   };
 }
@@ -62,24 +70,92 @@ export async function finishCall(steps: {
   await steps.setLength().catch(() => {});
 }
 
-// In-page only: a summary opened before its ending write settles must read
-// the final saved words, not the earlier database snapshot.
-const endingSaves = new Map<string, Promise<boolean>>();
+// In-page only. Retain a real transcript failure and its live verdict while
+// moving between the ending screen, My calls and the saved call.
+type EndingOutcome = ReturnType<typeof callOutcome>;
+type SummaryState = "none" | "owed" | "writing" | "done";
+export type EndingSaveResult =
+  | { status: "pending"; outcome: EndingOutcome; summary: SummaryState }
+  | { status: "saved"; summary: SummaryState }
+  | { status: "words-failed"; outcome: EndingOutcome; summary: "none" };
+const SAVED: EndingSaveResult = { status: "saved", summary: "none" };
+const endingSaves = new Map<string, { result: EndingSaveResult; promise: Promise<EndingSaveResult> }>();
+const listeners = new Set<() => void>();
 
-export function trackEndingSave(callId: string, save: Promise<void>): void {
-  const tracked = save.then(() => true, () => false);
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
+export function getEndingSave(callId: string | null): EndingSaveResult {
+  return (callId && endingSaves.get(callId)?.result) || SAVED;
+}
+
+export function hasEndingSave(callId: string): boolean {
+  return endingSaves.has(callId);
+}
+
+export function forgetEndingSave(callId: string): void {
+  if (endingSaves.delete(callId)) notify();
+}
+
+export function subscribeEndingSaves(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export function trackEndingSave(
+  callId: string, save: Promise<void>, outcome: EndingOutcome, owesSummary: boolean,
+  failedWords: () => EndingOutcome | null,
+): void {
+  const summary = owesSummary ? "owed" : "none";
+  const pending: EndingSaveResult = { status: "pending", outcome, summary };
+  const settle = (): EndingSaveResult => {
+    if (endingSaves.get(callId) !== tracked) return SAVED;
+    const failure = failedWords();
+    return failure ? { status: "words-failed", outcome: failure, summary: "none" } : { status: "saved", summary };
+  };
+  const tracked = { result: pending as EndingSaveResult, promise: save.then(settle, settle) };
   endingSaves.set(callId, tracked);
-  void tracked.then(ok => {
-    if (ok && endingSaves.get(callId) === tracked) endingSaves.delete(callId);
+  notify();
+  void tracked.promise.then(result => {
+    if (endingSaves.get(callId) !== tracked) return;
+    tracked.result = result;
+    if (result.status === "saved" && result.summary === "none") endingSaves.delete(callId);
+    notify();
   });
 }
 
-export async function waitForEndingSave(callId: string, waitMs = 10_000): Promise<boolean> {
-  const save = endingSaves.get(callId);
-  if (!save) return true;
+/** Claim before sending a request, even when two views open the same call. */
+export function claimEndingSummary(callId: string, explicit = false): boolean {
+  const tracked = endingSaves.get(callId);
+  if (!tracked) {
+    // A sample or an older explicit writing route may have no owed-summary
+    // entry. A normal saved-call opening must never create one.
+    if (!explicit) return false;
+    const result: EndingSaveResult = { status: "saved", summary: "writing" };
+    endingSaves.set(callId, { result, promise: Promise.resolve(result) });
+  } else {
+    if (tracked.result.status !== "saved" || tracked.result.summary !== "owed") return false;
+    tracked.result = { status: "saved", summary: "writing" };
+  }
+  notify();
+  return true;
+}
+
+export function finishEndingSummary(callId: string): void {
+  const tracked = endingSaves.get(callId);
+  if (tracked?.result.status !== "saved" || tracked.result.summary !== "writing") return;
+  tracked.result = { status: "saved", summary: "done" };
+  notify();
+}
+
+export async function waitForEndingSave(callId: string, waitMs = 10_000): Promise<EndingSaveResult> {
+  const tracked = endingSaves.get(callId);
+  if (!tracked || tracked.result.status !== "pending") return getEndingSave(callId);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([save, new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), waitMs); })]);
+    await Promise.race([tracked.promise, new Promise<void>(resolve => { timer = setTimeout(resolve, waitMs); })]);
+    return getEndingSave(callId);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }

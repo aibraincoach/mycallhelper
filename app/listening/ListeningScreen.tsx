@@ -536,7 +536,7 @@ export function ListeningScreen() {
           setSegments(segmentsRef.current);
           setPartial("");
           // Write-through per piece: a reload or crash loses at most this piece.
-          void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved);
+          void writesRef.current.track(appendFullText(call.id, clean, atSeconds), noteSaved, "words");
           // A completed line goes to the check at once (option C).
           checkRef.current?.updateText(runningText(), true, textRef.current.length);
           // Issue 379: the 20-second "no check answered" clock runs from the first words.
@@ -967,7 +967,14 @@ export function ListeningScreen() {
           pending: writesRef.current,
         },
       });
-      trackEndingSave(call.id, saveDone);
+      trackEndingSave(call.id, saveDone, callOutcome(levelRef.current), !call.demo, () => {
+        if (!writesRef.current.wordsFailed) return null;
+        const outcome = callOutcome(levelRef.current);
+        // Keep actual check reach in page memory for the checking explanation.
+        // Persist Not checked for incomplete words, with no new stored flag.
+        void setCallOutcome(call.id, { ...outcome, checked: false, checkedUpTo: 0, summaryFailed: true }).catch(() => {});
+        return outcome;
+      });
       // The last-check result must be visible as soon as it is known, even
       // while storage is still saving the call.
       if (waitingForLastWords) {
@@ -1814,14 +1821,57 @@ export function ListeningScreen() {
       el?.scrollTo({ top: 0, behavior: "instant" });
   }, [levelState.level, problemShowing, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
 
-  // At large print, the status and notes share a scroll above the pinned actions.
+  // A new card gets one cue. Scrolling dismisses it for that card, even
+  // if more words arrive or its layout changes while the person is reading.
   const [moreBelow, setMoreBelow] = useState(false);
+  const [moreBelowMode, setMoreBelowMode] = useState<"pill" | "row">("row");
+  const [moreBelowPosition, setMoreBelowPosition] = useState({ left: 0, width: 0, bottom: 0 });
+  const moreBelowDismissed = useRef(false);
+  const moreBelowRow = useRef<HTMLDivElement>(null);
+  const moreBelowReserved = useRef(false);
+  useLayoutEffect(() => {
+    moreBelowDismissed.current = false;
+    moreBelowReserved.current = false;
+    for (const body of [bodyRef.current, statusScrollRef.current]) body?.style.removeProperty("--v5-cue-reserve");
+    setMoreBelow(false);
+  }, [levelState.level, problemShowing, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
   useLayoutEffect(() => {
     const body = wideCall ? statusScrollRef.current : bodyRef.current;
     if (!body) return;
+    let before = body.scrollTop;
     const update = () => {
-      const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
-      setMoreBelow((wideCall || sideRail || large) && body.scrollTop + body.clientHeight < body.scrollHeight - 2);
+      if (moreBelowDismissed.current) return;
+      const bounds = body.getBoundingClientRect();
+      const currentRow = moreBelowRow.current;
+      const rowHeight = currentRow?.dataset.mode === "row" ? currentRow.offsetHeight : 0;
+      const edge = bounds.bottom + rowHeight;
+      const blocked = [...body.querySelectorAll("h2,h3,[data-v5-card=stop],[data-v5-card=careful],.v4-stop-head")].some(node => {
+        const rect = node.getBoundingClientRect();
+        return rect.height > 0 && rect.bottom > edge - 64 && rect.top < edge;
+      });
+      setMoreBelowMode(blocked ? "row" : "pill");
+      setMoreBelowPosition({ left: bounds.left, width: bounds.width, bottom: window.innerHeight - edge });
+      const reservation = moreBelowReserved.current ? 72 : 0;
+      const overflow = body.scrollTop + body.clientHeight + rowHeight < body.scrollHeight - reservation - 2;
+      setMoreBelow(overflow);
+      // A row already takes its own space above the bar. Keeping the former
+      // pill reserve would push the fixed end slot outside a short viewport.
+      if ((!overflow || blocked) && moreBelowReserved.current) {
+        moreBelowReserved.current = false;
+        body.style.removeProperty("--v5-cue-reserve");
+      }
+      if (overflow && !blocked && !moreBelowReserved.current) {
+        moreBelowReserved.current = true;
+        body.style.setProperty("--v5-cue-reserve", "72px");
+      }
+    };
+    const scroll = () => {
+      const top = body.scrollTop;
+      if (Math.abs(top - before) < 1) return;
+      before = top;
+      if (top <= 0) return; // the new-card reset above is not a person's scroll
+      moreBelowDismissed.current = true;
+      setMoreBelow(false);
     };
     update();
     const resize = new ResizeObserver(update);
@@ -1829,9 +1879,24 @@ export function ListeningScreen() {
     for (const child of body.children) resize.observe(child);
     const settings = new MutationObserver(update);
     settings.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
-    body.addEventListener("scroll", update, { passive: true });
-    return () => { resize.disconnect(); settings.disconnect(); body.removeEventListener("scroll", update); };
-  }, [cleared, phoneLayout, wideCall, sideRail, afterStop]);
+    window.addEventListener("resize", update);
+    body.addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      resize.disconnect(); settings.disconnect();
+      window.removeEventListener("resize", update);
+      body.removeEventListener("scroll", scroll);
+      body.style.removeProperty("--v5-cue-reserve");
+      moreBelowReserved.current = false;
+    };
+  }, [cleared, phoneLayout, wideCall, sideRail, levelState.level, problemShowing, quietCard, showReminder, connectPhase, callEnded, afterCall?.waiting, afterStop]);
+
+  const moreBelowCue = moreBelow && <div ref={moreBelowRow} className="v5-more-wrap" data-mode={moreBelowMode}
+    style={moreBelowMode === "pill" ? moreBelowPosition : undefined}>
+    <button type="button" className="v5-more-below" data-testid="more-below" data-call-action="more-below" onClick={() => {
+      const body = wideCall ? statusScrollRef.current : bodyRef.current;
+      if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 64) });
+    }}>{t.pageScroll.moreBelow} ↓</button>
+  </div>;
 
   const callablePerson = personSet && !!helper?.phone;
   const lateSummaryInCard = afterStop && phoneLayout && !callablePerson && lateSummaryFit?.viewport === callViewport && lateSummaryFit.inCard;
@@ -1848,11 +1913,15 @@ export function ListeningScreen() {
     // Account for the scroll cue in the candidate layout before measuring.
     // The state update is flushed in this layout pass, before the warning paints.
     const large = Number(document.documentElement.dataset.textStep ?? 0) >= 3;
-    if (large && body.scrollHeight > body.clientHeight + 2 && !moreBelow) {
+    if (large && body.scrollHeight > body.clientHeight + 2 && !moreBelow && !moreBelowDismissed.current) {
       setMoreBelow(true);
       return;
     }
-    setLateSummaryFit({ viewport: callViewport, inCard: instruction.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom });
+    // The signed step-2 fallback remains at 320x568/200%, even though
+    // the new 48px cue frees a little room. Other windows use actual fit.
+    const prescribedLink = window.innerWidth <= 320 && window.innerHeight <= 568 &&
+      Number(document.documentElement.dataset.textStep ?? 0) === 4;
+    setLateSummaryFit({ viewport: callViewport, inCard: prescribedLink || instruction.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom });
   }, [afterStop, phoneLayout, callablePerson, callViewport, lateSummaryFit, moreBelow]);
 
   if (!cleared) return null;
@@ -1959,10 +2028,7 @@ export function ListeningScreen() {
           )}
           {wakeTip && <p className="v5-call-small wake-tip" data-testid="wake-tip">{words.wakeTip}</p>}
           </div>
-          {wideCall && moreBelow && <div className="v5-more-wrap"><button type="button" className="v5-more-below" data-testid="more-below" onClick={() => {
-            const body = statusScrollRef.current;
-            if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 40) });
-          }}>{t.pageScroll.moreBelow} ↓</button></div>}
+          {wideCall && moreBelowCue}
         </div>
         <div className="v5-notes-column">
           <h2>{words.v5.notesTitle}</h2>
@@ -1971,10 +2037,7 @@ export function ListeningScreen() {
           {liveShown && <LiveWords place="bar" segments={allSegments} muted={notHearing} />}
         </div>
       </div>
-      {!wideCall && moreBelow && <div className="v5-more-wrap"><button type="button" className="v5-more-below" data-testid="more-below" onClick={() => {
-        const body = bodyRef.current;
-        if (body) body.scrollBy({ top: Math.max(48, body.clientHeight - 40) });
-      }}>{t.pageScroll.moreBelow} ↓</button></div>}
+      {!wideCall && moreBelowCue}
       {actionBar}
     </div>
   );

@@ -39,6 +39,7 @@ export const en = {
     callFacts: (day: string, time: string, minutes: number) => `${day}, ${time} · ${plural(minutes, "minute", "minutes")}`,
     /** A My calls row: "Today 10:30 AM · 6 min" (dayPrefix is "Today ", "Yesterday " or ""). */
     rowMeta: (dayPrefix: string, time: string, minutes: number) => `${dayPrefix}${time} · ${minutes} min`,
+    v5RowMeta: (time: string, minutes: number) => `${time} · ${minutes} ${minutes === 1 ? "minute" : "minutes"}`,
     /** The listening pill's accessible name: "Listening, 4 minutes 12 seconds". */
     spokenElapsed: (prefix: string, minutes: number, seconds: number) =>
       `${prefix}, ${minutes ? `${plural(minutes, "minute", "minutes")} ` : ""}${plural(seconds, "second", "seconds")}`,
@@ -261,6 +262,20 @@ export const en = {
   },
 
   myCalls: {
+    v5: {
+      person: "Your person",
+      personUnreadable: "I couldn't read who you saved",
+      waiting: "waiting for their yes",
+      yes: "said yes",
+      no: "said no",
+      emptyTitle: "No calls yet",
+      readFailedTitle: "I couldn't read your calls",
+      readFailed: "They may still be on this device. Please try again.",
+      saving: "Saving…",
+      search: "Search",
+      close: "Close",
+      add: "Add",
+    },
     startListening: "Start listening",
     onCallTip: "On a call? Please turn on your phone's speaker, put it next to this screen, then press Start listening.",
     yourHelper: "Your helper:",
@@ -438,8 +453,30 @@ export const en = {
   },
 
   summary: {
+    v5: {
+      startReal: "Start a real call",
+      warningsTitle: "Warning signs",
+      aboutTitle: "What was said",
+      practiceTitle: "That was a practice call",
+      practiceBefore: "In a real call, you'd have seen ",
+      practiceAfter: ".",
+      emptyName: "Please enter a name.",
+    },
     writing: "Writing your summary…",
     /** Issue 77 R4 (design/failed-summary): the words are on the Everything-said tab, never on the Summary tab. */
+    slowSaveIntro: "I'm sorry — I couldn't write a summary of this call.",
+    slowSavePending: "I'm still saving what was said, so please keep this page open.",
+    menuSavingReason: "I'm still saving this call. Please try again in a moment.",
+    menuWritingReason: "I'm still writing the summary. Please try again in a moment.",
+    menuLostReadReason: "Some of this call couldn't be saved, so I can't read it aloud.",
+    menuLostEmailReason: "Some of this call couldn't be saved, so I can't email it.",
+    checkingSavedTitle: "Checking this call",
+    checkingSavedBody: "Please wait a moment. I'll show what I found here.",
+    transcriptSaving: "I'm still saving what was said. Please keep this page open.",
+    transcriptMissing: "Some of what was said may be missing. I couldn't save all of it on this device.",
+    slowSaveSaved: "Everything that was said is saved.",
+    wordsSaveFailed: "I'm sorry — I couldn't save all of this call on this device, so some of what was said may be missing. I couldn't write a summary.",
+    showSavedWords: "Show what I saved",
     failed: "I'm sorry — I couldn't write a summary of this call. Everything that was said is saved.",
     showEverythingSaid: "Show everything that was said",
     /** Issue 77: a call where nothing was heard has no summary and nothing saved below (PM decision A). */
@@ -458,6 +495,7 @@ export const en = {
     /** A check answered, then later words were not checked. The line is the unchecked line. */
     uncheckedPartly: {
       heading: "I couldn't check all of this call",
+      line: "I checked some of this call for warning signs, but I couldn't check all of it. Please read Everything said. If anything worried you, please call the company on a number you trust.",
     },
     verdict: {
       ok: { heading: "No warning signs", body: "Nothing in this call looked like a scam." },
