@@ -108,6 +108,23 @@ for (const { width, height, step } of sizes) {
       await page.getByTestId("allow-continue").click();
     } else await page.getByTestId("allow-blocked-link").first().click();
     await expect(page.getByTestId("allow-blocked")).toBeVisible();
+    if (!before) {
+      const blocked = page.getByTestId("allow-blocked");
+      await expect(blocked).toBeFocused();
+      await page.evaluate(() => document.fonts.ready);
+      const clearance = await blocked.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const firstLine = range.getClientRects()[0];
+        const header = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect();
+        const card = el.closest('[data-v5-card]')!.getBoundingClientRect();
+        return { headerBottom: header.bottom, cardTop: card.top, firstLineTop: firstLine.top, firstLineBottom: firstLine.bottom, scrollY: window.scrollY };
+      });
+      console.log("V5 blocked microphone focus clearance", width, height, step, clearance);
+      expect(clearance.cardTop).toBeGreaterThanOrEqual(clearance.headerBottom);
+      expect(clearance.firstLineTop).toBeGreaterThanOrEqual(clearance.headerBottom);
+      expect(clearance.firstLineBottom).toBeLessThanOrEqual(height);
+    }
     await capture("microphone-blocked");
     await page.goto(`${APP}demo`);
     await expect(page.getByTestId("demo-start-screen")).toBeVisible();

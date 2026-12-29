@@ -30,8 +30,20 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
     return () => { activeRef.current = false; };
   }, []);
   useEffect(() => {
-    if (blocked) blockedRef.current?.focus();
-  }, [blocked]);
+    if (!blocked || !blockedRef.current) return;
+    const message = blockedRef.current;
+    const card = message.closest<HTMLElement>("[data-v5-card]") ?? message;
+    message.focus({ preventScroll: true });
+    const headerBottom = document.querySelector("[data-v5-header]")?.getBoundingClientRect().bottom ?? 0;
+    const actions = dock.current;
+    const bottom = actions && getComputedStyle(actions).position === "fixed"
+      ? actions.getBoundingClientRect().top : window.innerHeight;
+    const rect = card.getBoundingClientRect();
+    // A tall focused message can otherwise scroll its first line under the sticky header.
+    if (rect.top < headerBottom || rect.bottom > bottom) {
+      card.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+    }
+  }, [blocked, dock]);
 
   const onContinue = async () => {
     setBusy(true);
@@ -68,7 +80,7 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
       {narrowBig && actions}
       <p>{a.v5.lead}<strong>{a.lead.bold}</strong>{a.lead.after}</p>
       {narrowBig && <p className={styles.small}>{a.step}</p>}
-      {blocked && <Card tone="plain"><p ref={blockedRef} tabIndex={-1} role="alert" data-testid="allow-blocked">{a.blocked}</p></Card>}
+      {blocked && <Card tone="plain" className={styles.blockedCard}><p ref={blockedRef} tabIndex={-1} role="alert" data-testid="allow-blocked">{a.blocked}</p></Card>}
       {!narrowBig && actions}
       <div ref={end} className={styles.notice} data-testid="allow-notice">
         <p className={styles.small} data-testid="allow-quiet-note">{n.sent}</p>
