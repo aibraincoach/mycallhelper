@@ -50,20 +50,29 @@ No other colours, tints, gradients or shadows.
 **Spacing.** 8 inside a group (label to its text), 16 between items, 24 inside cards, 40 between
 sections, 64 page edge on laptops (20 on phones). Nothing else.
 
-**Buttons.** One component, `<Button kind="main|plain|stop-main|stop-plain">`:
-- 56px min-height, 12px corners, 20px bold, 24px side padding. Words wrap between words and the
+**Buttons.** One component, `<Button kind="main|plain|stop-main|stop-plain">`. Revised Dec 29 after the owner's
+review: one size only.
+- Every button is 56px min-height and exactly 280px wide on laptops (600px wide and up), full width on
+  phones. 12px corners, 20px bold. At most TWO buttons on any screen state, at most one of them green.
+  Every other action is a text link or sits in a "More" menu. Words wrap between words and the
   button grows taller; words never shrink and never break inside a word.
 - `main`: green fill, white words. One per screen.
 - `plain`: white fill, ink words, 1.5px inset `--c-control` edge.
 - On STOP: `stop-main` white fill with red words, `stop-plain` transparent with a 2px white edge.
 - Text link: 20px bold green, underlined. For a third, minor action only.
-- Top bar uses `plain` at 48px tall, 17px words.
-- Phones (under 600px): buttons are full width and stacked; the main button is the LAST one, nearest
-  the thumb. Laptops: buttons are as wide as their words, side by side, main first.
+- The top bar has no buttons: "My calls", "Help", "Text size" are 17px bold ink text links with a 48px
+  tall hit area.
+- Phones (under 600px): buttons live only in the white bar pinned to the bottom, stacked, the main
+  button LAST, nearest the thumb. On STOP that bar holds plain "Call Sarah" and a red-filled
+  "I hung up" (`stop-main` on phones = red fill, white words). Laptops: side by side, main first.
 - Pressed: `--c-accent-pressed` (plain: `--c-sunken` fill). Busy: words change ("Starting…"), size
   stays. Disabled: never; show the reason as a Small line under the button instead.
 - Focus: `--focus` on every control.
 - Delete every pill (`border-radius: 999px`), chip, circle button and the Free/Listening badges.
+
+**Boxes only for warnings.** Notes, the calls list, Help questions and saved-call sections sit on the
+page with 1px `--c-line` dividers, never in cards. The only card on a screen is the status or verdict
+card, and on the front page the STOP preview.
 
 **Cards.** One component, `<Card tone="plain|careful|stop">`: 16px corners, 24px padding.
 plain = white with 1px `--c-line`; careful = `--c-careful-bg` with 1px `--c-careful-edge` and
@@ -74,8 +83,8 @@ no cards inside cards.
 bars, `design/v5/mark.svg`) and "My Call Helper" 20px bold; the mark links to
 My calls once a call exists, else to the front page. Right: plain 48px buttons "My calls", "Help",
 "Text size". Under 600px wide: "Help" and "Aa" (aria-label "Text size"), and My calls is reached from
-the mark. During a call the left shows a 12px status dot and "Listening · 1:24"; the right shows
-"Stop listening" (laptop only) and "Text size".
+the mark. During a call the left shows "Listening · 1:24" (no dot); the right shows the "Text size" link.
+"Stop listening" is a plain button under the status card (laptop) or in the bottom bar (phone).
 
 **Layout.** One centred container, `--container` 1120px wide, text left-aligned inside it. Reading
 screens (front, microphone step, help, problem, not found, helper form) keep their words to 640px.
@@ -86,13 +95,21 @@ At 1024px wide and up the call screen and the saved call use two columns (sectio
 Board names in brackets.
 
 **Front page** (Front page, laptop and phone). One page at `/`; `/welcome` redirects to `/`.
-Small "Free · No sign-in · Works in your browser"; Display "I listen to your phone call and tell you if
+Display "I listen to your phone call and tell you if
 it sounds like a scam." (laptop 52/60 here only); Body line; buttons main "Try a sample call", plain
-"Start a real call"; Small privacy line. Laptop: on the right, a flat card with the real call screen at
-STOP (built from the same components, not an image of a phone). Under it a row of three steps, each a
-green numeral (Title), a Body-bold line and a Small line. Phone: no picture; buttons stacked with the
-sample call last. Delete the illustration, the repeated second half of the page and the Free chip.
-Footer links stay as Small text links in one row.
+"Start a real call"; Small "Free. No sign-in. I keep written notes on this device, never the sound of the call." Laptop: on the right, a flat card with the real call screen at
+STOP (built from the same components, not an image of a phone). Under it, to build trust: Title "Scams by phone cost older people billions" and the three sourced figures
+already in `en.ts` (FBI via AARP $7.7 billion, FTC $2,210 median phone loss, CAFC 5 to 10%) as rows
+with dividers (figure in Display on the left, Body label and Small source link on the right; no
+three-column grid, no cards); then two sections side by side, "Who listens" (a computer program, not a
+person; sound goes to OpenAI and Fireworks to write notes and check; notes stay on the device, the
+sound is never kept) and "Who made this" (the existing Help words: Hold On, Check First, AI Braintrust
+Foundation, Canada); then the existing "If you've lost money" lines as Small text. Phone: first screen is
+headline, Body, a small STOP preview card, the Small line, and the two buttons in the pinned bottom bar;
+the facts follow below. Delete the illustration, the steps row, the Free chip and the repeated half.
+Recording wording: the app keeps written notes, never sound; "Say this first" still says "this call
+is being recorded" per the owner's Dec 15 decision (#1, #16). The owner should confirm both lines
+together.
 
 **Microphone step** (Microphone step). Small "Step 1 of 2"; Display "Let me hear the call"; Body
 "When you press the button, your browser will ask to use the microphone. Please press **Allow**.";
@@ -106,14 +123,16 @@ and main "Try again".
   live words in `--c-muted`. Notes sit at the bottom of their column and fade out under a 64px
   mask at the top. Stop listening is in the top bar.
 - Phone: status card on top, then the notes, then the live words, then a white bottom bar with a
-  full-width plain "Stop listening". On STOP the red card fills the screen between top bar and bottom,
-  with its own buttons, and the bottom bar is hidden.
+  full-width plain "Stop listening". On STOP the red card hugs its words (STOP, Hang up now., reason,
+  false-alarm link), the newest note shows under it, the live words hide, and the bottom bar holds
+  "Call Sarah" and the red "I hung up". The red never fills the screen (owner, Dec 21).
 - Notes: Small time (40px column, muted) and Body words; the newest note is bold on a `--c-sunken`
   band with 12px corners. A note that caused a warning carries a Small bold tag under it, "Be careful"
   (`--c-careful-tag`) or "STOP" (`--c-stop`).
 - Status card per state (all words as today unless shown):
   - Connecting: plain card, Title "Getting ready to listen", Body line, plain "Cancel".
-  - Say this first: plain card, Title "Say this first", Body quote, main "I said it".
+  - Say this first: plain card, Title "Say this first", Body bold quote, Small "Some places require it. A
+    scammer may hang up when they hear it."; main "I said it" in the bottom bar (phone) or under the card.
   - Calm: plain card, Title "No warning signs yet", Body "If they ask for a code, a password, a card
     number, gift cards or your screen, please hang up."
   - Be careful: careful card, Title "Be careful", Body what to do, Body "They said: **quote**." plus why.
@@ -126,19 +145,17 @@ and main "Try again".
   reserved empty space).
 
 **My calls** (My calls, laptop and phone). Display "My calls" with main "Start listening" beside it
-(laptop) or in a white bottom bar (phone). A plain card "Add someone to call" with a plain "Add
-someone" button (when a person is saved: their name, email and a plain "Change"). Calls grouped by
-Small bold day ("Today", "Yesterday", then "Monday, December 21"), each group one card with 1px
+(laptop) or in a white bottom bar (phone). A divider row "Add someone to call" with a text link "Add" (when a person is saved: their name, email and a plain "Change"). Calls grouped by
+Small bold day ("Today", "Yesterday", then "Monday, December 21"), each group a list on the page with 1px
 dividers. A row: Body bold title, Small meta "4:05 PM · 12 minutes", the status as Small bold text with
-a 10px dot (STOP red, Be careful amber, No warning signs ink with green dot, Not checked muted with
+a 10px dot (STOP red, Be careful #6B4A00 words with a #9A6B00 dot, No warning signs ink with green dot, Not checked muted with
 no dot), and a chevron. On phones the status is the third line. Delete the calendar date tiles. Empty:
 Title "No calls yet", the three steps as on the front page, plain "Try a sample call".
 
-**Saved call** (Saved call). Text link "‹ My calls"; Display title; Small date line; plain buttons
-"Rename", "Email Sarah", "Delete" (phone: one plain "More" that opens a bottom sheet with the three).
-Laptop: left column 520px with the verdict card (stop, careful or plain tone; Title + Body), a plain
-card "Warning signs" (Body list) and a plain card "What to do now"; right column Title "Everything said"
-and the full transcript in a plain card. Phone: one column in that order, with a two-button switch
+**Saved call** (Saved call). Text link "‹ My calls"; Display title; Small date line; a "More ▾" text link that
+opens a menu with Rename, Email Sarah and Delete.
+Laptop: left column 520px with the verdict card (stop, careful or plain tone; Title + Body), sections "Warning signs" (Body list) and "What to do now" divided by a line, not in cards; right column
+Title "Everything said" and the full transcript on the page. Phone: one column in that order, with a two-button switch
 "Summary | Everything said" (plain buttons, the selected one in `--c-sunken` with ink edge and
 `aria-pressed`). Sample call: the verdict card says it was a practice call and holds main "Start a real
 call".
@@ -180,3 +197,12 @@ Nothing merges before the owner says yes; the design thread signs each PR first.
 - No horizontal scroll at 320px wide and 200%. No word broken inside.
 - Text contrast 4.5:1 or more; control edges 3:1 or more; focus ring visible on every control.
 - Laptop: the call screen and saved call use two columns at 1024px and up.
+
+## 7. Revision, Dec 29 (after the owner's review and the design audit)
+
+Measured on the redrawn boards: every laptop button is 280x56px, every phone button 350x56px (full
+width at 390px). No screen has more than two buttons. New boards: Say this first (laptop and phone),
+connecting, can't hear, problem, Help, add someone, empty My calls, Text size, and calm and STOP at 200%.
+At 200% on STOP the STOP word is 80px (not 104), so the reason fits above the pinned buttons.
+The privacy sentence "We need this information in order to protect you..." stays word for word until
+the owner answers the audit thread about it.
