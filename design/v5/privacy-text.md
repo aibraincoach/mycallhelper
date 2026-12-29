@@ -26,7 +26,7 @@ Our mailing address is on holdoncheckfirst.org/privacy.
 - Your saved calls, with every word that was written down, so you can read them again in My calls.
 - The name, phone number and email of the person you add, so I can remind you to call them, and email them if a call sounds like a scam.
 
-All of this stays on this device. I only listen while the call screen is open.
+All of this is saved on this device. The next section says what is sent, and to whom. I only listen while the call screen is open.
 
 **(live)** We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.
 
@@ -49,7 +49,7 @@ On this device: until you delete a call, or delete all calls in My calls.
 - OpenAI normally keeps records used to check for misuse, which can include what was said on the call, for up to 30 days. It can keep them longer for legal or safety reasons.
 - Fireworks doesn't keep the words after a check is done, except in a short-term store that is normally deleted within 24 hours.
 - Vercel normally keeps records of visits to the website for between 1 hour and 30 days. Your calls are not stored on our server.
-- Resend normally keeps emails and their records for 30 days. The address of the person you added, and their yes or no, stay until they are removed.
+- Resend normally keeps emails and their records for 30 days. The address of the person you added, and their yes or no, are kept until that person asks us to delete them, by email.
 
 These times come from each company's public documents.
 
@@ -57,7 +57,7 @@ These times come from each company's public documents.
 You can see, correct and delete what's kept, and you can change your mind at any time. You can delete a call, or all calls, in My calls. For anything else, please email us at the address above.
 
 ### If someone added you to get emails
-Someone who uses My Call Helper gave us your name and email so I can tell you if one of their calls looks like a scam. I only email you after you say yes. You can stop the emails at any time with the link in each email. Resend keeps your address, and your yes or no, until you stop the emails or the person removes you.
+Someone who uses My Call Helper gave us your name and email so I can tell you if one of their calls looks like a scam. You can stop the emails at any time with the link in each email. Your address, and your yes or no, are kept until you ask us to delete them. To ask, please email hello@holdoncheckfirst.org.
 
 ### If you're in the EU, Iceland, Liechtenstein or Norway
 [Waiting for: the legal basis for each use (with the owner)]
@@ -91,7 +91,7 @@ Notre adresse postale se trouve sur holdoncheckfirst.org/privacy.
 - Vos appels enregistrés, avec tous les mots qui ont été notés, pour que vous puissiez les relire dans « My calls ».
 - Le nom, le numéro de téléphone et le courriel de la personne que vous ajoutez, pour que je puisse vous rappeler de l'appeler, et lui écrire si un appel ressemble à une fraude.
 
-Tout cela reste sur cet appareil. J'écoute seulement quand l'écran d'appel est ouvert.
+Tout cela est enregistré sur cet appareil. La section suivante explique ce qui est envoyé, et à qui. J'écoute seulement quand l'écran d'appel est ouvert.
 
 **(live)** Nous avons besoin de ces renseignements pour vous protéger. Nous utilisons ces données pour nous améliorer, et nous les utilisons à des fins éthiques seulement.
 
@@ -114,7 +114,7 @@ Sur cet appareil : jusqu'à ce que vous supprimiez un appel, ou tous les appels,
 - OpenAI garde normalement des dossiers servant à repérer les abus, qui peuvent contenir ce qui a été dit pendant l'appel, jusqu'à 30 jours. Elle peut les garder plus longtemps pour des raisons juridiques ou de sécurité.
 - Fireworks ne garde pas les mots après une vérification, sauf dans un stockage temporaire qui est normalement supprimé dans les 24 heures.
 - Vercel garde normalement les dossiers des visites du site Web entre 1 heure et 30 jours. Vos appels ne sont pas stockés sur notre serveur.
-- Resend garde normalement les courriels et leurs dossiers pendant 30 jours. L'adresse de la personne que vous avez ajoutée, et son oui ou son non, restent jusqu'à ce qu'ils soient supprimés.
+- Resend garde normalement les courriels et leurs dossiers pendant 30 jours. L'adresse de la personne que vous avez ajoutée, et son oui ou son non, sont gardés jusqu'à ce que cette personne nous demande de les supprimer, par courriel.
 
 Ces durées viennent des documents publics de chaque entreprise.
 
@@ -122,7 +122,7 @@ Ces durées viennent des documents publics de chaque entreprise.
 Vous pouvez voir, corriger et supprimer ce qui est gardé, et vous pouvez changer d'avis en tout temps. Vous pouvez supprimer un appel, ou tous les appels, dans « My calls ». Pour toute autre demande, veuillez nous écrire à l'adresse ci-dessus.
 
 ### Si quelqu'un vous a ajouté pour recevoir des courriels
-Une personne qui utilise My Call Helper nous a donné votre nom et votre courriel pour que je puisse vous avertir si l'un de ses appels ressemble à une fraude. Je vous écris seulement après que vous avez dit oui. Vous pouvez arrêter les courriels en tout temps avec le lien qui se trouve dans chaque courriel. Resend garde votre adresse, et votre oui ou votre non, jusqu'à ce que vous arrêtiez les courriels ou que la personne vous retire.
+Une personne qui utilise My Call Helper nous a donné votre nom et votre courriel pour que je puisse vous avertir si l'un de ses appels ressemble à une fraude. Vous pouvez arrêter les courriels en tout temps avec le lien qui se trouve dans chaque courriel. Votre adresse, et votre oui ou votre non, sont gardés jusqu'à ce que vous nous demandiez de les supprimer. Pour le demander, veuillez écrire à hello@holdoncheckfirst.org.
 
 ### Si vous êtes dans l'UE, en Islande, au Liechtenstein ou en Norvège
 [En attente : la base juridique de chaque utilisation (avec le propriétaire)]
