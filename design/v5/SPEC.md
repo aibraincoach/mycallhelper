@@ -320,3 +320,40 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   corrected by this line). A connection or check problem gets "Try again" main and "Stop listening" plain.
   The same split applies to the row under a warning: "Try again" shows there only for a connection problem;
   when it is only too quiet the row has just "What to do".
+- **Narrow phones at large text (under 360px wide and 175% text or more):** every card, not only the problem
+  cards, gets 12px padding inside (was 24px) and the page side margin becomes 8px (was 20px). At 320px the card
+  is 304px wide with 278px for words after its 1px edges, so "connection" (269px measured at 52px) fits with 9px
+  to spare and "Something" (264px) with 14px. Text size, words and line breaks between words stay as they are.
+  Buttons follow the same 8px page margin. (Corrected Dec 29 after the builder's browser measure; my first
+  estimate of 247px was wrong.)
+
+### Step 3 answers (My calls and saved call)
+- **Width:** the page container stays 1120px. My calls uses one 840px column centred in it (the board is right).
+  The saved call uses the full 1120px with its two columns.
+- **Empty My calls:** two buttons, as section 3 says: "Start listening" main, "Try a sample call" plain.
+  The board's text link is out of date.
+- **Your person (helper):** one plain row above the list, not a card: Small muted label "Your person", then
+  Body "Sarah" and its status after a middle dot in `--c-muted`: "waiting for their yes", "said yes", or
+  "said no". At the right, text link "Change". With no person saved, the row reads "Add someone to call"
+  as a text link. Shows only once there is at least one call.
+- **Search:** text link "Search" at the right end of the "My calls" heading row, only with 6 calls or more.
+  Pressing it puts a full-width search box in place under the heading (56px tall, same edge as the white
+  button), focus in the box, and "Close" as a text link at its right.
+- **Delete all calls:** text link at the end of the list, under the last row, in `--c-stop`, Small bold.
+  It opens today's confirm dialog with its words; "Keep my calls" first.
+- **Read aloud:** in the saved call's More menu, first item, then Rename, Email, Delete.
+- **Your person row, detail:** under the name and short status, the helper's email on its own Small muted line,
+  then today's #328 line for the status as a Small muted hint, word for word (it says what still happens:
+  STOP emails while waiting, "call them" after a no). Nothing under "said yes" beyond the email. All of this
+  shows only when helper emails are switched on; with emails off the row is just the name and "Change".
+- **Saved call, order of sections:** Warning signs (only when there are any), What to do now, What was said
+  (today's short summary points, Body, plain list), then Everything said (right column on laptops; second view
+  on phones). Each section heading is Title 26px.
+- **What to do now checkboxes stay.** Each step is a 48px-tall row: a 24px box with a 2px `--c-control` border and
+  radius 4, then the step in Body. Ticked: box filled `--c-accent` with a white tick, words stay `--c-ink` (no
+  strike-through). The whole row is the hit area. Ticks are saved with the call, as today.
+- **Phone view switch (Summary / Everything said):** a two-part segmented control under the call title, full
+  width, 48px tall, radius 12, `--c-control` border; the selected part is filled `--c-ink` with white text. It is
+  navigation, not a button, so it does not count toward the two-button limit. "Start a real call" on a saved
+  sample is the one main button in the bottom bar.
+- **600 to 1023px wide:** one column with the same switch as phones.
