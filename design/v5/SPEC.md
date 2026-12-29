@@ -481,5 +481,5 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   7. Old link: title "This link doesn't work any more", line "Please ask the person who added you to add you again." No buttons.
 - **Loading:** the top bar, and after 400ms only, the Small muted line "One moment, please." where the title will be. No spinner.
 - **Sending:** the pressed button says "Saving…" and is greyed; the other button is greyed; nothing moves. On success the page changes to the result state in place, and focus goes to its title.
-- **No first name given:** "Sarah" becomes "someone you know" in the line, and the title becomes "Get these emails?". For example: "I'll email you only if a call of someone you know looks like a scam." For the Stop, after-no and after-stop lines: "I won't email you about these calls again."
+- **No first name given:** the title becomes "Get these emails?", and the line in states 1 and 2 becomes "I'll email you only if a call looks like a scam." In states 3, 4 and 5, "about Sarah's calls" becomes "about these calls".
 - **Changed words:** state 2 says "I" instead of "us", because the app speaks as "I" everywhere. Every other line is as today, plus the mistake line from the #328 ruling in states 3 and 5, and titles for states 2 and 3.
