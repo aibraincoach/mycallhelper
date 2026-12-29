@@ -144,7 +144,9 @@ export function CallScreen() {
   const [sampleDockHeight, setSampleDockHeight] = useState(0);
 
   const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
-  useEffect(() => {
+  // Establish the viewport layout before the first saved-call frame. A
+  // passive effect can briefly paint the wrong order on a slow reload.
+  useLayoutEffect(() => {
     const wide = window.matchMedia("(min-width: 1024px)");
     const update = () => setWideLayout(wide.matches);
     update();
@@ -186,7 +188,7 @@ export function CallScreen() {
   // Issue 180 (designer, PR 187): on a phone the name box is a textarea that grows to fit the
   // whole name, so its start is never hidden. iPad and wider keep the one-line input.
   const [titleIsPhone, setTitleIsPhone] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const narrow = window.matchMedia("(max-width: 599.98px)");
     const sync = () => setTitleIsPhone(narrow.matches);
     sync();
