@@ -374,3 +374,6 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   pinned in the footer. The line's words are section 8's, unchanged.
 - **Microphone step "Not now":** goes back to where the person came from (front page or My calls). If the step
   was opened directly with nothing to go back to, it goes to My calls.
+- **Saved call top card wording:** keep today's words: "Scam warning", "This call sounded like a scam." and
+  today's true line about hanging up. The board's time ("I showed STOP at 1:22") is dropped: the app doesn't
+  store it, and the card must only say what the app knows.
