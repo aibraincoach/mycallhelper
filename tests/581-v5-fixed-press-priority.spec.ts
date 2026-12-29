@@ -6,6 +6,8 @@ import { openScripted, routeChecks, sampleReply, say, SAMPLE_LINES } from "./lis
 test.use({ returningVisitor: false, allowedConsoleErrors: [/404|503|Failed to load resource/] });
 
 async function checkFixed(page: import("@playwright/test").Page, name: string) {
+  // Let the scroll cue, top-bar layout and any font fit settle before taps.
+  await page.waitForTimeout(200);
   const targets = await page.evaluate(() => {
     const controls = [...document.querySelectorAll<HTMLElement>("button,a[href]")];
     const modal = [...document.querySelectorAll("dialog[open], [role=dialog][aria-modal=true]")].reverse().find(el => el.getClientRects().length && getComputedStyle(el).visibility === "visible");
@@ -52,11 +54,15 @@ async function checkFixed(page: import("@playwright/test").Page, name: string) {
       if(!el.isConnected||getComputedStyle(el).visibility!=="visible")return null;
       const b=el.getBoundingClientRect();
       if(b.left<0||b.top<0||b.right>innerWidth||b.bottom>innerHeight||b.width<4||b.height<4)return null;
-      return [b.left+b.width/2,b.top+b.height/2];
+      const x=b.left+b.width/2,y=b.top+b.height/2;
+      const hit=document.elementFromPoint(x,y);
+      if(!hit||!(el===hit||el.contains(hit)))return {point:[x,y],hit:hit?.tagName??"none"};
+      return {point:[x,y],hit:null};
     },target.index);
     if(!center)continue;
+    expect.soft(center.hit, `${name}: ${target.label} settled center`).toBeNull();
     expected.push(target.index);
-    await page.mouse.click(center[0],center[1]);
+    await page.mouse.click(center.point[0],center.point[1]);
   }
   const actual=await page.evaluate(()=>{
     document.removeEventListener("pointerdown",(window as any).__fixedCapture,true);
@@ -96,6 +102,8 @@ for(const [width,height] of [[390,844],[390,568],[320,568],[844,390]]) for(const
     }
     await page.goto(APP+"my-calls");
     await page.getByTestId("delete-all-calls").click();
+    await expect(page.getByTestId("delete-all-dialog")).toHaveAttribute("open", "");
+    await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
     await checkFixed(page,"delete all dialog");
     await page.keyboard.press("Escape");
     const token=mintInviteToken({email:"helper@example.test",helperName:"Helper",personFirstName:"Sarah"},Date.now(),"playwright-test-session-secret");
