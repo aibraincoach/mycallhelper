@@ -39,6 +39,7 @@ export const en = {
     callFacts: (day: string, time: string, minutes: number) => `${day}, ${time} · ${plural(minutes, "minute", "minutes")}`,
     /** A My calls row: "Today 10:30 AM · 6 min" (dayPrefix is "Today ", "Yesterday " or ""). */
     rowMeta: (dayPrefix: string, time: string, minutes: number) => `${dayPrefix}${time} · ${minutes} min`,
+    v5RowMeta: (time: string, minutes: number) => `${time} · ${minutes} ${minutes === 1 ? "minute" : "minutes"}`,
     /** The listening pill's accessible name: "Listening, 4 minutes 12 seconds". */
     spokenElapsed: (prefix: string, minutes: number, seconds: number) =>
       `${prefix}, ${minutes ? `${plural(minutes, "minute", "minutes")} ` : ""}${plural(seconds, "second", "seconds")}`,
@@ -261,6 +262,16 @@ export const en = {
   },
 
   myCalls: {
+    v5: {
+      person: "Your person: ",
+      waiting: "waiting for their yes",
+      yes: "said yes",
+      no: "said no",
+      emptyTitle: "No calls yet",
+      search: "Search",
+      close: "Close",
+      add: "Add",
+    },
     startListening: "Start listening",
     onCallTip: "On a call? Please turn on your phone's speaker, put it next to this screen, then press Start listening.",
     yourHelper: "Your helper:",

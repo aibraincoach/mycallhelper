@@ -3,8 +3,10 @@
 // ("Save and continue" or "Skip for now"); edit mode never reads or writes it.
 
 export const FIRST_VISIT_KEY = "mch.firstVisitDone";
+let enteredThisVisit = false;
 
 export function isFirstVisitDone(): boolean {
+  if (enteredThisVisit) return true;
   try {
     return window.localStorage.getItem(FIRST_VISIT_KEY) === "1";
   } catch {
@@ -14,6 +16,7 @@ export function isFirstVisitDone(): boolean {
 }
 
 export function markFirstVisitDone(): void {
+  enteredThisVisit = true;
   try {
     window.localStorage.setItem(FIRST_VISIT_KEY, "1");
   } catch {

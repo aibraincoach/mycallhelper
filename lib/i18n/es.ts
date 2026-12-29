@@ -33,6 +33,7 @@ export const es: Messages = {
     yesterday: "Ayer",
     callFacts: (day: string, time: string, minutes: number) => `${day}, ${time} · ${plural(minutes, "minuto", "minutos")}`,
     rowMeta: (dayPrefix: string, time: string, minutes: number) => `${dayPrefix}${time} · ${minutes} min`,
+    v5RowMeta: (time: string, minutes: number) => `${time} · ${plural(minutes, "minuto", "minutos")}`,
     spokenElapsed: (prefix: string, minutes: number, seconds: number) =>
       `${prefix}, ${minutes ? `${plural(minutes, "minuto", "minutos")} ` : ""}${plural(seconds, "segundo", "segundos")}`,
   },
@@ -243,6 +244,16 @@ export const es: Messages = {
   },
 
   myCalls: {
+    v5: {
+      person: "Su persona de confianza: ",
+      waiting: "esperando su respuesta",
+      yes: "dijo que sí",
+      no: "dijo que no",
+      emptyTitle: "Todavía no hay llamadas",
+      search: "Buscar",
+      close: "Cerrar",
+      add: "Agregar",
+    },
     startListening: "Empezar a escuchar",
     onCallTip:
       "¿Está en una llamada? Por favor active el altavoz de su teléfono, póngalo junto a esta pantalla y presione Empezar a escuchar.",
