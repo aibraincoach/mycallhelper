@@ -82,7 +82,7 @@ no cards inside cards.
 **Top bar.** 72px, white, 1px `--c-line` under it. Left: mark (32px green tile with four white
 bars, `design/v5/mark.svg`) and "My Call Helper" 20px bold; the mark links to
 My calls once a call exists, else to the front page. Right: plain 48px buttons "My calls", "Help",
-"Text size". Under 600px wide: "Help" and "Aa" (aria-label "Text size"), and My calls is reached from
+"Text size". Under 600px wide: "Help" and "Text size" in full words; only when the words would not fit beside the name (in practice at 175% and 200% text) "Text size" becomes "Aa" with aria-label "Text size", and My calls is reached from
 the mark. During a call the left shows "Listening · 1:24" (no dot); the right shows the "Text size" link.
 "Stop listening" is a plain button under the status card (laptop) or in the bottom bar (phone).
 
