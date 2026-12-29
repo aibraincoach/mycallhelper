@@ -209,13 +209,14 @@ the owner answers the audit thread about it.
 
 ## 8. Front page, product first (Dec 29, replaces the hero layout in section 3)
 
-No hero, no preview card. The page opens on an "Example call" frame: a white panel, 16px corners,
+No hero, no preview card. Under the opening sentence sits an "Example call" frame: a white panel, 16px corners,
 with a sunken header band "Example call" (Small bold) and, at the right, "Not a real warning. This is
 what you'd see on a scam call." (phone: "Not a real warning"). Inside is the real call screen at full
 size: on laptops the STOP card (420px wide, with no buttons) beside "What they said" and its five notes,
-the newest one in bold with its STOP tag; on phones the STOP card and the newest note only. Under the
-frame: Display "Put the call on speaker. I'll listen and tell you if it's a scam." with the Small "Free.
-No sign-in..." line, and the two 280px buttons stacked at the right (laptop) or in the pinned bottom bar
-(phone, sample call last). Then the figures, Who listens, Who made this, and the "If you've lost money"
+the newest one in bold with its STOP tag; on phones the STOP card and the newest note only. ABOVE the
+frame: Display "Put the call on speaker. I'll listen and tell you if it sounds like a scam." (two lines
+on laptops, max 780px) with the Small "Free. No sign-in..." line, and the two 280px buttons stacked at
+its right; on phones the sentence is Title size and the buttons sit in the pinned bottom bar (sample
+call last). At 1366x768 the buttons end at 248px from the top and the STOP card is fully in view. Then the figures, Who listens, Who made this, and the "If you've lost money"
 line, as before. The heading over the figures is "Scams cost older people billions" (the $7.7 billion
 covers all scams, not only phone calls). The example frame is never shown during a real call.
