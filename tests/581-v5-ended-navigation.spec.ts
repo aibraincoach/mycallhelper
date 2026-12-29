@@ -139,7 +139,10 @@ for (const link of ['top-bar-help','top-bar-brand'] as const) for (const lateSto
     expect(posts).toBe(lateStop?1:0);
     // The route changed even with pending completion callbacks. Allow those
     // callbacks to finish in the background and read the saved call.
+    const savedLength = () => page.evaluate(async id=>(await (window as any).__myCallHelperDb.getCall(id))?.length,id);
+    expect(await savedLength()).toBe(0);
     await page.evaluate(()=>(window as any).__releaseSaves());
+    await expect.poll(savedLength).toBeGreaterThan(0);
     await expect.poll(()=>page.evaluate(async id=>(await (window as any).__myCallHelperDb.getCall(id))?.verdict,id)).toBe(lateStop?'stop':'ok');
   });
 }
