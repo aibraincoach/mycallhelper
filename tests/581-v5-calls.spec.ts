@@ -291,7 +291,13 @@ test("V5 dialogs and inline rename use the available 320px width at 200%", async
   expect((await all.boundingBox())!.width).toBeCloseTo(288, 0);
   await expect(all.getByTestId("delete-all-keep")).toBeInViewport();
   await expect(all.getByTestId("delete-all-confirm")).toBeInViewport();
+  const more = all.getByTestId("more-below").getByRole("button", { includeHidden: true });
+  await expect(more).toBeVisible();
   await page.screenshot({ path: info.outputPath("delete-all-dialog-320x568-200.png") });
+  await more.click();
+  await expect.poll(() => all.getByTestId("delete-all-scroll").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await all.getByTestId("delete-all-scroll").evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(all.getByTestId("more-below")).toHaveAttribute("data-shown", "false");
   await all.getByTestId("delete-all-keep").click();
   await page.getByTestId("call-row").click();
   await page.getByTestId("call-more").click();

@@ -275,7 +275,9 @@ test.describe("partly checked call, live", () => {
     await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 15_000 });
     await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
     await expect(page.getByTestId("problem-c")).toBeVisible({ timeout: 5_000 });
-    await page.getByTestId("problem-c").getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByTestId("listening-try-again")).toBeVisible();
+    await page.waitForTimeout(650); // V5 new-action guard: the fixed recovery slot accepts presses after 600ms.
+    await page.getByTestId("listening-try-again").click();
     await expect(page.getByTestId("problem-c")).toHaveCount(0, { timeout: 10_000 });
     await say(page, MORE);
     await expect(page.getByTestId("problem-d")).toBeVisible({ timeout: 20_000 });
@@ -304,7 +306,9 @@ test.describe("partly checked call, live", () => {
     await expect(page.getByTestId("note")).toHaveCount(1, { timeout: 15_000 });
     await page.evaluate(() => (window as unknown as { __myCallHelperScript: { problem(k: string): void } }).__myCallHelperScript.problem("c"));
     await expect(page.getByTestId("problem-c")).toBeVisible({ timeout: 5_000 });
-    await page.getByTestId("problem-c").getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByTestId("listening-try-again")).toBeVisible();
+    await page.waitForTimeout(650); // V5 new-action guard: the fixed recovery slot accepts presses after 600ms.
+    await page.getByTestId("listening-try-again").click();
     await expect(page.getByTestId("problem-c")).toHaveCount(0, { timeout: 10_000 });
     await say(page, MORE);
     await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });

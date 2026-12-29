@@ -294,3 +294,29 @@ for(const size of [{width:390,height:844,step:0},{width:320,height:568,step:4}])
   await page.evaluate(()=>window.__myCallHelperScript!.hearing('quiet'));
   const row=page.getByTestId('not-hearing');await expect(row).toBeVisible();await expectRecoveryMarkOnFirstLine(row);
 });
+
+test("V5 live Help and Text size sheets fit 320x568 at 200% and their choices remain reachable", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await routeChecks(page, sampleReply);
+  await openScripted(page);
+  await page.evaluate(() => window.__myCallHelperScript!.hearing("quiet"));
+  await page.getByTestId("quiet-more-help").click();
+  const sheet = page.getByRole("dialog", { name: "If I can't hear the call" });
+  await expect(sheet).toBeVisible();
+  expect((await sheet.boundingBox())!.width).toBeCloseTo(320, 0);
+  await expect(sheet.getByRole("button", { name: "Back to the call" })).toBeInViewport();
+  const more = sheet.getByRole("button", { name: /More below/ });
+  await expect(more).toBeVisible();
+  await page.screenshot({ path: info.outputPath("live-help-320x568-200.png") });
+  await more.click();
+  await expect.poll(() => sheet.getByTestId("help-scroll").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await sheet.getByRole("button", { name: "Back to the call" }).click();
+  await page.getByRole("button", { name: "Text size" }).click();
+  const text = page.getByRole("dialog");
+  await expect(text).toBeVisible();
+  expect((await text.boundingBox())!.width).toBeGreaterThan(300);
+  await expect(text.getByTestId("display-close")).toBeVisible();
+  await text.getByTestId("display-close").click();
+  await expect(text).not.toBeVisible();
+});
