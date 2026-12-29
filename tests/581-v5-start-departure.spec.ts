@@ -7,13 +7,13 @@ test.use({ returningVisitor: false });
 type Screen = "front" | "microphone";
 type Departure = "help" | "privacy-help" | "brand" | "my-calls" | "not-now";
 
-async function installHeldPermission(page: Page, screen: Screen) {
-  await page.addInitScript(screen => {
+async function installHeldPermission(page: Page, screen: Screen, permission: PermissionState = "granted") {
+  await page.addInitScript(({ screen, permission }) => {
     const state = { requested: 0, stopped: 0, release: () => {} };
     (window as any).__startRace = state;
     const held = new Promise<void>(resolve => { state.release = resolve; });
     Object.defineProperty(navigator.permissions, "query", { configurable: true, value: async () => {
-      if (screen === "front") { state.requested++; await held; return { state: "granted" }; }
+      if (screen === "front") { state.requested++; await held; return { state: permission }; }
       return { state: "prompt" };
     } });
     Object.defineProperty(navigator.mediaDevices, "getUserMedia", { configurable: true, value: async () => {
@@ -21,7 +21,7 @@ async function installHeldPermission(page: Page, screen: Screen) {
       await held;
       return { getTracks: () => [{ stop: () => { state.stopped++; } }] };
     } });
-  }, screen);
+  }, { screen, permission });
 }
 
 async function seedSavedCall(page: Page) {
@@ -198,3 +198,62 @@ for (const departure of ['cancelled Help', 'browser cache return'] as const) {
     } finally { releaseListening(); }
   });
 }
+
+
+for (const modifier of ['Control', 'Meta', 'Shift'] as const) {
+  test(`front: ${modifier} sample link leaves a held start on this page valid`, async ({ page, context }) => {
+    await installHeldPermission(page, 'front', 'prompt');
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.getByTestId('front-open-app').click();
+    await expect.poll(() => page.evaluate(() => (window as any).__startRace.requested)).toBe(1);
+    const sample = page.getByTestId('welcome-try-sample');
+    if (modifier === 'Meta') {
+      // Command-click is a new-tab gesture on macOS. Linux Chromium does not
+      // open a tab for Meta, so suppress that platform-dependent default.
+      await sample.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }));
+      await sample.click({ modifiers: [modifier] });
+    } else {
+      // Verify actual new-tab/window behavior without starting a practice call.
+      await context.route('**/demo**', route => route.fulfill({ contentType: 'text/html', body: '<title>Practice start</title>' }));
+      const opened = context.waitForEvent('page');
+      await sample.click({ modifiers: [modifier] });
+      const newPage = await opened;
+      await newPage.close();
+    }
+    await expect(page.getByTestId('front-page')).toBeVisible();
+    await page.evaluate(() => (window as any).__startRace.release());
+    await expect(page).toHaveURL(/\/allow-microphone\?from=front$/);
+  });
+}
+
+test('front: the app name clears a query and a new start still works', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.permissions, 'query', { configurable: true, value: async () => ({ state: 'prompt' }) });
+  });
+  await page.goto(`${APP}?utm_source=test`);
+  await waitForHydration(page);
+  await page.getByTestId('top-bar-brand').click();
+  await expect(page).toHaveURL(APP);
+  await page.getByTestId('front-open-app').click();
+  await expect(page).toHaveURL(/\/allow-microphone\?from=front$/);
+});
+
+test('front: hash Back and Forward cancel the old answer but a new start still works', async ({ page }) => {
+  await installHeldPermission(page, 'front', 'prompt');
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(() => { history.pushState(null, '', '#one'); history.pushState(null, '', '#two'); });
+  await page.getByTestId('front-open-app').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__startRace.requested)).toBe(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/#one$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/#two$/);
+  await page.evaluate(() => (window as any).__startRace.release());
+  await page.waitForTimeout(150);
+  await expect(page).toHaveURL(/#two$/);
+  await page.getByTestId('front-open-app').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__startRace.requested)).toBe(2);
+  await expect(page).toHaveURL(/\/allow-microphone\?from=front$/);
+});

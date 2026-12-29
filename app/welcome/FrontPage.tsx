@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { markFirstVisitDone } from "@/lib/firstVisit";
@@ -45,8 +45,10 @@ export function FrontPage() {
   const times = ["0:09", "0:12", "0:31", "1:05", "1:22"];
   const maker = t.help.items.whoMade;
   const makerParts = maker.p2.split("holdoncheckfirst.org");
-  const toSample = () => {
-    pendingStart.cancel();
+  const toSample = (event: MouseEvent<HTMLAnchorElement>) => {
+    // Modified links open the practice call elsewhere; the pending real
+    // call in this tab still belongs to the person's earlier press.
+    if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) pendingStart.cancel();
     markFirstVisitDone();
     primeDemoAudio();
     rememberSampleStart("/");
