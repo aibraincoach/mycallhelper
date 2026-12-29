@@ -64,6 +64,7 @@ for (const warning of ["careful"] as const) {
     const row = page.getByTestId("not-checking-row");
     await expect(row).toContainText("I've stopped checking for warning signs");
     await expect(row).toContainText("I can still hear the call, but I can't warn you right now. Please be careful.");
+    await expectRecoveryMarkOnFirstLine(row);
     expect(await card.innerText()).toBe(words);
     const previous = checks;
     failing = false;
@@ -76,10 +77,10 @@ for (const warning of ["careful"] as const) {
   });
 }
 
-for (const replyLevel of ["ok", "stop"] as const) {
-  test(`V5 ordinary check fails after earlier STOP; explicit retry ${replyLevel} preserves the warning and one email`, async ({ page }) => {
+for (const size of [{width:390,height:844},{width:844,height:390}]) for (const replyLevel of ["ok", "stop"] as const) {
+  test(`V5 ordinary check fails after earlier STOP; explicit retry ${replyLevel} preserves the warning and one email at ${size.width}`, async ({ page }) => {
     test.setTimeout(45_000);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(size);
     const marker = "The last words before the earlier warning appears.";
     let releaseStop!: () => void;
     let releaseFailure!: () => void;
@@ -123,6 +124,7 @@ for (const replyLevel of ["ok", "stop"] as const) {
     releaseFailure();
     await expect(page.getByTestId("listening-status")).toHaveText("Not checking");
     await expect(page.getByTestId("not-checking-row")).toBeVisible();
+    await expectRecoveryMarkOnFirstLine(page.getByTestId("not-checking-row"));
     retry = true;
     await page.getByTestId("not-checking-try-again").click();
     await expect(page.getByTestId("listening-problem-status")).toHaveText("Listening");
@@ -224,3 +226,71 @@ for(const action of ['listening-try-again','start-again','stop-call','said-it'] 
     await expect(page.getByTestId('stop-listening')).not.toBeFocused();
   });
 }
+
+for(const size of [{width:390,height:844},{width:844,height:390}]) {
+  for(const warning of ['careful','stop'] as const) {
+    test(`V5 real reconnect shows Reconnecting during ${warning} at ${size.width}`,async({page})=>{
+      test.setTimeout(45_000);
+      await page.setViewportSize(size);
+      const {installFakeCall,routeFakeCall,openRealListening,hear,setConnection}=await import('./73-real-path');
+      await installFakeCall(page);await routeFakeCall(page,sampleReply);await openRealListening(page);
+      await page.waitForTimeout(650);await page.getByTestId('said-it').click();
+      await hear(page,SAMPLE_LINES[0]);await hear(page,warning==='stop'?SAMPLE_LINES[4]:SAMPLE_LINES[1]);
+      const card=page.getByTestId(`status-${warning}`);await expect(card).toBeVisible();const words=await card.textContent();
+      let release!:()=>void;const hold=new Promise<void>(r=>{release=r;});
+      if(warning==='stop'){
+        await page.evaluate(()=>{const f=(window as any).__fake;const track=f.tracks.at(-1);track.stop();track.dispatchEvent(new Event('ended'));});
+        await page.evaluate(()=>{
+          const open=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+          const hold=new Promise<void>(r=>{(window as any).__releaseMic=r;});
+          navigator.mediaDevices.getUserMedia=async constraints=>{await hold;return open(constraints);};
+        });
+      } else {
+        await setConnection(page,'failed');
+        await page.route('**/api/transcription/secret',async route=>{await hold;await route.fallback();});
+      }
+      await expect(page.getByTestId('listening-status')).toHaveText('Not listening');
+      await page.getByTestId('not-hearing-try-again').click();
+      await expect(page.getByTestId('listening-status')).toHaveText('Reconnecting…',{timeout:3000});
+      await expect(page.getByTestId('listening-timer')).toHaveCount(0);expect(await card.textContent()).toBe(words);
+      if(warning==='stop') await page.evaluate(()=>(window as any).__releaseMic());else release();
+      await expect(page.getByTestId('listening-timer')).toBeVisible();expect(await card.textContent()).toBe(words);
+    });
+  }
+  for(const warning of ['calm','stop'] as const) {
+    test(`V5 reconnect with no new words does not falsely stop checking ${warning} at ${size.width}`,async({page})=>{
+      await page.setViewportSize(size);await page.clock.install();await routeChecks(page,sampleReply);
+      await openScripted(page);await say(page,SAMPLE_LINES[0]);await expect(page.getByTestId('tip-card').getByRole('heading')).toHaveText('No warning signs yet');
+      if(warning==='stop'){
+        await say(page,SAMPLE_LINES[4]);await expect(page.getByTestId('status-stop')).toBeVisible();
+        const id=await page.evaluate(()=>sessionStorage.getItem('mch.activeCall'));
+        await expect.poll(()=>page.evaluate(async id=>(await (window as any).__myCallHelperDb.getCall(id))?.verdict,id)).toBe('stop');
+        await page.reload();await expect(page.getByTestId('status-stop')).toBeVisible();
+      }else{
+        await page.evaluate(()=>window.__myCallHelperScript!.problem('c'));
+        await expect(page.getByTestId('listening-try-again')).toBeVisible();await page.waitForTimeout(650);await page.getByTestId('listening-try-again').click();
+        await expect(page.getByTestId('problem-c')).toHaveCount(0);
+      }
+      await expect(page.getByTestId('listening-timer')).toBeVisible();
+      await page.clock.fastForward(21_000);
+      await expect(page.getByTestId('listening-problem-status')).toHaveText('Listening',{timeout:1000});
+      await expect(page.getByTestId('listening-timer')).toBeVisible();
+      await expect(page.getByTestId('not-checking-row')).toHaveCount(0);
+      if(warning==='calm')await expect(page.getByTestId('tip-card').getByRole('heading')).toHaveText('No warning signs yet');
+    });
+  }
+}
+
+async function expectRecoveryMarkOnFirstLine(row: import('@playwright/test').Locator) {
+  const positions=await row.locator('.v5-recovery-label').evaluate(el=>{const mark=el.querySelector('.v5-recovery-mark')!.getBoundingClientRect();const label=el.querySelector('strong')!;const text=label.getBoundingClientRect();return {gap:text.left-mark.right,markTop:mark.top,textTop:text.top,lineHeight:parseFloat(getComputedStyle(label).lineHeight)};});
+  expect(positions.gap).toBeCloseTo(8,0);
+  expect(positions.markTop).toBeGreaterThanOrEqual(positions.textTop-1);
+  expect(positions.markTop).toBeLessThan(positions.textTop+positions.lineHeight);
+}
+for(const size of [{width:390,height:844,step:0},{width:320,height:568,step:4}]) test(`V5 warning hearing recovery mark stays beside first line ${size.width}`,async({page})=>{
+  await page.setViewportSize(size);await seedSettings(page,{textStep:size.step,contrast:'normal'});await routeChecks(page,sampleReply);
+  await openScripted(page);await say(page,SAMPLE_LINES[0]);await say(page,SAMPLE_LINES[1]);
+  await expect(page.getByTestId('status-careful')).toBeVisible();
+  await page.evaluate(()=>window.__myCallHelperScript!.hearing('quiet'));
+  const row=page.getByTestId('not-hearing');await expect(row).toBeVisible();await expectRecoveryMarkOnFirstLine(row);
+});

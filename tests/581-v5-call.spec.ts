@@ -237,8 +237,8 @@ test("V5 late STOP remains visible after the last check, with the saved-call lin
 });
 
 
-for (const reminder of [false, true]) test(`V5 first check timeout reaches top bar in ${reminder ? "Say this first" : "calm"}`, async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const size of [{width:390,height:844},{width:844,height:390}]) for (const reminder of [false, true]) test(`V5 first check timeout reaches top bar in ${reminder ? "Say this first" : "calm"} at ${size.width}`, async ({ page }, testInfo) => {
+  await page.setViewportSize(size);
   await page.clock.install();
   let release!: () => void;
   const hold = new Promise<void>(resolve => { release = resolve; });
@@ -265,7 +265,7 @@ for (const reminder of [false, true]) test(`V5 first check timeout reaches top b
   await expect(header.getByTestId("listening-problem-status")).toHaveText("Not checking");
   await expect(header.locator(".v4-mark-bang")).toBeVisible();
   await expect(header.getByTestId("listening-timer")).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath(`not-checking-${reminder ? "reminder-" : ""}390x844-100.png`), animations: "disabled" });
+  await page.screenshot({ path: testInfo.outputPath(`not-checking-${reminder ? "reminder-" : ""}${size.width}x${size.height}-100.png`), animations: "disabled" });
   release();
   await page.clock.resume();
   await expect(header.getByTestId("listening-problem-status")).toHaveText("Listening");

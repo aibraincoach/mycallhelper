@@ -61,3 +61,26 @@ export async function finishCall(steps: {
   await steps.pending.settle();
   await steps.setLength().catch(() => {});
 }
+
+// In-page only: a summary opened before its ending write settles must read
+// the final saved words, not the earlier database snapshot.
+const endingSaves = new Map<string, Promise<boolean>>();
+
+export function trackEndingSave(callId: string, save: Promise<void>): void {
+  const tracked = save.then(() => true, () => false);
+  endingSaves.set(callId, tracked);
+  void tracked.then(ok => {
+    if (ok && endingSaves.get(callId) === tracked) endingSaves.delete(callId);
+  });
+}
+
+export async function waitForEndingSave(callId: string, waitMs = 10_000): Promise<boolean> {
+  const save = endingSaves.get(callId);
+  if (!save) return true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([save, new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), waitMs); })]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}

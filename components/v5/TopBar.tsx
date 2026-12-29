@@ -63,9 +63,9 @@ export function TopBar() {
   }, []);
 
   const elapsed = listening ? (listening.stopped ? listening.stoppedElapsedMs ?? 0 : now - listening.startedAt) : 0;
-  const reconnecting = listening?.connecting && listening.level !== "ok";
+  const reconnecting = listening?.reconnecting || (listening?.connecting && listening.level !== "ok");
   const checkProblem = !listening?.notHearing && (listening?.notChecking || listening?.problem === "d");
-  const status = listening?.connecting ? (reconnecting ? t.listening.v5.reconnecting : t.listening.connecting.line)
+  const status = reconnecting ? t.listening.v5.reconnecting : listening?.connecting ? t.listening.connecting.line
     : listening?.connectFailed || listening?.notHearing ? t.listening.v4.notListening
     : checkProblem ? t.listening.v4.notChecking : listening?.stopped ? t.listening.v4.stopped : null;
   const timerWord = listening?.sampleDemo ? t.topBar.sampleLong : t.topBar.listeningWord;
