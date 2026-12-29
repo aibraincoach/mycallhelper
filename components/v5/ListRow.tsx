@@ -18,7 +18,7 @@ export function ListRow({ href, title, meta, status, className, linkTestId, stat
     <li {...attributes} className={[styles.listRow, className].filter(Boolean).join(" ")}>
       <Link href={href} className={styles.listLink} data-v5-list-row="" data-testid={linkTestId}>
         <div className={styles.listMain}>
-          <span className={styles.listTitle}>{title}</span>
+          <span className={styles.listTitle} data-v5-heading="">{title}</span>
           <span className={styles.listMeta}>{meta}</span>
         </div>
         <span className={`${styles.listStatus} ${styles[`status-${status.tone}`]}`} data-testid={statusTestId} data-verdict={status.verdict}>

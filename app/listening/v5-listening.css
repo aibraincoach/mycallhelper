@@ -31,7 +31,7 @@ main.page:has(.v5-listening) { padding: 0; }
 .v5-warning-space .v4-stop-head { display: flex; flex-direction: column; gap: var(--s-2); }
 /* The heading receives focus from the app, and is outside the Tab order. */
 .v5-warning-space .v4-stop-head:focus { outline: none; box-shadow: none; }
-.v5-stop-hangup { font-size: var(--t-title); line-height: calc(34 / 26); }
+.v5-stop-hangup { --v5-heading-base: 26px; font-size: var(--t-title); line-height: calc(34 / 26); }
 .v5-warning-space .reason { margin-top: var(--s-2); }
 .v5-warning-space .reason-why { margin-top: var(--s-1); }
 .v5-call-small { font-size: var(--t-small); line-height: calc(24 / 17); color: var(--c-muted); }

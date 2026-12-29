@@ -5,6 +5,7 @@ import { SessionBootstrap } from "@/components/SessionBootstrap";
 import { AppTopBar } from "@/components/AppTopBar";
 import { en } from "@/lib/i18n";
 import { LangProvider } from "@/lib/i18n/react";
+import { V5_HEADING_FIT_SCRIPT } from "@/lib/v5-heading-fit";
 
 export const metadata: Metadata = {
   // Shared-link previews resolve their absolute URLs (og:image) against the public site.
@@ -39,7 +40,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
+        <link rel="preload" href="/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <style id="v5-heading-fits" />
+        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT + V5_HEADING_FIT_SCRIPT }} />
       </head>
       <body>
         {/* Slice 49 (issue 14): the provider picks the language in the browser (English on the

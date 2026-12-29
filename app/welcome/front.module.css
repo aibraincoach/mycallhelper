@@ -19,7 +19,7 @@
 .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); }
 .about section { display: flex; flex-direction: column; gap: var(--s-2); }
 .lost { border-top: 1px solid var(--c-line); padding-top: var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--t-small); line-height: calc(24 / 17); }
-.lost h2 { font-size: var(--t-small); }
+.lost h2 { --v5-heading-base: 17px; font-size: var(--t-small); }
 .lost ul { margin: 0; padding-left: var(--s-3); }
 @media (min-width: 1024px) { .actions { margin-top: var(--s-1); } }
 @media (max-width: 1023.98px) {
@@ -29,7 +29,7 @@
 @media (max-width: 599.98px) {
   .front { gap: var(--s-3); padding-bottom: calc(var(--v5-page-dock, 128px) + var(--s-2)); }
   .intro { gap: var(--s-2); }
-  .intro h1 { font-size: var(--t-title); line-height: calc(34 / 26); }
+  .intro h1 { --v5-heading-base: 26px; font-size: var(--t-title); line-height: calc(34 / 26); }
   .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; flex-direction: column-reverse; gap: var(--s-2); background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
   .example { margin-top: 0; }
   .exampleHead, .exampleBody { padding: var(--v5-card-padding); }

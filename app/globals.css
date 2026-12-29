@@ -118,7 +118,9 @@ body {
   box-shadow: var(--focus);
 }
 
+:where(html:has([data-v5-screen])) :is(h1,h2,h3,h4,h5,h6,.v5-display,.v5-title,.v5-stop-hangup,[data-more-below-heading],[data-v5-heading]) { overflow-wrap: anywhere; }
 :where(html:has([data-v5-screen])) h1, .v5-display {
+  --v5-heading-base: 44px;
   font-family: var(--font);
   font-size: var(--t-display);
   line-height: calc(52 / 44);
@@ -126,6 +128,7 @@ body {
 }
 
 :where(html:has([data-v5-screen])) :is(h2, h3), .v5-title {
+  --v5-heading-base: 26px;
   font-family: var(--font);
   font-size: var(--t-title);
   line-height: calc(34 / 26);
@@ -133,15 +136,16 @@ body {
 }
 
 .v5-body { font-size: var(--t-body); line-height: 1.5; }
+[data-more-below-heading], [data-v5-heading] { --v5-heading-base: 20px; }
 .v5-small { font-size: var(--t-small); line-height: calc(24 / 17); }
-.v5-stop-word { font-size: var(--t-stop); line-height: 1; font-weight: 800; }
+.v5-stop-word { overflow-wrap: normal; font-size: var(--t-stop); line-height: 1; font-weight: 800; }
 
 .page { padding: var(--s-4) var(--s-5); }
 .page-content { max-width: var(--container); margin-inline: auto; min-width: 0; }
 .v5-reading { max-width: 640px; }
 
 @media (max-width: 599.98px) {
-  :where(html:has([data-v5-screen])) h1, .v5-display { font-size: var(--t-display-phone); line-height: calc(40 / 34); }
+  :where(html:has([data-v5-screen])) h1, .v5-display { --v5-heading-base: 34px; font-size: var(--t-display-phone); line-height: calc(40 / 34); }
   .v5-stop-word { font-size: min(calc(52px * var(--text-scale)), 80px); }
   .page { padding: 20px var(--v5-phone-gutter); }
 }

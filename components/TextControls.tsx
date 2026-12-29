@@ -264,6 +264,8 @@ export function TextControls({ settings, onChange, v5 = false, compact = false }
         aria-controls={PANEL_ID}
         aria-label={v5 ? t.textControls.textSize : t.textControls.triggerLabel}
         data-testid="text-size-trigger"
+        data-compact={v5 && compact ? "true" : undefined}
+        data-compact-label={v5 ? t.textControls.aa : undefined}
         onClick={() => setOpen((value) => !value)}
       >
         <span className={v5 ? undefined : styles.triggerAa} aria-hidden="true">

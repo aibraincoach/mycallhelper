@@ -97,7 +97,8 @@ export function TopBar() {
       const otherLinks = (help ? help + gap : 0) + (calls ? calls + gap : 0);
       const full = Math.max(minTap, fullSizeRef.current.getBoundingClientRect().width);
       const short = Math.max(minTap, shortSizeRef.current.getBoundingClientRect().width);
-      const useShort = window.innerWidth < 600 && brand + gap + otherLinks + full > available;
+      const narrowLarge = !inCall && window.innerWidth < 360 && Number(document.documentElement.dataset.textStep) >= 3;
+      const useShort = narrowLarge || (window.innerWidth < 600 && brand + gap + otherLinks + full > available);
       const size = useShort ? short : full;
       setCompact(useShort);
       const fullDoesNotFit = brand + gap + otherLinks + size > available;
@@ -120,7 +121,7 @@ export function TopBar() {
         setHideMark(fullDoesNotFit);
         setWrapStatus(wordsRef.current.getBoundingClientRect().width + gap + otherLinks + size > available);
       } else {
-        setHideName(fullDoesNotFit);
+        setHideName(narrowLarge || fullDoesNotFit);
         setHideMark(false);
         setWrapStatus(false);
       }
