@@ -104,3 +104,97 @@ for (const screen of ["front", "microphone"] as const) {
     expect(listeningRequests).toBe(0);
   });
 }
+
+for (const phone of ['+18779083360', '+18884958501']) {
+  test(`front: can start again after pressing the ${phone} helpline`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator.permissions, 'query', { configurable: true, value: async () => ({ state: 'prompt' }) });
+      // The native link is pressed. Prevent an OS dialer from opening in this test.
+      document.addEventListener('click', event => {
+        const link = (event.target as Element).closest('a[href^="tel:"]');
+        if (link) event.preventDefault();
+      });
+    });
+    await page.goto(APP);
+    await waitForHydration(page);
+    await page.locator(`a[href="tel:${phone}"]`).click();
+    await expect(page.getByTestId('front-page')).toBeVisible();
+    await page.getByTestId('front-open-app').click();
+    await expect(page).toHaveURL(/\/allow-microphone\?from=front$/);
+  });
+}
+
+test('front: can start again after a navigation is aborted without leaving the page', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.permissions, 'query', { configurable: true, value: async () => ({ state: 'prompt' }) });
+  });
+  await page.goto(APP);
+  await waitForHydration(page);
+  let aborted = false;
+  await page.route('https://reportfraud.ftc.gov/**', async route => {
+    aborted = true;
+    await route.abort('aborted');
+  });
+  await page.locator('a[href="https://reportfraud.ftc.gov"]').click({ noWaitAfter: true });
+  await expect.poll(() => aborted).toBe(true);
+  await expect(page.getByTestId('front-page')).toBeVisible();
+  await page.getByTestId('front-open-app').click();
+  await expect(page).toHaveURL(/\/allow-microphone\?from=front$/);
+});
+
+for (const departure of ['cancelled Help', 'browser cache return'] as const) {
+  test(`microphone: a ${departure} releases the old press and cannot clear a newer one`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const state = { requested: 0, stopped: 0, releases: [] as (() => void)[] };
+      (window as any).__startRace = state;
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+        state.requested++;
+        await new Promise<void>(resolve => state.releases.push(resolve));
+        return { getTracks: () => [{ stop: () => { state.stopped++; } }] };
+      } });
+    });
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    const start = page.getByTestId('allow-continue');
+    await start.click();
+    await expect.poll(() => page.evaluate(() => (window as any).__startRace.requested)).toBe(1);
+    if (departure === 'cancelled Help') {
+      // Cancel the link at its native target, after the document capture
+      // listener has seen the real click but before Next can navigate.
+      const help = page.getByTestId('top-bar-help');
+      await help.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }));
+      await help.click();
+    } else {
+      // Exercise the browser's cache lifecycle without relying on headless
+      // Chromium's BFCache policy when it is attached to Playwright.
+      await page.evaluate(() => {
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      });
+    }
+    await expect(page.getByTestId('allow-microphone-screen')).toBeVisible();
+    await expect(start).toBeEnabled();
+    await start.click();
+    await expect.poll(() => page.evaluate(() => (window as any).__startRace.requested)).toBe(2);
+    let listeningRequests = 0;
+    let releaseListening!: () => void;
+    const heldListening = new Promise<void>(resolve => { releaseListening = resolve; });
+    await page.route('**/listening**', async route => {
+      listeningRequests++;
+      await heldListening;
+      await route.abort('aborted');
+    });
+    try {
+      // Only the retired permission opens first. Its track is stopped,
+      // the new press stays busy, and the page cannot move.
+      await page.evaluate(() => (window as any).__startRace.releases[0]());
+      await expect.poll(() => page.evaluate(() => (window as any).__startRace.stopped)).toBe(1);
+      await expect(start).toBeDisabled();
+      expect(listeningRequests).toBe(0);
+      expect(await page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).toBeNull();
+      await page.evaluate(() => (window as any).__startRace.releases[1]());
+      await expect.poll(() => page.evaluate(() => (window as any).__startRace.stopped)).toBe(2);
+      await expect.poll(() => listeningRequests).toBeGreaterThan(0);
+    } finally { releaseListening(); }
+  });
+}

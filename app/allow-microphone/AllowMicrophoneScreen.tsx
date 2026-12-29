@@ -19,11 +19,11 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
   const a = t.allowMicrophone;
   const n = t.privacyNotice;
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
   const [denials, setDenials] = useState(0);
   const blocked = denials > 0;
   const blockedRef = useRef<HTMLParagraphElement>(null);
   const pendingStart = usePendingCallStart();
+  const busy = pendingStart.pending;
   const narrowBig = usePhoneBigText("(max-width: 359.98px)");
   const dock = usePinnedDock(true, narrowBig);
   const end = useRef<HTMLDivElement>(null);
@@ -46,7 +46,6 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
   const onContinue = async () => {
     const press = pendingStart.begin();
     if (!press) return;
-    setBusy(true);
     try {
       const source = await openMicrophone();
       source.stop();
@@ -57,7 +56,6 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
       if (!pendingStart.finish(press)) return;
       const kind = error instanceof AudioSourceError ? error.kind : "b";
       if (kind === "a") {
-        setBusy(false);
         setDenials(count => count + 1);
         return;
       }
