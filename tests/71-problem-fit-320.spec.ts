@@ -1,17 +1,11 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { midWordBreaks, seedSettings } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SAMPLE_NOTES, SARAH, say, type ReplyFor } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, settledCallPress } from "./listening-script";
 
-// Issue 164 (slices 46 and 65), re-targeted to V4 for main-green: on phones 320px wide at 175%
-// and 200% a problem (c or d) shows in the warning space. V4 scrolls the call body at 175-200%
-// (data-fits=false by design): the invariants kept are nothing clipped sideways, no mid-word
-// breaks, the card text with the hang-up guidance, Try again (never behind the bottom bar) and
-// the newest note all reachable. The "Say this first" cells are back (issue 466): the problem
-// goes under the reminder. The 1bc6e1a snapshot guard cells are RETIRED (superseded by
-// tests/56 problem matrix and these fit cells).
+// V5 section 11: the problem occupies the single status card, even before
+// the recording reminder is acknowledged. At 175–200% the call body scrolls;
+// keep the text, retry and newest note reachable without horizontal overflow.
 
 type State = "c" | "d";
 type Contrast = "normal" | "high";
@@ -39,89 +33,54 @@ for (const cell of CELLS)
     const id = `${cell.w}x${cell.h}-s${cell.step}-${contrast}-${cell.state}${cell.reminder ? "-reminder" : ""}`;
     test(`fits: ${id}`, async ({ page }) => {
       await open(page, cell.w, cell.h, cell.step, contrast, cell.state, cell.reminder);
-      const root = page.getByTestId("listening");
-      const m = await page.evaluate(() => {
-        const advice = document.querySelector<HTMLElement>("[data-advice]")!;
-        const card = document.querySelector<HTMLElement>(".problem-card");
-        const css = getComputedStyle(document.documentElement);
-        const full = parseFloat(css.getPropertyValue("--font-body")) * parseFloat(css.getPropertyValue("--text-scale"));
-        const box = (sel: string) => {
-          const e = document.querySelector<HTMLElement>(sel);
-          if (!e) return null;
-          const r = e.getBoundingClientRect();
-          const cs = getComputedStyle(e);
-          return { h: r.height, fs: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight), visible: r.height > 1 && cs.display !== "none" && cs.visibility !== "hidden" && r.bottom <= innerHeight + 0.5 };
-        };
-        return {
-          full,
-          advice: advice.scrollHeight - advice.clientHeight,
-          card: card ? card.scrollHeight - card.clientHeight : 0,
-          cardX: card ? card.scrollWidth - card.clientWidth : 0,
-          page: document.documentElement.scrollHeight - innerHeight,
-          ovx: document.documentElement.scrollWidth - innerWidth,
-          title: box(".problem-title"),
-          tryAgain: box(".problem-try-again"),
-          newest: box("[data-testid=note]:last-child"),
-        };
-      });
-      // V4 (planner main-green ruling): at 175-200% the call body scrolls, so data-fits is
-      // false by design. The invariants kept: nothing clipped sideways, no mid-word breaks,
-      // the card text (with the hang-up guidance), Try again and the newest note are reachable,
-      // and Try again is never hidden behind the bottom bar.
-      expect(m.cardX).toBeLessThanOrEqual(1);
-      expect(m.page).toBe(0);
-      expect(m.ovx).toBe(0);
-      await expect(page.locator('[data-testid="problem-' + cell.state + '"]')).toContainText(/hang up and call back/i);
+      const card = page.getByTestId(`problem-${cell.state}`);
+      await expect(card).toContainText(/hang up and call back/i);
+      await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+      await expect(page.getByTestId("said-it")).toHaveCount(0);
       const body = page.locator("[data-listening-body]");
-      expect(await body.evaluate((el) => getComputedStyle(el).overflowY)).toMatch(/auto|scroll/);
+      expect(await body.evaluate(element => getComputedStyle(element).overflowY)).toMatch(/auto|scroll/);
+      expect(await card.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+      if (cell.step === 4) {
+        await expect(card).toHaveCSS("width", "304px");
+        await expect(card).toHaveCSS("padding", "12px");
+        if (cell.h === 568 && contrast === "normal" && !cell.reminder) {
+          const measurement = await card.evaluate(element => {
+            const heading = element.querySelector("h2")!;
+            const text = heading.firstChild!;
+            const words = [...(text.textContent ?? "").matchAll(/\S+/g)].map(match => {
+              const range = document.createRange();
+              range.setStart(text, match.index!); range.setEnd(text, match.index! + match[0].length);
+              return { word: match[0], width: Math.round(range.getBoundingClientRect().width * 10) / 10 };
+            }).sort((a, b) => b.width - a.width);
+            const css = getComputedStyle(element);
+            return { width: element.getBoundingClientRect().width, padding: css.padding, wordWidth: element.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight), longest: words[0], overflow: element.scrollWidth - element.clientWidth };
+          });
+          console.log(`V5 320/200 problem-${cell.state}`, JSON.stringify(measurement));
+          expect(measurement.longest.width).toBeLessThanOrEqual(measurement.wordWidth);
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+      const tryAgain = page.getByTestId("listening-try-again");
+      await expect(tryAgain).toBeInViewport({ ratio: 0.99 });
+      await expect(tryAgain).toHaveCSS("min-height", "56px");
+      const stop = page.getByTestId("stop-listening");
+      await expect(stop).toBeInViewport({ ratio: 0.99 });
+      expect(await tryAgain.evaluate(element => {
+        const r = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }), "Try again is not covered").toBe(true);
+      await card.getByRole("heading").scrollIntoViewIfNeeded();
+      await expect(card.getByRole("heading")).toBeInViewport();
+      const newest = page.getByTestId("note").last();
+      await newest.scrollIntoViewIfNeeded();
+      await expect(newest).toBeInViewport();
+      expect(await midWordBreaks(page)).toEqual([]);
       if (cell.reminder) {
-        const said = page.getByTestId("said-it");
-        await said.scrollIntoViewIfNeeded();
-        await expect(said, "I said it can be reached").toBeInViewport({ ratio: 0.99 });
-        expect((await said.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await settledCallPress(tryAgain);
         await expect(page.getByTestId("recording-reminder")).toContainText("Just so you know, this call is being recorded.");
-      } else await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
-      const tryAgain = page.getByRole("button", { name: "Try again" });
-      await tryAgain.scrollIntoViewIfNeeded();
-      const box = await page.evaluate(() => {
-        const btn = document.querySelector<HTMLElement>(".problem-try-again")!;
-        const r = btn.getBoundingClientRect();
-        const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
-        const barTop = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : window.innerHeight;
-        const title = document.querySelector<HTMLElement>(".problem-title")!;
-        const tr = title.getBoundingClientRect();
-        return {
-          btnIn: r.top >= -0.5 && r.bottom <= window.innerHeight + 0.5 && r.left >= -0.5 && r.right <= window.innerWidth + 0.5,
-          aboveBar: r.bottom <= barTop + 0.5,
-          btnH: r.height,
-          titleReachable: tr.width > 0 && getComputedStyle(title).display !== "none",
-          newest: !!document.querySelector("[data-testid=note]:last-child"),
-        };
-      });
-      expect(box.btnIn, "Try again is reachable by scroll").toBe(true);
-      expect(box.aboveBar, "Try again is never hidden behind the bottom bar").toBe(true);
-      expect(box.btnH).toBeGreaterThanOrEqual(44);
-      expect(box.titleReachable).toBe(true);
-      expect(box.newest, "notes stay visible below the card").toBe(true);
-      // No mid-word break anywhere, except (PR 142 rule (a)) inside a problem-title word that is
-      // wider than the title's whole line.
-      const breaks = await midWordBreaks(page);
-      const allowed = await page.evaluate((words) => {
-        const span = document.querySelector<HTMLElement>(".problem-title > span");
-        if (!span) return [] as string[];
-        const line = span.clientWidth;
-        return words.filter((w) => {
-          if (!(span.textContent ?? "").includes(w)) return false;
-          const probe = document.createElement("span");
-          probe.style.whiteSpace = "nowrap";
-          probe.textContent = w;
-          span.appendChild(probe);
-          const wide = probe.getBoundingClientRect().width;
-          probe.remove();
-          return wide > line;
-        });
-      }, breaks.map((b) => b.replace("|", "")));
-      expect(breaks.filter((b) => !allowed.includes(b.replace("|", "")))).toEqual([]);
+        await expect(page.getByTestId("said-it")).toBeInViewport({ ratio: 0.99 });
+      }
     });
   }
 

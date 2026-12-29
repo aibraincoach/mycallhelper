@@ -55,6 +55,11 @@
   src: url("/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
 }
 
+:root { --v5-phone-gutter: 20px; --v5-card-padding: var(--s-3); }
+@media (max-width: 359.98px) {
+  html:is([data-text-step="3"], [data-text-step="4"]) { --v5-phone-gutter: 8px; --v5-card-padding: 12px; }
+}
+
 html[data-text-step="0"] { --text-scale: 1; }
 html[data-text-step="1"] { --text-scale: 1.25; }
 html[data-text-step="2"] { --text-scale: 1.5; }
@@ -138,7 +143,7 @@ body {
 @media (max-width: 599.98px) {
   :where(html:has([data-v5-screen])) h1, .v5-display { font-size: var(--t-display-phone); line-height: calc(40 / 34); }
   .v5-stop-word { font-size: min(calc(52px * var(--text-scale)), 80px); }
-  .page { padding: 20px; }
+  .page { padding: 20px var(--v5-phone-gutter); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shownNotes, type LevelState } from "@/lib/listening/level";
 import { useT } from "@/lib/i18n/react";
 import { formatNoteTime } from "@/lib/listening/top-bar-store";
+import { NoteRow } from "@/components/v5/NoteRow";
 import { TranscriptRows, type TranscriptSegment } from "@/components/TranscriptRows";
 
 // The Notes panel (packet §0 rule 4, §4.4). Notes stick to the newest line;
@@ -190,68 +191,25 @@ export function NotesPanel({ state, segments, quotes, voicesNote, times, view, s
               {notes.map((n, i) => {
                 const hotNote = !!n.careful;
                 const stopNote = state.level === "stop" && n.modelIndex !== null && n.modelIndex === state.highlight;
-                const newest = !hotNote && state.level === "ok" && i === notes.length - 1;
+                const newest = i === notes.length - 1;
                 const cls = ["note", "v4-in", hotNote ? "note-hot" : "", stopNote ? "note-stop-hot" : "", n.own ? "note-own" : "", newest ? "note-newest" : ""].filter(Boolean).join(" ");
                 const at = n.said ? (n.said.seen === null || !startedAt ? undefined : Math.max(0, Math.round((n.said.seen - Date.parse(startedAt)) / 1000))) : n.modelIndex !== null ? times?.[n.modelIndex] : undefined;
+                const time = typeof at === "number" && Number.isFinite(at) ? formatNoteTime(at) : "";
                 return (
-                <li
-                  key={i}
-                  className={cls}
-                  data-testid="note"
-                >
-                  {/* Designer 18:51Z: the time a note appeared, muted 16px tabular, no leading zero. */}
-                  {typeof at === "number" && Number.isFinite(at) ? (
-                    <span className="note-time" data-testid="note-time">
-                      {formatNoteTime(at)}
-                    </span>
-                  ) : null}
-                  <span className="note-body">
+                  <NoteRow key={i} className={cls} data-testid="note" time={time} newest={newest}
+                    warning={stopNote ? { tone: "stop", label: stopLabel } : hotNote ? { tone: "careful", label: carefulLabel } : undefined}>
                     {n.said ? (
                       <span data-testid="note-said">
-                        {theySaid}
-                        {f.quote(n.text)}
-                        <span className="v4-note-why">{n.said.reason.why}</span>
+                        {theySaid}{f.quote(n.text)}
+                        <span className="v5-note-why">{n.said.reason.why}</span>
                       </span>
-                    ) : (
-                      n.text
-                    )}
-                    {hotNote ? (
-                      <span className="v4-note-tag v4-note-tag-careful" data-testid="note-tag-careful">
-                        {carefulLabel}
-                      </span>
-                    ) : null}
-                    {stopNote ? (
-                      <span className="v4-note-tag v4-note-tag-stop" data-testid="note-tag-stop">
-                        {stopLabel}
-                      </span>
-                    ) : null}
-                  </span>
-                </li>
+                    ) : n.text}
+                  </NoteRow>
                 );
               })}
             </ul>
           ) : (
             <div className="notes-empty" data-testid="notes-empty">
-              {/* Clean geometric illustration: a notepad that fills itself in, with a live wave. */}
-              <svg
-                className="notes-empty-art"
-                width="132"
-                height="96"
-                viewBox="0 0 132 96"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <rect x="30" y="10" width="72" height="78" rx="8" className="art-sheet" />
-                <rect x="42" y="26" width="36" height="5" rx="2.5" className="art-ink" />
-                <rect x="42" y="40" width="48" height="5" rx="2.5" className="art-line" />
-                <rect x="42" y="54" width="40" height="5" rx="2.5" className="art-line" />
-                <rect x="42" y="68" width="28" height="5" rx="2.5" className="art-line" />
-                <circle cx="30" cy="28" r="14" className="art-wave-bg" />
-                <rect x="22" y="26" width="3" height="4" rx="1.5" className="art-wave" />
-                <rect x="27" y="23" width="3" height="10" rx="1.5" className="art-wave" />
-                <rect x="32" y="20" width="3" height="16" rx="1.5" className="art-wave" />
-                <rect x="37" y="24" width="3" height="8" rx="1.5" className="art-wave" />
-              </svg>
               <p className="notes-empty-text">{words.empty}</p>
             </div>
           )

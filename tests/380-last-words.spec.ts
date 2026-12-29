@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "./fixtures";
 import { MY_CALLS, seedSettings, waitForHydration } from "./helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, type CheckLog } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, type CheckLog, settledCallPress } from "./listening-script";
 import { createCheckClient, MAX_IN_FLIGHT, SUPERSEDE_AFTER_MS } from "../lib/listening/check-client";
 import { fr } from "../lib/i18n/fr";
 import { es } from "../lib/i18n/es";
@@ -67,9 +67,9 @@ async function holdChecks(
 async function stayThenSee(page: import("@playwright/test").Page) {
   await expect(page.getByTestId("after-stay")).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(700);
-  await page.getByTestId("after-stay").click();
+  await settledCallPress(page.getByTestId("after-stay"));
   await expect(page.getByTestId("after-see")).toBeEnabled();
-  await page.getByTestId("after-see").click();
+  await settledCallPress(page.getByTestId("after-see"));
 }
 
 /** Hold readwrite completion callbacks exactly as the after-call fit audit does. */
@@ -93,7 +93,7 @@ test.describe("380 last words", () => {
     const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
 
@@ -117,13 +117,14 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("i-hung-up")).toHaveCount(0);
     await expect(page.getByText("Hang up now.")).toHaveCount(0);
     await expect(page.getByTestId("after-open")).toHaveCount(0);
-    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
-    await expect(page.locator("h1.listen-title")).toHaveText("Your call");
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
+    await expect(page.getByTestId("top-bar-help")).toBeVisible();
+    await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await expect(page).toHaveTitle("Your call · My Call Helper");
     await expect(page.getByText("Listening", { exact: true })).toHaveCount(0);
     await expect(page.getByTestId("buzz-indicator")).toHaveCount(0);
     await expect(page.getByTestId("stop-listening")).toHaveCount(0);
-    await expect(page.getByTestId("listening-problem-status")).toHaveText("");
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
   });
 
   test("a last Be careful line is saved as Be careful with its reason", async ({ page }) => {
@@ -132,7 +133,7 @@ test.describe("380 last words", () => {
     const { release } = await holdChecks(page, (text) => text.includes("cut off today"));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, CAREFUL_LINE);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
@@ -154,7 +155,7 @@ test.describe("380 last words", () => {
     await holdChecks(page, (text) => text.includes("Read me the code"));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
@@ -163,8 +164,8 @@ test.describe("380 last words", () => {
     await page.waitForTimeout(10_500);
     await expect(page.getByTestId("status-stop")).toHaveCount(0);
     await expect(page.getByTestId("after-card")).toBeVisible();
-    await page.getByTestId("after-stay").click();
-    await page.getByTestId("after-see").click();
+    await settledCallPress(page.getByTestId("after-stay"));
+    await settledCallPress(page.getByTestId("after-see"));
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     const saved = await savedCall(page);
     expect(saved?.verdict).toBe("ok");
@@ -176,13 +177,17 @@ test.describe("380 last words", () => {
   test.describe("failed last check", () => {
     test.use({ allowedConsoleErrors: [/503|Failed to load resource/] });
 
-    test("a failed last check is not saved as No warning signs", async ({ page }) => {
+    for (const beforePress of [false, true]) {
+    test(`a failed check ${beforePress ? "before stopping" : "after stopping"} is not saved as No warning signs`, async ({ page }) => {
       test.setTimeout(90_000);
       await page.setViewportSize({ width: 390, height: 844 });
       await routeChecks(page, sampleReply);
+      let release!: () => void;
+      const hold = new Promise<void>(resolve => { release = resolve; });
       await page.route("**/api/check", async (route) => {
         const body = JSON.parse(route.request().postData() ?? "{}") as { text: string; seq: number };
         if (body.text.includes("Read me the code")) {
+          await hold;
           await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "unavailable" }) });
           return;
         }
@@ -207,9 +212,15 @@ test.describe("380 last words", () => {
       );
       await openScripted(page, { helper: SARAH });
       await say(page, FIRST);
-      await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+      await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
       await say(page, STOP_LINE);
+      if (beforePress) {
+        release();
+        await expect(page.getByTestId("problem-d")).toBeVisible();
+      }
       await page.getByTestId("stop-listening").click();
+      await expect(page.getByTestId("after-card")).toBeVisible();
+      if (!beforePress) release();
       await stayThenSee(page);
       await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
       await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
@@ -217,6 +228,7 @@ test.describe("380 last words", () => {
       const heading = page.getByTestId("verdict-card").getByRole("heading");
       await expect(heading).toHaveText(new RegExp(`${UNCHECKED_HEADING}|${PARTLY_HEADING}`));
     });
+    }
   });
 
   test("a STOP found after hang-up sends the helper email once", async ({ page }) => {
@@ -230,7 +242,7 @@ test.describe("380 last words", () => {
     });
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     release();
@@ -252,7 +264,7 @@ test.describe("380 last words", () => {
     expect(log.length).toBe(before);
   });
 
-  test("hanging saves: a last STOP is visible, its email goes once, and opening waits for the save", async ({ page }) => {
+  test("hanging saves: a last STOP is visible, its email goes once, and opening has a save deadline", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
     let posts = 0;
@@ -262,7 +274,7 @@ test.describe("380 last words", () => {
     });
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
     await hangSaves(page);
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
@@ -271,9 +283,8 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("after-see")).toBeVisible();
     await expect.poll(() => posts).toBe(1);
-    await page.getByTestId("after-see").click();
-    await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/listening/);
+    await settledCallPress(page.getByTestId("after-see"));
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 6000 });
     expect(posts).toBe(1);
   });
 
@@ -283,7 +294,7 @@ test.describe("380 last words", () => {
     const { release } = await holdChecks(page, (text) => text.includes(last));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
     await hangSaves(page);
     await say(page, last);
     await page.getByTestId("stop-listening").click();
@@ -292,9 +303,8 @@ test.describe("380 last words", () => {
     release();
     await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("after-stay")).toBeVisible();
-    await page.getByTestId("after-open").click();
-    await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/listening/);
+    await settledCallPress(page.getByTestId("after-open"));
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 6000 });
   });
 
   test("hanging saves: already STOP exposes the buttons at once and sends no check", async ({ page }) => {
@@ -310,8 +320,9 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-card")).toBeVisible();
     await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 2_000 });
     await expect(page.getByTestId("after-stay")).toBeVisible();
-    await page.waitForTimeout(5_500);
+    await page.waitForTimeout(1000);
     await expect(page).toHaveURL(/\/listening/);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 8000 });
     expect(log).toHaveLength(before);
   });
 
@@ -339,7 +350,7 @@ test.describe("380 last words", () => {
     await holdChecks(page, (text) => text.includes("Read me the code"));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
@@ -400,7 +411,7 @@ test.describe("380 last words", () => {
     }
   });
 
-  test("already STOP: the 5 s count does not open the saved call before the save settles", async ({ page }) => {
+  test("already STOP: the 5 s countdown opens even while the save is still in flight", async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await routeChecks(page, sampleReply);
@@ -418,10 +429,10 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("after-open")).toBeVisible({ timeout: 2_000 });
     await expect(page.getByTestId("after-stay")).toBeVisible();
-    await page.waitForTimeout(5_500);
+    await page.waitForTimeout(1000);
     await expect(page).toHaveURL(/\/listening/);
+    await expect(page).toHaveURL(/\/call\?id=/, { timeout: 8000 });
     await page.evaluate(() => (window as unknown as { __releaseFinish?: () => void }).__releaseFinish?.());
-    await page.waitForURL(/\/call\?id=/, { timeout: 15_000 });
   });
 
   test("no helper: the trust line stands once, and See the summary opens the saved call", async ({ page }) => {
@@ -430,7 +441,7 @@ test.describe("380 last words", () => {
     const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
     await openScripted(page, { helper: null });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     release();
@@ -438,7 +449,7 @@ test.describe("380 last words", () => {
     await expect(page.getByTestId("stop-call-trust")).toHaveCount(1);
     await expect(page.getByTestId("stop-call-trust")).toHaveText("Call someone you trust.");
     await expect(page.getByTestId("after-see")).toHaveText("See the summary");
-    await page.getByTestId("after-see").click();
+    await settledCallPress(page.getByTestId("after-see"));
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
   });
 
@@ -448,40 +459,23 @@ test.describe("380 last words", () => {
     const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     release();
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
-    const look = await page.getByTestId("listen-bar").evaluate((bar) => {
-      const see = bar.querySelector<HTMLElement>('[data-testid="after-see"]')!;
-      const call = bar.querySelector<HTMLElement>('[data-testid="stop-call"]')!;
-      const seeCs = getComputedStyle(see);
-      const callCs = getComputedStyle(call);
-      const seeBox = see.getBoundingClientRect();
-      const callBox = call.getBoundingClientRect();
-      return {
-        seeLeft: seeBox.left < callBox.left,
-        equal: Math.abs(seeBox.width - callBox.width) < 1.5,
-        gap: callBox.left - seeBox.right,
-        seeH: seeBox.height,
-        callH: callBox.height,
-        seeBg: seeCs.backgroundColor,
-        seeEdge: seeCs.borderTopColor,
-        seeWeight: seeCs.borderTopWidth,
-        callBg: callCs.backgroundColor,
-      };
-    });
-    expect(look.seeLeft).toBe(true);
-    expect(look.equal).toBe(true);
-    expect(look.gap).toBeGreaterThanOrEqual(11);
-    expect(look.gap).toBeLessThanOrEqual(13);
-    expect(look.seeH).toBeGreaterThanOrEqual(56);
-    expect(look.callH).toBeGreaterThanOrEqual(56);
-    expect(look.seeBg).toBe("rgb(255, 255, 255)");
-    expect(look.seeEdge).toBe("rgb(110, 104, 92)");
-    expect(look.callBg).not.toBe("rgb(255, 255, 255)");
-    await page.getByTestId("after-see").click();
+    const bar = page.getByTestId("listen-bar");
+    const see = bar.getByTestId("after-see");
+    const call = bar.getByTestId("stop-call");
+    await expect(call).toHaveAttribute("data-v5-button", "stop-plain");
+    await expect(call).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(see).toHaveAttribute("data-v5-button", "plain");
+    await expect(see).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(see).toHaveCSS("border-radius", "12px");
+    expect((await call.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    expect((await see.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    expect((await see.boundingBox())!.y).toBeGreaterThanOrEqual((await call.boundingBox())!.y + (await call.boundingBox())!.height);
+    await settledCallPress(page.getByTestId("after-see"));
     await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
     await expect(page).toHaveTitle("Call summary · My Call Helper");
@@ -493,7 +487,7 @@ test.describe("380 last words", () => {
     const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     release();
@@ -519,7 +513,7 @@ test.describe("380 last words", () => {
     });
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     await page.getByTestId("stop-listening").click({ timeout: 500 }).catch(() => {});
@@ -535,7 +529,7 @@ test.describe("380 last words", () => {
     await holdChecks(page, (text) => text.includes("Read me the code"));
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     const id = await page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
     expect(id).toBeTruthy();
     await say(page, STOP_LINE);
@@ -564,13 +558,13 @@ test.describe("380 last words", () => {
       );
       await openScripted(page, { helper: SARAH });
       await say(page, FIRST);
-      await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+      await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
       await say(page, STOP_LINE);
       await page.getByTestId("stop-listening").click();
       await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
       await page.waitForTimeout(10_500);
-      await page.getByTestId("after-stay").click();
-      await page.getByTestId("after-see").click();
+      await settledCallPress(page.getByTestId("after-stay"));
+      await settledCallPress(page.getByTestId("after-see"));
       await page.waitForURL(/\/call\?id=/, { timeout: 20_000 });
       await expect(page.getByTestId("verdict-card").getByRole("heading")).toHaveText(PARTLY_HEADING);
     });
@@ -630,7 +624,7 @@ test.describe("380 last words", () => {
     await say(page, CAREFUL_LINE);
     await expect.poll(() => log.length, { timeout: 10_000 }).toBe(2);
     await say(page, STOP_LINE);
-    await expect(page.getByTestId("transcript-text").last()).toContainText(STOP_LINE);
+    await expect(page.getByTestId("live-finished")).toContainText(STOP_LINE);
     expect(log).toHaveLength(2);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
@@ -680,21 +674,23 @@ test.describe("380 last words", () => {
     });
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible();
     releaseStop();
     await expect(page.getByTestId("status-stop")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("stop-quote")).toHaveCount(0);
-    await expect(page.getByTestId("listening-pill")).toHaveText("Stopped listening");
+    await expect(page.getByTestId("listening-problem-status")).toHaveText("Call ended");
+    await expect(page.getByTestId("top-bar-help")).toBeVisible();
+    await expect(page.getByTestId("listening-timer")).toHaveCount(0);
     await page.waitForTimeout(3_000);
     expect(log.map(({ text }) => text)).toEqual([FIRST, `${FIRST} ${STOP_LINE}`]);
   });
 
   for (const helper of [SARAH, null] as const) {
-    for (const step of [0, 4] as const) {
-      test(`after-call STOP fit: 320x568 ${step === 0 ? "100%" : "200%"} ${helper ? "with helper" : "no helper"}`, async ({ page }) => {
+    for (const step of [0, 3, 4] as const) {
+      test(`after-call STOP fit: 320x568 ${100 + step * 25}% ${helper ? "with helper" : "no helper"}`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width: 320, height: 568 });
         await seedSettings(page, { textStep: step, contrast: "normal" });
         const { release } = await holdChecks(page, (text) => text.includes("Read me the code"));
@@ -709,7 +705,8 @@ test.describe("380 last words", () => {
         await expect(page.getByTestId("after-see")).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(400);
-        const measure = await page.getByTestId("listen-bar").evaluate((bar) => {
+        const measure = await page.evaluate(() => {
+          const bar = document.querySelector<HTMLElement>('[data-testid="listen-bar"]');
           const textRects = (el: HTMLElement) => {
             const range = document.createRange();
             const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -733,56 +730,65 @@ test.describe("380 last words", () => {
                 r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1),
             };
           };
-          const see = measureText(bar.querySelector<HTMLElement>('[data-testid="after-see"]')!);
-          const other = measureText(bar.querySelector<HTMLElement>('[data-testid="stop-call"], [data-testid="stop-call-trust"]')!);
-          const css = getComputedStyle(bar);
-          const root = document.querySelector<HTMLElement>('[data-testid="listening"]')!;
-          const card = document.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
-          const body = document.querySelector<HTMLElement>('[data-listening-body]')!;
-          const area = body.getBoundingClientRect();
-          const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-scale"));
-          const pill = Math.max(44, Math.min(16 * scale, 20) * 1.2 + 19) + 12;
-          const rows = textRects(card).filter((line) => line.width > 1 && line.top >= area.top - 1 &&
-            line.bottom <= area.bottom - pill + 0.5).sort((a, b) => a.bottom - b.bottom);
-          let cardLines = 0;
-          let last: DOMRect | null = null;
-          for (const line of rows) {
-            if (!last || last.bottom - line.top < Math.min(last.height, line.height) / 2) cardLines++;
-            last = line;
-          }
+          const see = measureText(document.querySelector<HTMLElement>('[data-testid="after-see"]')!);
+          const other = measureText(document.querySelector<HTMLElement>('[data-testid="stop-call"], [data-testid="stop-call-trust"]')!);
+          const css = bar ? getComputedStyle(bar) : null;
+          const body = document.querySelector<HTMLElement>("[data-listening-body]")!;
+          const card = body.querySelector<HTMLElement>('[data-testid="status-stop"]')!;
+          const viewport = body.getBoundingClientRect();
           return {
-            see, other, stack: bar.dataset.stack === "true", fit: root.dataset.barFit,
-            barWidth: bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight),
-            sideGap: other.x - see.right, cardLines,
+            see, other,
+            barWidth: bar && css ? bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) : null,
+            stopVisible: card.querySelector(".stop-word")!.getBoundingClientRect().bottom <= viewport.bottom,
+            instructionVisible: card.querySelector(".stop-line")!.getBoundingClientRect().bottom <= viewport.bottom,
+            instructionBottom: card.querySelector(".stop-line")!.getBoundingClientRect().bottom,
+            viewportBottom: viewport.bottom,
+            headerHeight: document.querySelector("header")!.getBoundingClientRect().height,
+            scrollTop: body.scrollTop,
             scrollWidth: document.documentElement.scrollWidth,
           };
         });
-        console.log("380 fit", JSON.stringify(measure));
-        expect(measure.scrollWidth).toBeLessThanOrEqual(321);
+        console.log("380 V5 fit", JSON.stringify(measure));
+        expect(measure.scrollWidth).toBeLessThanOrEqual(320);
         expect(measure.see.clipped).toBe(false);
         expect(measure.other.clipped).toBe(false);
-        expect(measure.see.height).toBeGreaterThanOrEqual(56);
+        expect(measure.see.height).toBeGreaterThanOrEqual(48);
+        if (step < 3) expect(measure.other.bottom).toBeLessThanOrEqual(measure.see.y);
+        else {
+          const bar = page.getByTestId("listen-bar");
+          const card = page.getByTestId("status-stop");
+          if (!helper && step === 4) {
+            await expect(bar).toHaveCount(0);
+            await expect(card.getByTestId("after-see")).toBeVisible();
+            await expect(card.getByTestId("stop-call-trust")).toBeVisible();
+          } else {
+            await expect(bar.getByTestId(helper ? "stop-call" : "after-see")).toBeVisible();
+            await expect(card.getByTestId(helper ? "after-see" : "stop-call-trust")).toBeVisible();
+          }
+          expect(measure.scrollTop).toBe(0);
+          await page.screenshot({ path: testInfo.outputPath(`late-stop-${helper ? "helper" : "no-helper"}-320x568-${100 + step * 25}.png`), animations: "disabled" });
+          expect(measure.instructionVisible).toBe(true);
+        }
         if (helper) {
           expect(measure.other.height).toBeGreaterThanOrEqual(56);
-          if (measure.stack) {
-            expect(measure.other.bottom).toBeLessThanOrEqual(measure.see.y);
-          } else {
-            expect(Math.abs(measure.see.width - measure.other.width)).toBeLessThan(1.5);
-            expect(measure.sideGap).toBeCloseTo(12, 0);
-          }
-          for (const action of [measure.see, measure.other]) {
-            if (action.lines > 1) expect(action.radius).toBe(24);
-          }
+          expect(measure.other.width).toBeCloseTo(measure.barWidth!, 0);
+          expect(measure.other.radius).toBe(12);
         } else {
           await expect(page.getByTestId("stop-call-trust")).toHaveCount(1);
-          if (step === 4) {
-            expect(measure.other.bottom).toBeLessThanOrEqual(measure.see.y);
-            expect(Math.abs(measure.see.width - measure.barWidth)).toBeLessThan(1.5);
-          } else {
-            expect(measure.other.right).toBeLessThanOrEqual(measure.see.x);
-          }
         }
-        if (measure.fit === "pinned") expect(measure.cardLines).toBeGreaterThanOrEqual(3);
+        expect(measure.stopVisible).toBe(true);
+        const summary = page.getByTestId("after-see");
+        await expect(summary).toBeEnabled();
+        if (step < 3 || (!helper && step === 3)) {
+          await expect(summary).toHaveAttribute("data-v5-button", "plain");
+          expect(measure.see.width).toBeCloseTo(measure.barWidth!, 0);
+        } else {
+          await expect(summary).not.toHaveAttribute("data-v5-button", "plain");
+          await expect(summary).toHaveCSS("text-decoration-line", "underline");
+          await expect(summary).toHaveCSS("color", "rgb(255, 255, 255)");
+        }
+        await settledCallPress(summary);
+        await expect(page).toHaveURL(/\/call\?id=/);
       });
     }
   }
@@ -795,7 +801,7 @@ test.describe("380 last words", () => {
   });
 
   for (const [width, height, step] of [[390, 844, 0], [320, 568, 4]] as const) {
-    test(`the waiting after-call card reserves the count without drawing it, ${width}x${height} ${100 + step * 25}%`, async ({ page }) => {
+    test(`the waiting after-call card hugs its words with no count or buttons, ${width}x${height} ${100 + step * 25}%`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await seedSettings(page, { textStep: step, contrast: "normal" });
       const last = SAMPLE_LINES[2];
@@ -809,31 +815,18 @@ test.describe("380 last words", () => {
       const card = page.getByTestId("after-card");
       await expect(card).toBeVisible();
       await expect(card).toHaveCSS("opacity", "1");
-      const measure = () => card.evaluate((el) => {
-        const rect = (child: Element) => {
-          const r = child.getBoundingClientRect();
-          return { top: r.top, height: r.height };
-        };
-        const box = el.querySelector(".v4-after-box")!;
-        return {
-          card: rect(el),
-          heading: rect(el.querySelector(".v4-after-head")!),
-          line: rect(el.querySelector(".v4-after-line")!),
-          box: rect(box),
-          boxVisibility: getComputedStyle(box).visibility,
-        };
-      });
-      const before = await measure();
+      await expect(card.getByTestId("after-count")).toHaveCount(0);
+      await expect(page.getByTestId("after-open")).toHaveCount(0);
+      await expect(page.getByTestId("after-stay")).toHaveCount(0);
+      const before = await card.boundingBox();
+      const heading = await card.getByTestId("after-title").boundingBox();
       release();
       await expect(page.getByTestId("after-open")).toBeVisible();
-      const after = await measure();
-      console.log("380 waiting card", JSON.stringify({ width, height, step, before, after }));
-      expect(before.boxVisibility).toBe("hidden");
-      expect(after.boxVisibility).toBe("visible");
-      for (const part of ["card", "heading", "line", "box"] as const) {
-        expect(after[part].top, `${part} top`).toBeCloseTo(before[part].top, 0);
-        expect(after[part].height, `${part} height`).toBeCloseTo(before[part].height, 0);
-      }
+      await expect(page.getByTestId("after-stay")).toBeVisible();
+      await expect(card.getByTestId("after-count")).toBeVisible();
+      const after = await card.boundingBox();
+      expect(after!.height).toBeGreaterThan(before!.height);
+      expect((await card.getByTestId("after-title").boundingBox())!.y).toBeCloseTo(heading!.y, 0);
     });
   }
 
@@ -853,7 +846,7 @@ test.describe("380 last words", () => {
     await seedSettings(page, { textStep: 0, contrast: "normal" });
     await openScripted(page, { helper: SARAH });
     await say(page, FIRST);
-    await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
     await say(page, STOP_LINE);
     await page.getByTestId("stop-listening").click();
     await expect(page.getByTestId("after-card")).toBeVisible({ timeout: 10_000 });
@@ -861,7 +854,7 @@ test.describe("380 last words", () => {
     await page.screenshot({ path: path.join(pics!, "380-waiting-after-card-390x844-100.png") });
     waitingHold.release();
     await expect(page.getByTestId("status-stop")).toBeVisible();
-    await page.getByTestId("after-see").click();
+    await settledCallPress(page.getByTestId("after-see"));
     await page.waitForURL(/\/call\?id=/);
 
     for (const helper of [SARAH, null] as const) {
@@ -876,7 +869,7 @@ test.describe("380 last words", () => {
           : page.waitForResponse((r) => r.url().includes("/api/check") && r.ok(), { timeout: 15_000 });
         await say(page, FIRST);
         if (cell.h >= 701) {
-          await expect(page.getByTestId("bar-status")).toHaveText("No warning signs", { timeout: 15_000 });
+          await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet", { timeout: 15_000 });
         } else {
           await expect(page.getByTestId("transcript-text")).toContainText(FIRST, { timeout: 15_000 });
           await firstCheck;
@@ -888,7 +881,7 @@ test.describe("380 last words", () => {
         const who = helper ? "helper" : "no-helper";
         if (helper) await expect(page.getByTestId("stop-email-status")).toContainText("I emailed Sarah");
         await page.screenshot({ path: path.join(pics!, `380-after-stop-${who}-${cell.name}.png`), fullPage: true });
-        await page.getByTestId("after-see").click();
+        await settledCallPress(page.getByTestId("after-see"));
         await page.waitForURL(/\/call\?id=/);
       }
     }

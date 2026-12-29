@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/v5/Button";
+import { waitForEndingSave } from "@/lib/listening/finish-call";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -142,7 +144,15 @@ export function CallScreen() {
   const [reading, setReading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const summaryStarted = useRef(false);
+  const summaryStarted = useRef<string | null>(null);
+  const [slowSaveFailedId, setSlowSaveFailedId] = useState<string | null>(null);
+  const [saveRetryId, setSaveRetryId] = useState<string | null>(null);
+  const slowSaveFailed = !!id && slowSaveFailedId === id;
+  const retrySlowSave = () => {
+    summaryStarted.current = null;
+    setSlowSaveFailedId(null);
+    setSaveRetryId(id);
+  };
   const stopReadingRef = useRef<(() => void) | null>(null);
   const fullTabRef = useRef<HTMLButtonElement>(null);
   // Slice 59 (issue 180, review F4): the name editor's save, its failure and the announcement.
@@ -289,17 +299,40 @@ export function CallScreen() {
   }, []);
 
   useEffect(() => {
-    if (!id || !writingParam || summaryStarted.current || call === undefined || call === null) return;
-    summaryStarted.current = true;
+    if (!id || (!writingParam && saveRetryId !== id) || summaryStarted.current === id) return;
+    summaryStarted.current = id;
     setWriting(true);
-    (async () => {
-      const record = call ?? (await refresh(id));
-      if (!record?.fullText.trim()) {
+    let cancelled = false;
+    let finished = false;
+    const finish = () => {
+      if (cancelled) return;
+      finished = true;
+      setWriting(false);
+      setSaveRetryId(null);
+      router.replace(`/call?id=${encodeURIComponent(id)}`);
+    };
+    void (async () => {
+      // The ending screen can navigate before a slow write has completed.
+      // Do not send the summary request until those writes have settled.
+      const saved = await waitForEndingSave(id);
+      if (cancelled) return;
+      if (!saved) {
+        setSlowSaveFailedId(id);
+        finish();
+        return;
+      }
+      // The first read while the save was pending may have been stale.
+      const record = await getCall(id);
+      if (cancelled) return;
+      setCall(record ?? null);
+      if (!record) {
+        finish();
+        return;
+      }
+      if (!record.fullText.trim()) {
         await markSummaryFailed(id);
-        // Issue 204: the stored result is on screen before "Writing your summary…" goes.
-        await refresh(id);
-        setWriting(false);
-        router.replace(`/call?id=${encodeURIComponent(id)}`);
+        if (!cancelled) await refresh(id);
+        finish();
         return;
       }
       const inCallVerdict = record.verdict;
@@ -319,11 +352,14 @@ export function CallScreen() {
       } else {
         await markSummaryFailed(id);
       }
-      await refresh(id);
-      setWriting(false);
-      router.replace(`/call?id=${encodeURIComponent(id)}`);
+      if (!cancelled) await refresh(id);
+      finish();
     })();
-  }, [call, id, refresh, router, writingParam]);
+    return () => {
+      cancelled = true;
+      if (!finished && summaryStarted.current === id) summaryStarted.current = null;
+    };
+  }, [id, refresh, router, writingParam, saveRetryId]);
 
   // Issue 180: leave the name editor; focus goes back to the More button (issue 282).
   const endTitleEdit = () => {
@@ -485,10 +521,8 @@ export function CallScreen() {
     router.push("/allow-microphone");
   };
 
-  const showWriting =
-    !!call &&
-    helperReady &&
-    (writing || (writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed));
+  const showWriting = !!id && !slowSaveFailed && (writing || (!!call && helperReady &&
+    writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed));
   useEffect(() => {
     if (showWriting) {
       shownWritingRef.current = true;
@@ -502,8 +536,7 @@ export function CallScreen() {
   }, [showWriting, call]);
 
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
-  if (!id || call === null) return <CallNotFound />;
-  if (call === undefined || !helperReady) return null;
+  if (!id) return <CallNotFound />;
 
   if (showWriting) {
     return (
@@ -518,7 +551,16 @@ export function CallScreen() {
   }
 
 
-  const showFailureBanner = call.summaryFailed || (!call.title && call.fullText.length > 0);
+  if (slowSaveFailed && !call) {
+    return <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card">
+      <p className={styles.failedText} data-testid="summary-failed">{s.failed}</p>
+      <Button kind="plain" data-testid="summary-save-retry" onClick={retrySlowSave}>{t.problems.tryAgain}</Button>
+    </div>;
+  }
+  if (call === null) return <CallNotFound />;
+  if (call === undefined || (!helperReady && !slowSaveFailed)) return null;
+
+  const showFailureBanner = slowSaveFailed || call.summaryFailed || (!call.title && call.fullText.length > 0);
   const nothingHeard = !call.fullText.trim();
   // #85: one shown verdict for the card, the list, read-aloud and the email.
   const shown = shownVerdict(call);
@@ -562,15 +604,16 @@ export function CallScreen() {
     >
       {/* Issue 420: the old "I didn't hear anything" banner is gone for these
           calls, or the heading below would say it twice. */}
-      {showFailureBanner && !silent && !unchecked && !partly ? (
+      {showFailureBanner && (slowSaveFailed || (!silent && !unchecked && !partly)) ? (
         <div className={`${styles.failed} ${styles.failedCard}`} data-testid="summary-failed-card" ref={failedCardRef} tabIndex={-1}>
           <p className={styles.failedText} data-testid="summary-failed">
-            {nothingHeard ? s.nothingHeard : s.failed}
+            {nothingHeard && !slowSaveFailed ? s.nothingHeard : s.failed}
           </p>
           {!nothingHeard && tab === "summary" ? (
             // #77 R4 (design/failed-summary): the words stay on their own tab.
             <WordsButton label={s.showEverythingSaid} onClick={openEverythingSaid} />
           ) : null}
+          {slowSaveFailed && <Button kind="plain" data-testid="summary-save-retry" onClick={retrySlowSave}>{t.problems.tryAgain}</Button>}
         </div>
       ) : null}
 

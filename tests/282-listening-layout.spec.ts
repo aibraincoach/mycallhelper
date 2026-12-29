@@ -327,7 +327,7 @@ test.describe("V4 item 2: Be careful is a bounded amber card, never full-screen 
       expect(m.quote.text).toBe('They said: “it will be cut off today”');
       expect(m.why).toEqual({ text: "Real companies don't rush you like this.", color: "rgb(62, 59, 53)" });
       expect(m.todo).toEqual({
-        text: "Don't give out any information. Ask who they are and say you'll call back.",
+        text: "Don't give out any information. Please ask who they are and say you'll call back.",
         size: "18px",
         weight: "700",
       });

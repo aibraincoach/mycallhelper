@@ -26,6 +26,9 @@
   white-space: nowrap;
 }
 .brand img { flex: none; }
+.statusMark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1em; height: 1em; border: max(1.5px, 0.1em) solid currentColor; border-radius: 50%; font-size: var(--t-body); }
+.statusMark :global(.v4-mark-bang) { font-family: var(--font); font-size: 0.7em; font-weight: 800; line-height: 1; }
+.statusMark :global(.v4-mark-bang)::before { content: "!"; }
 .wordmarkText { font-size: var(--t-body); font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .actions { display: flex; align-items: center; gap: var(--s-2); flex: none; }
 .action, .actionText {
@@ -45,6 +48,31 @@
 .measure { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .measure span { display: inline-block; width: max-content; }
 @media (max-width: 599.98px) {
-  .bar { padding-inline: 20px; }
+  .bar { padding-inline: var(--v5-phone-gutter); }
   .calls { display: none; }
+}
+
+.bar[data-status-wrap="true"] {
+  height: auto;
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  row-gap: 0;
+  padding-block: 0;
+}
+.bar[data-status-wrap="true"] .actions { grid-row: 1; grid-column: 2; justify-self: end; }
+.bar[data-status-wrap="true"] .brand { grid-row: 2; grid-column: 1 / -1; min-width: 0; white-space: normal; }
+.bar[data-status-wrap="true"] .brand .wordmarkText { white-space: normal; }
+
+@media (min-width: 640px) and (max-height: 499.98px) {
+  .bar[data-call-route="true"] {
+    position: fixed; inset: 16px 24px auto auto; width: 320px; height: auto;
+    min-height: 0; display: flex; flex-direction: column; align-items: flex-start;
+    gap: var(--s-1); padding: 0; background: transparent; border: 0;
+  }
+  .bar[data-call-route="true"] .brand { max-width: 100%; min-width: 0; white-space: normal; }
+  .bar[data-call-route="true"] .wordmarkText { min-width: 0; white-space: normal; line-height: 1.25; }
+  .bar[data-call-route="true"] .actions { justify-content: flex-start; max-width: 100%; }
+  .bar[data-call-route="true"] .calls { display: none; }
 }

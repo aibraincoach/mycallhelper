@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { MY_CALLS, waitForHydration } from "./helpers";
 import { fakeCounts, hear, installFakeCall, openRealListening, routeFakeCall, waitConnected } from "./73-real-path";
-import { sampleReply, SAMPLE_LINES } from "./listening-script";
+import { sampleReply, SAMPLE_LINES, settledCallPress } from "./listening-script";
 
 const last = "Thanks, I will call tomorrow.";
 const activeId = (page: Page) => page.evaluate(() => sessionStorage.getItem("mch.activeCall"));
@@ -44,9 +44,9 @@ async function startedCall(page: Page, hold: "check" | "save") {
     });
   }
   await openRealListening(page);
-  await page.getByTestId("said-it").click();
+  await settledCallPress(page.getByTestId("said-it"));
   await hear(page, SAMPLE_LINES[0]);
-  await expect(page.getByTestId("bar-status")).toHaveText("No warning signs");
+  await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
   await hear(page, SAMPLE_LINES[1]);
   await expect(page.getByTestId("status-careful")).toBeVisible({ timeout: 15_000 });
   const id = await activeId(page);

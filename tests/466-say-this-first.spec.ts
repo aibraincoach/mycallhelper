@@ -3,10 +3,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { APP, seedSettings } from "./helpers";
 import { previewLang } from "./i18n-helpers";
-import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say } from "./listening-script";
+import { openScripted, routeChecks, sampleReply, SAMPLE_LINES, SARAH, say, settledCallPress } from "./listening-script";
 
 // Issue 466, the designer's ruling on issue 16: on a real call "Say this first" has the calm card's
-// place until "I said it". Warnings replace it; problems go under it. Notes never wait for it.
+// place until "I said it". V5 section 11: warnings and problems replace it. Notes never wait for it.
 
 type Lang = "en" | "fr" | "es";
 const SENTENCE = "“Just so you know, this call is being recorded.”";
@@ -62,17 +62,18 @@ test("it is there from the first second, notes start under it, and one press bri
   await open(page, 390, 844, 0);
   const card = page.getByTestId("recording-reminder");
   await expect(card).toBeVisible();
-  await expect(card.locator(".v4-say-line")).toHaveText(SENTENCE);
+  await expect(card).toContainText(SENTENCE);
   await expect(page.getByTestId("tip-card")).toHaveCount(0);
   await expect(page.getByTestId("say-this-spoken")).toHaveText("Say this first: Just so you know, this call is being recorded.");
   await say(page, SAMPLE_LINES[0]);
   await expect(page.getByTestId("note")).toHaveCount(1);
   await expect(page.getByTestId("note")).toBeInViewport();
+  await page.waitForTimeout(650);
   await page.getByTestId("said-it").focus();
   await page.keyboard.press("Enter");
   await expect(card).toHaveCount(0);
   const tip = page.getByTestId("tip-card");
-  await expect(tip).toBeFocused();
+  await expect(tip.getByRole("heading")).toBeFocused();
   // At once, and nothing is announced.
   expect(await tip.evaluate((el) => [getComputedStyle(el).animationName, el.getAttribute("aria-live")])).toEqual(["none", "off"]);
   await expect(page.getByTestId("say-this-spoken")).toHaveCount(0);
@@ -90,25 +91,30 @@ test("warnings replace it, and it comes back in calm until I said it", async ({ 
   await expect(card).toHaveCount(0);
   await page.getByTestId("false-alarm").click();
   await expect(card).toBeVisible();
-  await page.getByTestId("said-it").click();
+  await settledCallPress(page.getByTestId("said-it"));
   await expect(card).toHaveCount(0);
   await expect(page.getByTestId("tip-card")).toBeVisible();
 });
 
 for (const [name, id] of [["d", "problem-d"], ["c", "problem-c"], ["quiet", "status-quiet"]] as const)
-  test(`a problem goes under it: ${name}`, async ({ page }) => {
+  test(`problem takes priority and returns to unacknowledged reminder: ${name}`, async ({ page }) => {
     await open(page, 390, 844, 0);
     await say(page, SAMPLE_LINES[0]);
     const button = page.getByTestId("said-it");
     await button.focus();
     if (name === "quiet") await script(page, "hearing", "quiet");
     else await script(page, "problem", name);
-    const [first, second] = [page.getByTestId("recording-reminder"), page.getByTestId(id)];
-    await expect(second).toBeVisible();
-    const [a, b] = [(await first.boundingBox())!, (await second.boundingBox())!];
-    expect(Math.round(b.y - a.y - a.height)).toBe(12);
-    // The problem's arrival does not take focus from the button.
-    await expect(button).toBeFocused();
+    await expect(page.getByTestId(id)).toBeVisible();
+    await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+    await expect(button).toHaveCount(0);
+    await expect(page.getByTestId(id).getByRole("heading")).toBeFocused();
+    await expect(page.getByTestId("stop-listening")).toBeVisible();
+    if (name === "quiet") await script(page, "hearing", "hearing");
+    else await settledCallPress(page.getByTestId("listening-try-again"));
+    await expect(page.getByTestId("recording-reminder")).toContainText(SENTENCE);
+    await settledCallPress(button);
+    await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
+    await expect(page.getByTestId("tip-card")).toBeVisible();
   });
 
 test("a sample call has no reminder, on the call or before it", async ({ page }) => {
@@ -122,30 +128,23 @@ test("a sample call has no reminder, on the call or before it", async ({ page })
 for (const contrast of ["normal", "high"] as const)
   test(`sizes and colours, ${contrast}`, async ({ page }) => {
     await open(page, 390, 844, 0, "en", contrast);
-    const at = async () =>
-      page.getByTestId("recording-reminder").evaluate((el) => {
-        const css = (sel: string) => getComputedStyle(el.querySelector(sel)!);
-        const c = getComputedStyle(el);
-        return {
-          card: [c.backgroundColor, c.borderTopWidth, c.borderTopColor, c.borderRadius, c.paddingLeft],
-          label: [css(".v4-say-label").fontSize, css(".v4-say-label").color],
-          line: css(".v4-say-line").fontSize,
-          button: [css("button").fontSize, css("button").backgroundColor, css("button").color, el.querySelector("button")!.offsetHeight],
-        };
-      });
-    const m = await at();
+    const card = page.getByTestId("recording-reminder");
+    const button = page.getByTestId("said-it");
     const high = contrast === "high";
-    // A 1.5px line is drawn as 1px or 1.5px, depending on the screen.
-    expect(m.card.filter((_, i) => i !== 1)).toEqual(["rgb(255, 255, 255)", high ? "rgb(0, 0, 0)" : "rgb(110, 104, 92)", "16px", "16px"]);
-    expect(parseFloat(m.card[1])).toBeGreaterThanOrEqual(high ? 3 : 1);
-    expect(m.label).toEqual(["15px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)"]);
-    expect(m.line).toBe("26px");
-    expect(m.button).toEqual(["20px", high ? "rgb(0, 0, 0)" : "rgb(70, 82, 26)", "rgb(255, 255, 255)", 56]);
-    for (const [width, line] of [[390, "40px"], [430, "48px"], [1366, "52px"]] as const) {
+    await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(card).toHaveCSS("border-top-color", high ? "rgb(0, 0, 0)" : "rgb(226, 221, 211)");
+    await expect(card).toHaveCSS("border-radius", "16px");
+    await expect(card).toHaveCSS("padding", "24px");
+    await expect(button).toHaveCSS("background-color", "rgb(31, 92, 70)");
+    await expect(button).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(button).toHaveCSS("min-height", "56px");
+    for (const [width,step] of [[390,0],[390,4],[430,4],[1366,4]]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.evaluate(() => (document.documentElement.dataset.textStep = "4"));
-      const big = await at();
-      expect([big.label[0], big.line, big.button[0]], `${width}px at 200%`).toEqual(["18px", line, "28px"]);
+      await page.evaluate(s => document.documentElement.dataset.textStep = String(s), step);
+      const scale = 1 + step * 0.25;
+      await expect(card.getByRole("heading")).toHaveCSS("font-size", `${26 * scale}px`);
+      await expect(card.locator("p strong")).toHaveCSS("font-size", `${20 * scale}px`);
+      await expect(button).toHaveCSS("font-size", `${20 * scale}px`);
     }
   });
 
@@ -157,49 +156,33 @@ for (const lang of ["en", "fr", "es"] as const)
       await say(page, SAMPLE_LINES[0]);
       if (state === "problem") await script(page, "problem", "d");
       if (state === "quiet") await script(page, "hearing", "quiet");
-      await expect(page.getByTestId("recording-reminder")).toBeVisible();
+      const cardId = state === "alone" ? "recording-reminder" : state === "problem" ? "problem-d" : "status-quiet";
+      const card = page.getByTestId(cardId);
+      const action = page.getByTestId(state === "alone" ? "said-it" : state === "problem" ? "listening-try-again" : "stop-listening");
+      await expect(card).toBeVisible();
+      if (state !== "alone") await expect(page.getByTestId("recording-reminder")).toHaveCount(0);
       for (const [width, height] of SIZES)
         for (const step of [0, 1, 2, 3, 4]) {
           await page.setViewportSize({ width, height });
           await page.evaluate((s) => {
             document.documentElement.dataset.textStep = String(s);
-            // The last cell scrolled down to "I said it". Back up first, so the pill has time to follow.
             document.querySelector("[data-listening-body]")!.scrollTop = 0;
           }, step);
-          await waitPillAndCardSettled(page, '[data-testid="recording-reminder"]');
           const cell = `${state} ${lang} ${width}x${height} ${100 + step * 25}%`;
-          const m = await page.evaluate(() => {
-            const q = (sel: string) => document.querySelector<HTMLElement>(sel);
-            const root = q('[data-testid="listening"]')!;
-            const box = q("[data-listening-body]")!;
-            // Short windows have no bottom bar: Stop listening is at the top.
-            const bar = q('[data-testid="listen-bar"]')?.getBoundingClientRect();
-            const stop = [...document.querySelectorAll('[data-testid="stop-listening"]')].map((b) => b.getBoundingClientRect()).find((b) => b.width > 2)!;
-            const edge = root.dataset.barFit === "unpinned" ? innerHeight : Math.min(bar?.top ?? innerHeight, box.getBoundingClientRect().bottom);
-            const stack = q(".v4-say-stack")!;
-            const range = document.createRange();
-            let end = 0;
-            let wide = 0;
-            const walker = document.createTreeWalker(stack, NodeFilter.SHOW_TEXT);
-            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-              if (n.parentElement!.closest(".visually-hidden")) continue;
-              range.selectNodeContents(n);
-              for (const r of range.getClientRects()) {
-                end = Math.max(end, r.bottom);
-                wide = Math.max(wide, r.right - stack.getBoundingClientRect().right);
-              }
-            }
-            for (const b of stack.querySelectorAll("button")) end = Math.max(end, b.getBoundingClientRect().bottom);
-            const pill = q('[data-testid="more-below"][data-shown="true"]');
-            return { hidden: Math.round(end - edge), pill: !!pill, place: pill?.dataset.place, stop: stop.top >= 0 && stop.bottom <= innerHeight + 1, fit: root.dataset.barFit, wide, sideways: document.documentElement.scrollWidth - innerWidth };
+          const clipped = await card.evaluate(element => element.scrollWidth - element.clientWidth);
+          expect.soft(clipped, `${cell}: words inside the card`).toBeLessThanOrEqual(1);
+          expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
+          await expect.soft(action, `${cell}: the current action is pinned`).toBeInViewport({ ratio: 0.95 });
+          const stop = page.getByTestId("stop-listening");
+          await expect.soft(stop, `${cell}: Stop listening without scrolling`).toBeInViewport({ ratio: 0.95 });
+          const bounds = await card.evaluate(el => {
+            const scroller = el.closest(".v5-status-scroll")!;
+            const scroll = getComputedStyle(scroller).overflowY === "auto" ? scroller : el.closest("[data-listening-body]")!;
+            return { cardBottom: el.getBoundingClientRect().bottom, viewBottom: scroll.getBoundingClientRect().bottom, viewTop: scroll.getBoundingClientRect().top, headingBottom: el.querySelector("h2")!.getBoundingClientRect().bottom, end: document.querySelector('[data-testid="stop-listening"]')!.getBoundingClientRect().toJSON() };
           });
-          if (m.hidden > 1) expect.soft(m.pill, `${cell}: ${m.hidden}px hidden`).toBe(true);
-          if (state === "alone") expect.soft(m.stop, `${cell}: Stop is on screen`).toBe(true);
-          expect.soft(m.wide, `${cell}: words inside the card`).toBeLessThanOrEqual(0);
-          expect.soft(m.sideways, `${cell}: no sideways scroll`).toBeLessThanOrEqual(0);
-          const button = page.getByTestId("said-it");
-          await button.scrollIntoViewIfNeeded();
-          await expect.soft(button, `${cell}: I said it can be reached`).toBeInViewport({ ratio: 0.95 });
+          if (width === 844 && height === 390 && step >= 2) console.log("TABLET FIT", cell, JSON.stringify(bounds));
+          if (step >= 3 && bounds.cardBottom > bounds.viewBottom) await expect.soft(page.getByTestId("more-below"), `${cell}: More below signals hidden words`).toBeVisible();
+          expect.soft(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${cell}: root fixed`).toBe(0);
         }
     });
 

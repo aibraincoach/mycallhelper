@@ -90,7 +90,7 @@ for (const vp of [
     await expect(carefulCard).toContainText("They said:");
     await expect(carefulCard).toContainText("it will be cut off today");
     await expect(carefulCard).toContainText("Real companies don't rush you like this.");
-    await expect(carefulCard).toContainText("Don't give out any information. Ask who they are and say you'll call back.");
+    await expect(carefulCard).toContainText("Don't give out any information. Please ask who they are and say you'll call back.");
     const tag = page.getByTestId("note-tag-careful");
     await expect(tag).toHaveCount(1);
     await expect(tag).toHaveText("Be careful");

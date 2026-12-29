@@ -33,6 +33,8 @@ export type ListeningBar = {
    * shown; the bar says "Connecting…" and offers Cancel instead of Stop.
    */
   connecting?: boolean;
+  /** A real connection or microphone recovery is currently in progress. */
+  reconnecting?: boolean;
   /** True when the initial connection failed: clear the connecting bar so only the problem card shows. */
   connectFailed?: boolean;
   /** Cancel pressed while connecting: goes back to where the person came from. */
@@ -48,6 +50,8 @@ export type ListeningBar = {
    * words still come in then.
    */
   notHearing?: boolean;
+  /** No first check has returned within the existing waiting limit. */
+  notChecking?: boolean;
   /**
    * Slice 47: the text of the bar's hidden status line. Set to the problem's title when a
    * problem starts during Be careful or STOP (the card is not drawn then), and again when a
@@ -60,6 +64,10 @@ export type ListeningBar = {
    * and the time is frozen at stoppedElapsedMs.
    */
   stopped?: boolean;
+  /** The person ended the call; the saved-call transition may still be running. */
+  ended?: boolean;
+  /** Navigation from the ended-call header waits for its final check and save. */
+  onEndedNavigate?: (href: string) => void;
   stoppedElapsedMs?: number;
   /**
    * Issue 493: the warning level on the listening screen. Display closes when this rises.
