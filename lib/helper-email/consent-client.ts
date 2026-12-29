@@ -6,6 +6,7 @@ import {
   type HelperRecord,
 } from "@/lib/db";
 import { sessionFetch } from "@/lib/session/client";
+import { helperEmailLive } from "./display";
 
 /**
  * Issue 328 PR (2): the person's side of the confirmation. The invite goes out
@@ -130,6 +131,7 @@ export async function ensureHelperInvite(
   store: ConsentStore = dbStore,
   post: ConsentPost = defaultPost,
 ): Promise<void> {
+  if (!helperEmailLive()) return;
   let helper: HelperRecord | undefined;
   try {
     helper = await store.load();
@@ -144,6 +146,9 @@ export async function ensureHelperInvite(
 }
 
 async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string, expected: Pick<ConsentMatch, "ticket" | "checkedAt">): Promise<void> {
+  // Status-ticket renewal also reaches this path, and a queued invite may
+  // become disabled while waiting for the per-address lock.
+  if (!helperEmailLive()) return;
   let helper: HelperRecord | undefined;
   try {
     helper = await store.load();
@@ -152,6 +157,7 @@ async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string,
   }
   if (!helper || normEmail(helper.email) !== normEmail(email) ||
       helper.helperConsentTicket !== expected.ticket || helper.helperConsentCheckedAt !== expected.checkedAt) return;
+  if (!helperEmailLive()) return;
   const now = Date.now();
   const sameAddress = normEmail(helper.helperConsentEmail) === normEmail(email);
   if (sameAddress) {
@@ -170,6 +176,7 @@ async function inviteOnce(store: ConsentStore, post: ConsentPost, email: string,
       return;
     }
   }
+  if (!helperEmailLive()) return;
   const match = { email, ticket: helper.helperConsentTicket, checkedAt: helper.helperConsentCheckedAt };
   let status = 0;
   let answer: Record<string, unknown> = {};
