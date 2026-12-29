@@ -30,7 +30,7 @@
   .front { gap: var(--s-3); padding-bottom: calc(var(--v5-page-dock, 128px) + var(--s-2)); }
   .intro { gap: var(--s-2); }
   .intro h1 { font-size: var(--t-title); line-height: calc(34 / 26); }
-  .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; flex-direction: column-reverse; gap: var(--s-1); background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
+  .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; flex-direction: column-reverse; gap: var(--s-2); background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
   .example { margin-top: 0; }
   .exampleHead, .exampleBody { padding: var(--v5-card-padding); }
   .desktopWarning { display: none; }

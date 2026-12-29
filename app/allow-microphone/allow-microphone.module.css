@@ -2,12 +2,15 @@
 .small { font-size: var(--t-small); line-height: calc(24 / 17); color: var(--c-muted); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .blockedCard { scroll-margin-top: var(--s-1); }
+.actions .retryButton { display: grid; grid-template-columns: minmax(0, 1fr); }
+.retryButton::before { content: attr(data-retry-alt); visibility: hidden; grid-area: 1 / 1; }
+.retryLabel { grid-area: 1 / 1; }
 .notice { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-2); }
 .notice a { color: var(--c-accent); align-self: flex-start; }
 @media (min-width: 1024px) { .screen { padding-top: var(--s-3); } }
 @media (max-width: 599.98px) {
   .screen { padding-bottom: calc(var(--v5-page-dock, 128px) + var(--s-2)); gap: var(--s-2); }
-  .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; flex-direction: column-reverse; gap: var(--s-1); background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
+  .actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; flex-direction: column-reverse; gap: var(--s-2); background: var(--c-card); border-top: 1px solid var(--c-line); padding: var(--s-2) var(--v5-phone-gutter) calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (max-height: 599.98px) {

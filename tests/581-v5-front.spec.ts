@@ -55,6 +55,7 @@ for (const { width, height, step } of sizes) {
     await page.goto(APP);
     await expect(page.getByTestId("front-page")).toBeVisible();
     await shortLargeFit("front-page", "welcome-try-sample");
+    if (!before) await expect(page.getByTestId("more-below")).toHaveAttribute("data-shown", "true");
     await capture("front");
     if (!before && width === 1366) await page.screenshot({ path: info.outputPath("front-full-1366x768-100.png"), fullPage: true, animations: "disabled" });
     if (!before) {
@@ -65,11 +66,17 @@ for (const { width, height, step } of sizes) {
         const title = document.querySelector('[data-testid="front-page"] h1')!.getBoundingClientRect();
         const dock = document.querySelector<HTMLElement>('[data-v5-page-dock]')!;
         const edge = getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
-        return { titleBottom: title.bottom, cueTop: hint.top, cueBottom: hint.bottom, edge };
+        const tagged = [...document.querySelectorAll('[data-v5-warning-note]')].filter(note => note.getClientRects().length).map(note => note.getBoundingClientRect());
+        return { titleBottom: title.bottom, cueTop: hint.top, cueBottom: hint.bottom, edge,
+          noteAtEdge: tagged.some(note => note.bottom > edge - 64 && note.top < edge),
+          mode: (el as HTMLElement).dataset.mode,
+          gap: parseFloat(getComputedStyle(dock).gap), position: getComputedStyle(dock).position };
       });
       console.log("V5 front cue", width, height, step, fit);
       expect(fit.cueBottom).toBeCloseTo(fit.edge, 0);
       expect.soft(fit.titleBottom).toBeLessThanOrEqual(fit.cueTop);
+      if (fit.noteAtEdge) expect(fit.mode).toBe("row");
+      if (width < 600 && fit.position === "fixed") expect(fit.gap).toBe(16);
       if (width === 320) {
         await expect(cue).toHaveAttribute("data-no-dock-row", "true");
         expect(await page.locator("main.page").evaluate(el => getComputedStyle(el).clipPath)).not.toBe("none");
@@ -98,6 +105,7 @@ for (const { width, height, step } of sizes) {
     await capture("microphone");
     if (!before) {
       await expect(page.getByTestId("allow-continue")).toHaveText("Allow the microphone");
+      if (width === 390) await expect(page.getByTestId("allow-microphone-screen").locator('[data-v5-page-dock]')).toHaveCSS("gap", "16px");
       await expect(page.getByRole("button", { name: "Not now" })).toBeVisible();
       await expect(page.getByTestId("allow-prompt-sample")).toHaveCount(0);
       if (width === 320) {
@@ -124,6 +132,11 @@ for (const { width, height, step } of sizes) {
       expect(clearance.cardTop).toBeGreaterThanOrEqual(clearance.headerBottom);
       expect(clearance.firstLineTop).toBeGreaterThanOrEqual(clearance.headerBottom);
       expect(clearance.firstLineBottom).toBeLessThanOrEqual(height);
+      if (width === 320) {
+        const order = await page.getByTestId("allow-microphone-screen").evaluate(el => [...el.children].slice(0, 3).map(child => child.matches("h1") ? "heading" : child.hasAttribute("data-v5-card") ? "blocked" : child.hasAttribute("data-v5-page-dock") ? "actions" : "other"));
+        expect(order).toEqual(["heading", "blocked", "actions"]);
+        await expect(page.getByTestId("allow-microphone-screen").locator('[data-v5-page-dock] [data-v5-button]')).toHaveText(["Try again", "Not now"]);
+      }
     }
     await capture("microphone-blocked");
     await page.goto(`${APP}demo`);
@@ -167,4 +180,63 @@ test("V5 microphone Not now goes to the page that started it, direct fallback My
   await page.goto(`${APP}allow-microphone`);
   await page.getByRole("button", { name: "Not now" }).click();
   await expect(page).toHaveURL(/\/my-calls$/);
+});
+
+test("V5 front privacy suffix stays word-for-word in French and Spanish", async () => {
+  const { fr } = await import("../lib/i18n/fr");
+  const { es } = await import("../lib/i18n/es");
+  expect(fr.welcome.front.v5.privacyLine).toBe(`Gratuit. Aucune connexion. ${fr.welcome.front.privacyLine}`);
+  expect(es.welcome.front.v5.privacyLine).toBe(`Gratis. Sin iniciar sesión. ${es.welcome.front.privacyLine}`);
+});
+
+test("V5 microphone retry holds its blocked card and announces each denial before a grant", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await seedSettings(page, { textStep: 4, contrast: "normal" });
+  await page.addInitScript(() => {
+    const state = { requests: 0, stopped: 0, deny: () => {}, allow: () => {} };
+    (window as any).__micRetry = state;
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", { configurable: true, value: async () => {
+      state.requests++;
+      return new Promise((resolve, reject) => {
+        state.deny = () => reject(new DOMException("Test denied", "NotAllowedError"));
+        state.allow = () => resolve({ getTracks: () => [{ stop: () => { state.stopped++; } }] });
+      });
+    } });
+  });
+  await page.goto(`${APP}allow-microphone`);
+  const button = page.getByTestId("allow-continue");
+  await button.click();
+  await expect.poll(() => page.evaluate(() => (window as any).__micRetry.requests)).toBe(1);
+  await page.evaluate(() => (window as any).__micRetry.deny());
+  const message = page.getByTestId("allow-blocked");
+  await expect(message).toBeFocused();
+  await expect(button).toHaveText("Try again");
+  const firstMessage = await message.elementHandle();
+  const layout = await page.getByTestId("allow-microphone-screen").evaluate(el => [...el.children].slice(0, 3).map(child => ({ tag: child.tagName, height: child.getBoundingClientRect().height })));
+  await button.click();
+  await expect.poll(() => page.evaluate(() => (window as any).__micRetry.requests)).toBe(2);
+  await expect(button).toHaveText("Trying again…");
+  await expect(message).toBeVisible();
+  expect(await page.getByTestId("allow-microphone-screen").evaluate(el => [...el.children].slice(0, 3).map(child => ({ tag: child.tagName, height: child.getBoundingClientRect().height })))).toEqual(layout);
+  await page.evaluate(() => (window as any).__micRetry.deny());
+  await expect(message).toBeFocused();
+  await expect(message).toHaveAttribute("role", "alert");
+  expect(await firstMessage!.evaluate(el => el.isConnected)).toBe(false);
+  await expect(button).toHaveText("Try again");
+  const clearance = await message.evaluate(el => ({ top: el.getBoundingClientRect().top, header: document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect().bottom }));
+  expect(clearance.top).toBeGreaterThanOrEqual(clearance.header);
+  let listeningRequests = 0;
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/listening**", async route => { listeningRequests++; await hold; await route.continue().catch(() => {}); });
+  try {
+    await button.click({ noWaitAfter: true });
+    await expect.poll(() => page.evaluate(() => (window as any).__micRetry.requests)).toBe(3);
+    await expect(button).toHaveText("Trying again…");
+    await expect(message).toBeVisible();
+    await page.evaluate(() => (window as any).__micRetry.allow());
+    await expect.poll(() => listeningRequests).toBeGreaterThan(0);
+    expect(await page.evaluate(() => (window as any).__micRetry.stopped)).toBe(1);
+    expect(await page.evaluate(() => sessionStorage.getItem("mch.startIntent"))).not.toBeNull();
+  } finally { await page.close(); release(); }
 });

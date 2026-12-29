@@ -130,7 +130,7 @@ export const es: Messages = {
     front: {
       v5: {
         headline: "Ponga la llamada en altavoz. Escucharé y le diré si parece una estafa.",
-        privacyLine: "Gratis. Sin iniciar sesión. No guardo una grabación. Sus notas se guardan en su dispositivo.",
+        privacyLine: "Gratis. Sin iniciar sesión. No guardo ninguna grabación. Sus notas se guardan en su dispositivo.",
         startReal: "Iniciar una llamada real",
         example: "Llamada de ejemplo",
         exampleWarning: "No es una advertencia real. Esto es lo que vería en una llamada fraudulenta.",

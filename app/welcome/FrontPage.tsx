@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { markFirstVisitDone } from "@/lib/firstVisit";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart } from "@/lib/listening/sample-return";
 import { canListen, fixtureName, microphonePermission } from "@/lib/listening/audio-source";
+import { usePendingCallStart } from "@/lib/listening/use-pending-call-start";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { useT } from "@/lib/i18n/react";
 import { unbrokenNumbers } from "@/components/UnbrokenNumbers";
@@ -38,29 +39,27 @@ export function FrontPage() {
   const narrowBig = usePhoneBigText("(max-width: 359.98px)");
   const dock = usePinnedDock(true, narrowBig);
   const end = useRef<HTMLElement>(null);
-  const starting = useRef(false);
-  const active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const pendingStart = usePendingCallStart();
   const stats = [f.stats.fbi, f.stats.ftcPhone, f.stats.cafc];
   const notes = [v.n1, v.n2, v.n3, v.n4, v.n5];
   const times = ["0:09", "0:12", "0:31", "1:05", "1:22"];
   const maker = t.help.items.whoMade;
   const makerParts = maker.p2.split("holdoncheckfirst.org");
   const toSample = () => {
-    active.current = false;
+    pendingStart.cancel();
     markFirstVisitDone();
     primeDemoAudio();
     rememberSampleStart("/");
   };
   const start = async () => {
-    if (starting.current) return;
-    starting.current = true;
+    const press = pendingStart.begin();
+    if (!press) return;
     markFirstVisitDone();
     const fixture = process.env.NODE_ENV !== "production" ? fixtureName(window.location.search) : null;
-    if (fixture) { router.push(`/listening?audioSource=fixture:${fixture}`); return; }
-    if (!canListen()) { router.push("/problem?kind=e"); return; }
+    if (fixture) { if (pendingStart.finish(press)) router.push(`/listening?audioSource=fixture:${fixture}`); return; }
+    if (!canListen()) { if (pendingStart.finish(press)) router.push("/problem?kind=e"); return; }
     const permission = await microphonePermission();
-    if (!active.current) return;
+    if (!pendingStart.finish(press)) return;
     if (permission === "granted") {
       markStartIntent();
       router.push("/listening");

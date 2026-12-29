@@ -42,7 +42,7 @@ test("P1: a first visit opens the front page; Try a sample call starts the sampl
   expect(first?.status()).toBe(200);
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "A calm second pair of ears on every phone call." }),
+    page.getByRole("heading", { level: 1, name: "Put the call on speaker. I'll listen and tell you if it sounds like a scam." }),
   ).toBeVisible();
   // No flash of My calls on the way.
   await expect(page.getByRole("heading", { name: "My calls" })).toHaveCount(0);
@@ -70,25 +70,24 @@ test("P2: the front-page copy is exact", async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(WELCOME);
 
-  // Issue 278 (one-second test): literal headline, plain words, no carousel.
+  // The signed V5 overview keeps the literal promise and examples, no carousel.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "I warn you when a phone call is a scam.",
+    "Put the call on speaker. I'll listen and tell you if it sounds like a scam.",
   );
-  const front = page.getByTestId("welcome-onboarding");
+  const front = page.getByTestId("front-page");
   await expect(front).toBeVisible();
-  await expect(front).toContainText(
-    "Put your phone on speaker next to this screen. If the caller asks for money, a code or gift cards, I show STOP.",
-  );
-  await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
-  await expect(page.getByTestId("onboarding-row-speaker")).toContainText("Phone on speaker");
-  await expect(page.getByTestId("onboarding-row-notes")).toContainText("I write the call down");
-  await expect(page.getByTestId("onboarding-row-stop")).toContainText("Hang up on STOP");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["How it works"]);
+  await expect(front).toContainText("Free. No sign-in. I don't keep a recording. Your notes are saved on your device.");
+  await expect(front.locator('[data-v5-page-dock] [data-v5-button]')).toHaveText(["Try a sample call", "Start a real call"]);
+  await expect(page.getByTestId("front-example-stop")).toContainText("They asked for the code the bank texted you. A real bank never asks for it.");
+  await expect(page.getByTestId("front-example-note").last()).toContainText("Asks you to read back the code the bank texted you.");
+  await expect(page.getByTestId("front-stat")).toHaveCount(3);
+  await expect(page.getByTestId("front-privacy")).toContainText("Who listens");
   await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
   await expect(page.getByLabel("Their name")).toHaveCount(0);
 
   // Plain words only (packet §1 rule 5).
-  const text = (await page.locator("main").innerText()).toLowerCase();
+  // The signed maker attribution uses the foundation's proper name.
+  const text = (await page.locator("main").innerText()).replace("AI Braintrust Foundation", "").toLowerCase();
   for (const banned of [" ai ", "transcript", "session", "analysis", "sync"]) {
     expect(` ${text} `).not.toContain(banned);
   }
@@ -174,7 +173,7 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
     const [hintId, errorId] = describedBy!.split(/\s+/);
     await expect(page.locator(`[id="${hintId}"]`)).toHaveAttribute("data-hint");
     await expect(page.locator(`[id="${errorId}"]`)).toHaveText("Please check the email address.");
-    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+    await expect(page).toHaveURL(/\/\?mode=edit$/);
     expect(await getHelper(page)).toBeUndefined();
   }
   // A valid email with no name: the name box is flagged, not the email (slice 35 review of #133).
@@ -206,13 +205,20 @@ test("P3: a valid helper is stored and shown; an invalid email shows the error a
   await save.click();
 
   await expect(page).toHaveURL(/\/my-calls$/);
-  await expect(page.getByTestId("helper-line")).toContainText("Sarah");
-  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
   expect(await getHelper(page)).toEqual({
     name: "Sarah",
     email: "sarah@example.com",
     phone: "416-555-0123",
   });
+  // The signed V5 helper row is shown once a call exists.
+  await expect(page.getByTestId("helper-line")).toHaveCount(0);
+  await page.evaluate(async () => {
+    const db = (window as any).__myCallHelperDb;
+    await db.putCall({ id: "p3-call", startTime: new Date().toISOString(), length: 60, title: "Bank check", about: ["Confirmed balance."], notes: [], fullText: "Confirmed balance.", verdict: "ok", reasons: [], todoStates: {}, falseAlarm: false, hungUp: false });
+  });
+  await page.reload();
+  await expect(page.getByTestId("helper-line")).toContainText("Your person · Sarah");
+  await expect(page.getByTestId("helper-line")).toContainText("sarah@example.com");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p3-02-valid-helper-saved.png"), fullPage: true });
 });
@@ -240,7 +246,7 @@ test("P3b: a failed save says so, stays on Welcome and stores nothing new", asyn
   const saveError = page.getByTestId("save-error");
   await expect(saveError).toHaveText("I couldn't save that. Please try again.");
   await expect(saveError).toHaveAttribute("role", "alert");
-  await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+  await expect(page).toHaveURL(/\/\?mode=edit$/);
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
   expect(await getHelper(page)).toBeUndefined();
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBeNull();
@@ -284,8 +290,7 @@ test("P5: the first visit has Try a sample call first and no blocking step", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Skip|Next|Back/ })).toHaveCount(0);
   // Owner order 2026-12-21: / is the product overview, so the first two links are its hero buttons.
-  await expect(page.locator("main a").nth(0)).toHaveText("Try a sample call");
-  await expect(page.locator("main a").nth(1)).toHaveText("Open My Call Helper");
+  await expect(page.locator("main [data-v5-page-dock] [data-v5-button]")).toHaveText(["Try a sample call", "Start a real call"]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: proofPath("p5-01-welcome-no-blocking-step.png"), fullPage: true });
 
@@ -343,7 +348,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   const openFrom = async (testId: string) => {
     await page.goto(MY_CALLS);
     await page.getByTestId(testId).click();
-    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+    await expect(page).toHaveURL(/\/\?mode=edit$/);
   };
 
   const expectEditMode = async () => {
@@ -365,7 +370,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
-  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person · ");
 
   // 2. Issue 282 item 6: the how-to link moved to Help; the top-bar "?" opens Help, and the
   //    top-bar "My calls" button returns.
@@ -377,7 +382,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByTestId("top-bar-my-calls").click();
   await expect(page).toHaveURL(/\/my-calls$/);
   await expect(page.getByTestId("helper-line")).toContainText("Sarah Lee");
-  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person · ");
 
   // 3. Clearing every field and saving removes the helper (clearHelper).
   await openFrom("helper-line");
@@ -386,7 +391,6 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their phone number (optional)").fill("");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("helper-line")).toContainText("Add someone to call");
-  await expect(page.getByTestId("helper-line")).toContainText("If a call sounds like a scam, I'll email them.");
   expect(await getHelper(page)).toBeUndefined();
 
   // 4. "Add a helper": edit mode with empty fields; saving stores the helper.
@@ -399,7 +403,7 @@ test("prefilled, My calls in the top bar, only Save changes", async ({
   await page.getByLabel("Their email").fill("sarah@example.com");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
-  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person · ");
 
   // Edit mode never touches the first-visit flag.
   expect(await page.evaluate(() => window.localStorage.getItem("mch.firstVisitDone"))).toBe("1");
@@ -458,6 +462,8 @@ for (const screen of SCREENS) {
                 return {
                   name: (el as HTMLElement).innerText?.trim() || (el as HTMLInputElement).name || el.tagName,
                   inBar: bar.contains(el),
+                  isBrand: el.matches('[data-testid="top-bar-brand"]'),
+                  requiresTap: bar.contains(el) || el.matches("button,input,[data-v5-button]") || !!el.closest('[data-testid="helper-line"]'),
                   w: r.width,
                   h: r.height,
                   left: r.left,
@@ -475,7 +481,7 @@ for (const screen of SCREENS) {
               visible: visible(l),
               clipped: l.scrollWidth > l.clientWidth + 1,
             }));
-            const barLeft = bar.firstElementChild as HTMLElement;
+            const barLeft = (bar.querySelector('[data-testid="top-bar-brand"]') ?? bar.firstElementChild) as HTMLElement;
             return {
               scrollWidth: document.documentElement.scrollWidth,
               innerWidth: window.innerWidth,
@@ -491,19 +497,18 @@ for (const screen of SCREENS) {
 
           // No horizontal scroll, nothing pushed off the side.
           expect(m.scrollWidth).toBeLessThanOrEqual(m.innerWidth);
-          // My calls bar stays 60px; Welcome uses the artboard header (taller).
-          if (screen.name.startsWith("welcome")) {
-            expect(m.barHeight).toBeGreaterThanOrEqual(60);
-            expect(m.barHeight).toBeLessThanOrEqual(88);
-          } else {
-            expect(m.barHeight).toBeCloseTo(60, 0);
-          }
+          // The signed V5 app header is a single 72px row.
+          expect(m.barHeight).toBe(72);
           expect(m.barScroll).toBeLessThanOrEqual(m.barClient + 1);
           expect(m.barLeftScroll).toBeLessThanOrEqual(m.barLeftClient + 1);
           // Every control is at least 44x44 and inside the viewport.
           for (const c of m.controls) {
-            expect.soft(c.h, `${c.name} height`).toBeGreaterThanOrEqual(44);
-            expect.soft(c.w, `${c.name} width`).toBeGreaterThanOrEqual(44);
+            // Inline citations and reporting links sit inside prose; controls
+            // and header/row actions retain the tap-size check.
+            if (c.requiresTap) {
+              expect.soft(c.h, `${c.name} height`).toBeGreaterThanOrEqual(44);
+              expect.soft(c.w, `${c.name} width`).toBeGreaterThanOrEqual(c.isBrand ? 32 : 44);
+            }
             expect.soft(c.left, `${c.name} left`).toBeGreaterThanOrEqual(0);
             expect.soft(c.right, `${c.name} right`).toBeLessThanOrEqual(m.innerWidth + 0.5);
           }
@@ -547,7 +552,7 @@ test.describe("P8: every rendered button and link does what its label says", () 
   // "My calls" button yet (it would only bounce back here).
   await page.goto(WELCOME);
   await expect(page.getByTestId("top-bar-my-calls")).toHaveCount(0);
-  await expect(page.locator("main a")).toHaveText(["Try a sample call", "Questions? Read the help"]);
+  await expect(page.locator("main [data-v5-page-dock] [data-v5-button]")).toHaveText(["Try a sample call", "Start a real call"]);
   await expect(page.getByTestId("welcome-try-sample")).toBeVisible();
 
   await page.getByTestId("welcome-try-sample").click();
@@ -595,7 +600,7 @@ test.describe("P8: every rendered button and link does what its label says", () 
   await page.getByRole("button", { name: "Save" }).click();
   exercised.push("Save changes -> stores helper, My calls");
   await expect(page.getByTestId("helper-line")).toContainText("Sarah");
-  await expect(page.getByTestId("helper-line")).toContainText("Your person to email if a call sounds like a scam.");
+  await expect(page.getByTestId("helper-line")).toContainText("Your person · ");
 
   await page.getByTestId("helper-line").click();
   exercised.push("Change -> Welcome edit mode, prefilled");

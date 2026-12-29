@@ -135,7 +135,7 @@ export const fr: Messages = {
     front: {
       v5: {
         headline: "Mettez l'appel sur haut-parleur. J'écouterai et vous dirai si cela ressemble à une fraude.",
-        privacyLine: "Gratuit. Aucune connexion. Je ne garde pas d'enregistrement. Vos notes restent sur votre appareil.",
+        privacyLine: "Gratuit. Aucune connexion. Je ne garde pas d'enregistrement. Vos notes sont gardées sur votre appareil.",
         startReal: "Commencer un vrai appel",
         example: "Exemple d'appel",
         exampleWarning: "Ce n'est pas un vrai avertissement. Voici ce que vous verriez lors d'un appel frauduleux.",

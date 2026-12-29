@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AudioSourceError, openMicrophone } from "@/lib/listening/audio-source";
 import { useT } from "@/lib/i18n/react";
+import { usePendingCallStart } from "@/lib/listening/use-pending-call-start";
 import { markStartIntent } from "@/lib/listening/start-intent";
 import { Button } from "@/components/v5/Button";
 import { Card } from "@/components/v5/Card";
@@ -19,16 +20,13 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
   const n = t.privacyNotice;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [blocked, setBlocked] = useState(false);
+  const [denials, setDenials] = useState(0);
+  const blocked = denials > 0;
   const blockedRef = useRef<HTMLParagraphElement>(null);
-  const activeRef = useRef(true);
+  const pendingStart = usePendingCallStart();
   const narrowBig = usePhoneBigText("(max-width: 359.98px)");
   const dock = usePinnedDock(true, narrowBig);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    activeRef.current = true;
-    return () => { activeRef.current = false; };
-  }, []);
   useEffect(() => {
     if (!blocked || !blockedRef.current) return;
     const message = blockedRef.current;
@@ -43,23 +41,24 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
     if (rect.top < headerBottom || rect.bottom > bottom) {
       card.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
     }
-  }, [blocked, dock]);
+  }, [blocked, denials, dock]);
 
   const onContinue = async () => {
+    const press = pendingStart.begin();
+    if (!press) return;
     setBusy(true);
-    setBlocked(false);
     try {
       const source = await openMicrophone();
       source.stop();
-      if (!activeRef.current) return;
+      if (!pendingStart.finish(press)) return;
       markStartIntent();
       router.push("/listening");
     } catch (error) {
-      if (!activeRef.current) return;
+      if (!pendingStart.finish(press)) return;
       const kind = error instanceof AudioSourceError ? error.kind : "b";
       if (kind === "a") {
         setBusy(false);
-        setBlocked(true);
+        setDenials(count => count + 1);
         return;
       }
       router.push(`/problem?kind=${kind}`);
@@ -68,19 +67,29 @@ export function AllowMicrophoneScreen({ notNowHref = "/my-calls" }: { notNowHref
 
   const actions = (
     <div className={styles.actions} ref={dock} data-v5-page-dock="">
-      <Button kind="main" busyLabel={busy ? (blocked ? t.problems.tryingAgain : a.continue) : undefined} data-testid="allow-continue" onClick={() => void onContinue()}>{blocked ? t.problems.tryAgain : a.continue}</Button>
-      <Button kind="plain" onClick={() => { activeRef.current = false; router.push(notNowHref); }}>{t.welcome.notNow}</Button>
+      <Button kind="main" className={blocked ? styles.retryButton : undefined}
+        data-retry-alt={blocked ? (busy ? t.problems.tryAgain : t.problems.tryingAgain) : undefined}
+        busyLabel={busy ? (blocked ? <span className={styles.retryLabel}>{t.problems.tryingAgain}</span> : a.continue) : undefined}
+        data-testid="allow-continue" onClick={() => void onContinue()}>
+        {blocked ? <span className={styles.retryLabel}>{t.problems.tryAgain}</span> : a.continue}
+      </Button>
+      <Button kind="plain" onClick={() => { pendingStart.cancel(); router.push(notNowHref); }}>{t.welcome.notNow}</Button>
     </div>
   );
+
+  const blockedCard = blocked && <Card tone="plain" className={styles.blockedCard}>
+    <p key={denials} ref={blockedRef} tabIndex={-1} role="alert" data-testid="allow-blocked">{a.blocked}</p>
+  </Card>;
 
   return (
     <div className={styles.screen} data-v5-screen="" data-testid="allow-microphone-screen">
       {!narrowBig && <p className={styles.small}>{a.step}</p>}
       <h1>{a.v5.title}</h1>
+      {narrowBig && blocked && blockedCard}
       {narrowBig && actions}
       <p>{a.v5.lead}<strong>{a.lead.bold}</strong>{a.lead.after}</p>
       {narrowBig && <p className={styles.small}>{a.step}</p>}
-      {blocked && <Card tone="plain" className={styles.blockedCard}><p ref={blockedRef} tabIndex={-1} role="alert" data-testid="allow-blocked">{a.blocked}</p></Card>}
+      {!narrowBig && blocked && blockedCard}
       {!narrowBig && actions}
       <div ref={end} className={styles.notice} data-testid="allow-notice">
         <p className={styles.small} data-testid="allow-quiet-note">{n.sent}</p>
