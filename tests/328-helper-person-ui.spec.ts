@@ -435,9 +435,10 @@ test.describe("328 person side", () => {
     });
   });
 
-  // The fresh address receives the quiet disabled response with no contact key.
-  test.describe("help switch", () => {
-    test("Help omits the new Resend sentence even with a stored switch-on flag", async ({ page }) => {
+  // This release is deployed together with the production contact key. The
+  // Help wording is plain text, independent of each device's stored flag.
+  test.describe("help consent disclosure", () => {
+    test("Help shows the approved Resend sentence with and without a stored switch flag", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       // checkedAt now: My calls must not phone home and overwrite the switch.
       await seedHelper(page, {
@@ -449,13 +450,13 @@ test.describe("328 person side", () => {
       await waitForHydration(page);
       await page.getByTestId("help-q-recorded").click();
       await page.waitForTimeout(300);
-      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address so they can say yes");
+      await expect(page.getByTestId("help-a-recorded")).toContainText("To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.");
 
       await seedHelper(page, { name: "Sarah", email: CONSENT_MAIL, phone: "" });
       await page.goto("/help");
       await waitForHydration(page);
       await page.getByTestId("help-q-recorded").click();
-      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await expect(page.getByTestId("help-a-recorded")).toContainText("To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.");
     });
   });
 

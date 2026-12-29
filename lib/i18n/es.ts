@@ -709,9 +709,9 @@ export const es: Messages = {
       recorded: {
         q: "¿Se graba la llamada?",
         p1: "No guardo ninguna grabación. Solo escucho mientras esta página está abierta.",
-        p3: "Sus notas se guardan en este dispositivo, en este navegador y en ningún otro lugar. El navegador aún puede borrarlas, por ejemplo si borra el historial de navegación o si el dispositivo se queda sin espacio. Si agregó a una persona, mis correos a esa persona pueden citar la llamada. Esos correos pasan por una empresa llamada Resend.",
-        // Issue 328 PR (2), builder draft, not reviewed: English source in en.ts.
-        p4: "Para enviar estos correos uso un servicio llamado Resend. Guarda su dirección para que puedan decir que sí o dejar de recibir los correos en cualquier momento.",
+        p3: "Sus notas se guardan en este dispositivo, en este navegador y en ningún otro lugar. El navegador aún puede borrarlas, por ejemplo si borra el historial de navegación o si el dispositivo se queda sin espacio. Si agregó a una persona, mis correos a esa persona pueden citar la llamada.",
+        // Issue 328, PM reviewed 2026-12-28.
+        p4: "Para enviar estos correos uso un servicio llamado Resend. Guarda la dirección de correo de esa persona para que pueda decir que sí, o dejar de recibirlos en cualquier momento.",
         sayThisIntro: "Como escribo lo que se dice, cuando empiece una llamada le pediré que diga: ",
       },
       person: {

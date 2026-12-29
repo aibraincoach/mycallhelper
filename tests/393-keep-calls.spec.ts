@@ -11,7 +11,7 @@ import { openScripted, routeChecks, sampleReply, SARAH, say } from "./listening-
 const DESIGNER =
   "Your notes are saved on this device, in this browser, and nowhere else. The browser can still clear them, for example if you clear your browsing history or the device runs out of space.";
 const RESEND =
-  "If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.";
+  "If you've added a person, my emails to them can quote the call. To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.";
 
 const FIREFOX_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0";
@@ -111,6 +111,8 @@ test("Help shows the designer sentence and the Resend sentence right after it", 
   expect(at, "designer sentence is on Help").toBeGreaterThanOrEqual(0);
   const after = text.slice(at + DESIGNER.length).trimStart();
   expect(after.startsWith(RESEND), "Resend sentence follows the designer sentence").toBe(true);
+  expect(text.split(RESEND)).toHaveLength(2);
+  expect(text).not.toContain("Those emails go through a company called Resend.");
 });
 
 test("a scripted call asks 0 times while listening and after the call, then 1 time on My calls", async ({ page }) => {

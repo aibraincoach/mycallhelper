@@ -781,8 +781,8 @@ export const en = {
       recorded: {
         q: "Is it recorded?",
         p1: "I don't keep a recording. I only listen while this page is open.",
-        p3: "Your notes are saved on this device, in this browser, and nowhere else. The browser can still clear them, for example if you clear your browsing history or the device runs out of space. If you've added a person, my emails to them can quote the call. Those emails go through a company called Resend.",
-        /** Issue 328 PR (2), designer round 2 (d): only while the consent switch is on. */
+        p3: "Your notes are saved on this device, in this browser, and nowhere else. The browser can still clear them, for example if you clear your browsing history or the device runs out of space. If you've added a person, my emails to them can quote the call.",
+        /** Issue 328 PR (2), designer round 2 (d): ships with the Production contact key; independent of stored device state. */
         p4: "To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.",
         sayThisIntro: "Because I write down what is said, when a call starts I'll ask you to say: ",
       },

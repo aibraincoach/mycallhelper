@@ -155,8 +155,8 @@ for (const size of SIZES) {
     await expect(page.getByTestId("email-helper-blocked")).toBeVisible();
     await shot("call-blocked", page.getByTestId("email-helper-blocked"));
 
-    // Help: round 4 removes the new sentence, whether the stored switch says
-    // on or off. Show the existing Resend paragraph in both screenshots.
+    // Help: the approved plain sentence ships with the key and does not
+    // depend on a device's stored switch state. Show it in both screenshots.
     await page.evaluate(async () => {
       const db = (window as unknown as { __myCallHelperDb: any }).__myCallHelperDb;
       const h = await db.getHelper();
@@ -166,7 +166,7 @@ for (const size of SIZES) {
     await waitForHydration(page);
     if (size.width < 900) {
       await expect(page.getByTestId("help-a-recorded")).toBeVisible();
-      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await expect(page.getByTestId("help-a-recorded")).toContainText("To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.");
       await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-with");
       await page.evaluate(async () => {
@@ -177,12 +177,12 @@ for (const size of SIZES) {
       await page.reload();
       await waitForHydration(page);
       await expect(page.getByTestId("help-a-recorded")).toBeVisible();
-      await expect(page.getByTestId("help-a-recorded")).not.toContainText("It keeps their email address");
+      await expect(page.getByTestId("help-a-recorded")).toContainText("To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.");
       await page.getByTestId("help-a-recorded").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     } else {
       await expect(page.getByTestId("help-article")).toHaveAttribute("data-active", "recorded");
-      await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
+      await expect(page.getByTestId("help-article")).toContainText("To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.");
       await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-with");
       await page.evaluate(async () => {
@@ -193,7 +193,7 @@ for (const size of SIZES) {
       await page.reload();
       await waitForHydration(page);
       await expect(page.getByTestId("help-article")).toHaveAttribute("data-active", "recorded");
-      await expect(page.getByTestId("help-article")).not.toContainText("It keeps their email address");
+      await expect(page.getByTestId("help-article")).toContainText("To send these emails I use a service called Resend. It keeps their email address so they can say yes, or stop the emails at any time.");
       await page.getByTestId("help-article").getByText("Your notes are saved on this device", { exact: false }).evaluate((el) => { el.scrollIntoView({ block: "end" }); window.scrollBy(0, 90); });
       await shot("help-without");
     }
