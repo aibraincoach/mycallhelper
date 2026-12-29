@@ -26,7 +26,7 @@ Calgary, Alberta T3G 3R8, Canada.
 ### What I keep, and why
 On this device:
 - Your text size, contrast and language, so the app looks the way you set it.
-- Your saved calls, with every word that was written down, so you can read them again in My calls. The microphone hears both people on the call, so the other person's words are written down too.
+- Your saved calls, with every word that was written down, so you can read them again in My calls. The microphone can hear both people on the call, so the other person's words may be written down too.
 - The name, phone number and email of the person you add, so I can remind you to call them, and email them if a call sounds like a scam.
 
 **(live)** We need this information in order to protect you. We use this data to improve, and we use this data for ethical purposes only.
@@ -43,7 +43,7 @@ Your country or province is worked out from your internet connection, only to de
 **(live)** The sound goes to OpenAI, which turns it into words. The words go to Fireworks, or to OpenAI if Fireworks doesn't answer. Each company has its own rules about what it keeps. I also send OpenAI a random code for each time you open the app, so they can help stop misuse. The code doesn't say who you are.
 
 - Vercel runs this website. The words pass through our server there on their way, and it doesn't keep them.
-- If you add someone to call, Resend sends the emails, and that person receives them. An email holds the date and time of the call, the result, a few words from the call and the reasons. A summary email also holds the call's title.
+- If you add someone to call, Resend sends the emails, and that person receives them. An email about a call holds the date and time of the call, the result, a few words from the call and the reasons. A summary email also holds the call's title.
 - If you use Read aloud, your device or browser speaks the words. Some browsers use an online voice service for that.
 
 ### Where it goes
@@ -98,7 +98,7 @@ hello@holdoncheckfirst.org, ou 129 Hawkland Place NW, Calgary (Alberta) T3G 3R8,
 ### Ce que je garde, et pourquoi
 Sur cet appareil :
 - La taille du texte, le contraste et la langue, pour que l'application s'affiche comme vous l'avez choisi.
-- Vos appels enregistrés, avec tous les mots qui ont été notés, pour que vous puissiez les relire dans « My calls ». Le microphone entend les deux personnes de l'appel, donc les mots de l'autre personne sont notés aussi.
+- Vos appels enregistrés, avec tous les mots qui ont été notés, pour que vous puissiez les relire dans « My calls ». Le microphone peut entendre les deux personnes de l'appel, donc les mots de l'autre personne peuvent aussi être notés.
 - Le nom, le numéro de téléphone et le courriel de la personne que vous ajoutez, pour que je puisse vous rappeler de l'appeler, et lui écrire si un appel ressemble à une fraude.
 
 **(live)** Nous avons besoin de ces renseignements pour vous protéger. Nous utilisons ces données pour nous améliorer, et nous les utilisons à des fins éthiques seulement.
@@ -115,7 +115,7 @@ Votre pays ou votre province est déduit de votre connexion Internet, seulement 
 **(live)** Le son va à OpenAI, qui le transforme en mots. Les mots vont à Fireworks, ou à OpenAI si Fireworks ne répond pas. Chaque entreprise a ses propres règles sur ce qu'elle garde. J'envoie aussi à OpenAI un code aléatoire chaque fois que vous ouvrez l'application, pour qu'ils puissent aider à prévenir les abus. Le code ne dit pas qui vous êtes.
 
 - Vercel fait fonctionner ce site Web. Les mots passent par notre serveur chez Vercel en chemin, et il ne les garde pas.
-- Si vous ajoutez une personne à appeler, Resend envoie les courriels, et cette personne les reçoit. Un courriel contient la date et l'heure de l'appel, le résultat, quelques mots de l'appel et les raisons. Un courriel de résumé contient aussi le titre de l'appel.
+- Si vous ajoutez une personne à appeler, Resend envoie les courriels, et cette personne les reçoit. Un courriel au sujet d'un appel contient la date et l'heure de l'appel, le résultat, quelques mots de l'appel et les raisons. Un courriel de résumé contient aussi le titre de l'appel.
 - Si vous utilisez « Read aloud », votre appareil ou votre navigateur lit les mots à voix haute. Certains navigateurs utilisent pour cela un service de voix en ligne.
 
 ### Où vont ces renseignements
