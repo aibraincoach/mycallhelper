@@ -29,7 +29,8 @@ main.page:has(.v5-listening) { padding: 0; }
 .v5-warning-space, .advice, .v5-notes-column { min-width: 0; }
 .v5-warning-space h2 { font-size: var(--t-title); line-height: calc(34 / 26); }
 .v5-warning-space .v4-stop-head { display: flex; flex-direction: column; gap: var(--s-2); }
-.v5-warning-space .v4-stop-head:focus-visible { outline: 2px solid var(--c-card); outline-offset: 4px; box-shadow: none; }
+/* The heading receives focus from the app, and is outside the Tab order. */
+.v5-warning-space .v4-stop-head:focus { outline: none; box-shadow: none; }
 .v5-stop-hangup { font-size: var(--t-title); line-height: calc(34 / 26); }
 .v5-warning-space .reason { margin-top: var(--s-2); }
 .v5-warning-space .reason-why { margin-top: var(--s-1); }
@@ -63,8 +64,7 @@ main.page:has(.v5-listening) { padding: 0; }
 .v5-call-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-3); }
 .v5-stop-actions { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-2); }
 .v5-stop-actions .v5-call-link { margin-top: 0; }
-.v5-after-see { display: flex; align-items: center; min-height: var(--h-button-bar); }
-.v5-call-link.v5-stop-link.v5-late-summary-link { font-size: var(--t-body); line-height: 1.5; }
+.v5-call-link.v5-stop-link.v5-late-summary-link { display: flex; align-items: center; min-height: var(--h-button-bar); font-size: var(--t-body); line-height: 1.5; }
 .v5-end-actions { flex-direction: column; gap: var(--s-2); }
 .v5-end-slot, .v5-upper-slot { width: 100%; }
 .v5-end-slot > [data-v5-button] { display: grid; }

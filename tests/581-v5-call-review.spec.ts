@@ -161,3 +161,66 @@ for (const size of [{ width: 1366, height: 568 },{ width: 1024, height: 600 }]) 
     await expect(page.getByTestId("i-hung-up")).toBeInViewport({ ratio: 0.99 });
   });
 }
+
+for(const kind of ['check','c','f'] as const) {
+  test(`V5 announces both failed ${kind} retry presses`, async ({page}) => {
+    test.setTimeout(45_000);
+    await page.setViewportSize({width:390,height:844});
+    let failing=false;
+    await routeChecks(page,sampleReply);
+    await page.route('**/api/check',route=>failing?route.fulfill({status:503,body:'{"ok":false}'}):route.fallback());
+    await openScripted(page);
+    await say(page,SAMPLE_LINES[0]);
+    await say(page,SAMPLE_LINES[1]);
+    await expect(page.getByTestId('status-careful')).toBeVisible();
+    if(kind==='check'){
+      failing=true;await say(page,'Please tell me what my account number is.');
+    } else if(kind==='c') {
+      await page.evaluate(()=>{
+        Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+        window.__myCallHelperScriptConnect=()=>Promise.reject(new Error('fake reconnect rejected'));
+        window.__myCallHelperScript!.problem('c');
+      });
+    } else {
+      await page.evaluate(()=>window.__myCallHelperScript!.micStopped());
+    }
+    const status=kind==='check'?'Not checking':'Not listening';
+    await expect(page.getByTestId('listening-status')).toHaveText(status,{timeout:15000});
+    const retryStatus=page.getByTestId('listening-retry-status');
+    await expect(retryStatus).toHaveText('',{timeout:2000});
+    await retryStatus.evaluate(el=>{
+      (window as any).__retryAnnouncements=[];
+      new MutationObserver(()=>((window as any).__retryAnnouncements as string[]).push(el.textContent??'')).observe(el,{subtree:true,childList:true,characterData:true});
+    });
+    for(let press=1;press<=2;press++){
+      const button=page.getByTestId(kind==='check'?'not-checking-try-again':'not-hearing-try-again');
+      await expect(button).toBeVisible();
+      await button.click();
+      await expect.poll(()=>page.evaluate(status=>((window as any).__retryAnnouncements as string[]).filter(v=>v===status).length,status),{timeout:15000}).toBe(press);
+      await expect(retryStatus).toHaveText(status);
+      await expect(page.getByTestId('listening-status')).toHaveText(status);
+    }
+    expect(await page.evaluate(()=>((window as any).__retryAnnouncements as string[]).includes(''))).toBe(true);
+  });
+}
+
+for(const action of ['listening-try-again','start-again','stop-call','said-it'] as const) {
+  test(`V5 focus goes to the current heading when ${action} leaves the upper slot`, async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
+    await routeChecks(page,sampleReply);
+    await openScripted(page,{helper:SARAH,reminder:action==='said-it'});
+    await say(page,SAMPLE_LINES[0]);
+    await expect(page.getByTestId('note').last()).toBeVisible();
+    if(action==='listening-try-again') await page.evaluate(()=>window.__myCallHelperScript!.problem('d'));
+    if(action==='start-again') await page.evaluate(()=>window.__myCallHelperScript!.closed());
+    if(action==='stop-call') {await say(page,SAMPLE_LINES[4]);await expect(page.getByTestId('status-stop')).toBeVisible();}
+    const button=page.getByTestId(action);
+    await expect(button).toBeVisible();await page.waitForTimeout(650);await button.focus();
+    if(action==='stop-call') await page.getByTestId('false-alarm').evaluate(el=>(el as HTMLElement).click());
+    else await page.keyboard.press('Enter');
+    const card=page.getByTestId('tip-card');
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('heading')).toBeFocused();
+    await expect(page.getByTestId('stop-listening')).not.toBeFocused();
+  });
+}

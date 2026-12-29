@@ -24,6 +24,7 @@ export function TopBar() {
   const [hideName, setHideName] = useState(false);
   const [hideMark, setHideMark] = useState(false);
   const [wrapStatus, setWrapStatus] = useState(false);
+  const [splitRailTimer, setSplitRailTimer] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const wordsRef = useRef<HTMLSpanElement>(null);
   const fullSizeRef = useRef<HTMLSpanElement>(null);
@@ -62,12 +63,13 @@ export function TopBar() {
 
   const elapsed = listening ? (listening.stopped ? listening.stoppedElapsedMs ?? 0 : now - listening.startedAt) : 0;
   const reconnecting = listening?.connecting && listening.level !== "ok";
-  const checkProblem = listening?.problem === "d" && !listening?.notHearing;
+  const checkProblem = !listening?.notHearing && (listening?.notChecking || listening?.problem === "d");
   const status = listening?.connecting ? (reconnecting ? t.listening.v5.reconnecting : t.listening.connecting.line)
     : listening?.connectFailed || listening?.notHearing ? t.listening.v4.notListening
     : checkProblem ? t.listening.v4.notChecking : listening?.stopped ? t.listening.v4.stopped : null;
   const timerWord = listening?.sampleDemo ? t.topBar.sampleLong : t.topBar.listeningWord;
-  const timerText = `${timerWord.trimEnd()} ${formatElapsed(elapsed)}`;
+  const elapsedText = formatElapsed(elapsed);
+  const timerText = `${timerWord.trimEnd()} ${elapsedText}`;
   const headerText = status ?? timerText;
   const timerLabel = status ?? (listening?.problem ? spokenProblemElapsed(elapsed, t)
     : listening?.stopped ? spokenStoppedElapsed(elapsed, t)
@@ -99,6 +101,7 @@ export function TopBar() {
       setCompact(useShort);
       const fullDoesNotFit = brand + gap + otherLinks + size > available;
       const rail = pathname === "/listening" && window.matchMedia("(min-width: 640px) and (max-height: 499.98px)").matches;
+      setSplitRailTimer(rail && inCall && !status && brand > available);
       if (rail) {
         setCompact(!inCall && help + gap + full > available);
         setHideName(false);
@@ -152,7 +155,7 @@ export function TopBar() {
           <div className={styles.brand} role={status ? undefined : "timer"} aria-label={timerLabel}
             data-testid={listening?.connecting && !reconnecting ? "connecting-bar-label" : listening?.connectFailed && listening.level === "ok" ? "listening-status" : "listening-pill"} data-problem={listening?.problem ?? undefined} data-sample-demo={listening?.sampleDemo ? "true" : undefined}>
             {!hideMark && (checkProblem ? <NotHearingMark className={styles.statusMark} /> : mark)}
-            <span ref={timerRef} className={styles.wordmarkText} data-testid={status && !(listening?.connecting && !reconnecting) && !(listening?.connectFailed && listening.level === "ok") ? "listening-status" : undefined} data-problem={listening?.problem ?? undefined} aria-hidden="true">{status ?? <>{!hideName && `${timerWord.trimEnd()} `}<span data-testid="listening-timer">{formatElapsed(elapsed)}</span></>}</span>
+            <span ref={timerRef} className={styles.wordmarkText} data-testid={status && !(listening?.connecting && !reconnecting) && !(listening?.connectFailed && listening.level === "ok") ? "listening-status" : undefined} data-problem={listening?.problem ?? undefined} aria-hidden="true">{status ?? <>{!hideName && (splitRailTimer ? <>{timerWord.trimEnd().replace(/\s*·$/, "")}<br /></> : `${timerWord.trimEnd()} `)}<span data-testid="listening-timer">{elapsedText}</span></>}</span>
           </div>
         </>
       ) : (
@@ -162,6 +165,7 @@ export function TopBar() {
         </Link>
       )}
       <span role="status" aria-live="polite" aria-atomic="true" className="visually-hidden" data-testid="listening-problem-status">{liveStatus}</span>
+      <span role="status" aria-live="polite" aria-atomic="true" className="visually-hidden" data-testid="listening-retry-status">{inCall ? listening?.problemAnnouncement ?? "" : ""}</span>
       <nav className={styles.actions} aria-label={t.topBar.appName}>
         {!inCall && showCalls && <Link ref={callsRef} href="/my-calls" className={`${styles.action} ${styles.calls}`} data-testid="top-bar-my-calls">{t.topBar.myCalls}</Link>}
         {!inCall && <Link ref={helpRef} href="/help" onClick={event => onEndedLink(event, "/help")} className={styles.action} data-testid="top-bar-help">{t.help.label}</Link>}

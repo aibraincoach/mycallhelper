@@ -73,7 +73,7 @@ test("it is there from the first second, notes start under it, and one press bri
   await page.keyboard.press("Enter");
   await expect(card).toHaveCount(0);
   const tip = page.getByTestId("tip-card");
-  await expect(tip).toBeFocused();
+  await expect(tip.getByRole("heading")).toBeFocused();
   // At once, and nothing is announced.
   expect(await tip.evaluate((el) => [getComputedStyle(el).animationName, el.getAttribute("aria-live")])).toEqual(["none", "off"]);
   await expect(page.getByTestId("say-this-spoken")).toHaveCount(0);
