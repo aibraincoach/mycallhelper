@@ -126,10 +126,18 @@ export function trackEndingSave(
 }
 
 /** Claim before sending a request, even when two views open the same call. */
-export function claimEndingSummary(callId: string): boolean {
+export function claimEndingSummary(callId: string, explicit = false): boolean {
   const tracked = endingSaves.get(callId);
-  if (tracked?.result.status !== "saved" || tracked.result.summary !== "owed") return false;
-  tracked.result = { status: "saved", summary: "writing" };
+  if (!tracked) {
+    // A sample or an older explicit writing route may have no owed-summary
+    // entry. A normal saved-call opening must never create one.
+    if (!explicit) return false;
+    const result: EndingSaveResult = { status: "saved", summary: "writing" };
+    endingSaves.set(callId, { result, promise: Promise.resolve(result) });
+  } else {
+    if (tracked.result.status !== "saved" || tracked.result.summary !== "owed") return false;
+    tracked.result = { status: "saved", summary: "writing" };
+  }
   notify();
   return true;
 }

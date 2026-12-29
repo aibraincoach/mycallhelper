@@ -154,7 +154,7 @@ test.describe("345 back arrow", () => {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByTestId("try-sample-call"));
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -165,8 +165,9 @@ test.describe("345 back arrow", () => {
     await page.goto(`${APP}help`);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByRole("link", { name: "Try a sample call" }).first());
-    const back = page.getByTestId("top-bar-my-calls");
-    await expect(back).toHaveAttribute("aria-label", "Back");
+    const back = page.getByTestId("top-bar-back");
+    await expect(back).toHaveText("‹ Back");
+    await expect(back).toHaveAttribute("href", "/help");
     await back.click();
     await expect(page).toHaveURL(/\/help$/);
   });
@@ -187,7 +188,7 @@ test.describe("345 back arrow", () => {
     await driveToStop(page);
     await page.getByTestId("i-hung-up").click();
     await expect(page.getByTestId("call-summary")).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(APP);
   });
 
@@ -198,7 +199,7 @@ test.describe("345 back arrow", () => {
     await page.goto(APP);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByTestId("welcome-try-sample"));
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(APP);
   });
 
@@ -212,7 +213,7 @@ test.describe("345 back arrow", () => {
     await page.reload();
     await waitForHydration(page);
     // The reload empties the in-memory start, so the arrow falls back.
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -224,7 +225,7 @@ test.describe("345 back arrow", () => {
     await page.goto(MY_CALLS);
     await waitForHydration(page);
     await startSampleFrom(page, page.getByTestId("try-sample-call"));
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 
@@ -234,7 +235,7 @@ test.describe("345 back arrow", () => {
     await seedCall(page, "real-back-1", undefined);
     await page.goto(`${APP}call?id=real-back-1`);
     await waitForHydration(page);
-    await page.getByTestId("top-bar-my-calls").click();
+    await page.getByTestId("top-bar-back").click();
     await expect(page).toHaveURL(/\/my-calls$/);
   });
 });

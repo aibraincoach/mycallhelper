@@ -169,7 +169,7 @@ test.describe("378/379 unchecked", () => {
     await expect(page.getByText("No warning signs")).toHaveCount(0);
   });
 
-  test("378 while the summary is being written, only the writing state shows: no verdict card, no green tick", async ({ page }) => {
+  test("378 while the summary is being written, the held checking card shows without a green verdict", async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     let release: (() => void) | null = null;
@@ -181,9 +181,10 @@ test.describe("378/379 unchecked", () => {
     await page.goto(`${APP}call?id=writing-1&writing=1`);
     await waitForHydration(page);
     await expect(page.getByTestId("call-writing")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId("verdict-card")).toHaveCount(0);
+    await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "pending");
+    await expect(page.getByTestId("verdict-card")).toContainText("Checking this call");
     await expect(page.getByText("No warning signs")).toHaveCount(0);
-    await expect(page.getByText(UNCHECKED_HEADING)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: UNCHECKED_HEADING })).toHaveCount(0);
     // The writing line can show before the summary request is in flight.
     await expect.poll(() => release !== null, { timeout: 10_000 }).toBe(true);
     // Let the summary fail: the call ends unchecked, not green.

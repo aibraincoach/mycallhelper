@@ -863,6 +863,11 @@ for (const renameTiming of ["while held", "just before completion"] as const) {
     await expect(email).toHaveAttribute("aria-disabled", "true");
     await read.press("Enter");
     await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toBeVisible();
+    const gap = await read.evaluate(el => {
+      const reason = document.getElementById(el.getAttribute("aria-describedby")!)!;
+      return reason.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+    });
+    expect(gap).toBeCloseTo(13, 0); // 5px focus ring plus 8px clear.
     await page.screenshot({ path: info.outputPath(renameTiming === "while held" ? "more-writing-phone.png" : "more-writing-laptop.png") });
     await page.getByTestId("change-name").click();
     const name = renameTiming === "while held" ? "My own name during the summary" : "My own name before completion";
@@ -887,7 +892,7 @@ for (const renameTiming of ["while held", "just before completion"] as const) {
     await expect(more).toHaveAttribute("aria-expanded", "true");
     await expect(read).not.toHaveAttribute("aria-disabled", "true");
     await expect(email).not.toHaveAttribute("aria-disabled", "true");
-    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toHaveCount(0);
     expect((await more.boundingBox())!.y).toBeCloseTo(position!.y, 0);
     expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).title, id)).toBe(name);
     await page.keyboard.press("Escape");
@@ -976,15 +981,20 @@ for (const size of [{ width: 768, height: 1024 }, { width: 1366, height: 768 }])
     const saving = await measure();
     expect(saving.scroll).toBe(0);
     expect(saving.firstWords).not.toBeNull();
+    await page.getByTestId("call-more").click();
+    await page.getByTestId("menu-read-aloud").press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "I'm still saving this call. Please try again in a moment." })).toBeVisible();
     await page.evaluate(() => (window as any).__releaseSaves());
     await expect.poll(() => posts).toBe(1);
     await expect(page.getByTestId("transcript-save-line")).toHaveCount(0);
     await expect(page.getByTestId("call-more")).toBeVisible();
     await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "pending");
+    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toBeVisible();
     const writing = await measure();
     release();
     await expect(page.getByTestId("call-title")).toHaveText("Doctor");
     await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "ok");
+    await expect(page.getByRole("status").filter({ hasText: "I'm still writing the summary. Please try again in a moment." })).toHaveCount(0);
     const result = await measure();
     console.log("CALM FIXED", size.width, JSON.stringify({ saving, writing, result }));
     expect(writing).toEqual(saving);
@@ -993,7 +1003,8 @@ for (const size of [{ width: 768, height: 1024 }, { width: 1366, height: 768 }])
   });
 }
 
-test("V5 a two-line summary title guards moved tabs and keeps the words in place", async ({ page }) => {
+for (const explicit of [false, true]) {
+test(`V5 a two-line summary title guards moved tabs and keeps the words in place (${explicit ? "Open now" : "My calls"})`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await routeChecks(page, sampleReply);
   let release!: () => void;
@@ -1010,9 +1021,14 @@ test("V5 a two-line summary title guards moved tabs and keeps the words in place
   await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
   await page.getByTestId("stop-listening").click();
   await expect(page.getByTestId("after-card")).toBeVisible();
-  await page.getByTestId("top-bar-brand").click();
-  await expect(page).toHaveURL(/\/my-calls$/);
-  await page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`)).click();
+  if (explicit) {
+    await page.waitForTimeout(650);
+    await page.getByTestId("after-open").click();
+  } else {
+    await page.getByTestId("top-bar-brand").click();
+    await expect(page).toHaveURL(/\/my-calls$/);
+    await page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`)).click();
+  }
   await expect(page.getByTestId("call-writing")).toBeVisible();
   const full = page.getByRole("button", { name: "Everything said", exact: true });
   await full.click();
@@ -1057,27 +1073,178 @@ test("V5 a two-line summary title guards moved tabs and keeps the words in place
   await page.getByRole("button", { name: "Summary", exact: true }).click();
   await expect(page.getByRole("button", { name: "Summary", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
+}
 
-test("V5 Open now retains the full Writing screen", async ({ page }, info) => {
+for (const scenario of [
+  { width: 390, height: 844, step: 0, exit: "countdown" },
+  { width: 320, height: 568, step: 4, exit: "countdown" },
+  { width: 1366, height: 768, step: 0, exit: "countdown" },
+  { width: 390, height: 844, step: 0, exit: "open" },
+  { width: 390, height: 844, step: 0, exit: "late-stop" },
+] as const) {
+  test(`V5 explicit ${scenario.exit} opens the saved page from its first frame at ${scenario.width}`, async ({ page }, info) => {
+    test.setTimeout(45_000);
+    await page.setViewportSize({ width: scenario.width, height: scenario.height });
+    const { seedSettings } = await import("./helpers");
+    await seedSettings(page, { textStep: scenario.step, contrast: "normal" });
+    await routeChecks(page, sampleReply);
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let posts = 0;
+    await page.route("**/api/summary", async route => {
+      posts++;
+      await held;
+      await route.fulfill({ json: { ok: true, title: "Doctor", about: ["Complete call."], verdict: "ok", reasons: [], todo: [] } });
+    });
+    let releaseCheck!: () => void;
+    if (scenario.exit === "late-stop") {
+      const check = new Promise<void>(resolve => { releaseCheck = resolve; });
+      await page.route("**/api/check", async route => {
+        if (String(route.request().postDataJSON()?.text).includes("Read me the code")) await check;
+        await route.fallback();
+      });
+    }
+    await openScripted(page);
+    const id = (await page.evaluate(() => sessionStorage.getItem("mch.activeCall")))!;
+    await say(page, SAMPLE_LINES[0]);
+    await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
+    if (scenario.exit === "late-stop") {
+      await say(page, SAMPLE_LINES[4]);
+      await holdSaveCompletion(page);
+    }
+    await page.evaluate(phone => {
+      const first = { observed: false, bad: false };
+      (window as any).__explicitFirstFrame = first;
+      new MutationObserver(() => {
+        const root = document.querySelector('[data-testid="call-summary"]');
+        const writing = document.querySelector('[data-testid="call-writing"]');
+        if (!root && !writing) return;
+        first.observed = true;
+        if (!root || !root.querySelector('[data-testid="call-more"]') || !root.querySelector('[data-testid="call-title"]') ||
+            !root.querySelector('[data-testid="call-facts"]') || !root.querySelector('[data-testid="verdict-card"]') ||
+            (phone && !root.querySelector('[data-testid="saved-call-navigation"]'))) first.bad = true;
+      }).observe(document.body, { childList: true, subtree: true });
+    }, scenario.width < 600);
+    await page.getByTestId("stop-listening").click();
+    await expect(page.getByTestId("after-card")).toBeVisible();
+    if (scenario.exit === "late-stop") {
+      releaseCheck();
+      await expect(page.getByTestId("status-stop")).toBeVisible();
+      await page.waitForTimeout(650);
+      await page.getByTestId("after-see").click();
+    } else if (scenario.exit === "open") {
+      await page.waitForTimeout(650);
+      await page.getByTestId("after-open").click();
+    }
+    await expect(page.getByTestId("call-writing")).toHaveText("Writing your summary…", { timeout: 15000 });
+    await expect(page.getByTestId("summary-spinner")).toHaveCount(0);
+    await expect(page.getByTestId("call-more")).toBeVisible();
+    await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", scenario.exit === "late-stop" ? "stop" : "pending");
+    await expect(page.getByTestId("call-writing")).toHaveAttribute("role", "status");
+    expect(await page.evaluate(() => (window as any).__explicitFirstFrame)).toEqual({ observed: true, bad: false });
+    if (scenario.exit === "countdown") await page.screenshot({ path: info.outputPath(`explicit-writing-${scenario.width}x${scenario.height}-${100 + scenario.step * 25}.png`) });
+    if (scenario.exit === "late-stop") {
+      expect(posts).toBe(0);
+      await page.evaluate(() => (window as any).__releaseSaves());
+    }
+    await expect.poll(() => posts).toBe(1);
+    if (scenario.exit === "open") {
+      await page.getByTestId("top-bar-brand").click();
+      await expect(page).toHaveURL(/\/my-calls$/);
+      await page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`)).click();
+      await expect(page.getByTestId("call-writing")).toBeVisible();
+      expect(posts).toBe(1);
+    }
+    release();
+    await expect(page.getByTestId("call-title")).toHaveText("Doctor");
+    await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", scenario.exit === "late-stop" ? "stop" : "ok");
+    expect(posts).toBe(1);
+  });
+}
+
+test("V5 sample slow save, rename and Try again keeps the name and one summary request on reopen", async ({ page }, info) => {
+  test.setTimeout(55_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await routeChecks(page, sampleReply);
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
+  let posts = 0;
   await page.route("**/api/summary", async route => {
+    posts++;
     await held;
-    await route.fulfill({ json: { ok: true, title: "Doctor", about: ["A calm call."], verdict: "ok", reasons: [], todo: [] } });
+    await route.fulfill({ json: { ok: true, title: "Model sample name", about: ["Practice words."], verdict: "stop", reasons: [], todo: [] } });
   });
-  await openScripted(page);
-  await say(page, SAMPLE_LINES[0]);
-  await expect(page.getByTestId("tip-card").getByRole("heading")).toHaveText("No warning signs yet");
-  await page.getByTestId("stop-listening").click();
+  await page.goto("/listening?demoSample=1&audioSource=script");
+  await page.getByTestId("listening-pill").waitFor();
+  await page.waitForFunction(() => !!(window as any).__myCallHelperScript);
+  const id = (await page.evaluate(() => sessionStorage.getItem("mch.activeCall")))!;
+  await say(page, SAMPLE_LINES[0]); await say(page, SAMPLE_LINES[4]);
+  await expect(page.getByTestId("status-stop")).toBeVisible();
+  await holdSaveCompletion(page);
+  await page.getByTestId("i-hung-up").click();
   await expect(page.getByTestId("after-card")).toBeVisible();
   await page.waitForTimeout(650);
   await page.getByTestId("after-open").click();
+  await expect(page.getByTestId("practice-bar")).toBeVisible();
+  await expect(page.getByTestId("summary-save-retry")).toBeVisible({ timeout: 15000 });
+  await page.getByTestId("call-more").click();
+  await page.getByTestId("change-name").click();
+  await page.getByTestId("call-title-input").fill("My practice name");
+  // Restore the hook for new writes so the name can commit while the
+  // ending save still awaits its original held notifications.
+  await page.evaluate(() => (window as any).__restoreSaveNotifications());
+  await page.getByTestId("call-title-save").click();
+  await expect(page.getByTestId("call-title")).toHaveText("My practice name");
+  await expect(page.getByTestId("summary-save-status")).toContainText("still saving");
+  await page.evaluate(() => (window as any).__releaseSaves());
+  await page.getByTestId("summary-save-retry").click();
+  await expect(page.getByTestId("call-writing")).toHaveText("Writing your summary…");
+  await expect(page.getByTestId("practice-bar")).toContainText("That was a practice call");
+  await expect(page.getByTestId("call-more")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("sample-writing-390x844-100.png") });
+  await expect.poll(() => posts).toBe(1);
+  await page.getByTestId("top-bar-brand").click();
+  await expect(page).toHaveURL(/\/my-calls$/);
+  const row = page.getByTestId("call-row").and(page.locator(`[href="/call?id=${id}"]`));
+  await row.click();
   await expect(page.getByTestId("call-writing")).toBeVisible();
-  await expect(page.getByTestId("summary-spinner")).toBeVisible();
-  await expect(page.getByTestId("call-more")).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("full-writing-open-now.png") });
+  await expect(page.getByTestId("call-title")).toHaveText("My practice name");
   release();
-  await expect(page.getByTestId("call-title")).toHaveText("Doctor");
+  await expect(page.getByTestId("call-writing")).toHaveCount(0);
+  await expect(page.getByTestId("call-title")).toHaveText("My practice name");
+  expect(await page.evaluate(async id => (await (window as any).__myCallHelperDb.getCall(id)).title, id)).toBe("My practice name");
+  expect(posts).toBe(1);
+  await page.getByTestId("top-bar-brand").click();
+  await row.click();
+  await expect(page.getByTestId("call-title")).toHaveText("My practice name");
+  expect(posts).toBe(1);
 });
+
+for (const [lang, defaultName] of [["fr", "Appel d'exemple"], ["es", "Llamada de ejemplo"]] as const) {
+  test(`V5 sample summary compares the default title in the call's ${lang} language`, async ({ page }) => {
+    let posts = 0;
+    await page.route("**/api/summary", route => {
+      posts++;
+      return route.fulfill({ json: { ok: true, title: "Model name", about: ["Practice words."], verdict: "ok", reasons: [], todo: [] } });
+    });
+    await page.goto("/my-calls");
+    await page.evaluate(async ({ lang, defaultName }) => {
+      const db = (window as any).__myCallHelperDb;
+      const base = { startTime: new Date().toISOString(), length: 60, fullText: "Sample words", about: [], notes: [], reasons: [],
+        verdict: "ok", todoStates: {}, falseAlarm: false, hungUp: true, demo: true, lang };
+      await db.putCall({ ...base, id: "default-sample", title: defaultName });
+      await db.putCall({ ...base, id: "named-sample", title: "My practice name" });
+    }, { lang, defaultName });
+    await page.goto("/call?id=default-sample&writing=1");
+    await expect(page.getByTestId("call-title")).toHaveText("Model name");
+    await page.goto("/call?id=named-sample&writing=1");
+    await expect(page.getByTestId("call-writing")).toHaveCount(0);
+    await expect.poll(() => posts).toBe(2);
+    await expect(page.getByTestId("call-title")).toHaveText("My practice name");
+    await expect.poll(() => page.evaluate(async () => (await (window as any).__myCallHelperDb.getCall("named-sample")).about.length)).toBe(1);
+    expect(await page.evaluate(async () => (await (window as any).__myCallHelperDb.getCall("named-sample")).title)).toBe("My practice name");
+    await page.goto("/call?id=named-sample");
+    await expect(page.getByTestId("call-title")).toHaveText("My practice name");
+    expect(posts).toBe(2);
+  });
+}

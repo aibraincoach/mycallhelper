@@ -137,7 +137,7 @@ export function CallScreen() {
   const [summaryCompletionNotice, setSummaryCompletionNotice] = useState("");
   const [wordsFailureNotice, setWordsFailureNotice] = useState("");
   const heldResult = useRef<{ id: string | null; held: boolean }>({ id, held: false });
-  const inlineArrival = useRef<{ id: string | null; seen: boolean; completed: boolean }>({ id, seen: false, completed: false });
+  const inlineArrival = useRef<{ id: string | null; seen: boolean; sequence: number }>({ id, seen: false, sequence: 0 });
   const sampleDockRef = useRef<HTMLDivElement>(null);
   const summaryEndRef = useRef<HTMLSpanElement>(null);
   const [sampleDockHeight, setSampleDockHeight] = useState(0);
@@ -157,7 +157,7 @@ export function CallScreen() {
   const [reading, setReading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuNotices, setMenuNotices] = useState<Partial<Record<"read" | "email", string>>>({});
+  const [menuNotices, setMenuNotices] = useState<Partial<Record<"read" | "email", boolean>>>({});
   const menuReadReasonId = useId();
   const menuEmailReasonId = useId();
   const closeMenu = () => {
@@ -442,8 +442,9 @@ export function CallScreen() {
       // The wait and fresh read can both outlive another view's claim.
       // A tracked real call must still own "owed" at the actual send.
       const trackedSummary = hasEndingSave(id);
-      if ((trackedSummary && !claimEndingSummary(id)) ||
-          (!trackedSummary && initiallyTracked && !record.demo)) {
+      if ((!trackedSummary && initiallyTracked && !record.demo) ||
+          (!trackedSummary && record.about.length > 0 && !record.summaryFailed) ||
+          !claimEndingSummary(id, explicit)) {
         finish();
         return;
       }
@@ -469,7 +470,7 @@ export function CallScreen() {
       } catch {
         await markSummaryFailed(id).catch(() => {});
       } finally {
-        if (trackedSummary) finishEndingSummary(id);
+        finishEndingSummary(id);
       }
       if (!cancelled) await refresh(id).catch(() => {});
       finish();
@@ -653,20 +654,24 @@ export function CallScreen() {
   const summaryBusy = !!id && (awaitingTrackedSummary || (!slowSaveFailed && !wordsFailed &&
     (writing || (normalSaveSettled && endingSave.summary === "owed" && summaryStarted.current !== id) ||
       (!!call && helperReady && writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed))));
-  // Explicit Open now/countdown retains the full writing screen. When a
-  // normal saved-call view owes a summary, keep its transcript and navigation.
-  const inlineWriting = summaryBusy && !writingParam && saveRetryId !== id && endingSave.summary !== "none";
-  const showWriting = summaryBusy && !inlineWriting;
+  // All summary entry routes use the saved-call layout, including countdown,
+  // Open now, See the summary, and a slow-save retry.
+  const inlineWriting = summaryBusy;
   const currentVerdict = call ? shownVerdict(call) : endingSave.status !== "saved" ? shownVerdict(endingSave.outcome) : "ok";
   if (heldResult.current.id !== id) heldResult.current = { id, held: false };
-  if (!showWriting && !call?.demo && currentVerdict === "ok" && (pendingWords || summaryBusy)) {
+  if (call && !call.demo && currentVerdict === "ok" && (pendingWords || summaryBusy)) {
     heldResult.current.held = true;
   }
-  if (inlineArrival.current.id !== id) inlineArrival.current = { id, seen: false, completed: false };
+  if (inlineArrival.current.id !== id) inlineArrival.current = { id, seen: false, sequence: 0 };
   if (inlineWriting && call) inlineArrival.current.seen = true;
-  if (inlineArrival.current.seen && !summaryBusy && finalSummaryReadId === id) inlineArrival.current.completed = true;
+  if (inlineArrival.current.seen && !summaryBusy) {
+    inlineArrival.current.seen = false;
+    // A save timeout has not produced a summary. Its Try again action is
+    // available immediately; only an actual final record can move the title.
+    if (finalSummaryReadId === id) inlineArrival.current.sequence++;
+  }
   const warningGuard = useCallActionGuard(summaryRef, heldResult.current.held && currentVerdict !== "ok",
-    inlineArrival.current.completed ? id : null);
+    inlineArrival.current.sequence ? `${id}:${inlineArrival.current.sequence}` : null);
   useEffect(() => {
     setWordsFailureNotice(wordsFailed ? s.wordsSaveFailed : "");
   }, [id, wordsFailed, s.wordsSaveFailed]);
@@ -708,7 +713,7 @@ export function CallScreen() {
       root.style.removeProperty("--v5-sample-dock");
       root.style.removeProperty("scroll-padding-bottom");
     };
-  }, [call?.demo, showWriting, wideLayout]);
+  }, [call?.demo, helperReady, wideLayout]);
 
   // No id, or an id this device doesn't have: say so at once (the helper record isn't needed).
   if (!id) return <CallNotFound />;
@@ -735,7 +740,7 @@ export function CallScreen() {
   </Card>;
 
   const normalPending = pendingWords && !writingParam && !slowSaveFailed && saveRetryId !== id;
-  if (normalPending && !call) {
+  if (normalPending && call === null) {
     const shown = shownVerdict(endingSave.outcome);
     const warning = verdictCopy(endingSave.outcome, t);
     return <div className={styles.summary} data-v5-screen="" data-testid="call-summary">
@@ -748,14 +753,7 @@ export function CallScreen() {
     </div>;
   }
 
-  const writingView = <div className={styles.writing} data-v5-screen="" data-testid="call-writing" role="status">
-    <p>{s.writing}</p>
-    {!inlineWriting && <p className="spinner" aria-hidden data-testid="summary-spinner">…</p>}
-  </div>;
-  if (showWriting) return writingView;
-  // The normal saved-call view begins with its own navigation and result
-  // card. Avoid flashing the separate writing screen during the first read.
-  if (inlineWriting && call === undefined) return null;
+  const writingView = <div className={styles.writing} data-testid="call-writing" role="status"><p>{s.writing}</p></div>;
 
 
   const slowSaveMessage = <div data-testid="summary-failed">
@@ -794,8 +792,8 @@ export function CallScreen() {
   // when the stored verdict is "ok"; a saved warning always shows.
   const silent = !summaryBusy && !incompleteWords && shown === "ok" && heardNothing(call);
   // Issue 378: words heard, but neither a check nor the summary answered: the white
-  // "I couldn't check this call" card, never the green "No warning signs". While the summary
-  // is being written (showWriting returns above), no verdict card shows at all.
+  // "I couldn't check this call" card, never the green "No warning signs".
+  // While writing, the held checking card shows instead.
   const unchecked = (wordsFailed && shown === "ok") || uncheckedCall(call, summaryBusy);
   // A check answered, then later words were not checked, and the summary failed.
   const partly = partlyChecked(call, summaryBusy);
@@ -838,8 +836,10 @@ export function CallScreen() {
   const emailBlocked = wordsFailed ? s.menuLostEmailReason : pendingWords ? s.menuSavingReason : summaryBusy ? s.menuWritingReason : null;
   const emailItemVisible = !call.demo && helperCanEmail && !summaryEmailSent && emailLive && !refusal &&
     (!!emailBlocked || (!silent && !unchecked && !partly));
-  const menuNotice = (item: "read" | "email", reason: string) =>
-    setMenuNotices(notices => ({ ...notices, [item]: reason }));
+  const readNotice = menuNotices.read && readBlocked;
+  const emailNotice = menuNotices.email && emailBlocked;
+  const menuNotice = (item: "read" | "email") =>
+    setMenuNotices(notices => ({ ...notices, [item]: true }));
   const moreMenu = !editingTitle ? (
             <div className={styles.moreWrap} ref={menuRef}>
               <button
@@ -865,9 +865,9 @@ export function CallScreen() {
                     className={styles.menuItem}
                     data-call-action="menu-read-aloud" data-testid="menu-read-aloud"
                     aria-disabled={!!readBlocked || undefined}
-                    aria-describedby={menuNotices.read ? menuReadReasonId : undefined}
+                    aria-describedby={readNotice ? menuReadReasonId : undefined}
                     onClick={() => {
-                      if (readBlocked) { menuNotice("read", readBlocked); return; }
+                      if (readBlocked) { menuNotice("read"); return; }
                       toggleReadAloud();
                       closeMenu();
                       moreRef.current?.focus();
@@ -875,7 +875,7 @@ export function CallScreen() {
                   >
                     {reading ? s.stopReading : s.readAloud}
                   </button>
-                  <p id={menuReadReasonId} role="status" aria-atomic="true" className={menuNotices.read ? styles.menuReason : "visually-hidden"}>{menuNotices.read}</p>
+                  <p id={menuReadReasonId} role="status" aria-atomic="true" className={readNotice ? styles.menuReason : "visually-hidden"}>{readNotice}</p>
                   <button
                     type="button"
                     role="menuitem"
@@ -898,10 +898,10 @@ export function CallScreen() {
                       data-call-action="email-helper" data-testid="email-helper"
                       disabled={emailSending}
                       aria-disabled={!!emailBlocked || undefined}
-                      aria-describedby={menuNotices.email ? menuEmailReasonId : undefined}
+                      aria-describedby={emailNotice ? menuEmailReasonId : undefined}
                       aria-busy={emailSending || undefined}
                       onClick={() => {
-                        if (emailBlocked) { menuNotice("email", emailBlocked); return; }
+                        if (emailBlocked) { menuNotice("email"); return; }
                         void sendSummaryEmail();
                       }}
                     >
@@ -911,7 +911,7 @@ export function CallScreen() {
                           ? t.helperEmail.sendFailed
                           : t.helperEmail.sendLabel(helperName)}
                     </button>
-                    <p id={menuEmailReasonId} role="status" aria-atomic="true" className={menuNotices.email ? styles.menuReason : "visually-hidden"}>{menuNotices.email}</p>
+                    <p id={menuEmailReasonId} role="status" aria-atomic="true" className={emailNotice ? styles.menuReason : "visually-hidden"}>{emailNotice}</p>
                   </> : null}
                   <div className={styles.menuRule} role="separator" />
                   <button

@@ -83,7 +83,7 @@ test("a sample call opens without the add-person line when the helper read fails
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
-test("a failed helper read still shows the writing screen until the summary finishes", async ({ page }) => {
+test("a failed helper read still shows the saved page and writing line until the summary finishes", async ({ page }) => {
   let releaseSummary!: () => void;
   const held = new Promise<void>((resolve) => { releaseSummary = resolve; });
   await page.route("**/api/summary", async (route) => {
@@ -97,6 +97,8 @@ test("a failed helper read still shows the writing screen until the summary fini
   await failHelperReads(page);
   await page.goto(`${APP}call?id=${CALL.id}&writing=1`);
   await expect(page.getByTestId("call-writing")).toContainText("Writing your summary…");
+  await expect(page.getByTestId("call-more")).toBeVisible();
+  await expect(page.getByTestId("verdict-card")).toHaveAttribute("data-verdict", "stop");
   releaseSummary();
   await expect(page.getByTestId("call-title")).toHaveText(CALL.title);
   await expect(page.getByTestId("verdict-card")).toBeVisible();

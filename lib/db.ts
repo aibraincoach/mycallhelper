@@ -16,6 +16,7 @@ import { addReasons, everyReason, NO_SIGNS } from "./listening/warning-signs";
 import { forgetEndingSave, hasEndingSave } from "./listening/finish-call";
 import { canResumeCall } from "./listening/active-call";
 import { lostCallWords } from "./calls/heard-nothing";
+import { messages } from "./i18n";
 
 export type Verdict = "ok" | "careful" | "stop";
 
@@ -458,10 +459,9 @@ export async function applySummary(callId: string, summary: SummaryFields, inCal
   const kept = reasonsAfterSummary(base, summary.reasons, inCallVerdict, summary.verdict);
   const summed: CallRecord = {
     ...base,
-    // A real call has no title until its summary or a person's rename.
-    // Read inside this same write transaction so a rename already saved
-    // cannot be overwritten by a late summary response.
-    title: !base.demo && base.title.trim() ? base.title : summary.title,
+    // Keep a person's name, including a renamed sample. Only that call's
+    // own default sample title may be replaced by the generated one.
+    title: base.title.trim() && (!base.demo || base.title !== messages(base.lang ?? "en").myCalls.sampleTitle) ? base.title : summary.title,
     about: summary.about,
     verdict,
     reasons: kept.reasons.map((r) =>
