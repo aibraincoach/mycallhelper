@@ -394,3 +394,101 @@ test('a denied microphone retry keeps Trying again while the problem page loads'
     await expect(page.getByTestId('allow-blocked')).toBeVisible();
   } finally { await page.close(); release(); }
 });
+
+for (const scenario of ['microphone-denied', 'front-prompt', 'front-unsupported'] as const) {
+  test(`stale start intent: ${scenario} spends the retained token on the next press`, async ({ page }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      const state = { denied: false, permission: 'granted', probes: 0 };
+      (window as any).__staleStart = state;
+      Object.defineProperty(navigator.permissions, 'query', { configurable: true, value: async () => ({ state: state.permission }) });
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+        state.probes++;
+        if (state.denied) throw new DOMException('Denied', 'NotAllowedError');
+        return { getTracks: () => [{ stop: () => {} }] };
+      } });
+    });
+    const mic = scenario === 'microphone-denied';
+    await page.goto(mic ? `${APP}allow-microphone` : APP);
+    await waitForHydration(page);
+    let listening = 0, other = 0;
+    let release!: () => void;
+    const hold = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/*', async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/listening') { listening++; await hold; await route.abort(); return; }
+      if (path === '/allow-microphone' || path === '/problem') { other++; await hold; await route.abort(); return; }
+      await route.continue();
+    });
+    const start = page.getByTestId(mic ? 'allow-continue' : 'front-open-app');
+    try {
+      await start.click();
+      await expect.poll(() => listening).toBe(1);
+      const token = await page.evaluate(() => sessionStorage.getItem('mch.startIntent'));
+      expect(token).not.toBeNull();
+      await page.clock.runFor(10_100);
+      await expect(start).toBeEnabled();
+      expect(await page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).toBe(token);
+      await page.evaluate(scenario => {
+        const state = (window as any).__staleStart;
+        if (scenario === 'microphone-denied') state.denied = true;
+        if (scenario === 'front-prompt') state.permission = 'prompt';
+        if (scenario === 'front-unsupported') Object.defineProperty(window, 'RTCPeerConnection', { configurable: true, value: undefined });
+      }, scenario);
+      await start.evaluate(el => (el as HTMLElement).click());
+      if (mic) await expect(start).toHaveText('Try again');
+      else await expect.poll(() => other).toBeGreaterThan(0);
+      expect(await page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).toBeNull();
+      expect(listening).toBe(1);
+    } finally { await page.close(); release(); }
+  });
+}
+
+for (const path of ['', 'allow-microphone', 'help'] as const) {
+  test(`stale start intent: a fresh ${path || 'front'} document spends a retained token`, async ({ page }) => {
+    await page.goto(`${APP}allow-microphone`);
+    await waitForHydration(page);
+    await page.evaluate(() => sessionStorage.setItem('mch.startIntent', String(Date.now())));
+    await page.goto(`${APP}${path}`);
+    await waitForHydration(page);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).toBeNull();
+    await page.goto(`${APP}listening`);
+    await expect(page).toHaveURL(/\/allow-microphone$/);
+  });
+}
+
+test('stale start intent: a retired denial cannot clear the new accepted intent', async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = { probes: 0, rejectOld: () => {} };
+    (window as any).__staleStart = state;
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
+      state.probes++;
+      if (state.probes === 1) await new Promise<void>((_, reject) => { state.rejectOld = () => reject(new DOMException('Denied', 'NotAllowedError')); });
+      return { getTracks: () => [{ stop: () => {} }] };
+    } });
+  });
+  await page.goto(`${APP}allow-microphone`);
+  await waitForHydration(page);
+  const start = page.getByTestId('allow-continue');
+  await start.click();
+  await expect.poll(() => page.evaluate(() => (window as any).__staleStart.probes)).toBe(1);
+  const help = page.getByTestId('top-bar-help');
+  await help.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }));
+  await help.click();
+  await expect(start).toBeEnabled();
+  let listening = 0;
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/listening**', async route => { listening++; await hold; await route.abort(); });
+  try {
+    await start.click();
+    await expect.poll(() => listening).toBe(1);
+    const token = await page.evaluate(() => sessionStorage.getItem('mch.startIntent'));
+    expect(token).not.toBeNull();
+    await page.evaluate(() => (window as any).__staleStart.rejectOld());
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => sessionStorage.getItem('mch.startIntent'))).toBe(token);
+    await expect(start).toBeDisabled();
+    await expect(page.getByTestId('allow-blocked')).toHaveCount(0);
+  } finally { await page.close(); release(); }
+});
