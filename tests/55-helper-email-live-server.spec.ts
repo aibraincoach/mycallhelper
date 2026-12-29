@@ -15,7 +15,7 @@ import { MCH_TEST_BASE, MCH_TEST_HOST_HEADER } from "./test-server";
 
 const SECRET = "playwright-test-session-secret";
 const env = process.env as Record<string, string | undefined>;
-const KEYS = ["NODE_ENV", "HELPER_EMAIL_ENABLED", "HELPER_EMAIL_FROM", "RESEND_API_KEY", "SESSION_SECRET"] as const;
+const KEYS = ["NODE_ENV", "HELPER_EMAIL_ENABLED", "HELPER_EMAIL_FROM", "RESEND_API_KEY", "RESEND_CONTACTS_API_KEY", "SESSION_SECRET"] as const;
 let saved: Record<string, string | undefined> = {};
 
 test.beforeEach(() => {
@@ -136,4 +136,26 @@ test("in production with no key, the route answers disabled and calls nobody", a
   expect(res.status).toBe(503);
   expect(await res.json()).toMatchObject({ error: "disabled" });
   expect(sent).toHaveLength(0);
+});
+
+test("the shared helper-email switch is authoritative even when the server flag and fake key are on", () => {
+  env.HELPER_EMAIL_ENABLED = "on";
+  env.RESEND_API_KEY = "test-key";
+  expect(isHelperEmailEnabled(false)).toBe(false);
+  expect(isHelperEmailEnabled(true)).toBe(true);
+});
+
+test("both helper mail routes short-circuit before auth while the server switch is off", async () => {
+  env.HELPER_EMAIL_ENABLED = "off";
+  env.RESEND_API_KEY = "test-key";
+  env.RESEND_CONTACTS_API_KEY = "test-contact-key";
+  const invite = await import("../app/api/helper-email/invite/route");
+  const call = await import("../app/api/helper-email/route");
+  const request = (path: string) => new Request(`${MCH_TEST_BASE}${path}`, { method: "POST", body: "{}" });
+  const disabledInvite = await invite.POST(request("/api/helper-email/invite"));
+  expect(disabledInvite.status).toBe(200);
+  expect(await disabledInvite.json()).toEqual({ ok: false, error: "disabled" });
+  const disabledCall = await call.POST(request("/api/helper-email"));
+  expect(disabledCall.status).toBe(503);
+  expect(await disabledCall.json()).toEqual({ ok: false, error: "disabled" });
 });

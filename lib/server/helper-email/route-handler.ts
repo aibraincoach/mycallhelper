@@ -260,6 +260,8 @@ export async function handleHelperEmailRequest(
     }
   }
 
+  // A request that began while enabled may finish its lookup after switch-off.
+  if (!isHelperEmailEnabled()) return json(503, { ok: false, error: "disabled" });
   const recipient = recipientKey(body.helper.email);
   // Issue 204: this call's email already went to this helper (a retry after the device lost
   // its record of it). Nothing is sent; the answer says when it went, so the screen shows that.
@@ -317,7 +319,9 @@ export async function handleHelperEmailRequest(
       Date.now() + result.retryAfterMs < stopDeadline) {
     const retryAfterMs = result.retryAfterMs;
     await new Promise((resolve) => setTimeout(resolve, retryAfterMs));
-    if (Date.now() < stopDeadline) result = await sendViaResend(sendInput, deps);
+    if (Date.now() < stopDeadline) {
+      result = isHelperEmailEnabled() ? await sendViaResend(sendInput, deps) : { ok: false, error: "disabled" };
+    }
   }
 
   log({
@@ -333,7 +337,7 @@ export async function handleHelperEmailRequest(
   if (!result.ok) {
     releaseCallSlot(body.callId, body.trigger);
     releaseRecipientSlot(recipient, now);
-    return json(503, { ok: false, error: "send_failed" });
+    return json(503, { ok: false, error: result.error === "disabled" ? "disabled" : "send_failed" });
   }
 
   const counts = perCallCounts.get(body.callId);

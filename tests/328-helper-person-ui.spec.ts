@@ -504,3 +504,32 @@ test.describe("328 person side", () => {
     });
   });
 });
+
+test.describe("actual helper email switch off", () => {
+  test.use({ helperEmailLive: false });
+  test("My calls and Save send no invitation while off; turning the switch back on invites normally", async ({ page }) => {
+    const sent: string[] = [];
+    await page.route("**/api/helper-email/invite", route => {
+      sent.push(route.request().url());
+      return route.fulfill({ json: { ok: true, id: "fake-invitation", ticket: "fresh-ticket" } });
+    });
+    await page.route("**/api/helper-email/status", route => route.fulfill({ json: { ok: true, status: "waiting" } }));
+    const saved = { name: "Sarah", email: CONSENT_MAIL, phone: "416-555-0123" };
+    await seedHelper(page, saved, true);
+    await expect(page.getByTestId("helper-line")).toContainText("Sarah");
+    await page.getByTestId("helper-line").click();
+    await expect(page.getByLabel("Their name")).toHaveValue("Sarah");
+    await page.getByLabel("Their name").fill("Jordan");
+    await page.getByTestId("welcome-save").click();
+    await expect(page.getByTestId("helper-line")).toContainText("Jordan");
+    await page.waitForTimeout(500);
+    expect(sent).toHaveLength(0);
+    expect(await page.evaluate(() => (window as any).__myCallHelperDb.getHelper())).toEqual({ ...saved, name: "Jordan" });
+    await page.evaluate(() => { (window as any).__mchHelperEmailLive = true; });
+    await page.getByTestId("helper-line").click();
+    await expect(page.getByLabel("Their email", { exact: true })).toHaveValue(CONSENT_MAIL);
+    await page.getByTestId("welcome-save").click();
+    await expect.poll(() => sent.length).toBe(1);
+    await expect.poll(() => page.evaluate(async () => (await (window as any).__myCallHelperDb.getHelper())?.helperConsentTicket)).toBe("fresh-ticket");
+  });
+});

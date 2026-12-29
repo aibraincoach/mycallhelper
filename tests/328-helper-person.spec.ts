@@ -500,3 +500,52 @@ test("fr uses fraude and es uses usted in the confirm words", async () => {
   expect(fr.helperConfirm.stoppedLine("X")).toContain("de nouveau");
   expect(fr.helperConfirm.stoppedLineNoName).toContain("de nouveau");
 });
+
+test("actual helper emails off: no invite, exact record, then normal invite when back on", async () => {
+  const store = memoryStore({ ...HELPER });
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const browser = { __mchHelperEmailLive: false };
+  Object.defineProperty(globalThis, "window", { value: browser, configurable: true });
+  try {
+    const posts: string[] = [];
+    const post: Post = async (url, body) => { posts.push(url); return okInvite()(url, body); };
+    await ensureHelperInvite(store, post);
+    expect(posts).toEqual([]);
+    expect(store.get()).toStrictEqual(HELPER);
+    browser.__mchHelperEmailLive = true;
+    await ensureHelperInvite(store, post);
+    expect(posts).toEqual(["/api/helper-email/invite"]);
+    expect(store.get()?.helperConsentInviteSentAt).toBeTruthy();
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "window", prior);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("actual helper emails off: status still reads yes/no and expired tickets do not invite until back on", async () => {
+  const known = { ...HELPER, helperConsentEmail: HELPER.email, helperConsentTicket: "old-ticket", helperConsentState: "waiting" as const };
+  const store = memoryStore(known);
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const browser = { __mchHelperEmailLive: false };
+  Object.defineProperty(globalThis, "window", { value: browser, configurable: true });
+  try {
+    const posts: string[] = [];
+    await refreshHelperStatus(store, async url => { posts.push(url); return { status: 200, body: { status: "no" } }; });
+    expect(store.get()?.helperConsentState).toBe("no");
+    const stale = memoryStore(known);
+    const post: Post = async (url, body) => {
+      posts.push(url);
+      return url.endsWith("status") ? { status: 401, body: { error: "invalid_ticket" } } : okInvite("new-ticket")(url, body);
+    };
+    await refreshHelperStatus(stale, post);
+    expect(posts).toEqual(["/api/helper-email/status", "/api/helper-email/status"]);
+    expect(stale.get()?.helperConsentInviteSentAt).toBeUndefined();
+    browser.__mchHelperEmailLive = true;
+    await ensureHelperInvite(stale, post);
+    expect(posts.at(-1)).toBe("/api/helper-email/invite");
+    expect(stale.get()?.helperConsentTicket).toBe("new-ticket");
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "window", prior);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});

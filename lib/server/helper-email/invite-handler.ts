@@ -121,6 +121,8 @@ export async function handleHelperInviteRequest(
     return json(503, { ok: false, error: "confirm_unavailable" });
   }
 
+  // The switch can turn off while the provider contact lookup is pending.
+  if (!isHelperEmailEnabled()) return json(200, { ok: false, error: "disabled" });
   if (!takeProviderCall("helper_invite")) return breakerResponse();
 
   const token = mintInviteToken({ email, helperName, personFirstName: personFirstName ?? "" });

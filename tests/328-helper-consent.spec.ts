@@ -840,3 +840,58 @@ test("the confirm link carries the token after #", async () => {
   expect(yes.status).toBe(200);
   expect(standIn.contacts.get(HELPER)?.properties.helper_consent?.value).toBe("yes");
 });
+
+test("helper emails off with both fake keys: no mail, consent yes/no and status still work", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  const first = await sendInvite(standIn, { name: "Sarah", email: HELPER });
+  expect(first.status).toBe(200);
+  const token = tokenFromMail(standIn.mail[0].text);
+  const ticket = first.body.ticket;
+  process.env.HELPER_EMAIL_ENABLED = "off";
+  const invite = await sendInvite(standIn, { name: "Jordan", email: "jordan@example.test" });
+  expect(invite.body).toEqual({ ok: false, error: "disabled" });
+  for (const trigger of ["stop", "summary"] as const) {
+    const result = await sendCall(stopBody(`call-${Date.now()}-${trigger}`, trigger), standIn.fetchImpl);
+    expect(await result.json()).toEqual({ ok: false, error: "disabled" });
+  }
+  expect(standIn.mail).toHaveLength(1);
+  const { handleHelperConfirmRequest } = await import("../lib/server/helper-email/confirm-handler");
+  const { handleHelperStatusRequest } = await import("../lib/server/helper-email/status-handler");
+  for (const action of ["agree", "stop"] as const) {
+    const confirmed = await handleHelperConfirmRequest(authedRequest("/api/helper-email/confirm", { token, action }), "test", { fetchImpl: standIn.fetchImpl, log: () => {} });
+    expect(confirmed.status).toBe(200);
+    const status = await handleHelperStatusRequest(authedRequest("/api/helper-email/status", { ticket }), "test", { fetchImpl: standIn.fetchImpl, log: () => {} });
+    expect(await status.json()).toEqual({ ok: true, status: action === "agree" ? "yes" : "no" });
+  }
+  expect(standIn.mail).toHaveLength(1);
+  process.env.HELPER_EMAIL_ENABLED = "on";
+  expect((await sendInvite(standIn, { name: "Jordan", email: "jordan@example.test" })).status).toBe(200);
+  expect(standIn.mail).toHaveLength(2);
+});
+
+test("helper switch turned off during an invite lookup refuses to start sending", async () => {
+  process.env.RESEND_CONTACTS_API_KEY = CONTACT_KEY;
+  const standIn = makeStandIn();
+  const fetchImpl = (async (input, init) => {
+    const result = await standIn.fetchImpl(input, init);
+    if (!String(input).endsWith("/emails")) process.env.HELPER_EMAIL_ENABLED = "off";
+    return result;
+  }) as typeof fetch;
+  const invite = await sendInvite({ ...standIn, fetchImpl }, { name: "Sarah", email: HELPER });
+  expect(invite.body).toEqual({ ok: false, error: "disabled" });
+  expect(standIn.mail).toHaveLength(0);
+});
+
+test("helper switch turned off before STOP retry does not start the second send", async () => {
+  let attempts = 0;
+  const fetchImpl = (async (input) => {
+    expect(String(input)).toContain("/emails");
+    attempts++;
+    process.env.HELPER_EMAIL_ENABLED = "off";
+    return new Response(JSON.stringify({ name: "rate_limit_exceeded" }), { status: 429, headers: { "retry-after": "0" } });
+  }) as typeof fetch;
+  const result = await sendCall(stopBody(`call-${Date.now()}-offretry`), fetchImpl);
+  expect(await result.json()).toEqual({ ok: false, error: "disabled" });
+  expect(attempts).toBe(1);
+});
