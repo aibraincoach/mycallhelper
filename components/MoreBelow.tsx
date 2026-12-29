@@ -52,6 +52,9 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef, clipContent }: MoreB
     };
     const scope = area ?? end.closest("[data-v5-screen]") ?? document.body;
     let before = area?.scrollTop ?? window.scrollY;
+    // A new card or accordion answer can remount the cue while the reader
+    // is already down the page. Never clip a scrolled page to its first view.
+    if (before > 1) { dismissed.current = true; setMode(null); }
     const update = () => {
       if (dismissed.current) return;
       const bounds = area?.getBoundingClientRect();

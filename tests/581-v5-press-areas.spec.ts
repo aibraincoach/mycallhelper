@@ -8,13 +8,65 @@ test.use({ returningVisitor: false, allowedConsoleErrors: [/503|Failed to load r
 
 type Proof = { owner: number; selector: string; label: string; testId?: string; region: PressRect; base: PressRect; desired: PressRect; falseAlarm: boolean; inline: boolean; button: boolean; expandable: boolean; textTarget: boolean; protected: boolean };
 
+function readPressProof(): Proof[] {
+  const selector = 'a[href], button, input, select, textarea, [role=menuitem], [role=checkbox], label:has(input[type=checkbox])';
+  const scopes = '[data-v5-screen], [data-v5-header], [data-testid="listening-help-sheet"]';
+  const modal = [...document.querySelectorAll('dialog[open], [role=dialog][aria-modal=true]')].reverse().find(el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+  const elements = modal ? [...modal.querySelectorAll<HTMLElement>(selector)] : [...document.querySelectorAll<HTMLElement>(selector)].filter(el => el.closest(scopes));
+  const result: Proof[] = [];
+  const rect = (r: DOMRect): PressRect => ({ left:r.left, right:r.right, top:r.top, bottom:r.bottom });
+  const union = (a: PressRect,b: PressRect): PressRect => ({left:Math.min(a.left,b.left),top:Math.min(a.top,b.top),right:Math.max(a.right,b.right),bottom:Math.max(a.bottom,b.bottom)});
+  for (const [owner, el] of elements.entries()) {
+    if (el.matches('input[type=checkbox]') && el.closest('label')) continue;
+    const css = getComputedStyle(el);
+    const boxes = [...el.getClientRects()].filter(r=>r.width>1&&r.height>1);
+    if (!boxes.length || css.visibility !== 'visible' || el.closest('[inert]') || (el.closest('[aria-hidden=true]') && !el.closest('[data-testid=more-below]'))) continue;
+    const id = el.dataset.v5PressId;
+    const parts:string[]=[];
+    for(let node:Element|null=el;node&&node!==document.body;node=node.parentElement){
+      if(!node.parentElement)break;
+      parts.unshift(`:nth-child(${Array.from(node.parentElement.children).indexOf(node)+1})`);
+    }
+    const targetSelector=id?`[data-v5-press-id="${id}"]`:`body > ${parts.join(" > ")}`;
+    const pseudo = getComputedStyle(el,'::after');
+    const inline = css.display === 'inline';
+    const base = rect(el.getBoundingClientRect());
+    const origin = inline ? rect(boxes[0]) : base;
+    const button = el.matches('[data-v5-button], input, select, textarea, label') || (el.tagName==='BUTTON' && pseudo.content==='none');
+    const falseAlarm = el.matches('[data-testid=false-alarm]');
+    const expandable = pseudo.content !== 'none' && pseudo.position==='absolute' && (pseudo.clipPath.startsWith('path(') || el.matches('.v5-call-link'));
+    const textTarget = el.matches('a[href], button, [role=menuitem]') && !el.matches('[data-v5-button], [role=switch]');
+    const common = {owner, selector:targetSelector, label:el.getAttribute('aria-label')??el.innerText.trim(),testId:el.dataset.testid, inline, button,falseAlarm,expandable,textTarget,protected:!expandable};
+    if (!expandable) { result.push({...common,base,desired:base,region:base}); continue; }
+    const x=origin.left+(parseFloat(css.borderLeftWidth)||0)+(parseFloat(pseudo.left)||0);
+    const y=origin.top+(parseFloat(css.borderTopWidth)||0)+(parseFloat(pseudo.top)||0);
+    const paths=[...pseudo.clipPath.matchAll(/M ([\d.-]+) ([\d.-]+) H ([\d.-]+) V ([\d.-]+) H [\d.-]+ Z/g)];
+    const regions=paths.length?paths.map(m=>({left:x+Number(m[1]),top:y+Number(m[2]),right:x+Number(m[3]),bottom:y+Number(m[4])})):
+      [{left:x,top:y,right:x+parseFloat(pseudo.width),bottom:y+parseFloat(pseudo.height)}];
+    const words:PressRect[]=[];
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+      if(!node.textContent?.trim()||node.parentElement?.closest('.visually-hidden'))continue;
+      const range=document.createRange();range.selectNodeContents(node);
+      for(const r of range.getClientRects()) if(r.width>1&&r.height>1)words.push(rect(r));
+    }
+    for(const region of regions){
+      const matching=boxes.map(rect).filter(b=>b.left<region.right&&b.right>region.left&&b.top<region.bottom&&b.bottom>region.top);
+      const natural=inline&&matching.length?matching.reduce(union):base;
+      const lineWords=words.filter(b=>b.left<region.right&&b.right>region.left&&b.top<region.bottom&&b.bottom>region.top);
+      const w=lineWords.length?lineWords.reduce(union):natural;
+      const middle=(w.top+w.bottom)/2;
+      const desired=union(natural,{left:w.left-8,right:w.right+8,top:middle-24,bottom:middle+24});
+      result.push({...common,base:natural,desired,region});
+    }
+  }
+  return result;
+}
 async function pressProof(page: Page): Promise<Proof[]> {
   await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => page.locator('#v5-link-press-areas').getAttribute('data-press-proof')).not.toBeNull();
-  return page.evaluate(async () => {
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    return JSON.parse(document.getElementById('v5-link-press-areas')!.getAttribute('data-press-proof') || '[]');
-  });
+  await expect(page.locator('#v5-link-press-areas')).toBeAttached();
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  return page.evaluate(readPressProof);
 }
 
 async function auditVisible(page: Page, screen: string) {
@@ -201,27 +253,20 @@ for (const size of [{ width: 390, height: 844, step: 0 }, { width: 320, height: 
     expect(await page.getByTestId('i-hung-up').boundingBox()).toEqual(end);
     // Test the safety separation while the false-alarm link passes the edge
     // of its scroll column, as well as after a deliberate scroll to it.
-    const edgeSamples = await page.getByTestId('false-alarm').evaluate(async alarm => {
-      let scroll = alarm.parentElement;
-      while (scroll && !/auto|scroll/.test(getComputedStyle(scroll).overflowY)) scroll = scroll.parentElement;
-      if (!scroll) return [];
-      const samples = [];
-      for (const clearance of [48, 24, 16, 8, 0]) {
-        const edge = scroll.getBoundingClientRect().bottom;
-        scroll.scrollTop += alarm.getBoundingClientRect().bottom - edge + clearance;
-        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-        const all: Proof[] = JSON.parse(document.getElementById('v5-link-press-areas')!.dataset.pressProof || '[]');
-        const target = all.find(item => item.falseAlarm)!;
-        const clip = scroll.getBoundingClientRect();
-        const region = { ...target.region, top: Math.max(target.region.top, clip.top), bottom: Math.min(target.region.bottom, clip.bottom) };
-        if (region.bottom <= region.top) continue;
-        const near = all.filter(item => item.button).map(item => ({ label: item.label, region: item.region }));
-        samples.push({ clearance, region, near, scrollTop: scroll.scrollTop });
-      }
-      return samples;
-    });
-    for (const sample of edgeSamples) for (const button of sample.near) {
-      expect.soft(pressRectsOverlap(sample.region, button.region, 24), `false alarm edge ${size.width} clearance ${sample.clearance} from ${button.label}: ${JSON.stringify(sample.region)} / ${JSON.stringify(button.region)}`).toBe(false);
+    for (const clearance of [48,24,16,8,0]) {
+      const clip = await page.getByTestId('false-alarm').evaluate((alarm, clearance) => {
+        let scroll=alarm.parentElement;
+        while (scroll && !/auto|scroll/.test(getComputedStyle(scroll).overflowY)) scroll=scroll.parentElement;
+        if (!scroll) return null;
+        scroll.scrollTop += alarm.getBoundingClientRect().bottom - scroll.getBoundingClientRect().bottom + clearance;
+        return {top:scroll.getBoundingClientRect().top,bottom:scroll.getBoundingClientRect().bottom};
+      },clearance);
+      if (!clip) continue;
+      const all=await pressProof(page);
+      const target=all.find(item=>item.falseAlarm)!;
+      const region={...target.region,top:Math.max(target.region.top,clip.top),bottom:Math.min(target.region.bottom,clip.bottom)};
+      if(region.bottom<=region.top)continue;
+      for(const button of all.filter(item=>item.button)) expect.soft(pressRectsOverlap(region,button.region,24), `false alarm edge ${size.width} clearance ${clearance} from ${button.label}`).toBe(false);
     }
     expect(await page.getByTestId('i-hung-up').boundingBox()).toEqual(end);
   });
