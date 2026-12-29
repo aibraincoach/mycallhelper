@@ -324,3 +324,19 @@ buttons, one size, main last on phones; laptop buttons under the card, phone but
   gets 16px padding inside (was 24px) and the page side margin becomes 12px (was 20px). At 320px the card is
   296px wide with 264px for words, so "connection" (247px at 52px) fits with 17px to spare. Text size, words
   and line breaks between words stay as they are. Buttons follow the same 12px page margin.
+
+### Step 3 answers (My calls and saved call)
+- **Width:** the page container stays 1120px. My calls uses one 840px column centred in it (the board is right).
+  The saved call uses the full 1120px with its two columns.
+- **Empty My calls:** two buttons, as section 3 says: "Start listening" main, "Try a sample call" plain.
+  The board's text link is out of date.
+- **Your person (helper):** one plain row above the list, not a card: Small muted label "Your person", then
+  Body "Sarah" and its status after a middle dot in `--c-muted`: "waiting for their yes", "said yes", or
+  "said no". At the right, text link "Change". With no person saved, the row reads "Add someone to call"
+  as a text link. Shows only once there is at least one call.
+- **Search:** text link "Search" at the right end of the "My calls" heading row, only with 6 calls or more.
+  Pressing it puts a full-width search box in place under the heading (56px tall, same edge as the white
+  button), focus in the box, and "Close" as a text link at its right.
+- **Delete all calls:** text link at the end of the list, under the last row, in `--c-stop`, Small bold.
+  It opens today's confirm dialog with its words; "Keep my calls" first.
+- **Read aloud:** in the saved call's More menu, first item, then Rename, Email, Delete.
