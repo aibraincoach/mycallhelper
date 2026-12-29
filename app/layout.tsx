@@ -1,31 +1,10 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import "./globals.css";
+import "./v5-legacy.css";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
-import { TopBar } from "@/components/TopBar";
+import { AppTopBar } from "@/components/AppTopBar";
 import { en } from "@/lib/i18n";
 import { LangProvider } from "@/lib/i18n/react";
-
-// Large-print look: one self-hosted typeface, Atkinson Hyperlegible Next (SIL OFL,
-// public/fonts/OFL.txt). Google serves one variable latin file for 400, 700 and 800.
-const atkinson = localFont({
-  src: [{ path: "../public/fonts/atkinson-hyperlegible-next-latin.woff2", weight: "400 800", style: "normal" }],
-  variable: "--font-atkinson",
-  display: "swap",
-  fallback: ["system-ui", "-apple-system", "Segoe UI", "Arial", "sans-serif"],
-});
-
-// Issue 233 (Arshan pass A, R4): the shared-link preview. The card image is
-// app/opengraph-image.png (ink card with the app mark); Next adds it to both
-// og:image and twitter:image at the site root.
-// Warm boards (issue 234/236): Literata for titles (SIL OFL, public/fonts/OFL-Literata.txt).
-// Atkinson Hyperlegible Next stays the face for everything read during a call.
-const literata = localFont({
-  src: [{ path: "../public/fonts/literata-variable.ttf", weight: "400 700", style: "normal" }],
-  variable: "--font-literata",
-  display: "swap",
-  fallback: ["Georgia", "serif"],
-});
 
 export const metadata: Metadata = {
   // Shared-link previews resolve their absolute URLs (og:image) against the public site.
@@ -58,7 +37,7 @@ const NO_FLASH_SCRIPT = `(function(){try{var raw=window.localStorage.getItem("mc
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${atkinson.variable} ${literata.variable}`}>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
@@ -67,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             server, corrected on hydration, with <html lang>); it renders no markup. */}
         <LangProvider>
           <SessionBootstrap />
-          <TopBar />
+          <AppTopBar />
           <main className="page">
             <div className="page-content">{children}</div>
           </main>

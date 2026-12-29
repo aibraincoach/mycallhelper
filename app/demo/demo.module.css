@@ -82,7 +82,7 @@
   max-width: 420px;
   box-sizing: border-box;
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-brand);
   color: var(--color-on-brand);
   font: inherit;

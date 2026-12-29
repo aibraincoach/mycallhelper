@@ -292,14 +292,14 @@
   background: var(--color-sc-ink);
   border-color: var(--color-sc-ink);
   color: var(--color-sc-on-ink);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   min-height: var(--button-primary-min-height);
 }
 
 .summary :global(.button-secondary) {
   background: var(--color-sc-card);
   border: var(--sc-control-width) solid var(--color-control-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   color: var(--color-sc-ink);
   min-height: var(--button-primary-min-height);
 }
@@ -509,7 +509,7 @@
   align-self: flex-start;
   max-width: 100%;
   padding: var(--space-1);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-sc-tab-track);
   box-sizing: border-box;
 }
@@ -520,7 +520,7 @@
   max-width: 100%;
   padding: 0 var(--space-4);
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: transparent;
   font: inherit;
   font-family: var(--font-family);

@@ -397,7 +397,7 @@
   max-width: 100%;
   box-sizing: border-box;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--r-control);
   background: var(--color-brand);
   color: var(--color-on-brand);
   /* Designer (issue 472): one cap at every width and text step, so the label never gets smaller as
@@ -972,7 +972,7 @@
   min-height: var(--button-primary-min-height);
   padding: var(--button-primary-padding);
   border: var(--rule-control) solid var(--color-stop);
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-control);
   background: var(--color-stop);
   color: var(--color-sheet);
   font: inherit;
