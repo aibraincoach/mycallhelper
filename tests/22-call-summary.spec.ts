@@ -92,3 +92,33 @@ for (const [lang, screenLang] of [["fr", "fr"], ["es", "es"], ["en", "en"], ["fr
     }
   });
 }
+
+for (const [name, fields] of [
+  ["finished with empty about", { about: [], summaryFailed: false }],
+  ["recorded failed attempt", { about: [], summaryFailed: true }],
+  ["legacy finished summary", { about: ["Already summarized."] }],
+] as const) {
+  test(`stale writing address never repeats a ${name}`, async ({ page }) => {
+    let requests = 0;
+    await page.route("**/api/summary", route => {
+      requests++;
+      return route.fulfill({ json: { ok: true, title: "Duplicate model title", about: [], verdict: "ok", reasons: [], todo: [] } });
+    });
+    await page.goto(MY_CALLS);
+    await page.evaluate(async fields => {
+      const db = (window as any).__myCallHelperDb;
+      await db.putCall({ id: "terminal-summary", startTime: new Date().toISOString(), length: 60,
+        title: "My finished call", fullText: "The appointment is tomorrow.", notes: [], verdict: "ok", reasons: [],
+        todoStates: {}, falseAlarm: false, hungUp: true, ...fields });
+    }, fields);
+    await page.goto(`${APP}call?id=terminal-summary&writing=1`);
+    await expect.poll(() => new URL(page.url()).searchParams.has("writing")).toBe(false);
+    await expect(page.getByTestId("call-title")).toHaveText("My finished call");
+    await expect(page.getByTestId("call-writing")).toHaveCount(0);
+    expect(requests).toBe(0);
+    await page.goto(`${APP}call?id=terminal-summary&writing=1`);
+    await expect.poll(() => new URL(page.url()).searchParams.has("writing")).toBe(false);
+    await expect(page.getByTestId("call-title")).toHaveText("My finished call");
+    expect(requests).toBe(0);
+  });
+}

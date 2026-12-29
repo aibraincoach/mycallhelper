@@ -110,3 +110,10 @@
 .v5Cue[data-in-box="true"][data-mode="row"] { position: relative; flex: none; }
 
 .v5Cue[data-in-box="true"][data-mode="pill"] { position: absolute; }
+
+/* A no-bar page's cue is the lower edge of its visible scroll area. */
+.v5Cue[data-no-dock-row="true"] { background: var(--c-page); }
+.v5Cue[data-no-dock-row="true"] > button { background: var(--c-page); }
+:global(html):has(.v5Cue[data-no-dock-row="true"]) :global(main.page) {
+  clip-path: inset(0 0 max(0px, calc(100% - 100dvh + var(--v5-header-height, 72px) + 48px)) 0);
+}

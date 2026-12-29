@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { primeDemoAudio } from "@/lib/listening/demo-audio";
 import { rememberSampleStart, sampleReturnStore } from "@/lib/listening/sample-return";
 import { useT } from "@/lib/i18n/react";
-import { HugLabel } from "@/components/HugLabel";
+import { Button } from "@/components/v5/Button";
+import { usePhoneBigText } from "@/lib/listening/use-phone-big-text";
+import { usePinnedDock } from "@/components/v5/usePinnedDock";
 import { MoreBelow } from "@/components/MoreBelow";
 import styles from "./demo.module.css";
 
@@ -22,11 +24,9 @@ export default function DemoEntryPage() {
   const d = useT().demo;
   const router = useRouter();
   const [needsPress, setNeedsPress] = useState(false);
-  const pinRef = useRef<HTMLDivElement>(null);
-  const startRef = useRef<HTMLButtonElement>(null);
-  const ticksEndRef = useRef<HTMLLIElement>(null);
-  /** Height of the pinned button's bar; 0 where the button follows the words. */
-  const [dock, setDock] = useState<number | null>(null);
+  const narrowBig = usePhoneBigText("(max-width: 359.98px)");
+  const dock = usePinnedDock(needsPress, narrowBig);
+  const end = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let done = false;
@@ -58,55 +58,30 @@ export default function DemoEntryPage() {
     };
   }, [router]);
 
-  useLayoutEffect(() => {
-    const pin = pinRef.current;
-    if (!pin) return;
-    const measure = () => setDock(getComputedStyle(pin).position === "fixed" ? pin.offsetHeight : 0);
-    measure();
-    const sizes = new ResizeObserver(measure);
-    sizes.observe(pin);
-    window.addEventListener("resize", measure);
-    return () => {
-      sizes.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [needsPress]);
-
   if (!needsPress) return null;
 
+  const actions = (
+    <div ref={dock} className={styles.actions} data-v5-page-dock="">
+      <Button kind="main" data-testid="demo-start-button" onClick={() => { primeDemoAudio(); router.replace("/listening?demoSample=1"); }}>{d.start}</Button>
+    </div>
+  );
+
   return (
-    <div className={styles.screen} data-testid="demo-start-screen">
-      <h1 className={styles.title}>{d.title}</h1>
-      <p className={styles.lede}>{d.lede}</p>
+    <div className={styles.screen} data-v5-screen="" data-testid="demo-start-screen">
+      <h1>{d.title}</h1>
+      {narrowBig && actions}
+      <p>{d.lede}</p>
       <ul role="list" className={styles.ticks}>
-        {d.ticks.map((tick, i) => (
-          <li key={tick} ref={i === d.ticks.length - 1 ? ticksEndRef : undefined} className={styles.tick}>
-            <svg className={styles.check} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-              <path d="M5 12.5l4.5 4.5L19 7" />
-            </svg>
+        {d.ticks.map(tick => (
+          <li key={tick} className={styles.tick}>
+            <svg className={styles.check} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
             <span>{tick}</span>
           </li>
         ))}
       </ul>
-      {dock === null ? null : <MoreBelow key={dock > 0 ? "pinned" : "flow"} target={dock > 0 ? ticksEndRef : startRef} dock={dock} />}
-      <div className={styles.pin} ref={pinRef}>
-        <button
-          ref={startRef}
-          type="button"
-          className={styles.startButton}
-          data-testid="demo-start-button"
-          onClick={() => {
-            primeDemoAudio(); // resume inside the press
-            router.replace("/listening?demoSample=1");
-          }}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.play}>
-            <path d="M7 4.5v15l12.5-7.5z" />
-          </svg>
-          <HugLabel>{d.start}</HugLabel>
-        </button>
-        <p className={styles.hint}>{d.hint}</p>
-      </div>
+      {!narrowBig && actions}
+      <p className={styles.small} ref={end}>{d.hint}</p>
+      <MoreBelow target={end} dockRef={dock} v5 />
     </div>
   );
 }

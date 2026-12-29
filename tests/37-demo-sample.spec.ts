@@ -118,12 +118,19 @@ test.describe("slice 11 sample demo", () => {
   });
 
   test("sample playback never blames the phone on silent gaps", async ({ page }) => {
+    // Keep the real demo WAV and its silent gaps; fake the peer/network only.
+    const { installFakeCall, routeFakeCall, waitConnected } = await import("./73-real-path");
+    await installFakeCall(page);
+    await routeFakeCall(page, sampleReply);
     await page.goto(`${APP}demo`);
     await expect(page).toHaveURL(/\/listening/, { timeout: 60_000 });
-    const title = page.locator(".listen-title");
-    await expect(title).toHaveText("Listening", { timeout: 60_000 });
+    await waitConnected(page);
+    const bar = page.getByTestId("listening-pill");
+    await expect(bar).toContainText("Sample call");
+    await expect(page.getByTestId("listening-timer")).toBeVisible();
     await page.waitForTimeout(11_000);
-    await expect(title).toHaveText("Listening");
+    await expect(bar).toContainText("Sample call");
+    await expect(page.getByTestId("listening-timer")).toBeVisible();
     await expect(page.getByTestId("status-quiet")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("Turn up your phone");
   });

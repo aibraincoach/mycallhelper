@@ -128,6 +128,24 @@ export const es: Messages = {
     notNow: "Ahora no",
     /** Issue 278: builder's Spanish; flagged false until the reviewer passes it. */
     front: {
+      v5: {
+        headline: "Ponga la llamada en altavoz. Escucharé y le diré si parece una estafa.",
+        privacyLine: "Gratis. Sin iniciar sesión. No guardo ninguna grabación. Sus notas se guardan en su dispositivo.",
+        startReal: "Iniciar una llamada real",
+        example: "Llamada de ejemplo",
+        exampleWarning: "No es una advertencia real. Esto es lo que vería en una llamada fraudulenta.",
+        exampleShort: "No es una advertencia real",
+        stopWhy: "Le pidieron el código que el banco le envió por mensaje. Un banco de verdad nunca lo pide.",
+        n1: "Dice que se llama Kevin.",
+        n2: "Dice que trabaja en el equipo de prevención de fraude del banco.",
+        n3: "Dice que hay un cargo de 480 dólares en una tienda de electrónica.",
+        n4: "Dice que su cuenta se bloqueará hoy.",
+        n5: "Le pide que lea el código que el banco le envió por mensaje.",
+        statsTitle: "Las estafas cuestan miles de millones a las personas mayores",
+        whoListens: "Quién escucha",
+        computer: "Escucha un programa informático, no una persona.",
+        whoMade: "Quién hizo esto",
+      },
       tagFree: "Gratis",
       tag: "Sin iniciar sesión. Funciona en su navegador.",
       title: "Una ayuda tranquila que escucha cada llamada con usted.",
@@ -307,6 +325,11 @@ export const es: Messages = {
   },
 
   allowMicrophone: {
+    v5: {
+      title: "Déjeme escuchar la llamada",
+      lead: "Al presionar el botón, su navegador le pedirá permiso para usar el micrófono. Por favor, presione ",
+      how: "Cómo lo uso",
+    },
     step: "Paso 1 de 2",
     title: "Déjeme escuchar la llamada.",
     lead: {

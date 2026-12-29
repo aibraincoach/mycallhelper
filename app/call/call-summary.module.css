@@ -57,6 +57,7 @@
 .stopWord { color: var(--c-stop); }
 .carefulWord { color: var(--c-careful-tag); }
 .sampleAdd { margin-top: var(--s-2); }
+.sampleAdd a { display: inline-flex; align-items: center; min-height: 48px; margin-block: min(0px, calc((1.5em - 48px) / 2)); }
 .practiceStart { display: flex; }
 .deleteDialog { width: min(480px, calc(100% - 2 * var(--s-2))); max-width: none; max-height: calc(100% - 2 * var(--s-2)); margin: auto; padding: 0; background: var(--c-card); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: var(--r-card); overflow: hidden; }
 .deleteDialog::backdrop { background: var(--c-ink); opacity: .5; }

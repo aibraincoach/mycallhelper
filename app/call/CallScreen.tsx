@@ -34,6 +34,7 @@ import {
   deleteCall,
   getCall,
   getHelper,
+  hasSummaryAttempt,
   markSummaryFailed,
   setCallTitle,
   setTodoChecked,
@@ -143,7 +144,9 @@ export function CallScreen() {
   const [sampleDockHeight, setSampleDockHeight] = useState(0);
 
   const sampleReturn = useSyncExternalStore(sampleReturnStore.subscribe, sampleReturnStore.get, () => null);
-  useEffect(() => {
+  // Establish the viewport layout before the first saved-call frame. A
+  // passive effect can briefly paint the wrong order on a slow reload.
+  useLayoutEffect(() => {
     const wide = window.matchMedia("(min-width: 1024px)");
     const update = () => setWideLayout(wide.matches);
     update();
@@ -185,7 +188,7 @@ export function CallScreen() {
   // Issue 180 (designer, PR 187): on a phone the name box is a textarea that grows to fit the
   // whole name, so its start is never hidden. iPad and wider keep the one-line input.
   const [titleIsPhone, setTitleIsPhone] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const narrow = window.matchMedia("(max-width: 599.98px)");
     const sync = () => setTitleIsPhone(narrow.matches);
     sync();
@@ -401,7 +404,7 @@ export function CallScreen() {
     const explicit = writingParam || saveRetryId === id;
     if (!explicit && (!normalSaveSettled || current.summary !== "owed")) return;
     if (current.summary === "writing" || current.summary === "done") {
-      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`);
+      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`, { scroll: false });
       return;
     }
     summaryStarted.current = id;
@@ -413,7 +416,7 @@ export function CallScreen() {
       finished = true;
       setWriting(false);
       setSaveRetryId(null);
-      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`);
+      if (writingParam) router.replace(`/call?id=${encodeURIComponent(id)}`, { scroll: false });
     };
     void (async () => {
       const saved = await waitForEndingSave(id);
@@ -443,7 +446,7 @@ export function CallScreen() {
       // A tracked real call must still own "owed" at the actual send.
       const trackedSummary = hasEndingSave(id);
       if ((!trackedSummary && initiallyTracked && !record.demo) ||
-          (!trackedSummary && record.about.length > 0 && !record.summaryFailed) ||
+          (!trackedSummary && hasSummaryAttempt(record)) ||
           !claimEndingSummary(id, explicit)) {
         finish();
         return;
@@ -652,8 +655,9 @@ export function CallScreen() {
   const transcriptLine = pendingWords ? s.transcriptSaving : wordsFailed ? s.transcriptMissing : null;
   const reserveTranscriptLine = !!transcriptLine || (!!id && sawPendingTranscript.current === id);
   const summaryBusy = !!id && (awaitingTrackedSummary || (!slowSaveFailed && !wordsFailed &&
-    (writing || (normalSaveSettled && endingSave.summary === "owed" && summaryStarted.current !== id) ||
-      (!!call && helperReady && writingParam && (call.demo ? call.about.length === 0 : !call.title) && !call.summaryFailed))));
+    ((writing && (!call || !hasSummaryAttempt(call))) ||
+      (normalSaveSettled && endingSave.summary === "owed" && summaryStarted.current !== id) ||
+      (!!call && helperReady && writingParam && !hasSummaryAttempt(call)))));
   // All summary entry routes use the saved-call layout, including countdown,
   // Open now, See the summary, and a slow-save retry.
   const inlineWriting = summaryBusy;

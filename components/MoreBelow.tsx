@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/react";
 import styles from "./more-below.module.css";
 
@@ -22,19 +23,20 @@ const MIN_ROOM_PX = 56;
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
  * the border, in the box's own background; the border keeps its full strength.
  */
-type MoreBelowProps = { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] };
+type MoreBelowProps = { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] };
 
 export function MoreBelow(props: MoreBelowProps) {
   return props.v5 ? <V5MoreBelow {...props} /> : <LegacyMoreBelow {...props} />;
 }
 
-function V5MoreBelow({ target, scroller, dock = 0 }: MoreBelowProps) {
+function V5MoreBelow({ target, scroller, dock = 0, dockRef }: MoreBelowProps) {
   const words = useT().pageScroll.moreBelow;
   const button = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const dismissed = useRef(false);
   const [mode, setMode] = useState<"pill" | "row" | null>(null);
   const [position, setPosition] = useState<CSSProperties>({});
+  const [pageRow, setPageRow] = useState(false);
   useLayoutEffect(() => {
     const end = target.current;
     const area = scroller?.current;
@@ -46,7 +48,11 @@ function V5MoreBelow({ target, scroller, dock = 0 }: MoreBelowProps) {
       if (dismissed.current) return;
       const bounds = area?.getBoundingClientRect();
       const rowHeight = area && frame.current?.dataset.mode === "row" ? frame.current.offsetHeight : 0;
-      const edge = (bounds?.bottom ?? window.innerHeight - dock) + rowHeight;
+      const dockElement = dockRef?.current;
+      const fixedDock = dockElement && getComputedStyle(dockElement).position === "fixed";
+      const dockEdge = fixedDock ? dockElement.getBoundingClientRect().top : window.innerHeight - dock;
+      const noDock = !!dockElement && !fixedDock && !area;
+      const edge = (bounds?.bottom ?? dockEdge) + rowHeight;
       const below = end.getBoundingClientRect().bottom > edge + 1;
       if (!below) {
         setMode(null);
@@ -55,12 +61,14 @@ function V5MoreBelow({ target, scroller, dock = 0 }: MoreBelowProps) {
       }
       const height = Math.max(48, button.current?.offsetHeight ?? 48);
       const stripTop = edge - 8 - Math.max(height, 56);
-      const protectedContent = [...scope.querySelectorAll("h1,h2,h3,[data-more-below-heading],[data-v5-card=stop],[data-v5-card=careful]")];
+      const protectedContent = [...scope.querySelectorAll("h1,h2,h3,[data-more-below-heading],[data-v5-card=stop],[data-v5-card=careful],[data-v5-warning-note]")];
+      if (noDock) protectedContent.push(...scope.querySelectorAll("[data-v5-page-dock] [data-v5-button]"));
       const blocked = protectedContent.some(node => {
         const rect = node.getBoundingClientRect();
         return getComputedStyle(node).visibility !== "hidden" && rect.bottom > stripTop && rect.top < edge && rect.width > 0 && rect.height > 0;
       });
       setMode(blocked ? "row" : "pill");
+      setPageRow(noDock && blocked);
       const parent = area?.parentElement?.getBoundingClientRect();
       setPosition({ bottom: (parent?.bottom ?? window.innerHeight) - edge,
         left: (bounds?.left ?? 0) - (parent?.left ?? 0), width: bounds?.width ?? window.innerWidth });
@@ -79,6 +87,7 @@ function V5MoreBelow({ target, scroller, dock = 0 }: MoreBelowProps) {
     if (area && area !== scope) resize.observe(area);
     resize.observe(end);
     if (button.current) resize.observe(button.current);
+    if (dockRef?.current) resize.observe(dockRef.current);
     for (const child of scope.children) resize.observe(child);
     const textSize = new MutationObserver(update);
     textSize.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
@@ -92,14 +101,29 @@ function V5MoreBelow({ target, scroller, dock = 0 }: MoreBelowProps) {
       window.removeEventListener("resize", update);
       end.style.marginBottom = oldPadding;
     };
-  }, [target, scroller, dock]);
+  }, [target, scroller, dock, dockRef]);
 
-  return <div ref={frame} className={styles.v5Cue} data-testid="more-below" data-shown={!!mode} data-mode={mode ?? undefined} data-in-box={scroller ? "true" : undefined} style={mode === "row" && scroller ? undefined : position} aria-hidden="true">
+  const cue = <div ref={frame} className={styles.v5Cue} data-testid="more-below" data-shown={!!mode} data-mode={mode ?? undefined} data-no-dock-row={mode === "row" && pageRow ? "true" : undefined} data-in-box={scroller ? "true" : undefined} style={mode === "row" && scroller ? undefined : position} aria-hidden="true">
     <button ref={button} type="button" tabIndex={-1} data-call-action="more-below" onMouseDown={e => e.preventDefault()} onClick={() => {
       const area = scroller?.current;
-      (area ?? window).scrollBy(0, Math.max(64, (area?.clientHeight ?? window.innerHeight - dock) - 120));
+      const dockElement = dockRef?.current;
+      const edge = dockElement && getComputedStyle(dockElement).position === "fixed"
+        ? dockElement.getBoundingClientRect().top : window.innerHeight - dock;
+      if (pageRow && dockElement) {
+        // If the row is cutting off an in-flow action, reveal that action
+        // whole. A page-sized scroll could otherwise skip the very button.
+        const action = [...dockElement.querySelectorAll<HTMLElement>("[data-v5-button]")].find(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.top < edge && rect.bottom > edge - 48;
+        });
+        if (action) { action.scrollIntoView({ block: "center", behavior: "instant" }); return; }
+      }
+      (area ?? window).scrollBy(0, Math.max(64, (area?.clientHeight ?? edge) - 120));
     }}>{words} ↓</button>
   </div>;
+  // The fixed no-bar row forms the lower edge of the visible page. It
+  // lives outside the clipped page so no content can be tapped underneath.
+  return mode === "row" && pageRow ? createPortal(cue, document.body) : cue;
 }
 
 function LegacyMoreBelow({ target, scroller, dock = 0, panel, over = false, v5 = false }: MoreBelowProps) {

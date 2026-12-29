@@ -82,7 +82,7 @@ test.describe("390 helper load", () => {
     await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
 
     await page.getByTestId("helper-form").evaluate((form: HTMLFormElement) => form.requestSubmit());
-    await expect(page).toHaveURL(/\/welcome\?mode=edit$/);
+    await expect(page).toHaveURL(/\/\?mode=edit$/);
     await allowHelperReads(page);
     expect(await getHelper(page)).toEqual(SARAH);
   });
