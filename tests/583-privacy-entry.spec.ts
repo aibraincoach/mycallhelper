@@ -1,0 +1,148 @@
+import { expect, test } from "./fixtures";
+import { APP, seedSettings, waitForHydration } from "./helpers";
+import { openScripted, routeChecks, sampleReply } from "./listening-script";
+
+test("concurrent server responses classify separately without revealing the location", async ({ request }) => {
+  const get = (country: string, region?: string) => request.get(APP, {
+    headers: { "x-vercel-ip-country": country, ...(region ? { "x-vercel-ip-country-region": region } : {}) },
+  });
+  const [france, thailand, bc, quebec] = await Promise.all([get("FR"), get("TH"), get("CA","BC"),get("CA","QC")]);
+  for (const response of [france,bc,quebec]) {
+    expect(response.headers()["cache-control"]).toMatch(/no-store|private/);
+    expect(await response.text()).toContain('data-privacy-notice="true"');
+  }
+  expect(await thailand.text()).not.toContain('data-privacy-notice="true"');
+  expect(await quebec.text()).toContain("Votre vie privée");
+});
+
+test("EEA never reads or writes the two nonessential flags or the Canadian acknowledgement", async ({ page }) => {
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"DE"});
+  await page.addInitScript(() => {
+    const calls: string[]=[];
+    (window as any).__privacyStorageCalls=calls;
+    const get=Storage.prototype.getItem, set=Storage.prototype.setItem;
+    Storage.prototype.getItem=function(key){ if(/mch\.(firstVisitDone|wakeLockTipShown|privacyNotice)/.test(key))calls.push("read:"+key);return get.call(this,key); };
+    Storage.prototype.setItem=function(key,value){ if(/mch\.(firstVisitDone|wakeLockTipShown|privacyNotice)/.test(key))calls.push("write:"+key);set.call(this,key,value); };
+  });
+  await page.goto(APP);
+  await expect(page.getByRole("region",{name:"About your privacy"})).toBeVisible();
+  await page.getByTestId("privacy-ok").click();
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("privacy-notice")).toBeVisible();
+  expect(await page.evaluate(()=> (window as any).__privacyStorageCalls)).toEqual([]);
+});
+
+test("non-notice visitor has no short notice or storage marker", async ({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"TH"});
+  await page.goto(APP);
+  await waitForHydration(page);
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  await expect(page.getByTestId("privacy-footer")).toBeVisible();
+  expect(await page.locator("html").getAttribute("data-privacy-ephemeral")).toBeNull();
+  await page.screenshot({path:info.outputPath("thailand-front-390x844-100.png")});
+});
+
+test("BC remembers only the versioned acknowledgement; Quebec starts in French",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"QC"});
+  await page.goto(APP);
+  await expect(page.getByRole("region",{name:"Votre vie privée"})).toBeVisible();
+  await page.getByTestId("privacy-language").click();
+  await expect(page.getByRole("region",{name:"About your privacy"})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("region",{name:"Votre vie privée"})).toBeVisible();
+  await page.getByTestId("privacy-ok").click();
+  await page.reload();
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem("mch.privacyNotice"))).toBe("1:yes");
+});
+
+test("small notice keeps in-flow page buttons reachable and a real page action dismisses it",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"BC"});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(APP);
+  await expect(page.getByTestId("privacy-notice")).toBeVisible();
+  const dock=page.locator("main [data-v5-page-dock]");
+  await expect(dock).toHaveCSS("position","static");
+  await page.getByTestId("top-bar-help").click();
+  await expect(page.getByTestId("help-screen")).toBeVisible();
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+});
+
+test("direct privacy page satisfies the visit and Quebec privacy language stays isolated", async ({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"QC"});
+  await page.goto(APP+"privacy");
+  await expect(page.getByRole("heading",{name:"Vie privée",exact:true})).toBeVisible();
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  await expect(page.getByTestId("privacy-footer")).toHaveCount(0);
+  await page.getByRole("link",{name:"Read this notice in English"}).click();
+  await expect(page.getByRole("heading",{name:"Privacy",exact:true})).toBeVisible();
+  await expect(page.getByText("Last updated [date]. If this notice changes, the new version is posted on this page.",{exact:true})).toBeVisible();
+  await expect(page.getByTestId("privacy-legal-basis")).toContainText("Waiting for:");
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  await page.goto(APP);
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+});
+
+test("helper landing has Privacy link but no short call notice, and a cold call sees it only after redirect",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"FR"});
+  await page.goto(APP+"helper/confirm");
+  await expect(page.getByTestId("helper-confirm")).toBeVisible();
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  await expect(page.getByTestId("privacy-footer")).toBeVisible();
+  await page.goto(APP+"listening");
+  await expect(page).toHaveURL(/\/allow-microphone/);
+  await expect(page.getByTestId("privacy-notice")).toBeVisible();
+});
+
+test("EEA wake tip is page memory and neither storage flag is touched during a call",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"IS"});
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"wakeLock",{configurable:true,value:undefined});
+    const get=Storage.prototype.getItem,set=Storage.prototype.setItem;
+    const touched:string[]=[];(window as any).__privacyTouches=touched;
+    Storage.prototype.getItem=function(key){if(key==="mch.wakeLockTipShown"||key==="mch.firstVisitDone")touched.push("read:"+key);return get.call(this,key);};
+    Storage.prototype.setItem=function(key,value){if(key==="mch.wakeLockTipShown"||key==="mch.firstVisitDone")touched.push("write:"+key);return set.call(this,key,value);};
+  });
+  await routeChecks(page,sampleReply);
+  await openScripted(page,{helper:null});
+  await expect(page.getByTestId("wake-tip")).toBeVisible();
+  await expect(page.getByTestId("privacy-notice")).toHaveCount(0);
+  await expect(page.getByTestId("privacy-footer")).toHaveCount(0);
+  expect(await page.evaluate(()=>(window as any).__privacyTouches)).toEqual([]);
+});
+
+test("EEA reload opens saved calls without reading onboarding storage",async({page})=>{
+  await page.setExtraHTTPHeaders({"x-vercel-ip-country":"NO"});
+  await page.goto(APP);
+  await waitForHydration(page);
+  await page.evaluate(async()=>{
+    const db=(window as any).__myCallHelperDb;
+    await db.putCall({id:"privacy-saved",title:"Saved call",startTime:new Date().toISOString(),length:40,about:["Caller discussed an account."],notes:[],fullText:"Caller discussed an account.",verdict:"ok",checked:true,summaryFailed:false,reasons:[],todoStates:{},falseAlarm:false,hungUp:true});
+  });
+  await page.goto(APP+"my-calls");
+  await expect(page.getByTestId("call-row")).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByTestId("call-row")).toHaveCount(1);
+});
+
+for(const [width,height,step] of [[390,844,0],[1366,768,0],[390,844,4],[320,568,4]] as const) for(const lang of ["en","fr"] as const){
+  test(`583 notice and full page ${lang} ${width}x${height} text step ${step}`,async({page},info)=>{
+    await page.setViewportSize({width,height});
+    await seedSettings(page,{textStep:step,contrast:"normal"});
+    await page.setExtraHTTPHeaders(lang==="fr"?{"x-vercel-ip-country":"CA","x-vercel-ip-country-region":"QC"}:{"x-vercel-ip-country":"DE"});
+    await page.goto(APP);
+    await waitForHydration(page);
+    const notice=page.getByTestId("privacy-notice");
+    await expect(notice).toBeVisible();
+    await expect(page.getByTestId("privacy-ok")).toBeInViewport({ratio:1});
+    await page.evaluate(()=>document.fonts.ready);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({path:info.outputPath(`notice-${lang}-${width}x${height}-${100+step*25}.png`)});
+    await notice.getByRole("link",{name:lang==="fr"?"Lire l'avis de confidentialité complet":"Read the full privacy notice"}).click();
+    await expect(page.getByTestId("privacy-page")).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({path:info.outputPath(`privacy-${lang}-${width}x${height}-${100+step*25}.png`)});
+  });
+}

@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 import { langPreviewFlag } from "./lib/i18n/preview";
 import { securityHeaders } from "./lib/security-headers";
+import { assertProductionPrivacyReady } from "./lib/privacy/legal-basis";
+
+assertProductionPrivacyReady(process.env.VERCEL_ENV);
 
 const nextConfig: NextConfig = {
   // Issues 330 and 335: security headers on every response, pages, assets and API alike.

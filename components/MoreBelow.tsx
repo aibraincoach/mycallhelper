@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/react";
+import { privacyNoticeShowing } from "@/lib/privacy/visit";
 import { cueCoversControl } from "@/lib/v5-cue-controls";
 import styles from "./more-below.module.css";
 
@@ -24,14 +25,15 @@ const MIN_ROOM_PX = 56;
  * `panel`: a box on the page, as [its outside, the part inside its border]. There the fade lies inside
  * the border, in the box's own background; the border keeps its full strength.
  */
-type MoreBelowProps = { target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; clipContent?: RefObject<HTMLElement | null>; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] };
+type MoreBelowProps = { label?: string; target: RefObject<HTMLElement | null>; scroller?: RefObject<HTMLElement | null>; dock?: number; dockRef?: RefObject<HTMLElement | null>; clipContent?: RefObject<HTMLElement | null>; over?: boolean; v5?: boolean; panel?: [RefObject<HTMLElement | null>, RefObject<HTMLElement | null>] };
 
 export function MoreBelow(props: MoreBelowProps) {
   return props.v5 ? <V5MoreBelow {...props} /> : <LegacyMoreBelow {...props} />;
 }
 
-function V5MoreBelow({ target, scroller, dock = 0, dockRef, clipContent }: MoreBelowProps) {
-  const words = useT().pageScroll.moreBelow;
+function V5MoreBelow({ target, scroller, dock = 0, dockRef, clipContent, label }: MoreBelowProps) {
+  const t = useT();
+  const words = label ?? t.pageScroll.moreBelow;
   const button = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const dismissed = useRef(false);
@@ -56,6 +58,10 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef, clipContent }: MoreB
     // is already down the page. Never clip a scrolled page to its first view.
     if (before > 1) { dismissed.current = true; setMode(null); }
     const update = () => {
+      if (privacyNoticeShowing() && !end.closest("[data-privacy-notice]")) {
+        setMode(null); clipAt(null); end.style.marginBottom = oldPadding;
+        return;
+      }
       if (dismissed.current) return;
       const bounds = area?.getBoundingClientRect();
       const rowHeight = area && frame.current?.dataset.mode === "row" ? frame.current.offsetHeight : 0;
@@ -106,7 +112,7 @@ function V5MoreBelow({ target, scroller, dock = 0, dockRef, clipContent }: MoreB
     if (dockRef?.current) resize.observe(dockRef.current);
     for (const child of scope.children) resize.observe(child);
     const textSize = new MutationObserver(update);
-    textSize.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    textSize.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-privacy-panel"] });
     (area ?? window).addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", update);
     update();

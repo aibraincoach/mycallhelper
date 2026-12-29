@@ -300,7 +300,7 @@ export function MyCallsScreen() {
     mq.addEventListener("change", apply);
     window.addEventListener("resize", apply);
     const text = new MutationObserver(apply);
-    text.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step"] });
+    text.observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-step", "data-privacy-panel"] });
     return () => {
       mq.removeEventListener("change", apply);
       window.removeEventListener("resize", apply);

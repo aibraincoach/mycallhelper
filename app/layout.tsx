@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { privacyNoticePolicy } from "@/lib/privacy/jurisdiction";
+import { PrivacyEntry, PrivacyFooter } from "@/components/PrivacyEntry";
+import { NOTICE_ACK, NOTICE_ACK_KEY } from "@/lib/privacy/visit";
 import "./globals.css";
 import "./v5-legacy.css";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
@@ -37,24 +41,33 @@ export const metadata: Metadata = {
 // blocks Next's own inline scripts. Keep the string constant: no variables in it.
 const NO_FLASH_SCRIPT = `(function(){try{var raw=window.localStorage.getItem("mch.settings");var s=raw?JSON.parse(raw):null;var step=s&&typeof s.textStep==="number"&&s.textStep%1===0&&s.textStep>=0&&s.textStep<=4?s.textStep:0;var contrast=s&&s.contrast==="high"?"high":"normal";var el=document.documentElement;el.setAttribute("data-text-step",String(step));el.setAttribute("data-contrast",contrast);}catch(e){document.documentElement.setAttribute("data-text-step","0");document.documentElement.setAttribute("data-contrast","normal");}})();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const requestHeaders = await headers();
+  const policy = privacyNoticePolicy(requestHeaders.get("x-vercel-ip-country"), requestHeaders.get("x-vercel-ip-country-region"));
+  const group = policy.kind === "notice" ? policy.group : null;
+  const display = group ? { initialLanguage: group === "qc" ? "fr" as const : "en" as const, rememberOnDevice: group !== "eea" } : null;
+  // Only Canadian notice groups may read the nonidentifying local acknowledgement.
+  const canadianAckScript = group === "bc" || group === "qc"
+    ? `(function(){try{if(localStorage.getItem("${NOTICE_ACK_KEY}")==="${NOTICE_ACK}")document.documentElement.setAttribute("data-privacy-acknowledged","");}catch(e){}})();`
+    : "";
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-privacy-ephemeral={group === "eea" ? "" : undefined} suppressHydrationWarning>
       <head>
         <link rel="preload" href="/fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <style id="v5-heading-fits" />
-        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT + V5_HEADING_FIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT + canadianAckScript + V5_HEADING_FIT_SCRIPT }} />
       </head>
       <body>
         {/* Slice 49 (issue 14): the provider picks the language in the browser (English on the
             server, corrected on hydration, with <html lang>); it renders no markup. */}
         <LangProvider>
           <SessionBootstrap />
-          <AppTopBar />
-          <PressAreas />
-          <main className="page">
-            <div className="page-content">{children}</div>
-          </main>
+          <PrivacyEntry policy={display} header={<AppTopBar />}>
+            <PressAreas />
+            <main className="page">
+              <div className="page-content">{children}<PrivacyFooter /></div>
+            </main>
+          </PrivacyEntry>
         </LangProvider>
       </body>
     </html>

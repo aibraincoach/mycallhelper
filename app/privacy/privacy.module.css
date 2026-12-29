@@ -1,0 +1,7 @@
+.page { max-width: 640px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.section { display: flex; flex-direction: column; border-top: 1px solid var(--c-line); padding-top: var(--s-3); gap: var(--s-2); }
+.section ul { padding-inline-start: var(--s-3); margin: 0; }
+.section li + li { margin-top: var(--s-1); }
+.waiting { border: 1px dashed var(--c-muted); border-radius: var(--r-control); padding: var(--s-2); }
+.language { display: inline-flex; min-height: 48px; align-items: center; align-self: flex-start; font-weight: 700; }
+.page p, .page li { overflow-wrap: anywhere; }

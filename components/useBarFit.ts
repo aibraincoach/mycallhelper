@@ -185,7 +185,7 @@ export function useBarFit(
     observer.observe(text);
     // The bar can grow with the text while the words, at their cap, stay the same size.
     const settings = new MutationObserver(measure);
-    settings.observe(html, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang"] });
+    settings.observe(html, { attributes: true, attributeFilter: ["data-text-step", "data-contrast", "lang", "data-privacy-panel"] });
     // How many lines the live words may have is settled elsewhere (lib/listening/use-warning-room.ts).
     if (strip) settings.observe(root, { attributes: true, attributeFilter: ["data-strip-lines"] });
     window.addEventListener("resize", onResize);
